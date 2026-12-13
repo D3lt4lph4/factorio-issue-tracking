@@ -1,4 +1,4 @@
-// The view onto the floor: pan by dragging, zoom by wheel or pinch, fit everything, and tell taps apart from drags.
+// The view onto the floor: pan by dragging, zoom by wheel or pinch, fit a box, and tell taps apart from drags; reports a resting mouse for hover.
 // It moves and scales the world container; it knows nothing of what the world holds.
 import type { Container } from "pixi.js";
 
@@ -27,9 +27,14 @@ export class Camera {
     private readonly world: Container,
     private readonly element: HTMLElement,
     private readonly onTap: (screen: { x: number; y: number }, pointerType: string) => void,
+    /** A mouse moving with no button pressed, or null when it left or started dragging. */
+    private readonly onHover: (screen: { x: number; y: number } | null) => void,
+    /** Any press or wheel turn: the user is taking over the view. */
+    private readonly onInteract: () => void,
   ) {
     this.listen("pointerdown", (event: PointerEvent) => this.down(event));
     this.listen("pointermove", (event: PointerEvent) => this.move(event));
+    this.listen("pointerleave", () => this.onHover(null));
     this.listen("pointerup", (event: PointerEvent) => this.up(event, true));
     this.listen("pointercancel", (event: PointerEvent) => this.up(event, false));
     this.listen("wheel", (event: WheelEvent) => this.wheel(event));
@@ -67,6 +72,8 @@ export class Camera {
   }
 
   private down(event: PointerEvent): void {
+    this.onInteract();
+    this.onHover(null);
     this.element.setPointerCapture?.(event.pointerId);
     this.pointers.set(event.pointerId, this.local(event));
     if (this.pointers.size === 1) {
@@ -83,6 +90,9 @@ export class Camera {
   private move(event: PointerEvent): void {
     const previous = this.pointers.get(event.pointerId);
     if (!previous) {
+      if (event.pointerType === "mouse") {
+        this.onHover(this.local(event));
+      }
       return;
     }
     const current = this.local(event);
@@ -128,21 +138,33 @@ export class Camera {
 
   private wheel(event: WheelEvent): void {
     event.preventDefault();
+    this.onInteract();
     this.fitted = false;
     const lines = event.deltaMode === 1 ? 16 : 1;
     this.zoomAt(this.scale * Math.exp(-event.deltaY * lines * 0.0015), this.local(event));
   }
 
-  /** Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`. */
-  fit(box: Box, viewWidth: number, viewHeight: number, padding = 12): void {
-    const scale = Math.min((viewWidth - 2 * padding) / box.width, (viewHeight - 2 * padding) / box.height);
-    this.minScale = Math.min(scale * 0.5, 1);
+  /** Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`, at `scale` when given (else the scale that fits it). */
+  fit(box: Box, viewWidth: number, viewHeight: number, padding = 12, scale?: number): void {
+    const fitting = Math.min((viewWidth - 2 * padding) / box.width, (viewHeight - 2 * padding) / box.height);
     this.fitted = true;
-    this.world.scale.set(Math.min(scale, MAX_SCALE));
+    this.world.scale.set(Math.max(this.minScale, Math.min(scale ?? fitting, MAX_SCALE)));
     this.world.position.set(
       (viewWidth - box.width * this.scale) / 2 - box.x * this.scale,
       (viewHeight - box.height * this.scale) / 2 - box.y * this.scale,
     );
+  }
+
+  /** The farthest the user can zoom out. */
+  setMinScale(scale: number): void {
+    this.minScale = scale;
+  }
+
+  /** Centres the view on `centre` (world pixels) at `scale`. */
+  lookAt(centre: { x: number; y: number }, scale: number, viewWidth: number, viewHeight: number): void {
+    this.fitted = false;
+    this.world.scale.set(Math.min(MAX_SCALE, Math.max(this.minScale, scale)));
+    this.world.position.set(viewWidth / 2 - centre.x * this.scale, viewHeight / 2 - centre.y * this.scale);
   }
 
   /** Keeps the centre of the view on the same world point when the view changes size. */

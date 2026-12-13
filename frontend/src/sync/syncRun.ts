@@ -1,16 +1,24 @@
-// The latest sync run as the back end reports it, the message to show when a run cannot start or failed, and the polling while a run is running.
+// The latest sync run and the last succeeded one as the back end reports them, the message to show when a run cannot start or failed, and the polling while a run is running.
 import { ref } from "vue";
-import { fetchLatestSync, startSync } from "../api/sync";
+import { fetchSyncStatus, startSync } from "../api/sync";
 import type { SyncRun } from "../api/generated/SyncRun";
+import type { SyncStatus } from "../api/generated/SyncStatus";
 
 export const latestRun = ref<SyncRun | null>(null);
-/** When the last succeeded run seen ended; the back end reports only the latest run. */
+/** When the last succeeded run ended, even when a later run failed. */
 export const lastSucceededAt = ref<string | null>(null);
 /** The back end's words when a run could not start or failed. */
 export const syncProblem = ref<string | null>(null);
 
 const POLL_MS = 2000;
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
+
+function rememberStatus(status: SyncStatus): void {
+  remember(status.latest);
+  if (status.last_succeeded?.finished_at) {
+    lastSucceededAt.value = status.last_succeeded.finished_at;
+  }
+}
 
 function remember(run: SyncRun | null): void {
   latestRun.value = run;
@@ -34,7 +42,7 @@ function followRun(onSucceeded: () => void): void {
   pollTimer = setTimeout(async () => {
     pollTimer = null;
     try {
-      remember(await fetchLatestSync());
+      rememberStatus(await fetchSyncStatus());
     } catch (caught) {
       syncProblem.value = message(caught);
       return;
@@ -50,7 +58,7 @@ function followRun(onSucceeded: () => void): void {
 /** Reads the latest run; follows it when one is running (for example the sync at back end start-up). */
 export async function loadLatestRun(onSucceeded: () => void): Promise<void> {
   try {
-    remember(await fetchLatestSync());
+    rememberStatus(await fetchSyncStatus());
     followRun(onSucceeded);
   } catch (caught) {
     syncProblem.value = message(caught);

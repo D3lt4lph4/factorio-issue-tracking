@@ -6,7 +6,11 @@ export type FloorSnapshot = {
 /**
  * In the order of the configuration.
  */
-lines: Array<LineFloor>, features: Array<FeatureProgress>, released: number, 
+lines: Array<LineFloor>, features: Array<FeatureProgress>, 
+/**
+ * Released at the end of every line that `ends_at`, together; each line's own count is in its `LineFloor`.
+ */
+released: number, 
 /**
  * Open work items carrying no step or exit label of any line.
  */

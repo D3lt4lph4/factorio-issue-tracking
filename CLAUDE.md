@@ -22,7 +22,7 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - No speculative placeholder files for later phases; planned parts are listed below, not created.
 - Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `api` on everything.
 
-## Tree (phases 1 to 4 exist now)
+## Tree (phases 1 to 5 exist now)
 
 ```
 issue-factory/
@@ -31,55 +31,63 @@ issue-factory/
 ├─ docker-compose.yml    database (postgres:17), backend, frontend; `docker compose up` starts all
 ├─ .env.example          environment variables (copy to .env)
 ├─ mockup/project/       sources of the design mock-ups published as the "Issue flow board" artifact
-│                        (Factory.dc.html = the factory floor the front end must match); not part of the app
+│                        (Factory.dc.html = the first sketch of the floor; the app has since gone beyond it); not part of the app
 ├─ backend/              Cargo workspace (`cargo build|test|clippy` run here), Dockerfile
 │  ├─ .cargo/config.toml sets TS_RS_EXPORT_DIR for the type export
 │  └─ crates/
 │     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature,
-│     │                  feature_membership, label_change, merge_request, check, gitlab_scope, sync_run, synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
+│     │                  feature_membership, label_change, merge_request, check, gitlab_scope, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
 │     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope)
 │     ├─ flow/           [phase 2] pure calculations, one rule per file, assembled by floor_snapshot.rs (input, output types, `floor_snapshot()`):
 │     │                  working_days, step_at, next_step, item_position, time_in_step, station_load, station_state, item_age,
-│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released, feature_progress;
+│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released (total and per ending line), feature_progress;
 │     │                  test_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted)
 │     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues, label_events,
 │     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, feature_of_issue;
 │     │                  tests/client_against_mock_gitlab.rs (local axum mock) with tests/fixtures/*.json
 │     ├─ store/          [phase 3] Postgres pool, migrations (crates/store/migrations/*.sql), one query file per table (work_item, label_change,
-│     │                  merge_request, feature, feature_membership, sync_run) + synced_work_item (save one unit) + floor_data (load everything for the floor)
+│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + floor_data (load everything for the floor)
 │     ├─ sample/         [phase 3] made-up work items placed on the configured steps, for running without GitLab (domain only, no real names)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
 │     └─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
-│                        start_sync (POST /api/sync), latest_sync (GET /api/sync); seed_sample_data, sync_in_background;
+│                        start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background;
 │                        tests/postgres_integration.rs (needs TEST_DATABASE_URL)
 └─ frontend/             Vue 3 + TS + Vite, Dockerfile
-   ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core); out/ is git-ignored
+   ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core: stills, close-up, simplified level, motion and travel
+   │                     sequences, 300-item stress measurement); out/ is git-ignored
    └─ src/
       ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts); generated/ = types from Rust
       ├─ app/            main.ts, App.vue (the page: wires state to components), theme.css
-      ├─ floor/          [phase 4] FactoryFloor.vue (mounts the scene, passes selection and dimming), FloorLegend.vue,
+      ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection and dimming), FloorLegend.vue,
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
-      │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles; feeders stacked
-      │  │               left of the line they feed), lineTree, beltPile, stationSlots, hitTest, geometry, floorMeasures;
-      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data
-      │  └─ scene/       Pixi v8 only, one file per thing drawn: FloorScene (assembles them), FloorTiles, Belt, Machine (a station),
-      │                  Item, Merger, Chest, LineName, Camera (pan, zoom, pinch, fit, taps), floorText, floorPalette
+      │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
+      │  │               junctions, mergers, stations, chests per ending line; feeders stacked left of the line they feed), lineTree,
+      │  │               beltPile, stationSlots, hitTest, geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
+      │  │               initialFrame (what the view opens on; phone: floor height around the most troubled station);
+      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items)
+      │  ├─ travel/      pure TS: snapshotDiff (which items moved, entered, left and to which chest), travelPath (the way along the
+      │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload trips)
+      │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
+      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest, Machine (a station:
+      │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
+      │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
+      │                  floorText, floorPalette
       ├─ feature/        FeatureCards.vue, selectedFeature.ts
       ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence)
       ├─ team/           TeamFilter.vue, selectedTeamMember.ts, teamMembers.ts
-      └─ sync/           SyncControl.vue, syncRun.ts (latest run, polling, message)
+      └─ sync/           SyncControl.vue, syncRun.ts (latest and last succeeded run, polling, message)
 ```
 
 Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
 
-Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (front end folders above; done), next: arms, travelling-item animation and polish in `floor/scene`.
+Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (done), 5 the factory floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done).
 
 ## Commands
 
 - Back end: `cd backend && cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings`.
 - Regenerate the TypeScript types after changing a type served by the API: `cd backend && cargo test export_bindings`. Files are written to `frontend/src/api/generated/` (path set in `backend/.cargo/config.toml`) and are committed; never edit them by hand. A type is served to the front end when it has `#[derive(TS)]` and `#[ts(export)]` (in `domain`, or the snapshot types in `flow`). Give `i64` fields `#[ts(type = "number")]` (ts-rs would say `bigint`, but JSON carries a number).
 - Front end: `cd frontend && npm install && npm run build` (type checks with vue-tsc), `npm test` (Vitest), `npm run dev` for the dev server on 5174 (proxies `/api` to `BACKEND_URL`, default `http://localhost:8700`).
-- Screenshots: with the back end running on sample data (`FACTORY_SAMPLE_DATA=1`) and `npm run dev` up, `npm run screenshots` writes desktop and phone PNGs to `frontend/screenshots/out/`; it fails on a console error or failed request (Chrome path: `CHROME_PATH`, default the Windows install).
+- Screenshots: with the back end running on sample data (`FACTORY_SAMPLE_DATA=1`) and `npm run dev` up, `npm run screenshots` writes desktop and phone PNGs to `frontend/screenshots/out/` and prints the 300-item stress frame times; it fails on a console error or failed request (Chrome path: `CHROME_PATH`, default the Windows install). With `FACTORY_DB_CONTAINER=<postgres container name>` it also moves two work items in the database (and back) to capture the travel sequence.
 - Everything: `docker compose up` (database on host port 5433, back end on 8700, front end on 5174).
 - Back end environment: `DATABASE_URL`, `FACTORY_CONFIG` (path to factory.yaml), `GITLAB_URL`, `GITLAB_TOKEN` (both empty = sync off, POST /api/sync answers "GitLab is not configured"; the token needs the `read_api` scope), `FACTORY_SAMPLE_DATA=1` (fills an empty database with made-up work items at start-up). Which groups/projects are read is the `gitlab:` section of factory.yaml. With GitLab configured the back end starts one sync in the background at start-up. The back end fails at start-up with a clear message if the database is unreachable. Never invent or commit a token.
 

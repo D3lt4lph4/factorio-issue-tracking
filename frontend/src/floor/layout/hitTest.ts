@@ -13,11 +13,14 @@ export interface FloorHit {
 /** Room above a machine taken by its step name, which also selects it. */
 const NAME_ABOVE = 1;
 
-/** `tolerance` (in tiles) widens every target, so small things stay tappable when the floor is zoomed out. */
-export function hitTest(layout: FloorLayout, point: Point, tolerance = 0): FloorHit | null {
+/**
+ * `tolerance` (in tiles) widens every target, so small things stay tappable when the floor is zoomed out.
+ * Without `withItems` (the simplified floor, where items are not drawn) only stations and belts are found.
+ */
+export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withItems = true): FloorHit | null {
   const reach = ITEM_SIZE / 2 + tolerance;
   let nearest: { hit: FloorHit; distance: number } | null = null;
-  for (const item of layout.items) {
+  for (const item of withItems ? layout.items : []) {
     const dx = Math.abs(point.x - item.centre.x);
     const dy = Math.abs(point.y - item.centre.y);
     if (dx <= reach && dy <= reach) {

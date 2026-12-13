@@ -2,7 +2,7 @@ use axum::Router;
 use axum::routing::get;
 
 use crate::app_state::AppState;
-use crate::route::{factory, floor, health, latest_sync, start_sync};
+use crate::route::{factory, floor, health, start_sync, sync_status};
 
 /// The router with every route of the API.
 pub fn router(state: AppState) -> Router {
@@ -12,7 +12,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/floor", get(floor::floor))
         .route(
             "/api/sync",
-            get(latest_sync::latest_sync).post(start_sync::start_sync),
+            get(sync_status::sync_status).post(start_sync::start_sync),
         )
         .with_state(state)
 }

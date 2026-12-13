@@ -87,6 +87,15 @@ pub async fn latest(pool: &PgPool) -> Result<Option<SyncRun>, StoreError> {
     row.as_ref().map(from_row).transpose()
 }
 
+pub async fn last_succeeded(pool: &PgPool) -> Result<Option<SyncRun>, StoreError> {
+    let row = sqlx::query(&format!(
+        "SELECT {COLUMNS} FROM sync_run WHERE state = 'succeeded' ORDER BY id DESC LIMIT 1"
+    ))
+    .fetch_optional(pool)
+    .await?;
+    row.as_ref().map(from_row).transpose()
+}
+
 /// When the last succeeded run started; the next run reads what changed since.
 pub async fn last_succeeded_started_at(pool: &PgPool) -> Result<Option<DateTime<Utc>>, StoreError> {
     Ok(

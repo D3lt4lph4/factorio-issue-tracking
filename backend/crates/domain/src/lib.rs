@@ -12,5 +12,6 @@ pub mod line;
 pub mod merge_request;
 pub mod step;
 pub mod sync_run;
+pub mod sync_status;
 pub mod synced_work_item;
 pub mod work_item;

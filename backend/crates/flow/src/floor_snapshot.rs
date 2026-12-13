@@ -20,7 +20,7 @@ use crate::item_position::{ItemPosition, is_open, item_position};
 use crate::item_schedule::{ItemSchedule, item_schedule};
 use crate::item_warnings::{ItemWarning, item_warnings};
 use crate::next_step::next_step;
-use crate::released::is_released;
+use crate::released::released_from_line;
 use crate::station_load::{ItemPlace, station_load};
 use crate::station_state::{BeltState, Load, StationState, belt_state, station_state};
 use crate::step_at::StepAt;
@@ -45,6 +45,7 @@ pub struct FloorSnapshot {
     /// In the order of the configuration.
     pub lines: Vec<LineFloor>,
     pub features: Vec<FeatureProgress>,
+    /// Released at the end of every line that `ends_at`, together; each line's own count is in its `LineFloor`.
     pub released: u32,
     /// Open work items carrying no step or exit label of any line.
     pub off_floor: u32,
@@ -58,6 +59,8 @@ pub struct LineFloor {
     pub stations: Vec<StationFloor>,
     /// One per exit, in order.
     pub exits: Vec<ExitCount>,
+    /// Work items released at the end of this line; always 0 for a line that feeds another.
+    pub released: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -146,11 +149,13 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let mut exits = Vec::new();
     let mut off_floor = 0;
     let mut released = 0;
+    let mut released_by_line = vec![0_u32; factory.lines.len()];
     let mut released_by_feature: HashMap<i64, u32> = HashMap::new();
     for item in input.work_items {
         let item_history = history.get(&item.id).unwrap_or(&no_history);
-        if is_released(factory, item, item_history, input.released_since) {
+        if let Some(line) = released_from_line(factory, item, item_history, input.released_since) {
             released += 1;
+            released_by_line[line] += 1;
             for feature in item_features.get(&item.id).unwrap_or(&no_ids) {
                 *released_by_feature.entry(*feature).or_default() += 1;
             }
@@ -238,6 +243,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 })
                 .collect(),
             exits: exits_per_line.next().unwrap_or_default(),
+            released: released_by_line[line_index],
         })
         .collect();
 
@@ -504,6 +510,14 @@ mod tests {
         ];
         let floor = snapshot_with(&items, &[], &[], &features, &memberships, None);
         assert_eq!(floor.released, 2);
+        assert_eq!(
+            floor
+                .lines
+                .iter()
+                .map(|line| line.released)
+                .collect::<Vec<_>>(),
+            vec![0, 2, 0]
+        );
         assert_eq!((floor.features[0].released, floor.features[0].open), (2, 1));
         assert_eq!(floor.lines[1].stations[0].items[0].features, vec![7]);
         let recent = snapshot_with(&items, &[], &[], &features, &memberships, Some(at(9, 0)));

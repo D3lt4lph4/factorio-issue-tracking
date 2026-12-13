@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // The factory floor on a canvas: mounts the drawn scene, feeds it the layout, the selection and the dimming, and reports taps.
+// It decides which items travel when the floor is shown (travel/), from the previous and the new snapshot.
 // It must not fetch data or draw anything itself (drawing is in scene/, positions in layout/).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StationSelection } from "../station/selectedStation";
 import { type ItemFilters, matchesFilters } from "./dimming";
-import { layoutFloor } from "./layout/floorLayout";
+import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
 import type { FloorHit } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
+import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
 
 const props = defineProps<{
   factory: Factory;
@@ -28,6 +30,20 @@ let scene: FloorScene | null = null;
 let unmounted = false;
 
 const layout = computed(() => layoutFloor(props.factory, props.snapshot));
+/** What the scene shows now, to tell which items travel when the next snapshot arrives. */
+let shown: { snapshot: FloorSnapshot; layout: FloorLayout } | null = null;
+
+function showLayout(next: FloorLayout): void {
+  if (!scene) {
+    return;
+  }
+  const current = { snapshot: props.snapshot, layout: next };
+  const plan = shown
+    ? reloadTravels(props.factory, shown, current)
+    : { travels: arrivalTravels(next), appear: [], vanish: [] };
+  scene.show(next, plan);
+  shown = current;
+}
 
 const stations = computed(() =>
   layout.value.stations.map((station) => ({
@@ -60,13 +76,19 @@ onMounted(async () => {
     failure.value = `The floor cannot be drawn in this browser: ${caught instanceof Error ? caught.message : String(caught)}`;
     return;
   }
-  scene.show(layout.value);
+  showLayout(layout.value);
   scene.setSelection(props.selection);
   applyFilters();
   scene.setReleasedCount(props.releasedCount);
   if (import.meta.env.DEV) {
-    const view = window as unknown as { issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre"> };
-    view.issueFactoryFloor = { stationScreenCentre: (lineKey, stepLabel) => scene?.stationScreenCentre(lineKey, stepLabel) ?? null };
+    // For the screenshot script: where stations are, moving the view, and what the scene is doing.
+    const view = window as unknown as { issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "lookAt" | "fitAll" | "stats"> };
+    view.issueFactoryFloor = {
+      stationScreenCentre: (lineKey, stepLabel) => scene?.stationScreenCentre(lineKey, stepLabel) ?? null,
+      lookAt: (x, y, pixelsPerTile) => scene?.lookAt(x, y, pixelsPerTile),
+      fitAll: () => scene?.fitAll(),
+      stats: () => scene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
+    };
   }
   await nextFrame();
   await nextFrame();
@@ -79,7 +101,7 @@ onBeforeUnmount(() => {
   scene = null;
 });
 
-watch(layout, (next) => scene?.show(next));
+watch(layout, showLayout);
 watch(() => props.filters, applyFilters, { deep: true });
 watch(
   () => props.releasedCount,

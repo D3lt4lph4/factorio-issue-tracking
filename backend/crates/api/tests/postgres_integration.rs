@@ -1,4 +1,4 @@
-//! Runs the store queries, the sample seeding, the sync with the Postgres implementation and `/api/floor` against a real Postgres.
+//! Runs the store queries, the sample seeding, the sync with the Postgres implementation, `/api/floor` and `GET /api/sync` against a real Postgres.
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set, for example
 //! `postgres://postgres:test@localhost:5544/postgres`. Every test works in its own schema, dropped at the end.
 
@@ -261,6 +261,43 @@ async fn only_one_sync_run_runs_at_a_time() {
     database.drop_schema().await;
 }
 
+#[tokio::test]
+async fn get_sync_reports_the_latest_run_and_the_last_succeeded_one() {
+    let Some(database) = TestDatabase::create().await else {
+        return;
+    };
+    let pool = &database.pool;
+    let empty = get_json(&database, "/api/sync").await;
+    assert_eq!(empty["latest"], Value::Null);
+    assert_eq!(empty["last_succeeded"], Value::Null);
+    assert_eq!(sync_run::last_succeeded(pool).await.unwrap(), None);
+
+    let StartedRun::Started(first) = sync_run::start(pool).await.unwrap() else {
+        panic!("the first run must start");
+    };
+    sync_run::finish_succeeded(pool, first.id, SyncCounts::default())
+        .await
+        .unwrap();
+    let StartedRun::Started(second) = sync_run::start(pool).await.unwrap() else {
+        panic!("a new run starts once none runs");
+    };
+    sync_run::finish_failed(pool, second.id, "boom")
+        .await
+        .unwrap();
+    assert_eq!(
+        sync_run::last_succeeded(pool).await.unwrap().unwrap().id,
+        first.id
+    );
+
+    let status = get_json(&database, "/api/sync").await;
+    assert_eq!(status["latest"]["id"], second.id);
+    assert_eq!(status["latest"]["state"], "failed");
+    assert_eq!(status["latest"]["error_message"], "boom");
+    assert_eq!(status["last_succeeded"]["id"], first.id);
+    assert_eq!(status["last_succeeded"]["state"], "succeeded");
+    database.drop_schema().await;
+}
+
 /// A source with two fixed issues, to run the real `sync_now` against the Postgres store.
 struct TwoIssues;
 
@@ -306,13 +343,17 @@ async fn a_sync_writes_into_postgres_and_records_its_counts() {
 }
 
 async fn get_floor(database: &TestDatabase) -> Value {
+    get_json(database, "/api/floor").await
+}
+
+async fn get_json(database: &TestDatabase, path: &str) -> Value {
     let app = router(AppState {
         factory: Arc::new(repository_factory()),
         database: database.pool.clone(),
         gitlab: None,
     });
     let response = app
-        .oneshot(Request::get("/api/floor").body(Body::empty()).unwrap())
+        .oneshot(Request::get(path).body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -352,6 +393,8 @@ async fn sample_data_fills_an_empty_database_once_and_shows_on_the_floor() {
 
     let floor = get_floor(&database).await;
     assert_eq!(floor["released"], 6);
+    assert_eq!(floor["lines"][3]["released"], 6);
+    assert_eq!(floor["lines"][0]["released"], 0);
     assert_eq!(floor["off_floor"], 0);
     let review = floor["lines"][3]["stations"][1].clone();
     assert_eq!(review["step_label"], "dev::review");

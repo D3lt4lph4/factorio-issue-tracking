@@ -39,6 +39,8 @@ export interface BeltLayout {
 export interface StationLayout {
   lineKey: string;
   lineName: string;
+  /** Position of the line in the configuration; picks the machine's silhouette. */
+  lineIndex: number;
   step: Step;
   station: StationFloor;
   /** The machine body. */
@@ -55,9 +57,35 @@ export interface ItemLayout {
   on: "station" | "belt";
 }
 
+export type Side = "north" | "west" | "south";
+
 export interface MergerLayout {
   intoLineKey: string;
   rect: Rect;
+  /** The sides belts come in from, in the order north, west, south. */
+  inlets: Side[];
+  /** The state of the fed line's first belt, which the merger feeds. */
+  state: BeltState;
+}
+
+/** Where a feeder's row turns onto the belt collecting into a merger: a corner for the outermost feeders, a side inlet (tee) for those in between. */
+export interface BeltJunctionLayout {
+  lineKey: string;
+  kind: "corner" | "tee";
+  /** One tile. A corner tile is not part of any belt; a tee tile lies on the collecting belt. */
+  rect: Rect;
+  /** Where the collecting belt runs from this tile. */
+  turn: "south" | "north";
+  state: BeltState;
+}
+
+/** The centre line of a line's row, from the start of its first belt to the end of its last belt, and the line it feeds. */
+export interface RowLayout {
+  lineKey: string;
+  y: number;
+  startX: number;
+  endX: number;
+  feeds: string | null;
 }
 
 export interface ChestLayout {
@@ -66,6 +94,8 @@ export interface ChestLayout {
   rect: Rect;
   /** The `ends_at` state for a released chest, the exit's name for an exit chest. */
   label: string;
+  /** The exit's label for an exit chest; null for a released chest. */
+  exitLabel: string | null;
   count: number;
 }
 
@@ -79,7 +109,9 @@ export interface FloorLayout {
   width: number;
   height: number;
   lineNames: LineNameLayout[];
+  rows: RowLayout[];
   belts: BeltLayout[];
+  junctions: BeltJunctionLayout[];
   stations: StationLayout[];
   items: ItemLayout[];
   mergers: MergerLayout[];
@@ -143,7 +175,9 @@ class LayoutBuilder {
     width: 0,
     height: 0,
     lineNames: [],
+    rows: [],
     belts: [],
+    junctions: [],
     stations: [],
     items: [],
     mergers: [],
@@ -190,29 +224,53 @@ class LayoutBuilder {
     const rowY = Math.floor((first + last) / 2) + 0.5;
     const mergerX = left + block;
     const state = this.intakeState(node.line.key);
+    const inlets: Side[] = [];
+    if (first < rowY) {
+      inlets.push("north");
+    }
+    if (feederRows.includes(rowY)) {
+      inlets.push("west");
+    }
+    if (last > rowY) {
+      inlets.push("south");
+    }
     this.layout.mergers.push({
       intoLineKey: node.line.key,
       rect: { x: mergerX, y: rowY - MERGER_SIZE / 2, w: MERGER_SIZE, h: MERGER_SIZE },
+      inlets,
+      state,
     });
+    const tile = (y: number): Rect => ({ x: mergerX, y: y - BELT_WIDTH / 2, w: BELT_WIDTH, h: BELT_WIDTH });
+    const collector = (from: number, to: number, flow: "south" | "north") => {
+      if (to > from) {
+        this.layout.belts.push({
+          lineKey: node.line.key,
+          rect: { x: mergerX, y: from, w: BELT_WIDTH, h: to - from },
+          flow,
+          state,
+          stepLabel: null,
+          overflow: null,
+        });
+      }
+    };
     if (first < rowY) {
-      this.layout.belts.push({
-        lineKey: node.line.key,
-        rect: { x: mergerX, y: first - BELT_WIDTH / 2, w: BELT_WIDTH, h: rowY - first },
-        flow: "south",
-        state,
-        stepLabel: null,
-        overflow: null,
-      });
+      this.layout.junctions.push({ lineKey: node.line.key, kind: "corner", rect: tile(first), turn: "south", state });
+      collector(first + BELT_WIDTH / 2, rowY - MERGER_SIZE / 2, "south");
     }
     if (last > rowY) {
-      this.layout.belts.push({
-        lineKey: node.line.key,
-        rect: { x: mergerX, y: rowY + BELT_WIDTH / 2, w: BELT_WIDTH, h: last - rowY },
-        flow: "north",
-        state,
-        stepLabel: null,
-        overflow: null,
-      });
+      this.layout.junctions.push({ lineKey: node.line.key, kind: "corner", rect: tile(last), turn: "north", state });
+      collector(rowY + MERGER_SIZE / 2, last - BELT_WIDTH / 2, "north");
+    }
+    for (const row of feederRows) {
+      if (row !== first && row !== last && row !== rowY) {
+        this.layout.junctions.push({
+          lineKey: node.line.key,
+          kind: "tee",
+          rect: tile(row),
+          turn: row < rowY ? "south" : "north",
+          state,
+        });
+      }
     }
     this.placeRow(node.line, mergerX + MERGER_SIZE, rowY);
     return rowY;
@@ -220,6 +278,7 @@ class LayoutBuilder {
 
   private placeRow(line: Line, left: number, rowY: number): void {
     const out = this.layout;
+    const lineIndex = this.factory.lines.indexOf(line);
     out.lineNames.push({ lineKey: line.key, text: line.name, at: { x: left + 0.3, y: rowY - ROW_ABOVE + 0.3 } });
     const stations = stationsOf(line, this.snapshot);
     let x = left;
@@ -247,6 +306,7 @@ class LayoutBuilder {
       out.stations.push({
         lineKey: line.key,
         lineName: line.name,
+        lineIndex,
         step,
         station,
         rect: { x, y: rowY - MACHINE_HEIGHT / 2, w: width, h: MACHINE_HEIGHT },
@@ -273,8 +333,10 @@ class LayoutBuilder {
       overflow: null,
     });
     x += outLength;
+    out.rows.push({ lineKey: line.key, y: rowY, startX: left, endX: x, feeds: fed });
 
-    const exitCounts = this.snapshot.lines.find((candidate) => candidate.key === line.key)?.exits ?? [];
+    const lineFloor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
+    const exitCounts = lineFloor?.exits ?? [];
     line.exits.forEach((exit, index) => {
       out.chests.push({
         kind: "exit",
@@ -286,6 +348,7 @@ class LayoutBuilder {
           h: EXIT_CHEST_SIZE,
         },
         label: exit.name,
+        exitLabel: exit.label,
         count: exitCounts.find((count) => count.label === exit.label)?.count ?? 0,
       });
     });
@@ -301,7 +364,8 @@ class LayoutBuilder {
           h: RELEASED_CHEST_SIZE,
         },
         label: line.destination.state,
-        count: this.snapshot.released,
+        exitLabel: null,
+        count: lineFloor?.released ?? 0,
       });
     }
   }

@@ -10,4 +10,8 @@ stations: Array<StationFloor>,
 /**
  * One per exit, in order.
  */
-exits: Array<ExitCount>, };
+exits: Array<ExitCount>, 
+/**
+ * Work items released at the end of this line; always 0 for a line that feeds another.
+ */
+released: number, };

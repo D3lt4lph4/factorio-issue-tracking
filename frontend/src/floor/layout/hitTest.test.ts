@@ -33,4 +33,9 @@ describe("hitTest", () => {
   it("finds nothing on the bare floor", () => {
     expect(hitTest(layout, { x: 0.1, y: 0.1 })).toBeNull();
   });
+
+  it("finds the station instead of the item when items are not drawn", () => {
+    const placed = layout.items.find((each) => each.on === "station")!;
+    expect(hitTest(layout, placed.centre, 0, false)).toEqual({ lineKey: placed.lineKey, stepLabel: placed.stepLabel, workItemId: null });
+  });
 });

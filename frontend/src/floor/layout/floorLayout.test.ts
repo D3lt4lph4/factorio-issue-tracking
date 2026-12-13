@@ -6,6 +6,7 @@ import type { Line } from "../../api/generated/Line";
 import type { StationFloor } from "../../api/generated/StationFloor";
 import sampleFactory from "./fixtures/sampleFactory.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
+import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
 import { contains, overlaps, type Rect } from "./geometry";
 
@@ -69,6 +70,7 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
         };
       }),
       exits: each.exits.map((exit) => ({ label: exit.label, count: 3 })),
+      released: each.destination.kind === "ends_at" ? 7 : 0,
     })),
     features: [],
     released: 7,
@@ -82,6 +84,9 @@ function solidRects(layout: FloorLayout): { name: string; rect: Rect }[] {
     ...layout.belts.map((belt, index) => ({ name: `belt ${index} of ${belt.lineKey}`, rect: belt.rect })),
     ...layout.mergers.map((merger) => ({ name: `merger into ${merger.intoLineKey}`, rect: merger.rect })),
     ...layout.chests.map((chest) => ({ name: `chest ${chest.label} of ${chest.lineKey}`, rect: chest.rect })),
+    ...layout.junctions
+      .filter((junction) => junction.kind === "corner")
+      .map((junction) => ({ name: `corner into ${junction.lineKey}`, rect: junction.rect })),
   ];
 }
 
@@ -184,6 +189,13 @@ describe("layoutFloor", () => {
     // Collector belts join the rows of the feeders to the merger.
     const collectors = layout.belts.filter((belt) => belt.lineKey === "dev" && belt.flow !== "east");
     expect(collectors.map((belt) => belt.flow).sort()).toEqual(["north", "south"]);
+    // The outermost feeders turn onto them through corners; the merger takes them in from both sides.
+    const corners = layout.junctions.filter((junction) => junction.lineKey === "dev" && junction.kind === "corner");
+    expect(corners.map((corner) => corner.turn).sort()).toEqual(["north", "south"]);
+    for (const corner of corners) {
+      expect(corner.rect.x).toBe(intoDev.rect.x);
+    }
+    expect(intoDev.inlets).toEqual(["north", "south"]);
 
     expect(layout.chests.filter((chest) => chest.kind === "exit")).toHaveLength(3);
     expectNothingOverlaps(layout);
@@ -206,6 +218,54 @@ describe("layoutFloor", () => {
     const onFloor = (sampleFloor as FloorSnapshot).lines.flatMap((each) => each.stations.flatMap((s) => s.items));
     expect(layout.items).toHaveLength(onFloor.length);
     expect(layout.mergers).toHaveLength(1);
+    // Technical requirements meet development head on; the two other feeders come in through corners.
+    expect(layout.mergers[0]!.inlets).toEqual(["north", "west", "south"]);
+    expect(layout.junctions.map((junction) => junction.kind)).toEqual(["corner", "corner"]);
+    expect(layout.rows.map((row) => row.lineKey)).toEqual(["functional", "technical", "bugs", "development"]);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+    expectItemsInPlace(layout);
+  });
+
+  it("gives each line that ends its own released chest with its own count", () => {
+    const two = factory([line("a", 1, ends), line("b", 1, ends)]);
+    const floor = snapshot(two, () => 1);
+    floor.lines[0]!.released = 2;
+    floor.lines[1]!.released = 5;
+    const layout = layoutFloor(two, floor);
+    const counts = layout.chests.filter((chest) => chest.kind === "released").map((chest) => [chest.lineKey, chest.count]);
+    expect(counts).toEqual([
+      ["a", 2],
+      ["b", 5],
+    ]);
+  });
+
+  it("joins a middle feeder that is not level with the merger through a side inlet", () => {
+    const four = factory([
+      line("a", 1, feeds("dev")),
+      line("b", 1, feeds("dev")),
+      line("c", 1, feeds("dev")),
+      line("d", 1, feeds("dev")),
+      line("dev", 1, ends),
+    ]);
+    const layout = layoutFloor(four, snapshot(four, () => 1));
+    expect(layout.junctions.map((junction) => junction.kind).sort()).toEqual(["corner", "corner", "tee", "tee"]);
+    const tees = layout.junctions.filter((junction) => junction.kind === "tee");
+    for (const tee of tees) {
+      const collector = layout.belts.find((belt) => belt.flow !== "east" && contains(belt.rect, { x: tee.rect.x + 0.5, y: tee.rect.y + 0.5 }));
+      expect(collector?.flow).toBe(tee.turn);
+    }
+    expectNothingOverlaps(layout);
+  });
+
+  it("lays out a floor crowded with 300 items quickly, every shown item in place", () => {
+    const crowded = stressSnapshot(sampleFactory as Factory, 300);
+    const started = performance.now();
+    const layout = layoutFloor(sampleFactory as Factory, crowded);
+    expect(performance.now() - started).toBeLessThan(50);
+    const overflow = layout.belts.reduce((sum, belt) => sum + (belt.overflow?.count ?? 0), 0);
+    const inWork = crowded.lines.flatMap((each) => each.stations).flatMap((station) => station.items);
+    expect(layout.items.length + overflow).toBe(inWork.length);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
     expectItemsInPlace(layout);

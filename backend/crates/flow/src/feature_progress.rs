@@ -144,6 +144,7 @@ mod tests {
                 station("dev::test", vec![item(&[3], 5.0, 3.0)]),
             ],
             exits: vec![],
+            released: 0,
         }]
     }
 

@@ -1,12 +1,17 @@
-// A station drawn as a machine: a steel body with a status light and state word, a bay with one slot per place, the step name above and, when items lack a requirement, how many below.
-// Each state differs in colour and in form: the light's shape, the body's edge (thick for bottleneck and blocked, dashed for starved).
-import { Container, Graphics } from "pixi.js";
+// A station drawn as a machine: its body (MachineBody), status light and state word, the rotor that turns while it works, the beacon of a bottleneck,
+// the output gate of a blocked station, the step name above and, when items lack a requirement, how many below. Starved machines are dimmed and still.
+import { Container, Graphics, type Text } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { lackingWords } from "../../station/stationExplanation";
-import { MACHINE_HEADER, SLOT_SIZE } from "../layout/floorMeasures";
+import { MACHINE_HEADER } from "../layout/floorMeasures";
 import type { StationLayout } from "../layout/floorLayout";
+import { Beacon } from "./Beacon";
 import { floorText } from "./floorText";
-import { machineColour, selectionColour, stateColour, textColour, TILE } from "./floorPalette";
+import { hoverColour, selectionColour, stateColour, textColour, TILE } from "./floorPalette";
+import { drawMachineBody, silhouetteOf } from "./MachineBody";
+import { MachineRotor } from "./MachineRotor";
+import { OutputGate } from "./OutputGate";
+import { StatusLight } from "./StatusLight";
 
 const STATE_WORD: Record<StationState, string> = {
   running: "RUNNING",
@@ -14,6 +19,9 @@ const STATE_WORD: Record<StationState, string> = {
   blocked: "BLOCKED",
   starved: "STARVED",
 };
+
+/** Where the step name's baseline sits above the body, leaving room for what stands on the roof. */
+const NAME_ABOVE = 22;
 
 function dashedRect(graphics: Graphics, width: number, height: number, colour: number): void {
   const dash = 7;
@@ -34,115 +42,103 @@ function dashedRect(graphics: Graphics, width: number, height: number, colour: n
   graphics.stroke({ width: 2, color: colour });
 }
 
-/** Running: a round light; bottleneck: a warning triangle; blocked: a square; starved: an unlit ring. */
-function statusLight(state: StationState, x: number, y: number): Graphics {
-  const colour = stateColour[state];
-  const light = new Graphics();
-  const radius = 7;
-  if (state !== "starved") {
-    light.circle(x, y, radius + 5).fill({ color: colour, alpha: 0.22 });
-  }
-  switch (state) {
-    case "running":
-      light.circle(x, y, radius).fill(colour).stroke({ width: 1.5, color: 0x0d0f12 });
-      break;
-    case "bottleneck":
-      light
-        .poly([x, y - radius - 1, x + radius + 1, y + radius - 1, x - radius - 1, y + radius - 1])
-        .fill(colour)
-        .stroke({ width: 1.5, color: 0x0d0f12 });
-      light.rect(x - 1, y - 3, 2, 5).fill(0x0d0f12);
-      light.rect(x - 1, y + 3, 2, 2).fill(0x0d0f12);
-      break;
-    case "blocked":
-      light
-        .rect(x - radius + 1, y - radius + 1, 2 * radius - 2, 2 * radius - 2)
-        .fill(colour)
-        .stroke({ width: 1.5, color: 0x0d0f12 });
-      light.rect(x - radius + 3, y - 1.5, 2 * radius - 6, 3).fill(0x0d0f12);
-      break;
-    case "starved":
-      light.circle(x, y, radius).fill(0x1a1d22).stroke({ width: 2, color: colour });
-      break;
-  }
-  return light;
-}
-
 export class Machine extends Container {
-  private readonly outline: Graphics;
+  private readonly body = new Graphics();
+  private readonly edge = new Graphics();
+  private readonly light = new StatusLight();
+  private readonly stateWord: Text;
+  private readonly rotor = new MachineRotor();
+  private readonly beacon = new Beacon();
+  private readonly gate = new OutputGate();
+  private readonly nameText: Text;
+  private readonly lacking: Text;
+  private readonly outline = new Graphics();
+  private readonly hoverOutline = new Graphics();
+  private state: StationState = "starved";
+  layout!: StationLayout;
 
-  constructor(readonly layout: StationLayout) {
+  constructor(layout: StationLayout) {
     super();
-    const { rect, station, step, slots } = layout;
+    this.stateWord = floorText("", { size: 11, colour: textColour.strong, weight: "700", letterSpacing: 0.6 });
+    this.stateWord.anchor.set(0, 0.5);
+    this.nameText = floorText("", { size: 16, colour: textColour.strong, weight: "600" });
+    this.nameText.anchor.set(0, 1);
+    this.lacking = floorText("", { size: 12, colour: textColour.warning, weight: "600", wrapWidth: 4 * TILE });
+    this.outline.visible = false;
+    this.hoverOutline.visible = false;
+    this.addChild(this.body, this.edge, this.rotor, this.beacon, this.gate, this.light, this.stateWord, this.nameText, this.lacking, this.hoverOutline, this.outline);
+    this.update(layout);
+  }
+
+  update(layout: StationLayout): void {
+    this.layout = layout;
+    const { rect, station, step, slots, lineIndex } = layout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     const state = station.state;
+    this.state = state;
     const accent = stateColour[state];
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const body = new Graphics();
-    body.roundRect(5, 6, width, height, 6).fill({ color: machineColour.shadow, alpha: 0.4 });
-    body.roundRect(0, 0, width, height, 6).fill(machineColour.edge);
-    body.roundRect(3, 3, width - 6, height - 6, 4).fill(state === "starved" ? machineColour.bay : machineColour.body);
-    body.roundRect(6, 6, width - 12, MACHINE_HEADER * TILE - 8, 3).fill(machineColour.plate);
-    body.rect(6, MACHINE_HEADER * TILE - 2, width - 12, 3).fill(accent);
-    const bayTop = MACHINE_HEADER * TILE + 4;
-    body.roundRect(8, bayTop, width - 16, height - bayTop - 8, 3).fill(machineColour.bay);
-    for (const slot of slots) {
-      const size = SLOT_SIZE * TILE;
-      body
-        .roundRect((slot.x - rect.x) * TILE - size / 2, (slot.y - rect.y) * TILE - size / 2, size, size, 3)
-        .fill(machineColour.slot)
-        .stroke({ width: 1, color: machineColour.slotEdge });
-    }
-    // Rivets on the corners of the plate.
-    for (const [x, y] of [
-      [10, height - 5],
-      [width - 10, height - 5],
-    ] as const) {
-      body.circle(x, y, 1.6).fill(machineColour.slotEdge);
-    }
-    this.addChild(body);
+    const localSlots = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
+    drawMachineBody(this.body, width, height, silhouetteOf(lineIndex), state, localSlots);
+    this.body.alpha = state === "starved" ? 0.8 : 1;
 
-    const edge = new Graphics();
+    this.edge.clear();
     if (state === "starved") {
-      dashedRect(edge, width, height, accent);
+      dashedRect(this.edge, width, height, accent);
     } else {
-      edge.roundRect(0, 0, width, height, 6).stroke({ width: state === "running" ? 1.5 : 3.5, color: accent, alpha: state === "running" ? 0.55 : 1 });
-    }
-    this.addChild(edge);
-
-    const lightY = (MACHINE_HEADER * TILE) / 2 + 2;
-    this.addChild(statusLight(state, 18, lightY));
-    const stateWord = floorText(STATE_WORD[state], { size: 12, colour: accent, weight: "700", letterSpacing: 0.6 });
-    stateWord.anchor.set(0, 0.5);
-    stateWord.position.set(32, lightY);
-    this.addChild(stateWord);
-
-    const name = floorText(step.name, { size: 16, colour: textColour.strong, weight: "600" });
-    name.anchor.set(0, 1);
-    name.position.set(1, -5);
-    this.addChild(name);
-
-    if (station.lacking_requirement > 0) {
-      const lacking = floorText(`⚠ ${station.lacking_requirement} ${lackingWords(step)}`, {
-        size: 12,
-        colour: textColour.warning,
-        weight: "600",
-        wrapWidth: width + 8,
-      });
-      lacking.position.set(1, height + 6);
-      this.addChild(lacking);
+      const strong = state !== "running";
+      this.edge.roundRect(-1, -1, width + 2, height + 2, 6).stroke({ width: strong ? 3.5 : 1.5, color: accent, alpha: strong ? 1 : 0.6 });
     }
 
-    this.outline = new Graphics()
-      .roundRect(-6, -6, width + 12, height + 12, 9)
-      .stroke({ width: 3, color: selectionColour });
-    this.outline.visible = false;
-    this.addChild(this.outline);
+    const headerMiddle = (MACHINE_HEADER * TILE) / 2 + 1;
+    this.light.update(state);
+    this.light.position.set(17, headerMiddle);
+    this.stateWord.text = STATE_WORD[state];
+    this.stateWord.style.fill = accent;
+    this.stateWord.position.set(30, headerMiddle);
+
+    this.rotor.position.set(width - 16, 0);
+    this.rotor.setSpinning(state === "running" || state === "bottleneck", state === "starved");
+    this.beacon.visible = state === "bottleneck";
+    this.beacon.position.set(width - 42, -4);
+    this.gate.visible = state === "blocked";
+    this.gate.position.set(width + 2, height / 2);
+
+    this.nameText.text = step.name;
+    this.nameText.position.set(1, -NAME_ABOVE + 2);
+    this.lacking.visible = station.lacking_requirement > 0;
+    if (this.lacking.visible) {
+      this.lacking.text = `⚠ ${station.lacking_requirement} ${lackingWords(step)}`;
+      this.lacking.style.wordWrapWidth = width + 8;
+      this.lacking.position.set(1, height + 6);
+    }
+
+    this.outline.clear().roundRect(-7, -7, width + 14, height + 14, 9).stroke({ width: 3, color: selectionColour });
+    this.hoverOutline.clear().roundRect(-6, -6, width + 12, height + 12, 9).stroke({ width: 2, color: hoverColour, alpha: 0.75 });
   }
 
   setSelected(selected: boolean): void {
     this.outline.visible = selected;
+  }
+
+  setHovered(hovered: boolean): void {
+    this.hoverOutline.visible = hovered;
+  }
+
+  /** `seconds` is the scene's running time. */
+  animate(deltaMs: number, seconds: number): void {
+    this.rotor.advance(deltaMs);
+    this.light.animate(seconds);
+    if (this.state === "bottleneck") {
+      this.beacon.animate(seconds);
+    }
+  }
+
+  /** Still, for reduced motion. */
+  rest(): void {
+    this.light.rest();
+    this.beacon.rest();
   }
 }

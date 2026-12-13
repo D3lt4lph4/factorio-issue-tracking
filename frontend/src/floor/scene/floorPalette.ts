@@ -8,27 +8,57 @@ export const TILE = 40;
 export const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 export const floorColour = {
-  ground: 0x16191d,
-  tile: 0x1c2025,
-  tileAlternate: 0x1a1e22,
-  seam: 0x111316,
-  bolt: 0x272c33,
+  ground: 0x111417,
+  tile: 0x1a1e23,
+  tileAlternate: 0x181c20,
+  seam: 0x0d0f12,
+  bolt: 0x2a3038,
+  /** The painted bay under each line's row. */
+  bay: 0x1e2329,
+  bayEdge: 0x6f6640,
 };
 
 export const beltColour = {
-  moving: { base: 0x2a2f36, slat: 0x23272d, chevron: 0x4d5664, rail: 0x5d6673, roller: 0x3a414b },
-  stopped: { base: 0x3b231f, slat: 0x311d1a, chevron: 0x63372e, rail: 0x86503f, roller: 0x4a2a24 },
+  moving: {
+    surface: 0x24282e,
+    slat: 0x2e333a,
+    seam: 0x181b1f,
+    chevron: 0x56606c,
+    rail: 0x6a737f,
+    railLight: 0x9099a5,
+    railDark: 0x363c45,
+    roller: 0x1d2025,
+  },
+  stopped: {
+    surface: 0x2b2023,
+    slat: 0x35272a,
+    seam: 0x1c1416,
+    chevron: 0x6e3c35,
+    rail: 0x8c5444,
+    railLight: 0xb0705c,
+    railDark: 0x4a2a24,
+    roller: 0x221719,
+  },
 };
 
 export const machineColour = {
   shadow: 0x000000,
-  edge: 0x1f242b,
-  body: 0x363e4a,
-  plate: 0x414b59,
-  bay: 0x22272e,
-  slot: 0x2c323b,
-  slotEdge: 0x56616f,
+  edge: 0x15191e,
+  body: 0x3a4350,
+  bodyLight: 0x4b5665,
+  bodyDark: 0x2b323c,
+  plate: 0x46515f,
+  bay: 0x1d2228,
+  slot: 0x262c34,
+  slotEdge: 0x5a6574,
+  port: 0x0f1215,
+  rotor: 0x9aa4b1,
+  rotorHub: 0x2a3038,
+  bolt: 0x7d8896,
 };
+
+/** One accent per machine silhouette, so lines are told apart at a glance; muted so the state colours stay the loudest. */
+export const silhouetteAccent = [0x5a7fa8, 0x8a6aa6, 0x4f9a94, 0xa8835a];
 
 export const stateColour: Record<StationState, number> = {
   running: 0x4cc985,
@@ -36,6 +66,16 @@ export const stateColour: Record<StationState, number> = {
   blocked: 0xf2b134,
   starved: 0x8a93a0,
 };
+
+/** The simplified station block's body, a darker shade of the state colour. */
+export const stateBlockColour: Record<StationState, number> = {
+  running: 0x1d4a33,
+  bottleneck: 0x5c1f19,
+  blocked: 0x5a4215,
+  starved: 0x2a2f36,
+};
+
+export const hazardColour = { stripe: 0xf2b134, dark: 0x1a1a1a };
 
 /** Differ in lightness as well as hue: light blue, mid amber, dark red. */
 export const toneColour: Record<AgeTone, number> = {
@@ -51,14 +91,17 @@ export const itemColour = {
 };
 
 export const chestColour = {
-  body: 0x3f4652,
-  strap: 0x2a2f37,
-  rivet: 0x8a93a0,
+  body: 0x4a4136,
+  plank: 0x564b3e,
+  seam: 0x2e2822,
+  band: 0x30353d,
+  rivet: 0x9aa3ae,
   releasedTrim: 0xc9a54a,
   releasedBody: 0x3b3a33,
 };
 
 export const selectionColour = 0x5ee3ff;
+export const hoverColour = 0xc9d3df;
 
 export const textColour = {
   strong: 0xeef1f5,

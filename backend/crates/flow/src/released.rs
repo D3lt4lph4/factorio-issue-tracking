@@ -1,4 +1,4 @@
-//! Whether a closed work item counts as released: its last step belonged to a line that `ends_at`.
+//! Whether a closed work item counts as released, and at the end of which line: its last step belonged to a line that `ends_at`.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -16,27 +16,30 @@ pub fn closed_since(item: &WorkItem, since: Option<DateTime<Utc>>) -> bool {
     }
 }
 
+/// The index of the line whose end released the item; `None` when it is not released.
 /// A closed item carrying an exit label left its line another way and is not released.
-pub fn is_released(
+pub fn released_from_line(
     factory: &Factory,
     item: &WorkItem,
     history: &[&LabelChange],
     since: Option<DateTime<Utc>>,
-) -> bool {
+) -> Option<usize> {
     let in_exit = factory
         .lines
         .iter()
         .flat_map(|line| &line.exits)
         .any(|exit| item.labels.contains(&exit.label));
-    !is_open(item)
-        && closed_since(item, since)
-        && !in_exit
-        && last_step(factory, item, history).is_some_and(|at| {
+    if is_open(item) || !closed_since(item, since) || in_exit {
+        return None;
+    }
+    last_step(factory, item, history)
+        .filter(|at| {
             matches!(
                 at.line_in(factory).destination,
                 LineDestination::EndsAt { .. }
             )
         })
+        .map(|at| at.line)
 }
 
 #[cfg(test)]
@@ -54,6 +57,15 @@ mod tests {
         ])
     }
 
+    fn is_released_at(
+        factory: &Factory,
+        item: &WorkItem,
+        history: &[&LabelChange],
+        since: Option<DateTime<Utc>>,
+    ) -> bool {
+        released_from_line(factory, item, history, since).is_some()
+    }
+
     fn closed(labels: &[&str]) -> WorkItem {
         let mut item = work_item(1, labels);
         item.state = "closed".to_string();
@@ -62,8 +74,8 @@ mod tests {
     }
 
     #[test]
-    fn closed_at_the_end_of_an_ending_line_is_released() {
-        assert!(is_released(
+    fn closed_at_the_end_of_an_ending_line_is_released_at() {
+        assert!(is_released_at(
             &two_lines(),
             &closed(&["dev::release"]),
             &[],
@@ -73,7 +85,7 @@ mod tests {
 
     #[test]
     fn open_item_is_not_released() {
-        assert!(!is_released(
+        assert!(!is_released_at(
             &two_lines(),
             &work_item(1, &["dev::release"]),
             &[],
@@ -83,7 +95,7 @@ mod tests {
 
     #[test]
     fn closed_on_a_feeding_line_is_not_released() {
-        assert!(!is_released(
+        assert!(!is_released_at(
             &two_lines(),
             &closed(&["spec::draft"]),
             &[],
@@ -93,7 +105,7 @@ mod tests {
 
     #[test]
     fn closed_through_an_exit_is_not_released() {
-        assert!(!is_released(
+        assert!(!is_released_at(
             &two_lines(),
             &closed(&["dev::release", "dev::wont-do"]),
             &[],
@@ -105,19 +117,40 @@ mod tests {
     fn labels_removed_on_close_are_found_in_history() {
         let into_spec = added(1, "spec::draft", at(7, 0));
         let into_release = added(1, "dev::release", at(9, 0));
-        assert!(is_released(
+        assert!(is_released_at(
             &two_lines(),
             &closed(&[]),
             &[&into_spec, &into_release],
             None
         ));
-        assert!(!is_released(&two_lines(), &closed(&[]), &[], None));
+        assert!(!is_released_at(&two_lines(), &closed(&[]), &[], None));
     }
 
     #[test]
     fn released_since_counts_only_recent_ones() {
         let item = closed(&["dev::release"]);
-        assert!(is_released(&two_lines(), &item, &[], Some(at(10, 0))));
-        assert!(!is_released(&two_lines(), &item, &[], Some(at(11, 0))));
+        assert!(is_released_at(&two_lines(), &item, &[], Some(at(10, 0))));
+        assert!(!is_released_at(&two_lines(), &item, &[], Some(at(11, 0))));
+    }
+
+    #[test]
+    fn each_ending_line_releases_its_own_items() {
+        let factory = factory(vec![
+            line("spec", vec![step("spec::draft", 1, 1.0)], feeds("dev")),
+            line("dev", vec![step("dev::release", 1, 1.0)], ends()),
+            line("ops", vec![step("ops::done", 1, 1.0)], ends()),
+        ]);
+        assert_eq!(
+            released_from_line(&factory, &closed(&["dev::release"]), &[], None),
+            Some(1)
+        );
+        assert_eq!(
+            released_from_line(&factory, &closed(&["ops::done"]), &[], None),
+            Some(2)
+        );
+        assert_eq!(
+            released_from_line(&factory, &closed(&["spec::draft"]), &[], None),
+            None
+        );
     }
 }

@@ -1,37 +1,47 @@
-// A belt: a steel band with rails, rollers and chevrons pointing the way items go. Its surface moves when the belt is moving and stands still, tinted, when it is stopped.
-import { Container, Graphics, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
+// A straight belt: a rubber band of slats between two steel rails with roller ends, and a chevron pointing the way items go.
+// A moving belt's slats run; a stopped belt stands still, tinted red, with a stop bar at the station it backs up into.
+import { Container, Graphics, Rectangle, type Renderer, type Text, type Texture, TilingSprite } from "pixi.js";
 import type { BeltState } from "../../api/generated/BeltState";
 import type { BeltLayout } from "../layout/floorLayout";
 import { floorText } from "./floorText";
-import { beltColour, TILE, textColour } from "./floorPalette";
+import { beltColour, hazardColour, TILE, textColour } from "./floorPalette";
 
 /** Tiles per second. */
-const SPEED = 0.8;
+export const BELT_SPEED = 0.7;
+/** Height of a rail, in pixels of a tile. */
+export const RAIL = 6;
+const SLATS_PER_TILE = 4;
 
 export type BeltTextures = Record<BeltState, Texture>;
 
-/** One tile of belt surface, pointing east. Made once per scene and shared by all belts. */
+/** One tile of belt surface, pointing east. Made once per scene and shared by all belts and junctions. */
 export function createBeltTextures(renderer: Renderer): BeltTextures {
   const make = (state: BeltState): Texture => {
     const colour = beltColour[state];
-    const rail = 5;
-    const surface = new Graphics();
-    surface.rect(0, 0, TILE, TILE).fill(colour.base);
-    surface.rect(0, rail, 2, TILE - 2 * rail).fill(colour.slat);
-    surface.rect(TILE / 2, rail, 1, TILE - 2 * rail).fill(colour.slat);
-    surface
-      .moveTo(TILE * 0.32, TILE * 0.3)
-      .lineTo(TILE * 0.56, TILE * 0.5)
-      .lineTo(TILE * 0.32, TILE * 0.7)
-      .stroke({ width: 4, color: colour.chevron, cap: "round", join: "round" });
-    surface.rect(0, 0, TILE, rail).fill(colour.rail);
-    surface.rect(0, TILE - rail, TILE, rail).fill(colour.rail);
-    for (const x of [TILE * 0.25, TILE * 0.75]) {
-      surface.rect(x - 1.5, 1, 3, rail - 2).fill(colour.roller);
-      surface.rect(x - 1.5, TILE - rail + 1, 3, rail - 2).fill(colour.roller);
+    const g = new Graphics();
+    g.rect(0, 0, TILE, TILE).fill(colour.surface);
+    const pitch = TILE / SLATS_PER_TILE;
+    for (let slat = 0; slat < SLATS_PER_TILE; slat += 1) {
+      const x = slat * pitch;
+      g.rect(x + 1, RAIL, pitch - 2.5, TILE - 2 * RAIL).fill(colour.slat);
+      g.rect(x + pitch - 1.5, RAIL, 1.5, TILE - 2 * RAIL).fill(colour.seam);
     }
-    const texture = renderer.generateTexture({ target: surface, frame: new Rectangle(0, 0, TILE, TILE), resolution: 2 });
-    surface.destroy();
+    // Rails with a light top edge and a dark lip towards the surface; roller ends along them.
+    for (const top of [0, TILE - RAIL]) {
+      g.rect(0, top, TILE, RAIL).fill(colour.rail);
+      g.rect(0, top, TILE, 1.2).fill(colour.railLight);
+      g.rect(0, top === 0 ? RAIL - 1.2 : top, TILE, 1.2).fill(colour.railDark);
+      for (let roller = 0; roller < SLATS_PER_TILE; roller += 1) {
+        g.circle(roller * pitch + pitch / 2, top + RAIL / 2, 1.4).fill(colour.roller);
+      }
+    }
+    // The chevron sits on the surface, so it travels with the slats.
+    g.moveTo(TILE * 0.36, TILE * 0.34)
+      .lineTo(TILE * 0.56, TILE * 0.5)
+      .lineTo(TILE * 0.36, TILE * 0.66)
+      .stroke({ width: 3.2, color: colour.chevron, cap: "round", join: "round" });
+    const texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, TILE, TILE), resolution: 3 });
+    g.destroy();
     return texture;
   };
   return { moving: make("moving"), stopped: make("stopped") };
@@ -39,19 +49,32 @@ export function createBeltTextures(renderer: Renderer): BeltTextures {
 
 export class Belt extends Container {
   private readonly surface: TilingSprite;
-  private readonly moving: boolean;
+  private readonly edge = new Graphics();
+  private readonly stopBar = new Graphics();
+  private overflowText: Text | null = null;
+  private moving = false;
+  layout!: BeltLayout;
 
-  constructor(readonly layout: BeltLayout, textures: BeltTextures) {
+  constructor(layout: BeltLayout, private readonly textures: BeltTextures) {
     super();
+    this.surface = new TilingSprite({ texture: textures.moving, width: TILE, height: TILE });
+    this.addChild(this.surface, this.edge, this.stopBar);
+    this.update(layout);
+  }
+
+  update(layout: BeltLayout): void {
+    this.layout = layout;
     const { rect, flow, state } = layout;
     this.moving = state === "moving";
     const length = (flow === "east" ? rect.w : rect.h) * TILE;
-    this.surface = new TilingSprite({ texture: textures[state], width: length, height: TILE });
-    this.addChild(this.surface);
-    this.addChild(new Graphics().rect(0, 0, length, TILE).stroke({ width: 1, color: 0x000000, alpha: 0.45 }));
+    this.surface.texture = this.textures[state];
+    this.surface.width = length;
+    this.surface.height = TILE;
+    this.edge.clear().rect(0, 0, length, TILE).stroke({ width: 1, color: 0x000000, alpha: 0.5 });
 
     if (flow === "east") {
       this.position.set(rect.x * TILE, rect.y * TILE);
+      this.rotation = 0;
     } else if (flow === "south") {
       this.position.set((rect.x + rect.w) * TILE, rect.y * TILE);
       this.rotation = Math.PI / 2;
@@ -60,18 +83,34 @@ export class Belt extends Container {
       this.rotation = -Math.PI / 2;
     }
 
+    // A stopped belt into a station: hazard bar across its end, where the pile presses against the station.
+    this.stopBar.clear();
+    if (!this.moving && layout.stepLabel !== null) {
+      const x = length - 4;
+      this.stopBar.rect(x, 2, 4, TILE - 4).fill(hazardColour.dark);
+      for (let y = 2; y < TILE - 2; y += 6) {
+        this.stopBar.rect(x, y, 4, 3).fill(hazardColour.stripe);
+      }
+    }
+
     if (layout.overflow) {
-      const count = floorText(`+${layout.overflow.count}`, { size: 13, colour: textColour.strong, weight: "700" });
-      count.anchor.set(0.5);
-      count.position.set((layout.overflow.at.x - rect.x) * TILE, (layout.overflow.at.y - rect.y) * TILE);
-      this.addChild(count);
+      if (!this.overflowText) {
+        this.overflowText = floorText("", { size: 13, colour: textColour.strong, weight: "700" });
+        this.overflowText.anchor.set(0.5);
+        this.addChild(this.overflowText);
+      }
+      this.overflowText.visible = true;
+      this.overflowText.text = `+${layout.overflow.count}`;
+      this.overflowText.position.set((layout.overflow.at.x - rect.x) * TILE, (layout.overflow.at.y - rect.y) * TILE);
+    } else if (this.overflowText) {
+      this.overflowText.visible = false;
     }
   }
 
   /** Advances the surface; does nothing on a stopped belt. */
   advance(deltaMs: number): void {
     if (this.moving) {
-      this.surface.tilePosition.x = (this.surface.tilePosition.x + (SPEED * TILE * deltaMs) / 1000) % TILE;
+      this.surface.tilePosition.x = (this.surface.tilePosition.x + (BELT_SPEED * TILE * deltaMs) / 1000) % TILE;
     }
   }
 }

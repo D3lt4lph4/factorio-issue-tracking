@@ -27,6 +27,11 @@ function select(hit: FloorHit | null): void {
 }
 
 onMounted(loadFloor);
+
+if (import.meta.env.DEV) {
+  // For the screenshot script: reload the snapshot as after a sync, to watch items travel.
+  (window as unknown as { issueFactoryReload?: () => Promise<void> }).issueFactoryReload = reloadSnapshot;
+}
 </script>
 
 <template>
