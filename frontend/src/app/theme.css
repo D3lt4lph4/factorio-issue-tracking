@@ -1,10 +1,23 @@
 /* The global look of the application: page colours and typography only. No component styles. */
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1c1c1c;
-  background: #f6f6f4;
+  --page: #121418;
+  --surface: #1c2026;
+  --border: #2f353e;
+  --text: #e8ebf0;
+  --text-soft: #c6ccd5;
+  --muted: #9ba4b0;
+  --selection: #5ee3ff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--page);
+  color-scheme: dark;
 }
 
 body {
-  margin: 1.5rem;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--selection);
+  outline-offset: 2px;
 }

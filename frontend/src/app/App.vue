@@ -1,33 +1,162 @@
 <script setup lang="ts">
-// The root component. For now it lists each line with its steps in order; it must not hold canvas or drawing code.
-import { onMounted, ref } from "vue";
-import { fetchFactory } from "../api/factory";
-import type { Factory } from "../api/generated/Factory";
+// The page: feature cards, team filter and sync above the factory floor, the station panel beside it (below it on a phone).
+// It wires state to components; it must not hold canvas or drawing code.
+import { computed, onMounted } from "vue";
+import FeatureCards from "../feature/FeatureCards.vue";
+import { selectedFeature } from "../feature/selectedFeature";
+import type { ItemFilters } from "../floor/dimming";
+import FactoryFloor from "../floor/FactoryFloor.vue";
+import FloorLegend from "../floor/FloorLegend.vue";
+import type { FloorHit } from "../floor/layout/hitTest";
+import { loadedFactory, loadedSnapshot, loadError, loadFloor, reloadSnapshot } from "../floor/loadedFloor";
+import { selectedStation } from "../station/selectedStation";
+import StationPanel from "../station/StationPanel.vue";
+import SyncControl from "../sync/SyncControl.vue";
+import { selectedTeamMember } from "../team/selectedTeamMember";
+import TeamFilter from "../team/TeamFilter.vue";
 
-const factory = ref<Factory | null>(null);
-const error = ref<string | null>(null);
+const filters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value }));
 
-onMounted(async () => {
-  try {
-    factory.value = await fetchFactory();
-  } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : String(caught);
-  }
+const releasedCount = computed(() => {
+  const feature = loadedSnapshot.value?.features.find((candidate) => candidate.feature_id === selectedFeature.value);
+  return feature ? feature.released : null;
 });
+
+function select(hit: FloorHit | null): void {
+  selectedStation.value = hit;
+}
+
+onMounted(loadFloor);
 </script>
 
 <template>
-  <h1>Issue factory</h1>
-  <p v-if="error" role="alert">
-    The back end cannot be reached or answered with an error: {{ error }}
-  </p>
-  <p v-else-if="!factory">Loading...</p>
-  <template v-else>
-    <section v-for="line in factory.lines" :key="line.key">
-      <h2>{{ line.name }}</h2>
-      <ol>
-        <li v-for="step in line.steps" :key="step.label">{{ step.name }}</li>
-      </ol>
-    </section>
-  </template>
+  <div v-if="loadedFactory && loadedSnapshot" class="page" :class="{ 'with-panel': selectedStation }">
+    <header class="controls">
+      <FeatureCards class="features" :factory="loadedFactory" :features="loadedSnapshot.features" />
+      <div class="tools">
+        <TeamFilter :snapshot="loadedSnapshot" />
+        <SyncControl @synced="reloadSnapshot" />
+      </div>
+    </header>
+    <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
+    <FloorLegend class="legend" />
+    <main class="workspace">
+      <FactoryFloor
+        class="floor"
+        :factory="loadedFactory"
+        :snapshot="loadedSnapshot"
+        :selection="selectedStation"
+        :filters="filters"
+        :released-count="releasedCount"
+        @select="select"
+      />
+      <StationPanel
+        v-if="selectedStation"
+        class="panel"
+        :factory="loadedFactory"
+        :snapshot="loadedSnapshot"
+        :selection="selectedStation"
+        :filters="filters"
+        @close="selectedStation = null"
+      />
+    </main>
+  </div>
+  <div v-else-if="loadError" class="notice" role="alert">
+    <p>The back end cannot be reached or answered with an error: {{ loadError }}</p>
+    <button type="button" @click="loadFloor">Try again</button>
+  </div>
+  <p v-else class="notice">Loading the floor…</p>
 </template>
+
+<style scoped>
+.page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 0;
+  box-sizing: border-box;
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.features {
+  flex: 1;
+  min-width: 0;
+}
+
+.tools {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.reload-error {
+  margin: 0;
+  font-size: 13px;
+  color: #ffb3a6;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 0 -12px;
+  border-top: 1px solid var(--border);
+}
+
+.with-panel .workspace {
+  grid-template-columns: 1fr minmax(320px, 400px);
+}
+
+.notice {
+  margin: 24px;
+}
+
+.notice button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 8px 8px 0;
+    gap: 6px;
+  }
+
+  .controls {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tools {
+    justify-content: space-between;
+  }
+
+  .workspace {
+    margin: 0 -8px;
+  }
+
+  .with-panel .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+
+  .panel {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+</style>

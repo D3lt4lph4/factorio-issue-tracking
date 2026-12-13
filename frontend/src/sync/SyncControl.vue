@@ -1,0 +1,70 @@
+<script setup lang="ts">
+// The sync button with the time of the last successful sync, or the back end's message when a run cannot start or failed. Emits `synced` when a run finishes well.
+import { computed, onBeforeUnmount, onMounted } from "vue";
+import { lastSucceededAt, latestRun, loadLatestRun, startRun, stopFollowing, syncProblem } from "./syncRun";
+
+const emit = defineEmits<{ synced: [] }>();
+
+const running = computed(() => latestRun.value?.state === "running");
+const syncedAt = computed(() =>
+  lastSucceededAt.value
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastSucceededAt.value))
+    : null,
+);
+
+onMounted(() => loadLatestRun(() => emit("synced")));
+onBeforeUnmount(stopFollowing);
+</script>
+
+<template>
+  <div class="sync">
+    <button type="button" :disabled="running" @click="startRun(() => emit('synced'))">
+      {{ running ? "Syncing…" : "Sync" }}
+    </button>
+    <p v-if="syncProblem" class="problem" role="alert">{{ syncProblem }}</p>
+    <p v-else-if="syncedAt" class="when">Synced {{ syncedAt }}</p>
+  </div>
+</template>
+
+<style scoped>
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.when {
+  color: var(--muted);
+}
+
+.problem {
+  color: #ffb3a6;
+  max-width: 34ch;
+}
+</style>

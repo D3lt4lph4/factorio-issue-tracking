@@ -1,0 +1,59 @@
+<script setup lang="ts">
+// What the colours and the mark of a work item on the floor mean; the colours come from the scene's palette.
+import { cssColour, itemColour, toneColour } from "./scene/floorPalette";
+
+const tones = [
+  { colour: cssColour(toneColour.within), text: "Within expected time" },
+  { colour: cssColour(toneColour.up_to_twice), text: "Up to twice that" },
+  { colour: cssColour(toneColour.beyond), text: "Beyond" },
+];
+const warning = cssColour(itemColour.warning);
+</script>
+
+<template>
+  <ul class="legend">
+    <li v-for="tone in tones" :key="tone.text"><span class="swatch" :style="{ background: tone.colour }" />{{ tone.text }}</li>
+    <li>
+      <svg class="mark" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,10.5 1,10.5" :fill="warning" stroke="#1a1a1a" /></svg>
+      Has warnings
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #f1f3f6;
+}
+
+.mark {
+  width: 12px;
+  height: 12px;
+}
+
+@media (max-width: 760px) {
+  .legend {
+    gap: 4px 10px;
+    font-size: 12px;
+  }
+}
+</style>

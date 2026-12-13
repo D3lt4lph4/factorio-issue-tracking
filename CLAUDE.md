@@ -22,7 +22,7 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - No speculative placeholder files for later phases; planned parts are listed below, not created.
 - Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `api` on everything.
 
-## Tree (phases 1 to 3 exist now)
+## Tree (phases 1 to 4 exist now)
 
 ```
 issue-factory/
@@ -53,21 +53,33 @@ issue-factory/
 │                        start_sync (POST /api/sync), latest_sync (GET /api/sync); seed_sample_data, sync_in_background;
 │                        tests/postgres_integration.rs (needs TEST_DATABASE_URL)
 └─ frontend/             Vue 3 + TS + Vite, Dockerfile
+   ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core); out/ is git-ignored
    └─ src/
       ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts); generated/ = types from Rust
-      └─ app/            [phase 1] main.ts, App.vue, theme.css
-      planned, not created: floor/layout, floor/scene, feature, station, team, sync
+      ├─ app/            main.ts, App.vue (the page: wires state to components), theme.css
+      ├─ floor/          [phase 4] FactoryFloor.vue (mounts the scene, passes selection and dimming), FloorLegend.vue,
+      │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
+      │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles; feeders stacked
+      │  │               left of the line they feed), lineTree, beltPile, stationSlots, hitTest, geometry, floorMeasures;
+      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data
+      │  └─ scene/       Pixi v8 only, one file per thing drawn: FloorScene (assembles them), FloorTiles, Belt, Machine (a station),
+      │                  Item, Merger, Chest, LineName, Camera (pan, zoom, pinch, fit, taps), floorText, floorPalette
+      ├─ feature/        FeatureCards.vue, selectedFeature.ts
+      ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence)
+      ├─ team/           TeamFilter.vue, selectedTeamMember.ts, teamMembers.ts
+      └─ sync/           SyncControl.vue, syncRun.ts (latest run, polling, message)
 ```
 
 Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
 
-Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), later the factory canvas (`floor/*`, `station`, `feature`, `team`, `sync` folders of the front end).
+Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (front end folders above; done), next: arms, travelling-item animation and polish in `floor/scene`.
 
 ## Commands
 
 - Back end: `cd backend && cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings`.
 - Regenerate the TypeScript types after changing a type served by the API: `cd backend && cargo test export_bindings`. Files are written to `frontend/src/api/generated/` (path set in `backend/.cargo/config.toml`) and are committed; never edit them by hand. A type is served to the front end when it has `#[derive(TS)]` and `#[ts(export)]` (in `domain`, or the snapshot types in `flow`). Give `i64` fields `#[ts(type = "number")]` (ts-rs would say `bigint`, but JSON carries a number).
-- Front end: `cd frontend && npm install && npm run build` (type checks with vue-tsc), `npm run dev` for the dev server on 5174 (proxies `/api` to `BACKEND_URL`, default `http://localhost:8700`).
+- Front end: `cd frontend && npm install && npm run build` (type checks with vue-tsc), `npm test` (Vitest), `npm run dev` for the dev server on 5174 (proxies `/api` to `BACKEND_URL`, default `http://localhost:8700`).
+- Screenshots: with the back end running on sample data (`FACTORY_SAMPLE_DATA=1`) and `npm run dev` up, `npm run screenshots` writes desktop and phone PNGs to `frontend/screenshots/out/`; it fails on a console error or failed request (Chrome path: `CHROME_PATH`, default the Windows install).
 - Everything: `docker compose up` (database on host port 5433, back end on 8700, front end on 5174).
 - Back end environment: `DATABASE_URL`, `FACTORY_CONFIG` (path to factory.yaml), `GITLAB_URL`, `GITLAB_TOKEN` (both empty = sync off, POST /api/sync answers "GitLab is not configured"; the token needs the `read_api` scope), `FACTORY_SAMPLE_DATA=1` (fills an empty database with made-up work items at start-up). Which groups/projects are read is the `gitlab:` section of factory.yaml. With GitLab configured the back end starts one sync in the background at start-up. The back end fails at start-up with a clear message if the database is unreachable. Never invent or commit a token.
 
