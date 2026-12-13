@@ -1,11 +1,13 @@
-// What changed for each work item between two floor snapshots: which items moved to another station, which entered the floor and where the ones that left went.
+// What changed for each work item between two floor snapshots: which items moved to another station, which were taken out of a storage,
+// which entered the floor and where the ones that left went. Items coming into or leaving a storage are not moves: the tank's count shows them.
 // Pure TypeScript: it compares snapshots only and knows nothing of positions on screen.
 import type { Factory } from "../../api/generated/Factory";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 
-/** Where a travelling item comes from: a station, or the start of a line for an item new on the floor. */
+/** Where a travelling item comes from: a station, the storage of a line (the item was started), or the start of a line for an item new on the floor. */
 export type Departure =
   | { kind: "station"; lineKey: string; stepLabel: string }
+  | { kind: "storage"; lineKey: string }
   | { kind: "line_start"; lineKey: string };
 
 /** Where a travelling item goes: a station, the released chest of a line that ends, or an exit chest of a line. */
@@ -39,6 +41,17 @@ function places(snapshot: FloorSnapshot): Map<number, Place> {
       for (const item of station.items) {
         found.set(item.work_item_id, { lineKey: line.key, stepLabel: station.step_label });
       }
+    }
+  }
+  return found;
+}
+
+/** The line whose storage holds each stored item. */
+function storedIn(snapshot: FloorSnapshot): Map<number, string> {
+  const found = new Map<number, string>();
+  for (const line of snapshot.lines) {
+    for (const item of line.storage?.items ?? []) {
+      found.set(item.work_item_id, line.key);
     }
   }
   return found;
@@ -92,13 +105,17 @@ function take(budget: Map<string, number>, key: string): boolean {
 export function snapshotDiff(factory: Factory, previous: FloorSnapshot, next: FloorSnapshot): SnapshotDiff {
   const before = places(previous);
   const after = places(next);
+  const storedBefore = storedIn(previous);
   const moves: ItemMove[] = [];
   const vanished: number[] = [];
 
   for (const [workItemId, place] of after) {
     const was = before.get(workItemId);
     const to: Arrival = { kind: "station", lineKey: place.lineKey, stepLabel: place.stepLabel };
-    if (!was) {
+    const storage = storedBefore.get(workItemId);
+    if (!was && storage !== undefined) {
+      moves.push({ workItemId, from: { kind: "storage", lineKey: storage }, to });
+    } else if (!was) {
       moves.push({ workItemId, from: { kind: "line_start", lineKey: place.lineKey }, to });
     } else if (was.lineKey !== place.lineKey || was.stepLabel !== place.stepLabel) {
       moves.push({ workItemId, from: { kind: "station", ...was }, to });

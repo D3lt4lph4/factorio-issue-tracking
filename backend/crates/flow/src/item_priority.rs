@@ -1,0 +1,47 @@
+//! The priority of a work item, read from its scoped priority label (for example `priority::1`): a lower number comes first.
+
+use factory_domain::work_item::WorkItem;
+
+/// The number after `prefix` in the item's labels; the smallest when it carries several, `None` when it carries none that parses.
+pub fn item_priority(item: &WorkItem, prefix: &str) -> Option<u32> {
+    item.labels
+        .iter()
+        .filter_map(|label| label.strip_prefix(prefix)?.trim().parse::<u32>().ok())
+        .min()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_fixtures::work_item;
+
+    #[test]
+    fn the_number_after_the_prefix() {
+        let item = work_item(1, &["dev::backlog", "priority::2"]);
+        assert_eq!(item_priority(&item, "priority::"), Some(2));
+    }
+
+    #[test]
+    fn no_priority_label_or_one_that_is_not_a_number() {
+        assert_eq!(
+            item_priority(&work_item(1, &["dev::backlog"]), "priority::"),
+            None
+        );
+        assert_eq!(
+            item_priority(&work_item(1, &["priority::high"]), "priority::"),
+            None
+        );
+    }
+
+    #[test]
+    fn several_priority_labels_keep_the_highest_priority() {
+        let item = work_item(1, &["priority::3", "priority::1"]);
+        assert_eq!(item_priority(&item, "priority::"), Some(1));
+    }
+
+    #[test]
+    fn the_configured_prefix_is_used() {
+        let item = work_item(1, &["priority::3", "prio::4"]);
+        assert_eq!(item_priority(&item, "prio::"), Some(4));
+    }
+}

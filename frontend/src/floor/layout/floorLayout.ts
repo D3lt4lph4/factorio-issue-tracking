@@ -1,4 +1,4 @@
-// Turns the configuration and a floor snapshot into positions on the tile grid: rows per line, stations, belts, mergers, chests and item spots.
+// Turns the configuration and a floor snapshot into positions on the tile grid: rows per line, storage tanks, stations, belts, mergers, chests and item spots.
 // Pure TypeScript: no drawing library, no Vue, no fetching. Lines feeding another are stacked in rows to its left, recursively.
 import type { BeltState } from "../../api/generated/BeltState";
 import type { Factory } from "../../api/generated/Factory";
@@ -7,6 +7,7 @@ import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { StationFloor } from "../../api/generated/StationFloor";
 import type { Step } from "../../api/generated/Step";
+import type { StorageFloor } from "../../api/generated/StorageFloor";
 import { beltLength, beltPile } from "./beltPile";
 import {
   BELT_WIDTH,
@@ -19,6 +20,8 @@ import {
   RELEASED_CHEST_SIZE,
   ROW_ABOVE,
   ROW_BELOW,
+  TANK_HEIGHT,
+  TANK_WIDTH,
 } from "./floorMeasures";
 import type { Point, Rect } from "./geometry";
 import { type LineNode, lineTree } from "./lineTree";
@@ -99,6 +102,14 @@ export interface ChestLayout {
   count: number;
 }
 
+/** A line's storage: a tank on its row before the first belt, after the merger where feeders join. */
+export interface StorageLayout {
+  lineKey: string;
+  lineName: string;
+  storage: StorageFloor;
+  rect: Rect;
+}
+
 export interface LineNameLayout {
   lineKey: string;
   text: string;
@@ -116,6 +127,7 @@ export interface FloorLayout {
   items: ItemLayout[];
   mergers: MergerLayout[];
   chests: ChestLayout[];
+  storages: StorageLayout[];
 }
 
 const ROW_HEIGHT = ROW_ABOVE + ROW_BELOW;
@@ -131,6 +143,16 @@ function stationsOf(line: Line, snapshot: FloorSnapshot): StationFloor[] {
   );
 }
 
+/** The line's storage as the snapshot gives it, or empty when the snapshot has none for a line configured with one; null without one. */
+function storageOf(line: Line, snapshot: FloorSnapshot): StorageFloor | null {
+  if (!line.storage) {
+    return null;
+  }
+  const floor = snapshot.lines.find((candidate) => candidate.key === line.key);
+  const { name, label, capacity } = line.storage;
+  return floor?.storage ?? { name, label, capacity, count: 0, overflowing: false, items: [] };
+}
+
 function waitingOf(station: StationFloor): FloorItem[] {
   return station.items.filter((item) => item.place === "waiting");
 }
@@ -143,7 +165,8 @@ function rowWidth(line: Line, snapshot: FloorSnapshot): number {
     0,
   );
   const chest = line.destination.kind === "ends_at" ? RELEASED_CHEST_SIZE : 0;
-  return body + outBeltLength(line) + chest;
+  const tank = line.storage ? TANK_WIDTH : 0;
+  return tank + body + outBeltLength(line) + chest;
 }
 
 function outBeltLength(line: Line): number {
@@ -182,6 +205,7 @@ class LayoutBuilder {
     items: [],
     mergers: [],
     chests: [],
+    storages: [],
   };
 
   constructor(
@@ -282,6 +306,17 @@ class LayoutBuilder {
     out.lineNames.push({ lineKey: line.key, text: line.name, at: { x: left + 0.3, y: rowY - ROW_ABOVE + 0.3 } });
     const stations = stationsOf(line, this.snapshot);
     let x = left;
+
+    const storage = storageOf(line, this.snapshot);
+    if (storage) {
+      out.storages.push({
+        lineKey: line.key,
+        lineName: line.name,
+        storage,
+        rect: { x, y: rowY - TANK_HEIGHT / 2, w: TANK_WIDTH, h: TANK_HEIGHT },
+      });
+      x += TANK_WIDTH;
+    }
 
     line.steps.forEach((step, index) => {
       const station = stations[index]!;

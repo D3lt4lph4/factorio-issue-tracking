@@ -54,6 +54,7 @@ mod tests {
             name: key.to_string(),
             steps: vec![],
             exits: vec![],
+            storage: None,
             destination,
         }
     }

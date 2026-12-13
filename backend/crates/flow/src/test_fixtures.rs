@@ -9,6 +9,7 @@ use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::{Exit, Line, LineDestination};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::step::{Step, StepRequirement};
+use factory_domain::storage::Storage;
 use factory_domain::work_item::WorkItem;
 
 /// An instant in December 2026 (the 7th is a Monday, the 12th and 13th a weekend).
@@ -39,6 +40,7 @@ pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
         name: key.to_string(),
         steps,
         exits: vec![],
+        storage: None,
         destination,
     }
 }
@@ -47,6 +49,17 @@ pub fn with_exit(mut line: Line, label: &str) -> Line {
     line.exits.push(Exit {
         name: label.to_string(),
         label: label.to_string(),
+    });
+    line
+}
+
+/// A storage named after its label, with the priority prefix `priority::`.
+pub fn with_storage(mut line: Line, label: &str, capacity: Option<u32>) -> Line {
+    line.storage = Some(Storage {
+        name: label.to_string(),
+        label: label.to_string(),
+        capacity,
+        priority_prefix: "priority::".to_string(),
     });
     line
 }

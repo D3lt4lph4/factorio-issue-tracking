@@ -1,4 +1,4 @@
-//! Where an open work item is: at the step whose label it carries, in an exit of a line, or not on the floor at all.
+//! Where an open work item is: at the step whose label it carries, in an exit of a line, in the storage of a line, or not on the floor at all.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -20,6 +20,11 @@ pub enum ItemPosition {
         line: usize,
         exit: usize,
     },
+    /// Not started: waiting in the storage of the line, since `entered_at`.
+    InStorage {
+        line: usize,
+        entered_at: DateTime<Utc>,
+    },
     OffFloor,
 }
 
@@ -28,7 +33,9 @@ pub fn is_open(item: &WorkItem) -> bool {
     item.state != "closed"
 }
 
-/// An exit label wins over step labels. Among several step labels, the most recently entered wins; on a tie, the later in file order.
+/// An exit label wins over everything. A step label wins over a storage label (the item has started).
+/// Among several step labels, the most recently entered wins; on a tie, the later in file order.
+/// Among several storage labels (of different lines), the first line in file order wins.
 pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
     for (line_index, line) in factory.lines.iter().enumerate() {
         if let Some(exit) = line
@@ -52,13 +59,30 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
         })
         .collect();
     match carried.iter().max_by_key(|(_, entered_at)| *entered_at) {
-        None => ItemPosition::OffFloor,
+        None => in_storage(factory, item, history),
         Some(&(at, entered_at)) => ItemPosition::AtStep {
             at,
             entered_at,
             several_steps: carried.len() > 1,
         },
     }
+}
+
+fn in_storage(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
+    factory
+        .lines
+        .iter()
+        .enumerate()
+        .find_map(|(line, l)| {
+            let storage = l.storage.as_ref()?;
+            item.labels
+                .contains(&storage.label)
+                .then(|| ItemPosition::InStorage {
+                    line,
+                    entered_at: step_entered_at(item, &storage.label, history),
+                })
+        })
+        .unwrap_or(ItemPosition::OffFloor)
 }
 
 /// The step an item was at most recently, judged from its current labels and from every step label ever added to it.
@@ -84,7 +108,9 @@ pub fn last_step(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{added, at, ends, factory, feeds, line, step, with_exit, work_item};
+    use crate::test_fixtures::{
+        added, at, ends, factory, feeds, line, step, with_exit, with_storage, work_item,
+    };
 
     fn two_lines() -> Factory {
         factory(vec![
@@ -92,10 +118,14 @@ mod tests {
                 line("spec", vec![step("spec::draft", 1, 1.0)], feeds("dev")),
                 "spec::no-dev",
             ),
-            line(
-                "dev",
-                vec![step("dev::doing", 1, 1.0), step("dev::review", 1, 1.0)],
-                ends(),
+            with_storage(
+                line(
+                    "dev",
+                    vec![step("dev::doing", 1, 1.0), step("dev::review", 1, 1.0)],
+                    ends(),
+                ),
+                "dev::backlog",
+                None,
             ),
         ])
     }
@@ -128,6 +158,37 @@ mod tests {
         assert_eq!(
             item_position(&two_lines(), &item, &[]),
             ItemPosition::OffFloor
+        );
+    }
+
+    #[test]
+    fn storage_label_alone_puts_the_item_in_the_storage_since_the_label_was_added() {
+        let item = work_item(1, &["dev::backlog", "priority::2"]);
+        let stored = added(1, "dev::backlog", at(9, 0));
+        assert_eq!(
+            item_position(&two_lines(), &item, &[&stored]),
+            ItemPosition::InStorage {
+                line: 1,
+                entered_at: at(9, 0)
+            }
+        );
+    }
+
+    #[test]
+    fn a_step_label_wins_over_the_storage_label() {
+        let item = work_item(1, &["dev::backlog", "spec::draft"]);
+        assert!(matches!(
+            item_position(&two_lines(), &item, &[]),
+            ItemPosition::AtStep { .. }
+        ));
+    }
+
+    #[test]
+    fn an_exit_label_wins_over_the_storage_label() {
+        let item = work_item(1, &["dev::backlog", "spec::no-dev"]);
+        assert_eq!(
+            item_position(&two_lines(), &item, &[]),
+            ItemPosition::InExit { line: 0, exit: 0 }
         );
     }
 

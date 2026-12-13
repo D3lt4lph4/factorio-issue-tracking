@@ -6,10 +6,10 @@ import type { Factory } from "../api/generated/Factory";
 import type { FloorItem } from "../api/generated/FloorItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { ItemSchedule } from "../api/generated/ItemSchedule";
-import type { ItemWarning } from "../api/generated/ItemWarning";
 import { type ItemFilters, matchesFilters } from "../floor/dimming";
 import type { StationSelection } from "./selectedStation";
 import { stationExplanation } from "./stationExplanation";
+import { warningWords } from "./warningWords";
 
 const props = defineProps<{
   factory: Factory;
@@ -25,21 +25,6 @@ const SCHEDULE: Record<ItemSchedule, string> = {
   on_track: "On track",
   none: "No schedule",
 };
-
-function warningWords(warning: ItemWarning): string {
-  switch (warning.kind) {
-    case "several_steps":
-      return "On several steps at once";
-    case "check_failed":
-      return `Fails the check “${warning.check}”`;
-    case "no_merge_request":
-      return "No merge request";
-    case "no_reviewer":
-      return `No reviewer on ${warning.repository}`;
-    case "no_due_date":
-      return "No due date";
-  }
-}
 
 function days(value: number): string {
   return `${Math.round(value * 10) / 10}`;
@@ -70,7 +55,13 @@ const view = computed(() => {
   return {
     title: `${line.name} · ${step.name}`,
     label: step.label,
-    explanation: stationExplanation(props.factory, line.key, step, station),
+    explanation: stationExplanation(
+      props.factory,
+      line.key,
+      step,
+      station,
+      line.steps[0]?.label === step.label ? (props.snapshot.lines.find((candidate) => candidate.key === line.key)?.storage ?? null) : null,
+    ),
     rows,
     hidden: station.items.length - rows.length,
   };

@@ -22,8 +22,13 @@ function line(key: string, steps: number, destination: Line["destination"], exit
       requires: [],
     })),
     exits: Array.from({ length: exits }, (_, index) => ({ name: `Exit ${index}`, label: `${key}::exit-${index}` })),
+    storage: null,
     destination,
   };
+}
+
+function withStorage(of: Line, capacity: number | null = 20): Line {
+  return { ...of, storage: { name: "Backlog", label: `${of.key}::backlog`, capacity, priority_prefix: "priority::" } };
 }
 
 const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: target });
@@ -71,6 +76,9 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
       }),
       exits: each.exits.map((exit) => ({ label: exit.label, count: 3 })),
       released: each.destination.kind === "ends_at" ? 7 : 0,
+      storage: each.storage
+        ? { name: each.storage.name, label: each.storage.label, capacity: each.storage.capacity, count: 5, overflowing: false, items: [] }
+        : null,
     })),
     features: [],
     released: 7,
@@ -84,6 +92,7 @@ function solidRects(layout: FloorLayout): { name: string; rect: Rect }[] {
     ...layout.belts.map((belt, index) => ({ name: `belt ${index} of ${belt.lineKey}`, rect: belt.rect })),
     ...layout.mergers.map((merger) => ({ name: `merger into ${merger.intoLineKey}`, rect: merger.rect })),
     ...layout.chests.map((chest) => ({ name: `chest ${chest.label} of ${chest.lineKey}`, rect: chest.rect })),
+    ...layout.storages.map((storage) => ({ name: `storage of ${storage.lineKey}`, rect: storage.rect })),
     ...layout.junctions
       .filter((junction) => junction.kind === "corner")
       .map((junction) => ({ name: `corner into ${junction.lineKey}`, rect: junction.rect })),
@@ -222,9 +231,35 @@ describe("layoutFloor", () => {
     expect(layout.mergers[0]!.inlets).toEqual(["north", "west", "south"]);
     expect(layout.junctions.map((junction) => junction.kind)).toEqual(["corner", "corner"]);
     expect(layout.rows.map((row) => row.lineKey)).toEqual(["functional", "technical", "bugs", "development"]);
+    expect(layout.storages.map((storage) => [storage.lineKey, storage.storage.count > 0])).toEqual([["development", true]]);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
     expectItemsInPlace(layout);
+  });
+
+  it("puts a line's storage tank on its row after the merger, right before its first belt", () => {
+    const fed = factory([line("spec", 1, feeds("dev")), line("ops", 1, feeds("dev")), withStorage(line("dev", 2, ends))]);
+    const layout = layoutFloor(fed, snapshot(fed, () => 3));
+    expect(layout.storages).toHaveLength(1);
+    const tank = layout.storages[0]!;
+    expect(tank.lineKey).toBe("dev");
+    expect(tank.storage.count).toBe(5);
+    const merger = layout.mergers.find((each) => each.intoLineKey === "dev")!;
+    expect(tank.rect.x).toBe(merger.rect.x + merger.rect.w);
+    expect(tank.rect.y + tank.rect.h / 2).toBe(rowOf(layout, "dev"));
+    const intake = layout.belts.find((belt) => belt.stepLabel === "dev::0")!;
+    expect(intake.rect.x).toBe(tank.rect.x + tank.rect.w);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+    expectItemsInPlace(layout);
+  });
+
+  it("draws an empty tank for a configured storage the snapshot does not mention", () => {
+    const single = factory([withStorage(line("dev", 1, ends), null)]);
+    const floor = snapshot(single);
+    floor.lines[0]!.storage = null;
+    const tank = layoutFloor(single, floor).storages[0]!;
+    expect(tank.storage).toEqual({ name: "Backlog", label: "dev::backlog", capacity: null, count: 0, overflowing: false, items: [] });
   });
 
   it("gives each line that ends its own released chest with its own count", () => {

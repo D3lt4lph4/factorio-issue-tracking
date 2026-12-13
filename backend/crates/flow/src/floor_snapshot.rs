@@ -24,6 +24,7 @@ use crate::released::released_from_line;
 use crate::station_load::{ItemPlace, station_load};
 use crate::station_state::{BeltState, Load, StationState, belt_state, station_state};
 use crate::step_at::StepAt;
+use crate::storage_floor::{StorageFloor, Stored, storage_floor};
 use crate::time_in_step::days_in_step;
 
 /// The validated configuration and the synced data the snapshot is computed from.
@@ -47,7 +48,7 @@ pub struct FloorSnapshot {
     pub features: Vec<FeatureProgress>,
     /// Released at the end of every line that `ends_at`, together; each line's own count is in its `LineFloor`.
     pub released: u32,
-    /// Open work items carrying no step or exit label of any line.
+    /// Open work items carrying no step, exit or storage label of any line.
     pub off_floor: u32,
 }
 
@@ -61,6 +62,8 @@ pub struct LineFloor {
     pub exits: Vec<ExitCount>,
     /// Work items released at the end of this line; always 0 for a line that feeds another.
     pub released: u32,
+    /// Items not started, before the first station; `None` when the line has no storage.
+    pub storage: Option<StorageFloor>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -146,6 +149,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let no_ids: Vec<i64> = Vec::new();
 
     let mut at_steps: HashMap<StepAt, Vec<AtStep>> = HashMap::new();
+    let mut stored_by_line: Vec<Vec<Stored>> = factory.lines.iter().map(|_| Vec::new()).collect();
     let mut exits = Vec::new();
     let mut off_floor = 0;
     let mut released = 0;
@@ -173,6 +177,12 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
             ItemPosition::InExit { line, exit } if counts_in_exit(item, input.released_since) => {
                 exits.push((line, exit))
             }
+            ItemPosition::InStorage { line, entered_at } if is_open(item) => stored_by_line[line]
+                .push(Stored {
+                    item,
+                    entered_at,
+                    features: item_features.get(&item.id).unwrap_or(&no_ids),
+                }),
             ItemPosition::OffFloor if is_open(item) => off_floor += 1,
             _ => {}
         }
@@ -204,8 +214,16 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                         line: line_index,
                         step: step_index,
                     };
-                    let state =
-                        station_state(loads[&at], next_step(factory, at).map(|next| loads[&next]));
+                    let stored_before = if step_index == 0 {
+                        stored_by_line[line_index].len()
+                    } else {
+                        0
+                    };
+                    let state = station_state(
+                        loads[&at],
+                        next_step(factory, at).map(|next| loads[&next]),
+                        stored_before,
+                    );
                     let items: Vec<FloorItem> = station_load(
                         at_steps.remove(&at).unwrap_or_default(),
                         |entry| (entry.entered_at, entry.item.id),
@@ -244,6 +262,15 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 .collect(),
             exits: exits_per_line.next().unwrap_or_default(),
             released: released_by_line[line_index],
+            storage: line.storage.as_ref().map(|storage| {
+                storage_floor(
+                    storage,
+                    &line.key,
+                    std::mem::take(&mut stored_by_line[line_index]),
+                    &checks,
+                    input.now,
+                )
+            }),
         })
         .collect();
 
@@ -304,23 +331,27 @@ mod tests {
     use super::*;
     use crate::test_fixtures::{
         added, at, ends, factory, feeds, line, merge_request, review_step, step, with_exit,
-        work_item,
+        with_storage, work_item,
     };
 
-    /// spec (one step, 1 place) feeds dev (doing: 1 place, review: 1 place, requires merge request and reviewer).
+    /// spec (one step, 1 place) feeds dev (storage of capacity 2; doing: 1 place, review: 1 place, requires merge request and reviewer).
     fn factory_under_test() -> Factory {
         factory(vec![
             with_exit(
                 line("spec", vec![step("spec::draft", 1, 2.0)], feeds("dev")),
                 "spec::no-dev",
             ),
-            line(
-                "dev",
-                vec![
-                    step("dev::doing", 1, 2.0),
-                    review_step("dev::review", 1, 1.0),
-                ],
-                ends(),
+            with_storage(
+                line(
+                    "dev",
+                    vec![
+                        step("dev::doing", 1, 2.0),
+                        review_step("dev::review", 1, 1.0),
+                    ],
+                    ends(),
+                ),
+                "dev::backlog",
+                Some(2),
             ),
             line("empty", vec![], ends()),
         ])
@@ -391,6 +422,51 @@ mod tests {
         assert_eq!(doing.state, StationState::Bottleneck);
         assert_eq!(doing.belt, BeltState::Stopped);
         assert_eq!(floor.lines[1].stations[1].state, StationState::Starved);
+    }
+
+    #[test]
+    fn stored_items_fill_the_storage_and_leave_the_first_station_idle() {
+        let items = [
+            work_item(1, &["dev::backlog"]),
+            work_item(2, &["dev::backlog", "priority::1"]),
+            work_item(3, &["dev::backlog", "dev::review"]),
+        ];
+        let floor = snapshot(&items, &[], &[]);
+        let dev = &floor.lines[1];
+        let storage = dev.storage.as_ref().unwrap();
+        assert_eq!((storage.count, storage.overflowing), (2, false));
+        assert_eq!(
+            storage
+                .items
+                .iter()
+                .map(|item| item.work_item_id)
+                .collect::<Vec<_>>(),
+            vec![2, 1]
+        );
+        assert_eq!(dev.stations[0].state, StationState::Idle);
+        assert_eq!(dev.stations[1].items[0].work_item_id, 3);
+        assert_eq!(floor.lines[0].storage, None);
+        assert_eq!(floor.off_floor, 0);
+    }
+
+    #[test]
+    fn a_full_storage_neither_blocks_the_feeding_line_nor_makes_a_bottleneck() {
+        let mut items = vec![
+            work_item(1, &["spec::draft"]),
+            work_item(2, &["dev::doing"]),
+        ];
+        items.extend((10..15).map(|id| work_item(id, &["dev::backlog"])));
+        let floor = snapshot(&items, &[], &[]);
+        assert_eq!(floor.lines[0].stations[0].state, StationState::Running);
+        assert_eq!(floor.lines[1].stations[0].state, StationState::Running);
+        assert!(floor.lines[1].storage.as_ref().unwrap().overflowing);
+    }
+
+    #[test]
+    fn closed_stored_items_are_not_in_the_storage() {
+        let floor = snapshot(&[closed(1, &["dev::backlog"], 8)], &[], &[]);
+        assert_eq!(floor.lines[1].storage.as_ref().unwrap().count, 0);
+        assert_eq!(floor.lines[1].stations[0].state, StationState::Starved);
     }
 
     #[test]

@@ -1,5 +1,6 @@
 // A station drawn as a machine: its body (MachineBody), status light and state word, the rotor that turns while it works, the beacon of a bottleneck,
-// the output gate of a blocked station, the step name above and, when items lack a requirement, how many below. Starved machines are dimmed and still.
+// the output gate of a blocked station, the step name above and, when items lack a requirement, how many below. Starved machines are dimmed and still;
+// idle ones (empty while their storage holds work) are still but not dimmed.
 import { Container, Graphics, type Text } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { lackingWords } from "../../station/stationExplanation";
@@ -18,6 +19,7 @@ const STATE_WORD: Record<StationState, string> = {
   bottleneck: "BOTTLENECK",
   blocked: "BLOCKED",
   starved: "STARVED",
+  idle: "IDLE",
 };
 
 /** Where the step name's baseline sits above the body, leaving room for what stands on the roof. */
@@ -88,7 +90,7 @@ export class Machine extends Container {
     if (state === "starved") {
       dashedRect(this.edge, width, height, accent);
     } else {
-      const strong = state !== "running";
+      const strong = state !== "running" && state !== "idle";
       this.edge.roundRect(-1, -1, width + 2, height + 2, 6).stroke({ width: strong ? 3.5 : 1.5, color: accent, alpha: strong ? 1 : 0.6 });
     }
 

@@ -38,6 +38,7 @@ pub struct LineFile {
     pub steps: Vec<StepFile>,
     #[serde(default)]
     pub exits: Vec<ExitFile>,
+    pub storage: Option<StorageFile>,
     pub feeds: Option<String>,
     pub ends_at: Option<String>,
 }
@@ -58,6 +59,15 @@ pub struct StepFile {
 pub struct ExitFile {
     pub name: String,
     pub label: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StorageFile {
+    pub name: String,
+    pub label: String,
+    pub capacity: Option<u32>,
+    pub priority_prefix: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

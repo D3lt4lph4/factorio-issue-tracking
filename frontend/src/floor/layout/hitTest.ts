@@ -1,16 +1,19 @@
-// What a tap on the floor touches: a work item (and so its station), a station, or the belt leading into a station.
+// What a tap on the floor touches: a work item (and so its station), a station, the belt leading into a station, or a storage tank.
 import { ITEM_SIZE } from "./floorMeasures";
 import type { FloorLayout } from "./floorLayout";
 import { contains, type Point } from "./geometry";
 
-export interface FloorHit {
-  lineKey: string;
-  stepLabel: string;
-  /** Set when the tap touched a work item. */
-  workItemId: number | null;
-}
+export type FloorHit =
+  | {
+      kind: "station";
+      lineKey: string;
+      stepLabel: string;
+      /** Set when the tap touched a work item. */
+      workItemId: number | null;
+    }
+  | { kind: "storage"; lineKey: string };
 
-/** Room above a machine taken by its step name, which also selects it. */
+/** Room above a machine or tank taken by its name, which also selects it. */
 const NAME_ABOVE = 1;
 
 /**
@@ -27,7 +30,7 @@ export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withIt
       const distance = Math.hypot(dx, dy);
       if (!nearest || distance < nearest.distance) {
         nearest = {
-          hit: { lineKey: item.lineKey, stepLabel: item.stepLabel, workItemId: item.item.work_item_id },
+          hit: { kind: "station", lineKey: item.lineKey, stepLabel: item.stepLabel, workItemId: item.item.work_item_id },
           distance,
         };
       }
@@ -37,16 +40,23 @@ export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withIt
     return nearest.hit;
   }
 
+  for (const storage of layout.storages) {
+    const { x, y, w, h } = storage.rect;
+    if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
+      return { kind: "storage", lineKey: storage.lineKey };
+    }
+  }
+
   for (const station of layout.stations) {
     const { x, y, w, h } = station.rect;
     if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
-      return { lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null };
+      return { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null };
     }
   }
 
   for (const belt of layout.belts) {
     if (belt.stepLabel !== null && contains(belt.rect, point, tolerance)) {
-      return { lineKey: belt.lineKey, stepLabel: belt.stepLabel, workItemId: null };
+      return { kind: "station", lineKey: belt.lineKey, stepLabel: belt.stepLabel, workItemId: null };
     }
   }
   return null;

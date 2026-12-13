@@ -1,5 +1,5 @@
 // Takes screenshots of the running app (dev server on 5174, back end with sample data) with headless Chrome, into screenshots/out/.
-// Stills with reduced motion and with motion, a close-up and the simplified zoomed-out floor, a motion sequence, a stress measurement with 300 items,
+// Stills with reduced motion and with motion, a close-up of the stations and of the storage tank, the storage panel, the simplified zoomed-out floor, a motion sequence, a stress measurement with 300 items,
 // and, when FACTORY_DB_CONTAINER names the Postgres container, a travel sequence after moving work items in the database.
 // Fails on a console error, a page error or a failed request. Usage: npm run screenshots [-- base-url]
 import { execFileSync } from "node:child_process";
@@ -85,6 +85,41 @@ async function tapStation(page, lineKey, stepLabel, touch) {
   await page.waitForTimeout(400);
 }
 
+/** Taps (or clicks) the line's storage tank and waits for the storage panel. */
+async function tapStorage(page, lineKey, touch) {
+  const point = await page.evaluate((line) => window.issueFactoryFloor?.storageScreenCentre(line) ?? null, lineKey);
+  if (!point) {
+    throw new Error(`the storage of ${lineKey} is not on the floor`);
+  }
+  const canvas = await page.locator(".canvas-host canvas").boundingBox();
+  const x = canvas.x + point.x;
+  const y = canvas.y + point.y;
+  if (touch) {
+    await page.touchscreen.tap(x, y);
+  } else {
+    await page.mouse.click(x, y);
+  }
+  await page.waitForSelector('aside.panel[aria-label="Storage"]', { timeout: 5000 }).catch(() => {
+    throw new Error(`tapping the storage of ${lineKey} at ${Math.round(x)},${Math.round(y)} did not open the storage panel`);
+  });
+  await page.waitForTimeout(400);
+}
+
+/** Centres the view on the line's storage tank at `pixelsPerTile`, read at a known zoom like lookAtLine. */
+async function lookAtStorage(page, lineKey, pixelsPerTile) {
+  await page.evaluate(
+    ([line, pixels]) => {
+      const floor = window.issueFactoryFloor;
+      floor.lookAt(0, 0, 40);
+      const host = document.querySelector(".canvas-host").getBoundingClientRect();
+      const tank = floor.storageScreenCentre(line);
+      floor.lookAt((tank.x - host.width / 2) / 40 + 2.5, (tank.y - host.height / 2) / 40, pixels);
+    },
+    [lineKey, pixelsPerTile],
+  );
+  await page.waitForTimeout(250);
+}
+
 async function shoot(page, name) {
   const path = join(out, `${name}.png`);
   const image = await page.screenshot({ path });
@@ -126,6 +161,8 @@ try {
     await shoot(page, "desktop-initial");
     await tapStation(page, "development", "dev::review", false);
     await shoot(page, "desktop-review-selected");
+    await tapStorage(page, "development", false);
+    await shoot(page, "desktop-storage-selected");
     await page.locator("button.card").first().click();
     await page.waitForTimeout(300);
     await shoot(page, "desktop-feature-selected");
@@ -136,6 +173,8 @@ try {
     await shoot(page, "phone-initial");
     await tapStation(page, "development", "dev::review", true);
     await shoot(page, "phone-station-selected");
+    await tapStorage(page, "development", true);
+    await shoot(page, "phone-storage-selected");
     await context.close();
   }
 
@@ -145,6 +184,9 @@ try {
     await shoot(page, "desktop-motion-initial");
     await page.waitForTimeout(1500);
     await shoot(page, "desktop-motion-settled");
+
+    await lookAtStorage(page, "development", 72);
+    await shoot(page, "desktop-closeup-storage");
 
     await lookAtLine(page, "development", "dev::doing", "dev::release", 72);
     await shoot(page, "desktop-closeup-development");
@@ -251,6 +293,8 @@ try {
       );
     console.log(`stress (300 items), whole floor: ${JSON.stringify(await measure())}`);
     await shoot(page, "stress-300-items");
+    await lookAtStorage(page, "development", 60);
+    await shoot(page, "stress-storage-overflowing");
     await page.evaluate(() => window.issueFactoryFloor.lookAt(30, 12, 40));
     await page.waitForTimeout(500);
     console.log(`stress (300 items), detailed at 40 px per tile: ${JSON.stringify(await measure())}`);

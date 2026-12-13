@@ -23,6 +23,7 @@ function expectAlongBelts(path: Point[], target: Point): void {
     ...layout.junctions.map((junction) => junction.rect),
     ...layout.mergers.map((merger) => merger.rect),
     ...layout.stations.map((each) => each.rect),
+    ...layout.storages.map((each) => each.rect),
   ];
   for (const point of path.slice(0, -1)) {
     expect(solid.some((rect) => contains(rect, point, 1e-6)), `${point.x},${point.y} is on the line`).toBe(true);
@@ -31,6 +32,23 @@ function expectAlongBelts(path: Point[], target: Point): void {
 }
 
 describe("travelPath", () => {
+  it("leaves a storage tank through its outlet into the line's first station", () => {
+    const tank = layout.storages.find((each) => each.lineKey === "development")!;
+    const doing = station("dev::doing");
+    const target = { x: doing.slots[0]!.x, y: doing.slots[0]!.y };
+    const path = travelPath(layout, { kind: "storage", lineKey: "development" }, {
+      kind: "spot",
+      lineKey: "development",
+      stepLabel: "dev::doing",
+      on: "station",
+      centre: target,
+    })!;
+    expect(path[0]).toEqual({ x: tank.rect.x + tank.rect.w / 2, y: row("development").y });
+    expect(path[1]).toEqual({ x: tank.rect.x + tank.rect.w, y: row("development").y });
+    expectAlongBelts(path, target);
+  });
+
+
   it("runs forward along a row from a station's output to a spot on a later belt", () => {
     const target = layout.items.find((placed) => placed.stepLabel === "dev::review" && placed.on === "belt")!;
     const path = travelPath(layout, { kind: "station", lineKey: "development", stepLabel: "dev::doing" }, {

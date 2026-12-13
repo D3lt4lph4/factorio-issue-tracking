@@ -12,6 +12,6 @@ lines: Array<LineFloor>, features: Array<FeatureProgress>,
  */
 released: number, 
 /**
- * Open work items carrying no step or exit label of any line.
+ * Open work items carrying no step, exit or storage label of any line.
  */
 off_floor: number, };

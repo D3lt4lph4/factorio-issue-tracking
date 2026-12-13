@@ -3,6 +3,7 @@ use factory_domain::step::{Step, StepRequirement};
 
 use crate::error::ConfigError;
 use crate::factory_file::{LineFile, StepFile};
+use crate::validate_storage::validate_storage;
 
 /// Validates everything about one line that can be checked without looking at the other lines.
 pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
@@ -24,6 +25,11 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
             label: exit.label.clone(),
         })
         .collect();
+    let storage = file
+        .storage
+        .as_ref()
+        .map(|storage| validate_storage(key, storage))
+        .transpose()?;
     let destination = match (&file.feeds, &file.ends_at) {
         (Some(line), None) => LineDestination::Feeds { line: line.clone() },
         (None, Some(state)) => LineDestination::EndsAt {
@@ -47,6 +53,7 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
         name: file.name.clone(),
         steps,
         exits,
+        storage,
         destination,
     })
 }
@@ -108,6 +115,7 @@ mod tests {
             name: "Development".to_string(),
             steps,
             exits: vec![],
+            storage: None,
             feeds: feeds.map(str::to_string),
             ends_at: ends_at.map(str::to_string),
         }

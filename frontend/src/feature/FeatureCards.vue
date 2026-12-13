@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One card per feature: released out of total, a progress bar, and whether it moves or where it is stuck. Tapping a card selects or clears that feature.
+// One card per feature: released out of total, a progress bar, and whether it moves, is not started yet or where it is stuck. Tapping a card selects or clears that feature.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
@@ -21,6 +21,7 @@ const cards = computed(() =>
       progress: `${feature.released} of ${total} work items released`,
       share: total === 0 ? 0 : (feature.released / total) * 100,
       stuck: feature.stuck ? `Stuck in ${stepName(feature.stuck.line_key, feature.stuck.step_label)}` : null,
+      notStarted: feature.open > 0 && feature.open === feature.not_started,
     };
   }),
 );
@@ -38,7 +39,7 @@ const cards = computed(() =>
     >
       <span class="top">
         <span class="title">{{ card.title }}</span>
-        <span class="state" :class="{ stuck: card.stuck }">{{ card.stuck ?? "Moving" }}</span>
+        <span class="state" :class="{ stuck: card.stuck }">{{ card.stuck ?? (card.notStarted ? "Not started" : "Moving") }}</span>
       </span>
       <span class="bar"><span class="fill" :style="{ width: `${card.share}%` }" /></span>
       <span class="progress">{{ card.progress }}</span>

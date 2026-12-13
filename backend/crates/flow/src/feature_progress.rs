@@ -1,4 +1,5 @@
-//! Per feature: how many member items are released, how many are still open on the floor, and where it is stuck.
+//! Per feature: how many member items are released, how many are still open on the floor (and of those, not started), and where it is stuck.
+//! Stored items count as open and not started; they never make a feature stuck.
 
 use std::collections::HashMap;
 
@@ -17,8 +18,10 @@ pub struct FeatureProgress {
     pub title: String,
     pub web_url: Option<String>,
     pub released: u32,
-    /// Member items open at a step of a line.
+    /// Member items open on a line: at a step or in its storage.
     pub open: u32,
+    /// Of the open members, those in a storage, not started yet.
+    pub not_started: u32,
     /// Set when a member on the floor is beyond twice its expected time: the step of the member with the worst ratio.
     pub stuck: Option<StuckAt>,
 }
@@ -48,7 +51,13 @@ pub fn feature_progress(
                         .map(move |item| (line, station, item))
                 })
             });
-            let mut open = 0;
+            let not_started = lines
+                .iter()
+                .filter_map(|line| line.storage.as_ref())
+                .flat_map(|storage| &storage.items)
+                .filter(|item| item.features.contains(&feature.id))
+                .count() as u32;
+            let mut open = not_started;
             let mut any_beyond = false;
             let mut worst: Option<(f64, StuckAt)> = None;
             for (line, station, item) in members {
@@ -74,6 +83,7 @@ pub fn feature_progress(
                 web_url: feature.web_url.clone(),
                 released: released_by_feature.get(&feature.id).copied().unwrap_or(0),
                 open,
+                not_started,
                 stuck: worst.filter(|_| any_beyond).map(|(_, at)| at),
             }
         })
@@ -88,6 +98,7 @@ mod tests {
     use crate::item_schedule::ItemSchedule;
     use crate::station_load::ItemPlace;
     use crate::station_state::{BeltState, StationState};
+    use crate::storage_floor::{StorageFloor, StoredItem};
     use crate::test_fixtures::at;
 
     fn feature(id: i64) -> Feature {
@@ -145,14 +156,45 @@ mod tests {
             ],
             exits: vec![],
             released: 0,
+            storage: Some(StorageFloor {
+                name: "Backlog".to_string(),
+                label: "dev::backlog".to_string(),
+                capacity: None,
+                count: 2,
+                overflowing: false,
+                items: vec![stored(&[4]), stored(&[1, 4])],
+            }),
         }]
+    }
+
+    fn stored(features: &[i64]) -> StoredItem {
+        StoredItem {
+            work_item_id: 9,
+            iid: 9,
+            project_path: "p".to_string(),
+            title: "t".to_string(),
+            web_url: "u".to_string(),
+            assignees: vec![],
+            features: features.to_vec(),
+            priority: None,
+            days_in_storage: 40.0,
+            warnings: vec![],
+        }
+    }
+
+    #[test]
+    fn stored_members_are_open_and_not_started_but_never_stuck() {
+        let progress = feature_progress(&[feature(4), feature(1)], &floor(), &HashMap::new());
+        assert_eq!((progress[0].open, progress[0].not_started), (2, 2));
+        assert_eq!(progress[0].stuck, None);
+        assert_eq!((progress[1].open, progress[1].not_started), (3, 1));
     }
 
     #[test]
     fn stuck_where_the_worst_member_is() {
         let progress = feature_progress(&[feature(1)], &floor(), &HashMap::from([(1, 3)]));
         assert_eq!(progress[0].released, 3);
-        assert_eq!(progress[0].open, 2);
+        assert_eq!(progress[0].open, 3);
         assert_eq!(
             progress[0].stuck,
             Some(StuckAt {

@@ -5,8 +5,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
-import type { StationSelection } from "../station/selectedStation";
-import { type ItemFilters, matchesFilters } from "./dimming";
+import { filtersActive, type ItemFilters, matchesFilters } from "./dimming";
 import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
 import type { FloorHit } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
@@ -15,7 +14,7 @@ import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
 const props = defineProps<{
   factory: Factory;
   snapshot: FloorSnapshot;
-  selection: StationSelection | null;
+  selection: FloorHit | null;
   filters: ItemFilters;
   /** Shown on the released chest instead of the floor's total, for example the selected feature's. */
   releasedCount: number | null;
@@ -45,20 +44,33 @@ function showLayout(next: FloorLayout): void {
   shown = current;
 }
 
-const stations = computed(() =>
-  layout.value.stations.map((station) => ({
-    lineKey: station.lineKey,
-    stepLabel: station.step.label,
+/** Everything that can be selected, for keyboard and screen reader access: storages and stations. */
+const targets = computed(() => [
+  ...layout.value.storages.map((storage) => ({
+    hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
+    key: `${storage.lineKey}/storage`,
+    name: `${storage.lineName} ${storage.storage.name}`,
+  })),
+  ...layout.value.stations.map((station) => ({
+    hit: { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
+    key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
-);
+]);
+
+function sameTarget(a: FloorHit | null, b: FloorHit | null): boolean {
+  if (!a || !b || a.kind !== b.kind || a.lineKey !== b.lineKey) {
+    return false;
+  }
+  return a.kind === "storage" || (b.kind === "station" && a.stepLabel === b.stepLabel);
+}
 
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
 function applyFilters(): void {
-  scene?.setDimming((item) => !matchesFilters(item, props.filters));
+  scene?.setDimming((item) => !matchesFilters(item, props.filters), filtersActive(props.filters));
 }
 
 onMounted(async () => {
@@ -82,9 +94,12 @@ onMounted(async () => {
   scene.setReleasedCount(props.releasedCount);
   if (import.meta.env.DEV) {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
-    const view = window as unknown as { issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "lookAt" | "fitAll" | "stats"> };
+    const view = window as unknown as {
+      issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "fitAll" | "stats">;
+    };
     view.issueFactoryFloor = {
       stationScreenCentre: (lineKey, stepLabel) => scene?.stationScreenCentre(lineKey, stepLabel) ?? null,
+      storageScreenCentre: (lineKey) => scene?.storageScreenCentre(lineKey) ?? null,
       lookAt: (x, y, pixelsPerTile) => scene?.lookAt(x, y, pixelsPerTile),
       fitAll: () => scene?.fitAll(),
       stats: () => scene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
@@ -111,13 +126,12 @@ watch(
   () => props.selection,
   async (selection, previous) => {
     scene?.setSelection(selection);
-    const moved = selection && (selection.lineKey !== previous?.lineKey || selection.stepLabel !== previous?.stepLabel);
-    if (selection && moved) {
-      // The station panel may have just opened and shrunk the floor: wait for the new size before panning.
+    if (selection && !sameTarget(selection, previous ?? null)) {
+      // The panel may have just opened and shrunk the floor: wait for the new size before panning.
       await nextTick();
       await nextFrame();
       await nextFrame();
-      scene?.revealStation(selection.lineKey, selection.stepLabel);
+      scene?.reveal(selection);
     }
   },
 );
@@ -129,13 +143,9 @@ watch(
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
     <button v-else type="button" class="fit" @click="scene?.fitAll()">Fit all</button>
     <ul class="station-list">
-      <li v-for="station in stations" :key="`${station.lineKey}/${station.stepLabel}`">
-        <button
-          type="button"
-          :aria-pressed="selection?.lineKey === station.lineKey && selection?.stepLabel === station.stepLabel"
-          @click="emit('select', { lineKey: station.lineKey, stepLabel: station.stepLabel, workItemId: null })"
-        >
-          {{ station.name }}
+      <li v-for="target in targets" :key="target.key">
+        <button type="button" :aria-pressed="sameTarget(selection, target.hit)" @click="emit('select', target.hit)">
+          {{ target.name }}
         </button>
       </li>
     </ul>

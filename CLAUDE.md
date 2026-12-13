@@ -7,6 +7,8 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - **line**: a process pipeline (functional requirements, technical requirements, client bugs, development).
 - **step**: one stage of a line, identified by a GitLab scoped label (e.g. `dev::review`), with `places` (items worked at once) and `expected_days`.
 - **station**: how a step is drawn on screen. **belt**: where items beyond the places wait before a station.
+- **storage**: an optional tank before the first step of a line (`storage: { name, label, capacity?, priority_prefix? }`), holding open work items not started yet: they carry its label and no step or exit label (a step label wins: the item has started). Stored items are not a queue: not on a belt, no age tone, never late in a step, never a bottleneck; only `checks` warn. Ordered by **priority** (scoped label `priority::<n>` by default, lower first), then longest stored. Overflowing above its capacity.
+- **station states**: running, bottleneck, blocked, starved (empty and nothing waits, not even in the storage before it), **idle** (empty while the storage before it holds items). A storage never blocks the line feeding it.
 - **feeds**: a line feeding another line. **exits**: legitimate ways out of a line (e.g. closed without development). **ends_at**: the final state of a line that feeds nothing.
 - **feature**: a group of work items across lines; never itself on a line.
 - **check**: a requirement on work items (e.g. a task identifier pattern).
@@ -37,18 +39,19 @@ issue-factory/
 │  ├─ .cargo/config.toml sets TS_RS_EXPORT_DIR for the type export
 │  └─ crates/
 │     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature,
-│     │                  feature_membership, label_change, merge_request, check, gitlab_scope, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
-│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope)
+│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
+│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope, validate_storage)
 │     ├─ flow/           [phase 2] pure calculations, one rule per file, assembled by floor_snapshot.rs (input, output types, `floor_snapshot()`):
-│     │                  working_days, step_at, next_step, item_position, time_in_step, station_load, station_state, item_age,
-│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released (total and per ending line), feature_progress;
+│     │                  working_days, step_at, next_step, item_position (step, exit, storage or off the floor), time_in_step, station_load,
+│     │                  station_state (incl. idle and the storage/feeds rule), item_age, item_priority, storage_floor (a line's storage and its ordered items),
+│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released (total and per ending line), feature_progress (open, not_started, stuck);
 │     │                  test_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted)
 │     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues, label_events,
 │     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, feature_of_issue;
 │     │                  tests/client_against_mock_gitlab.rs (local axum mock) with tests/fixtures/*.json
 │     ├─ store/          [phase 3] Postgres pool, migrations (crates/store/migrations/*.sql), one query file per table (work_item, label_change,
 │     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + floor_data (load everything for the floor)
-│     ├─ sample/         [phase 3] made-up work items placed on the configured steps, for running without GitLab (domain only, no real names)
+│     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
 │     └─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
 │                        start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background;
@@ -59,22 +62,23 @@ issue-factory/
    └─ src/
       ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts); generated/ = types from Rust
       ├─ app/            main.ts, App.vue (the page: wires state to components), theme.css
-      ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection and dimming), FloorLegend.vue,
+      ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue,
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
-      │  │               junctions, mergers, stations, chests per ending line; feeders stacked left of the line they feed), lineTree,
-      │  │               beltPile, stationSlots, hitTest, geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
+      │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, chests per ending line; feeders stacked left of the line they feed), lineTree,
+      │  │               beltPile, stationSlots, hitTest (item, storage, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
       │  │               initialFrame (what the view opens on; phone: floor height around the most troubled station);
       │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items)
-      │  ├─ travel/      pure TS: snapshotDiff (which items moved, entered, left and to which chest), travelPath (the way along the
+      │  ├─ travel/      pure TS: snapshotDiff (which items moved, were taken out of a storage, entered, left and to which chest), travelPath (the way along the
       │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload trips)
       │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
-      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest, Machine (a station:
+      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
       │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
       │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
       │                  floorText, floorPalette
       ├─ feature/        FeatureCards.vue, selectedFeature.ts
-      ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence)
+      ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence), warningWords.ts (also used by storage/)
+      ├─ storage/        StoragePanel.vue (a storage's items in priority order), selectedStorage.ts
       ├─ team/           TeamFilter.vue, selectedTeamMember.ts, teamMembers.ts
       └─ sync/           SyncControl.vue, syncRun.ts (latest and last succeeded run, polling, message)
 ```
@@ -82,6 +86,7 @@ issue-factory/
 Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
 
 Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (done), 5 the factory floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done).
+Storage (a tank before the first step of a line for items not started, the idle station state, the storage panel; done).
 
 ## Commands
 

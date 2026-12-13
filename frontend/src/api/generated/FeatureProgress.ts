@@ -3,9 +3,13 @@ import type { StuckAt } from "./StuckAt";
 
 export type FeatureProgress = { feature_id: number, title: string, web_url: string | null, released: number, 
 /**
- * Member items open at a step of a line.
+ * Member items open on a line: at a step or in its storage.
  */
 open: number, 
+/**
+ * Of the open members, those in a storage, not started yet.
+ */
+not_started: number, 
 /**
  * Set when a member on the floor is beyond twice its expected time: the step of the member with the worst ratio.
  */

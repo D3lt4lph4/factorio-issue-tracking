@@ -1,9 +1,11 @@
-// A floor snapshot crowded with made-up work items, for measuring the layout and the drawn scene under load (300 items by default).
+// A floor snapshot crowded with made-up work items, for measuring the layout and the drawn scene under load (300 items by default),
+// with every configured storage holding as many again, which overflows it when its capacity is smaller.
 import type { AgeTone } from "../../../api/generated/AgeTone";
 import type { Factory } from "../../../api/generated/Factory";
 import type { FloorItem } from "../../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { StationState } from "../../../api/generated/StationState";
+import type { StoredItem } from "../../../api/generated/StoredItem";
 
 const TONES: AgeTone[] = ["within", "within", "up_to_twice", "beyond"];
 
@@ -50,6 +52,27 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
       }),
       exits: line.exits.map((exit) => ({ label: exit.label, count: 4 })),
       released: line.destination.kind === "ends_at" ? 40 : 0,
+      storage: line.storage
+        ? {
+            name: line.storage.name,
+            label: line.storage.label,
+            capacity: line.storage.capacity,
+            count,
+            overflowing: line.storage.capacity !== null && count > line.storage.capacity,
+            items: Array.from({ length: count }, (_, index): StoredItem => ({
+              work_item_id: 200000 + index,
+              iid: 2000 + index,
+              project_path: "stress/project",
+              title: `Stored stress item ${index}`,
+              web_url: "https://gitlab.example/stress",
+              assignees: [],
+              features: [],
+              priority: index % 4 === 3 ? null : (index % 4) + 1,
+              days_in_storage: index % 60,
+              warnings: [],
+            })),
+          }
+        : null,
     })),
     features: [],
     released: 40,

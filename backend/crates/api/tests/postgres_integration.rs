@@ -407,5 +407,32 @@ async fn sample_data_fills_an_empty_database_once_and_shows_on_the_floor() {
         .as_f64()
         .unwrap();
     assert!(doing_days > 10.0 && doing_days < 12.0, "{doing_days}");
+    let storage = &floor["lines"][3]["storage"];
+    assert_eq!(storage["count"], 40);
+    assert_eq!(storage["capacity"], 150);
+    assert_eq!(storage["items"][0]["priority"], 1);
+    database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_work_item_carrying_only_the_storage_label_is_kept_and_stored_on_the_floor() {
+    let Some(database) = TestDatabase::create().await else {
+        return;
+    };
+    let mut synced = synced_of(9);
+    synced.work_item.labels = vec!["dev::backlog".to_string(), "priority::2".to_string()];
+    synced.label_changes[0].label = "dev::backlog".to_string();
+    synced_work_item::save(&database.pool, &synced)
+        .await
+        .unwrap();
+
+    let floor = get_floor(&database).await;
+    let development = &floor["lines"][3];
+    assert_eq!(development["storage"]["count"], 1);
+    assert_eq!(development["storage"]["items"][0]["work_item_id"], 9);
+    assert_eq!(development["storage"]["items"][0]["priority"], 2);
+    assert_eq!(development["stations"][0]["state"], "idle");
+    assert_eq!(floor["off_floor"], 0);
+    assert_eq!(floor["features"][0]["not_started"], 1);
     database.drop_schema().await;
 }

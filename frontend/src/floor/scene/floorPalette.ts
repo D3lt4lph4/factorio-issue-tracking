@@ -65,6 +65,7 @@ export const stateColour: Record<StationState, number> = {
   bottleneck: 0xff5b47,
   blocked: 0xf2b134,
   starved: 0x8a93a0,
+  idle: 0x6fa8dc,
 };
 
 /** The simplified station block's body, a darker shade of the state colour. */
@@ -73,6 +74,7 @@ export const stateBlockColour: Record<StationState, number> = {
   bottleneck: 0x5c1f19,
   blocked: 0x5a4215,
   starved: 0x2a2f36,
+  idle: 0x1f3347,
 };
 
 export const hazardColour = { stripe: 0xf2b134, dark: 0x1a1a1a };
@@ -98,6 +100,20 @@ export const chestColour = {
   rivet: 0x9aa3ae,
   releasedTrim: 0xc9a54a,
   releasedBody: 0x3b3a33,
+};
+
+/** The storage tank: steel shell, the stored work as a fluid behind the sight glass, and the overflowing look. */
+export const tankColour = {
+  shell: 0x46505c,
+  shellLight: 0x5d6976,
+  shellDark: 0x2c333c,
+  hoop: 0x272d35,
+  glass: 0x10161c,
+  fluid: 0x3fa7b8,
+  fluidLight: 0x7fd3df,
+  overflow: 0xff7a45,
+  overflowLight: 0xffb08a,
+  tick: 0xc9d3df,
 };
 
 export const selectionColour = 0x5ee3ff;

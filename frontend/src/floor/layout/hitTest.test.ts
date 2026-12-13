@@ -12,6 +12,7 @@ describe("hitTest", () => {
   it("finds the work item under the tap, with its station", () => {
     const placed = layout.items.find((each) => each.on === "belt")!;
     expect(hitTest(layout, placed.centre)).toEqual({
+      kind: "station",
       lineKey: placed.lineKey,
       stepLabel: placed.stepLabel,
       workItemId: placed.item.work_item_id,
@@ -21,13 +22,21 @@ describe("hitTest", () => {
   it("finds the station when the tap is on its body away from items", () => {
     const review = layout.stations.find((station) => station.step.label === "dev::review")!;
     const header = { x: review.rect.x + 0.2, y: review.rect.y + 0.2 };
-    expect(hitTest(layout, header)).toEqual({ lineKey: "development", stepLabel: "dev::review", workItemId: null });
+    expect(hitTest(layout, header)).toEqual({ kind: "station", lineKey: "development", stepLabel: "dev::review", workItemId: null });
   });
 
   it("finds the station a belt leads into", () => {
     const belt = layout.belts.find((each) => each.stepLabel === "bug::triage")!;
     const middle = { x: belt.rect.x + belt.rect.w / 2, y: belt.rect.y + belt.rect.h / 2 };
-    expect(hitTest(layout, middle)?.stepLabel).toBe("bug::triage");
+    expect(hitTest(layout, middle)).toMatchObject({ kind: "station", stepLabel: "bug::triage" });
+  });
+
+  it("finds the storage tank, on its body and on its name above", () => {
+    const tank = layout.storages.find((each) => each.lineKey === "development")!;
+    const centre = { x: tank.rect.x + tank.rect.w / 2, y: tank.rect.y + tank.rect.h / 2 };
+    expect(hitTest(layout, centre)).toEqual({ kind: "storage", lineKey: "development" });
+    expect(hitTest(layout, { x: centre.x, y: tank.rect.y - 0.5 })).toEqual({ kind: "storage", lineKey: "development" });
+    expect(hitTest(layout, centre, 0, false)).toEqual({ kind: "storage", lineKey: "development" });
   });
 
   it("finds nothing on the bare floor", () => {
@@ -36,6 +45,6 @@ describe("hitTest", () => {
 
   it("finds the station instead of the item when items are not drawn", () => {
     const placed = layout.items.find((each) => each.on === "station")!;
-    expect(hitTest(layout, placed.centre, 0, false)).toEqual({ lineKey: placed.lineKey, stepLabel: placed.stepLabel, workItemId: null });
+    expect(hitTest(layout, placed.centre, 0, false)).toEqual({ kind: "station", lineKey: placed.lineKey, stepLabel: placed.stepLabel, workItemId: null });
   });
 });

@@ -43,6 +43,22 @@ describe("snapshotDiff", () => {
     ]);
   });
 
+  it("brings an item taken out of a storage from that storage, and lets items come into a storage without a move", () => {
+    const next = copy();
+    const storage = next.lines[3]!.storage!;
+    const started = storage.items.shift()!;
+    storage.count -= 1;
+    const doing = station(next, "dev::doing");
+    doing.items.push({ ...doing.items[0]!, work_item_id: started.work_item_id });
+    const back = station(next, "dev::test").items.pop()!;
+    storage.items.push({ ...started, work_item_id: back.work_item_id });
+    const diff = snapshotDiff(factory, base, next);
+    expect(diff.moves).toEqual([
+      { workItemId: started.work_item_id, from: { kind: "storage", lineKey: "development" }, to: { kind: "station", lineKey: "development", stepLabel: "dev::doing" } },
+    ]);
+    expect(diff.vanished).toEqual([back.work_item_id]);
+  });
+
   it("sends an item that left to the exit whose count went up", () => {
     const next = copy();
     const item = station(next, "functional::validation").items.pop()!;

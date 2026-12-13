@@ -42,6 +42,16 @@ pub enum ConfigError {
         step: String,
         value: String,
     },
+    #[error("the storage of line `{line}` has no name; give it one, for example name: Backlog")]
+    StorageWithoutName { line: String },
+    #[error(
+        "storage `{storage}` of line `{line}` has capacity = 0; capacity must be at least 1, or left out for no limit"
+    )]
+    StorageCapacityZero { line: String, storage: String },
+    #[error(
+        "storage `{storage}` of line `{line}` has an empty priority_prefix; leave it out for the default \"priority::\""
+    )]
+    StoragePriorityPrefixEmpty { line: String, storage: String },
     #[error("line `{line}` feeds `{target}`, which is not a line in the configuration")]
     FeedsUnknownLine { line: String, target: String },
     #[error("line `{line}` feeds itself")]

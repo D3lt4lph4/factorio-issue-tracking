@@ -1,4 +1,5 @@
-// The way an item travels along the belts of a floor layout: along its line's row, through the corner and merger into the line it feeds, to a spot, a station or a chest.
+// The way an item travels along the belts of a floor layout: out of a storage tank or a station, along its line's row, through the corner and merger
+// into the line it feeds, to a spot, a station or a chest.
 // Pure TypeScript on the layout; null when no forward way along the belts exists (the item then simply appears).
 import type { FloorLayout, RowLayout } from "../layout/floorLayout";
 import type { Point } from "../layout/geometry";
@@ -76,6 +77,13 @@ export function travelPath(layout: FloorLayout, from: Departure, target: TravelT
     }
     x = station.rect.x + station.rect.w;
     push(path, { x: station.rect.x + station.rect.w / 2, y: startRow.y });
+  } else if (from.kind === "storage") {
+    const tank = layout.storages.find((candidate) => candidate.lineKey === from.lineKey);
+    if (!tank) {
+      return null;
+    }
+    x = tank.rect.x + tank.rect.w;
+    push(path, { x: tank.rect.x + tank.rect.w / 2, y: startRow.y });
   } else {
     x = startRow.startX;
   }

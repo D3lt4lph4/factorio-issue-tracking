@@ -29,6 +29,15 @@ describe("stationExplanation", () => {
     expect(explain("bugs", "bug::triage")).toBe("Nothing is coming in. Look upstream for what holds the work back.");
   });
 
+  it("points to the storage for an idle station", () => {
+    const step = factory.lines[3]!.steps[0]!;
+    const idle = { step_label: step.label, state: "idle" as const, belt: "moving" as const, items: [], lacking_requirement: 0 };
+    const storage = floor.lines[3]!.storage!;
+    expect(stationExplanation(factory, "development", step, idle, storage)).toBe(
+      `Nothing in work, although Backlog holds ${storage.count} not started.`,
+    );
+  });
+
   it("counts places in use for a running station", () => {
     expect(explain("technical", "technical::validation")).toBe("2 of 2 places in use, 1 waiting on the belt.");
     expect(explain("functional", "functional::validation")).toBe("1 of 2 places in use, nothing waiting on the belt.");

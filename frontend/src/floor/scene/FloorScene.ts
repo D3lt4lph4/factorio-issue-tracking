@@ -1,8 +1,8 @@
-// The drawn floor: a Pixi application that assembles tiles, belts, junctions, mergers, chests, machines, arms and items from a floor layout,
+// The drawn floor: a Pixi application that assembles tiles, belts, junctions, mergers, chests, storage tanks, machines, arms and items from a floor layout,
 // animates them on one ticker, runs the items' travels, switches between the detailed and simplified floor with the zoom, and reports taps and hovers.
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
 import { Application, Container } from "pixi.js";
-import type { FloorItem } from "../../api/generated/FloorItem";
+import type { FilteredItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
 import type { FloorLayout, ItemLayout } from "../layout/floorLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
@@ -26,12 +26,10 @@ import { Machine } from "./Machine";
 import { Merger } from "./Merger";
 import { reuseByKey } from "./reuseByKey";
 import { StationBlock } from "./StationBlock";
+import { StorageTank } from "./StorageTank";
 
-export interface FloorSelection {
-  lineKey: string;
-  stepLabel: string;
-  workItemId: number | null;
-}
+/** What is selected on the floor: a station (and maybe one of its items) or a storage; the same shape as a tap's hit. */
+export type FloorSelection = FloorHit;
 
 /** Screen pixels around a tap that still reach a target, so small items stay tappable by a finger. */
 const TOUCH_REACH = 14;
@@ -68,6 +66,7 @@ export class FloorScene {
   private tees = new Map<string, BeltTee>();
   private mergers = new Map<string, Merger>();
   private chests = new Map<string, Chest>();
+  private tanks = new Map<string, StorageTank>();
   private machines = new Map<string, Machine>();
   private arms = new Map<string, Arm>();
   private blocks = new Map<string, StationBlock>();
@@ -81,13 +80,15 @@ export class FloorScene {
   private mergerList: Merger[] = [];
   private machineList: Machine[] = [];
   private armList: Arm[] = [];
+  private tankList: StorageTank[] = [];
   private viewWidth: number;
   private viewHeight: number;
   private fittedTo: "initial" | "all" = "initial";
   private selection: FloorSelection | null = null;
-  private dimmed: (item: FloorItem) => boolean = () => false;
+  private dimmed: (item: FilteredItem) => boolean = () => false;
+  private filtering = false;
   private releasedCount: number | null = null;
-  private hoveredMachine: Machine | null = null;
+  private hovered: Machine | StorageTank | null = null;
   private seconds = 0;
   /** Milliseconds spent in the ticker's work per frame, smoothed; for the stress measurement. */
   private workMs = 0;
@@ -163,6 +164,9 @@ export class FloorScene {
   private animate(deltaMs: number): void {
     const started = performance.now();
     this.detail.apply(this.camera.scale * TILE);
+    for (let index = 0; index < this.tankList.length; index += 1) {
+      this.tankList[index]!.setDetail(this.detail.current);
+    }
     if (this.tooltip.visible && this.detail.current < 0.5) {
       this.tooltip.hide();
     }
@@ -184,6 +188,9 @@ export class FloorScene {
       for (let index = 0; index < this.armList.length; index += 1) {
         this.armList[index]!.animate(seconds);
       }
+      for (let index = 0; index < this.tankList.length; index += 1) {
+        this.tankList[index]!.animate(deltaMs);
+      }
       this.travel.advance(deltaMs);
     }
     this.workMs = this.workMs * 0.95 + (performance.now() - started) * 0.05;
@@ -201,6 +208,9 @@ export class FloorScene {
     }
     for (const arm of this.armList) {
       arm.rest();
+    }
+    for (const tank of this.tankList) {
+      tank.rest();
     }
   }
 
@@ -238,13 +248,18 @@ export class FloorScene {
   private hover(screen: { x: number; y: number } | null): void {
     const detailed = this.detail.current >= 0.5;
     const hit = screen && this.layout ? hitTest(this.layout, this.worldPoint(screen), MOUSE_REACH / this.camera.scale / TILE, detailed) : null;
-    const machine = hit ? (this.machines.get(`${hit.lineKey}|${hit.stepLabel}`) ?? null) : null;
-    if (machine !== this.hoveredMachine) {
-      this.hoveredMachine?.setHovered(false);
-      machine?.setHovered(true);
-      this.hoveredMachine = machine;
+    let target: Machine | StorageTank | null = null;
+    if (hit?.kind === "station") {
+      target = this.machines.get(`${hit.lineKey}|${hit.stepLabel}`) ?? null;
+    } else if (hit?.kind === "storage") {
+      target = this.tanks.get(hit.lineKey) ?? null;
     }
-    const item = hit?.workItemId != null ? this.items.get(hit.workItemId) : undefined;
+    if (target !== this.hovered) {
+      this.hovered?.setHovered(false);
+      target?.setHovered(true);
+      this.hovered = target;
+    }
+    const item = hit?.kind === "station" && hit.workItemId !== null ? this.items.get(hit.workItemId) : undefined;
     if (screen && item) {
       this.tooltip.show(item.layout.item, screen.x, screen.y, this.viewWidth, this.viewHeight);
     } else {
@@ -305,6 +320,13 @@ export class FloorScene {
       (chest) => this.chestLayer.addChild(new Chest(chest)),
       (drawn, chest) => drawn.update(chest),
     );
+    this.tanks = reuseByKey(
+      this.tanks,
+      layout.storages,
+      (storage) => storage.lineKey,
+      (storage) => this.chestLayer.addChild(new StorageTank(storage)),
+      (drawn, storage) => drawn.update(storage),
+    );
     this.machines = reuseByKey(
       this.machines,
       layout.stations,
@@ -349,8 +371,9 @@ export class FloorScene {
     this.mergerList = [...this.mergers.values()];
     this.machineList = [...this.machines.values()];
     this.armList = [...this.arms.values()];
-    if (this.hoveredMachine && !this.machineList.includes(this.hoveredMachine)) {
-      this.hoveredMachine = null;
+    this.tankList = [...this.tanks.values()];
+    if (this.hovered && !(this.machineList as unknown[]).includes(this.hovered) && !(this.tankList as unknown[]).includes(this.hovered)) {
+      this.hovered = null;
     }
     this.tooltip.hide();
 
@@ -416,9 +439,10 @@ export class FloorScene {
     this.applySelection();
   }
 
-  /** `dimmed` says which items do not match the filters. */
-  setDimming(dimmed: (item: FloorItem) => boolean): void {
+  /** `dimmed` says which items do not match the filters; `filtering` whether any filter is active (the tanks then say how many of theirs match). */
+  setDimming(dimmed: (item: FilteredItem) => boolean, filtering: boolean): void {
     this.dimmed = dimmed;
+    this.filtering = filtering;
     this.applyDimming();
   }
 
@@ -431,21 +455,27 @@ export class FloorScene {
   private applySelection(): void {
     const selection = this.selection;
     const selected = (layout: { lineKey: string; step: { label: string } }) =>
-      selection !== null && layout.lineKey === selection.lineKey && layout.step.label === selection.stepLabel;
+      selection?.kind === "station" && layout.lineKey === selection.lineKey && layout.step.label === selection.stepLabel;
     for (const machine of this.machines.values()) {
       machine.setSelected(selected(machine.layout));
     }
     for (const block of this.blocks.values()) {
       block.setSelected(selected(block.layout));
     }
+    for (const tank of this.tanks.values()) {
+      tank.setSelected(selection?.kind === "storage" && selection.lineKey === tank.layout.lineKey);
+    }
     for (const item of this.items.values()) {
-      item.setHighlighted(selection?.workItemId === item.layout.item.work_item_id);
+      item.setHighlighted(selection?.kind === "station" && selection.workItemId === item.layout.item.work_item_id);
     }
   }
 
   private applyDimming(): void {
     for (const item of this.items.values()) {
       item.setDimmed(this.dimmed(item.layout.item));
+    }
+    for (const tank of this.tanks.values()) {
+      tank.setMatched(this.filtering ? tank.layout.storage.items.filter((item) => !this.dimmed(item)).length : null);
     }
   }
 
@@ -477,11 +507,11 @@ export class FloorScene {
     this.frame("all");
   }
 
-  /** Pans so the station is in view, when it is not. */
-  revealStation(lineKey: string, stepLabel: string): void {
-    const machine = this.machines.get(`${lineKey}|${stepLabel}`);
-    if (machine) {
-      const { rect } = machine.layout;
+  /** Pans so the selected station or storage tank is in view, when it is not. */
+  reveal(selection: FloorSelection): void {
+    const drawn = selection.kind === "station" ? this.machines.get(`${selection.lineKey}|${selection.stepLabel}`) : this.tanks.get(selection.lineKey);
+    if (drawn) {
+      const { rect } = drawn.layout;
       this.camera.reveal({ x: rect.x * TILE, y: (rect.y - 1) * TILE, width: rect.w * TILE, height: (rect.h + 1.5) * TILE }, this.viewWidth, this.viewHeight);
     }
   }
@@ -494,6 +524,16 @@ export class FloorScene {
     }
     const { rect } = machine.layout;
     return this.camera.worldToScreen({ x: (rect.x + rect.w / 2) * TILE, y: (rect.y + 0.4) * TILE });
+  }
+
+  /** Where the line's storage tank is on screen, in CSS pixels from the canvas' top-left; for scripted checks. */
+  storageScreenCentre(lineKey: string): { x: number; y: number } | null {
+    const tank = this.tanks.get(lineKey);
+    if (!tank) {
+      return null;
+    }
+    const { rect } = tank.layout;
+    return this.camera.worldToScreen({ x: (rect.x + rect.w / 2) * TILE, y: (rect.y + rect.h / 2) * TILE });
   }
 
   /** Centres the view on a point of the floor (in tiles) at `pixelsPerTile`; for scripted checks. */

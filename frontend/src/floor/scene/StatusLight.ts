@@ -1,5 +1,5 @@
 // A station's status light. Each state differs in shape as well as colour: running a round lamp, bottleneck a warning triangle,
-// blocked a square with a bar, starved an unlit ring. A lit lamp breathes gently while motion is allowed.
+// blocked a square with a bar, starved an unlit ring, idle a steady ring with a pause mark. A lit lamp breathes gently while motion is allowed.
 import { Container, Graphics } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { stateColour } from "./floorPalette";
@@ -20,7 +20,7 @@ export class StatusLight extends Container {
   update(state: StationState): void {
     const colour = stateColour[state];
     const r = RADIUS;
-    this.lit = state !== "starved";
+    this.lit = state !== "starved" && state !== "idle";
     this.glow.clear();
     if (this.lit) {
       this.glow.circle(0, 0, r + 6).fill({ color: colour, alpha: 0.28 });
@@ -43,6 +43,11 @@ export class StatusLight extends Container {
         break;
       case "starved":
         lamp.circle(0, 0, r).fill(0x1a1d22).stroke({ width: 2, color: colour });
+        break;
+      case "idle":
+        lamp.circle(0, 0, r).fill(0x1a1d22).stroke({ width: 2, color: colour });
+        lamp.rect(-3, -3.5, 2, 7).fill(colour);
+        lamp.rect(1, -3.5, 2, 7).fill(colour);
         break;
     }
   }

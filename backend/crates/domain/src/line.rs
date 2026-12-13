@@ -2,6 +2,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::step::Step;
+use crate::storage::Storage;
 
 /// A process pipeline made of steps, for example functional requirements or development.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -12,6 +13,8 @@ pub struct Line {
     pub name: String,
     pub steps: Vec<Step>,
     pub exits: Vec<Exit>,
+    /// Where items wait before the first step until they are started; `None` when the line has none.
+    pub storage: Option<Storage>,
     pub destination: LineDestination,
 }
 

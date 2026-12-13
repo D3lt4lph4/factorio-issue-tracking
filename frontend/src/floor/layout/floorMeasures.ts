@@ -26,6 +26,9 @@ export const ITEM_PITCH = 0.5;
 export const ITEM_LANE_OFFSET = 0.22;
 
 export const MERGER_SIZE = 1;
+/** The storage tank before a line's first belt; as tall as a machine. */
+export const TANK_WIDTH = 3;
+export const TANK_HEIGHT = 3;
 export const RELEASED_CHEST_SIZE = 3;
 export const EXIT_CHEST_SIZE = 1;
 /** Width given to each exit chest and its name, beside the last station. */

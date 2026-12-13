@@ -10,6 +10,7 @@ mod validate_feeds;
 mod validate_gitlab_scope;
 mod validate_labels;
 mod validate_lines;
+mod validate_storage;
 
 pub use error::ConfigError;
 pub use load::{load_factory, parse_factory};

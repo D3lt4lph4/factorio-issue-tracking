@@ -2,6 +2,7 @@
 import type { Exit } from "./Exit";
 import type { LineDestination } from "./LineDestination";
 import type { Step } from "./Step";
+import type { Storage } from "./Storage";
 
 /**
  * A process pipeline made of steps, for example functional requirements or development.
@@ -10,4 +11,8 @@ export type Line = {
 /**
  * The key of the line in the configuration file, for example `development`.
  */
-key: string, name: string, steps: Array<Step>, exits: Array<Exit>, destination: LineDestination, };
+key: string, name: string, steps: Array<Step>, exits: Array<Exit>, 
+/**
+ * Where items wait before the first step until they are started; `None` when the line has none.
+ */
+storage: Storage | null, destination: LineDestination, };

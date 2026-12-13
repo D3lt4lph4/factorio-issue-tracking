@@ -124,5 +124,37 @@ lines:
         let factory = load_factory(&path).unwrap();
         let keys: Vec<_> = factory.lines.iter().map(|line| line.key.as_str()).collect();
         assert_eq!(keys, ["functional", "technical", "bugs", "development"]);
+        let storage = factory.lines[3].storage.as_ref().unwrap();
+        assert_eq!(
+            (storage.label.as_str(), storage.capacity),
+            ("dev::backlog", Some(150))
+        );
+    }
+
+    #[test]
+    fn a_storage_is_read_and_its_unknown_fields_are_rejected() {
+        let with_storage = MINIMAL.replace(
+            "    ends_at: released",
+            "    storage: { name: Backlog, label: \"dev::backlog\" }
+    ends_at: released",
+        );
+        let storage = parse_factory(&with_storage).unwrap().lines[0]
+            .storage
+            .clone()
+            .unwrap();
+        assert_eq!(storage.name, "Backlog");
+        let unknown = with_storage.replace("label:", "size: 3, label:");
+        assert!(parse_factory(&unknown).is_err());
+    }
+
+    #[test]
+    fn a_storage_label_used_by_a_step_is_rejected() {
+        let text = MINIMAL.replace(
+            "    ends_at: released",
+            "    storage: { name: Backlog, label: \"dev::doing\" }
+    ends_at: released",
+        );
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
     }
 }

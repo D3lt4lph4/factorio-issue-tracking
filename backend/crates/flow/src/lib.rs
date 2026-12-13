@@ -1,4 +1,4 @@
-//! Pure calculations on the domain types: where each work item is on the floor, belts and stations, time in step,
+//! Pure calculations on the domain types: where each work item is on the floor, belts, stations and storages, time in step,
 //! warnings, schedules, feature progress and releases, assembled into one floor snapshot.
 //! It must not contain I/O of any kind (no database, network or clock: the current time is a parameter) and may depend on `factory-domain` only.
 
@@ -8,6 +8,7 @@ mod feature_progress;
 mod floor_snapshot;
 mod item_age;
 mod item_position;
+mod item_priority;
 mod item_schedule;
 mod item_warnings;
 mod next_step;
@@ -15,6 +16,7 @@ mod released;
 mod station_load;
 mod station_state;
 mod step_at;
+mod storage_floor;
 mod time_in_step;
 mod working_days;
 
@@ -31,3 +33,4 @@ pub use item_schedule::ItemSchedule;
 pub use item_warnings::ItemWarning;
 pub use station_load::ItemPlace;
 pub use station_state::{BeltState, StationState};
+pub use storage_floor::{StorageFloor, StoredItem};

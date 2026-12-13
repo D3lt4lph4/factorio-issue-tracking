@@ -4,7 +4,7 @@ use factory_domain::line::Line;
 
 use crate::error::ConfigError;
 
-/// Every step and exit label must be unique across all lines.
+/// Every step, exit and storage label must be unique across all lines.
 pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
     let mut seen: HashMap<&str, String> = HashMap::new();
     for line in lines {
@@ -21,6 +21,12 @@ pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
                 (
                     exit.label.as_str(),
                     format!("exit `{}` of line `{}`", exit.name, line.key),
+                )
+            }))
+            .chain(line.storage.iter().map(|storage| {
+                (
+                    storage.label.as_str(),
+                    format!("storage `{}` of line `{}`", storage.name, line.key),
                 )
             }));
         for (label, owner) in owners {
@@ -41,6 +47,7 @@ mod tests {
     use super::*;
     use factory_domain::line::{Exit, LineDestination};
     use factory_domain::step::Step;
+    use factory_domain::storage::Storage;
 
     fn line(key: &str, step_label: &str, exit_label: &str) -> Line {
         Line {
@@ -57,6 +64,7 @@ mod tests {
                 name: "Exit".to_string(),
                 label: exit_label.to_string(),
             }],
+            storage: None,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),
             },
@@ -84,5 +92,20 @@ mod tests {
     fn duplicate_between_step_and_exit_is_rejected() {
         let error = validate_labels(&[line("a", "a::one", "a::one")]).unwrap_err();
         assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+    }
+
+    #[test]
+    fn duplicate_between_storage_and_step_is_rejected() {
+        let mut first = line("a", "a::one", "a::out");
+        let second = line("b", "b::one", "b::out");
+        first.storage = Some(Storage {
+            name: "Backlog".to_string(),
+            label: "b::one".to_string(),
+            capacity: None,
+            priority_prefix: "priority::".to_string(),
+        });
+        let error = validate_labels(&[first, second]).unwrap_err();
+        assert!(error.to_string().contains("storage `Backlog` of line `a`"));
+        assert!(error.to_string().contains("step `Step` of line `b`"));
     }
 }

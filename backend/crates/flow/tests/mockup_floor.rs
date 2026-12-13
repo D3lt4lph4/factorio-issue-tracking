@@ -59,6 +59,7 @@ fn line(
         name: name.to_string(),
         steps,
         exits,
+        storage: None,
         destination,
     }
 }

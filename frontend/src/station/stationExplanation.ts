@@ -2,6 +2,7 @@
 import type { Factory } from "../api/generated/Factory";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { Step } from "../api/generated/Step";
+import type { StorageFloor } from "../api/generated/StorageFloor";
 
 /** The step after a given one: the next of its line, or the first of the line it feeds. */
 export function nextStep(factory: Factory, lineKey: string, stepLabel: string): { lineName: string; step: Step; sameLine: boolean } | null {
@@ -23,7 +24,8 @@ export function nextStep(factory: Factory, lineKey: string, stepLabel: string): 
   return fed && first ? { lineName: fed.name, step: first, sameLine: false } : null;
 }
 
-export function stationExplanation(factory: Factory, lineKey: string, step: Step, station: StationFloor): string {
+/** `storage` is the storage before the station (its line's, for the first station), if any. */
+export function stationExplanation(factory: Factory, lineKey: string, step: Step, station: StationFloor, storage: StorageFloor | null = null): string {
   const inWork = station.items.filter((item) => item.place === "in_work").length;
   const waiting = station.items.length - inWork;
   switch (station.state) {
@@ -36,6 +38,10 @@ export function stationExplanation(factory: Factory, lineKey: string, step: Step
     }
     case "starved":
       return "Nothing is coming in. Look upstream for what holds the work back.";
+    case "idle": {
+      const count = storage?.count ?? 0;
+      return `Nothing in work, although ${storage?.name ?? "the storage"} holds ${count} not started.`;
+    }
     case "running":
       return `${inWork} of ${step.places} places in use, ${waiting === 0 ? "nothing" : waiting} waiting on the belt.`;
   }

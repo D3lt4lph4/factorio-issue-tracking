@@ -217,6 +217,123 @@ const ON_THE_FLOOR: &[(Place, SampleItem)] = &[
     ),
 ];
 
+/// number, title, assignee (empty: none), working days stored, feature, priority.
+type StoredSample = (i64, &'static str, &'static str, u32, usize, Option<u32>);
+
+/// Not started, in the storage of the development line: varied priorities (some none), features and time stored.
+const STORED: &[StoredSample] = &[
+    (
+        501,
+        "Invoice PDF layout per client",
+        "",
+        40,
+        BILLING,
+        Some(1),
+    ),
+    (
+        502,
+        "Credit notes in the billing export",
+        "user-a",
+        12,
+        BILLING,
+        Some(1),
+    ),
+    (
+        503,
+        "Bulk retry from the sync history",
+        "",
+        22,
+        ERP,
+        Some(1),
+    ),
+    (
+        504,
+        "Dark mode for the client portal",
+        "",
+        55,
+        PORTAL,
+        Some(3),
+    ),
+    (505, "Warehouse codes mapping", "user-c", 8, ERP, Some(2)),
+    (
+        506,
+        "Two-factor login for portal users",
+        "",
+        30,
+        PORTAL,
+        Some(1),
+    ),
+    (507, "Currency rounding rules", "", 18, BILLING, Some(2)),
+    (
+        508,
+        "Connector health dashboard",
+        "",
+        70,
+        NO_FEATURE,
+        Some(3),
+    ),
+    (509, "Partial shipments in order sync", "", 26, ERP, Some(2)),
+    (510, "Client logo on invoices", "", 64, BILLING, None),
+    (
+        511,
+        "Portal password reset by email",
+        "user-b",
+        9,
+        PORTAL,
+        Some(1),
+    ),
+    (512, "Purchase orders import", "", 44, ERP, Some(3)),
+    (513, "Tax codes per country", "", 37, BILLING, Some(2)),
+    (514, "Search in the import log", "", 15, PORTAL, None),
+    (515, "Sync pause and resume", "", 50, ERP, Some(2)),
+    (516, "Usage report per connector", "", 80, NO_FEATURE, None),
+    (517, "Discount lines in invoices", "", 21, BILLING, Some(3)),
+    (518, "Portal language switch", "", 33, PORTAL, Some(3)),
+    (519, "Serial numbers in stock sync", "", 47, ERP, None),
+    (520, "Webhook replay tool", "user-d", 6, NO_FEATURE, Some(2)),
+    (521, "Payment reminders", "", 29, BILLING, Some(1)),
+    (522, "Portal session timeout setting", "", 58, PORTAL, None),
+    (523, "Supplier list import", "", 41, ERP, Some(3)),
+    (524, "Archive of sent invoices", "", 66, BILLING, None),
+    (525, "Field mapping templates", "", 13, PORTAL, Some(2)),
+    (526, "Order cancellation sync", "", 24, ERP, Some(1)),
+    (
+        527,
+        "API keys rotation reminder",
+        "",
+        75,
+        NO_FEATURE,
+        Some(3),
+    ),
+    (528, "Pro forma invoices", "", 35, BILLING, Some(2)),
+    (529, "Portal user roles", "", 19, PORTAL, Some(2)),
+    (530, "Delivery address validation", "", 52, ERP, None),
+    (531, "Billing contacts per site", "", 27, BILLING, None),
+    (
+        532,
+        "Accessibility review of the portal",
+        "",
+        61,
+        PORTAL,
+        Some(3),
+    ),
+    (533, "Stock reservations", "", 16, ERP, Some(2)),
+    (534, "Sandbox mode for connectors", "", 90, NO_FEATURE, None),
+    (535, "Recurring invoices", "", 11, BILLING, Some(1)),
+    (536, "Notification preferences", "", 43, PORTAL, None),
+    (537, "Returns in order sync", "", 31, ERP, Some(3)),
+    (538, "Late fee calculation", "", 57, BILLING, None),
+    (539, "Portal audit trail", "", 38, PORTAL, Some(2)),
+    (
+        540,
+        "Batch size setting for imports",
+        "",
+        20,
+        NO_FEATURE,
+        Some(3),
+    ),
+];
+
 /// Closed three working days ago at the last step of the development line: (number, feature).
 const RELEASED: &[(i64, usize)] = &[
     (101, BILLING),
@@ -260,6 +377,25 @@ pub fn sample_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWor
             ));
         }
         items.push(synced);
+    }
+    let storage = factory
+        .lines
+        .iter()
+        .find(|line| line.key == "development")
+        .and_then(|line| line.storage.as_ref());
+    if let Some(storage) = storage {
+        for (number, title, assignee, days, feature, priority) in STORED {
+            let entered_at = working_days_before(now, *days);
+            let mut item = work_item(*number, title, &storage.label, now, entered_at);
+            if let Some(priority) = priority {
+                item.labels
+                    .push(format!("{}{priority}", storage.priority_prefix));
+            }
+            if !assignee.is_empty() {
+                item.assignees = vec![assignee.to_string()];
+            }
+            items.push(synced(item, *feature, Some((&storage.label, entered_at))));
+        }
     }
     let closed_at = working_days_before(now, 3);
     let released_label = factory
@@ -418,6 +554,46 @@ mod tests {
             Utc.with_ymd_and_hms(2026, 12, 11, 9, 0, 0).unwrap()
         );
         assert_eq!(working_days_before(monday, 0), monday);
+    }
+
+    #[test]
+    fn the_development_storage_gets_forty_items_with_and_without_a_priority() {
+        let mut factory = Factory {
+            gitlab: Default::default(),
+            feature_source: factory_domain::feature::FeatureSource::Epic,
+            lines: vec![factory_domain::line::Line {
+                key: "development".to_string(),
+                name: "Development".to_string(),
+                steps: vec![],
+                exits: vec![],
+                storage: Some(factory_domain::storage::Storage {
+                    name: "Backlog".to_string(),
+                    label: "dev::backlog".to_string(),
+                    capacity: Some(150),
+                    priority_prefix: "priority::".to_string(),
+                }),
+                destination: factory_domain::line::LineDestination::EndsAt {
+                    state: "released".to_string(),
+                },
+            }],
+            checks: vec![],
+        };
+        let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
+        let stored = sample_work_items(&factory, now);
+        assert_eq!(stored.len(), 40);
+        assert!(
+            stored
+                .iter()
+                .all(|item| item.work_item.labels[0] == "dev::backlog")
+        );
+        assert!(stored.iter().any(|item| item.work_item.labels.len() == 1));
+        assert!(
+            stored
+                .iter()
+                .any(|item| item.work_item.labels.contains(&"priority::1".to_string()))
+        );
+        factory.lines[0].storage = None;
+        assert!(sample_work_items(&factory, now).is_empty());
     }
 
     #[test]

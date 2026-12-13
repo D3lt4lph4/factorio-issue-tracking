@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The page: feature cards, team filter and sync above the factory floor, the station panel beside it (below it on a phone).
+// The page: feature cards, team filter and sync above the factory floor, the station or storage panel beside it (below it on a phone).
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
 import FeatureCards from "../feature/FeatureCards.vue";
@@ -11,6 +11,8 @@ import type { FloorHit } from "../floor/layout/hitTest";
 import { loadedFactory, loadedSnapshot, loadError, loadFloor, reloadSnapshot } from "../floor/loadedFloor";
 import { selectedStation } from "../station/selectedStation";
 import StationPanel from "../station/StationPanel.vue";
+import { selectedStorage } from "../storage/selectedStorage";
+import StoragePanel from "../storage/StoragePanel.vue";
 import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
@@ -22,8 +24,16 @@ const releasedCount = computed(() => {
   return feature ? feature.released : null;
 });
 
+const floorSelection = computed<FloorHit | null>(() => {
+  if (selectedStation.value) {
+    return { kind: "station", ...selectedStation.value };
+  }
+  return selectedStorage.value ? { kind: "storage", lineKey: selectedStorage.value.lineKey } : null;
+});
+
 function select(hit: FloorHit | null): void {
-  selectedStation.value = hit;
+  selectedStation.value = hit?.kind === "station" ? { lineKey: hit.lineKey, stepLabel: hit.stepLabel, workItemId: hit.workItemId } : null;
+  selectedStorage.value = hit?.kind === "storage" ? { lineKey: hit.lineKey } : null;
 }
 
 onMounted(loadFloor);
@@ -35,7 +45,7 @@ if (import.meta.env.DEV) {
 </script>
 
 <template>
-  <div v-if="loadedFactory && loadedSnapshot" class="page" :class="{ 'with-panel': selectedStation }">
+  <div v-if="loadedFactory && loadedSnapshot" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
       <FeatureCards class="features" :factory="loadedFactory" :features="loadedSnapshot.features" />
       <div class="tools">
@@ -50,7 +60,7 @@ if (import.meta.env.DEV) {
         class="floor"
         :factory="loadedFactory"
         :snapshot="loadedSnapshot"
-        :selection="selectedStation"
+        :selection="floorSelection"
         :filters="filters"
         :released-count="releasedCount"
         @select="select"
@@ -63,6 +73,15 @@ if (import.meta.env.DEV) {
         :selection="selectedStation"
         :filters="filters"
         @close="selectedStation = null"
+      />
+      <StoragePanel
+        v-else-if="selectedStorage"
+        class="panel"
+        :factory="loadedFactory"
+        :snapshot="loadedSnapshot"
+        :selection="selectedStorage"
+        :filters="filters"
+        @close="selectedStorage = null"
       />
     </main>
   </div>
