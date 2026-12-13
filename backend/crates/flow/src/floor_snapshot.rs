@@ -1,0 +1,512 @@
+//! The floor snapshot (everything the front end needs to draw the factory and its panels) and the one function that assembles it.
+
+use std::collections::HashMap;
+
+use chrono::{DateTime, Utc};
+use factory_domain::factory::Factory;
+use factory_domain::feature::Feature;
+use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::label_change::LabelChange;
+use factory_domain::merge_request::MergeRequest;
+use factory_domain::work_item::WorkItem;
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::compiled_checks::CompiledChecks;
+use crate::exit_count::{ExitCount, counts_in_exit, exit_counts};
+use crate::feature_progress::{FeatureProgress, feature_progress};
+use crate::item_age::{AgeTone, age_tone};
+use crate::item_position::{ItemPosition, is_open, item_position};
+use crate::item_schedule::{ItemSchedule, item_schedule};
+use crate::item_warnings::{ItemWarning, item_warnings};
+use crate::next_step::next_step;
+use crate::released::is_released;
+use crate::station_load::{ItemPlace, station_load};
+use crate::station_state::{BeltState, Load, StationState, belt_state, station_state};
+use crate::step_at::StepAt;
+use crate::time_in_step::days_in_step;
+
+/// The validated configuration and the synced data the snapshot is computed from.
+pub struct FloorInput<'a> {
+    pub factory: &'a Factory,
+    pub work_items: &'a [WorkItem],
+    pub label_changes: &'a [LabelChange],
+    pub merge_requests: &'a [MergeRequest],
+    pub features: &'a [Feature],
+    pub feature_memberships: &'a [FeatureMembership],
+    pub now: DateTime<Utc>,
+    /// Count only items released (or closed through an exit) at or after this instant; all of them when `None`.
+    pub released_since: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct FloorSnapshot {
+    /// In the order of the configuration.
+    pub lines: Vec<LineFloor>,
+    pub features: Vec<FeatureProgress>,
+    pub released: u32,
+    /// Open work items carrying no step or exit label of any line.
+    pub off_floor: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct LineFloor {
+    pub key: String,
+    /// One per step, in order.
+    pub stations: Vec<StationFloor>,
+    /// One per exit, in order.
+    pub exits: Vec<ExitCount>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct StationFloor {
+    pub step_label: String,
+    pub state: StationState,
+    /// The belt before the station.
+    pub belt: BeltState,
+    /// Oldest entry first; the first `places` are in work, the rest wait on the belt.
+    pub items: Vec<FloorItem>,
+    /// Items lacking a merge request or a reviewer the step requires.
+    pub lacking_requirement: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct FloorItem {
+    #[ts(type = "number")]
+    pub work_item_id: i64,
+    #[ts(type = "number")]
+    pub iid: i64,
+    pub project_path: String,
+    pub title: String,
+    pub web_url: String,
+    pub assignees: Vec<String>,
+    /// Ids of the features the item belongs to; empty when none.
+    #[ts(type = "Array<number>")]
+    pub features: Vec<i64>,
+    /// Working days since the item entered the step.
+    pub days_in_step: f64,
+    pub expected_days: f64,
+    pub tone: AgeTone,
+    pub schedule: ItemSchedule,
+    pub warnings: Vec<ItemWarning>,
+    pub place: ItemPlace,
+    pub merge_requests: Vec<ItemMergeRequest>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct ItemMergeRequest {
+    pub repository: String,
+    pub web_url: String,
+    pub reviewers: Vec<String>,
+}
+
+/// An item on the floor before it is placed in work or waiting.
+struct AtStep<'a> {
+    item: &'a WorkItem,
+    entered_at: DateTime<Utc>,
+    several_steps: bool,
+}
+
+/// Merge requests in state `closed` (abandoned) are ignored; open and merged ones count.
+pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
+    let factory = input.factory;
+    let mut history: HashMap<i64, Vec<&LabelChange>> = HashMap::new();
+    for change in input.label_changes {
+        history.entry(change.work_item_id).or_default().push(change);
+    }
+    let mut merge_requests: HashMap<i64, Vec<&MergeRequest>> = HashMap::new();
+    for merge_request in input
+        .merge_requests
+        .iter()
+        .filter(|mr| mr.state != "closed")
+    {
+        if let Some(work_item_id) = merge_request.work_item_id {
+            merge_requests
+                .entry(work_item_id)
+                .or_default()
+                .push(merge_request);
+        }
+    }
+    let mut item_features: HashMap<i64, Vec<i64>> = HashMap::new();
+    for membership in input.feature_memberships {
+        item_features
+            .entry(membership.work_item_id)
+            .or_default()
+            .push(membership.feature_id);
+    }
+    let no_history: Vec<&LabelChange> = Vec::new();
+    let no_ids: Vec<i64> = Vec::new();
+
+    let mut at_steps: HashMap<StepAt, Vec<AtStep>> = HashMap::new();
+    let mut exits = Vec::new();
+    let mut off_floor = 0;
+    let mut released = 0;
+    let mut released_by_feature: HashMap<i64, u32> = HashMap::new();
+    for item in input.work_items {
+        let item_history = history.get(&item.id).unwrap_or(&no_history);
+        if is_released(factory, item, item_history, input.released_since) {
+            released += 1;
+            for feature in item_features.get(&item.id).unwrap_or(&no_ids) {
+                *released_by_feature.entry(*feature).or_default() += 1;
+            }
+        }
+        match item_position(factory, item, item_history) {
+            ItemPosition::AtStep {
+                at,
+                entered_at,
+                several_steps,
+            } if is_open(item) => at_steps.entry(at).or_default().push(AtStep {
+                item,
+                entered_at,
+                several_steps,
+            }),
+            ItemPosition::InExit { line, exit } if counts_in_exit(item, input.released_since) => {
+                exits.push((line, exit))
+            }
+            ItemPosition::OffFloor if is_open(item) => off_floor += 1,
+            _ => {}
+        }
+    }
+
+    let loads: HashMap<StepAt, Load> = StepAt::all(factory)
+        .map(|at| {
+            let held = at_steps.get(&at).map_or(0, Vec::len);
+            (
+                at,
+                Load {
+                    held,
+                    places: at.step_in(factory).places,
+                },
+            )
+        })
+        .collect();
+    let checks = CompiledChecks::new(&factory.checks);
+    let mut exits_per_line = exit_counts(factory, exits).into_iter();
+    let lines: Vec<LineFloor> = factory
+        .lines
+        .iter()
+        .enumerate()
+        .map(|(line_index, line)| LineFloor {
+            key: line.key.clone(),
+            stations: (0..line.steps.len())
+                .map(|step_index| {
+                    let at = StepAt {
+                        line: line_index,
+                        step: step_index,
+                    };
+                    let state =
+                        station_state(loads[&at], next_step(factory, at).map(|next| loads[&next]));
+                    let items: Vec<FloorItem> = station_load(
+                        at_steps.remove(&at).unwrap_or_default(),
+                        |entry| (entry.entered_at, entry.item.id),
+                        at.step_in(factory).places,
+                    )
+                    .into_iter()
+                    .map(|(entry, place)| {
+                        floor_item(
+                            input,
+                            at,
+                            &entry,
+                            place,
+                            &checks,
+                            merge_requests
+                                .get(&entry.item.id)
+                                .map_or(&[][..], Vec::as_slice),
+                            item_features.get(&entry.item.id).unwrap_or(&no_ids),
+                        )
+                    })
+                    .collect();
+                    StationFloor {
+                        step_label: at.step_in(factory).label.clone(),
+                        state,
+                        belt: belt_state(state),
+                        lacking_requirement: items
+                            .iter()
+                            .filter(|item| {
+                                item.warnings
+                                    .iter()
+                                    .any(ItemWarning::is_missing_requirement)
+                            })
+                            .count() as u32,
+                        items,
+                    }
+                })
+                .collect(),
+            exits: exits_per_line.next().unwrap_or_default(),
+        })
+        .collect();
+
+    FloorSnapshot {
+        features: feature_progress(input.features, &lines, &released_by_feature),
+        lines,
+        released,
+        off_floor,
+    }
+}
+
+fn floor_item(
+    input: &FloorInput,
+    at: StepAt,
+    entry: &AtStep,
+    place: ItemPlace,
+    checks: &CompiledChecks,
+    merge_requests: &[&MergeRequest],
+    features: &[i64],
+) -> FloorItem {
+    let item = entry.item;
+    let step = at.step_in(input.factory);
+    let days = days_in_step(entry.entered_at, input.now);
+    FloorItem {
+        work_item_id: item.id,
+        iid: item.iid,
+        project_path: item.project_path.clone(),
+        title: item.title.clone(),
+        web_url: item.web_url.clone(),
+        assignees: item.assignees.clone(),
+        features: features.to_vec(),
+        days_in_step: days,
+        expected_days: step.expected_days,
+        tone: age_tone(days, step.expected_days),
+        schedule: item_schedule(input.factory, item, at, days, input.now),
+        warnings: item_warnings(
+            item,
+            step,
+            &at.line_in(input.factory).key,
+            entry.several_steps,
+            checks,
+            merge_requests,
+        ),
+        place,
+        merge_requests: merge_requests
+            .iter()
+            .map(|merge_request| ItemMergeRequest {
+                repository: merge_request.repository.clone(),
+                web_url: merge_request.web_url.clone(),
+                reviewers: merge_request.reviewers.clone(),
+            })
+            .collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_fixtures::{
+        added, at, ends, factory, feeds, line, merge_request, review_step, step, with_exit,
+        work_item,
+    };
+
+    /// spec (one step, 1 place) feeds dev (doing: 1 place, review: 1 place, requires merge request and reviewer).
+    fn factory_under_test() -> Factory {
+        factory(vec![
+            with_exit(
+                line("spec", vec![step("spec::draft", 1, 2.0)], feeds("dev")),
+                "spec::no-dev",
+            ),
+            line(
+                "dev",
+                vec![
+                    step("dev::doing", 1, 2.0),
+                    review_step("dev::review", 1, 1.0),
+                ],
+                ends(),
+            ),
+            line("empty", vec![], ends()),
+        ])
+    }
+
+    fn snapshot(
+        items: &[WorkItem],
+        changes: &[LabelChange],
+        merge_requests: &[MergeRequest],
+    ) -> FloorSnapshot {
+        snapshot_with(items, changes, merge_requests, &[], &[], None)
+    }
+
+    fn snapshot_with(
+        items: &[WorkItem],
+        changes: &[LabelChange],
+        merge_requests: &[MergeRequest],
+        features: &[Feature],
+        memberships: &[FeatureMembership],
+        released_since: Option<DateTime<Utc>>,
+    ) -> FloorSnapshot {
+        floor_snapshot(&FloorInput {
+            factory: &factory_under_test(),
+            work_items: items,
+            label_changes: changes,
+            merge_requests,
+            features,
+            feature_memberships: memberships,
+            now: at(11, 0),
+            released_since,
+        })
+    }
+
+    fn closed(id: i64, labels: &[&str], closed_on: u32) -> WorkItem {
+        let mut item = work_item(id, labels);
+        item.state = "closed".to_string();
+        item.closed_at = Some(at(closed_on, 0));
+        item
+    }
+
+    #[test]
+    fn empty_floor() {
+        let floor = snapshot(&[], &[], &[]);
+        assert_eq!(floor.lines.len(), 3);
+        assert!(floor.lines[2].stations.is_empty());
+        assert!(
+            floor
+                .lines
+                .iter()
+                .flat_map(|l| &l.stations)
+                .all(|s| s.state == StationState::Starved)
+        );
+        assert_eq!((floor.released, floor.off_floor), (0, 0));
+    }
+
+    #[test]
+    fn line_feeding_a_bottleneck_is_blocked() {
+        let items = [
+            work_item(1, &["spec::draft"]),
+            work_item(2, &["dev::doing"]),
+            work_item(3, &["dev::doing"]),
+        ];
+        let floor = snapshot(&items, &[], &[]);
+        let spec = &floor.lines[0].stations[0];
+        let doing = &floor.lines[1].stations[0];
+        assert_eq!(spec.state, StationState::Blocked);
+        assert_eq!(spec.belt, BeltState::Moving);
+        assert_eq!(doing.state, StationState::Bottleneck);
+        assert_eq!(doing.belt, BeltState::Stopped);
+        assert_eq!(floor.lines[1].stations[1].state, StationState::Starved);
+    }
+
+    #[test]
+    fn items_in_work_and_waiting_by_entry_time() {
+        let items = [work_item(1, &["dev::doing"]), work_item(2, &["dev::doing"])];
+        let changes = [
+            added(1, "dev::doing", at(10, 0)),
+            added(2, "dev::doing", at(9, 0)),
+        ];
+        let floor = snapshot(&items, &changes, &[]);
+        let doing = &floor.lines[1].stations[0];
+        let order: Vec<(i64, ItemPlace)> = doing
+            .items
+            .iter()
+            .map(|i| (i.work_item_id, i.place))
+            .collect();
+        assert_eq!(order, vec![(2, ItemPlace::InWork), (1, ItemPlace::Waiting)]);
+        assert_eq!(doing.items[0].days_in_step, 2.0);
+        assert_eq!(doing.items[0].tone, AgeTone::Within);
+    }
+
+    #[test]
+    fn item_with_two_step_labels_appears_once_with_a_warning() {
+        let items = [work_item(1, &["spec::draft", "dev::doing"])];
+        let changes = [
+            added(1, "spec::draft", at(8, 0)),
+            added(1, "dev::doing", at(9, 0)),
+        ];
+        let floor = snapshot(&items, &changes, &[]);
+        assert!(floor.lines[0].stations[0].items.is_empty());
+        assert_eq!(
+            floor.lines[1].stations[0].items[0].warnings,
+            vec![ItemWarning::SeveralSteps]
+        );
+    }
+
+    #[test]
+    fn off_floor_and_exits() {
+        let items = [
+            work_item(1, &["unrelated"]),
+            work_item(2, &["spec::no-dev"]),
+            closed(3, &["spec::no-dev"], 8),
+            closed(4, &["unrelated"], 8),
+        ];
+        let floor = snapshot(&items, &[], &[]);
+        assert_eq!(floor.off_floor, 1);
+        assert_eq!(
+            floor.lines[0].exits,
+            vec![ExitCount {
+                label: "spec::no-dev".to_string(),
+                count: 2
+            }]
+        );
+        let recent = snapshot_with(&items, &[], &[], &[], &[], Some(at(9, 0)));
+        assert_eq!(recent.lines[0].exits[0].count, 1);
+    }
+
+    #[test]
+    fn requirement_counts_and_closed_merge_requests_ignored() {
+        let items = [
+            work_item(1, &["dev::review"]),
+            work_item(2, &["dev::review"]),
+            work_item(3, &["dev::review"]),
+        ];
+        let mut abandoned = merge_request(30, 3, "web", &["cm"]);
+        abandoned.state = "closed".to_string();
+        let merge_requests = [
+            merge_request(10, 1, "api", &["ak"]),
+            merge_request(11, 1, "connectors", &[]),
+            merge_request(20, 2, "web", &["lm"]),
+            abandoned,
+        ];
+        let floor = snapshot(&items, &[], &merge_requests);
+        let review = &floor.lines[1].stations[1];
+        assert_eq!(review.lacking_requirement, 2);
+        assert_eq!(review.items[0].merge_requests.len(), 2);
+        assert_eq!(
+            review.items[0].warnings,
+            vec![ItemWarning::NoReviewer {
+                repository: "connectors".to_string()
+            }]
+        );
+        assert!(review.items[1].warnings.is_empty());
+        assert_eq!(review.items[2].warnings, vec![ItemWarning::NoMergeRequest]);
+        assert!(review.items[2].merge_requests.is_empty());
+    }
+
+    #[test]
+    fn released_in_total_and_per_feature() {
+        let items = [
+            closed(1, &["dev::review"], 8),
+            closed(2, &["dev::review"], 10),
+            closed(3, &["spec::draft"], 10),
+            work_item(4, &["dev::doing"]),
+        ];
+        let features = [Feature {
+            id: 7,
+            source_ref: "7".to_string(),
+            title: "Billing".to_string(),
+            web_url: None,
+            state: None,
+            synced_at: at(7, 0),
+        }];
+        let memberships = [
+            FeatureMembership {
+                work_item_id: 1,
+                feature_id: 7,
+            },
+            FeatureMembership {
+                work_item_id: 2,
+                feature_id: 7,
+            },
+            FeatureMembership {
+                work_item_id: 4,
+                feature_id: 7,
+            },
+        ];
+        let floor = snapshot_with(&items, &[], &[], &features, &memberships, None);
+        assert_eq!(floor.released, 2);
+        assert_eq!((floor.features[0].released, floor.features[0].open), (2, 1));
+        assert_eq!(floor.lines[1].stations[0].items[0].features, vec![7]);
+        let recent = snapshot_with(&items, &[], &[], &features, &memberships, Some(at(9, 0)));
+        assert_eq!((recent.released, recent.features[0].released), (1, 1));
+    }
+}

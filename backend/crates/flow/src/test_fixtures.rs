@@ -1,0 +1,130 @@
+//! Builders of small factories, work items, label changes and merge requests for the unit tests.
+
+use chrono::{DateTime, TimeZone, Utc};
+use factory_domain::check::Check;
+use factory_domain::factory::Factory;
+use factory_domain::feature::FeatureSource;
+use factory_domain::label_change::{LabelAction, LabelChange};
+use factory_domain::line::{Exit, Line, LineDestination};
+use factory_domain::merge_request::MergeRequest;
+use factory_domain::step::{Step, StepRequirement};
+use factory_domain::work_item::WorkItem;
+
+/// An instant in December 2026 (the 7th is a Monday, the 12th and 13th a weekend).
+pub fn at(day: u32, hour: u32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 12, day, hour, 0, 0).unwrap()
+}
+
+pub fn step(label: &str, places: u32, expected_days: f64) -> Step {
+    Step {
+        name: label.to_string(),
+        label: label.to_string(),
+        places,
+        expected_days,
+        requires: vec![],
+    }
+}
+
+pub fn review_step(label: &str, places: u32, expected_days: f64) -> Step {
+    Step {
+        requires: vec![StepRequirement::MergeRequest, StepRequirement::Reviewer],
+        ..step(label, places, expected_days)
+    }
+}
+
+pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
+    Line {
+        key: key.to_string(),
+        name: key.to_string(),
+        steps,
+        exits: vec![],
+        destination,
+    }
+}
+
+pub fn with_exit(mut line: Line, label: &str) -> Line {
+    line.exits.push(Exit {
+        name: label.to_string(),
+        label: label.to_string(),
+    });
+    line
+}
+
+pub fn feeds(key: &str) -> LineDestination {
+    LineDestination::Feeds {
+        line: key.to_string(),
+    }
+}
+
+pub fn ends() -> LineDestination {
+    LineDestination::EndsAt {
+        state: "released".to_string(),
+    }
+}
+
+pub fn factory(lines: Vec<Line>) -> Factory {
+    Factory {
+        feature_source: FeatureSource::Epic,
+        lines,
+        checks: vec![],
+    }
+}
+
+pub fn check(name: &str, applies_to: &str, pattern: &str) -> Check {
+    Check {
+        name: name.to_string(),
+        applies_to: applies_to.to_string(),
+        pattern: pattern.to_string(),
+    }
+}
+
+/// An open work item created on Monday 7 December 2026 at midnight, with a due date far ahead.
+pub fn work_item(id: i64, labels: &[&str]) -> WorkItem {
+    WorkItem {
+        id,
+        iid: id,
+        project_path: "group/project".to_string(),
+        title: format!("Item {id}"),
+        description: None,
+        state: "opened".to_string(),
+        web_url: format!("https://gitlab.example/group/project/-/issues/{id}"),
+        assignees: vec![],
+        iteration: None,
+        start_date: None,
+        due_date: chrono::NaiveDate::from_ymd_opt(2027, 6, 30),
+        created_at: at(7, 0),
+        updated_at: at(7, 0),
+        closed_at: None,
+        labels: labels.iter().map(|label| label.to_string()).collect(),
+    }
+}
+
+pub fn added(work_item_id: i64, label: &str, changed_at: DateTime<Utc>) -> LabelChange {
+    LabelChange {
+        work_item_id,
+        label: label.to_string(),
+        action: LabelAction::Added,
+        changed_at,
+    }
+}
+
+pub fn merge_request(
+    id: i64,
+    work_item_id: i64,
+    repository: &str,
+    reviewers: &[&str],
+) -> MergeRequest {
+    MergeRequest {
+        id,
+        iid: id,
+        repository: repository.to_string(),
+        work_item_id: Some(work_item_id),
+        title: format!("Merge request {id}"),
+        state: "opened".to_string(),
+        web_url: format!("https://gitlab.example/{repository}/-/merge_requests/{id}"),
+        reviewers: reviewers.iter().map(|name| name.to_string()).collect(),
+        created_at: at(7, 0),
+        updated_at: at(7, 0),
+        merged_at: None,
+    }
+}

@@ -1,6 +1,8 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::iteration::Iteration;
+
 /// A GitLab issue, task or similar item, as last synced.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WorkItem {
@@ -10,10 +12,13 @@ pub struct WorkItem {
     pub iid: i64,
     pub project_path: String,
     pub title: String,
+    /// The description text, searched by the checks together with the title.
+    pub description: Option<String>,
+    /// `opened` or `closed`.
     pub state: String,
     pub web_url: String,
     pub assignees: Vec<String>,
-    pub iteration: Option<String>,
+    pub iteration: Option<Iteration>,
     pub start_date: Option<NaiveDate>,
     pub due_date: Option<NaiveDate>,
     pub created_at: DateTime<Utc>,

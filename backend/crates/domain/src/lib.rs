@@ -4,6 +4,8 @@
 pub mod check;
 pub mod factory;
 pub mod feature;
+pub mod feature_membership;
+pub mod iteration;
 pub mod label_change;
 pub mod line;
 pub mod merge_request;

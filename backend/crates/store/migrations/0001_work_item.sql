@@ -4,10 +4,13 @@ CREATE TABLE work_item (
     iid           BIGINT      NOT NULL,              -- id within the project
     project_path  TEXT        NOT NULL,
     title         TEXT        NOT NULL,
+    description   TEXT,
     state         TEXT        NOT NULL,              -- opened | closed
     web_url       TEXT        NOT NULL,
     assignees     TEXT[]      NOT NULL DEFAULT '{}', -- usernames
-    iteration     TEXT,
+    iteration_title      TEXT,                   -- the iteration (time box) the item is planned in, if any
+    iteration_start_date DATE,
+    iteration_due_date   DATE,                   -- stands in for a missing due_date
     start_date    DATE,
     due_date      DATE,
     created_at    TIMESTAMPTZ NOT NULL,

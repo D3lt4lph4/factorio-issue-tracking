@@ -1,0 +1,168 @@
+//! Where an open work item is: at the step whose label it carries, in an exit of a line, or not on the floor at all.
+
+use chrono::{DateTime, Utc};
+use factory_domain::factory::Factory;
+use factory_domain::label_change::{LabelAction, LabelChange};
+use factory_domain::work_item::WorkItem;
+
+use crate::step_at::StepAt;
+use crate::time_in_step::step_entered_at;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ItemPosition {
+    AtStep {
+        at: StepAt,
+        entered_at: DateTime<Utc>,
+        /// The item carries two or more step labels; it is placed at the one it entered last.
+        several_steps: bool,
+    },
+    InExit {
+        line: usize,
+        exit: usize,
+    },
+    OffFloor,
+}
+
+/// Only work items in state `closed` are closed; any other state counts as open.
+pub fn is_open(item: &WorkItem) -> bool {
+    item.state != "closed"
+}
+
+/// An exit label wins over step labels. Among several step labels, the most recently entered wins; on a tie, the later in file order.
+pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
+    for (line_index, line) in factory.lines.iter().enumerate() {
+        if let Some(exit) = line
+            .exits
+            .iter()
+            .position(|exit| item.labels.contains(&exit.label))
+        {
+            return ItemPosition::InExit {
+                line: line_index,
+                exit,
+            };
+        }
+    }
+    let carried: Vec<(StepAt, DateTime<Utc>)> = StepAt::all(factory)
+        .filter(|at| item.labels.contains(&at.step_in(factory).label))
+        .map(|at| {
+            (
+                at,
+                step_entered_at(item, &at.step_in(factory).label, history),
+            )
+        })
+        .collect();
+    match carried.iter().max_by_key(|(_, entered_at)| *entered_at) {
+        None => ItemPosition::OffFloor,
+        Some(&(at, entered_at)) => ItemPosition::AtStep {
+            at,
+            entered_at,
+            several_steps: carried.len() > 1,
+        },
+    }
+}
+
+/// The step an item was at most recently, judged from its current labels and from every step label ever added to it.
+pub fn last_step(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> Option<StepAt> {
+    StepAt::all(factory)
+        .filter(|at| {
+            let label = &at.step_in(factory).label;
+            item.labels.contains(label)
+                || history
+                    .iter()
+                    .any(|change| change.action == LabelAction::Added && &change.label == label)
+        })
+        .map(|at| {
+            (
+                at,
+                step_entered_at(item, &at.step_in(factory).label, history),
+            )
+        })
+        .max_by_key(|(_, entered_at)| *entered_at)
+        .map(|(at, _)| at)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_fixtures::{added, at, ends, factory, feeds, line, step, with_exit, work_item};
+
+    fn two_lines() -> Factory {
+        factory(vec![
+            with_exit(
+                line("spec", vec![step("spec::draft", 1, 1.0)], feeds("dev")),
+                "spec::no-dev",
+            ),
+            line(
+                "dev",
+                vec![step("dev::doing", 1, 1.0), step("dev::review", 1, 1.0)],
+                ends(),
+            ),
+        ])
+    }
+
+    #[test]
+    fn one_step_label_places_the_item_there() {
+        let item = work_item(1, &["dev::review", "bug"]);
+        assert_eq!(
+            item_position(&two_lines(), &item, &[]),
+            ItemPosition::AtStep {
+                at: StepAt { line: 1, step: 1 },
+                entered_at: item.created_at,
+                several_steps: false,
+            }
+        );
+    }
+
+    #[test]
+    fn exit_label_counts_in_the_exit() {
+        let item = work_item(1, &["spec::no-dev", "spec::draft"]);
+        assert_eq!(
+            item_position(&two_lines(), &item, &[]),
+            ItemPosition::InExit { line: 0, exit: 0 }
+        );
+    }
+
+    #[test]
+    fn no_line_label_is_off_the_floor() {
+        let item = work_item(1, &["bug", "priority::high"]);
+        assert_eq!(
+            item_position(&two_lines(), &item, &[]),
+            ItemPosition::OffFloor
+        );
+    }
+
+    #[test]
+    fn two_step_labels_place_the_item_at_the_most_recent() {
+        let item = work_item(1, &["spec::draft", "dev::doing"]);
+        let into_draft = added(1, "spec::draft", at(9, 0));
+        let into_doing = added(1, "dev::doing", at(8, 0));
+        assert_eq!(
+            item_position(&two_lines(), &item, &[&into_draft, &into_doing]),
+            ItemPosition::AtStep {
+                at: StepAt { line: 0, step: 0 },
+                entered_at: at(9, 0),
+                several_steps: true,
+            }
+        );
+    }
+
+    #[test]
+    fn closed_state_is_not_open() {
+        let mut item = work_item(1, &[]);
+        assert!(is_open(&item));
+        item.state = "closed".to_string();
+        assert!(!is_open(&item));
+    }
+
+    #[test]
+    fn last_step_uses_history_when_labels_were_removed() {
+        let item = work_item(1, &[]);
+        let doing = added(1, "dev::doing", at(8, 0));
+        let review = added(1, "dev::review", at(9, 0));
+        assert_eq!(
+            last_step(&two_lines(), &item, &[&review, &doing]),
+            Some(StepAt { line: 1, step: 1 })
+        );
+        assert_eq!(last_step(&two_lines(), &item, &[]), None);
+    }
+}

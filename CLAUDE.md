@@ -22,7 +22,7 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - No speculative placeholder files for later phases; planned parts are listed below, not created.
 - Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `api` on everything.
 
-## Tree (Phase 1 = exists now)
+## Tree (phases 1 and 2 exist now)
 
 ```
 issue-factory/
@@ -35,10 +35,13 @@ issue-factory/
 ├─ backend/              Cargo workspace (`cargo build|test|clippy` run here), Dockerfile
 │  ├─ .cargo/config.toml sets TS_RS_EXPORT_DIR for the type export
 │  └─ crates/
-│     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, line, step, feature,
-│     │                  label_change, merge_request, check, factory (the whole validated configuration)
+│     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature,
+│     │                  feature_membership, label_change, merge_request, check, factory (the whole validated configuration)
 │     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern)
-│     ├─ flow/           [phase 2] pure calculations on domain types; lib.rs header only for now
+│     ├─ flow/           [phase 2] pure calculations, one rule per file, assembled by floor_snapshot.rs (input, output types, `floor_snapshot()`):
+│     │                  working_days, step_at, next_step, item_position, time_in_step, station_load, station_state, item_age,
+│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released, feature_progress;
+│     │                  test_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted)
 │     ├─ gitlab/         [phase 3] GitLab client; lib.rs header only for now
 │     ├─ store/          [phase 1] Postgres pool + embedded migrations (crates/store/migrations/*.sql); no queries yet
 │     ├─ sync/           [phase 3] runs gitlab into store; lib.rs header only for now
@@ -50,12 +53,14 @@ issue-factory/
       planned, not created: floor/layout, floor/scene, feature, station, team, sync
 ```
 
-Phases: 1 skeleton (this), 2 flow calculations (`flow`), 3 GitLab sync (`gitlab`, `sync`), later the factory canvas (`floor/*`, `station`, `feature`, `team`, `sync` folders of the front end).
+Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
+
+Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`), later the factory canvas (`floor/*`, `station`, `feature`, `team`, `sync` folders of the front end).
 
 ## Commands
 
 - Back end: `cd backend && cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings`.
-- Regenerate the TypeScript types after changing a type served by the API: `cd backend && cargo test export_bindings`. Files are written to `frontend/src/api/generated/` (path set in `backend/.cargo/config.toml`) and are committed; never edit them by hand. A type is served to the front end when it has `#[derive(TS)]` and `#[ts(export)]` in the `domain` crate.
+- Regenerate the TypeScript types after changing a type served by the API: `cd backend && cargo test export_bindings`. Files are written to `frontend/src/api/generated/` (path set in `backend/.cargo/config.toml`) and are committed; never edit them by hand. A type is served to the front end when it has `#[derive(TS)]` and `#[ts(export)]` (in `domain`, or the snapshot types in `flow`). Give `i64` fields `#[ts(type = "number")]` (ts-rs would say `bigint`, but JSON carries a number).
 - Front end: `cd frontend && npm install && npm run build` (type checks with vue-tsc), `npm run dev` for the dev server on 5174 (proxies `/api` to `BACKEND_URL`, default `http://localhost:8700`).
 - Everything: `docker compose up` (database on host port 5433, back end on 8700, front end on 5174).
 - Back end environment: `DATABASE_URL`, `FACTORY_CONFIG` (path to factory.yaml), `GITLAB_URL`, `GITLAB_TOKEN` (the last two unused in phase 1). The back end fails at start-up with a clear message if the database is unreachable. Never invent or commit a token.
