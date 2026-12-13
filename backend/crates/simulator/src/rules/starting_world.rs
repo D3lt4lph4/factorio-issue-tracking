@@ -13,9 +13,10 @@ use crate::world::world_state::World;
 /// How much the starting world holds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StartingSize {
-    /// Open items spread over the steps of each line that feeds another line and has no storage.
+    /// Open items of each line that feeds another line: on its steps and, when it has a storage, the rest stored;
+    /// without a storage, spread over the steps.
     pub open_items_per_feeding_line: u32,
-    /// Items waiting in the storage of each line that has one.
+    /// Items waiting in the storage of each line that has one and feeds no other line.
     pub stored_items: u32,
     /// Closed items of the past per line (finished or released), plus a few per exit.
     pub closed_items_per_line: u32,
@@ -49,7 +50,13 @@ pub fn starting_world(
     world.add_features(size.features as usize);
     for line in 0..setup.factory.lines.len() {
         let line_config = &setup.factory.lines[line];
-        if line_config.storage.is_some() {
+        if line_config.storage.is_some() && setup.fed_line(line).is_some() {
+            let before = world.issues.len();
+            seed_started_items(&mut world, setup, line, now, floor);
+            let started = (world.issues.len() - before) as u32;
+            let stored = size.open_items_per_feeding_line.saturating_sub(started);
+            seed_stored_items(&mut world, setup, line, stored, now, floor);
+        } else if line_config.storage.is_some() {
             seed_stored_items(&mut world, setup, line, size.stored_items, now, floor);
             seed_started_items(&mut world, setup, line, now, floor);
         } else if setup.fed_line(line).is_some() {

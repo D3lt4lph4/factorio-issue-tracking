@@ -9,6 +9,7 @@ features:
 lines:
   functional:
     name: Functional requirements
+    storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
       - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
@@ -18,6 +19,7 @@ lines:
 
   technical:
     name: Technical requirements
+    storage: { name: Backlog, label: "technical::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "technical::draft",      places: 2, expected_days: 4 }
       - { name: Validation, label: "technical::validation", places: 2, expected_days: 3 }
@@ -27,6 +29,7 @@ lines:
 
   bugs:
     name: Client bugs
+    storage: { name: Backlog, label: "bug::backlog", capacity: 30 }
     steps:
       - { name: Triage,    label: "bug::triage",    places: 2, expected_days: 1 }
       - { name: Analysis,  label: "bug::analysis",  places: 2, expected_days: 2 }
