@@ -446,6 +446,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "factory-simulator"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "factory-config",
+ "factory-domain",
+ "factory-gitlab",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "factory-store"
 version = "0.1.0"
 dependencies = [

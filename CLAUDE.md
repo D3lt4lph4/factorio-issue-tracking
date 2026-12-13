@@ -22,9 +22,9 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - No catch-all names: no `utils`, `helpers`, `common`, `misc`, `shared`, no `types.rs` dumping ground, no `mod.rs`-only logic.
 - Every crate's `lib.rs` and every front end folder's entry file starts with one or two sentences saying what it is for and what it must not contain.
 - No speculative placeholder files for later phases; planned parts are listed below, not created.
-- Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `api` on everything.
+- Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `simulator` on `domain` and `config` only (its tests also use `gitlab` as a dev-dependency); `api` on everything (not `simulator`).
 
-## Tree (phases 1 to 5 exist now)
+## Tree (phases 1 to 6 exist now)
 
 ```
 issue-factory/
@@ -53,9 +53,18 @@ issue-factory/
 │     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + floor_data (load everything for the floor)
 │     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
-│     └─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
-│                        start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background;
-│                        tests/postgres_integration.rs (needs TEST_DATABASE_URL)
+│     ├─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
+│     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background;
+│     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL)
+│     └─ simulator/      [phase 6] a stand-in for GitLab (binary `factory-simulator`, package `factory-simulator`): a world of issues, label changes, merge requests and features
+│                        built from factory.yaml, advanced by pure rules, served on the GitLab REST v4 paths the `gitlab` crate reads.
+│                        world/ (state: simulated_issue, simulated_label_change, simulated_merge_request, simulated_feature, world_state, simulated_setup,
+│                        issue_changes, issue_features, issue_schedule, issue_position, issue_title, task_identifier_shape, random, simulated_users),
+│                        rules/ (starting_world with seed_* files, backdated_journey; advance with finish_last_steps, move_items_forward, move_to_step,
+│                        pull_from_storage, leave_by_exit, new_requirements_arrive, spawn_fed_items, place_new_item, open_merge_request,
+│                        merge_open_merge_requests, move_chance, storage_priority; summarize_world), http_api/ (one file per endpoint: group_issues,
+│                        project_issues, label_events_of_issue, related_merge_requests_of_issue, advance_now, simulator_summary; page_of_list, issue_json,
+│                        simulator_router), simulator_settings.rs (flags and environment), main.rs; tests/gitlab_client_against_simulator.rs (the real gitlab client against the simulator)
 └─ frontend/             Vue 3 + TS + Vite, Dockerfile
    ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core: stills, close-up, simplified level, motion and travel
    │                     sequences, 300-item stress measurement); out/ is git-ignored
@@ -85,7 +94,7 @@ issue-factory/
 
 Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
 
-Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (done), 5 the factory floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done).
+Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (done), 5 the factory floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done), 6 a GitLab simulator (`simulator`, done): a stand-in server so the sync and the travelling items can be tried without a GitLab.
 Storage (a tank before the first step of a line for items not started, the idle station state, the storage panel; done).
 
 ## Commands
@@ -94,6 +103,7 @@ Storage (a tank before the first step of a line for items not started, the idle 
 - Regenerate the TypeScript types after changing a type served by the API: `cd backend && cargo test export_bindings`. Files are written to `frontend/src/api/generated/` (path set in `backend/.cargo/config.toml`) and are committed; never edit them by hand. A type is served to the front end when it has `#[derive(TS)]` and `#[ts(export)]` (in `domain`, or the snapshot types in `flow`). Give `i64` fields `#[ts(type = "number")]` (ts-rs would say `bigint`, but JSON carries a number).
 - Front end: `cd frontend && npm install && npm run build` (type checks with vue-tsc), `npm test` (Vitest), `npm run dev` for the dev server on 5174 (proxies `/api` to `BACKEND_URL`, default `http://localhost:8700`).
 - Screenshots: with the back end running on sample data (`FACTORY_SAMPLE_DATA=1`) and `npm run dev` up, `npm run screenshots` writes desktop and phone PNGs to `frontend/screenshots/out/` and prints the 300-item stress frame times; it fails on a console error or failed request (Chrome path: `CHROME_PATH`, default the Windows install). With `FACTORY_DB_CONTAINER=<postgres container name>` it also moves two work items in the database (and back) to capture the travel sequence.
+- GitLab simulator: `cd backend && cargo run -p factory-simulator` serves the GitLab REST v4 paths the `gitlab` crate reads on 127.0.0.1:8710 (any `PRIVATE-TOKEN` accepted), built from `factory.yaml`: about 20 open items on each feeding line, 300 in a storage, history backdated up to 60 days, features, merge requests. It advances every 30 s and on `POST /simulator/advance`; `GET /simulator` summarises it. Flags, each with an environment variable: `--port` (`SIMULATOR_PORT`, 8710), `--seed` (`SIMULATOR_SEED`, 1; same seed = same start), `--advance-every-seconds` (`SIMULATOR_ADVANCE_EVERY_SECONDS`, 30, 0 = off), `--config` (`FACTORY_CONFIG`), `--open-items-per-feeding-line`, `--stored-items`, `--closed-items-per-line`, `--features`, `--history-days`. `powershell -File start.ps1 -Simulated` starts it with the back end (`GITLAB_URL=http://127.0.0.1:8710`, `GITLAB_TOKEN=simulator`, no sample data, own database `factory_simulated` in the same Postgres container, .env GitLab values ignored) and the front end. It is not part of docker-compose.
 - Everything: `docker compose up` (database on host port 5433, back end on 8700, front end on 5174). On this PC use `./start.ps1` instead: the antivirus re-signs HTTPS, so image builds cannot download packages. It reads `.env`, and without one starts on sample data. Call the back end as `127.0.0.1`, not `localhost`, from PowerShell (it listens on IPv4 only and the IPv6 attempt times out).
 - Back end environment: `DATABASE_URL`, `FACTORY_CONFIG` (path to factory.yaml), `GITLAB_URL`, `GITLAB_TOKEN` (both empty = sync off, POST /api/sync answers "GitLab is not configured"; the token needs the `read_api` scope), `FACTORY_SAMPLE_DATA=1` (fills an empty database with made-up work items at start-up). Which groups/projects are read is the `gitlab:` section of factory.yaml. With GitLab configured the back end starts one sync in the background at start-up. The back end fails at start-up with a clear message if the database is unreachable. Never invent or commit a token.
 
