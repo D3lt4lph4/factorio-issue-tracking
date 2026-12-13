@@ -5,11 +5,22 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FactoryFile {
+    #[serde(default)]
+    pub gitlab: GitlabFile,
     pub features: FeaturesFile,
     /// Order-preserving: lines appear in the order of the file.
     pub lines: IndexMap<String, LineFile>,
     #[serde(default)]
     pub checks: Vec<CheckFile>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GitlabFile {
+    #[serde(default)]
+    pub groups: Vec<String>,
+    #[serde(default)]
+    pub projects: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]

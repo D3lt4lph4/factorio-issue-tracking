@@ -1,0 +1,18 @@
+[
+  {
+    "id": 77,
+    "iid": 12,
+    "project_id": 2,
+    "title": "Closed without epic",
+    "description": null,
+    "state": "closed",
+    "created_at": "2026-10-02T08:46:00Z",
+    "updated_at": "2026-12-09T10:00:00Z",
+    "closed_at": "2026-12-09T10:00:00Z",
+    "labels": ["dev::to-release"],
+    "assignees": [],
+    "web_url": "https://gitlab.example.com/example-group/sub/web/-/issues/12",
+    "references": { "short": "#12", "relative": "web#12", "full": "example-group/sub/web#12" },
+    "due_date": null
+  }
+]

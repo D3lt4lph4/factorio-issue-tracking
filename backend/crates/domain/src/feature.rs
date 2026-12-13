@@ -23,3 +23,13 @@ pub struct Feature {
     pub state: Option<String>,
     pub synced_at: DateTime<Utc>,
 }
+
+/// A feature as found in GitLab, before the database gave it an id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FeatureAtSource {
+    /// What identifies the feature at its source: epic id or full label.
+    pub source_ref: String,
+    pub title: String,
+    pub web_url: Option<String>,
+    pub state: Option<String>,
+}

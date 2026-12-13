@@ -5,7 +5,7 @@ CREATE TABLE label_change (
     label          TEXT        NOT NULL,
     action         TEXT        NOT NULL CHECK (action IN ('added', 'removed')),
     changed_at     TIMESTAMPTZ NOT NULL,
-    gitlab_event_id BIGINT     UNIQUE                -- GitLab id of the label event, to avoid duplicates
+    UNIQUE (work_item_id, label, action, changed_at)  -- a change read twice is stored once
 );
 CREATE INDEX label_change_work_item ON label_change (work_item_id, changed_at);
 CREATE INDEX label_change_label ON label_change (label, changed_at);

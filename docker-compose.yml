@@ -26,6 +26,7 @@ services:
       FACTORY_CONFIG: /app/factory.yaml
       GITLAB_URL: ${GITLAB_URL:-}
       GITLAB_TOKEN: ${GITLAB_TOKEN:-}
+      FACTORY_SAMPLE_DATA: ${FACTORY_SAMPLE_DATA:-}
     ports:
       - "8700:8700"
     volumes:

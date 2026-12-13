@@ -1,0 +1,12 @@
+[package]
+name = "factory-sample"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+factory-domain.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

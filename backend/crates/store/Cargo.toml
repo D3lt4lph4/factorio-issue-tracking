@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 factory-domain.workspace = true
+chrono.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 

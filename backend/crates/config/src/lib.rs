@@ -7,6 +7,7 @@ mod load;
 mod validate_checks;
 mod validate_feature_source;
 mod validate_feeds;
+mod validate_gitlab_scope;
 mod validate_labels;
 mod validate_lines;
 

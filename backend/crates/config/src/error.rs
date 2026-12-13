@@ -60,4 +60,10 @@ pub enum ConfigError {
         "features source `label_prefix` requires a `prefix`, for example prefix: \"feature::\""
     )]
     LabelPrefixWithoutPrefix,
+    #[error(
+        "gitlab {section}: `{path}` is not a full path; use names separated by single slashes, for example example-group/sub-group"
+    )]
+    InvalidGitlabPath { section: &'static str, path: String },
+    #[error("gitlab {section}: `{path}` is listed twice")]
+    DuplicateGitlabPath { section: &'static str, path: String },
 }

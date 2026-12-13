@@ -12,20 +12,23 @@ factory-domain = { path = "crates/domain" }
 factory-config = { path = "crates/config" }
 factory-flow = { path = "crates/flow" }
 factory-gitlab = { path = "crates/gitlab" }
+factory-sample = { path = "crates/sample" }
 factory-store = { path = "crates/store" }
 factory-sync = { path = "crates/sync" }
 
 axum = "0.8"
-chrono = { version = "0.4", default-features = false, features = ["serde"] }
+chrono = { version = "0.4", default-features = false, features = ["serde", "alloc", "clock"] }
+futures = "0.3"
 http-body-util = "0.1"
 indexmap = { version = "2", features = ["serde"] }
 regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml_ng = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "chrono"] }
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
 tower = { version = "0.5", features = ["util"] }
 ts-rs = "12"
 

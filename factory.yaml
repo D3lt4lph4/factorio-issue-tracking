@@ -1,4 +1,8 @@
 # Example configuration of the issue factory. Lines appear on screen in the order of this file.
+gitlab:
+  groups: ["example-group"]    # full paths; all their issues are read, subgroups included
+  projects: []                    # full paths of extra single projects
+
 features:
   source: epic              # one of: epic | label_prefix (with `prefix: "feature::"`) | parent
 

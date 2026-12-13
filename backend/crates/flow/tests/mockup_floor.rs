@@ -4,6 +4,7 @@ use chrono::{DateTime, Datelike, Days, NaiveDate, TimeZone, Utc, Weekday};
 use factory_domain::factory::Factory;
 use factory_domain::feature::{Feature, FeatureSource};
 use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::{Exit, Line, LineDestination};
 use factory_domain::merge_request::MergeRequest;
@@ -71,6 +72,7 @@ fn feeds_development() -> LineDestination {
 /// The four lines of the mock-up, with its places and expected days.
 fn mockup_factory() -> Factory {
     Factory {
+        gitlab: GitlabScope::default(),
         feature_source: FeatureSource::Epic,
         lines: vec![
             line(

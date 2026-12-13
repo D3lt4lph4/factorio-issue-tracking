@@ -7,6 +7,7 @@ use crate::factory_file::FactoryFile;
 use crate::validate_checks::validate_checks;
 use crate::validate_feature_source::validate_feature_source;
 use crate::validate_feeds::validate_feeds;
+use crate::validate_gitlab_scope::validate_gitlab_scope;
 use crate::validate_labels::validate_labels;
 use crate::validate_lines::validate_line;
 
@@ -22,6 +23,7 @@ pub fn load_factory(path: &Path) -> Result<Factory, ConfigError> {
 /// Parses and validates configuration text.
 pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
     let file: FactoryFile = serde_yaml_ng::from_str(text)?;
+    let gitlab = validate_gitlab_scope(&file.gitlab)?;
     let feature_source = validate_feature_source(&file.features)?;
     if file.lines.is_empty() {
         return Err(ConfigError::NoLines);
@@ -35,6 +37,7 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
     validate_feeds(&lines)?;
     let checks = validate_checks(&file.checks, &lines)?;
     Ok(Factory {
+        gitlab,
         feature_source,
         lines,
         checks,
@@ -66,6 +69,30 @@ lines:
     fn configuration_without_lines_is_rejected() {
         let error = parse_factory("features:\n  source: epic\nlines: {}\n").unwrap_err();
         assert!(matches!(error, ConfigError::NoLines));
+    }
+
+    #[test]
+    fn the_gitlab_section_is_optional_and_read_when_present() {
+        assert_eq!(parse_factory(MINIMAL).unwrap().gitlab.groups.len(), 0);
+        let text = format!(
+            "gitlab:
+  groups: [\"example-group\"]
+  projects: [\"a/b\"]
+{MINIMAL}"
+        );
+        let gitlab = parse_factory(&text).unwrap().gitlab;
+        assert_eq!(gitlab.groups, ["example-group"]);
+        assert_eq!(gitlab.projects, ["a/b"]);
+    }
+
+    #[test]
+    fn an_unknown_gitlab_key_is_rejected() {
+        let text = format!(
+            "gitlab:
+  group: [\"x\"]
+{MINIMAL}"
+        );
+        assert!(parse_factory(&text).is_err());
     }
 
     #[test]

@@ -4,6 +4,7 @@ use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::check::Check;
 use factory_domain::factory::Factory;
 use factory_domain::feature::FeatureSource;
+use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::{Exit, Line, LineDestination};
 use factory_domain::merge_request::MergeRequest;
@@ -64,6 +65,7 @@ pub fn ends() -> LineDestination {
 
 pub fn factory(lines: Vec<Line>) -> Factory {
     Factory {
+        gitlab: GitlabScope::default(),
         feature_source: FeatureSource::Epic,
         lines,
         checks: vec![],

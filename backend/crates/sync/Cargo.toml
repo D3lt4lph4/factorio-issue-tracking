@@ -8,6 +8,12 @@ publish.workspace = true
 factory-domain.workspace = true
 factory-gitlab.workspace = true
 factory-store.workspace = true
+chrono.workspace = true
+futures.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
 
 [lints]
 workspace = true

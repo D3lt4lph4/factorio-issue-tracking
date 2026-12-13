@@ -2,13 +2,18 @@ use axum::Router;
 use axum::routing::get;
 
 use crate::app_state::AppState;
-use crate::route::{factory, health};
+use crate::route::{factory, floor, health, latest_sync, start_sync};
 
 /// The router with every route of the API.
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health::health))
         .route("/api/factory", get(factory::factory))
+        .route("/api/floor", get(floor::floor))
+        .route(
+            "/api/sync",
+            get(latest_sync::latest_sync).post(start_sync::start_sync),
+        )
         .with_state(state)
 }
 
@@ -36,6 +41,7 @@ mod tests {
         let app = router(AppState {
             factory: Arc::new(factory),
             database,
+            gitlab: None,
         });
         let response = app
             .oneshot(Request::get(path).body(Body::empty()).unwrap())
@@ -51,6 +57,42 @@ mod tests {
         let (status, body) = get_json("/api/health").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["status"], "ok");
+    }
+
+    #[tokio::test]
+    async fn starting_a_sync_without_gitlab_settings_says_so() {
+        let factory = factory_config::parse_factory(
+            "features: { source: epic }
+lines:
+  development:
+    name: Development
+    steps:
+      - { name: Doing, label: \"dev::doing\", places: 1, expected_days: 1 }
+    ends_at: released
+",
+        )
+        .unwrap();
+        let database = sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://nobody@localhost/none")
+            .unwrap();
+        let app = router(AppState {
+            factory: Arc::new(factory),
+            database,
+            gitlab: None,
+        });
+        let response = app
+            .oneshot(Request::post("/api/sync").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap()
+                .contains("GitLab is not configured")
+        );
     }
 
     #[tokio::test]

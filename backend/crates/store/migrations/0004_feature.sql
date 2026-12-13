@@ -8,10 +8,10 @@ CREATE TABLE feature (
     synced_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- work_item_feature: which work items belong to which feature.
-CREATE TABLE work_item_feature (
+-- feature_membership: which work items belong to which feature.
+CREATE TABLE feature_membership (
     work_item_id BIGINT NOT NULL REFERENCES work_item (id) ON DELETE CASCADE,
     feature_id   BIGINT NOT NULL REFERENCES feature (id) ON DELETE CASCADE,
     PRIMARY KEY (work_item_id, feature_id)
 );
-CREATE INDEX work_item_feature_feature ON work_item_feature (feature_id);
+CREATE INDEX feature_membership_feature ON feature_membership (feature_id);

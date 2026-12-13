@@ -1,0 +1,33 @@
+[
+  {
+    "id": 3001,
+    "iid": 14,
+    "project_id": 8,
+    "title": "Verify webhook signatures",
+    "state": "opened",
+    "created_at": "2026-12-04T10:00:00.000Z",
+    "updated_at": "2026-12-08T10:00:00.000Z",
+    "merged_at": null,
+    "source_branch": "webhook-signature",
+    "target_branch": "main",
+    "author": { "id": 1, "username": "user-a", "name": "User A", "state": "active" },
+    "reviewers": [
+      { "id": 2, "username": "user-b", "name": "User B", "state": "active", "web_url": "https://gitlab.example.com/user-b" }
+    ],
+    "web_url": "https://gitlab.example.com/example-group/api/-/merge_requests/14",
+    "references": { "short": "!14", "relative": "!14", "full": "example-group/api!14" }
+  },
+  {
+    "id": 3002,
+    "iid": 3,
+    "project_id": 9,
+    "title": "Signature check in the web client",
+    "state": "merged",
+    "created_at": "2026-12-03T10:00:00Z",
+    "updated_at": "2026-12-05T10:00:00Z",
+    "merged_at": "2026-12-05T10:00:00Z",
+    "reviewers": [],
+    "web_url": "https://gitlab.example.com/example-group/web/-/merge_requests/3",
+    "references": { "short": "!3", "relative": "!3", "full": "example-group/web!3" }
+  }
+]
