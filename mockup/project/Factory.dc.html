@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Factory floor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#F3F4F7}
+button,select{font-family:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #1D5A96;outline-offset:2px}
+.belt{background-color:#2B3140;background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(255,255,255,.22) 10px 12px)}
+.belt.run{animation:mv .7s linear infinite}
+.belt.jam{background-color:#6B2E1E}
+@keyframes mv{to{background-position:12px 0}}
+@media (prefers-reduced-motion:reduce){.belt.run{animation:none}}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #1B1F2A; background: #F3F4F7; min-height: 100vh; box-sizing: border-box; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 20px">
+
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch">
+    <sc-for list="{{features}}" as="f" hint-placeholder-count="3">
+      <button onClick="{{f.pick}}" aria-pressed="{{f.selected}}" style="flex: 1 1 200px; max-width: 300px; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #C9CED8; background: #FFFFFF; box-shadow: {{f.ring}}; display: flex; flex-direction: column; gap: 6px; text-align: left; color: #1B1F2A">
+        <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%">
+          <span style="font-size: 14px; font-weight: 600">{{f.name}}</span>
+          <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: {{f.pillBg}}; color: {{f.pillFg}}">{{f.state}}</span>
+        </span>
+        <span style="display: block; width: 100%; height: 6px; border-radius: 3px; background: #E4E7ED; overflow: hidden"><span style="display: block; height: 100%; width: {{f.pct}}; background: #3B7BC4"></span></span>
+        <span style="font-size: 12px; color: #4A5262; font-variant-numeric: tabular-nums">{{f.text}}</span>
+      </button>
+    </sc-for>
+    <div style="display: flex; flex-direction: column; justify-content: center; gap: 4px">
+      <label for="person" style="font-size: 12px; color: #4A5262">Team member</label>
+      <select id="person" value="{{person}}" onChange="{{setPerson}}" style="min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid #C9CED8; background: #FFFFFF; font-size: 15px; color: #1B1F2A">
+        <option value="">Everyone</option>
+        <option value="AK">AK</option>
+        <option value="CM">CM</option>
+        <option value="JD">JD</option>
+        <option value="LM">LM</option>
+        <option value="SB">SB</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; color: #3E4656">
+    <span>Each square is an issue.</span>
+    <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #3B7BC4"></span>Within the expected time for its step</span>
+    <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #E08A1E"></span>Up to twice that</span>
+    <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 2px; background: #8F1D12"></span>Beyond</span>
+  </div>
+
+  <div style="overflow-x: auto">
+    <div style="display: flex; align-items: center; min-width: 1440px; padding: 24px 0 8px">
+
+      <div style="display: flex; flex-direction: column; gap: 44px; flex: 0 0 460px">
+        <sc-for list="{{feeders}}" as="lane" hint-placeholder-count="3">
+          <div style="position: relative; display: flex; align-items: center; height: 112px">
+            <span style="position: absolute; left: 0; top: -22px; font-size: 13px; font-weight: 600; color: #3E4656">{{lane.name}}</span>
+            <sc-if value="{{lane.hasExit}}" hint-placeholder-val="{{ false }}">
+              <span style="position: absolute; left: 250px; top: 116px; white-space: nowrap; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px dashed #8A93A3; color: #3E4656; background: #FFFFFF">{{lane.exitText}}</span>
+            </sc-if>
+            <sc-for list="{{lane.segs}}" as="seg" hint-placeholder-count="5">
+              <sc-if value="{{seg.isBelt}}" hint-placeholder-val="{{ true }}">
+                <div class="{{seg.cls}}" style="flex: {{seg.flex}}; height: 16px; box-sizing: border-box; padding: 0 3px; display: flex; align-items: center; justify-content: flex-end; gap: 3px">
+                  <sc-for list="{{seg.items}}" as="it" hint-placeholder-count="1">
+                    <span style="width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; background: {{it.c}}; border: 1px solid #FFFFFF; opacity: {{it.o}}"></span>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{seg.isStation}}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{seg.pick}}" aria-pressed="{{seg.selected}}" style="flex: none; width: 120px; height: 112px; box-sizing: border-box; padding: 8px; border-radius: 8px; background: #FFFFFF; border: 2px {{seg.bStyle}} {{seg.bColor}}; box-shadow: {{seg.ring}}; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; color: #1B1F2A">
+                  <span style="font-size: 14px; font-weight: 600">{{seg.name}}</span>
+                  <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: {{seg.pillBg}}; color: {{seg.pillFg}}">{{seg.state}}</span>
+                  <span style="font-size: 11px; font-weight: 600; color: #8A2E06">{{seg.note}}</span>
+                  <span style="display: flex; gap: 3px; margin-top: auto">
+                    <sc-for list="{{seg.slots}}" as="sl" hint-placeholder-count="2">
+                      <span style="width: 14px; height: 14px; border-radius: 3px; box-sizing: border-box; background: {{sl.c}}; border: 1px solid {{sl.b}}; opacity: {{sl.o}}"></span>
+                    </sc-for>
+                  </span>
+                </button>
+              </sc-if>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="flex: none; width: 16px; align-self: stretch; margin: 48px 0; background: #2B3140"></div>
+
+      <div style="position: relative; display: flex; align-items: center; height: 112px; flex: 1 1 0">
+        <span style="position: absolute; left: 100px; top: -22px; font-size: 13px; font-weight: 600; color: #3E4656">Development</span>
+        <sc-for list="{{devSegs}}" as="seg" hint-placeholder-count="9">
+          <sc-if value="{{seg.isBelt}}" hint-placeholder-val="{{ true }}">
+            <div class="{{seg.cls}}" style="flex: {{seg.flex}}; height: 16px; box-sizing: border-box; padding: 0 3px; display: flex; align-items: center; justify-content: flex-end; gap: 3px">
+              <sc-for list="{{seg.items}}" as="it" hint-placeholder-count="1">
+                <span style="width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; background: {{it.c}}; border: 1px solid #FFFFFF; opacity: {{it.o}}"></span>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{seg.isStation}}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{seg.pick}}" aria-pressed="{{seg.selected}}" style="flex: none; width: 120px; height: 112px; box-sizing: border-box; padding: 8px; border-radius: 8px; background: #FFFFFF; border: 2px {{seg.bStyle}} {{seg.bColor}}; box-shadow: {{seg.ring}}; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; color: #1B1F2A">
+              <span style="font-size: 14px; font-weight: 600">{{seg.name}}</span>
+              <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: {{seg.pillBg}}; color: {{seg.pillFg}}">{{seg.state}}</span>
+              <span style="font-size: 11px; font-weight: 600; color: #8A2E06">{{seg.note}}</span>
+              <span style="display: flex; gap: 3px; margin-top: auto">
+                <sc-for list="{{seg.slots}}" as="sl" hint-placeholder-count="2">
+                  <span style="width: 14px; height: 14px; border-radius: 3px; box-sizing: border-box; background: {{sl.c}}; border: 1px solid {{sl.b}}; opacity: {{sl.o}}"></span>
+                </sc-for>
+              </span>
+            </button>
+          </sc-if>
+        </sc-for>
+        <div style="flex: none; width: 92px; height: 112px; box-sizing: border-box; padding: 8px; border-radius: 8px; background: #1B1F2A; color: #FFFFFF; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+          <span style="font-size: 13px; font-weight: 600">Released</span>
+          <span style="font-size: 26px; font-weight: 600; line-height: 1.1">{{released}}</span>
+          <span style="font-size: 11px; color: #C9CED8">this iteration</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-width: 760px">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px">
+      <span style="font-size: 17px; font-weight: 600">{{selName}}</span>
+      <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5262">{{selLabel}}</span>
+    </div>
+    <div style="font-size: 14px; line-height: 1.45; color: #3E4656">{{selWhy}}</div>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{selIssues}}" as="row" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid #E4E7ED; font-size: 14px">
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5262">#{{row.id}}</span>
+            <span style="flex: 1 1 200px; font-weight: 500">{{row.title}}</span>
+            <span style="font-size: 12px; font-weight: 600; color: #4A5262">{{row.who}}</span>
+            <span style="font-size: 12px; color: #4A5262">{{row.place}}</span>
+            <span style="font-size: 12px; font-weight: 600; color: {{row.ageColor}}; font-variant-numeric: tabular-nums">{{row.age}}</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 500">
+            <span style="padding: 2px 8px; border-radius: 999px; background: #E4E7ED; color: #3E4656">{{row.feature}}</span>
+            <sc-for list="{{row.mrs}}" as="mr" hint-placeholder-count="1">
+              <span style="padding: 2px 8px; border-radius: 999px; background: {{mr.bg}}; color: {{mr.fg}}">{{mr.text}}</span>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1480,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'dev-1', feature: '', person: '' };
+  }
+  features() {
+    // [id, name, issues already released]
+    return [['f1', 'Billing connector', 3], ['f2', 'Client portal', 1], ['f3', 'ERP sync', 2]];
+  }
+  lanes() {
+    // station: [name, scoped label, places, expected days, issues, needs reviewers]
+    // issue: [id, title, who, days in step, feature, merge requests [repository, reviewer]]
+    return [
+      { key: 'fun', name: 'Functional requirements', exitText: '2 closed without development', stations: [
+        ['Drafting', 'functional::draft', 2, 5, [[305, 'Scope of the billing connector', 'CM', 2, 'f1'], [298, 'Single sign-on for the client portal', 'CM', 4, 'f2']]],
+        ['Validation', 'functional::validation', 2, 3, [[301, 'Stock levels sync, both directions', 'AK', 2, 'f3']]]
+      ] },
+      { key: 'tec', name: 'Technical requirements', stations: [
+        ['Drafting', 'technical::draft', 2, 5, [[294, 'Order status push to the ERP', 'JD', 6, 'f3'], [292, 'Retry policy for failed syncs', 'JD', 3, 'f3']]],
+        ['Validation', 'technical::validation', 1, 3, [[290, 'Product catalogue import', 'SB', 7, 'f1'], [288, 'Audit log export', 'AK', 5, 'f2'], [286, 'Webhook payload format', 'SB', 4, 'f1']]]
+      ] },
+      { key: 'bug', name: 'Client bugs', stations: [
+        ['Qualifying', 'support::qualifying', 2, 2, []],
+        ['Reproducing', 'support::reproducing', 2, 2, [[409, 'Sync stops at midnight', 'LM', 1, '']]]
+      ] },
+      { key: 'dev', name: 'Development', stations: [
+        ['Doing', 'dev::doing', 4, 4, [[214, 'Token refresh for the CRM connector', 'AK', 3, 'f1'], [219, 'Batch import of contacts', 'SB', 11, 'f1'], [222, 'Pagination in the orders API', 'LM', 1, 'f3'], [225, 'Settings screen for connectors', 'JD', 5, 'f2'], [231, 'SFTP connector: retry on timeout', 'LM', 2, 'f3'], [236, 'Export mapping for invoices', 'SB', 9, 'f1']]],
+        ['Review', 'dev::review', 2, 2, [
+          [207, 'Webhook signature check', 'JD', 6, 'f1', [['api', 'AK'], ['connectors', null]]],
+          [211, 'Rate limit handling', 'AK', 1, 'f3', [['api', 'JD']]],
+          [203, 'Field mapping editor', 'CM', 5, 'f2', [['web', 'LM']]],
+          [205, 'Import log screen', 'SB', 4, 'f2', [['web', null]]],
+          [209, 'Timezone handling in exports', 'LM', 3, 'f3', [['api', 'CM'], ['web', 'CM']]],
+          [212, 'Health check endpoint', 'AK', 2, 'f3', [['api', 'SB']]],
+          [213, 'Paging of sync history', 'JD', 2, 'f2', []]
+        ], true],
+        ['Test', 'dev::test', 2, 3, [[198, 'CSV delimiter detection', 'SB', 2, 'f1']]],
+        ['Release', 'dev::to-release', 2, 2, []]
+      ] }
+    ];
+  }
+  renderVals() {
+    const lanes = this.lanes(), feats = this.features();
+    const dev = lanes[3];
+    const ft = this.state.feature, pn = this.state.person;
+    const fname = {}; feats.forEach((f) => { fname[f[0]] = f[1]; });
+    const tone = (age, exp) => age <= exp ? '#3B7BC4' : age <= exp * 2 ? '#E08A1E' : '#8F1D12';
+    const jammed = (s) => s && s[4].length - s[2] >= s[2];
+    const match = (x) => (!ft || x[4] === ft) && (!pn || x[2] === pn || (x[5] || []).some((m) => m[1] === pn));
+    const lacks = (x) => !x[5] || x[5].length === 0 || x[5].some((m) => !m[1]);
+    const fstat = {}; feats.forEach((f) => { fstat[f[0]] = { open: 0, worst: 0, where: '' }; });
+    let sel = null;
+    const build = (lane, li) => {
+      const segs = [];
+      lane.stations.forEach((s, i) => {
+        const id = lane.key + '-' + i;
+        const next = lane.stations[i + 1] || (li < 3 ? dev.stations[0] : null);
+        const n = s[4].length, wait = Math.max(n - s[2], 0);
+        s[4].forEach((x) => { const st = fstat[x[4]]; if (!st) return; st.open++; const r = x[3] / s[3]; if (r > st.worst) { st.worst = r; st.where = s[0]; } });
+        let state = 'Running', why = n + ' of ' + s[2] + ' places in use' + (wait ? ', ' + wait + ' waiting on the belt.' : ', nothing waiting.');
+        let bColor = '#C9CED8', bStyle = 'solid', pillBg = '#E6F0FA', pillFg = '#1D5A96';
+        if (jammed(s)) { state = 'Bottleneck'; why = 'It takes ' + s[2] + ' at a time and ' + wait + ' more are waiting. Everything before it backs up.'; bColor = '#C2410C'; pillBg = '#FBE3D6'; pillFg = '#8A2E06'; }
+        else if (jammed(next) && n > 0) { state = 'Blocked'; why = 'Work finished here has nowhere to go: ' + next[0] + ' is full.'; bColor = '#B7791F'; pillBg = '#FDF0D9'; pillFg = '#7A4300'; }
+        else if (n === 0) { state = 'Starved'; why = 'Nothing is coming in. Look upstream for what holds the work back.'; bColor = '#8A93A3'; bStyle = 'dashed'; pillBg = '#E4E7ED'; pillFg = '#3E4656'; }
+        const noRev = s[5] ? s[4].filter(lacks).length : 0;
+        const slots = [];
+        for (let k = 0; k < s[2]; k++) slots.push(k < n ? { c: tone(s[4][k][3], s[3]), b: tone(s[4][k][3], s[3]), o: match(s[4][k]) ? 1 : 0.2 } : { c: '#FFFFFF', b: '#C9CED8', o: 1 });
+        const first = i === 0;
+        segs.push({ isBelt: true, isStation: false, cls: jammed(s) ? 'belt jam' : 'belt run', flex: first && li === 3 ? '0 0 100px' : first ? '0 0 50px' : '0 0 80px', items: s[4].slice(s[2]).map((x) => ({ c: tone(x[3], s[3]), o: match(x) ? 1 : 0.2 })) });
+        const selected = this.state.sel === id;
+        segs.push({ isBelt: false, isStation: true, name: s[0], state: state, note: noRev ? noRev + ' lack a reviewer' : '', bColor: bColor, bStyle: bStyle, pillBg: pillBg, pillFg: pillFg, slots: slots, selected: selected, ring: selected ? '0 0 0 3px #1D5A96' : 'none', pick: () => this.setState({ sel: id }) });
+        if (selected) sel = { name: lane.name + ' · ' + s[0], label: s[1], why: why, issues: s[4].map((x, k) => ({ x: x, k: k })).filter((r) => match(r.x)).map((r) => {
+          const x = r.x;
+          let mrs = (x[5] || []).map((m) => m[1] ? { text: m[0] + ': review by ' + m[1], bg: '#E6F0FA', fg: '#1D5A96' } : { text: m[0] + ': no reviewer', bg: '#FBE3D6', fg: '#8A2E06' });
+          if (s[5] && mrs.length === 0) mrs = [{ text: 'No merge request', bg: '#FBE3D6', fg: '#8A2E06' }];
+          return { id: x[0], title: x[1], who: x[2], feature: fname[x[4]] || 'No feature', mrs: mrs, place: r.k < s[2] ? 'In work' : 'Waiting', age: x[3] + ' d of ' + s[3] + ' d', ageColor: x[3] <= s[3] ? '#1D5A96' : x[3] <= s[3] * 2 ? '#8A4B00' : '#8F1D12' };
+        }) };
+      });
+      segs.push({ isBelt: true, isStation: false, cls: 'belt run', flex: '1 1 40px', items: [] });
+      return { name: lane.name, segs: segs, hasExit: !!lane.exitText, exitText: lane.exitText || '' };
+    };
+    const built = lanes.map(build);
+    let released = 6;
+    const features = feats.map((f) => {
+      const st = fstat[f[0]], stuck = st.worst > 2, on = ft === f[0];
+      if (on) released = f[2];
+      return { name: f[1], selected: on, ring: on ? '0 0 0 3px #1D5A96' : 'none', pct: Math.round(f[2] / (f[2] + st.open) * 100) + '%', text: f[2] + ' of ' + (f[2] + st.open) + ' issues released', state: stuck ? 'Stuck in ' + st.where : 'Moving', pillBg: stuck ? '#FBE3D6' : '#E6F0FA', pillFg: stuck ? '#8A2E06' : '#1D5A96', pick: () => this.setState({ feature: on ? '' : f[0] }) };
+    });
+    return {
+      features: features, person: pn, setPerson: (e) => this.setState({ person: e.target.value }), released: released,
+      feeders: built.slice(0, 3), devSegs: built[3].segs,
+      selName: sel ? sel.name : '', selLabel: sel ? sel.label : '', selWhy: sel ? sel.why : '', selIssues: sel ? sel.issues : []
+    };
+  }
+}
+</script>
+</body>
+</html>

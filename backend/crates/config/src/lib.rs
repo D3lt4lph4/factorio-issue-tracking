@@ -1,0 +1,14 @@
+//! Reads `factory.yaml` and validates it into the domain types; the only way a configuration enters the program.
+//! It must not contain database, GitLab or HTTP code, nor any flow calculation.
+
+mod error;
+mod factory_file;
+mod load;
+mod validate_checks;
+mod validate_feature_source;
+mod validate_feeds;
+mod validate_labels;
+mod validate_lines;
+
+pub use error::ConfigError;
+pub use load::{load_factory, parse_factory};

@@ -1,0 +1,101 @@
+use std::path::Path;
+
+use factory_domain::factory::Factory;
+
+use crate::error::ConfigError;
+use crate::factory_file::FactoryFile;
+use crate::validate_checks::validate_checks;
+use crate::validate_feature_source::validate_feature_source;
+use crate::validate_feeds::validate_feeds;
+use crate::validate_labels::validate_labels;
+use crate::validate_lines::validate_line;
+
+/// Reads and validates the configuration file at `path`.
+pub fn load_factory(path: &Path) -> Result<Factory, ConfigError> {
+    let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    parse_factory(&text)
+}
+
+/// Parses and validates configuration text.
+pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
+    let file: FactoryFile = serde_yaml_ng::from_str(text)?;
+    let feature_source = validate_feature_source(&file.features)?;
+    if file.lines.is_empty() {
+        return Err(ConfigError::NoLines);
+    }
+    let lines = file
+        .lines
+        .iter()
+        .map(|(key, line)| validate_line(key, line))
+        .collect::<Result<Vec<_>, _>>()?;
+    validate_labels(&lines)?;
+    validate_feeds(&lines)?;
+    let checks = validate_checks(&file.checks, &lines)?;
+    Ok(Factory {
+        feature_source,
+        lines,
+        checks,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MINIMAL: &str = r#"
+features:
+  source: epic
+lines:
+  development:
+    name: Development
+    steps:
+      - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
+    ends_at: released
+"#;
+
+    #[test]
+    fn minimal_configuration_loads() {
+        let factory = parse_factory(MINIMAL).unwrap();
+        assert_eq!(factory.lines.len(), 1);
+    }
+
+    #[test]
+    fn configuration_without_lines_is_rejected() {
+        let error = parse_factory("features:\n  source: epic\nlines: {}\n").unwrap_err();
+        assert!(matches!(error, ConfigError::NoLines));
+    }
+
+    #[test]
+    fn line_order_of_the_file_is_kept() {
+        let text = r#"
+features: { source: parent }
+lines:
+  zeta: { name: Z, steps: [{ name: S, label: "z::s", places: 1, expected_days: 1 }], feeds: alpha }
+  alpha: { name: A, steps: [{ name: S, label: "a::s", places: 1, expected_days: 1 }], ends_at: done }
+"#;
+        let keys: Vec<_> = parse_factory(text)
+            .unwrap()
+            .lines
+            .into_iter()
+            .map(|line| line.key)
+            .collect();
+        assert_eq!(keys, ["zeta", "alpha"]);
+    }
+
+    #[test]
+    fn a_missing_file_names_its_path() {
+        let error = load_factory(Path::new("does-not-exist.yaml")).unwrap_err();
+        assert!(error.to_string().contains("does-not-exist.yaml"));
+    }
+
+    #[test]
+    fn the_repository_factory_yaml_loads() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+        let factory = load_factory(&path).unwrap();
+        let keys: Vec<_> = factory.lines.iter().map(|line| line.key.as_str()).collect();
+        assert_eq!(keys, ["functional", "technical", "bugs", "development"]);
+    }
+}

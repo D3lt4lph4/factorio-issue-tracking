@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+factory-domain = { path = "crates/domain" }
+factory-config = { path = "crates/config" }
+factory-flow = { path = "crates/flow" }
+factory-gitlab = { path = "crates/gitlab" }
+factory-store = { path = "crates/store" }
+factory-sync = { path = "crates/sync" }
+
+axum = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["serde"] }
+http-body-util = "0.1"
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "chrono"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower = { version = "0.5", features = ["util"] }
+ts-rs = "12"
+
+[workspace.lints.cargo]
+# The declared dependencies of the phase 1 skeleton enforce the crate dependency directions
+# before the code that uses them exists, so "unused" is expected here.
+unused_dependencies = "allow"

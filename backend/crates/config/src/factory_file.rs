@@ -1,0 +1,58 @@
+use indexmap::IndexMap;
+use serde::Deserialize;
+
+/// The exact shape of `factory.yaml` before validation; nothing here is checked yet.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactoryFile {
+    pub features: FeaturesFile,
+    /// Order-preserving: lines appear in the order of the file.
+    pub lines: IndexMap<String, LineFile>,
+    #[serde(default)]
+    pub checks: Vec<CheckFile>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FeaturesFile {
+    pub source: String,
+    pub prefix: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LineFile {
+    pub name: String,
+    #[serde(default)]
+    pub steps: Vec<StepFile>,
+    #[serde(default)]
+    pub exits: Vec<ExitFile>,
+    pub feeds: Option<String>,
+    pub ends_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepFile {
+    pub name: String,
+    pub label: String,
+    pub places: u32,
+    pub expected_days: f64,
+    #[serde(default)]
+    pub requires: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExitFile {
+    pub name: String,
+    pub label: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CheckFile {
+    pub name: String,
+    pub applies_to: String,
+    pub pattern: String,
+}

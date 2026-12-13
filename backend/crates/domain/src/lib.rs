@@ -1,0 +1,11 @@
+//! The vocabulary of the issue factory (line, step, work item, feature, ...) as plain types.
+//! It must not contain I/O, parsing of files, database code or calculations.
+
+pub mod check;
+pub mod factory;
+pub mod feature;
+pub mod label_change;
+pub mod line;
+pub mod merge_request;
+pub mod step;
+pub mod work_item;

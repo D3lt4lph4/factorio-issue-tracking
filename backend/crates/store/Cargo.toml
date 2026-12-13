@@ -1,0 +1,13 @@
+[package]
+name = "factory-store"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+factory-domain.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

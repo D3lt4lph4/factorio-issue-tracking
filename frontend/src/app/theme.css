@@ -1,0 +1,10 @@
+/* The global look of the application: page colours and typography only. No component styles. */
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1c1c1c;
+  background: #f6f6f4;
+}
+
+body {
+  margin: 1.5rem;
+}

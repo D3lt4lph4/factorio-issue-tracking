@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#F3F4F7}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #1D5A96;outline-offset:2px}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #1B1F2A; background: #F3F4F7; min-height: 100vh; box-sizing: border-box; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 16px">
+
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+    <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="3">
+      <button onClick="{{tab.pick}}" aria-pressed="{{tab.active}}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid {{tab.border}}; background: {{tab.bg}}; color: {{tab.fg}}; font-size: 15px; font-weight: 600">{{tab.name}}</button>
+    </sc-for>
+    <div style="flex: 1 1 0"></div>
+    <button onClick="{{toggleOnly}}" aria-pressed="{{only}}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid {{onlyBorder}}; background: {{onlyBg}}; color: {{onlyFg}}; font-size: 15px; font-weight: 500">Needs attention only</button>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 500">
+    <span style="padding: 4px 10px; border-radius: 999px; background: #FBE3D6; color: #8A2E06">{{nStalled}} stalled in their step</span>
+    <span style="padding: 4px 10px; border-radius: 999px; background: #FDE7E4; color: #9A1F14">{{nLate}} late</span>
+    <span style="padding: 4px 10px; border-radius: 999px; background: #FDF0D9; color: #7A4300">{{nRisk}} will miss their date</span>
+    <span style="padding: 4px 10px; border-radius: 999px; background: #E4E7ED; color: #3E4656">{{nNoDate}} without a date</span>
+    <span style="padding: 4px 10px; border-radius: 999px; background: #E4E7ED; color: #3E4656">{{nNoTask}} without a task ID</span>
+  </div>
+
+  <div style="overflow-x: auto">
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(232px, 1fr)); gap: 12px; align-items: start">
+      <sc-for list="{{cols}}" as="col" hint-placeholder-count="5">
+        <div style="background: #E9EBF0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+              <span style="font-size: 16px; font-weight: 600">{{col.name}}</span>
+              <span style="font-size: 14px; color: #4A5262; font-variant-numeric: tabular-nums">{{col.count}}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #4A5262">
+              <span style="font-family: 'IBM Plex Mono', monospace">{{col.label}}</span>
+              <span>expected {{col.budget}} d</span>
+            </div>
+            <sc-if value="{{col.hasOver}}" hint-placeholder-val="{{ true }}">
+              <span style="align-self: flex-start; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: #FBE3D6; color: #8A2E06">{{col.overText}}</span>
+            </sc-if>
+          </div>
+
+          <sc-for list="{{col.cards}}" as="card" hint-placeholder-count="2">
+            <div style="background: #FFFFFF; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(27,31,42,0.08)">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: #4A5262">
+                <span style="font-family: 'IBM Plex Mono', monospace">#{{card.id}}</span>
+                <span style="font-weight: 600">{{card.who}}</span>
+              </div>
+              <div style="font-size: 14px; font-weight: 500; line-height: 1.3">{{card.title}}</div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <div style="height: 6px; border-radius: 3px; background: #E4E7ED; overflow: hidden">
+                  <div style="height: 100%; width: {{card.pct}}; background: {{card.barColor}}"></div>
+                </div>
+                <div style="font-size: 12px; color: {{card.ageColor}}; font-weight: {{card.ageWeight}}; font-variant-numeric: tabular-nums">{{card.ageText}}</div>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 500">
+                <span style="padding: 2px 8px; border-radius: 999px; background: {{card.dueBg}}; color: {{card.dueFg}}">{{card.dueText}}</span>
+                <sc-if value="{{card.noTask}}" hint-placeholder-val="{{ false }}">
+                  <span style="padding: 2px 8px; border-radius: 999px; background: #E4E7ED; color: #3E4656">No task ID</span>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pipe: 'dev', only: false };
+  }
+  data() {
+    // issue: [id, title, who, step index, days in step, days until due (null = no date), has task ID]
+    return {
+      req: { name: 'Requirements', prefix: 'req', steps: [['New', 'new', 3], ['Functional', 'functional', 5], ['Technical', 'technical', 5], ['Validation', 'validation', 3], ['Ready for dev', 'ready', 2]], issues: [
+        [305, 'Connector for the billing system', 'CM', 0, 1, 20, true],
+        [301, 'Stock levels sync, both directions', 'AK', 1, 12, 8, true],
+        [298, 'Single sign-on for the client portal', 'CM', 1, 3, 15, false],
+        [294, 'Order status push to the ERP', 'JD', 2, 4, 6, true],
+        [290, 'Product catalogue import', 'SB', 3, 7, -2, true],
+        [287, 'Audit log export', 'AK', 4, 1, null, true]
+      ] },
+      dev: { name: 'Development', prefix: 'dev', steps: [['To do', 'todo', 5], ['Doing', 'doing', 4], ['Review', 'review', 2], ['Test', 'test', 3], ['To release', 'to-release', 2]], issues: [
+        [231, 'SFTP connector: retry on timeout', 'LM', 0, 2, 16, true],
+        [236, 'Export mapping for invoices', 'SB', 0, 9, null, false],
+        [214, 'Token refresh for the CRM connector', 'AK', 1, 3, 9, true],
+        [219, 'Batch import of contacts', 'SB', 1, 11, 4, true],
+        [222, 'Pagination in the orders API', 'LM', 1, 1, 10, true],
+        [207, 'Webhook signature check', 'JD', 2, 6, -1, true],
+        [211, 'Rate limit handling', 'AK', 2, 1, 7, true],
+        [198, 'CSV delimiter detection', 'SB', 3, 2, 4, true],
+        [201, 'Connector settings screen', 'JD', 3, 4, 1, false],
+        [190, 'Error codes for failed syncs', 'LM', 4, 1, 2, true]
+      ] },
+      sup: { name: 'Client support', prefix: 'support', steps: [['Reported', 'reported', 1], ['Qualified', 'qualified', 2], ['Fixing', 'fixing', 3], ['Verifying', 'verifying', 2], ['Delivered', 'delivered', 1]], issues: [
+        [412, 'Duplicate orders after a retry', 'JD', 0, 3, null, true],
+        [409, 'Sync stops at midnight', 'LM', 1, 1, 5, true],
+        [405, 'Wrong VAT on exported invoices', 'AK', 2, 5, 1, true],
+        [402, 'Login loop on the portal', 'SB', 2, 2, 4, false],
+        [398, 'Missing accents in customer names', 'JD', 3, 1, 2, true]
+      ] }
+    };
+  }
+  renderVals() {
+    const all = this.data();
+    const p = all[this.state.pipe];
+    const only = this.state.only;
+    const n = { stalled: 0, late: 0, risk: 0, noDate: 0, noTask: 0 };
+    const cols = p.steps.map((s) => ({ name: s[0], label: p.prefix + '::' + s[1], budget: s[2], cards: [], over: 0 }));
+    p.issues.forEach((i) => {
+      const step = i[3], age = i[4], due = i[5], budget = p.steps[step][2];
+      let left = Math.max(budget - age, 0);
+      for (let k = step + 1; k < p.steps.length; k++) left += p.steps[k][2];
+      const stalled = age > budget;
+      const late = due !== null && due < 0;
+      const risk = due !== null && !late && due < left;
+      const noDate = due === null, noTask = !i[6];
+      if (stalled) { n.stalled++; cols[step].over++; }
+      if (late) n.late++;
+      if (risk) n.risk++;
+      if (noDate) n.noDate++;
+      if (noTask) n.noTask++;
+      if (only && !(stalled || late || risk || noDate || noTask)) return;
+      let dueText = 'Due in ' + due + ' d', dueBg = '#E6F0FA', dueFg = '#1D5A96';
+      if (noDate) { dueText = 'No due date'; dueBg = '#E4E7ED'; dueFg = '#3E4656'; }
+      else if (late) { dueText = 'Late by ' + (-due) + ' d'; dueBg = '#FDE7E4'; dueFg = '#9A1F14'; }
+      else if (risk) { dueText = 'Due in ' + due + ' d, ' + left + ' d of steps left'; dueBg = '#FDF0D9'; dueFg = '#7A4300'; }
+      cols[step].cards.push({
+        id: i[0], title: i[1], who: i[2], noTask: noTask,
+        pct: Math.min(100, Math.round(age / budget * 100)) + '%',
+        barColor: stalled ? '#C2410C' : '#3B7BC4',
+        ageColor: stalled ? '#8A2E06' : '#4A5262',
+        ageWeight: stalled ? 600 : 400,
+        ageText: stalled ? age + ' d here, ' + (age - budget) + ' d over' : age + ' d here of ' + budget + ' d',
+        dueText: dueText, dueBg: dueBg, dueFg: dueFg
+      });
+    });
+    cols.forEach((c) => { c.count = c.cards.length; c.hasOver = c.over > 0; c.overText = c.over + ' stalled'; });
+    const tabs = Object.keys(all).map((k) => {
+      const on = k === this.state.pipe;
+      return { name: all[k].name, active: on, bg: on ? '#1B1F2A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1B1F2A', border: on ? '#1B1F2A' : '#C9CED8', pick: () => this.setState({ pipe: k }) };
+    });
+    return {
+      tabs: tabs, cols: cols, only: only,
+      toggleOnly: () => this.setState({ only: !this.state.only }),
+      onlyBg: only ? '#1D5A96' : '#FFFFFF', onlyFg: only ? '#FFFFFF' : '#1B1F2A', onlyBorder: only ? '#1D5A96' : '#C9CED8',
+      nStalled: n.stalled, nLate: n.late, nRisk: n.risk, nNoDate: n.noDate, nNoTask: n.noTask
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+use std::path::PathBuf;
+
+/// The settings read from environment variables at start-up.
+#[derive(Debug)]
+pub struct Environment {
+    pub database_url: String,
+    pub factory_config: PathBuf,
+    /// Unused in phase 1.
+    pub gitlab_url: Option<String>,
+    /// Unused in phase 1.
+    pub gitlab_token: Option<String>,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("the environment variable {0} is required but not set")]
+pub struct EnvironmentError(&'static str);
+
+impl Environment {
+    pub fn from_env() -> Result<Self, EnvironmentError> {
+        Ok(Self {
+            database_url: required("DATABASE_URL")?,
+            factory_config: PathBuf::from(required("FACTORY_CONFIG")?),
+            gitlab_url: optional("GITLAB_URL"),
+            gitlab_token: optional("GITLAB_TOKEN"),
+        })
+    }
+}
+
+fn required(name: &'static str) -> Result<String, EnvironmentError> {
+    optional(name).ok_or(EnvironmentError(name))
+}
+
+/// An empty value counts as not set.
+fn optional(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|value| !value.is_empty())
+}

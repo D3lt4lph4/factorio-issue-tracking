@@ -1,0 +1,43 @@
+# Example configuration of the issue factory. Lines appear on screen in the order of this file.
+features:
+  source: epic              # one of: epic | label_prefix (with `prefix: "feature::"`) | parent
+
+lines:
+  functional:
+    name: Functional requirements
+    steps:
+      - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
+      - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
+    feeds: development
+    exits:
+      - { name: Closed without development, label: "functional::no-dev" }
+
+  technical:
+    name: Technical requirements
+    steps:
+      - { name: Drafting,   label: "technical::draft",      places: 2, expected_days: 4 }
+      - { name: Validation, label: "technical::validation", places: 2, expected_days: 3 }
+    feeds: development
+    exits:
+      - { name: Closed without development, label: "technical::no-dev" }
+
+  bugs:
+    name: Client bugs
+    steps:
+      - { name: Triage,    label: "bug::triage",    places: 2, expected_days: 1 }
+      - { name: Analysis,  label: "bug::analysis",  places: 2, expected_days: 2 }
+    feeds: development
+    exits:
+      - { name: Not a bug, label: "bug::not-a-bug" }
+
+  development:
+    name: Development
+    steps:
+      - { name: Doing,   label: "dev::doing",   places: 4, expected_days: 4 }
+      - { name: Review,  label: "dev::review",  places: 2, expected_days: 2, requires: [merge_request, reviewer] }
+      - { name: Test,    label: "dev::test",    places: 2, expected_days: 2 }
+      - { name: Release, label: "dev::release", places: 1, expected_days: 1 }
+    ends_at: released
+
+checks:
+  - { name: Task identifier, applies_to: all, pattern: "TASK-\\d+" }
