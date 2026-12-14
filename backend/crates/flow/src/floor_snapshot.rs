@@ -53,6 +53,8 @@ pub struct FloorSnapshot {
     pub features: Vec<FeatureProgress>,
     /// Released at the end of every line that `ends_at`, together; each line's own count is in its `LineFloor`.
     pub released: u32,
+    /// Every open work item, on a line or not.
+    pub open: u32,
     /// Open work items carrying no step, exit or storage label of any line: the spilled ones and the ore together.
     pub off_floor: u32,
     /// The open work items on no line that no line spilled, grouped into patches; empty when the configuration names no ore.
@@ -162,6 +164,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let mut at_steps: HashMap<StepAt, Vec<AtStep>> = HashMap::new();
     let mut stored_by_line: Vec<Vec<Stored>> = factory.lines.iter().map(|_| Vec::new()).collect();
     let mut exits = Vec::new();
+    let mut open = 0;
     let mut off_floor = 0;
     let mut released = 0;
     let mut released_by_line = vec![0_u32; factory.lines.len()];
@@ -171,6 +174,9 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let mut ore: Vec<&WorkItem> = Vec::new();
     for item in input.work_items {
         let item_history = history.get(&item.id).unwrap_or(&no_history);
+        if is_open(item) {
+            open += 1;
+        }
         if let Some(line) = closed_on_line(factory, item, item_history) {
             closed_by_line[line].push(item);
         }
@@ -308,6 +314,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
         features: feature_progress(input.features, &lines, &released_by_feature),
         lines,
         released,
+        open,
         off_floor,
         ore: factory
             .ore
@@ -855,6 +862,20 @@ mod tests {
         assert_eq!(floor.ore[0].count, 2);
         // Spilled and ore together.
         assert_eq!(floor.off_floor, 5);
+    }
+
+    #[test]
+    fn the_open_count_is_every_open_item_on_a_line_or_not() {
+        let items = [
+            work_item(1, &["cat::dev", "dev::doing"]),
+            work_item(2, &["cat::dev", "dev::backlog"]),
+            work_item(3, &["cat::dev"]),
+            work_item(4, &["cat::support"]),
+            closed(5, &["cat::dev", "dev::doing"], 8),
+        ];
+        let floor = snapshot_of(&categorised(), &items);
+        assert_eq!((floor.open, floor.off_floor), (4, 2));
+        assert_eq!(snapshot(&[], &[], &[]).open, 0);
     }
 
     #[test]

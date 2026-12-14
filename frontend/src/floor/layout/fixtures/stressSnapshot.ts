@@ -78,6 +78,7 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
     })),
     features: [],
     released: 40,
+    open: 0,
     off_floor: 0,
     ore: [],
   };

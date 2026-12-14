@@ -95,6 +95,7 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
     })),
     features: [],
     released: 7,
+    open: 0,
     off_floor: 0,
     ore: [],
   };

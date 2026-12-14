@@ -13,6 +13,10 @@ lines: Array<LineFloor>, features: Array<FeatureProgress>,
  */
 released: number, 
 /**
+ * Every open work item, on a line or not.
+ */
+open: number, 
+/**
  * Open work items carrying no step, exit or storage label of any line: the spilled ones and the ore together.
  */
 off_floor: number, 

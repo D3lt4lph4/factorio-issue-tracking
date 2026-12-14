@@ -526,6 +526,7 @@ async fn the_floor_shows_the_missing_category_the_spilled_items_and_the_ore() {
     assert_eq!(names, ["No category", "support"]);
     assert_eq!(floor["ore"][1]["items"][0]["work_item_id"], 3);
     assert_eq!(floor["off_floor"], 3);
+    assert_eq!(floor["open"], 4);
     database.drop_schema().await;
 }
 

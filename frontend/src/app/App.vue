@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The page: feature cards, team filter and sync above the factory floor, the panel of what is selected (a station, a storage, a silo, or work items on no line) beside it (below it on a phone).
+// The page: feature cards, team filter and sync above the legend, the count of open work items and the factory floor, the panel of what is selected (a station, a storage, a silo, or work items on no line) beside it (below it on a phone).
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
 import FeatureCards from "../feature/FeatureCards.vue";
@@ -7,6 +7,7 @@ import { selectedFeature } from "../feature/selectedFeature";
 import type { ItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
 import FloorLegend from "../floor/FloorLegend.vue";
+import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
 import { loadedFactory, loadedSnapshot, loadError, loadFloor, reloadSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
@@ -66,7 +67,10 @@ if (import.meta.env.DEV) {
       </div>
     </header>
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
-    <FloorLegend class="legend" />
+    <div class="legend-row">
+      <FloorLegend class="legend" />
+      <p class="open-summary">{{ openSummary(loadedSnapshot) }}</p>
+    </div>
     <main class="workspace">
       <FactoryFloor
         class="floor"
@@ -146,6 +150,21 @@ if (import.meta.env.DEV) {
   display: flex;
   align-items: flex-end;
   gap: 12px;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.open-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 .reload-error {

@@ -15,7 +15,7 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - **ore**, **patch**: with `ore: { prefix: "cat::" }` the ore is grouped into patches on a strip left of the lines, one per label of the prefix (`cat::support` gives the patch `support`; an item carrying several is in the first in alphabetical order) and one named `No category`; the largest first, each sized by its count. Without the `ore` key no patch is shown. Spilled items and patches list their items the longest untouched first.
 - **feeds**: a line feeding another line. **exits**: legitimate ways out of a line (e.g. closed without development). **ends_at**: the final state of a line that feeds nothing.
 - **feature**: a group of work items across lines; never itself on a line.
-- **off_floor**: the count of all strays, spilled and ore together.
+- **open**, **off_floor**: the count of every open work item, and of the strays among them (spilled and ore together); shown beside the legend ("592 open: 213 on the lines, 379 on none").
 - **check**: a requirement on work items (e.g. a task identifier pattern).
 - **sync**: pulling from GitLab into Postgres, on a button click or at start-up.
 - **work_item**, **label_change**, **merge_request**: the synced GitLab data.
@@ -76,7 +76,7 @@ issue-factory/
    └─ src/
       ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts); generated/ = types from Rust
       ├─ app/            main.ts, App.vue (the page: wires state to components), theme.css
-      ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue,
+      ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
       │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, exit chests, a silo per line, the spilled items, the ore patches on their strip; feeders stacked left of the line they feed), lineTree,
