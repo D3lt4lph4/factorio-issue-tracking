@@ -4,12 +4,14 @@
 mod error;
 mod factory_file;
 mod load;
+mod validate_categories;
 mod validate_checks;
 mod validate_feature_source;
 mod validate_feeds;
 mod validate_gitlab_scope;
 mod validate_labels;
 mod validate_lines;
+mod validate_ore;
 mod validate_storage;
 
 pub use error::ConfigError;

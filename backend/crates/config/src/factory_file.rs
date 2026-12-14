@@ -12,6 +12,7 @@ pub struct FactoryFile {
     pub lines: IndexMap<String, LineFile>,
     #[serde(default)]
     pub checks: Vec<CheckFile>,
+    pub ore: Option<OreFile>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -34,6 +35,7 @@ pub struct FeaturesFile {
 #[serde(deny_unknown_fields)]
 pub struct LineFile {
     pub name: String,
+    pub category: Option<String>,
     #[serde(default)]
     pub steps: Vec<StepFile>,
     #[serde(default)]
@@ -68,6 +70,12 @@ pub struct StorageFile {
     pub label: String,
     pub capacity: Option<u32>,
     pub priority_prefix: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OreFile {
+    pub prefix: String,
 }
 
 #[derive(Debug, Deserialize)]

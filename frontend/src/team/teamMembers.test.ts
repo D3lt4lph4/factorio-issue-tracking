@@ -9,6 +9,6 @@ describe("teamMembers", () => {
   });
 
   it("is empty on an empty floor", () => {
-    expect(teamMembers({ lines: [], features: [], released: 0, off_floor: 0 })).toEqual([]);
+    expect(teamMembers({ lines: [], features: [], released: 0, off_floor: 0, ore: [] })).toEqual([]);
   });
 });

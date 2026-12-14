@@ -156,6 +156,13 @@ mod tests {
             ],
             exits: vec![],
             released: 0,
+            silo: crate::silo::Silo {
+                loading: None,
+                loading_items: vec![],
+                launched: vec![],
+                total: 0,
+            },
+            spilled: vec![],
             storage: Some(StorageFloor {
                 name: "Backlog".to_string(),
                 label: "dev::backlog".to_string(),

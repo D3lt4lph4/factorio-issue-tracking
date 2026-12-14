@@ -86,8 +86,8 @@ describe("travelPath", () => {
     expect(path[0]).toEqual({ x: row("bugs").startX, y: row("bugs").y });
   });
 
-  it("ends in the released chest or an exit chest", () => {
-    const released = layout.chests.find((chest) => chest.kind === "released")!;
+  it("ends in the silo or an exit chest", () => {
+    const released = layout.silos.find((silo) => silo.lineKey === "development")!;
     const toRelease = travelPath(layout, { kind: "station", lineKey: "development", stepLabel: "dev::release" }, { kind: "released", lineKey: "development" })!;
     expect(toRelease.at(-1)).toEqual({ x: released.rect.x + released.rect.w / 2, y: released.rect.y + released.rect.h / 2 });
 

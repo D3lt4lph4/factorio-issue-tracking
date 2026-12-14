@@ -52,6 +52,8 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
       }),
       exits: line.exits.map((exit) => ({ label: exit.label, count: 4 })),
       released: line.destination.kind === "ends_at" ? 40 : 0,
+      silo: { loading: null, loading_items: [], launched: [], total: line.destination.kind === "ends_at" ? 40 : 0 },
+      spilled: [],
       storage: line.storage
         ? {
             name: line.storage.name,
@@ -77,5 +79,6 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
     features: [],
     released: 40,
     off_floor: 0,
+    ore: [],
   };
 }

@@ -11,12 +11,17 @@ mod item_position;
 mod item_priority;
 mod item_schedule;
 mod item_warnings;
+mod missing_category;
 mod next_step;
+mod ore_patches;
 mod released;
+mod silo;
+mod spilled;
 mod station_load;
 mod station_state;
 mod step_at;
 mod storage_floor;
+mod stray_item;
 mod time_in_step;
 mod working_days;
 
@@ -31,6 +36,9 @@ pub use floor_snapshot::{
 pub use item_age::AgeTone;
 pub use item_schedule::ItemSchedule;
 pub use item_warnings::ItemWarning;
+pub use ore_patches::OrePatch;
+pub use silo::{Rocket, RocketItem, Silo};
 pub use station_load::ItemPlace;
 pub use station_state::{BeltState, StationState};
 pub use storage_floor::{StorageFloor, StoredItem};
+pub use stray_item::StrayItem;

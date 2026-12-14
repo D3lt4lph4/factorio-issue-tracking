@@ -49,7 +49,7 @@ describe("reloadTravels", () => {
     expect(plan.appear).toEqual([]);
   });
 
-  it("lets an item moved back up its line simply appear, and an item into a chest leave", () => {
+  it("lets an item moved back up its line simply appear, and an item into the silo leave", () => {
     const next = structuredClone(snapshot);
     const back = station(next, "dev::review").items.pop()!;
     station(next, "dev::doing").items.push(back);
@@ -61,7 +61,7 @@ describe("reloadTravels", () => {
     expect(plan.appear).toEqual([back.work_item_id]);
     const leaving = plan.travels.find((each) => each.workItemId === released.work_item_id)!;
     expect(leaving.leaves).toBe(true);
-    const chest = nextLayout.chests.find((chest) => chest.kind === "released")!;
-    expect(chest.count).toBe(snapshot.lines[3]!.released + 1);
+    const silo = nextLayout.silos.find((each) => each.lineKey === "development")!;
+    expect(silo.released).toBe(snapshot.lines[3]!.released + 1);
   });
 });

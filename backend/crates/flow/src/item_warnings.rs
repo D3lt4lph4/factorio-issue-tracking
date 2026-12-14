@@ -25,6 +25,10 @@ pub enum ItemWarning {
     },
     /// The item has neither a due date nor an iteration.
     NoDueDate,
+    /// The line names a category label and the item does not carry it.
+    NoCategory {
+        label: String,
+    },
 }
 
 impl ItemWarning {

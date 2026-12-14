@@ -15,4 +15,8 @@ key: string, name: string, steps: Array<Step>, exits: Array<Exit>,
 /**
  * Where items wait before the first step until they are started; `None` when the line has none.
  */
-storage: Storage | null, destination: LineDestination, };
+storage: Storage | null, 
+/**
+ * The label every work item of this line should carry, for example `cat::dev`; `None` when the line names none.
+ */
+category: string | null, destination: LineDestination, };

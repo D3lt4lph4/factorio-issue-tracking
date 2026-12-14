@@ -60,6 +60,7 @@ fn line(
         steps,
         exits,
         storage: None,
+        category: None,
         destination,
     }
 }
@@ -125,6 +126,7 @@ fn mockup_factory() -> Factory {
             ),
         ],
         checks: vec![],
+        ore: None,
     }
 }
 

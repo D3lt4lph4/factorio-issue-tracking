@@ -76,4 +76,18 @@ pub enum ConfigError {
     InvalidGitlabPath { section: &'static str, path: String },
     #[error("gitlab {section}: `{path}` is listed twice")]
     DuplicateGitlabPath { section: &'static str, path: String },
+    #[error("line `{line}` has an empty category; leave it out when the line has none")]
+    CategoryEmpty { line: String },
+    #[error(
+        "category `{category}` is declared by two lines, `{first}` and `{second}`; a category names one line"
+    )]
+    DuplicateCategory {
+        category: String,
+        first: String,
+        second: String,
+    },
+    #[error(
+        "ore has an empty prefix; give one, for example prefix: \"cat::\", or leave the section out"
+    )]
+    OrePrefixEmpty,
 }

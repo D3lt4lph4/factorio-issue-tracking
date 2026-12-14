@@ -1,13 +1,17 @@
-// Turns the configuration and a floor snapshot into positions on the tile grid: rows per line, storage tanks, stations, belts, mergers, chests and item spots.
+// Turns the configuration and a floor snapshot into positions on the tile grid: rows per line, storage tanks, stations, belts, mergers, exit chests, silos,
+// item spots, the items spilled beside a line and the ore patches.
 // Pure TypeScript: no drawing library, no Vue, no fetching. Lines feeding another are stacked in rows to its left, recursively.
 import type { BeltState } from "../../api/generated/BeltState";
 import type { Factory } from "../../api/generated/Factory";
 import type { FloorItem } from "../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
+import type { OrePatch } from "../../api/generated/OrePatch";
+import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
 import type { Step } from "../../api/generated/Step";
 import type { StorageFloor } from "../../api/generated/StorageFloor";
+import type { StrayItem } from "../../api/generated/StrayItem";
 import { beltLength, beltPile } from "./beltPile";
 import {
   BELT_WIDTH,
@@ -16,10 +20,17 @@ import {
   FLOOR_MARGIN,
   MACHINE_HEIGHT,
   MERGER_SIZE,
+  ORE_MAX_SIDE,
+  ORE_MIN_SIDE,
+  ORE_NAME_ROOM,
+  ORE_STRIP_WIDTH,
   OUT_BELT_MIN_LENGTH,
-  RELEASED_CHEST_SIZE,
   ROW_ABOVE,
   ROW_BELOW,
+  SILO_SIZE,
+  SMALL_SILO_SIZE,
+  SPILL_HEIGHT,
+  SPILL_WIDTH,
   TANK_HEIGHT,
   TANK_WIDTH,
 } from "./floorMeasures";
@@ -91,15 +102,43 @@ export interface RowLayout {
   feeds: string | null;
 }
 
+/** A small chest beside a line's last station, counting the items that left the line by one of its exits. */
 export interface ChestLayout {
-  kind: "released" | "exit";
   lineKey: string;
   rect: Rect;
-  /** The `ends_at` state for a released chest, the exit's name for an exit chest. */
+  /** The exit's name. */
   label: string;
-  /** The exit's label for an exit chest; null for a released chest. */
-  exitLabel: string | null;
+  exitLabel: string;
   count: number;
+}
+
+/** A line's rocket silo: a large one at the end of a line that ends, a small one beside the last station of a line that feeds another. */
+export interface SiloLayout {
+  lineKey: string;
+  rect: Rect;
+  /** True for the silo of a line that feeds another. */
+  small: boolean;
+  /** The `ends_at` state of a line that ends; "closed" for a line that feeds another. */
+  label: string;
+  /** Everything the line ever released (closed, for a line that feeds another); what the silo shows when it has no rocket. */
+  released: number;
+  /** The line's rockets: the one being loaded, its items and the launched ones. */
+  silo: Silo;
+}
+
+/** The work items that fell off a line (its category, none of its labels), on the ground below its first belt; only when there are some. */
+export interface SpillLayout {
+  lineKey: string;
+  lineName: string;
+  rect: Rect;
+  items: StrayItem[];
+}
+
+/** One ore patch on the strip left of the floor: the open work items on no line carrying one label of the ore prefix. */
+export interface OreLayout {
+  patch: OrePatch;
+  /** A square whose side grows with the patch's count. */
+  rect: Rect;
 }
 
 /** A line's storage: a tank on its row before the first belt, after the merger where feeders join. */
@@ -127,7 +166,10 @@ export interface FloorLayout {
   items: ItemLayout[];
   mergers: MergerLayout[];
   chests: ChestLayout[];
+  silos: SiloLayout[];
   storages: StorageLayout[];
+  spills: SpillLayout[];
+  ores: OreLayout[];
 }
 
 const ROW_HEIGHT = ROW_ABOVE + ROW_BELOW;
@@ -157,21 +199,30 @@ function waitingOf(station: StationFloor): FloorItem[] {
   return station.items.filter((item) => item.place === "waiting");
 }
 
-/** Width of a line's own row, from the start of its first belt to the end of its chest or last belt. */
+/** Width of a line's own row, from the start of its first belt to the end of its silo or last belt. */
 function rowWidth(line: Line, snapshot: FloorSnapshot): number {
   const stations = stationsOf(line, snapshot);
   const body = line.steps.reduce(
     (sum, step, index) => sum + beltLength(waitingOf(stations[index]!).length) + machineWidth(step.places),
     0,
   );
-  const chest = line.destination.kind === "ends_at" ? RELEASED_CHEST_SIZE : 0;
+  const silo = line.destination.kind === "ends_at" ? SILO_SIZE : 0;
   const tank = line.storage ? TANK_WIDTH : 0;
-  return tank + body + outBeltLength(line) + chest;
+  return tank + body + outBeltLength(line) + silo;
 }
 
+/** The belt after the last station runs along the exit chests and, on a line that feeds another, its small silo. */
 function outBeltLength(line: Line): number {
-  return Math.max(OUT_BELT_MIN_LENGTH, line.exits.length * EXIT_SLOT);
+  const slots = line.exits.length + (line.destination.kind === "feeds" ? 1 : 0);
+  return Math.max(OUT_BELT_MIN_LENGTH, slots * EXIT_SLOT);
 }
+
+/** The side of an ore patch, in tiles: it grows with the square root of the count, so the area follows the count. */
+function oreSide(count: number): number {
+  return Math.min(ORE_MAX_SIDE, Math.max(ORE_MIN_SIDE, 1 + Math.sqrt(count) / 4));
+}
+
+const NO_SILO: Silo = { loading: null, loading_items: [], launched: [], total: 0 };
 
 interface Size {
   width: number;
@@ -205,7 +256,10 @@ class LayoutBuilder {
     items: [],
     mergers: [],
     chests: [],
+    silos: [],
     storages: [],
+    spills: [],
+    ores: [],
   };
 
   constructor(
@@ -318,6 +372,17 @@ class LayoutBuilder {
       x += TANK_WIDTH;
     }
 
+    const lineFloor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
+    const spilled = lineFloor?.spilled ?? [];
+    if (spilled.length > 0) {
+      out.spills.push({
+        lineKey: line.key,
+        lineName: line.name,
+        rect: { x, y: rowY + BELT_WIDTH / 2 + 0.5, w: SPILL_WIDTH, h: SPILL_HEIGHT },
+        items: spilled,
+      });
+    }
+
     line.steps.forEach((step, index) => {
       const station = stations[index]!;
       const waiting = waitingOf(station);
@@ -370,11 +435,9 @@ class LayoutBuilder {
     x += outLength;
     out.rows.push({ lineKey: line.key, y: rowY, startX: left, endX: x, feeds: fed });
 
-    const lineFloor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
     const exitCounts = lineFloor?.exits ?? [];
     line.exits.forEach((exit, index) => {
       out.chests.push({
-        kind: "exit",
         lineKey: line.key,
         rect: {
           x: lastStationRight + 0.5 + index * EXIT_SLOT,
@@ -388,37 +451,63 @@ class LayoutBuilder {
       });
     });
 
+    const silo = lineFloor?.silo ?? NO_SILO;
     if (line.destination.kind === "ends_at") {
-      out.chests.push({
-        kind: "released",
+      out.silos.push({
+        lineKey: line.key,
+        rect: { x, y: rowY - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE },
+        small: false,
+        label: line.destination.state,
+        released: lineFloor?.released ?? 0,
+        silo,
+      });
+    } else {
+      out.silos.push({
         lineKey: line.key,
         rect: {
-          x,
-          y: rowY - RELEASED_CHEST_SIZE / 2,
-          w: RELEASED_CHEST_SIZE,
-          h: RELEASED_CHEST_SIZE,
+          x: lastStationRight + 0.5 + line.exits.length * EXIT_SLOT,
+          y: rowY + BELT_WIDTH / 2 + 0.5,
+          w: SMALL_SILO_SIZE,
+          h: SMALL_SILO_SIZE,
         },
-        label: line.destination.state,
-        exitLabel: null,
-        count: lineFloor?.released ?? 0,
+        small: true,
+        label: "closed",
+        released: silo.total,
+        silo,
       });
     }
   }
+
+  /** The ore patches, the largest first, stacked top to bottom on the strip left of the lines; returns where the stack ends. */
+  placeOre(top: number): number {
+    let y = top + ORE_NAME_ROOM;
+    for (const patch of this.snapshot.ore ?? []) {
+      const side = oreSide(patch.count);
+      this.layout.ores.push({ patch, rect: { x: FLOOR_MARGIN, y, w: side, h: side } });
+      y += side + ORE_NAME_ROOM;
+    }
+    return y - ORE_NAME_ROOM;
+  }
 }
 
-/** Lines ending the flow are stacked top to bottom in the order of the configuration, each with the lines feeding it on its left. */
+/**
+ * Lines ending the flow are stacked top to bottom in the order of the configuration, each with the lines feeding it on its left.
+ * When there is ore, its patches take a strip left of all the lines.
+ */
 export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLayout {
   const builder = new LayoutBuilder(factory, snapshot);
+  const strip = (snapshot.ore ?? []).length > 0 ? ORE_STRIP_WIDTH : 0;
   let top = FLOOR_MARGIN;
   let width = 0;
   for (const root of lineTree(factory)) {
     const size = sizeOf(root, snapshot);
-    builder.place(root, FLOOR_MARGIN, top);
+    builder.place(root, FLOOR_MARGIN + strip, top);
     top += size.height;
     width = Math.max(width, size.width);
   }
+  const oreBottom = builder.placeOre(FLOOR_MARGIN);
   const layout = builder.layout;
-  layout.width = width + 2 * FLOOR_MARGIN;
-  layout.height = top + FLOOR_MARGIN;
+  layout.width = strip + width + 2 * FLOOR_MARGIN;
+  layout.height = Math.max(top, oreBottom) + FLOOR_MARGIN;
   return layout;
 }

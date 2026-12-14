@@ -6,9 +6,14 @@ gitlab:
 features:
   source: epic              # one of: epic | label_prefix (with `prefix: "feature::"`) | parent
 
+# Optional: open work items on no line are shown as ore patches left of the floor, one per label starting with this prefix.
+# ore: { prefix: "cat::" }
+
 lines:
   functional:
     name: Functional requirements
+    # Optional: `category: "cat::func"` names the label every item of the line should carry. An item on the line without it is
+    # warned; an open item carrying it and none of the line's labels is shown spilled beside the line.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }

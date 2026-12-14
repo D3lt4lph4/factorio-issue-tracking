@@ -31,6 +31,35 @@ describe("hitTest", () => {
     expect(hitTest(layout, middle)).toMatchObject({ kind: "station", stepLabel: "bug::triage" });
   });
 
+  it("finds the rocket silo of a line that ends", () => {
+    const silo = layout.silos.find((each) => each.lineKey === "development")!;
+    const centre = { x: silo.rect.x + silo.rect.w / 2, y: silo.rect.y + silo.rect.h / 2 };
+    expect(hitTest(layout, centre)).toEqual({ kind: "silo", lineKey: "development" });
+    expect(hitTest(layout, centre, 0, false)).toEqual({ kind: "silo", lineKey: "development" });
+  });
+
+  it("finds the small silo of a line that feeds another", () => {
+    const silo = layout.silos.find((each) => each.lineKey === "bugs")!;
+    expect(silo.small).toBe(true);
+    const centre = { x: silo.rect.x + silo.rect.w / 2, y: silo.rect.y + silo.rect.h / 2 };
+    expect(hitTest(layout, centre)).toEqual({ kind: "silo", lineKey: "bugs" });
+  });
+
+  it("finds the items spilled beside a line and an ore patch, on its body and on its name above", () => {
+    const floor = structuredClone(sampleFloor) as FloorSnapshot;
+    const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };
+    floor.lines.find((line) => line.key === "development")!.spilled = [stray];
+    floor.ore = [{ name: "support", count: 1, items: [stray] }];
+    const strays = layoutFloor(sampleFactory as Factory, floor);
+    const spill = strays.spills[0]!;
+    expect(hitTest(strays, { x: spill.rect.x + spill.rect.w / 2, y: spill.rect.y + spill.rect.h / 2 })).toEqual({ kind: "spill", lineKey: "development" });
+    const ore = strays.ores[0]!;
+    const centre = { x: ore.rect.x + ore.rect.w / 2, y: ore.rect.y + ore.rect.h / 2 };
+    expect(hitTest(strays, centre)).toEqual({ kind: "ore", name: "support" });
+    expect(hitTest(strays, { x: centre.x, y: ore.rect.y - 0.5 })).toEqual({ kind: "ore", name: "support" });
+    expect(hitTest(strays, centre, 0, false)).toEqual({ kind: "ore", name: "support" });
+  });
+
   it("finds the storage tank, on its body and on its name above", () => {
     const tank = layout.storages.find((each) => each.lineKey === "development")!;
     const centre = { x: tank.rect.x + tank.rect.w / 2, y: tank.rect.y + tank.rect.h / 2 };

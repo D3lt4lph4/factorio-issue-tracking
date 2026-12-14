@@ -10,6 +10,7 @@ pub mod iteration;
 pub mod label_change;
 pub mod line;
 pub mod merge_request;
+pub mod ore_source;
 pub mod step;
 pub mod storage;
 pub mod sync_run;

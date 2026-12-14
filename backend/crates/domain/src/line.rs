@@ -15,6 +15,8 @@ pub struct Line {
     pub exits: Vec<Exit>,
     /// Where items wait before the first step until they are started; `None` when the line has none.
     pub storage: Option<Storage>,
+    /// The label every work item of this line should carry, for example `cat::dev`; `None` when the line names none.
+    pub category: Option<String>,
     pub destination: LineDestination,
 }
 

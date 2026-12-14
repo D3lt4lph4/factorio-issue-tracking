@@ -48,12 +48,22 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
             });
         }
     };
+    if file
+        .category
+        .as_deref()
+        .is_some_and(|category| category.trim().is_empty())
+    {
+        return Err(ConfigError::CategoryEmpty {
+            line: key.to_string(),
+        });
+    }
     Ok(Line {
         key: key.to_string(),
         name: file.name.clone(),
         steps,
         exits,
         storage,
+        category: file.category.clone(),
         destination,
     })
 }
@@ -113,6 +123,7 @@ mod tests {
     fn line(steps: Vec<StepFile>, feeds: Option<&str>, ends_at: Option<&str>) -> LineFile {
         LineFile {
             name: "Development".to_string(),
+            category: None,
             steps,
             exits: vec![],
             storage: None,
@@ -175,6 +186,26 @@ mod tests {
             line.steps[0].requires,
             vec![StepRequirement::MergeRequest, StepRequirement::Reviewer]
         );
+    }
+
+    #[test]
+    fn a_category_is_kept_and_a_line_without_one_has_none() {
+        let mut file = line(vec![step(1, 1.0, &[])], None, Some("released"));
+        assert_eq!(validate_line("development", &file).unwrap().category, None);
+        file.category = Some("cat::dev".to_string());
+        assert_eq!(
+            validate_line("development", &file).unwrap().category,
+            Some("cat::dev".to_string())
+        );
+    }
+
+    #[test]
+    fn an_empty_category_is_rejected() {
+        let mut file = line(vec![step(1, 1.0, &[])], None, Some("released"));
+        file.category = Some(" ".to_string());
+        let error = validate_line("development", &file).unwrap_err();
+        assert!(matches!(error, ConfigError::CategoryEmpty { .. }));
+        assert!(error.to_string().contains("`development`"));
     }
 
     #[test]

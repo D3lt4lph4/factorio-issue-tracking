@@ -1,0 +1,28 @@
+// The words of the stray panel: its title and first sentence for spilled items and for an ore patch, and when an item was last touched.
+// Pure TypeScript: no Vue, no drawing.
+import type { StrayItem } from "../api/generated/StrayItem";
+
+/** "Development · Spilled items" */
+export function spillTitle(lineName: string): string {
+  return `${lineName} · Spilled items`;
+}
+
+/** Why the items lie beside the line, naming the label when the line has a category. */
+export function spillSentence(count: number, category: string | null): string {
+  const label = category ? `the ${category} label` : "this line's category";
+  return `${count} open, carrying ${label} and none of the line's steps. The longest untouched first.`;
+}
+
+/** "Ore · Support" */
+export function oreTitle(patchName: string): string {
+  return `Ore · ${patchName.charAt(0).toUpperCase()}${patchName.slice(1)}`;
+}
+
+export function oreSentence(count: number): string {
+  return `${count} open, on no line. The longest untouched first.`;
+}
+
+/** "Last touched 2026-11-03": the day as GitLab wrote it, not converted to a time zone. */
+export function lastTouched(item: StrayItem): string {
+  return `Last touched ${item.updated_at.slice(0, 10)}`;
+}

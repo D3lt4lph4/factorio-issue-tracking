@@ -29,9 +29,21 @@ export const MERGER_SIZE = 1;
 /** The storage tank before a line's first belt; as tall as a machine. */
 export const TANK_WIDTH = 3;
 export const TANK_HEIGHT = 3;
-export const RELEASED_CHEST_SIZE = 3;
+/** The rocket silo at the end of a line that ends; as tall as a machine. */
+export const SILO_SIZE = 3;
+/** The silo of a line that feeds another, below its last belt; it takes one exit slot. */
+export const SMALL_SILO_SIZE = 2;
 export const EXIT_CHEST_SIZE = 1;
-/** Width given to each exit chest and its name, beside the last station. */
+/** Width given to each exit chest and its name, and to a small silo, beside the last station. */
 export const EXIT_SLOT = 3;
+/** The patch of ground below a line's first belt where its spilled items lie; no wider than the shortest belt. */
+export const SPILL_WIDTH = 2;
+export const SPILL_HEIGHT = 1.5;
+/** The strip left of the lines holding the ore patches, wide enough for the largest patch and a gap. */
+export const ORE_STRIP_WIDTH = 6;
+export const ORE_MIN_SIDE = 1.5;
+export const ORE_MAX_SIDE = 5;
+/** Room above each ore patch for its name. */
+export const ORE_NAME_ROOM = 1.5;
 /** Shortest belt after a line's last station. */
 export const OUT_BELT_MIN_LENGTH = 1;

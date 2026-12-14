@@ -41,6 +41,7 @@ pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
         steps,
         exits: vec![],
         storage: None,
+        category: None,
         destination,
     }
 }
@@ -64,6 +65,11 @@ pub fn with_storage(mut line: Line, label: &str, capacity: Option<u32>) -> Line 
     line
 }
 
+pub fn with_category(mut line: Line, label: &str) -> Line {
+    line.category = Some(label.to_string());
+    line
+}
+
 pub fn feeds(key: &str) -> LineDestination {
     LineDestination::Feeds {
         line: key.to_string(),
@@ -82,6 +88,7 @@ pub fn factory(lines: Vec<Line>) -> Factory {
         feature_source: FeatureSource::Epic,
         lines,
         checks: vec![],
+        ore: None,
     }
 }
 

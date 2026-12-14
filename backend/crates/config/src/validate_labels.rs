@@ -65,6 +65,7 @@ mod tests {
                 label: exit_label.to_string(),
             }],
             storage: None,
+            category: None,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),
             },

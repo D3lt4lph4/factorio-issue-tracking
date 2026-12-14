@@ -98,8 +98,29 @@ export const chestColour = {
   seam: 0x2e2822,
   band: 0x30353d,
   rivet: 0x9aa3ae,
-  releasedTrim: 0xc9a54a,
-  releasedBody: 0x3b3a33,
+};
+
+/** The rocket silo: a concrete pad trimmed in brass, the dark pit and the rocket standing in it. */
+export const siloColour = {
+  pad: 0x3b3a33,
+  trim: 0xc9a54a,
+  pit: 0x14181d,
+  rocket: 0xe6e9ee,
+  fin: 0xc8452f,
+};
+
+/** The items spilled beside a line: a stain on the ground and the items lying on it. */
+export const spillColour = {
+  stain: 0x4a3a2c,
+  item: 0xc3cad4,
+  itemEdge: 0x1d2127,
+};
+
+/** An ore patch: darker ground and copper-coloured nuggets. */
+export const oreColour = {
+  ground: 0x241d17,
+  nugget: 0xb8683a,
+  nuggetLight: 0xe0935c,
 };
 
 /** The storage tank: steel shell, the stored work as a fluid behind the sight glass, and the overflowing look. */

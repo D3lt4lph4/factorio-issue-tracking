@@ -11,6 +11,7 @@ use ts_rs::TS;
 use crate::compiled_checks::CompiledChecks;
 use crate::item_priority::item_priority;
 use crate::item_warnings::ItemWarning;
+use crate::missing_category::missing_category;
 use crate::time_in_step::days_in_step;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -45,7 +46,7 @@ pub struct StoredItem {
     pub priority: Option<u32>,
     /// Working days since the item entered the storage.
     pub days_in_storage: f64,
-    /// Only failed checks.
+    /// Only failed checks and a missing category.
     pub warnings: Vec<ItemWarning>,
 }
 
@@ -60,6 +61,7 @@ pub struct Stored<'a> {
 pub fn storage_floor(
     storage: &Storage,
     line_key: &str,
+    category: Option<&str>,
     stored: Vec<Stored>,
     checks: &CompiledChecks,
     now: DateTime<Utc>,
@@ -85,6 +87,7 @@ pub fn storage_floor(
                         .map(|check| ItemWarning::CheckFailed {
                             check: check.to_string(),
                         })
+                        .chain(missing_category(item, category))
                         .collect(),
                 },
             )
@@ -143,6 +146,7 @@ mod tests {
         let floor = storage_floor(
             &storage(None),
             "dev",
+            None,
             vec![
                 stored(&items[0], 9),
                 stored(&items[1], 10),
@@ -168,6 +172,7 @@ mod tests {
             storage_floor(
                 &storage(capacity),
                 "dev",
+                None,
                 items.iter().map(|item| stored(item, 8)).collect(),
                 &CompiledChecks::new(&[]),
                 at(11, 0),
@@ -180,12 +185,34 @@ mod tests {
     }
 
     #[test]
+    fn a_stored_item_without_the_category_of_its_line_is_warned() {
+        let bare = work_item(1, &["dev::backlog"]);
+        let labelled = work_item(2, &["dev::backlog", "cat::dev"]);
+        let floor = storage_floor(
+            &storage(None),
+            "dev",
+            Some("cat::dev"),
+            vec![stored(&bare, 8), stored(&labelled, 9)],
+            &CompiledChecks::new(&[]),
+            at(11, 0),
+        );
+        assert_eq!(
+            floor.items[0].warnings,
+            vec![ItemWarning::NoCategory {
+                label: "cat::dev".to_string()
+            }]
+        );
+        assert!(floor.items[1].warnings.is_empty());
+    }
+
+    #[test]
     fn only_checks_warn_not_a_missing_due_date() {
         let mut item = work_item(1, &["dev::backlog"]);
         item.due_date = None;
         let floor = storage_floor(
             &storage(None),
             "dev",
+            None,
             vec![stored(&item, 8)],
             &CompiledChecks::new(&[check("Task", "all", "TASK")]),
             at(11, 0),

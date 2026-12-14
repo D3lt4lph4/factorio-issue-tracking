@@ -1,4 +1,4 @@
-//! Whether a closed work item counts as released, and at the end of which line: its last step belonged to a line that `ends_at`.
+//! On which line a closed work item ended (the line of its last step), and whether that counts as released: the line `ends_at`.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -14,6 +14,24 @@ pub fn closed_since(item: &WorkItem, since: Option<DateTime<Utc>>) -> bool {
         None => true,
         Some(since) => item.closed_at.is_some_and(|closed_at| closed_at >= since),
     }
+}
+
+/// The index of the line a closed item was on last: the line of the step it entered most recently.
+/// `None` for an open item, one that never was at a step, and one carrying an exit label (it left its line another way).
+pub fn closed_on_line(
+    factory: &Factory,
+    item: &WorkItem,
+    history: &[&LabelChange],
+) -> Option<usize> {
+    let in_exit = factory
+        .lines
+        .iter()
+        .flat_map(|line| &line.exits)
+        .any(|exit| item.labels.contains(&exit.label));
+    if is_open(item) || in_exit {
+        return None;
+    }
+    last_step(factory, item, history).map(|at| at.line)
 }
 
 /// The index of the line whose end released the item; `None` when it is not released.
@@ -131,6 +149,39 @@ mod tests {
         let item = closed(&["dev::release"]);
         assert!(is_released_at(&two_lines(), &item, &[], Some(at(10, 0))));
         assert!(!is_released_at(&two_lines(), &item, &[], Some(at(11, 0))));
+    }
+
+    #[test]
+    fn a_closed_item_ended_on_the_line_of_its_last_step_feeding_or_not() {
+        let lines = two_lines();
+        assert_eq!(
+            closed_on_line(&lines, &closed(&["spec::draft"]), &[]),
+            Some(0)
+        );
+        assert_eq!(
+            closed_on_line(&lines, &closed(&["dev::release"]), &[]),
+            Some(1)
+        );
+        let into_spec = added(1, "spec::draft", at(7, 0));
+        let into_release = added(1, "dev::release", at(9, 0));
+        assert_eq!(
+            closed_on_line(&lines, &closed(&[]), &[&into_spec, &into_release]),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn an_open_item_one_never_at_a_step_and_one_in_an_exit_ended_on_no_line() {
+        let lines = two_lines();
+        assert_eq!(
+            closed_on_line(&lines, &work_item(1, &["spec::draft"]), &[]),
+            None
+        );
+        assert_eq!(closed_on_line(&lines, &closed(&["unrelated"]), &[]), None);
+        assert_eq!(
+            closed_on_line(&lines, &closed(&["dev::release", "dev::wont-do"]), &[]),
+            None
+        );
     }
 
     #[test]

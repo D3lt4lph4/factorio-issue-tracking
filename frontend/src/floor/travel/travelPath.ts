@@ -40,13 +40,13 @@ function approachOf(layout: FloorLayout, target: TravelTarget): Approach | null 
       return station ? { lineKey: target.lineKey, x: station.rect.x, finish: [target.centre] } : null;
     }
     case "released": {
-      const chest = layout.chests.find((candidate) => candidate.kind === "released" && candidate.lineKey === target.lineKey);
-      return chest
-        ? { lineKey: target.lineKey, x: chest.rect.x, finish: [{ x: chest.rect.x + chest.rect.w / 2, y: chest.rect.y + chest.rect.h / 2 }] }
+      const silo = layout.silos.find((candidate) => candidate.lineKey === target.lineKey);
+      return silo
+        ? { lineKey: target.lineKey, x: silo.rect.x, finish: [{ x: silo.rect.x + silo.rect.w / 2, y: silo.rect.y + silo.rect.h / 2 }] }
         : null;
     }
     case "exit": {
-      const line = layout.chests.filter((candidate) => candidate.kind === "exit" && candidate.lineKey === target.lineKey);
+      const line = layout.chests.filter((candidate) => candidate.lineKey === target.lineKey);
       const chest = line.find((candidate) => candidate.exitLabel === target.exitLabel);
       if (!chest) {
         return null;

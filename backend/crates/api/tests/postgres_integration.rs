@@ -347,8 +347,12 @@ async fn get_floor(database: &TestDatabase) -> Value {
 }
 
 async fn get_json(database: &TestDatabase, path: &str) -> Value {
+    get_json_of(database, repository_factory(), path).await
+}
+
+async fn get_json_of(database: &TestDatabase, factory: Factory, path: &str) -> Value {
     let app = router(AppState {
-        factory: Arc::new(repository_factory()),
+        factory: Arc::new(factory),
         database: database.pool.clone(),
         gitlab: None,
     });
@@ -411,6 +415,117 @@ async fn sample_data_fills_an_empty_database_once_and_shows_on_the_floor() {
     assert_eq!(storage["count"], 40);
     assert_eq!(storage["capacity"], 150);
     assert_eq!(storage["items"][0]["priority"], 1);
+    database.drop_schema().await;
+}
+
+/// A work item closed at the end of the development line at `closed_at`, planned in the iteration of those dates.
+fn released_of(
+    id: i64,
+    closed_at: DateTime<Utc>,
+    iteration_start: chrono::NaiveDate,
+    iteration_due: chrono::NaiveDate,
+) -> SyncedWorkItem {
+    let mut synced = synced_of(id);
+    synced.work_item.state = "closed".to_string();
+    synced.work_item.closed_at = Some(closed_at);
+    synced.work_item.labels = vec!["dev::release".to_string()];
+    synced.work_item.iteration = Some(factory_domain::iteration::Iteration {
+        title: String::new(),
+        start_date: Some(iteration_start),
+        due_date: Some(iteration_due),
+    });
+    synced.label_changes[0].label = "dev::release".to_string();
+    synced
+}
+
+#[tokio::test]
+async fn the_line_that_ends_shows_its_loading_rocket_and_its_last_launch() {
+    let Some(database) = TestDatabase::create().await else {
+        return;
+    };
+    // The floor is computed at the current time, so the iterations are placed around today.
+    let now = Utc::now();
+    let today = now.date_naive();
+    let days = chrono::Duration::days;
+    let current = (today - days(7), today + days(20));
+    let previous = (today - days(35), today - days(8));
+    for synced in [
+        released_of(1, now, current.0, current.1),
+        released_of(2, now, current.0, current.1),
+        released_of(3, now - days(10), previous.0, previous.1),
+    ] {
+        synced_work_item::save(&database.pool, &synced)
+            .await
+            .unwrap();
+    }
+
+    let floor = get_floor(&database).await;
+    let silo = &floor["lines"][3]["silo"];
+    assert_eq!(silo["loading"]["count"], 2);
+    assert_eq!(silo["loading"]["start_date"], current.0.to_string());
+    assert_eq!(silo["loading"]["due_date"], current.1.to_string());
+    assert_eq!(silo["loading_items"].as_array().unwrap().len(), 2);
+    assert_eq!(silo["launched"].as_array().unwrap().len(), 1);
+    assert_eq!(silo["launched"][0]["count"], 1);
+    assert_eq!(silo["launched"][0]["due_date"], previous.1.to_string());
+    // A feeding line has its own silo; nothing was closed on it.
+    assert_eq!(floor["lines"][0]["silo"]["total"], 0);
+    assert_eq!(floor["lines"][3]["silo"]["total"], 3);
+    assert_eq!(floor["lines"][3]["released"], 3);
+    database.drop_schema().await;
+}
+
+/// An open work item carrying exactly these labels.
+fn labelled(id: i64, labels: &[&str]) -> SyncedWorkItem {
+    let mut synced = synced_of(id);
+    synced.work_item.labels = labels.iter().map(|label| label.to_string()).collect();
+    synced.label_changes.clear();
+    synced
+}
+
+#[tokio::test]
+async fn the_floor_shows_the_missing_category_the_spilled_items_and_the_ore() {
+    let Some(database) = TestDatabase::create().await else {
+        return;
+    };
+    let mut factory = repository_factory();
+    factory.lines[3].category = Some("cat::dev".to_string());
+    factory.ore = Some(factory_domain::ore_source::OreSource {
+        prefix: "cat::".to_string(),
+    });
+    for synced in [
+        labelled(1, &["dev::doing"]),
+        labelled(2, &["cat::dev", "dev::stale"]),
+        labelled(3, &["cat::support"]),
+        labelled(4, &[]),
+    ] {
+        synced_work_item::save(&database.pool, &synced)
+            .await
+            .unwrap();
+    }
+
+    let floor = get_json_of(&database, factory, "/api/floor").await;
+    let development = &floor["lines"][3];
+    let warnings = development["stations"][0]["items"][0]["warnings"]
+        .as_array()
+        .unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning["kind"] == "no_category" && warning["label"] == "cat::dev")
+    );
+    assert_eq!(development["spilled"].as_array().unwrap().len(), 1);
+    assert_eq!(development["spilled"][0]["work_item_id"], 2);
+    assert_eq!(floor["ore"].as_array().unwrap().len(), 2);
+    let names: Vec<&str> = floor["ore"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|patch| patch["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["No category", "support"]);
+    assert_eq!(floor["ore"][1]["items"][0]["work_item_id"], 3);
+    assert_eq!(floor["off_floor"], 3);
     database.drop_schema().await;
 }
 

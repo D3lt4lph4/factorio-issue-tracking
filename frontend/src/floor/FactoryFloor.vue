@@ -7,7 +7,7 @@ import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { filtersActive, type ItemFilters, matchesFilters } from "./dimming";
 import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
-import type { FloorHit } from "./layout/hitTest";
+import { type FloorHit, targetKey } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
 import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
 
@@ -16,7 +16,7 @@ const props = defineProps<{
   snapshot: FloorSnapshot;
   selection: FloorHit | null;
   filters: ItemFilters;
-  /** Shown on the released chest instead of the floor's total, for example the selected feature's. */
+  /** Shown on the silo instead of its rocket: what the selected feature released. */
   releasedCount: number | null;
 }>();
 
@@ -44,7 +44,7 @@ function showLayout(next: FloorLayout): void {
   shown = current;
 }
 
-/** Everything that can be selected, for keyboard and screen reader access: storages and stations. */
+/** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items and ore patches. */
 const targets = computed(() => [
   ...layout.value.storages.map((storage) => ({
     hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
@@ -56,13 +56,25 @@ const targets = computed(() => [
     key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
+  ...layout.value.silos.map((silo) => ({
+    hit: { kind: "silo", lineKey: silo.lineKey } as FloorHit,
+    key: `${silo.lineKey}/silo`,
+    name: `${silo.lineKey} rocket silo`,
+  })),
+  ...layout.value.spills.map((spill) => ({
+    hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,
+    key: `${spill.lineKey}/spill`,
+    name: `${spill.lineName} spilled items`,
+  })),
+  ...layout.value.ores.map((ore) => ({
+    hit: { kind: "ore", name: ore.patch.name } as FloorHit,
+    key: `ore/${ore.patch.name}`,
+    name: `Ore ${ore.patch.name}`,
+  })),
 ]);
 
 function sameTarget(a: FloorHit | null, b: FloorHit | null): boolean {
-  if (!a || !b || a.kind !== b.kind || a.lineKey !== b.lineKey) {
-    return false;
-  }
-  return a.kind === "storage" || (b.kind === "station" && a.stepLabel === b.stepLabel);
+  return a !== null && b !== null && targetKey(a) === targetKey(b);
 }
 
 function nextFrame(): Promise<void> {

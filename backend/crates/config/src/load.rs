@@ -4,12 +4,14 @@ use factory_domain::factory::Factory;
 
 use crate::error::ConfigError;
 use crate::factory_file::FactoryFile;
+use crate::validate_categories::validate_categories;
 use crate::validate_checks::validate_checks;
 use crate::validate_feature_source::validate_feature_source;
 use crate::validate_feeds::validate_feeds;
 use crate::validate_gitlab_scope::validate_gitlab_scope;
 use crate::validate_labels::validate_labels;
 use crate::validate_lines::validate_line;
+use crate::validate_ore::validate_ore;
 
 /// Reads and validates the configuration file at `path`.
 pub fn load_factory(path: &Path) -> Result<Factory, ConfigError> {
@@ -34,13 +36,16 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
         .map(|(key, line)| validate_line(key, line))
         .collect::<Result<Vec<_>, _>>()?;
     validate_labels(&lines)?;
+    validate_categories(&lines)?;
     validate_feeds(&lines)?;
     let checks = validate_checks(&file.checks, &lines)?;
+    let ore = validate_ore(file.ore.as_ref())?;
     Ok(Factory {
         gitlab,
         feature_source,
         lines,
         checks,
+        ore,
     })
 }
 
@@ -93,6 +98,34 @@ lines:
 {MINIMAL}"
         );
         assert!(parse_factory(&text).is_err());
+    }
+
+    #[test]
+    fn categories_and_the_ore_prefix_are_read() {
+        let text = format!(
+            "ore: {{ prefix: \"cat::\" }}\n{}",
+            MINIMAL.replace(
+                "    name: Development",
+                "    name: Development\n    category: \"cat::dev\""
+            )
+        );
+        let factory = parse_factory(&text).unwrap();
+        assert_eq!(factory.lines[0].category.as_deref(), Some("cat::dev"));
+        assert_eq!(factory.ore.unwrap().prefix, "cat::");
+        let plain = parse_factory(MINIMAL).unwrap();
+        assert_eq!((plain.lines[0].category.clone(), plain.ore), (None, None));
+    }
+
+    #[test]
+    fn the_same_category_on_two_lines_is_rejected() {
+        let text = r#"
+features: { source: epic }
+lines:
+  spec: { name: S, category: "cat::dev", steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: dev }
+  dev: { name: D, category: "cat::dev", steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done }
+"#;
+        let error = parse_factory(text).unwrap_err();
+        assert!(matches!(error, ConfigError::DuplicateCategory { .. }));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The page: feature cards, team filter and sync above the factory floor, the station or storage panel beside it (below it on a phone).
+// The page: feature cards, team filter and sync above the factory floor, the panel of what is selected (a station, a storage, a silo, or work items on no line) beside it (below it on a phone).
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
 import FeatureCards from "../feature/FeatureCards.vue";
@@ -9,10 +9,14 @@ import FactoryFloor from "../floor/FactoryFloor.vue";
 import FloorLegend from "../floor/FloorLegend.vue";
 import type { FloorHit } from "../floor/layout/hitTest";
 import { loadedFactory, loadedSnapshot, loadError, loadFloor, reloadSnapshot } from "../floor/loadedFloor";
+import { selectedSilo } from "../silo/selectedSilo";
+import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
 import StationPanel from "../station/StationPanel.vue";
 import { selectedStorage } from "../storage/selectedStorage";
 import StoragePanel from "../storage/StoragePanel.vue";
+import { selectedStray } from "../stray/selectedStray";
+import StrayPanel from "../stray/StrayPanel.vue";
 import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
@@ -28,12 +32,20 @@ const floorSelection = computed<FloorHit | null>(() => {
   if (selectedStation.value) {
     return { kind: "station", ...selectedStation.value };
   }
-  return selectedStorage.value ? { kind: "storage", lineKey: selectedStorage.value.lineKey } : null;
+  if (selectedStorage.value) {
+    return { kind: "storage", lineKey: selectedStorage.value.lineKey };
+  }
+  if (selectedSilo.value) {
+    return { kind: "silo", lineKey: selectedSilo.value.lineKey };
+  }
+  return selectedStray.value;
 });
 
 function select(hit: FloorHit | null): void {
   selectedStation.value = hit?.kind === "station" ? { lineKey: hit.lineKey, stepLabel: hit.stepLabel, workItemId: hit.workItemId } : null;
   selectedStorage.value = hit?.kind === "storage" ? { lineKey: hit.lineKey } : null;
+  selectedSilo.value = hit?.kind === "silo" ? { lineKey: hit.lineKey } : null;
+  selectedStray.value = hit?.kind === "spill" || hit?.kind === "ore" ? hit : null;
 }
 
 onMounted(loadFloor);
@@ -82,6 +94,22 @@ if (import.meta.env.DEV) {
         :selection="selectedStorage"
         :filters="filters"
         @close="selectedStorage = null"
+      />
+      <SiloPanel
+        v-else-if="selectedSilo"
+        class="panel"
+        :factory="loadedFactory"
+        :snapshot="loadedSnapshot"
+        :selection="selectedSilo"
+        @close="selectedSilo = null"
+      />
+      <StrayPanel
+        v-else-if="selectedStray"
+        class="panel"
+        :factory="loadedFactory"
+        :snapshot="loadedSnapshot"
+        :selection="selectedStray"
+        @close="selectedStray = null"
       />
     </main>
   </div>

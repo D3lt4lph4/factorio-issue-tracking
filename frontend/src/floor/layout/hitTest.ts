@@ -1,4 +1,5 @@
-// What a tap on the floor touches: a work item (and so its station), a station, the belt leading into a station, or a storage tank.
+// What a tap on the floor touches: a work item (and so its station), a station, the belt leading into a station, a storage tank, a rocket silo,
+// the items spilled beside a line, or an ore patch.
 import { ITEM_SIZE } from "./floorMeasures";
 import type { FloorLayout } from "./floorLayout";
 import { contains, type Point } from "./geometry";
@@ -11,7 +12,22 @@ export type FloorHit =
       /** Set when the tap touched a work item. */
       workItemId: number | null;
     }
-  | { kind: "storage"; lineKey: string };
+  | { kind: "storage"; lineKey: string }
+  | { kind: "silo"; lineKey: string }
+  | { kind: "spill"; lineKey: string }
+  | { kind: "ore"; name: string };
+
+/** What tells two hits apart as targets: a tap on another item of the same station is the same target. */
+export function targetKey(hit: FloorHit): string {
+  switch (hit.kind) {
+    case "station":
+      return `station|${hit.lineKey}|${hit.stepLabel}`;
+    case "ore":
+      return `ore|${hit.name}`;
+    default:
+      return `${hit.kind}|${hit.lineKey}`;
+  }
+}
 
 /** Room above a machine or tank taken by its name, which also selects it. */
 const NAME_ABOVE = 1;
@@ -44,6 +60,25 @@ export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withIt
     const { x, y, w, h } = storage.rect;
     if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
       return { kind: "storage", lineKey: storage.lineKey };
+    }
+  }
+
+  for (const spill of layout.spills) {
+    if (contains(spill.rect, point, tolerance)) {
+      return { kind: "spill", lineKey: spill.lineKey };
+    }
+  }
+
+  for (const ore of layout.ores) {
+    const { x, y, w, h } = ore.rect;
+    if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
+      return { kind: "ore", name: ore.patch.name };
+    }
+  }
+
+  for (const silo of layout.silos) {
+    if (contains(silo.rect, point, tolerance)) {
+      return { kind: "silo", lineKey: silo.lineKey };
     }
   }
 

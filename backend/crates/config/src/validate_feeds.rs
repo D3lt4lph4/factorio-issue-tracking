@@ -55,6 +55,7 @@ mod tests {
             steps: vec![],
             exits: vec![],
             storage: None,
+            category: None,
             destination,
         }
     }

@@ -1,4 +1,4 @@
-// The drawn floor: a Pixi application that assembles tiles, belts, junctions, mergers, chests, storage tanks, machines, arms and items from a floor layout,
+// The drawn floor: a Pixi application that assembles tiles, belts, junctions, mergers, exit chests, rocket silos, storage tanks, spilled items, ore patches, machines, arms and items from a floor layout,
 // animates them on one ticker, runs the items' travels, switches between the detailed and simplified floor with the zoom, and reports taps and hovers.
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
 import { Application, Container } from "pixi.js";
@@ -24,12 +24,18 @@ import { ItemTravel } from "./ItemTravel";
 import { LineName } from "./LineName";
 import { Machine } from "./Machine";
 import { Merger } from "./Merger";
+import { OrePatch } from "./OrePatch";
 import { reuseByKey } from "./reuseByKey";
+import { RocketSilo } from "./RocketSilo";
+import { Spill } from "./Spill";
 import { StationBlock } from "./StationBlock";
 import { StorageTank } from "./StorageTank";
 
-/** What is selected on the floor: a station (and maybe one of its items) or a storage; the same shape as a tap's hit. */
+/** What is selected on the floor: a station (and maybe one of its items), a storage, a silo, spilled items or an ore patch; the same shape as a tap's hit. */
 export type FloorSelection = FloorHit;
+
+/** What shows an outline under the pointer. */
+type Hoverable = Machine | StorageTank | RocketSilo | Spill | OrePatch;
 
 /** Screen pixels around a tap that still reach a target, so small items stay tappable by a finger. */
 const TOUCH_REACH = 14;
@@ -66,6 +72,9 @@ export class FloorScene {
   private tees = new Map<string, BeltTee>();
   private mergers = new Map<string, Merger>();
   private chests = new Map<string, Chest>();
+  private silos = new Map<string, RocketSilo>();
+  private spills = new Map<string, Spill>();
+  private ores = new Map<string, OrePatch>();
   private tanks = new Map<string, StorageTank>();
   private machines = new Map<string, Machine>();
   private arms = new Map<string, Arm>();
@@ -88,7 +97,7 @@ export class FloorScene {
   private dimmed: (item: FilteredItem) => boolean = () => false;
   private filtering = false;
   private releasedCount: number | null = null;
-  private hovered: Machine | StorageTank | null = null;
+  private hovered: Hoverable | null = null;
   private seconds = 0;
   /** Milliseconds spent in the ticker's work per frame, smoothed; for the stress measurement. */
   private workMs = 0;
@@ -248,11 +257,17 @@ export class FloorScene {
   private hover(screen: { x: number; y: number } | null): void {
     const detailed = this.detail.current >= 0.5;
     const hit = screen && this.layout ? hitTest(this.layout, this.worldPoint(screen), MOUSE_REACH / this.camera.scale / TILE, detailed) : null;
-    let target: Machine | StorageTank | null = null;
+    let target: Hoverable | null = null;
     if (hit?.kind === "station") {
       target = this.machines.get(`${hit.lineKey}|${hit.stepLabel}`) ?? null;
     } else if (hit?.kind === "storage") {
       target = this.tanks.get(hit.lineKey) ?? null;
+    } else if (hit?.kind === "silo") {
+      target = this.silos.get(hit.lineKey) ?? null;
+    } else if (hit?.kind === "spill") {
+      target = this.spills.get(hit.lineKey) ?? null;
+    } else if (hit?.kind === "ore") {
+      target = this.ores.get(hit.name) ?? null;
     }
     if (target !== this.hovered) {
       this.hovered?.setHovered(false);
@@ -316,9 +331,30 @@ export class FloorScene {
     this.chests = reuseByKey(
       this.chests,
       layout.chests,
-      (chest) => `${chest.kind}|${chest.lineKey}|${chest.exitLabel ?? ""}`,
+      (chest) => `${chest.lineKey}|${chest.exitLabel}`,
       (chest) => this.chestLayer.addChild(new Chest(chest)),
       (drawn, chest) => drawn.update(chest),
+    );
+    this.silos = reuseByKey(
+      this.silos,
+      layout.silos,
+      (silo) => silo.lineKey,
+      (silo) => this.chestLayer.addChild(new RocketSilo(silo)),
+      (drawn, silo) => drawn.update(silo),
+    );
+    this.spills = reuseByKey(
+      this.spills,
+      layout.spills,
+      (spill) => spill.lineKey,
+      (spill) => this.chestLayer.addChild(new Spill(spill)),
+      (drawn, spill) => drawn.update(spill),
+    );
+    this.ores = reuseByKey(
+      this.ores,
+      layout.ores,
+      (ore) => ore.patch.name,
+      (ore) => this.chestLayer.addChild(new OrePatch(ore)),
+      (drawn, ore) => drawn.update(ore),
     );
     this.tanks = reuseByKey(
       this.tanks,
@@ -372,7 +408,8 @@ export class FloorScene {
     this.machineList = [...this.machines.values()];
     this.armList = [...this.arms.values()];
     this.tankList = [...this.tanks.values()];
-    if (this.hovered && !(this.machineList as unknown[]).includes(this.hovered) && !(this.tankList as unknown[]).includes(this.hovered)) {
+    const drawn: unknown[] = [...this.machineList, ...this.tankList, ...this.silos.values(), ...this.spills.values(), ...this.ores.values()];
+    if (this.hovered && !drawn.includes(this.hovered)) {
       this.hovered = null;
     }
     this.tooltip.hide();
@@ -446,7 +483,7 @@ export class FloorScene {
     this.applyDimming();
   }
 
-  /** Overrides the count on the released chest (the selected feature's) when the floor has a single one; null shows the layout's. */
+  /** Shows on the silo what one feature released instead of its rocket, when the floor has a single silo; null shows the rocket. */
   setReleasedCount(count: number | null): void {
     this.releasedCount = count;
     this.applyReleasedCount();
@@ -465,6 +502,15 @@ export class FloorScene {
     for (const tank of this.tanks.values()) {
       tank.setSelected(selection?.kind === "storage" && selection.lineKey === tank.layout.lineKey);
     }
+    for (const silo of this.silos.values()) {
+      silo.setSelected(selection?.kind === "silo" && selection.lineKey === silo.layout.lineKey);
+    }
+    for (const spill of this.spills.values()) {
+      spill.setSelected(selection?.kind === "spill" && selection.lineKey === spill.layout.lineKey);
+    }
+    for (const ore of this.ores.values()) {
+      ore.setSelected(selection?.kind === "ore" && selection.name === ore.layout.patch.name);
+    }
     for (const item of this.items.values()) {
       item.setHighlighted(selection?.kind === "station" && selection.workItemId === item.layout.item.work_item_id);
     }
@@ -480,9 +526,8 @@ export class FloorScene {
   }
 
   private applyReleasedCount(): void {
-    const released = [...this.chests.values()].filter((chest) => chest.layout.kind === "released");
-    for (const chest of released) {
-      chest.setCount(released.length === 1 && this.releasedCount !== null ? this.releasedCount : chest.layout.count);
+    for (const silo of this.silos.values()) {
+      silo.setFeatureCount(this.silos.size === 1 ? this.releasedCount : null);
     }
   }
 
@@ -507,9 +552,25 @@ export class FloorScene {
     this.frame("all");
   }
 
-  /** Pans so the selected station or storage tank is in view, when it is not. */
+  /** What is drawn for a selection; undefined when it is no longer on the floor. */
+  private drawnFor(selection: FloorSelection): Hoverable | undefined {
+    switch (selection.kind) {
+      case "station":
+        return this.machines.get(`${selection.lineKey}|${selection.stepLabel}`);
+      case "storage":
+        return this.tanks.get(selection.lineKey);
+      case "silo":
+        return this.silos.get(selection.lineKey);
+      case "spill":
+        return this.spills.get(selection.lineKey);
+      case "ore":
+        return this.ores.get(selection.name);
+    }
+  }
+
+  /** Pans so what is selected is in view, when it is not. */
   reveal(selection: FloorSelection): void {
-    const drawn = selection.kind === "station" ? this.machines.get(`${selection.lineKey}|${selection.stepLabel}`) : this.tanks.get(selection.lineKey);
+    const drawn = this.drawnFor(selection);
     if (drawn) {
       const { rect } = drawn.layout;
       this.camera.reveal({ x: rect.x * TILE, y: (rect.y - 1) * TILE, width: rect.w * TILE, height: (rect.h + 1.5) * TILE }, this.viewWidth, this.viewHeight);

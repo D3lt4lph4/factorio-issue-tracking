@@ -3,7 +3,9 @@ import type { Factory } from "../../api/generated/Factory";
 import type { FloorItem } from "../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
+import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
+import type { StrayItem } from "../../api/generated/StrayItem";
 import sampleFactory from "./fixtures/sampleFactory.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
@@ -23,6 +25,7 @@ function line(key: string, steps: number, destination: Line["destination"], exit
     })),
     exits: Array.from({ length: exits }, (_, index) => ({ name: `Exit ${index}`, label: `${key}::exit-${index}` })),
     storage: null,
+    category: null,
     destination,
   };
 }
@@ -35,7 +38,7 @@ const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: t
 const ends: Line["destination"] = { kind: "ends_at", state: "released" };
 
 function factory(lines: Line[]): Factory {
-  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [] };
+  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], ore: null };
 }
 
 let nextId = 1;
@@ -59,6 +62,14 @@ function item(place: FloorItem["place"]): FloorItem {
   };
 }
 
+/** The silo of every line: a rocket loading 2 of its 7 closed items, and one launch of 5. */
+const silo: Silo = {
+  loading: { title: "", start_date: "2026-11-22", due_date: "2026-12-19", count: 2 },
+  loading_items: [],
+  launched: [{ title: "", start_date: "2026-10-25", due_date: "2026-11-21", count: 5 }],
+  total: 7,
+};
+
 /** A snapshot with `held` items at every station (two in work, the rest waiting). */
 function snapshot(of: Factory, held: (label: string) => number = () => 0): FloorSnapshot {
   return {
@@ -76,6 +87,8 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
       }),
       exits: each.exits.map((exit) => ({ label: exit.label, count: 3 })),
       released: each.destination.kind === "ends_at" ? 7 : 0,
+      silo,
+      spilled: [],
       storage: each.storage
         ? { name: each.storage.name, label: each.storage.label, capacity: each.storage.capacity, count: 5, overflowing: false, items: [] }
         : null,
@@ -83,6 +96,7 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
     features: [],
     released: 7,
     off_floor: 0,
+    ore: [],
   };
 }
 
@@ -92,6 +106,9 @@ function solidRects(layout: FloorLayout): { name: string; rect: Rect }[] {
     ...layout.belts.map((belt, index) => ({ name: `belt ${index} of ${belt.lineKey}`, rect: belt.rect })),
     ...layout.mergers.map((merger) => ({ name: `merger into ${merger.intoLineKey}`, rect: merger.rect })),
     ...layout.chests.map((chest) => ({ name: `chest ${chest.label} of ${chest.lineKey}`, rect: chest.rect })),
+    ...layout.silos.map((each) => ({ name: `silo of ${each.lineKey}`, rect: each.rect })),
+    ...layout.spills.map((each) => ({ name: `spill of ${each.lineKey}`, rect: each.rect })),
+    ...layout.ores.map((each) => ({ name: `ore ${each.patch.name}`, rect: each.rect })),
     ...layout.storages.map((storage) => ({ name: `storage of ${storage.lineKey}`, rect: storage.rect })),
     ...layout.junctions
       .filter((junction) => junction.kind === "corner")
@@ -137,7 +154,7 @@ function rowOf(layout: FloorLayout, lineKey: string): number {
 }
 
 describe("layoutFloor", () => {
-  it("lays a single line left to right: belt, station, belt, station, then the released chest", () => {
+  it("lays a single line left to right: belt, station, belt, station, then the rocket silo", () => {
     const single = factory([line("dev", 3, ends)]);
     const layout = layoutFloor(single, snapshot(single, () => 3));
 
@@ -151,10 +168,13 @@ describe("layoutFloor", () => {
       expect(belt.rect.x + belt.rect.w).toBe(station.rect.x);
     }
     expect(layout.mergers).toEqual([]);
-    const released = layout.chests.find((chest) => chest.kind === "released")!;
-    expect(released.count).toBe(7);
-    expect(released.label).toBe("released");
-    expect(released.rect.x).toBeGreaterThan(stations[2]!.rect.x);
+    expect(layout.silos).toHaveLength(1);
+    const end = layout.silos[0]!;
+    expect(end.lineKey).toBe("dev");
+    expect(end.label).toBe("released");
+    expect(end.released).toBe(7);
+    expect(end.silo).toEqual(silo);
+    expect(end.rect.x).toBeGreaterThan(stations[2]!.rect.x + stations[2]!.rect.w);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
     expectItemsInPlace(layout);
@@ -206,7 +226,7 @@ describe("layoutFloor", () => {
     }
     expect(intoDev.inlets).toEqual(["north", "south"]);
 
-    expect(layout.chests.filter((chest) => chest.kind === "exit")).toHaveLength(3);
+    expect(layout.chests).toHaveLength(3);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
     expectItemsInPlace(layout);
@@ -262,17 +282,106 @@ describe("layoutFloor", () => {
     expect(tank.storage).toEqual({ name: "Backlog", label: "dev::backlog", capacity: null, count: 0, overflowing: false, items: [] });
   });
 
-  it("gives each line that ends its own released chest with its own count", () => {
+  it("gives each line that ends its own silo with its own released count and rockets", () => {
     const two = factory([line("a", 1, ends), line("b", 1, ends)]);
     const floor = snapshot(two, () => 1);
     floor.lines[0]!.released = 2;
     floor.lines[1]!.released = 5;
+    floor.lines[1]!.silo = { loading: null, loading_items: [], launched: [], total: 5 };
     const layout = layoutFloor(two, floor);
-    const counts = layout.chests.filter((chest) => chest.kind === "released").map((chest) => [chest.lineKey, chest.count]);
-    expect(counts).toEqual([
-      ["a", 2],
-      ["b", 5],
+    expect(layout.silos.map((each) => [each.lineKey, each.released, each.silo.loading?.count ?? null])).toEqual([
+      ["a", 2, 2],
+      ["b", 5, null],
     ]);
+  });
+
+  it("gives a line that feeds another a small silo beside its last station, after its exit chests", () => {
+    const chain = factory([line("spec", 2, feeds("dev"), 1), line("dev", 1, ends)]);
+    const floor = snapshot(chain, () => 3);
+    floor.lines[0]!.silo = { ...silo, total: 4 };
+    const layout = layoutFloor(chain, floor);
+
+    expect(layout.silos.map((each) => [each.lineKey, each.small])).toEqual([
+      ["spec", true],
+      ["dev", false],
+    ]);
+    const small = layout.silos[0]!;
+    expect(small.released).toBe(4);
+    expect(small.silo.loading?.count).toBe(2);
+    const lastStation = stationsOf(layout, "spec")[1]!;
+    const exit = layout.chests.find((chest) => chest.lineKey === "spec")!;
+    const row = layout.rows.find((each) => each.lineKey === "spec")!;
+    expect(small.rect.x).toBeGreaterThan(exit.rect.x + exit.rect.w);
+    expect(small.rect.x).toBeGreaterThan(lastStation.rect.x + lastStation.rect.w);
+    expect(small.rect.x + small.rect.w).toBeLessThanOrEqual(row.endX);
+    expect(small.rect.y).toBeGreaterThan(row.y);
+    expect(small.rect.w).toBeLessThan(layout.silos[1]!.rect.w);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  function stray(id: number): StrayItem {
+    return {
+      work_item_id: id,
+      iid: id,
+      project_path: "group/project",
+      title: `Stray ${id}`,
+      web_url: "https://gitlab.example/stray",
+      assignees: [],
+      labels: [],
+      updated_at: "2026-11-03T09:00:00Z",
+    };
+  }
+
+  it("lays the items spilled by a line below its first belt, and nothing for a line that spilled none", () => {
+    const chain = factory([line("spec", 1, feeds("dev"), 1), withStorage(line("dev", 2, ends))]);
+    const floor = snapshot(chain, () => 3);
+    floor.lines[1]!.spilled = [stray(1), stray(2)];
+    const layout = layoutFloor(chain, floor);
+
+    expect(layout.spills.map((each) => [each.lineKey, each.items.length])).toEqual([["dev", 2]]);
+    const spill = layout.spills[0]!;
+    const firstBelt = layout.belts.find((belt) => belt.stepLabel === "dev::0")!;
+    expect(spill.rect.x).toBe(firstBelt.rect.x);
+    expect(spill.rect.x + spill.rect.w).toBeLessThanOrEqual(firstBelt.rect.x + firstBelt.rect.w);
+    expect(spill.rect.y).toBeGreaterThan(firstBelt.rect.y + firstBelt.rect.h);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  it("puts the ore patches on a strip left of every line, the largest count the largest patch", () => {
+    const chain = factory([line("spec", 1, feeds("dev")), line("dev", 2, ends)]);
+    const floor = snapshot(chain, () => 3);
+    const without = layoutFloor(chain, floor);
+    floor.ore = [
+      { name: "support", count: 193, items: [] },
+      { name: "No category", count: 120, items: [] },
+      { name: "prospection", count: 14, items: [] },
+      { name: "dag", count: 1, items: [] },
+      { name: "huge", count: 5000, items: [] },
+    ];
+    const layout = layoutFloor(chain, floor);
+
+    expect(layout.ores.map((each) => each.patch.name)).toEqual(["support", "No category", "prospection", "dag", "huge"]);
+    const sides = layout.ores.map((each) => each.rect.w);
+    expect(sides[0]!).toBeGreaterThan(sides[1]!);
+    expect(sides[1]!).toBeGreaterThan(sides[2]!);
+    expect(sides[2]!).toBeGreaterThan(sides[3]!);
+    // The side stops growing, so a huge patch stays inside the strip.
+    expect(sides[4]!).toBe(5);
+    for (const ore of layout.ores) {
+      expect(ore.rect.w).toBe(ore.rect.h);
+      for (const row of layout.rows) {
+        expect(ore.rect.x + ore.rect.w, `ore ${ore.patch.name} left of line ${row.lineKey}`).toBeLessThan(row.startX);
+      }
+    }
+    // The lines are moved right by the strip, not squeezed.
+    expect(layout.width).toBeGreaterThan(without.width);
+    expect(layout.rows[0]!.endX - layout.rows[0]!.startX).toBe(without.rows[0]!.endX - without.rows[0]!.startX);
+    expect(without.ores).toEqual([]);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+    expectItemsInPlace(layout);
   });
 
   it("joins a middle feeder that is not level with the merger through a side inlet", () => {

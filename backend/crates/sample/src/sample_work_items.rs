@@ -572,11 +572,13 @@ mod tests {
                     capacity: Some(150),
                     priority_prefix: "priority::".to_string(),
                 }),
+                category: None,
                 destination: factory_domain::line::LineDestination::EndsAt {
                     state: "released".to_string(),
                 },
             }],
             checks: vec![],
+            ore: None,
         };
         let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
         let stored = sample_work_items(&factory, now);
@@ -603,6 +605,7 @@ mod tests {
             feature_source: factory_domain::feature::FeatureSource::Epic,
             lines: vec![],
             checks: vec![],
+            ore: None,
         };
         // No configured line: nothing is placed.
         assert!(sample_work_items(&factory, Utc::now()).is_empty());

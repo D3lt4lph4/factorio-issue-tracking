@@ -9,8 +9,13 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - **station**: how a step is drawn on screen. **belt**: where items beyond the places wait before a station.
 - **storage**: an optional tank before the first step of a line (`storage: { name, label, capacity?, priority_prefix? }`), holding open work items not started yet: they carry its label and no step or exit label (a step label wins: the item has started). Stored items are not a queue: not on a belt, no age tone, never late in a step, never a bottleneck; only `checks` warn. Ordered by **priority** (scoped label `priority::<n>` by default, lower first), then longest stored. Overflowing above its capacity.
 - **station states**: running, bottleneck, blocked, starved (empty and nothing waits, not even in the storage before it), **idle** (empty while the storage before it holds items). A storage never blocks the line feeding it.
+- **silo**, **rocket**: every line has a silo: a large one at the end of a line that `ends_at`, a small one beside the last station of a line that feeds another. A rocket is one GitLab iteration (both dates known, started by today); it carries the closed work items whose last step was on the line and whose closing day (UTC) falls within the iteration's dates, whatever iteration they were planned in. An item that moved on to another line is in no rocket until it is closed, then in the rocket of the line of its last step; one closed through an exit or never started is in none. The rocket of the current iteration is **loading** (its items are listed); those of ended iterations are **launched** (a count each, the most recent first). An iteration without a title is named by its end date ("Sprint to 19 Dec"). Without any iteration the silo shows the line's total.
+- **category**: an optional label per line (`category: "cat::dev"`) that every work item of the line should carry; two lines never share one. An item at a step or in the storage of the line without it gets the warning "No cat::dev label" and stays on the line.
+- **stray**: an open work item on no line (no step, storage or exit label). It is **spilled** when it carries the category of a line: it lies below the first belt of that line (the first such line in file order when it carries several). Otherwise it is **ore**.
+- **ore**, **patch**: with `ore: { prefix: "cat::" }` the ore is grouped into patches on a strip left of the lines, one per label of the prefix (`cat::support` gives the patch `support`; an item carrying several is in the first in alphabetical order) and one named `No category`; the largest first, each sized by its count. Without the `ore` key no patch is shown. Spilled items and patches list their items the longest untouched first.
 - **feeds**: a line feeding another line. **exits**: legitimate ways out of a line (e.g. closed without development). **ends_at**: the final state of a line that feeds nothing.
 - **feature**: a group of work items across lines; never itself on a line.
+- **off_floor**: the count of all strays, spilled and ore together.
 - **check**: a requirement on work items (e.g. a task identifier pattern).
 - **sync**: pulling from GitLab into Postgres, on a button click or at start-up.
 - **work_item**, **label_change**, **merge_request**: the synced GitLab data.
@@ -39,12 +44,12 @@ issue-factory/
 │  ├─ .cargo/config.toml sets TS_RS_EXPORT_DIR for the type export
 │  └─ crates/
 │     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature,
-│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
-│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope, validate_storage)
+│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, ore_source, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
+│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope, validate_storage, validate_categories, validate_ore)
 │     ├─ flow/           [phase 2] pure calculations, one rule per file, assembled by floor_snapshot.rs (input, output types, `floor_snapshot()`):
 │     │                  working_days, step_at, next_step, item_position (step, exit, storage or off the floor), time_in_step, station_load,
 │     │                  station_state (incl. idle and the storage/feeds rule), item_age, item_priority, storage_floor (a line's storage and its ordered items),
-│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released (total and per ending line), feature_progress (open, not_started, stuck);
+│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released (total and per ending line), silo (the rockets of a line: one per iteration), missing_category, spilled (which line a stray fell off), stray_item, ore_patches, feature_progress (open, not_started, stuck);
 │     │                  test_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted)
 │     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues, label_events,
 │     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, feature_of_issue;
@@ -74,20 +79,22 @@ issue-factory/
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue,
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
-      │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, chests per ending line; feeders stacked left of the line they feed), lineTree,
-      │  │               beltPile, stationSlots, hitTest (item, storage, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
+      │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, exit chests, a silo per line, the spilled items, the ore patches on their strip; feeders stacked left of the line they feed), lineTree,
+      │  │               beltPile, stationSlots, hitTest (item, storage, spilled items, ore patch, silo, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
       │  │               initialFrame (what the view opens on; phone: floor height around the most troubled station);
       │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items)
       │  ├─ travel/      pure TS: snapshotDiff (which items moved, were taken out of a storage, entered, left and to which chest), travelPath (the way along the
       │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload trips)
       │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
-      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
+      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest (an exit chest), RocketSilo (a line's silo, large or small: the rocket being loaded, its count, the last launch), Spill (the items spilled beside a line), OrePatch, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
       │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
       │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
       │                  floorText, floorPalette
       ├─ feature/        FeatureCards.vue, selectedFeature.ts
       ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence), warningWords.ts (also used by storage/)
       ├─ storage/        StoragePanel.vue (a storage's items in priority order), selectedStorage.ts
+      ├─ silo/           SiloPanel.vue (the rocket being loaded with its items, the earlier launches), selectedSilo.ts, rocketWords.ts (rocket name, headline, launch lines)
+      ├─ stray/          StrayPanel.vue (the items spilled beside a line, or an ore patch), selectedStray.ts, strayWords.ts (titles, sentences, last touched)
       ├─ team/           TeamFilter.vue, selectedTeamMember.ts, teamMembers.ts
       └─ sync/           SyncControl.vue, syncRun.ts (latest and last succeeded run, polling, message)
 ```
@@ -95,7 +102,7 @@ issue-factory/
 Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
 
 Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (done), 5 the factory floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done), 6 a GitLab simulator (`simulator`, done): a stand-in server so the sync and the travelling items can be tried without a GitLab.
-Storage (a tank before the first step of a line for items not started, the idle station state, the storage panel; done).
+Storage (a tank before the first step of a line for items not started, the idle station state, the storage panel; done). Rocket silo (the rockets of every line, the silo panel; done). Line category and its warning, spilled items, ore patches (done).
 
 ## Commands
 
