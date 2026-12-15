@@ -38,7 +38,7 @@ const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: t
 const ends: Line["destination"] = { kind: "ends_at", state: "released" };
 
 function factory(lines: Line[]): Factory {
-  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], ore: null };
+  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], ore: false };
 }
 
 let nextId = 1;

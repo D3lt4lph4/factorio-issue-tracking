@@ -484,20 +484,89 @@ fn labelled(id: i64, labels: &[&str]) -> SyncedWorkItem {
 }
 
 #[tokio::test]
-async fn the_floor_shows_the_missing_category_the_spilled_items_and_the_ore() {
+async fn only_the_features_open_at_their_source_have_a_card() {
+    let Some(database) = TestDatabase::create().await else {
+        return;
+    };
+    let epic = |source_ref: &str, title: &str| FeatureAtSource {
+        source_ref: source_ref.to_string(),
+        title: title.to_string(),
+        web_url: Some(format!("/groups/example-group/-/epics/{source_ref}")),
+        state: None,
+    };
+    // Two work items, each naming its epic as an issue does: without a state, with a path for address.
+    let mut billing = synced_of(1);
+    billing.features = vec![epic("41", "Billing")];
+    let mut portal = synced_of(2);
+    portal.features = vec![epic("52", "Portal")];
+    for synced in [&billing, &portal] {
+        synced_work_item::save(&database.pool, synced)
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        get_floor(&database).await["features"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    // The source says: Billing is open, and so is an epic no work item names yet.
+    let open = |source_ref: &str, title: &str| FeatureAtSource {
+        web_url: Some(format!(
+            "https://gitlab.example/groups/example-group/-/epics/{source_ref}"
+        )),
+        state: Some(factory_domain::feature::FeatureState::Opened),
+        ..epic(source_ref, title)
+    };
+    factory_store::feature::save_open(
+        &database.pool,
+        &[open("41", "Billing"), open("77", "Parking")],
+    )
+    .await
+    .unwrap();
+    let floor = get_floor(&database).await;
+    let titles: Vec<&str> = floor["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|card| card["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["Billing", "Parking"]);
+    assert_eq!(
+        floor["features"][0]["web_url"],
+        "https://gitlab.example/groups/example-group/-/epics/41"
+    );
+    assert_eq!(floor["features"][1]["open"], 0);
+
+    // Saving the work item again (it names its epic without a state) keeps Billing open with its full address.
+    synced_work_item::save(&database.pool, &billing)
+        .await
+        .unwrap();
+    let floor = get_floor(&database).await;
+    assert_eq!(floor["features"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        floor["features"][0]["web_url"],
+        "https://gitlab.example/groups/example-group/-/epics/41"
+    );
+    database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_floor_shows_the_spilled_items_and_the_ore() {
     let Some(database) = TestDatabase::create().await else {
         return;
     };
     let mut factory = repository_factory();
     factory.lines[3].category = Some("cat::dev".to_string());
-    factory.ore = Some(factory_domain::ore_source::OreSource {
-        prefix: "cat::".to_string(),
-    });
+    factory.ore = true;
     for synced in [
         labelled(1, &["dev::doing"]),
         labelled(2, &["cat::dev", "dev::stale"]),
         labelled(3, &["cat::support"]),
         labelled(4, &[]),
+        labelled(5, &["cat::dev", "dev::doing"]),
     ] {
         synced_work_item::save(&database.pool, &synced)
             .await
@@ -506,27 +575,23 @@ async fn the_floor_shows_the_missing_category_the_spilled_items_and_the_ore() {
 
     let floor = get_json_of(&database, factory, "/api/floor").await;
     let development = &floor["lines"][3];
-    let warnings = development["stations"][0]["items"][0]["warnings"]
-        .as_array()
-        .unwrap();
-    assert!(
-        warnings
-            .iter()
-            .any(|warning| warning["kind"] == "no_category" && warning["label"] == "cat::dev")
-    );
-    assert_eq!(development["spilled"].as_array().unwrap().len(), 1);
-    assert_eq!(development["spilled"][0]["work_item_id"], 2);
-    assert_eq!(floor["ore"].as_array().unwrap().len(), 2);
-    let names: Vec<&str> = floor["ore"]
+    let on_station = development["stations"][0]["items"].as_array().unwrap();
+    assert_eq!(on_station.len(), 1);
+    assert_eq!(on_station[0]["work_item_id"], 5);
+    let mut spilled: Vec<i64> = development["spilled"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|patch| patch["name"].as_str().unwrap())
+        .map(|item| item["work_item_id"].as_i64().unwrap())
         .collect();
-    assert_eq!(names, ["No category", "support"]);
-    assert_eq!(floor["ore"][1]["items"][0]["work_item_id"], 3);
-    assert_eq!(floor["off_floor"], 3);
-    assert_eq!(floor["open"], 4);
+    spilled.sort();
+    assert_eq!(spilled, [1, 2]);
+    // Every work item is in the project `example-group/connectors`, read through the group `example-group`.
+    assert_eq!(floor["ore"].as_array().unwrap().len(), 1);
+    assert_eq!(floor["ore"][0]["name"], "connectors");
+    assert_eq!(floor["ore"][0]["count"], 2);
+    assert_eq!(floor["off_floor"], 4);
+    assert_eq!(floor["open"], 5);
     database.drop_schema().await;
 }
 

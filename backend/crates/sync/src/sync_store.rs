@@ -1,10 +1,11 @@
 use std::future::Future;
 
 use chrono::{DateTime, Utc};
+use factory_domain::feature::FeatureAtSource;
 use factory_domain::sync_run::{SyncCounts, SyncRun};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_store::sync_run::StartedRun;
-use factory_store::{PgPool, StoreError, sync_run, synced_work_item};
+use factory_store::{PgPool, StoreError, feature, sync_run, synced_work_item};
 
 /// Where a sync writes to: Postgres in production, a fake in tests.
 pub trait SyncStore: Sync {
@@ -14,6 +15,11 @@ pub trait SyncStore: Sync {
         &self,
     ) -> impl Future<Output = Result<Option<DateTime<Utc>>, StoreError>> + Send;
     fn save(&self, synced: &SyncedWorkItem) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Records the features open at the source; every other stored feature becomes closed.
+    fn save_open_features(
+        &self,
+        open: &[FeatureAtSource],
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
     fn finish_succeeded(
         &self,
         run_id: i64,
@@ -37,6 +43,10 @@ impl SyncStore for PgPool {
 
     async fn save(&self, synced: &SyncedWorkItem) -> Result<(), StoreError> {
         synced_work_item::save(self, synced).await
+    }
+
+    async fn save_open_features(&self, open: &[FeatureAtSource]) -> Result<(), StoreError> {
+        feature::save_open(self, open).await
     }
 
     async fn finish_succeeded(

@@ -11,7 +11,6 @@ mod item_position;
 mod item_priority;
 mod item_schedule;
 mod item_warnings;
-mod missing_category;
 mod next_step;
 mod ore_patches;
 mod released;

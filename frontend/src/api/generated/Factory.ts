@@ -3,13 +3,12 @@ import type { Check } from "./Check";
 import type { FeatureSource } from "./FeatureSource";
 import type { GitlabScope } from "./GitlabScope";
 import type { Line } from "./Line";
-import type { OreSource } from "./OreSource";
 
 /**
- * The whole validated configuration: what is read from GitLab, how features are found, the lines in file order, the checks, and how the ore is grouped.
+ * The whole validated configuration: what is read from GitLab, how features are found, the lines in file order, the checks, and whether the ore is shown.
  */
 export type Factory = { gitlab: GitlabScope, feature_source: FeatureSource, lines: Array<Line>, checks: Array<Check>, 
 /**
- * How the open work items on no line are grouped into ore patches; `None` shows no ore.
+ * Whether the open work items on no line are shown as ore patches, one per subgroup or project of the read groups.
  */
-ore: OreSource | null, };
+ore: boolean, };

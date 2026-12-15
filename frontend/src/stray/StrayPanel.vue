@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The selected stray work items: the ones spilled beside a line, or an ore patch. Its title, why they are there, and the items,
-// the longest untouched first, each with its labels. It must not hold the selection; it is given it.
+// the longest untouched first, each with its labels; an ore patch lists them under their project. It must not hold the selection; it is given it.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
+import { itemsByProject } from "./itemsByProject";
 import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, spillSentence, spillTitle } from "./strayWords";
 
@@ -15,16 +16,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-function found(): { title: string; sentence: string; items: StrayItem[] } | null {
+function found(): { title: string; sentence: string; items: StrayItem[]; byProject: boolean } | null {
   const selection = props.selection;
   if (selection.kind === "ore") {
     const patch = props.snapshot.ore.find((candidate) => candidate.name === selection.name);
-    return patch ? { title: oreTitle(patch.name), sentence: oreSentence(patch.count), items: patch.items } : null;
+    return patch ? { title: oreTitle(patch.name), sentence: oreSentence(patch.count), items: patch.items, byProject: true } : null;
   }
   const line = props.factory.lines.find((candidate) => candidate.key === selection.lineKey);
   const spilled = props.snapshot.lines.find((candidate) => candidate.key === selection.lineKey)?.spilled;
   return line && spilled
-    ? { title: spillTitle(line.name), sentence: spillSentence(spilled.length, line.category), items: spilled }
+    ? { title: spillTitle(line.name), sentence: spillSentence(spilled.length, line.category), items: spilled, byProject: false }
     : null;
 }
 
@@ -34,10 +35,13 @@ const view = computed(() => {
     strays && {
       title: strays.title,
       sentence: strays.sentence,
-      rows: strays.items.map((item) => ({
-        item,
-        assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-        touched: lastTouched(item),
+      groups: (strays.byProject ? itemsByProject(strays.items) : [{ project: null, items: strays.items }]).map((group) => ({
+        project: group.project,
+        rows: group.items.map((item) => ({
+          item,
+          assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
+          touched: lastTouched(item),
+        })),
       })),
     }
   );
@@ -51,14 +55,16 @@ const view = computed(() => {
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
     <p class="sentence">{{ view.sentence }}</p>
-    <ul class="items">
-      <li v-for="row in view.rows" :key="row.item.work_item_id">
+    <section v-for="group in view.groups" :key="group.project ?? ''">
+      <h3 v-if="group.project">{{ group.project }} <span class="count">{{ group.rows.length }}</span></h3>
+      <ul class="items">
+      <li v-for="row in group.rows" :key="row.item.work_item_id">
         <div class="first">
           <span class="iid">#{{ row.item.iid }}</span>
           <a :href="row.item.web_url" target="_blank" rel="noopener">{{ row.item.title }}</a>
         </div>
         <div class="facts">
-          <span>{{ row.item.project_path }}</span>
+          <span v-if="!group.project">{{ row.item.project_path }}</span>
           <span>{{ row.assignees }}</span>
           <span>{{ row.touched }}</span>
         </div>
@@ -66,7 +72,8 @@ const view = computed(() => {
           <span v-for="label in row.item.labels" :key="label" class="chip">{{ label }}</span>
         </div>
       </li>
-    </ul>
+      </ul>
+    </section>
   </aside>
 </template>
 
@@ -106,6 +113,19 @@ h2 {
   color: var(--text);
   font-size: 24px;
   cursor: pointer;
+}
+
+h3 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .sentence {

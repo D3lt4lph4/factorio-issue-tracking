@@ -17,10 +17,10 @@ released: number,
  */
 open: number, 
 /**
- * Open work items carrying no step, exit or storage label of any line: the spilled ones and the ore together.
+ * Open work items that no line holds: the spilled ones and the ore together.
  */
 off_floor: number, 
 /**
- * The open work items on no line that no line spilled, grouped into patches; empty when the configuration names no ore.
+ * The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
  */
 ore: Array<OrePatch>, };

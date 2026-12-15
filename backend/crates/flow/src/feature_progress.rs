@@ -1,5 +1,5 @@
-//! Per feature: how many member items are released, how many are still open on the floor (and of those, not started), and where it is stuck.
-//! Stored items count as open and not started; they never make a feature stuck.
+//! Per feature: how many member items are released, how many are still open (and of those, not started), and where it is stuck.
+//! Stored items and items on no line count as open and not started; they never make a feature stuck.
 
 use std::collections::HashMap;
 
@@ -18,9 +18,9 @@ pub struct FeatureProgress {
     pub title: String,
     pub web_url: Option<String>,
     pub released: u32,
-    /// Member items open on a line: at a step or in its storage.
+    /// Open member items: at a step, in a storage, or on no line.
     pub open: u32,
-    /// Of the open members, those in a storage, not started yet.
+    /// Of the open members, those not started yet: in a storage or on no line.
     pub not_started: u32,
     /// Set when a member on the floor is beyond twice its expected time: the step of the member with the worst ratio.
     pub stuck: Option<StuckAt>,
@@ -33,11 +33,13 @@ pub struct StuckAt {
     pub step_label: String,
 }
 
-/// Features in the order given; `released_by_feature` maps a feature id to its released member count.
+/// Features in the order given. `released_by_feature` maps a feature id to its released member count,
+/// `strays_by_feature` to the count of its open members on no line (spilled or ore).
 pub fn feature_progress(
     features: &[Feature],
     lines: &[LineFloor],
     released_by_feature: &HashMap<i64, u32>,
+    strays_by_feature: &HashMap<i64, u32>,
 ) -> Vec<FeatureProgress> {
     features
         .iter()
@@ -56,7 +58,8 @@ pub fn feature_progress(
                 .filter_map(|line| line.storage.as_ref())
                 .flat_map(|storage| &storage.items)
                 .filter(|item| item.features.contains(&feature.id))
-                .count() as u32;
+                .count() as u32
+                + strays_by_feature.get(&feature.id).copied().unwrap_or(0);
             let mut open = not_started;
             let mut any_beyond = false;
             let mut worst: Option<(f64, StuckAt)> = None;
@@ -191,7 +194,12 @@ mod tests {
 
     #[test]
     fn stored_members_are_open_and_not_started_but_never_stuck() {
-        let progress = feature_progress(&[feature(4), feature(1)], &floor(), &HashMap::new());
+        let progress = feature_progress(
+            &[feature(4), feature(1)],
+            &floor(),
+            &HashMap::new(),
+            &HashMap::new(),
+        );
         assert_eq!((progress[0].open, progress[0].not_started), (2, 2));
         assert_eq!(progress[0].stuck, None);
         assert_eq!((progress[1].open, progress[1].not_started), (3, 1));
@@ -199,7 +207,12 @@ mod tests {
 
     #[test]
     fn stuck_where_the_worst_member_is() {
-        let progress = feature_progress(&[feature(1)], &floor(), &HashMap::from([(1, 3)]));
+        let progress = feature_progress(
+            &[feature(1)],
+            &floor(),
+            &HashMap::from([(1, 3)]),
+            &HashMap::new(),
+        );
         assert_eq!(progress[0].released, 3);
         assert_eq!(progress[0].open, 3);
         assert_eq!(
@@ -213,15 +226,35 @@ mod tests {
 
     #[test]
     fn up_to_twice_is_not_stuck() {
-        let progress = feature_progress(&[feature(3)], &floor(), &HashMap::new());
+        let progress = feature_progress(&[feature(3)], &floor(), &HashMap::new(), &HashMap::new());
         assert_eq!(progress[0].open, 1);
         assert_eq!(progress[0].released, 0);
         assert_eq!(progress[0].stuck, None);
     }
 
     #[test]
+    fn members_on_no_line_are_open_and_not_started() {
+        // Feature 4 has two stored members; three more are on no line. Feature 9 has only strays.
+        let strays = HashMap::from([(4, 3), (9, 2)]);
+        let progress = feature_progress(
+            &[feature(4), feature(9)],
+            &floor(),
+            &HashMap::new(),
+            &strays,
+        );
+        assert_eq!((progress[0].open, progress[0].not_started), (5, 5));
+        assert_eq!((progress[1].open, progress[1].not_started), (2, 2));
+        assert_eq!(progress[1].stuck, None);
+    }
+
+    #[test]
     fn feature_without_members_on_the_floor() {
-        let progress = feature_progress(&[feature(9)], &floor(), &HashMap::from([(9, 2)]));
+        let progress = feature_progress(
+            &[feature(9)],
+            &floor(),
+            &HashMap::from([(9, 2)]),
+            &HashMap::new(),
+        );
         assert_eq!(
             (
                 progress[0].released,

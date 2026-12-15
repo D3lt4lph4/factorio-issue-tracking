@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
-use factory_domain::feature::Feature;
+use factory_domain::feature::{Feature, FeatureState};
 use factory_domain::feature_membership::FeatureMembership;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
@@ -19,9 +19,8 @@ use crate::item_age::{AgeTone, age_tone};
 use crate::item_position::{ItemPosition, is_open, item_position};
 use crate::item_schedule::{ItemSchedule, item_schedule};
 use crate::item_warnings::{ItemWarning, item_warnings};
-use crate::missing_category::missing_category;
 use crate::next_step::next_step;
-use crate::ore_patches::{OrePatch, ore_patches};
+use crate::ore_patches::{OrePatch, ore_by_group};
 use crate::released::{closed_on_line, released_from_line};
 use crate::silo::{Silo, silo};
 use crate::spilled::spilled_from_line;
@@ -55,9 +54,9 @@ pub struct FloorSnapshot {
     pub released: u32,
     /// Every open work item, on a line or not.
     pub open: u32,
-    /// Open work items carrying no step, exit or storage label of any line: the spilled ones and the ore together.
+    /// Open work items that no line holds: the spilled ones and the ore together.
     pub off_floor: u32,
-    /// The open work items on no line that no line spilled, grouped into patches; empty when the configuration names no ore.
+    /// The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
     pub ore: Vec<OrePatch>,
 }
 
@@ -73,7 +72,8 @@ pub struct LineFloor {
     pub released: u32,
     /// The rockets of this line, one per iteration, carrying the work items closed after a last step on this line.
     pub silo: Silo,
-    /// Open work items carrying this line's category and none of its labels, the longest untouched first.
+    /// Open work items that fell off this line (its category and none of its labels, or one of its labels without its
+    /// category), the longest untouched first.
     pub spilled: Vec<StrayItem>,
     /// Items not started, before the first station; `None` when the line has no storage.
     pub storage: Option<StorageFloor>,
@@ -151,8 +151,19 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 .push(merge_request);
         }
     }
+    // A feature closed at its source has no card, and the items no longer name it.
+    let shown_features: Vec<Feature> = input
+        .features
+        .iter()
+        .filter(|feature| feature.state != Some(FeatureState::Closed))
+        .cloned()
+        .collect();
     let mut item_features: HashMap<i64, Vec<i64>> = HashMap::new();
-    for membership in input.feature_memberships {
+    for membership in input.feature_memberships.iter().filter(|membership| {
+        shown_features
+            .iter()
+            .any(|feature| feature.id == membership.feature_id)
+    }) {
         item_features
             .entry(membership.work_item_id)
             .or_default()
@@ -169,6 +180,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let mut released = 0;
     let mut released_by_line = vec![0_u32; factory.lines.len()];
     let mut released_by_feature: HashMap<i64, u32> = HashMap::new();
+    let mut strays_by_feature: HashMap<i64, u32> = HashMap::new();
     let mut closed_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
     let mut spilled_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
     let mut ore: Vec<&WorkItem> = Vec::new();
@@ -208,6 +220,9 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 }),
             ItemPosition::OffFloor if is_open(item) => {
                 off_floor += 1;
+                for feature in item_features.get(&item.id).unwrap_or(&no_ids) {
+                    *strays_by_feature.entry(*feature).or_default() += 1;
+                }
                 match spilled_from_line(factory, item) {
                     Some(line) => spilled_by_line[line].push(item),
                     None => ore.push(item),
@@ -301,7 +316,6 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 storage_floor(
                     storage,
                     &line.key,
-                    line.category.as_deref(),
                     std::mem::take(&mut stored_by_line[line_index]),
                     &checks,
                     input.now,
@@ -311,15 +325,21 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
         .collect();
 
     FloorSnapshot {
-        features: feature_progress(input.features, &lines, &released_by_feature),
+        features: feature_progress(
+            &shown_features,
+            &lines,
+            &released_by_feature,
+            &strays_by_feature,
+        ),
         lines,
         released,
         open,
         off_floor,
-        ore: factory
-            .ore
-            .as_ref()
-            .map_or_else(Vec::new, |source| ore_patches(source, ore)),
+        ore: if factory.ore {
+            ore_by_group(&factory.gitlab.groups, ore)
+        } else {
+            Vec::new()
+        },
     }
 }
 
@@ -336,7 +356,7 @@ fn floor_item(
     let step = at.step_in(input.factory);
     let line = at.line_in(input.factory);
     let days = days_in_step(entry.entered_at, input.now);
-    let mut warnings = item_warnings(
+    let warnings = item_warnings(
         item,
         step,
         &line.key,
@@ -344,7 +364,6 @@ fn floor_item(
         checks,
         merge_requests,
     );
-    warnings.extend(missing_category(item, line.category.as_deref()));
     FloorItem {
         work_item_id: item.id,
         iid: item.iid,
@@ -730,7 +749,7 @@ mod tests {
         assert_eq!((silo.total, floor.lines[1].released), (1, 1));
     }
 
-    /// spec (category `cat::spec`) feeds dev (category `cat::dev`, with a storage); `ops` has no category. Ore is grouped by `cat::`.
+    /// spec (category `cat::spec`) feeds dev (category `cat::dev`, with a storage); `ops` has no category. The ore is shown.
     fn categorised() -> Factory {
         let mut factory = factory(vec![
             with_category(
@@ -747,9 +766,7 @@ mod tests {
             ),
             line("ops", vec![step("ops::doing", 1, 2.0)], ends()),
         ]);
-        factory.ore = Some(factory_domain::ore_source::OreSource {
-            prefix: "cat::".to_string(),
-        });
+        factory.ore = true;
         factory
     }
 
@@ -766,30 +783,52 @@ mod tests {
         })
     }
 
-    fn no_category(label: &str) -> Vec<ItemWarning> {
-        vec![ItemWarning::NoCategory {
-            label: label.to_string(),
-        }]
+    fn ids(items: &[FloorItem]) -> Vec<i64> {
+        items.iter().map(|item| item.work_item_id).collect()
     }
 
     #[test]
-    fn an_item_on_a_line_without_the_category_of_the_line_is_warned() {
+    fn an_item_is_on_a_line_with_a_category_only_with_the_category_and_a_label_of_the_line() {
         let items = [
             work_item(1, &["dev::doing"]),
             work_item(2, &["dev::doing", "cat::dev"]),
             work_item(3, &["dev::backlog"]),
             work_item(4, &["dev::backlog", "cat::dev"]),
-            // A line without a category never warns.
+            // A line without a category: the step alone.
             work_item(5, &["ops::doing"]),
         ];
         let floor = snapshot_of(&categorised(), &items);
-        let doing = &floor.lines[1].stations[0].items;
-        assert_eq!(doing[0].warnings, no_category("cat::dev"));
-        assert!(doing[1].warnings.is_empty());
-        let stored = &floor.lines[1].storage.as_ref().unwrap().items;
-        assert_eq!(stored[0].warnings, no_category("cat::dev"));
-        assert!(stored[1].warnings.is_empty());
-        assert!(floor.lines[2].stations[0].items[0].warnings.is_empty());
+        assert_eq!(ids(&floor.lines[1].stations[0].items), vec![2]);
+        let storage = floor.lines[1].storage.as_ref().unwrap();
+        assert_eq!((storage.count, storage.items[0].work_item_id), (1, 4));
+        assert_eq!(ids(&floor.lines[2].stations[0].items), vec![5]);
+        // Without the category they lie beside the line whose label they carry, and count as on no line.
+        assert_eq!(spilled(&floor, 1), vec![1, 3]);
+        assert!(floor.ore.is_empty());
+        assert_eq!((floor.open, floor.off_floor), (5, 2));
+    }
+
+    #[test]
+    fn the_ore_is_one_patch_per_subgroup_or_project_of_the_read_group() {
+        let mut factory = categorised();
+        factory.gitlab.groups = vec!["acme/product".to_string()];
+        let in_project = |id: i64, labels: &[&str], project_path: &str| {
+            let mut item = work_item(id, labels);
+            item.project_path = project_path.to_string();
+            item
+        };
+        let items = [
+            in_project(1, &["cat::support"], "acme/product/mobile/app"),
+            in_project(2, &[], "acme/product/mobile/proxy"),
+            in_project(3, &["cat::prospection"], "acme/product/roadmap"),
+            // Spilled beside dev: in no patch.
+            in_project(4, &["cat::dev"], "acme/product/mobile/app"),
+        ];
+        let floor = snapshot_of(&factory, &items);
+        assert_eq!(
+            patches(&floor),
+            vec![("mobile", vec![1, 2]), ("roadmap", vec![3])]
+        );
     }
 
     fn spilled(floor: &FloorSnapshot, line: usize) -> Vec<i64> {
@@ -839,7 +878,7 @@ mod tests {
     }
 
     #[test]
-    fn every_other_open_item_on_no_line_is_ore_grouped_by_the_prefix() {
+    fn every_other_open_item_on_no_line_is_ore() {
         let items = [
             work_item(1, &["cat::support"]),
             work_item(2, &["cat::support"]),
@@ -851,17 +890,82 @@ mod tests {
             closed(7, &["cat::support"], 8),
         ];
         let floor = snapshot_of(&categorised(), &items);
-        assert_eq!(
-            patches(&floor),
-            vec![
-                ("support", vec![1, 2]),
-                ("No category", vec![3]),
-                ("prospection", vec![4])
-            ]
-        );
-        assert_eq!(floor.ore[0].count, 2);
+        assert_eq!(patches(&floor), vec![("group/project", vec![1, 2, 3, 4])]);
+        assert_eq!(floor.ore[0].count, 4);
         // Spilled and ore together.
         assert_eq!(floor.off_floor, 5);
+    }
+
+    #[test]
+    fn a_feature_closed_at_its_source_has_no_card_and_is_not_named_on_the_items() {
+        let feature = |id: i64, state| Feature {
+            id,
+            source_ref: id.to_string(),
+            title: format!("Feature {id}"),
+            web_url: None,
+            state,
+            synced_at: at(7, 0),
+        };
+        let features = [
+            feature(1, Some(FeatureState::Opened)),
+            feature(2, Some(FeatureState::Closed)),
+            // A source that tells no state: shown.
+            feature(3, None),
+        ];
+        let member = |feature_id| FeatureMembership {
+            work_item_id: 9,
+            feature_id,
+        };
+        let memberships = [member(1), member(2), member(3)];
+        let items = [work_item(9, &["dev::doing"])];
+        let floor = snapshot_with(&items, &[], &[], &features, &memberships, None);
+        assert_eq!(
+            floor
+                .features
+                .iter()
+                .map(|card| card.feature_id)
+                .collect::<Vec<_>>(),
+            vec![1, 3]
+        );
+        assert_eq!(floor.lines[1].stations[0].items[0].features, vec![1, 3]);
+    }
+
+    #[test]
+    fn a_feature_counts_its_open_items_on_no_line_spilled_or_ore_as_not_started() {
+        let features = [Feature {
+            id: 7,
+            source_ref: "7".to_string(),
+            title: "Billing".to_string(),
+            web_url: None,
+            state: None,
+            synced_at: at(7, 0),
+        }];
+        let items = [
+            work_item(1, &["cat::dev", "dev::doing"]),
+            // Spilled beside dev, then ore.
+            work_item(2, &["cat::dev"]),
+            work_item(3, &["cat::support"]),
+            // Closed on no line: not counted.
+            closed(4, &["cat::dev"], 8),
+        ];
+        let memberships: Vec<FeatureMembership> = (1..=4)
+            .map(|work_item_id| FeatureMembership {
+                work_item_id,
+                feature_id: 7,
+            })
+            .collect();
+        let floor = floor_snapshot(&FloorInput {
+            factory: &categorised(),
+            work_items: &items,
+            label_changes: &[],
+            merge_requests: &[],
+            features: &features,
+            feature_memberships: &memberships,
+            now: at(11, 0),
+            released_since: None,
+        });
+        let card = &floor.features[0];
+        assert_eq!((card.released, card.open, card.not_started), (0, 3, 2));
     }
 
     #[test]
@@ -879,9 +983,9 @@ mod tests {
     }
 
     #[test]
-    fn without_an_ore_source_there_is_no_patch_and_the_off_floor_count_is_unchanged() {
+    fn without_the_ore_there_is_no_patch_and_the_off_floor_count_is_unchanged() {
         let mut factory = categorised();
-        factory.ore = None;
+        factory.ore = false;
         let items = [work_item(1, &["cat::support"]), work_item(2, &[])];
         let floor = snapshot_of(&factory, &items);
         assert!(floor.ore.is_empty());

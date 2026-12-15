@@ -3,7 +3,7 @@ import type { StrayItem } from "./StrayItem";
 
 export type OrePatch = { 
 /**
- * The label without the prefix (`support` for `cat::support`), or `No category`.
+ * The subgroup or project directly inside a read group (`mobile`, `roadmap`), or the full path of a project inside none.
  */
 name: string, count: number, 
 /**

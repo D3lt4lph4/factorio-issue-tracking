@@ -1,0 +1,18 @@
+[
+  {
+    "id": 41,
+    "iid": 3,
+    "group_id": 7,
+    "title": "Billing connector",
+    "state": "opened",
+    "web_url": "https://gitlab.example.com/groups/example-group/-/epics/3"
+  },
+  {
+    "id": 52,
+    "iid": 4,
+    "group_id": 7,
+    "title": "Client portal",
+    "state": "opened",
+    "web_url": "https://gitlab.example.com/groups/example-group/-/epics/4"
+  }
+]

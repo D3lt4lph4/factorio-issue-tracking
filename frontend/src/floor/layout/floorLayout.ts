@@ -134,7 +134,7 @@ export interface SpillLayout {
   items: StrayItem[];
 }
 
-/** One ore patch on the strip left of the floor: the open work items on no line carrying one label of the ore prefix. */
+/** One ore patch on the strip left of the floor: the open work items on no line of one subgroup or project. */
 export interface OreLayout {
   patch: OrePatch;
   /** A square whose side grows with the patch's count. */

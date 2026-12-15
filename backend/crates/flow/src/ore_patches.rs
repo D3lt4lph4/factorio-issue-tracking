@@ -1,40 +1,46 @@
-//! The ore: the open work items on no line that no line spilled, grouped into one patch per label of the configured prefix.
+//! The ore: the open work items on no line that no line spilled, grouped by where their projects are.
 
 use std::collections::BTreeMap;
 
-use factory_domain::ore_source::OreSource;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::stray_item::{StrayItem, stray_items};
 
-/// The name of the patch of the items carrying no label of the prefix.
-const UNLABELLED: &str = "No category";
-
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct OrePatch {
-    /// The label without the prefix (`support` for `cat::support`), or `No category`.
+    /// The subgroup or project directly inside a read group (`mobile`, `roadmap`), or the full path of a project inside none.
     pub name: String,
     pub count: u32,
     /// The longest untouched first.
     pub items: Vec<StrayItem>,
 }
 
-/// `items` are the open work items on no line that no line spilled. An item carrying several labels of the prefix
-/// is in the patch of the first in alphabetical order. The largest patch comes first, then by name.
-pub fn ore_patches(source: &OreSource, items: Vec<&WorkItem>) -> Vec<OrePatch> {
+/// `acme/product/mobile/app` read through the group `acme/product` gives `mobile`; a project inside no group gives its full path.
+/// Only whole path segments count, and the deepest group wins.
+fn patch_name<'a>(groups: &[String], project_path: &'a str) -> &'a str {
+    groups
+        .iter()
+        .filter_map(|group| project_path.strip_prefix(group.as_str())?.strip_prefix('/'))
+        .min_by_key(|below| below.len())
+        .and_then(|below| below.split('/').next())
+        .unwrap_or(project_path)
+}
+
+/// The ore grouped by where the projects are: one patch per subgroup or project directly inside a configured group.
+/// `groups` are the full paths of the groups the sync reads, for example `["acme/product"]`. `items` are the open work
+/// items on no line that no line spilled. An item of the project `acme/product/mobile/app` is in the patch `mobile`,
+/// one of `acme/product/roadmap` in the patch `roadmap`, and one of a project inside no configured group in the patch
+/// named by its full path. The largest patch comes first, then by name.
+pub fn ore_by_group(groups: &[String], items: Vec<&WorkItem>) -> Vec<OrePatch> {
     let mut by_name: BTreeMap<&str, Vec<&WorkItem>> = BTreeMap::new();
     for item in items {
-        let name = item
-            .labels
-            .iter()
-            .filter_map(|label| label.strip_prefix(source.prefix.as_str()))
-            .filter(|name| !name.is_empty())
-            .min()
-            .unwrap_or(UNLABELLED);
-        by_name.entry(name).or_default().push(item);
+        by_name
+            .entry(patch_name(groups, &item.project_path))
+            .or_default()
+            .push(item);
     }
     let mut patches: Vec<OrePatch> = by_name
         .into_iter()
@@ -54,12 +60,6 @@ mod tests {
     use super::*;
     use crate::test_fixtures::{at, work_item};
 
-    fn by_category() -> OreSource {
-        OreSource {
-            prefix: "cat::".to_string(),
-        }
-    }
-
     fn names_and_counts(patches: &[OrePatch]) -> Vec<(&str, u32)> {
         patches
             .iter()
@@ -67,43 +67,69 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn an_item_is_in_the_patch_named_after_its_label_without_the_prefix() {
-        let item = work_item(1, &["cat::support", "priority::1"]);
-        let patches = ore_patches(&by_category(), vec![&item]);
-        assert_eq!(names_and_counts(&patches), vec![("support", 1)]);
-        assert_eq!(patches[0].items[0].work_item_id, 1);
+    fn in_project(id: i64, project_path: &str) -> WorkItem {
+        let mut item = work_item(id, &["cat::support"]);
+        item.project_path = project_path.to_string();
+        item
+    }
+
+    fn read_groups() -> Vec<String> {
+        vec!["acme/product".to_string()]
     }
 
     #[test]
-    fn an_item_without_a_label_of_the_prefix_is_in_the_patch_no_category() {
-        let items = [work_item(1, &[]), work_item(2, &["priority::1", "cat::"])];
-        let patches = ore_patches(&by_category(), items.iter().collect());
-        assert_eq!(names_and_counts(&patches), vec![("No category", 2)]);
-    }
-
-    #[test]
-    fn the_largest_patch_comes_first_then_by_name() {
+    fn an_item_is_in_the_patch_of_the_subgroup_of_its_project() {
         let items = [
-            work_item(1, &["cat::support"]),
-            work_item(2, &["cat::prospection"]),
-            work_item(3, &["cat::support"]),
-            work_item(4, &["cat::dag"]),
+            in_project(1, "acme/product/mobile/app"),
+            in_project(2, "acme/product/mobile/docker/app-image"),
         ];
-        let patches = ore_patches(&by_category(), items.iter().collect());
+        let patches = ore_by_group(&read_groups(), items.iter().collect());
+        assert_eq!(names_and_counts(&patches), vec![("mobile", 2)]);
+    }
+
+    #[test]
+    fn a_project_directly_in_the_group_is_its_own_patch() {
+        let item = in_project(1, "acme/product/roadmap");
+        let patches = ore_by_group(&read_groups(), vec![&item]);
+        assert_eq!(names_and_counts(&patches), vec![("roadmap", 1)]);
+    }
+
+    #[test]
+    fn a_project_inside_no_read_group_is_a_patch_named_by_its_full_path() {
+        let items = [
+            in_project(1, "other/tools/api"),
+            // Only whole path segments count: `acme/products` is not inside `acme/product`.
+            in_project(2, "acme/products/app"),
+        ];
+        let patches = ore_by_group(&read_groups(), items.iter().collect());
         assert_eq!(
             names_and_counts(&patches),
-            vec![("support", 2), ("dag", 1), ("prospection", 1)]
+            vec![("acme/products/app", 1), ("other/tools/api", 1)]
         );
     }
 
     #[test]
-    fn a_patch_lists_its_items_the_longest_untouched_first() {
-        let mut recent = work_item(1, &["cat::support"]);
+    fn the_largest_group_patch_comes_first_then_by_name() {
+        let items = [
+            in_project(1, "acme/product/web/front"),
+            in_project(2, "acme/product/roadmap"),
+            in_project(3, "acme/product/web/api"),
+            in_project(4, "acme/product/mobile/app"),
+        ];
+        let patches = ore_by_group(&read_groups(), items.iter().collect());
+        assert_eq!(
+            names_and_counts(&patches),
+            vec![("web", 2), ("mobile", 1), ("roadmap", 1)]
+        );
+    }
+
+    #[test]
+    fn a_group_patch_lists_its_items_the_longest_untouched_first() {
+        let mut recent = in_project(1, "acme/product/web/front");
         recent.updated_at = at(10, 0);
-        let mut old = work_item(2, &["cat::support"]);
+        let mut old = in_project(2, "acme/product/web/api");
         old.updated_at = at(8, 0);
-        let patches = ore_patches(&by_category(), vec![&recent, &old]);
+        let patches = ore_by_group(&read_groups(), vec![&recent, &old]);
         assert_eq!(
             patches[0]
                 .items
@@ -115,14 +141,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_two_labels_of_the_prefix_is_in_one_patch() {
-        let item = work_item(1, &["cat::support", "cat::dag"]);
-        let patches = ore_patches(&by_category(), vec![&item]);
-        assert_eq!(names_and_counts(&patches), vec![("dag", 1)]);
-    }
-
-    #[test]
-    fn nothing_gives_no_patch() {
-        assert!(ore_patches(&by_category(), vec![]).is_empty());
+    fn no_item_gives_no_group_patch() {
+        assert!(ore_by_group(&read_groups(), vec![]).is_empty());
     }
 }

@@ -578,7 +578,7 @@ mod tests {
                 },
             }],
             checks: vec![],
-            ore: None,
+            ore: false,
         };
         let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
         let stored = sample_work_items(&factory, now);
@@ -605,7 +605,7 @@ mod tests {
             feature_source: factory_domain::feature::FeatureSource::Epic,
             lines: vec![],
             checks: vec![],
-            ore: None,
+            ore: false,
         };
         // No configured line: nothing is placed.
         assert!(sample_work_items(&factory, Utc::now()).is_empty());

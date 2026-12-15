@@ -126,7 +126,7 @@ fn mockup_factory() -> Factory {
             ),
         ],
         checks: vec![],
-        ore: None,
+        ore: false,
     }
 }
 

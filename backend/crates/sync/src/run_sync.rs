@@ -25,7 +25,7 @@ pub async fn sync_now<S: IssueSource, T: SyncStore>(
 }
 
 /// Performs the run `run_id` (already recorded as running): reads what changed since the last
-/// succeeded run, saves it, and records the run as succeeded with counts or failed with the error message.
+/// succeeded run and which features are open, saves it, and records the run as succeeded with counts or failed with the error message.
 pub async fn run_sync<S: IssueSource, T: SyncStore>(
     source: &S,
     store: &T,
@@ -53,6 +53,10 @@ async fn read_and_save<S: IssueSource, T: SyncStore>(
         counts.label_changes += item.label_changes.len() as u32;
         counts.merge_requests += item.merge_requests.len() as u32;
     }
+    // After the issues: saving an issue names its epic without a state.
+    if let Some(open) = source.open_features().await? {
+        store.save_open_features(&open).await?;
+    }
     Ok(counts)
 }
 
@@ -73,7 +77,7 @@ async fn read_one<S: IssueSource>(source: &S, issue: Issue) -> Result<SyncedWork
 mod tests {
     use factory_domain::sync_run::SyncState;
 
-    use crate::test_fakes::{FakeSource, FakeStore, issue};
+    use crate::test_fakes::{FakeSource, FakeStore, issue, open_feature};
 
     use super::*;
 
@@ -94,6 +98,48 @@ mod tests {
         assert!(run.finished_at.is_some());
         assert_eq!(source.since_asked.lock().unwrap().as_slice(), [None]);
         assert_eq!(store.saved.lock().unwrap().len(), 3);
+    }
+
+    #[tokio::test]
+    async fn the_open_features_are_saved_after_the_issues() {
+        let mut source = FakeSource::with_issues(vec![issue(1)]);
+        source.open_features = Some(vec![open_feature("41"), open_feature("52")]);
+        let store = FakeStore::default();
+        let run = sync_now(&source, &store).await.unwrap();
+        assert_eq!(run.state, SyncState::Succeeded);
+        let saved = store.open_features_saved.lock().unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(
+            saved[0]
+                .iter()
+                .map(|feature| feature.source_ref.as_str())
+                .collect::<Vec<_>>(),
+            ["41", "52"]
+        );
+        // The issue was saved before the open features were.
+        assert_eq!(
+            store.saved_before_open_features.lock().unwrap().as_slice(),
+            [1]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_source_that_tells_no_state_leaves_the_features_alone() {
+        let source = FakeSource::with_issues(vec![issue(1)]);
+        let store = FakeStore::default();
+        sync_now(&source, &store).await.unwrap();
+        assert!(store.open_features_saved.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn no_open_feature_at_all_is_still_saved_so_that_all_become_closed() {
+        let mut source = FakeSource::with_issues(vec![]);
+        source.open_features = Some(vec![]);
+        let store = FakeStore::default();
+        sync_now(&source, &store).await.unwrap();
+        let saved = store.open_features_saved.lock().unwrap();
+        assert_eq!(saved.len(), 1);
+        assert!(saved[0].is_empty());
     }
 
     #[tokio::test]

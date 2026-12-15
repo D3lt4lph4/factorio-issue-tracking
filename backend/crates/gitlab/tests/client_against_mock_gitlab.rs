@@ -19,6 +19,7 @@ const PAGE_1: &str = include_str!("fixtures/issues_page_1.json");
 const PAGE_2: &str = include_str!("fixtures/issues_page_2.json");
 const LABEL_EVENTS: &str = include_str!("fixtures/resource_label_events.json");
 const RELATED_MERGE_REQUESTS: &str = include_str!("fixtures/related_merge_requests.json");
+const OPEN_EPICS: &str = include_str!("fixtures/open_epics.json");
 
 /// What the mock saw: every request as `path?query`.
 type Seen = Arc<Mutex<Vec<String>>>;
@@ -75,6 +76,20 @@ async fn related_merge_requests(Path((_project, _iid)): Path<(String, i64)>) -> 
     json(RELATED_MERGE_REQUESTS)
 }
 
+async fn epics(
+    State(seen): State<Seen>,
+    Path(place): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Response {
+    seen.lock()
+        .unwrap()
+        .push(format!("epics of {place} {query:?}"));
+    match place.as_str() {
+        "secret" => StatusCode::FORBIDDEN.into_response(),
+        _ => json(OPEN_EPICS),
+    }
+}
+
 /// Starts the mock on a free local port and returns a client for it and the log of requests.
 async fn client() -> (GitlabClient, Seen) {
     client_with_token(TOKEN).await
@@ -85,6 +100,7 @@ async fn client_with_token(token: &str) -> (GitlabClient, Seen) {
     let app = Router::new()
         .route("/api/v4/groups/{place}/issues", get(issues))
         .route("/api/v4/projects/{place}/issues", get(issues))
+        .route("/api/v4/groups/{place}/epics", get(epics))
         .route(
             "/api/v4/projects/{project}/issues/{iid}/resource_label_events",
             get(label_events),
@@ -167,6 +183,46 @@ async fn label_prefix_gives_features_and_projects_are_read_too() {
     assert_eq!(issues.len(), 2);
     assert_eq!(issues[0].features[0].title, "Billing");
     assert_eq!(issues[0].features[0].source_ref, "feature::Billing");
+}
+
+#[tokio::test]
+async fn the_open_epics_of_the_groups_are_read_once_each() {
+    let (client, seen) = client().await;
+    let scope = GitlabScope {
+        groups: vec![
+            "example-group".to_string(),
+            "example-group/sub-group".to_string(),
+        ],
+        projects: vec!["example-group/api".to_string()],
+    };
+    let epics = client.open_epics(&scope).await.unwrap();
+    // The same two epics are listed under both groups.
+    assert_eq!(epics.len(), 2);
+    assert_eq!(epics[0].source_ref, "41");
+    assert_eq!(epics[0].title, "Billing connector");
+    assert_eq!(
+        epics[0].web_url.as_deref(),
+        Some("https://gitlab.example.com/groups/example-group/-/epics/3")
+    );
+    assert_eq!(
+        epics[0].state,
+        Some(factory_domain::feature::FeatureState::Opened)
+    );
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 2);
+    assert!(
+        seen.iter()
+            .all(|request| request.contains("\"state\": \"opened\""))
+    );
+    assert!(seen[1].starts_with("epics of example-group/sub-group"));
+}
+
+#[tokio::test]
+async fn a_group_whose_epics_cannot_be_read_says_so() {
+    let (client, _) = client().await;
+    let error = client.open_epics(&group("secret")).await.unwrap_err();
+    assert!(matches!(error, GitlabError::Forbidden { .. }));
+    assert!(error.to_string().contains("the epics of group `secret`"));
 }
 
 #[tokio::test]

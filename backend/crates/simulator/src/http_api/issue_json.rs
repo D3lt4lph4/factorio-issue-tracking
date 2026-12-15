@@ -8,6 +8,17 @@ use crate::world::world_state::World;
 
 const WEB_ADDRESS: &str = "https://gitlab.example.com";
 
+/// The address of the epic of the feature at `index`, under the first configured group.
+pub fn epic_address(setup: &SimulatedSetup, index: usize) -> String {
+    let group = setup
+        .factory
+        .gitlab
+        .groups
+        .first()
+        .map_or("group", String::as_str);
+    format!("{WEB_ADDRESS}/groups/{group}/-/epics/{}", index + 1)
+}
+
 /// An issue as the issue list endpoints show it (the fields the client reads, and the usual ones around them).
 pub fn issue_json(world: &World, setup: &SimulatedSetup, issue: &SimulatedIssue) -> Value {
     let epic = match (&setup.factory.feature_source, issue.feature) {
@@ -17,7 +28,7 @@ pub fn issue_json(world: &World, setup: &SimulatedSetup, issue: &SimulatedIssue)
                 "id": feature.id,
                 "iid": index + 1,
                 "title": feature.title,
-                "url": format!("{WEB_ADDRESS}/groups/{}/-/epics/{}", setup.factory.gitlab.groups.first().map_or("group", String::as_str), index + 1),
+                "url": epic_address(setup, index),
                 "group_id": 1,
             })
         }

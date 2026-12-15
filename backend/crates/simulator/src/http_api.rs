@@ -1,6 +1,7 @@
 //! The HTTP side: the GitLab REST v4 paths the `factory-gitlab` client reads, plus `/simulator` for looking at and advancing the world. One file per endpoint.
 
 pub mod advance_now;
+pub mod group_epics;
 pub mod group_issues;
 pub mod issue_json;
 pub mod issue_listing;

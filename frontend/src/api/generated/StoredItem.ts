@@ -15,6 +15,6 @@ priority: number | null,
  */
 days_in_storage: number, 
 /**
- * Only failed checks and a missing category.
+ * Only failed checks.
  */
 warnings: Array<ItemWarning>, };

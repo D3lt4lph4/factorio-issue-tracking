@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// One card per feature: released out of total, a progress bar, and whether it moves, is not started yet or where it is stuck. Tapping a card selects or clears that feature.
+// One card per feature: released out of total, a progress bar, and whether it moves, is not started yet or where it is stuck.
+// Tapping a card selects or clears that feature; its "GitLab" link opens the feature there in a new tab.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
+import { featureLink } from "./featureLink";
 import { selectedFeature, toggleFeature } from "./selectedFeature";
 
 const props = defineProps<{ factory: Factory; features: FeatureProgress[] }>();
@@ -18,10 +20,12 @@ const cards = computed(() =>
     return {
       id: feature.feature_id,
       title: feature.title,
+      link: featureLink(feature.web_url),
       progress: `${feature.released} of ${total} work items released`,
       share: total === 0 ? 0 : (feature.released / total) * 100,
       stuck: feature.stuck ? `Stuck in ${stepName(feature.stuck.line_key, feature.stuck.step_label)}` : null,
       notStarted: feature.open > 0 && feature.open === feature.not_started,
+      empty: total === 0,
     };
   }),
 );
@@ -29,21 +33,28 @@ const cards = computed(() =>
 
 <template>
   <div class="cards">
-    <button
-      v-for="card in cards"
-      :key="card.id"
-      type="button"
-      class="card"
-      :aria-pressed="selectedFeature === card.id"
-      @click="toggleFeature(card.id)"
-    >
-      <span class="top">
-        <span class="title">{{ card.title }}</span>
-        <span class="state" :class="{ stuck: card.stuck }">{{ card.stuck ?? (card.notStarted ? "Not started" : "Moving") }}</span>
-      </span>
-      <span class="bar"><span class="fill" :style="{ width: `${card.share}%` }" /></span>
-      <span class="progress">{{ card.progress }}</span>
-    </button>
+    <div v-for="card in cards" :key="card.id" class="card" :class="{ selected: selectedFeature === card.id }">
+      <button type="button" class="select" :aria-pressed="selectedFeature === card.id" @click="toggleFeature(card.id)">
+        <span class="top">
+          <span class="title">{{ card.title }}</span>
+          <span class="state" :class="{ stuck: card.stuck, idle: card.empty }">
+            {{ card.stuck ?? (card.empty ? "No work item" : card.notStarted ? "Not started" : "Moving") }}
+          </span>
+        </span>
+        <span class="bar"><span class="fill" :style="{ width: `${card.share}%` }" /></span>
+        <span class="progress">{{ card.progress }}</span>
+      </button>
+      <a
+        v-if="card.link"
+        class="open"
+        :href="card.link"
+        target="_blank"
+        rel="noopener"
+        :aria-label="`Open ${card.title} in GitLab`"
+      >
+        GitLab ↗
+      </a>
+    </div>
   </div>
 </template>
 
@@ -56,24 +67,32 @@ const cards = computed(() =>
 }
 
 .card {
+  position: relative;
   flex: 1 0 210px;
   max-width: 300px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.card.selected {
+  border-color: var(--selection);
+  box-shadow: 0 0 0 2px var(--selection);
+}
+
+.select {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 9px 11px;
+  border: none;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.card[aria-pressed="true"] {
-  border-color: var(--selection);
-  box-shadow: 0 0 0 2px var(--selection);
 }
 
 .top {
@@ -92,11 +111,34 @@ const cards = computed(() =>
   font-weight: 600;
 }
 
+/* The link sits on the progress line, at the right, outside the button so both stay reachable. */
+.open {
+  position: absolute;
+  right: 11px;
+  bottom: 8px;
+  font-size: 12px;
+  color: var(--text-soft);
+  text-decoration: none;
+}
+
+.open:hover,
+.open:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 @media (max-width: 760px) {
   .card {
     flex: 0 0 72%;
+  }
+
+  .select {
     gap: 4px;
     padding: 7px 10px;
+  }
+
+  .open {
+    bottom: 6px;
   }
 }
 
@@ -115,6 +157,11 @@ const cards = computed(() =>
   color: #ffb3a6;
 }
 
+.state.idle {
+  background: #2b3038;
+  color: var(--muted);
+}
+
 .bar {
   display: block;
   height: 6px;
@@ -130,6 +177,8 @@ const cards = computed(() =>
 }
 
 .progress {
+  /* Room for the GitLab link on the same line. */
+  padding-right: 64px;
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;

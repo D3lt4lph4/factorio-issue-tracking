@@ -86,8 +86,4 @@ pub enum ConfigError {
         first: String,
         second: String,
     },
-    #[error(
-        "ore has an empty prefix; give one, for example prefix: \"cat::\", or leave the section out"
-    )]
-    OrePrefixEmpty,
 }

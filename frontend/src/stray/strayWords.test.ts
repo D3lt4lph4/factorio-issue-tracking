@@ -20,7 +20,7 @@ describe("the words of spilled items", () => {
 
   it("says how many lie there and which label they carry", () => {
     expect(spillSentence(31, "cat::dev")).toBe(
-      "31 open, carrying the cat::dev label and none of the line's steps. The longest untouched first.",
+      "31 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.",
     );
   });
 });
@@ -28,11 +28,10 @@ describe("the words of spilled items", () => {
 describe("the words of an ore patch", () => {
   it("names the patch with a capital", () => {
     expect(oreTitle("support")).toBe("Ore · Support");
-    expect(oreTitle("No category")).toBe("Ore · No category");
   });
 
   it("says how many are in it", () => {
-    expect(oreSentence(193)).toBe("193 open, on no line. The longest untouched first.");
+    expect(oreSentence(193)).toBe("193 open, on no line, project by project. In each, the longest untouched first.");
   });
 });
 

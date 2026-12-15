@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature::{FeatureAtSource, FeatureSource};
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
@@ -35,5 +35,12 @@ impl IssueSource for GitlabIssueSource {
         self.client
             .related_merge_requests(work_item.id, &work_item.project_path, work_item.iid)
             .await
+    }
+
+    async fn open_features(&self) -> Result<Option<Vec<FeatureAtSource>>, GitlabError> {
+        match self.feature_source {
+            FeatureSource::Epic => Ok(Some(self.client.open_epics(&self.scope).await?)),
+            _ => Ok(None),
+        }
     }
 }

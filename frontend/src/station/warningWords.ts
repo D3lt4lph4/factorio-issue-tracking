@@ -13,7 +13,5 @@ export function warningWords(warning: ItemWarning): string {
       return `No reviewer on ${warning.repository}`;
     case "no_due_date":
       return "No due date";
-    case "no_category":
-      return `No ${warning.label} label`;
   }
 }

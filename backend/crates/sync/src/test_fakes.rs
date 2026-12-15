@@ -3,6 +3,7 @@
 use std::sync::Mutex;
 
 use chrono::{DateTime, TimeZone, Utc};
+use factory_domain::feature::{FeatureAtSource, FeatureState};
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
@@ -39,9 +40,20 @@ pub fn issue(id: i64) -> Issue {
     }
 }
 
+pub fn open_feature(source_ref: &str) -> FeatureAtSource {
+    FeatureAtSource {
+        source_ref: source_ref.to_string(),
+        title: format!("Feature {source_ref}"),
+        web_url: Some(format!("https://gitlab.example/epics/{source_ref}")),
+        state: Some(FeatureState::Opened),
+    }
+}
+
 #[derive(Default)]
 pub struct FakeSource {
     pub issues: Vec<Issue>,
+    /// What the source says is open; `None` for a source that tells no state.
+    pub open_features: Option<Vec<FeatureAtSource>>,
     pub fail_label_changes: bool,
     pub since_asked: Mutex<Vec<Option<DateTime<Utc>>>>,
 }
@@ -93,6 +105,10 @@ impl IssueSource for FakeSource {
             merged_at: None,
         }])
     }
+
+    async fn open_features(&self) -> Result<Option<Vec<FeatureAtSource>>, GitlabError> {
+        Ok(self.open_features.clone())
+    }
 }
 
 /// Keeps sync runs and saved work items in memory, with the same "one running at a time" rule as the database.
@@ -100,6 +116,10 @@ impl IssueSource for FakeSource {
 pub struct FakeStore {
     pub runs: Mutex<Vec<SyncRun>>,
     pub saved: Mutex<Vec<SyncedWorkItem>>,
+    /// One entry per time the open features were saved.
+    pub open_features_saved: Mutex<Vec<Vec<FeatureAtSource>>>,
+    /// How many work items were already saved each time the open features were.
+    pub saved_before_open_features: Mutex<Vec<usize>>,
 }
 
 impl SyncStore for FakeStore {
@@ -135,6 +155,13 @@ impl SyncStore for FakeStore {
 
     async fn save(&self, synced: &SyncedWorkItem) -> Result<(), StoreError> {
         self.saved.lock().unwrap().push(synced.clone());
+        Ok(())
+    }
+
+    async fn save_open_features(&self, open: &[FeatureAtSource]) -> Result<(), StoreError> {
+        let saved = self.saved.lock().unwrap().len();
+        self.saved_before_open_features.lock().unwrap().push(saved);
+        self.open_features_saved.lock().unwrap().push(open.to_vec());
         Ok(())
     }
 

@@ -34,6 +34,14 @@ async fn the_client_lists_the_starting_world_and_then_only_what_an_advance_chang
     assert_eq!(all.len(), issue_count);
     assert!(all.iter().any(|issue| issue.work_item.state == "closed"));
     assert!(all.iter().any(|issue| !issue.features.is_empty()));
+    // Every feature of the world is an open epic, with the reference the issues name it by.
+    let epics = client.open_epics(&factory.gitlab).await.unwrap();
+    assert!(!epics.is_empty());
+    assert!(all.iter().flat_map(|issue| &issue.features).all(|feature| {
+        epics
+            .iter()
+            .any(|epic| epic.source_ref == feature.source_ref)
+    }));
     let stored = all
         .iter()
         .filter(|issue| {

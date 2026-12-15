@@ -23,7 +23,8 @@ released: number,
  */
 silo: Silo, 
 /**
- * Open work items carrying this line's category and none of its labels, the longest untouched first.
+ * Open work items that fell off this line (its category and none of its labels, or one of its labels without its
+ * category), the longest untouched first.
  */
 spilled: Array<StrayItem>, 
 /**

@@ -10,16 +10,16 @@ export function spillTitle(lineName: string): string {
 /** Why the items lie beside the line, naming the label when the line has a category. */
 export function spillSentence(count: number, category: string | null): string {
   const label = category ? `the ${category} label` : "this line's category";
-  return `${count} open, carrying ${label} and none of the line's steps. The longest untouched first.`;
+  return `${count} open, carrying ${label} without a step of the line, or a step of the line without it. The longest untouched first.`;
 }
 
-/** "Ore · Support" */
+/** "Ore · Mobile" */
 export function oreTitle(patchName: string): string {
   return `Ore · ${patchName.charAt(0).toUpperCase()}${patchName.slice(1)}`;
 }
 
 export function oreSentence(count: number): string {
-  return `${count} open, on no line. The longest untouched first.`;
+  return `${count} open, on no line, project by project. In each, the longest untouched first.`;
 }
 
 /** "Last touched 2026-11-03": the day as GitLab wrote it, not converted to a time zone. */

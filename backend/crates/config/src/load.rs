@@ -11,7 +11,6 @@ use crate::validate_feeds::validate_feeds;
 use crate::validate_gitlab_scope::validate_gitlab_scope;
 use crate::validate_labels::validate_labels;
 use crate::validate_lines::validate_line;
-use crate::validate_ore::validate_ore;
 
 /// Reads and validates the configuration file at `path`.
 pub fn load_factory(path: &Path) -> Result<Factory, ConfigError> {
@@ -39,13 +38,12 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
     validate_categories(&lines)?;
     validate_feeds(&lines)?;
     let checks = validate_checks(&file.checks, &lines)?;
-    let ore = validate_ore(file.ore.as_ref())?;
     Ok(Factory {
         gitlab,
         feature_source,
         lines,
         checks,
-        ore,
+        ore: file.ore,
     })
 }
 
@@ -101,9 +99,9 @@ lines:
     }
 
     #[test]
-    fn categories_and_the_ore_prefix_are_read() {
+    fn categories_and_the_ore_are_read() {
         let text = format!(
-            "ore: {{ prefix: \"cat::\" }}\n{}",
+            "ore: true\n{}",
             MINIMAL.replace(
                 "    name: Development",
                 "    name: Development\n    category: \"cat::dev\""
@@ -111,9 +109,9 @@ lines:
         );
         let factory = parse_factory(&text).unwrap();
         assert_eq!(factory.lines[0].category.as_deref(), Some("cat::dev"));
-        assert_eq!(factory.ore.unwrap().prefix, "cat::");
+        assert!(factory.ore);
         let plain = parse_factory(MINIMAL).unwrap();
-        assert_eq!((plain.lines[0].category.clone(), plain.ore), (None, None));
+        assert_eq!((plain.lines[0].category.clone(), plain.ore), (None, false));
     }
 
     #[test]

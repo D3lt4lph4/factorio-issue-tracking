@@ -88,7 +88,7 @@ pub fn factory(lines: Vec<Line>) -> Factory {
         feature_source: FeatureSource::Epic,
         lines,
         checks: vec![],
-        ore: None,
+        ore: false,
     }
 }
 
