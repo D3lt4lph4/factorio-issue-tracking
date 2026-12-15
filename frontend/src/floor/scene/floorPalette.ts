@@ -123,6 +123,21 @@ export const oreColour = {
   nuggetLight: 0xe0935c,
 };
 
+/** The defence around the floor: gun turrets, the biters they shoot and what is left of them. */
+export const defenceColour = {
+  base: 0x4a5462,
+  ring: 0x232a32,
+  gun: 0x6f7986,
+  gunLight: 0x8e98a5,
+  barrel: 0xaab3bf,
+  tracer: 0xffe27a,
+  flash: 0xfff3b0,
+  biter: 0xa98a52,
+  biterLight: 0xc9aa6c,
+  biterDark: 0x5a4326,
+  blood: 0x5c2a3a,
+};
+
 /** The storage tank: steel shell, the stored work as a fluid behind the sight glass, and the overflowing look. */
 export const tankColour = {
   shell: 0x46505c,

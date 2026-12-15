@@ -1,4 +1,4 @@
-// The drawn floor: a Pixi application that assembles tiles, belts, junctions, mergers, exit chests, rocket silos, storage tanks, spilled items, ore patches, machines, arms and items from a floor layout,
+// The drawn floor: a Pixi application that assembles tiles, the turrets and biters around them, belts, junctions, mergers, exit chests, rocket silos, storage tanks, spilled items, ore patches, machines, arms and items from a floor layout,
 // animates them on one ticker, runs the items' travels, switches between the detailed and simplified floor with the zoom, and reports taps and hovers.
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
 import { Application, Container } from "pixi.js";
@@ -15,6 +15,7 @@ import { BeltCorner } from "./BeltCorner";
 import { BeltTee } from "./BeltTee";
 import { Camera } from "./Camera";
 import { Chest } from "./Chest";
+import { Defence, DEFENCE_APRON } from "./Defence";
 import { DetailLevel } from "./DetailLevel";
 import { FloorTiles } from "./FloorTiles";
 import { floorColour, TILE } from "./floorPalette";
@@ -48,6 +49,7 @@ const stationKey = (layout: { lineKey: string; step: { label: string } }) => `${
 export class FloorScene {
   private readonly world = new Container();
   private readonly tilesLayer = new Container();
+  private readonly defenceLayer = new Container();
   private readonly beltLayer = new Container();
   private readonly chestLayer = new Container();
   private readonly machineLayer = new Container();
@@ -67,6 +69,7 @@ export class FloorScene {
   private readonly onMotionChange = () => this.settle();
   private layout: FloorLayout | null = null;
   private tiles: FloorTiles | null = null;
+  private defence: Defence | null = null;
   private belts = new Map<string, Belt>();
   private corners = new Map<string, BeltCorner>();
   private tees = new Map<string, BeltTee>();
@@ -114,6 +117,7 @@ export class FloorScene {
     this.itemTextures = createItemTextures(app.renderer);
     this.world.addChild(
       this.tilesLayer,
+      this.defenceLayer,
       this.beltLayer,
       this.chestLayer,
       this.machineLayer,
@@ -201,6 +205,7 @@ export class FloorScene {
         this.tankList[index]!.animate(deltaMs);
       }
       this.travel.advance(deltaMs);
+      this.defence?.advance(deltaMs);
     }
     this.workMs = this.workMs * 0.95 + (performance.now() - started) * 0.05;
     this.frames += 1;
@@ -212,6 +217,7 @@ export class FloorScene {
       return;
     }
     this.travel.finishAll();
+    this.defence?.rest();
     for (const machine of this.machineList) {
       machine.rest();
     }
@@ -297,6 +303,11 @@ export class FloorScene {
     } else {
       this.tiles = new FloorTiles(this.app.renderer, layout);
       this.tilesLayer.addChild(this.tiles);
+    }
+    if (this.defence) {
+      this.defence.update(layout);
+    } else {
+      this.defence = this.defenceLayer.addChild(new Defence(layout));
     }
 
     this.belts = reuseByKey(
@@ -543,7 +554,12 @@ export class FloorScene {
       Math.min((this.viewWidth - 2 * padding) / (box.w * TILE), (this.viewHeight - 2 * padding) / (box.h * TILE));
     const whole: Rect = { x: 0, y: 0, w: layout.width, h: layout.height };
     this.camera.setMinScale(Math.min(room(whole) * 0.35, 1));
-    const box = to === "all" ? whole : initialFrame(layout, this.viewWidth, this.viewHeight);
+    const framed = to === "all" ? whole : initialFrame(layout, this.viewWidth, this.viewHeight);
+    // The whole floor is framed with the ground around it, where the turrets fight.
+    const box: Rect =
+      framed.w === whole.w && framed.h === whole.h
+        ? { x: -DEFENCE_APRON, y: -DEFENCE_APRON, w: whole.w + 2 * DEFENCE_APRON, h: whole.h + 2 * DEFENCE_APRON }
+        : framed;
     const scale = settledPixelsPerTile(room(box) * TILE) / TILE;
     this.camera.fit({ x: box.x * TILE, y: box.y * TILE, width: box.w * TILE, height: box.h * TILE }, this.viewWidth, this.viewHeight, padding, scale);
   }
