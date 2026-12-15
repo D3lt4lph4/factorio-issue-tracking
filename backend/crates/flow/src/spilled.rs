@@ -1,8 +1,11 @@
 //! Which line an open work item on no line fell off: the first line, in file order, whose category label it carries;
 //! failing that, the first line naming a category whose step, storage or exit label it carries without the category.
+//! A line that is only for some work items claims only those.
 
 use factory_domain::factory::Factory;
 use factory_domain::work_item::WorkItem;
+
+use crate::item_position::only_takes;
 
 /// Asked only for open items that no line holds. `None`: no line claims the item, it is ore.
 pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
@@ -10,10 +13,13 @@ pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
     factory
         .lines
         .iter()
-        .position(|line| line.category.as_ref().is_some_and(carries))
+        .position(|line| {
+            line.category.as_ref().is_some_and(carries) && only_takes(factory, line, item)
+        })
         .or_else(|| {
             factory.lines.iter().position(|line| {
                 line.category.is_some()
+                    && only_takes(factory, line, item)
                     && (line.steps.iter().any(|step| carries(&step.label))
                         || line.exits.iter().any(|exit| carries(&exit.label))
                         || line
@@ -28,7 +34,8 @@ pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        ends, factory, feeds, line, step, with_category, with_storage, work_item,
+        by_email, ends, factory, feeds, line, step, support_belts, with_category, with_storage,
+        work_item,
     };
 
     fn two_lines() -> Factory {
@@ -91,5 +98,17 @@ mod tests {
         // A request of the spec line waiting for a release: it stays beside spec.
         let item = work_item(1, &["cat::spec", "dev::doing"]);
         assert_eq!(spilled_from_line(&two_lines(), &item), Some(0));
+    }
+
+    #[test]
+    fn among_lines_sharing_a_category_an_item_fell_off_the_first_that_takes_it() {
+        let haropa = work_item(1, &["cat::support", "Haropa"]);
+        assert_eq!(spilled_from_line(&support_belts(), &haropa), Some(1));
+        assert_eq!(
+            spilled_from_line(&support_belts(), &by_email(haropa)),
+            Some(0)
+        );
+        let other = work_item(2, &["cat::support", "support::stale"]);
+        assert_eq!(spilled_from_line(&support_belts(), &other), Some(2));
     }
 }

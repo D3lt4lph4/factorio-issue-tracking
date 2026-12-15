@@ -2,11 +2,12 @@
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::check::Check;
+use factory_domain::client::Client;
 use factory_domain::factory::Factory;
 use factory_domain::feature::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::line::{Exit, Line, LineDestination};
+use factory_domain::line::{Exit, Line, LineDestination, LineOnly};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::storage::Storage;
@@ -42,6 +43,8 @@ pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
         exits: vec![],
         storage: None,
         category: None,
+        only: None,
+        ships_by: factory_domain::line::Shipping::Rocket,
         destination,
     }
 }
@@ -70,6 +73,54 @@ pub fn with_category(mut line: Line, label: &str) -> Line {
     line
 }
 
+/// Restricts the line to the work items of a client (by its key), to those created by e-mail or not, or both.
+pub fn with_only(mut line: Line, client: Option<&str>, by_email: Option<bool>) -> Line {
+    line.only = Some(LineOnly {
+        client: client.map(str::to_string),
+        by_email,
+    });
+    line
+}
+
+/// A client named after its key.
+pub fn client(key: &str, label: Option<&str>, projects: &[&str]) -> Client {
+    Client {
+        key: key.to_string(),
+        name: key.to_string(),
+        label: label.map(str::to_string),
+        projects: projects.iter().map(|path| path.to_string()).collect(),
+    }
+}
+
+/// Three support belts sharing the category `cat::support`, the storage `support::new` and the step `support::doing`:
+/// `haropa-email` (the client Haropa, created by e-mail), `haropa` (the client Haropa), `support` (everything else).
+/// Haropa is told by the label `Haropa` or by the projects under `acme/clients/haropa`.
+pub fn support_belts() -> Factory {
+    let belt = |key: &str| {
+        with_category(
+            with_storage(
+                line(key, vec![step("support::doing", 1, 1.0)], ends()),
+                "support::new",
+                None,
+            ),
+            "cat::support",
+        )
+    };
+    let mut factory = factory(vec![
+        with_only(belt("haropa-email"), Some("haropa"), Some(true)),
+        with_only(belt("haropa"), Some("haropa"), None),
+        belt("support"),
+    ]);
+    factory.clients = vec![client("haropa", Some("Haropa"), &["acme/clients/haropa"])];
+    factory
+}
+
+/// The work item, created from an e-mail of a client.
+pub fn by_email(mut item: WorkItem) -> WorkItem {
+    item.created_by_email = true;
+    item
+}
+
 pub fn feeds(key: &str) -> LineDestination {
     LineDestination::Feeds {
         line: key.to_string(),
@@ -89,6 +140,7 @@ pub fn factory(lines: Vec<Line>) -> Factory {
         lines,
         checks: vec![],
         ore: false,
+        clients: vec![],
     }
 }
 
@@ -118,6 +170,7 @@ pub fn work_item(id: i64, labels: &[&str]) -> WorkItem {
         updated_at: at(7, 0),
         closed_at: None,
         labels: labels.iter().map(|label| label.to_string()).collect(),
+        created_by_email: false,
     }
 }
 

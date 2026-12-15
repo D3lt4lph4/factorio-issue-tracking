@@ -24,9 +24,12 @@ export function siloHeadline(silo: Silo, released: number): string {
   return silo.loading ? `${rocketName(silo.loading)}: ${silo.loading.count} loaded` : `${released} released`;
 }
 
-/** One line per launched rocket, in the order of the silo (the most recent first): "Launched 21 Nov: 141". */
-export function launchLines(silo: Silo): string[] {
+/**
+ * One line per launched rocket, in the order of the silo (the most recent first): "Launched 21 Nov: 141";
+ * `verb` is what a train does instead ("Departed").
+ */
+export function launchLines(silo: Silo, verb = "Launched"): string[] {
   return silo.launched.map((rocket) =>
-    rocket.title !== "" ? `${rocket.title}: ${rocket.count}` : `Launched ${dayAndMonth(rocket.due_date)}: ${rocket.count}`,
+    rocket.title !== "" ? `${rocket.title}: ${rocket.count}` : `${verb} ${dayAndMonth(rocket.due_date)}: ${rocket.count}`,
   );
 }

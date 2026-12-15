@@ -455,6 +455,7 @@ fn work_item(
         updated_at,
         closed_at: None,
         labels: vec![label.to_string()],
+        created_by_email: false,
     }
 }
 
@@ -573,12 +574,15 @@ mod tests {
                     priority_prefix: "priority::".to_string(),
                 }),
                 category: None,
+                only: None,
+                ships_by: factory_domain::line::Shipping::Rocket,
                 destination: factory_domain::line::LineDestination::EndsAt {
                     state: "released".to_string(),
                 },
             }],
             checks: vec![],
             ore: false,
+            clients: vec![],
         };
         let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
         let stored = sample_work_items(&factory, now);
@@ -606,6 +610,7 @@ mod tests {
             lines: vec![],
             checks: vec![],
             ore: false,
+            clients: vec![],
         };
         // No configured line: nothing is placed.
         assert!(sample_work_items(&factory, Utc::now()).is_empty());

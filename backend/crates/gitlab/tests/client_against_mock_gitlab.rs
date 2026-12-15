@@ -152,6 +152,9 @@ async fn issues_are_read_across_pages_and_mapped() {
     assert_eq!(second.work_item.state, "closed");
     assert!(second.work_item.closed_at.is_some());
     assert!(second.features.is_empty());
+    // The type `ticket` is what GitLab gives an issue created from an e-mail.
+    assert!(!first.work_item.created_by_email);
+    assert!(second.work_item.created_by_email);
     let log = seen.lock().unwrap().join("\n");
     assert!(log.contains("2026-12-01T08:30:00Z"), "{log}");
     assert!(log.contains("\"page\": \"2\""), "{log}");

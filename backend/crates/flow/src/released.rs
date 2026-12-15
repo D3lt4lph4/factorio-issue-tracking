@@ -63,7 +63,9 @@ pub fn released_from_line(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{added, at, ends, factory, feeds, line, step, with_exit, work_item};
+    use crate::test_fixtures::{
+        added, at, by_email, ends, factory, feeds, line, step, support_belts, with_exit, work_item,
+    };
 
     fn two_lines() -> Factory {
         factory(vec![
@@ -203,5 +205,21 @@ mod tests {
             released_from_line(&factory, &closed(&["spec::draft"]), &[], None),
             None
         );
+    }
+
+    #[test]
+    fn among_lines_sharing_a_step_a_closed_item_ended_on_the_first_that_takes_it() {
+        let haropa = closed(&["cat::support", "support::doing", "Haropa"]);
+        assert_eq!(closed_on_line(&support_belts(), &haropa, &[]), Some(1));
+        assert_eq!(
+            released_from_line(&support_belts(), &haropa, &[], None),
+            Some(1)
+        );
+        assert_eq!(
+            closed_on_line(&support_belts(), &by_email(haropa), &[]),
+            Some(0)
+        );
+        let other = closed(&["cat::support", "support::doing"]);
+        assert_eq!(closed_on_line(&support_belts(), &other, &[]), Some(2));
     }
 }

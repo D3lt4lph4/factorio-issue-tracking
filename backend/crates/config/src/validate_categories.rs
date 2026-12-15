@@ -4,16 +4,18 @@ use factory_domain::line::Line;
 
 use crate::error::ConfigError;
 
-/// A category label names one line: two lines must not declare the same one.
+/// A category label names one line, unless the lines sharing it are told apart: a later line may declare the category
+/// of an earlier one that is only for some work items (it has an `only`).
 pub fn validate_categories(lines: &[Line]) -> Result<(), ConfigError> {
-    let mut seen: HashMap<&str, &str> = HashMap::new();
+    let mut seen: HashMap<&str, &Line> = HashMap::new();
     for line in lines {
         if let Some(category) = line.category.as_deref()
-            && let Some(first) = seen.insert(category, &line.key)
+            && let Some(first) = seen.insert(category, line)
+            && first.only.is_none()
         {
             return Err(ConfigError::DuplicateCategory {
                 category: category.to_string(),
-                first: first.to_string(),
+                first: first.key.clone(),
                 second: line.key.clone(),
             });
         }
@@ -34,6 +36,8 @@ mod tests {
             exits: vec![],
             storage: None,
             category: category.map(str::to_string),
+            only: None,
+            ships_by: factory_domain::line::Shipping::Rocket,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),
             },

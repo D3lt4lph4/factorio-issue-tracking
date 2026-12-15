@@ -138,6 +138,31 @@ export const defenceColour = {
   blood: 0x5c2a3a,
 };
 
+/** The platform of a line that ships by train, the track beside it and the train standing on it. */
+export const railColour = {
+  bed: 0x2a2622,
+  sleeper: 0x5a4636,
+  rail: 0x9aa3ae,
+  platform: 0x45484d,
+  platformEdge: 0xe0b83a,
+  engine: 0xb8442e,
+  engineDark: 0x6e2a1d,
+  cab: 0x2b323c,
+  wagon: 0x4b5665,
+  wagonEdge: 0x2b323c,
+  load: 0xc9a54a,
+};
+
+/** The belt of work items created by e-mail: a mailbox for a storage and a blue bay under the row. */
+export const mailColour = {
+  shell: 0x2f6aa8,
+  shellLight: 0x4f8dcc,
+  shellDark: 0x1d4470,
+  bay: 0x1d3a5c,
+  envelope: 0xf1f3f6,
+  flag: 0xd64b3a,
+};
+
 /** The storage tank: steel shell, the stored work as a fluid behind the sight glass, and the overflowing look. */
 export const tankColour = {
   shell: 0x46505c,

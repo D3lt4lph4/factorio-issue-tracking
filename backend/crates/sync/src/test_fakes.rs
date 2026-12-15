@@ -35,6 +35,7 @@ pub fn issue(id: i64) -> Issue {
             updated_at: at,
             closed_at: None,
             labels: vec![],
+            created_by_email: false,
         },
         features: vec![],
     }

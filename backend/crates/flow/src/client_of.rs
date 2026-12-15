@@ -1,0 +1,80 @@
+//! Which client a work item belongs to: the first client, in file order, whose label it carries; failing that, the first
+//! whose projects contain the project of the item.
+
+use factory_domain::client::Client;
+use factory_domain::work_item::WorkItem;
+
+/// `clients` in file order. A project is contained on whole path segments: `acme/clients/haropa` contains
+/// `acme/clients/haropa/support` and not `acme/clients/haropa-test`.
+pub fn client_of<'a>(clients: &'a [Client], item: &WorkItem) -> Option<&'a Client> {
+    let labelled = |client: &&Client| {
+        client
+            .label
+            .as_ref()
+            .is_some_and(|label| item.labels.contains(label))
+    };
+    let in_project = |client: &&Client| {
+        client.projects.iter().any(|path| {
+            item.project_path
+                .strip_prefix(path.as_str())
+                .is_some_and(|below| below.is_empty() || below.starts_with('/'))
+        })
+    };
+    clients
+        .iter()
+        .find(labelled)
+        .or_else(|| clients.iter().find(in_project))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_fixtures::{client, work_item};
+
+    fn clients() -> Vec<Client> {
+        vec![
+            client("rouen", Some("Rouen"), &["acme/clients/rouen"]),
+            client("haropa", Some("Haropa"), &["acme/clients/haropa"]),
+        ]
+    }
+
+    fn key_of(labels: &[&str], project_path: &str) -> Option<String> {
+        let mut item = work_item(1, labels);
+        item.project_path = project_path.to_string();
+        client_of(&clients(), &item).map(|client| client.key.clone())
+    }
+
+    #[test]
+    fn the_client_label_wins_over_the_project() {
+        assert_eq!(
+            key_of(&["Rouen"], "acme/clients/haropa/support"),
+            Some("rouen".to_string())
+        );
+    }
+
+    #[test]
+    fn without_a_client_label_the_project_decides_on_whole_path_segments() {
+        assert_eq!(
+            key_of(&["cat::support"], "acme/clients/haropa/support"),
+            Some("haropa".to_string())
+        );
+        assert_eq!(
+            key_of(&[], "acme/clients/haropa"),
+            Some("haropa".to_string())
+        );
+        assert_eq!(key_of(&[], "acme/clients/haropa-test/support"), None);
+    }
+
+    #[test]
+    fn two_client_labels_give_the_first_client_listed() {
+        assert_eq!(
+            key_of(&["Haropa", "Rouen"], "acme/roadmap"),
+            Some("rouen".to_string())
+        );
+    }
+
+    #[test]
+    fn neither_a_label_nor_a_project_of_a_client_gives_none() {
+        assert_eq!(key_of(&["cat::support"], "acme/roadmap"), None);
+    }
+}

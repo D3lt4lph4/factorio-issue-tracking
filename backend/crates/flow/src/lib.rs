@@ -2,6 +2,7 @@
 //! warnings, schedules, feature progress and releases, assembled into one floor snapshot.
 //! It must not contain I/O of any kind (no database, network or clock: the current time is a parameter) and may depend on `factory-domain` only.
 
+mod client_of;
 mod compiled_checks;
 mod exit_count;
 mod feature_progress;

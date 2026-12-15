@@ -61,6 +61,8 @@ fn line(
         exits,
         storage: None,
         category: None,
+        only: None,
+        ships_by: factory_domain::line::Shipping::Rocket,
         destination,
     }
 }
@@ -127,6 +129,7 @@ fn mockup_factory() -> Factory {
         ],
         checks: vec![],
         ore: false,
+        clients: vec![],
     }
 }
 
@@ -307,6 +310,7 @@ fn work_item(id: i64, title: &str, labels: &[&str]) -> WorkItem {
         updated_at: now(),
         closed_at: None,
         labels: labels.iter().map(|label| label.to_string()).collect(),
+        created_by_email: false,
     }
 }
 

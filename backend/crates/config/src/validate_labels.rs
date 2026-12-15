@@ -4,9 +4,11 @@ use factory_domain::line::Line;
 
 use crate::error::ConfigError;
 
-/// Every step, exit and storage label must be unique across all lines.
+/// A step, exit or storage label belongs to one line, unless the lines sharing it are told apart: a later line may
+/// reuse a label of an earlier one that is only for some work items (it has an `only`), and takes what that one leaves.
 pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
-    let mut seen: HashMap<&str, String> = HashMap::new();
+    // For each label, who used it last: its description, its line, and whether that line takes every work item.
+    let mut seen: HashMap<&str, (String, &str, bool)> = HashMap::new();
     for line in lines {
         let owners = line
             .steps
@@ -30,7 +32,11 @@ pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
                 )
             }));
         for (label, owner) in owners {
-            if let Some(first) = seen.insert(label, owner.clone()) {
+            let takes_all = line.only.is_none();
+            if let Some((first, first_line, first_takes_all)) =
+                seen.insert(label, (owner.clone(), &line.key, takes_all))
+                && (first_line == line.key || first_takes_all)
+            {
                 return Err(ConfigError::DuplicateLabel {
                     label: label.to_string(),
                     first,
@@ -66,6 +72,8 @@ mod tests {
             }],
             storage: None,
             category: None,
+            only: None,
+            ships_by: factory_domain::line::Shipping::Rocket,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),
             },

@@ -1,0 +1,104 @@
+// The end of a line that ships by train: a concrete platform with a yellow safety edge on the track's side, the count of what
+// the current iteration's train carries in large figures and its name below, the line's end state above and its last departure under.
+import { Container, Graphics, type Text } from "pixi.js";
+import { launchLines, rocketName } from "../../silo/rocketWords";
+import type { SiloLayout } from "../layout/floorLayout";
+import { floorText } from "./floorText";
+import { hoverColour, railColour, selectionColour, textColour, TILE } from "./floorPalette";
+
+const COUNT_SIZE = 36;
+
+export class TrainPlatform extends Container {
+  private readonly pad = new Graphics();
+  private readonly nameText: Text;
+  private readonly countText: Text;
+  private readonly captionText: Text;
+  private readonly departureText: Text;
+  private readonly outline = new Graphics();
+  private readonly hoverOutline = new Graphics();
+  private featureCount: number | null = null;
+  layout!: SiloLayout;
+
+  constructor(layout: SiloLayout) {
+    super();
+    this.nameText = floorText("", { size: 16, colour: textColour.strong, weight: "600" });
+    this.nameText.anchor.set(0, 1);
+    this.countText = floorText("", { size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
+    this.countText.anchor.set(0.5);
+    this.captionText = floorText("", { size: 11, colour: textColour.muted, weight: "600", align: "center" });
+    this.captionText.anchor.set(0.5, 0);
+    this.departureText = floorText("", { size: 12, colour: textColour.muted });
+    this.outline.visible = false;
+    this.hoverOutline.visible = false;
+    this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.departureText, this.hoverOutline, this.outline);
+    this.update(layout);
+  }
+
+  update(layout: SiloLayout): void {
+    this.layout = layout;
+    const { rect, silo } = layout;
+    const width = rect.w * TILE;
+    const height = rect.h * TILE;
+    this.position.set(rect.x * TILE, rect.y * TILE);
+
+    const g = this.pad.clear();
+    // Shadow, the slab with its paving joints, then the safety edge along the track.
+    g.roundRect(5, 7, width, height, 6).fill({ color: 0x000000, alpha: 0.45 });
+    g.roundRect(0, 0, width, height, 6).fill(railColour.platform);
+    for (let x = 30; x < width - 14; x += 30) {
+      g.rect(x, 4, 1, height - 8).fill({ color: 0x000000, alpha: 0.18 });
+    }
+    g.rect(width - 12, 3, 9, height - 6).fill(railColour.platformEdge);
+    for (let y = 6; y < height - 10; y += 14) {
+      g.poly([width - 12, y + 7, width - 3, y, width - 3, y + 5, width - 12, y + 12]).fill({ color: 0x1a1a1a, alpha: 0.75 });
+    }
+
+    this.nameText.text = `${layout.label.charAt(0).toUpperCase()}${layout.label.slice(1)}`;
+    this.nameText.position.set(1, -4);
+    const textX = (width - 12) / 2;
+    this.countText.position.set(textX, height * 0.44);
+    this.captionText.position.set(textX, height * 0.44 + COUNT_SIZE / 2);
+    this.captionText.style.wordWrap = true;
+    this.captionText.style.wordWrapWidth = width - 26;
+    this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
+    this.departureText.position.set(1, height + 10);
+
+    this.outline.clear().roundRect(-7, -7, width + 14, height + 14, 10).stroke({ width: 3, color: selectionColour });
+    this.hoverOutline.clear().roundRect(-6, -6, width + 12, height + 12, 10).stroke({ width: 2, color: hoverColour, alpha: 0.75 });
+    this.writeCount();
+  }
+
+  /** Shows what one feature released instead of the train's load; null shows the train again. */
+  setFeatureCount(count: number | null): void {
+    this.featureCount = count;
+    this.writeCount();
+  }
+
+  private writeCount(): void {
+    const { silo, released } = this.layout;
+    let count = released;
+    let caption = "released";
+    if (this.featureCount !== null) {
+      count = this.featureCount;
+      caption = "released of this feature";
+    } else if (silo.loading) {
+      count = silo.loading.count;
+      caption = rocketName(silo.loading);
+    }
+    this.countText.text = String(count);
+    this.countText.scale.set(1);
+    const room = this.layout.rect.w * TILE - 30;
+    if (this.countText.width > room) {
+      this.countText.scale.set(room / this.countText.width);
+    }
+    this.captionText.text = caption;
+  }
+
+  setSelected(selected: boolean): void {
+    this.outline.visible = selected;
+  }
+
+  setHovered(hovered: boolean): void {
+    this.hoverOutline.visible = hovered;
+  }
+}

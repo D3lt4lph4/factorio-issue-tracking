@@ -6,6 +6,11 @@ gitlab:
 features:
   source: epic              # one of: epic | label_prefix (with `prefix: "feature::"`) | parent
 
+# Optional: the clients a line can be only for. A work item belongs to the first client whose label it carries; failing that,
+# to the first whose projects (full paths of groups or projects) contain it.
+# clients:
+#   acme: { name: Acme, label: "Acme", projects: ["example-group/clients/acme"] }
+
 # Optional: open work items on no line are shown as ore patches left of the floor, one per subgroup or project of the groups above.
 # ore: true
 
@@ -14,6 +19,11 @@ lines:
     name: Functional requirements
     # Optional: `category: "cat::func"` names the label every item of the line carries: an item is on the line only with it and
     # a label of the line. An open item carrying one without the other is shown spilled beside the line.
+    # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
+    # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
+    # line, in file order, that takes it, so the last of them has no `only`.
+    # Optional, on a line that ends: `ships_by: train` ends it at a platform instead of a rocket silo; consecutive lines
+    # shipping by train share one track and one train.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }

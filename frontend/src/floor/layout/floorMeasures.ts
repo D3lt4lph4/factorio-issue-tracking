@@ -45,5 +45,8 @@ export const ORE_MIN_SIDE = 1.5;
 export const ORE_MAX_SIDE = 5;
 /** Room above each ore patch for its name. */
 export const ORE_NAME_ROOM = 1.5;
+/** The track along the platforms of the lines shipping by train, and the gap between a platform and it. */
+export const RAIL_WIDTH = 2;
+export const RAIL_GAP = 0.25;
 /** Shortest belt after a line's last station. */
 export const OUT_BELT_MIN_LENGTH = 1;

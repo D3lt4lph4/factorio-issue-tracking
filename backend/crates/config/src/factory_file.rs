@@ -14,6 +14,25 @@ pub struct FactoryFile {
     pub checks: Vec<CheckFile>,
     #[serde(default)]
     pub ore: bool,
+    /// Order-preserving: the first client in the file wins when a work item could belong to two.
+    #[serde(default)]
+    pub clients: IndexMap<String, ClientFile>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientFile {
+    pub name: String,
+    pub label: Option<String>,
+    #[serde(default)]
+    pub projects: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnlyFile {
+    pub client: Option<String>,
+    pub by_email: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -37,6 +56,8 @@ pub struct FeaturesFile {
 pub struct LineFile {
     pub name: String,
     pub category: Option<String>,
+    pub only: Option<OnlyFile>,
+    pub ships_by: Option<String>,
     #[serde(default)]
     pub steps: Vec<StepFile>,
     #[serde(default)]

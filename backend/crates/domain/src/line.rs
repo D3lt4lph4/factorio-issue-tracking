@@ -17,7 +17,33 @@ pub struct Line {
     pub storage: Option<Storage>,
     /// The label every work item of this line should carry, for example `cat::dev`; `None` when the line names none.
     pub category: Option<String>,
+    /// Which work items the line takes among those carrying its labels; `None` takes them all.
+    pub only: Option<LineOnly>,
+    /// What carries away the finished work items of a line that ends.
+    pub ships_by: Shipping,
     pub destination: LineDestination,
+}
+
+/// What carries away the finished work items at the end of a line: the rocket of its own silo, or the train that
+/// stops at the platform of every line shipping by train.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Shipping {
+    #[default]
+    Rocket,
+    Train,
+}
+
+/// A restriction of a line: lines sharing the same labels are told apart by it, and a work item goes to the first
+/// line in file order that takes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct LineOnly {
+    /// The key of the client whose work items the line takes; `None` takes those of any client and of none.
+    pub client: Option<String>,
+    /// `Some(true)` takes only the work items created by e-mail, `Some(false)` only the others, `None` both.
+    pub by_email: Option<bool>,
 }
 
 /// Where the items of a line go once they leave its last step.

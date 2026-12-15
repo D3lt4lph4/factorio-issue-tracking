@@ -4,7 +4,7 @@
 import { Container, Graphics, type Text } from "pixi.js";
 import type { StorageLayout } from "../layout/floorLayout";
 import { floorText } from "./floorText";
-import { hoverColour, selectionColour, tankColour, textColour, TILE } from "./floorPalette";
+import { hoverColour, mailColour, selectionColour, tankColour, textColour, TILE } from "./floorPalette";
 
 /** Share of the gauge per second while the level moves to a new count. */
 const LEVEL_SPEED = 0.6;
@@ -63,24 +63,33 @@ export class StorageTank extends Container {
     const stocked = storage.count > 0;
     const overflowing = storage.overflowing;
     const fluid = overflowing ? tankColour.overflow : tankColour.fluid;
+    // The storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag.
+    const body = layout.byEmail ? mailColour : tankColour;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g = this.shell.clear();
     // The outlet pipe onto the first belt, running with fluid while the tank holds work.
     const pipeY = height / 2;
-    g.rect(width - 6, pipeY - 8, 26, 16).fill(tankColour.shellDark);
+    g.rect(width - 6, pipeY - 8, 26, 16).fill(body.shellDark);
     g.rect(width - 6, pipeY - 4, 24, 8).fill(stocked ? fluid : tankColour.glass);
     g.rect(width + 16, pipeY - 10, 5, 20).fill(tankColour.hoop);
     // Shadow, shell, the cylinder's light and shade, the top cap and the hoops.
     g.roundRect(5, 7, width, height, 16).fill({ color: 0x000000, alpha: 0.45 });
-    g.roundRect(0, 0, width, height, 16).fill(tankColour.shellDark);
-    g.roundRect(3, 3, width - 6, height - 6, 13).fill(tankColour.shell);
-    g.rect(GLASS_X + GLASS_WIDTH + 6, 6, 5, height - 12).fill({ color: tankColour.shellLight, alpha: 0.55 });
+    g.roundRect(0, 0, width, height, 16).fill(body.shellDark);
+    g.roundRect(3, 3, width - 6, height - 6, 13).fill(body.shell);
+    g.rect(GLASS_X + GLASS_WIDTH + 6, 6, 5, height - 12).fill({ color: body.shellLight, alpha: 0.55 });
     g.rect(width - 14, 6, 8, height - 12).fill({ color: 0x000000, alpha: 0.18 });
-    g.ellipse(width / 2, 10, width / 2 - 8, 5).fill(tankColour.shellLight).stroke({ width: 1.5, color: tankColour.shellDark });
+    g.ellipse(width / 2, 10, width / 2 - 8, 5).fill(body.shellLight).stroke({ width: 1.5, color: body.shellDark });
     for (const y of [height * 0.3, height * 0.74]) {
       g.rect(3, y, width - 6, 3).fill(tankColour.hoop);
       g.rect(3, y + 3, width - 6, 1).fill({ color: 0xffffff, alpha: 0.08 });
+    }
+    if (layout.byEmail) {
+      const left = width - 44;
+      g.roundRect(left, 20, 30, 20, 2).fill(mailColour.envelope);
+      g.moveTo(left, 21).lineTo(left + 15, 32).lineTo(left + 30, 21).stroke({ width: 1.6, color: mailColour.shellDark });
+      g.rect(width - 3, 14, 3, 30).fill(mailColour.flag);
+      g.rect(width - 3, 14, 13, 9).fill(mailColour.flag);
     }
     // The sight glass, behind the fluid.
     const glassHeight = height - GLASS_TOP - GLASS_BOTTOM_GAP;

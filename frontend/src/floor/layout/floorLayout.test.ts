@@ -26,8 +26,14 @@ function line(key: string, steps: number, destination: Line["destination"], exit
     exits: Array.from({ length: exits }, (_, index) => ({ name: `Exit ${index}`, label: `${key}::exit-${index}` })),
     storage: null,
     category: null,
+    only: null,
+    ships_by: "rocket",
     destination,
   };
+}
+
+function byTrain(of: Line): Line {
+  return { ...of, ships_by: "train" };
 }
 
 function withStorage(of: Line, capacity: number | null = 20): Line {
@@ -38,7 +44,8 @@ const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: t
 const ends: Line["destination"] = { kind: "ends_at", state: "released" };
 
 function factory(lines: Line[]): Factory {
-  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], ore: false };
+  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], clients: [],
+    ore: false };
 }
 
 let nextId = 1;
@@ -434,5 +441,57 @@ describe("layoutFloor", () => {
     const waiting = floor.lines[0]!.stations[0]!.items.filter((each) => each.place === "waiting");
     const xOf = (id: number) => layout.items.find((placed) => placed.item.work_item_id === id)!.centre.x;
     expect(xOf(waiting[0]!.work_item_id)).toBeGreaterThan(xOf(waiting[3]!.work_item_id));
+  });
+
+  it("ends a line that ships by train at a platform where its silo would be, beside a track", () => {
+    const rocket = factory([line("support", 2, ends)]);
+    const train = factory([byTrain(line("support", 2, ends))]);
+    const withRocket = layoutFloor(rocket, snapshot(rocket));
+    const withTrain = layoutFloor(train, snapshot(train));
+
+    expect(withRocket.silos[0]!.vehicle).toBe("rocket");
+    expect(withRocket.rails).toEqual([]);
+    const platform = withTrain.silos[0]!;
+    expect(platform.vehicle).toBe("train");
+    expect(platform.rect).toEqual(withRocket.silos[0]!.rect);
+    expect(platform.silo).toEqual(silo);
+
+    expect(withTrain.rails).toHaveLength(1);
+    const rail = withTrain.rails[0]!.rect;
+    // The track runs right of the platform, along its whole height, inside the floor.
+    expect(rail.x).toBeGreaterThanOrEqual(platform.rect.x + platform.rect.w);
+    expect(rail.y).toBeLessThanOrEqual(platform.rect.y);
+    expect(rail.y + rail.h).toBeGreaterThanOrEqual(platform.rect.y + platform.rect.h);
+    expect(rail.x + rail.w).toBeLessThanOrEqual(withTrain.width);
+  });
+
+  it("lines up the platforms of every line that ships by train on one track", () => {
+    const of = factory([
+      line("dev", 5, ends),
+      byTrain(line("short", 1, ends)),
+      byTrain(line("long", 4, ends)),
+      byTrain(line("middle", 2, ends)),
+    ]);
+    const layout = layoutFloor(of, snapshot(of));
+    const siloOf = (key: string) => layout.silos.find((each) => each.lineKey === key)!;
+    const platforms = ["short", "long", "middle"].map(siloOf);
+
+    // Every platform is at the same distance from the left, and each line's last belt reaches its platform.
+    expect(new Set(platforms.map((platform) => platform.rect.x)).size).toBe(1);
+    for (const platform of platforms) {
+      const row = layout.rows.find((each) => each.lineKey === platform.lineKey)!;
+      expect(row.endX).toBe(platform.rect.x);
+    }
+    expect(siloOf("dev").vehicle).toBe("rocket");
+
+    // One track for the three, from the first platform to the last.
+    expect(layout.rails).toHaveLength(1);
+    const rail = layout.rails[0]!;
+    expect(rail.lineKeys).toEqual(["short", "long", "middle"]);
+    expect(rail.rect.y).toBeLessThanOrEqual(siloOf("short").rect.y);
+    expect(rail.rect.y + rail.rect.h).toBeGreaterThanOrEqual(siloOf("middle").rect.y + siloOf("middle").rect.h);
+    // Nothing else is under the track.
+    const solid: Rect[] = [...layout.stations, ...layout.silos, ...layout.storages, ...layout.belts].map((each) => each.rect);
+    expect(solid.filter((rect) => overlaps(rect, rail.rect))).toEqual([]);
   });
 });

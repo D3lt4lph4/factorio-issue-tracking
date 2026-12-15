@@ -56,6 +56,8 @@ mod tests {
             exits: vec![],
             storage: None,
             category: None,
+            only: None,
+            ships_by: factory_domain::line::Shipping::Rocket,
             destination,
         }
     }

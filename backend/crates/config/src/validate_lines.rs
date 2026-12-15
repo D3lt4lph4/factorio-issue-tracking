@@ -1,4 +1,4 @@
-use factory_domain::line::{Exit, Line, LineDestination};
+use factory_domain::line::{Exit, Line, LineDestination, LineOnly, Shipping};
 use factory_domain::step::{Step, StepRequirement};
 
 use crate::error::ConfigError;
@@ -57,6 +57,16 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
             line: key.to_string(),
         });
     }
+    let ships_by = match file.ships_by.as_deref() {
+        None | Some("rocket") => Shipping::Rocket,
+        Some("train") => Shipping::Train,
+        Some(value) => {
+            return Err(ConfigError::UnknownShipping {
+                line: key.to_string(),
+                value: value.to_string(),
+            });
+        }
+    };
     Ok(Line {
         key: key.to_string(),
         name: file.name.clone(),
@@ -64,6 +74,11 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
         exits,
         storage,
         category: file.category.clone(),
+        only: file.only.as_ref().map(|only| LineOnly {
+            client: only.client.clone(),
+            by_email: only.by_email,
+        }),
+        ships_by,
         destination,
     })
 }
@@ -124,6 +139,8 @@ mod tests {
         LineFile {
             name: "Development".to_string(),
             category: None,
+            only: None,
+            ships_by: None,
             steps,
             exits: vec![],
             storage: None,

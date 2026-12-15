@@ -26,17 +26,19 @@ import { LineName } from "./LineName";
 import { Machine } from "./Machine";
 import { Merger } from "./Merger";
 import { OrePatch } from "./OrePatch";
+import { Rail } from "./Rail";
 import { reuseByKey } from "./reuseByKey";
 import { RocketSilo } from "./RocketSilo";
 import { Spill } from "./Spill";
 import { StationBlock } from "./StationBlock";
 import { StorageTank } from "./StorageTank";
+import { TrainPlatform } from "./TrainPlatform";
 
 /** What is selected on the floor: a station (and maybe one of its items), a storage, a silo, spilled items or an ore patch; the same shape as a tap's hit. */
 export type FloorSelection = FloorHit;
 
 /** What shows an outline under the pointer. */
-type Hoverable = Machine | StorageTank | RocketSilo | Spill | OrePatch;
+type Hoverable = Machine | StorageTank | RocketSilo | TrainPlatform | Spill | OrePatch;
 
 /** Screen pixels around a tap that still reach a target, so small items stay tappable by a finger. */
 const TOUCH_REACH = 14;
@@ -75,7 +77,9 @@ export class FloorScene {
   private tees = new Map<string, BeltTee>();
   private mergers = new Map<string, Merger>();
   private chests = new Map<string, Chest>();
-  private silos = new Map<string, RocketSilo>();
+  private silos = new Map<string, RocketSilo | TrainPlatform>();
+  private rails = new Map<string, Rail>();
+  private railList: Rail[] = [];
   private spills = new Map<string, Spill>();
   private ores = new Map<string, OrePatch>();
   private tanks = new Map<string, StorageTank>();
@@ -204,6 +208,9 @@ export class FloorScene {
       for (let index = 0; index < this.tankList.length; index += 1) {
         this.tankList[index]!.animate(deltaMs);
       }
+      for (let index = 0; index < this.railList.length; index += 1) {
+        this.railList[index]!.animate(seconds);
+      }
       this.travel.advance(deltaMs);
       this.defence?.advance(deltaMs);
     }
@@ -226,6 +233,9 @@ export class FloorScene {
     }
     for (const tank of this.tankList) {
       tank.rest();
+    }
+    for (const rail of this.railList) {
+      rail.rest();
     }
   }
 
@@ -269,7 +279,7 @@ export class FloorScene {
     } else if (hit?.kind === "storage") {
       target = this.tanks.get(hit.lineKey) ?? null;
     } else if (hit?.kind === "silo") {
-      target = this.silos.get(hit.lineKey) ?? null;
+      target = this.siloOf(hit.lineKey) ?? null;
     } else if (hit?.kind === "spill") {
       target = this.spills.get(hit.lineKey) ?? null;
     } else if (hit?.kind === "ore") {
@@ -349,10 +359,18 @@ export class FloorScene {
     this.silos = reuseByKey(
       this.silos,
       layout.silos,
-      (silo) => silo.lineKey,
-      (silo) => this.chestLayer.addChild(new RocketSilo(silo)),
+      (silo) => `${silo.lineKey}|${silo.vehicle}`,
+      (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo)),
       (drawn, silo) => drawn.update(silo),
     );
+    this.rails = reuseByKey(
+      this.rails,
+      layout.rails,
+      (rail) => rail.lineKeys.join("|"),
+      (rail) => this.chestLayer.addChild(new Rail(rail)),
+      (drawn, rail) => drawn.update(rail),
+    );
+    this.railList = [...this.rails.values()];
     this.spills = reuseByKey(
       this.spills,
       layout.spills,
@@ -568,6 +586,11 @@ export class FloorScene {
     this.frame("all");
   }
 
+  /** The silo or platform drawn for a line. */
+  private siloOf(lineKey: string): RocketSilo | TrainPlatform | undefined {
+    return this.silos.get(`${lineKey}|rocket`) ?? this.silos.get(`${lineKey}|train`);
+  }
+
   /** What is drawn for a selection; undefined when it is no longer on the floor. */
   private drawnFor(selection: FloorSelection): Hoverable | undefined {
     switch (selection.kind) {
@@ -576,7 +599,7 @@ export class FloorScene {
       case "storage":
         return this.tanks.get(selection.lineKey);
       case "silo":
-        return this.silos.get(selection.lineKey);
+        return this.siloOf(selection.lineKey);
       case "spill":
         return this.spills.get(selection.lineKey);
       case "ore":

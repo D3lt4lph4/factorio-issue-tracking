@@ -2,6 +2,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::check::Check;
+use crate::client::Client;
 use crate::feature::FeatureSource;
 use crate::gitlab_scope::GitlabScope;
 use crate::line::Line;
@@ -14,6 +15,8 @@ pub struct Factory {
     pub feature_source: FeatureSource,
     pub lines: Vec<Line>,
     pub checks: Vec<Check>,
+    /// The clients the lines may be restricted to, in file order.
+    pub clients: Vec<Client>,
     /// Whether the open work items on no line are shown as ore patches, one per subgroup or project of the read groups.
     pub ore: bool,
 }

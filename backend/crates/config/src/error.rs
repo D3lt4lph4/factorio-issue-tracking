@@ -86,4 +86,12 @@ pub enum ConfigError {
         first: String,
         second: String,
     },
+    #[error(
+        "line `{line}` is only for the client `{client}`, which the `clients` section does not list"
+    )]
+    UnknownClient { line: String, client: String },
+    #[error("client `{client}` has neither a label nor a project; give at least one")]
+    ClientWithoutLabelOrProject { client: String },
+    #[error("line `{line}` ships by `{value}`, which is unknown; allowed values are rocket, train")]
+    UnknownShipping { line: String, value: String },
 }

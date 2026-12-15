@@ -26,4 +26,7 @@ pub struct WorkItem {
     pub closed_at: Option<DateTime<Utc>>,
     /// All labels the work item has now.
     pub labels: Vec<String>,
+    /// The item was created from an e-mail a client sent to the support address, not written by the team.
+    #[serde(default)]
+    pub created_by_email: bool,
 }

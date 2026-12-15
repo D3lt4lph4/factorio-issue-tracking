@@ -116,6 +116,7 @@ fn work_item_of(id: i64) -> WorkItem {
         updated_at: at(2),
         closed_at: None,
         labels: vec!["dev::doing".to_string()],
+        created_by_email: false,
     }
 }
 
@@ -592,6 +593,31 @@ async fn the_floor_shows_the_spilled_items_and_the_ore() {
     assert_eq!(floor["ore"][0]["count"], 2);
     assert_eq!(floor["off_floor"], 4);
     assert_eq!(floor["open"], 5);
+    database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn whether_a_work_item_was_created_by_email_is_stored_and_kept_by_the_next_save() {
+    let Some(database) = TestDatabase::create().await else {
+        return;
+    };
+    let mut by_email = synced_of(1);
+    by_email.work_item.created_by_email = true;
+    let by_team = synced_of(2);
+    for _ in 0..2 {
+        for synced in [&by_email, &by_team] {
+            synced_work_item::save(&database.pool, synced)
+                .await
+                .unwrap();
+        }
+    }
+    let stored: Vec<(i64, bool)> = factory_store::work_item::all(&database.pool)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|item| (item.id, item.created_by_email))
+        .collect();
+    assert_eq!(stored, vec![(1, true), (2, false)]);
     database.drop_schema().await;
 }
 

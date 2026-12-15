@@ -12,8 +12,8 @@ pub async fn upsert(connection: &mut PgConnection, item: &WorkItem) -> Result<()
     sqlx::query(
         "INSERT INTO work_item (id, iid, project_path, title, description, state, web_url, assignees,
              iteration_title, iteration_start_date, iteration_due_date, start_date, due_date,
-             created_at, updated_at, closed_at, labels, synced_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now())
+             created_at, updated_at, closed_at, labels, created_by_email, synced_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, now())
          ON CONFLICT (id) DO UPDATE SET
              iid = EXCLUDED.iid, project_path = EXCLUDED.project_path, title = EXCLUDED.title,
              description = EXCLUDED.description, state = EXCLUDED.state, web_url = EXCLUDED.web_url,
@@ -22,7 +22,7 @@ pub async fn upsert(connection: &mut PgConnection, item: &WorkItem) -> Result<()
              iteration_due_date = EXCLUDED.iteration_due_date, start_date = EXCLUDED.start_date,
              due_date = EXCLUDED.due_date, created_at = EXCLUDED.created_at,
              updated_at = EXCLUDED.updated_at, closed_at = EXCLUDED.closed_at,
-             labels = EXCLUDED.labels, synced_at = now()",
+             labels = EXCLUDED.labels, created_by_email = EXCLUDED.created_by_email, synced_at = now()",
     )
     .bind(item.id)
     .bind(item.iid)
@@ -41,6 +41,7 @@ pub async fn upsert(connection: &mut PgConnection, item: &WorkItem) -> Result<()
     .bind(item.updated_at)
     .bind(item.closed_at)
     .bind(&item.labels)
+    .bind(item.created_by_email)
     .execute(connection)
     .await?;
     Ok(())
@@ -51,7 +52,7 @@ pub async fn all(pool: &PgPool) -> Result<Vec<WorkItem>, StoreError> {
     let rows = sqlx::query(
         "SELECT id, iid, project_path, title, description, state, web_url, assignees,
                 iteration_title, iteration_start_date, iteration_due_date, start_date, due_date,
-                created_at, updated_at, closed_at, labels
+                created_at, updated_at, closed_at, labels, created_by_email
          FROM work_item ORDER BY id",
     )
     .fetch_all(pool)
@@ -89,5 +90,6 @@ fn from_row(row: &PgRow) -> Result<WorkItem, StoreError> {
         updated_at: row.try_get::<DateTime<Utc>, _>("updated_at")?,
         closed_at: row.try_get("closed_at")?,
         labels: row.try_get("labels")?,
+        created_by_email: row.try_get("created_by_email")?,
     })
 }

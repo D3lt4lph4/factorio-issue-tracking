@@ -2,7 +2,7 @@
 import { Container, Graphics, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
 import { ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
 import type { FloorLayout } from "../layout/floorLayout";
-import { floorColour, TILE } from "./floorPalette";
+import { floorColour, mailColour, TILE } from "./floorPalette";
 
 function plateTexture(renderer: Renderer): Texture {
   const size = TILE * 2;
@@ -64,7 +64,9 @@ export class FloorTiles extends Container {
       const right = (row.endX + (hasSilo ? SILO_SIZE : 0) + 0.35) * TILE;
       const top = (row.y - ROW_ABOVE + 0.15) * TILE;
       const bottom = (row.y + ROW_BELOW - 0.2) * TILE;
-      g.roundRect(left, top, right - left, bottom - top, 8).fill({ color: floorColour.bay, alpha: 0.55 });
+      g.roundRect(left, top, right - left, bottom - top, 8).fill(
+        row.byEmail ? { color: mailColour.bay, alpha: 0.7 } : { color: floorColour.bay, alpha: 0.55 },
+      );
       dashedLine(g, left + 8, top + 3, right - 8);
       dashedLine(g, left + 8, bottom - 3, right - 8);
       g.stroke({ width: 2, color: floorColour.bayEdge, alpha: 0.35 });

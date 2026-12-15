@@ -2,6 +2,7 @@
 //! It must not contain I/O, parsing of files, database code or calculations.
 
 pub mod check;
+pub mod client;
 pub mod factory;
 pub mod feature;
 pub mod feature_membership;

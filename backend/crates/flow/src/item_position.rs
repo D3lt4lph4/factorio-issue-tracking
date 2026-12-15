@@ -1,5 +1,6 @@
 //! Where an open work item is. A line that names a category holds only the items carrying it; a line that names none holds
-//! any item carrying one of its labels. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, or not on the floor at all.
+//! any item carrying one of its labels. A line that is only for some work items holds only those, and among lines sharing
+//! a label an item goes to the first, in file order, that takes it. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, or not on the floor at all.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -7,6 +8,7 @@ use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::Line;
 use factory_domain::work_item::WorkItem;
 
+use crate::client_of::client_of;
 use crate::step_at::StepAt;
 use crate::time_in_step::step_entered_at;
 
@@ -35,19 +37,64 @@ pub fn is_open(item: &WorkItem) -> bool {
     item.state != "closed"
 }
 
-/// Whether the line may hold the item: it names no category, or the item carries it.
-fn may_hold(line: &Line, item: &WorkItem) -> bool {
+/// Whether the line's restriction lets the item in: its client and whether it was created by e-mail. A line without
+/// a restriction lets every item in.
+pub(crate) fn only_takes(factory: &Factory, line: &Line, item: &WorkItem) -> bool {
+    line.only.as_ref().is_none_or(|only| {
+        only.by_email
+            .is_none_or(|by_email| by_email == item.created_by_email)
+            && only.client.as_ref().is_none_or(|key| {
+                client_of(&factory.clients, item).is_some_and(|client| &client.key == key)
+            })
+    })
+}
+
+/// Whether the line may hold the item: it names no category or the item carries it, and its restriction lets the item in.
+fn may_hold(factory: &Factory, line: &Line, item: &WorkItem) -> bool {
     line.category
         .as_ref()
         .is_none_or(|category| item.labels.contains(category))
+        && only_takes(factory, line, item)
 }
 
-/// Only the labels of the lines that may hold the item count. An exit label wins over everything. A step label wins over a storage label (the item has started).
+/// Whether two lines are belts of one process: they declare the same category, or share a step, storage or exit label.
+fn share_a_label(a: &Line, b: &Line) -> bool {
+    let labels = |line: &'_ Line| -> Vec<String> {
+        line.steps
+            .iter()
+            .map(|step| step.label.clone())
+            .chain(line.exits.iter().map(|exit| exit.label.clone()))
+            .chain(line.storage.iter().map(|storage| storage.label.clone()))
+            .collect()
+    };
+    let of_b = labels(b);
+    (a.category.is_some() && a.category == b.category)
+        || labels(a).iter().any(|label| of_b.contains(label))
+}
+
+/// For each line, whether it is the one to consider for the item: `lets_in` says so, and no earlier line sharing a
+/// label with it does. Among the belts of one process an item goes to the first that takes it.
+fn first_takers(factory: &Factory, lets_in: impl Fn(&Line) -> bool) -> Vec<bool> {
+    let lets_in: Vec<bool> = factory.lines.iter().map(lets_in).collect();
+    (0..factory.lines.len())
+        .map(|index| {
+            lets_in[index]
+                && !(0..index).any(|earlier| {
+                    lets_in[earlier]
+                        && share_a_label(&factory.lines[earlier], &factory.lines[index])
+                })
+        })
+        .collect()
+}
+
+/// Only the labels of the lines that hold the item count. An exit label wins over everything. A step label wins over
+/// a storage label (the item has started).
 /// Among several step labels, the most recently entered wins; on a tie, the later in file order.
 /// Among several storage labels (of different lines), the first line in file order wins.
 pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
+    let holds = first_takers(factory, |line| may_hold(factory, line, item));
     for (line_index, line) in factory.lines.iter().enumerate() {
-        if !may_hold(line, item) {
+        if !holds[line_index] {
             continue;
         }
         if let Some(exit) = line
@@ -62,9 +109,7 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
         }
     }
     let carried: Vec<(StepAt, DateTime<Utc>)> = StepAt::all(factory)
-        .filter(|at| {
-            may_hold(at.line_in(factory), item) && item.labels.contains(&at.step_in(factory).label)
-        })
+        .filter(|at| holds[at.line] && item.labels.contains(&at.step_in(factory).label))
         .map(|at| {
             (
                 at,
@@ -73,7 +118,20 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
         })
         .collect();
     match carried.iter().max_by_key(|(_, entered_at)| *entered_at) {
-        None => in_storage(factory, item, history),
+        None => factory
+            .lines
+            .iter()
+            .enumerate()
+            .find_map(|(line, l)| {
+                let storage = l.storage.as_ref()?;
+                (holds[line] && item.labels.contains(&storage.label)).then(|| {
+                    ItemPosition::InStorage {
+                        line,
+                        entered_at: step_entered_at(item, &storage.label, history),
+                    }
+                })
+            })
+            .unwrap_or(ItemPosition::OffFloor),
         Some(&(at, entered_at)) => ItemPosition::AtStep {
             at,
             entered_at,
@@ -82,32 +140,18 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
     }
 }
 
-fn in_storage(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
-    factory
-        .lines
-        .iter()
-        .enumerate()
-        .find_map(|(line, l)| {
-            let storage = l.storage.as_ref()?;
-            (may_hold(l, item) && item.labels.contains(&storage.label)).then(|| {
-                ItemPosition::InStorage {
-                    line,
-                    entered_at: step_entered_at(item, &storage.label, history),
-                }
-            })
-        })
-        .unwrap_or(ItemPosition::OffFloor)
-}
-
 /// The step an item was at most recently, judged from its current labels and from every step label ever added to it.
+/// Among lines sharing a step label, only the first whose restriction lets the item in counts.
 pub fn last_step(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> Option<StepAt> {
+    let considered = first_takers(factory, |line| only_takes(factory, line, item));
     StepAt::all(factory)
         .filter(|at| {
             let label = &at.step_in(factory).label;
-            item.labels.contains(label)
-                || history
-                    .iter()
-                    .any(|change| change.action == LabelAction::Added && &change.label == label)
+            considered[at.line]
+                && (item.labels.contains(label)
+                    || history.iter().any(|change| {
+                        change.action == LabelAction::Added && &change.label == label
+                    }))
         })
         .map(|at| {
             (
@@ -123,8 +167,8 @@ pub fn last_step(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        added, at, ends, factory, feeds, line, step, with_category, with_exit, with_storage,
-        work_item,
+        added, at, by_email, ends, factory, feeds, line, step, support_belts, with_category,
+        with_exit, with_storage, work_item,
     };
 
     fn two_lines() -> Factory {
@@ -341,6 +385,57 @@ mod tests {
                 entered_at: item.created_at,
                 several_steps: false,
             }
+        );
+    }
+
+    fn belt_of(item: &WorkItem) -> Option<usize> {
+        match item_position(&support_belts(), item, &[]) {
+            ItemPosition::AtStep {
+                at, several_steps, ..
+            } => {
+                // One line only takes the item, although three carry the label.
+                assert!(!several_steps);
+                Some(at.line)
+            }
+            ItemPosition::InStorage { line, .. } => Some(line),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_work_item_of_a_client_is_on_the_belt_of_that_client() {
+        let item = work_item(1, &["cat::support", "support::doing", "Haropa"]);
+        assert_eq!(belt_of(&item), Some(1));
+    }
+
+    #[test]
+    fn the_client_is_also_told_by_the_project() {
+        let mut item = work_item(1, &["cat::support", "support::doing"]);
+        item.project_path = "acme/clients/haropa/support".to_string();
+        assert_eq!(belt_of(&item), Some(1));
+    }
+
+    #[test]
+    fn a_work_item_of_a_client_created_by_email_is_on_the_email_belt() {
+        let item = by_email(work_item(1, &["cat::support", "support::doing", "Haropa"]));
+        assert_eq!(belt_of(&item), Some(0));
+    }
+
+    #[test]
+    fn a_work_item_of_no_listed_client_is_on_the_shared_belt_by_email_or_not() {
+        let item = work_item(1, &["cat::support", "support::doing"]);
+        assert_eq!(belt_of(&item), Some(2));
+        assert_eq!(belt_of(&by_email(item)), Some(2));
+    }
+
+    #[test]
+    fn the_storage_of_a_belt_takes_the_same_work_items_as_its_steps() {
+        let stored = work_item(1, &["cat::support", "support::new", "Haropa"]);
+        assert_eq!(belt_of(&stored), Some(1));
+        assert_eq!(belt_of(&by_email(stored)), Some(0));
+        assert_eq!(
+            belt_of(&work_item(2, &["cat::support", "support::new"])),
+            Some(2)
         );
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The selected silo: its line, the rocket being loaded with the work items it carries (the most recently released first),
+// The selected silo, or the platform of a line that ships by train: its line, the rocket or train being loaded with the work items it carries (the most recently released first),
 // and one line per rocket already launched. It must not hold the selection; it is given it.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
@@ -20,15 +20,17 @@ const view = computed(() => {
   if (!line || !floor) {
     return null;
   }
+  const byTrain = line.ships_by === "train";
   return {
-    title: `${line.name} · Rocket silo`,
+    title: `${line.name} · ${byTrain ? "Train platform" : "Rocket silo"}`,
+    earlier: byTrain ? "Earlier departures" : "Earlier launches",
     headline: siloHeadline(floor.silo, floor.silo.total),
     rows: floor.silo.loading_items.map((item) => ({
       item,
       assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
       released: `Released ${dayAndMonth(item.closed_at)}`,
     })),
-    launches: launchLines(floor.silo),
+    launches: launchLines(floor.silo, byTrain ? "Departed" : "Launched"),
     total: `${floor.silo.total} in all.`,
   };
 });
@@ -54,7 +56,7 @@ const view = computed(() => {
       </li>
     </ul>
     <template v-if="view.launches.length > 0">
-      <h3>Earlier launches</h3>
+      <h3>{{ view.earlier }}</h3>
       <ul class="launches">
         <li v-for="launch in view.launches" :key="launch">{{ launch }}</li>
       </ul>

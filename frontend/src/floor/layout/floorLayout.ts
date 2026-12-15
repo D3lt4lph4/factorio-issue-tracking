@@ -25,6 +25,8 @@ import {
   ORE_NAME_ROOM,
   ORE_STRIP_WIDTH,
   OUT_BELT_MIN_LENGTH,
+  RAIL_GAP,
+  RAIL_WIDTH,
   ROW_ABOVE,
   ROW_BELOW,
   SILO_SIZE,
@@ -100,6 +102,8 @@ export interface RowLayout {
   startX: number;
   endX: number;
   feeds: string | null;
+  /** The line takes only work items created by e-mail. */
+  byEmail: boolean;
 }
 
 /** A small chest beside a line's last station, counting the items that left the line by one of its exits. */
@@ -118,12 +122,23 @@ export interface SiloLayout {
   rect: Rect;
   /** True for the silo of a line that feeds another. */
   small: boolean;
+  /** What carries the items away: the rocket of a silo, or the train stopping at a platform. */
+  vehicle: "rocket" | "train";
   /** The `ends_at` state of a line that ends; "closed" for a line that feeds another. */
   label: string;
   /** Everything the line ever released (closed, for a line that feeds another); what the silo shows when it has no rocket. */
   released: number;
   /** The line's rockets: the one being loaded, its items and the launched ones. */
   silo: Silo;
+}
+
+/** The track along the platforms of the lines that ship by train, right of them, from the first platform to the last. */
+export interface RailLayout {
+  rect: Rect;
+  /** The lines whose platforms the track serves, top to bottom. */
+  lineKeys: string[];
+  /** Where a wagon stops for each line, in the same order: the centre of its row and what its train carries so far. */
+  stops: { y: number; loaded: number }[];
 }
 
 /** The work items that fell off a line (its category, none of its labels), on the ground below its first belt; only when there are some. */
@@ -147,6 +162,8 @@ export interface StorageLayout {
   lineName: string;
   storage: StorageFloor;
   rect: Rect;
+  /** The line takes only work items created by e-mail: the storage is drawn as a mailbox. */
+  byEmail: boolean;
 }
 
 export interface LineNameLayout {
@@ -167,6 +184,7 @@ export interface FloorLayout {
   mergers: MergerLayout[];
   chests: ChestLayout[];
   silos: SiloLayout[];
+  rails: RailLayout[];
   storages: StorageLayout[];
   spills: SpillLayout[];
   ores: OreLayout[];
@@ -257,10 +275,14 @@ class LayoutBuilder {
     mergers: [],
     chests: [],
     silos: [],
+    rails: [],
     storages: [],
     spills: [],
     ores: [],
   };
+
+  /** Tiles added to the last belt of a line so its platform lines up with the others on its track. */
+  readonly extraOut = new Map<string, number>();
 
   constructor(
     private readonly factory: Factory,
@@ -368,6 +390,7 @@ class LayoutBuilder {
         lineName: line.name,
         storage,
         rect: { x, y: rowY - TANK_HEIGHT / 2, w: TANK_WIDTH, h: TANK_HEIGHT },
+        byEmail: line.only?.by_email === true,
       });
       x += TANK_WIDTH;
     }
@@ -422,7 +445,7 @@ class LayoutBuilder {
     });
 
     const lastStationRight = x;
-    const outLength = outBeltLength(line);
+    const outLength = outBeltLength(line) + (this.extraOut.get(line.key) ?? 0);
     const fed = line.destination.kind === "feeds" ? line.destination.line : null;
     out.belts.push({
       lineKey: line.key,
@@ -433,7 +456,7 @@ class LayoutBuilder {
       overflow: null,
     });
     x += outLength;
-    out.rows.push({ lineKey: line.key, y: rowY, startX: left, endX: x, feeds: fed });
+    out.rows.push({ lineKey: line.key, y: rowY, startX: left, endX: x, feeds: fed, byEmail: line.only?.by_email === true });
 
     const exitCounts = lineFloor?.exits ?? [];
     line.exits.forEach((exit, index) => {
@@ -457,6 +480,7 @@ class LayoutBuilder {
         lineKey: line.key,
         rect: { x, y: rowY - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE },
         small: false,
+        vehicle: line.ships_by === "train" ? "train" : "rocket",
         label: line.destination.state,
         released: lineFloor?.released ?? 0,
         silo,
@@ -471,6 +495,7 @@ class LayoutBuilder {
           h: SMALL_SILO_SIZE,
         },
         small: true,
+        vehicle: "rocket",
         label: "closed",
         released: silo.total,
         silo,
@@ -492,22 +517,68 @@ class LayoutBuilder {
 
 /**
  * Lines ending the flow are stacked top to bottom in the order of the configuration, each with the lines feeding it on its left.
- * When there is ore, its patches take a strip left of all the lines.
+ * When there is ore, its patches take a strip left of all the lines. Consecutive lines that ship by train have their platforms
+ * lined up, the shorter lines' last belts lengthened, along one track on their right.
  */
 export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLayout {
   const builder = new LayoutBuilder(factory, snapshot);
   const strip = (snapshot.ore ?? []).length > 0 ? ORE_STRIP_WIDTH : 0;
-  let top = FLOOR_MARGIN;
-  let width = 0;
-  for (const root of lineTree(factory)) {
-    const size = sizeOf(root, snapshot);
-    builder.place(root, FLOOR_MARGIN + strip, top);
-    top += size.height;
-    width = Math.max(width, size.width);
+  const roots = lineTree(factory);
+  const sizes = roots.map((root) => sizeOf(root, snapshot));
+  const byTrain = (index: number) => roots[index]!.line.ships_by === "train" && roots[index]!.line.destination.kind === "ends_at";
+
+  // Runs of consecutive roots shipping by train; each run shares one track.
+  const runs: number[][] = [];
+  roots.forEach((_, index) => {
+    if (!byTrain(index)) {
+      return;
+    }
+    const last = runs[runs.length - 1];
+    if (last && last[last.length - 1] === index - 1) {
+      last.push(index);
+    } else {
+      runs.push([index]);
+    }
+  });
+  const widths = sizes.map((size) => size.width);
+  for (const run of runs) {
+    const widest = Math.max(...run.map((index) => sizes[index]!.width));
+    for (const index of run) {
+      builder.extraOut.set(roots[index]!.line.key, widest - sizes[index]!.width);
+      widths[index] = widest + RAIL_GAP + RAIL_WIDTH;
+    }
   }
+
+  const left = FLOOR_MARGIN + strip;
+  let top = FLOOR_MARGIN;
+  const tops: number[] = [];
+  const rowYs: number[] = [];
+  roots.forEach((root, index) => {
+    tops.push(top);
+    rowYs.push(builder.place(root, left, top));
+    top += sizes[index]!.height;
+  });
   const oreBottom = builder.placeOre(FLOOR_MARGIN);
   const layout = builder.layout;
-  layout.width = strip + width + 2 * FLOOR_MARGIN;
+  for (const run of runs) {
+    const first = run[0]!;
+    const last = run[run.length - 1]!;
+    const lineKeys = run.map((index) => roots[index]!.line.key);
+    layout.rails.push({
+      rect: {
+        x: left + widths[first]! - RAIL_WIDTH,
+        y: tops[first]!,
+        w: RAIL_WIDTH,
+        h: tops[last]! + sizes[last]!.height - tops[first]!,
+      },
+      lineKeys,
+      stops: run.map((index) => ({
+        y: rowYs[index]!,
+        loaded: snapshot.lines.find((line) => line.key === roots[index]!.line.key)?.silo.loading?.count ?? 0,
+      })),
+    });
+  }
+  layout.width = strip + Math.max(0, ...widths) + 2 * FLOOR_MARGIN;
   layout.height = Math.max(top, oreBottom) + FLOOR_MARGIN;
   return layout;
 }

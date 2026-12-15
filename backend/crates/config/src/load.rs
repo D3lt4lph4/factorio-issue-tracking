@@ -6,6 +6,7 @@ use crate::error::ConfigError;
 use crate::factory_file::FactoryFile;
 use crate::validate_categories::validate_categories;
 use crate::validate_checks::validate_checks;
+use crate::validate_clients::{validate_clients, validate_line_clients};
 use crate::validate_feature_source::validate_feature_source;
 use crate::validate_feeds::validate_feeds;
 use crate::validate_gitlab_scope::validate_gitlab_scope;
@@ -34,6 +35,8 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
         .iter()
         .map(|(key, line)| validate_line(key, line))
         .collect::<Result<Vec<_>, _>>()?;
+    let clients = validate_clients(&file.clients)?;
+    validate_line_clients(&lines, &clients)?;
     validate_labels(&lines)?;
     validate_categories(&lines)?;
     validate_feeds(&lines)?;
@@ -44,6 +47,7 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
         lines,
         checks,
         ore: file.ore,
+        clients,
     })
 }
 
@@ -187,5 +191,118 @@ lines:
         );
         let error = parse_factory(&text).unwrap_err();
         assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+    }
+
+    const STEP: &str = r#"steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }], ends_at: resolved"#;
+
+    /// Three support belts sharing a category and a step: Haropa by e-mail, Haropa, everything else.
+    fn belts() -> String {
+        format!(
+            r#"
+features: {{ source: epic }}
+clients:
+  haropa: {{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }}
+lines:
+  haropa-email: {{ name: E, category: "cat::support", only: {{ client: haropa, by_email: true }}, {STEP} }}
+  haropa: {{ name: H, category: "cat::support", only: {{ client: haropa }}, {STEP} }}
+  support: {{ name: S, category: "cat::support", {STEP} }}
+"#
+        )
+    }
+
+    #[test]
+    fn the_clients_and_what_a_line_is_only_for_are_read() {
+        use factory_domain::client::Client;
+        use factory_domain::line::LineOnly;
+
+        let factory = parse_factory(&belts()).unwrap();
+        assert_eq!(
+            factory.clients,
+            vec![Client {
+                key: "haropa".to_string(),
+                name: "Haropa".to_string(),
+                label: Some("Haropa".to_string()),
+                projects: vec!["acme/clients/haropa".to_string()],
+            }]
+        );
+        let only: Vec<Option<LineOnly>> = factory.lines.into_iter().map(|line| line.only).collect();
+        let haropa = Some("haropa".to_string());
+        assert_eq!(
+            only,
+            vec![
+                Some(LineOnly {
+                    client: haropa.clone(),
+                    by_email: Some(true)
+                }),
+                Some(LineOnly {
+                    client: haropa,
+                    by_email: None
+                }),
+                None,
+            ]
+        );
+        assert!(parse_factory(MINIMAL).unwrap().clients.is_empty());
+    }
+
+    #[test]
+    fn a_line_only_for_a_client_that_is_not_listed_is_rejected() {
+        let text = belts().replace("only: { client: haropa },", "only: { client: rouen },");
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(error, ConfigError::UnknownClient { .. }));
+        assert!(error.to_string().contains("`haropa`") && error.to_string().contains("`rouen`"));
+    }
+
+    #[test]
+    fn a_client_with_neither_a_label_nor_a_project_is_rejected() {
+        let text = belts().replace(
+            r#"{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }"#,
+            "{ name: Haropa }",
+        );
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(
+            error,
+            ConfigError::ClientWithoutLabelOrProject { .. }
+        ));
+    }
+
+    #[test]
+    fn two_lines_sharing_a_label_are_rejected_when_the_earlier_takes_every_work_item() {
+        let text = belts().replace("only: { client: haropa },", "");
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(
+            error,
+            ConfigError::DuplicateLabel { .. } | ConfigError::DuplicateCategory { .. }
+        ));
+    }
+
+    #[test]
+    fn what_a_line_ships_by_is_read_and_is_the_rocket_when_left_out() {
+        use factory_domain::line::Shipping;
+
+        let by_train = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    ships_by: train",
+        );
+        assert_eq!(
+            parse_factory(&by_train).unwrap().lines[0].ships_by,
+            Shipping::Train
+        );
+        assert_eq!(
+            parse_factory(MINIMAL).unwrap().lines[0].ships_by,
+            Shipping::Rocket
+        );
+    }
+
+    #[test]
+    fn an_unknown_way_of_shipping_is_rejected() {
+        let text = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    ships_by: boat",
+        );
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(error, ConfigError::UnknownShipping { .. }));
+        assert!(
+            error.to_string().contains("`development`") && error.to_string().contains("`boat`")
+        );
     }
 }

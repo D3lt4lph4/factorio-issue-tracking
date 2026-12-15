@@ -6,6 +6,7 @@ mod factory_file;
 mod load;
 mod validate_categories;
 mod validate_checks;
+mod validate_clients;
 mod validate_feature_source;
 mod validate_feeds;
 mod validate_gitlab_scope;

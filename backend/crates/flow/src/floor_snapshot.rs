@@ -393,8 +393,8 @@ fn floor_item(
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        added, at, ends, factory, feeds, line, merge_request, review_step, step, with_category,
-        with_exit, with_storage, work_item,
+        added, at, by_email, ends, factory, feeds, line, merge_request, review_step, step,
+        support_belts, with_category, with_exit, with_storage, work_item,
     };
 
     /// spec (one step, 1 place) feeds dev (storage of capacity 2; doing: 1 place, review: 1 place, requires merge request and reviewer).
@@ -990,5 +990,32 @@ mod tests {
         let floor = snapshot_of(&factory, &items);
         assert!(floor.ore.is_empty());
         assert_eq!(floor.off_floor, 2);
+    }
+
+    #[test]
+    fn each_belt_of_a_shared_process_shows_only_the_work_items_it_takes() {
+        let items = [
+            work_item(1, &["cat::support", "support::doing", "Haropa"]),
+            by_email(work_item(2, &["cat::support", "support::doing", "Haropa"])),
+            work_item(3, &["cat::support", "support::doing"]),
+            // In the storages, then spilled.
+            by_email(work_item(4, &["cat::support", "support::new", "Haropa"])),
+            work_item(5, &["cat::support", "support::new"]),
+            work_item(6, &["cat::support", "Haropa"]),
+            // Closed after its step: in the rocket of its belt.
+            closed(7, &["cat::support", "support::doing", "Haropa"], 8),
+        ];
+        let floor = snapshot_of(&support_belts(), &items);
+        let on_step = |line: usize| ids(&floor.lines[line].stations[0].items);
+        let stored = |line: usize| floor.lines[line].storage.as_ref().unwrap().count;
+        assert_eq!(
+            (on_step(0), on_step(1), on_step(2)),
+            (vec![2], vec![1], vec![3])
+        );
+        assert_eq!((stored(0), stored(1), stored(2)), (1, 0, 1));
+        assert_eq!(spilled(&floor, 1), vec![6]);
+        assert!(spilled(&floor, 0).is_empty() && spilled(&floor, 2).is_empty());
+        let total = |line: usize| floor.lines[line].silo.total;
+        assert_eq!((total(0), total(1), total(2)), (0, 1, 0));
     }
 }

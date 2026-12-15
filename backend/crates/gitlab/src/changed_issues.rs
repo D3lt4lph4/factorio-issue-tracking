@@ -31,6 +31,8 @@ struct IssueJson {
     updated_at: DateTime<Utc>,
     closed_at: Option<DateTime<Utc>>,
     references: ReferencesJson,
+    /// `issue`, `incident`, `task`…; `ticket` for an issue created from an e-mail sent to the support address.
+    issue_type: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -132,6 +134,7 @@ fn to_issue(json: IssueJson, feature_source: &FeatureSource) -> Result<Issue, Gi
             updated_at: json.updated_at,
             closed_at: json.closed_at,
             labels: json.labels,
+            created_by_email: json.issue_type.as_deref() == Some("ticket"),
         },
         features,
     })
