@@ -21,6 +21,8 @@ pub struct Line {
     pub only: Option<LineOnly>,
     /// What carries away the finished work items of a line that ends.
     pub ships_by: Shipping,
+    /// The name under which the line is drawn with its neighbours of the same group, for example `From clients`; `None` for none.
+    pub group: Option<String>,
     pub destination: LineDestination,
 }
 

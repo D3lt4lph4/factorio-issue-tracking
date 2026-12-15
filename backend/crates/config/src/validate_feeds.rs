@@ -1,6 +1,23 @@
-use factory_domain::line::{Line, LineDestination};
+use factory_domain::line::{Line, LineDestination, Shipping};
 
 use crate::error::ConfigError;
+
+/// A line shipping by train is drawn as a column, which no other line can join: nothing feeds it.
+pub fn validate_train_lines(lines: &[Line]) -> Result<(), ConfigError> {
+    for feeder in lines {
+        if let LineDestination::Feeds { line: target } = &feeder.destination
+            && lines
+                .iter()
+                .any(|line| &line.key == target && line.ships_by == Shipping::Train)
+        {
+            return Err(ConfigError::TrainLineIsFed {
+                line: target.clone(),
+                feeder: feeder.key.clone(),
+            });
+        }
+    }
+    Ok(())
+}
 
 /// Every `feeds` names another existing line, and following `feeds` never loops back.
 pub fn validate_feeds(lines: &[Line]) -> Result<(), ConfigError> {
@@ -57,6 +74,7 @@ mod tests {
             storage: None,
             category: None,
             only: None,
+            group: None,
             ships_by: factory_domain::line::Shipping::Rocket,
             destination,
         }

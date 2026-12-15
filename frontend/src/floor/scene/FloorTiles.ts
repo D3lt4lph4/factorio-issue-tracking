@@ -1,6 +1,7 @@
-// The floor under everything: dark steel plates with seams and corner bolts, and a painted bay with dashed safety lines under each line's row.
+// The floor under everything: dark steel plates with seams and corner bolts, a painted bay with dashed safety lines under each line's row,
+// a painted bay under each column, and a frame around the columns of a group.
 import { Container, Graphics, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
-import { ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
+import { COLUMN_NAME_ROOM, ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
 import type { FloorLayout } from "../layout/floorLayout";
 import { floorColour, mailColour, TILE } from "./floorPalette";
 
@@ -70,6 +71,17 @@ export class FloorTiles extends Container {
       dashedLine(g, left + 8, top + 3, right - 8);
       dashedLine(g, left + 8, bottom - 3, right - 8);
       g.stroke({ width: 2, color: floorColour.bayEdge, alpha: 0.35 });
+    }
+    for (const column of layout.columns) {
+      const left = (column.x - 2.25) * TILE;
+      const top = (column.top - COLUMN_NAME_ROOM + 0.15) * TILE;
+      g.roundRect(left, top, 5.5 * TILE, (column.bottom + 0.1) * TILE - top, 8).fill(
+        column.byEmail ? { color: mailColour.bay, alpha: 0.7 } : { color: floorColour.bay, alpha: 0.55 },
+      );
+    }
+    for (const group of layout.groups) {
+      const { rect } = group;
+      g.roundRect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE, 10).stroke({ width: 2, color: floorColour.bayEdge, alpha: 0.55 });
     }
   }
 

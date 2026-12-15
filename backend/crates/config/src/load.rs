@@ -8,7 +8,7 @@ use crate::validate_categories::validate_categories;
 use crate::validate_checks::validate_checks;
 use crate::validate_clients::{validate_clients, validate_line_clients};
 use crate::validate_feature_source::validate_feature_source;
-use crate::validate_feeds::validate_feeds;
+use crate::validate_feeds::{validate_feeds, validate_train_lines};
 use crate::validate_gitlab_scope::validate_gitlab_scope;
 use crate::validate_labels::validate_labels;
 use crate::validate_lines::validate_line;
@@ -40,6 +40,7 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
     validate_labels(&lines)?;
     validate_categories(&lines)?;
     validate_feeds(&lines)?;
+    validate_train_lines(&lines)?;
     let checks = validate_checks(&file.checks, &lines)?;
     Ok(Factory {
         gitlab,
@@ -304,5 +305,41 @@ lines:
         assert!(
             error.to_string().contains("`development`") && error.to_string().contains("`boat`")
         );
+    }
+
+    #[test]
+    fn the_group_of_a_line_is_read() {
+        let grouped = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    group: From us",
+        );
+        assert_eq!(
+            parse_factory(&grouped).unwrap().lines[0].group.as_deref(),
+            Some("From us")
+        );
+        assert_eq!(parse_factory(MINIMAL).unwrap().lines[0].group, None);
+    }
+
+    #[test]
+    fn a_line_shipping_by_train_that_another_line_feeds_is_rejected() {
+        let text = r#"
+features: { source: epic }
+lines:
+  spec: { name: S, steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: support }
+  support: { name: D, steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done, ships_by: train }
+"#;
+        let error = parse_factory(text).unwrap_err();
+        assert!(matches!(error, ConfigError::TrainLineIsFed { .. }));
+        assert!(error.to_string().contains("`support`") && error.to_string().contains("`spec`"));
+    }
+
+    #[test]
+    fn a_line_shipping_by_train_with_exits_is_rejected() {
+        let text = MINIMAL.replace(
+            "    ends_at: released",
+            "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released\n    ships_by: train",
+        );
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(error, ConfigError::TrainLineWithExits { .. }));
     }
 }

@@ -94,4 +94,12 @@ pub enum ConfigError {
     ClientWithoutLabelOrProject { client: String },
     #[error("line `{line}` ships by `{value}`, which is unknown; allowed values are rocket, train")]
     UnknownShipping { line: String, value: String },
+    #[error(
+        "line `{line}` ships by train and is fed by line `{feeder}`; a line shipping by train is drawn as a column and cannot be fed"
+    )]
+    TrainLineIsFed { line: String, feeder: String },
+    #[error(
+        "line `{line}` ships by train and has exits; a line shipping by train is drawn as a column and cannot have exits"
+    )]
+    TrainLineWithExits { line: String },
 }

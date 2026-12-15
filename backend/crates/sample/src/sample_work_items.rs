@@ -575,6 +575,7 @@ mod tests {
                 }),
                 category: None,
                 only: None,
+                group: None,
                 ships_by: factory_domain::line::Shipping::Rocket,
                 destination: factory_domain::line::LineDestination::EndsAt {
                     state: "released".to_string(),

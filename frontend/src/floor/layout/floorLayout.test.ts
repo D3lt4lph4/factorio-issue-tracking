@@ -28,12 +28,13 @@ function line(key: string, steps: number, destination: Line["destination"], exit
     category: null,
     only: null,
     ships_by: "rocket",
+    group: null,
     destination,
   };
 }
 
-function byTrain(of: Line): Line {
-  return { ...of, ships_by: "train" };
+function byTrain(of: Line, group: string | null = null): Line {
+  return { ...of, ships_by: "train", group };
 }
 
 function withStorage(of: Line, capacity: number | null = 20): Line {
@@ -443,55 +444,158 @@ describe("layoutFloor", () => {
     expect(xOf(waiting[0]!.work_item_id)).toBeGreaterThan(xOf(waiting[3]!.work_item_id));
   });
 
-  it("ends a line that ships by train at a platform where its silo would be, beside a track", () => {
-    const rocket = factory([line("support", 2, ends)]);
-    const train = factory([byTrain(line("support", 2, ends))]);
-    const withRocket = layoutFloor(rocket, snapshot(rocket));
-    const withTrain = layoutFloor(train, snapshot(train));
+  const centreX = (rect: Rect) => rect.x + rect.w / 2;
+  const bottom = (rect: Rect) => rect.y + rect.h;
 
-    expect(withRocket.silos[0]!.vehicle).toBe("rocket");
-    expect(withRocket.rails).toEqual([]);
-    const platform = withTrain.silos[0]!;
+  it("lays a line that ships by train top to bottom as a column: storage, belt, station, belt, station, belt, platform", () => {
+    const of = factory([byTrain(withStorage(line("support", 2, ends)))]);
+    const layout = layoutFloor(of, snapshot(of));
+
+    const storage = layout.storages[0]!.rect;
+    const [first, second] = stationsOf(layout, "support").map((station) => station.rect);
+    const platform = layout.silos[0]!;
+    const belts = layout.belts.filter((belt) => belt.lineKey === "support");
     expect(platform.vehicle).toBe("train");
-    expect(platform.rect).toEqual(withRocket.silos[0]!.rect);
     expect(platform.silo).toEqual(silo);
+    expect(belts.map((belt) => [belt.flow, belt.stepLabel])).toEqual([
+      ["south", "support::0"],
+      ["south", "support::1"],
+      ["south", null],
+    ]);
 
-    expect(withTrain.rails).toHaveLength(1);
-    const rail = withTrain.rails[0]!.rect;
-    // The track runs right of the platform, along its whole height, inside the floor.
-    expect(rail.x).toBeGreaterThanOrEqual(platform.rect.x + platform.rect.w);
-    expect(rail.y).toBeLessThanOrEqual(platform.rect.y);
-    expect(rail.y + rail.h).toBeGreaterThanOrEqual(platform.rect.y + platform.rect.h);
-    expect(rail.x + rail.w).toBeLessThanOrEqual(withTrain.width);
+    // Everything is on one vertical axis.
+    const axis = centreX(storage);
+    for (const rect of [first!, second!, platform.rect, ...belts.map((belt) => belt.rect)]) {
+      expect(centreX(rect)).toBe(axis);
+    }
+    expect(layout.columns).toEqual([{ lineKey: "support", x: axis, top: storage.y, bottom: bottom(platform.rect), byEmail: false }]);
+    // The line runs across no row.
+    expect(layout.rows).toEqual([]);
+
+    // Top to bottom, each belt reaching the station or the platform under it.
+    expect(belts[0]!.rect.y).toBe(bottom(storage));
+    expect(first!.y).toBe(bottom(belts[0]!.rect));
+    expect(belts[1]!.rect.y).toBe(bottom(first!));
+    expect(second!.y).toBe(bottom(belts[1]!.rect));
+    expect(belts[2]!.rect.y).toBe(bottom(second!));
+    expect(platform.rect.y).toBe(bottom(belts[2]!.rect));
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
   });
 
-  it("lines up the platforms of every line that ships by train on one track", () => {
+  it("piles the waiting items of a column on the belt above their station, the oldest nearest, and puts the others in its places", () => {
+    const of = factory([byTrain(line("support", 1, ends))]);
+    const floor = snapshot(of, () => 5);
+    const layout = layoutFloor(of, floor);
+
+    const station = stationsOf(layout, "support")[0]!.rect;
+    const belt = layout.belts.find((each) => each.stepLabel === "support::0")!.rect;
+    const waiting = floor.lines[0]!.stations[0]!.items.filter((each) => each.place === "waiting");
+    const spotOf = (id: number) => layout.items.find((placed) => placed.item.work_item_id === id)!;
+    expect(layout.items).toHaveLength(5);
+    expectItemsInPlace(layout);
+    for (const each of waiting) {
+      expect(spotOf(each.work_item_id).on).toBe("belt");
+      expect(spotOf(each.work_item_id).centre.y).toBeLessThan(station.y);
+      expect(spotOf(each.work_item_id).centre.y).toBeGreaterThan(belt.y);
+    }
+    // The oldest waiting item is the lowest: nearest the station's entrance.
+    const depths = waiting.map((each) => spotOf(each.work_item_id).centre.y);
+    expect(Math.max(...depths)).toBe(depths[0]);
+    expect(depths[2]!).toBeLessThan(depths[0]!);
+  });
+
+  it("lays the items spilled by a column beside its first belt", () => {
+    const of = factory([byTrain(withStorage(line("support", 2, ends)))]);
+    const floor = snapshot(of);
+    floor.lines[0]!.spilled = [stray(1), stray(2)];
+    const layout = layoutFloor(of, floor);
+
+    const spill = layout.spills[0]!;
+    const firstBelt = layout.belts.find((belt) => belt.stepLabel === "support::0")!.rect;
+    expect([spill.lineKey, spill.items.length]).toEqual(["support", 2]);
+    expect(spill.rect.x).toBeGreaterThanOrEqual(firstBelt.x + firstBelt.w);
+    expect(spill.rect.y).toBeGreaterThanOrEqual(firstBelt.y);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  it("stands the columns of a group side by side under its name, and two groups as two blocks with a gap", () => {
     const of = factory([
-      line("dev", 5, ends),
-      byTrain(line("short", 1, ends)),
-      byTrain(line("long", 4, ends)),
-      byTrain(line("middle", 2, ends)),
+      line("dev", 3, ends),
+      byTrain(line("a", 1, ends), "By e-mail"),
+      byTrain(line("b", 2, ends), "By e-mail"),
+      byTrain(line("c", 1, ends), "From us"),
     ]);
     const layout = layoutFloor(of, snapshot(of));
-    const siloOf = (key: string) => layout.silos.find((each) => each.lineKey === key)!;
-    const platforms = ["short", "long", "middle"].map(siloOf);
 
-    // Every platform is at the same distance from the left, and each line's last belt reaches its platform.
-    expect(new Set(platforms.map((platform) => platform.rect.x)).size).toBe(1);
-    for (const platform of platforms) {
-      const row = layout.rows.find((each) => each.lineKey === platform.lineKey)!;
-      expect(row.endX).toBe(platform.rect.x);
-    }
-    expect(siloOf("dev").vehicle).toBe("rocket");
+    // In the order of the configuration, left to right.
+    expect(layout.columns.map((column) => column.lineKey)).toEqual(["a", "b", "c"]);
+    const [a, b, c] = layout.columns.map((column) => column.x);
+    expect(a!).toBeLessThan(b!);
+    expect(b!).toBeLessThan(c!);
 
-    // One track for the three, from the first platform to the last.
+    expect(layout.groups.map((group) => group.name)).toEqual(["By e-mail", "From us"]);
+    const [mail, ours] = layout.groups.map((group) => group.rect);
+    const inside = (key: string, box: Rect) =>
+      stationsOf(layout, key).every((station) => station.rect.x >= box.x && station.rect.x + station.rect.w <= box.x + box.w);
+    expect(inside("a", mail!) && inside("b", mail!)).toBe(true);
+    expect(inside("c", ours!)).toBe(true);
+    expect(ours!.x).toBeGreaterThan(mail!.x + mail!.w);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  it("puts every platform level on one track that crosses the whole floor, a wagon stop under each platform", () => {
+    const of = factory([
+      line("dev", 3, ends),
+      byTrain(line("a", 1, ends), "By e-mail"),
+      byTrain(line("b", 3, ends), "By e-mail"),
+      byTrain(line("c", 2, ends), "From us"),
+    ]);
+    const layout = layoutFloor(of, snapshot(of));
+    const platformOf = (key: string) => layout.silos.find((each) => each.lineKey === key)!.rect;
+    const platforms = ["a", "b", "c"].map(platformOf);
+
+    // Level, although the lines have one, three and two steps.
+    expect(new Set(platforms.map((platform) => platform.y)).size).toBe(1);
     expect(layout.rails).toHaveLength(1);
     const rail = layout.rails[0]!;
-    expect(rail.lineKeys).toEqual(["short", "long", "middle"]);
-    expect(rail.rect.y).toBeLessThanOrEqual(siloOf("short").rect.y);
-    expect(rail.rect.y + rail.rect.h).toBeGreaterThanOrEqual(siloOf("middle").rect.y + siloOf("middle").rect.h);
-    // Nothing else is under the track.
-    const solid: Rect[] = [...layout.stations, ...layout.silos, ...layout.storages, ...layout.belts].map((each) => each.rect);
-    expect(solid.filter((rect) => overlaps(rect, rail.rect))).toEqual([]);
+    expect(rail.lineKeys).toEqual(["a", "b", "c"]);
+    expect(rail.stops.map((stop) => stop.x)).toEqual(platforms.map(centreX));
+    expect(rail.stops.map((stop) => stop.loaded)).toEqual([2, 2, 2]);
+    expect(rail.rect.y).toBeGreaterThanOrEqual(bottom(platforms[0]!));
+    expect(rail.rect.x).toBeLessThanOrEqual(0);
+    expect(rail.rect.x + rail.rect.w).toBeGreaterThanOrEqual(layout.width);
+    expect(bottom(rail.rect)).toBeLessThanOrEqual(layout.height);
+    expect(layout.silos.find((each) => each.lineKey === "dev")!.vehicle).toBe("rocket");
+    // Nothing is under the track.
+    expect(solidRects(layout).filter((solid) => overlaps(solid.rect, rail.rect))).toEqual([]);
+  });
+
+  it("lays the columns under every line that ships by rocket and under the ore, wherever they are in the configuration", () => {
+    const of = factory([byTrain(line("support", 1, ends)), line("spec", 1, feeds("dev")), line("dev", 2, ends)]);
+    const floor = snapshot(of);
+    floor.ore = [
+      { name: "mobile", count: 5000, items: [] },
+      { name: "web", count: 5000, items: [] },
+      { name: "ops", count: 5000, items: [] },
+      { name: "docs", count: 5000, items: [] },
+    ];
+    const layout = layoutFloor(of, floor);
+
+    const column = layout.columns[0]!;
+    for (const row of layout.rows) {
+      expect(column.top).toBeGreaterThan(row.y);
+    }
+    const rail = layout.rails[0]!.rect;
+    for (const ore of layout.ores) {
+      expect(rail.y).toBeGreaterThanOrEqual(bottom(ore.rect));
+    }
+    // The platform still touches its last belt, lengthened to reach the track.
+    const lastBelt = layout.belts.filter((belt) => belt.lineKey === "support").at(-1)!.rect;
+    expect(layout.silos.find((each) => each.lineKey === "support")!.rect.y).toBe(bottom(lastBelt));
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
   });
 });

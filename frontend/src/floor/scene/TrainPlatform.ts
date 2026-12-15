@@ -1,4 +1,4 @@
-// The end of a line that ships by train: a concrete platform with a yellow safety edge on the track's side, the count of what
+// The end of a line that ships by train: a concrete platform with a yellow safety edge along the track under it, the count of what
 // the current iteration's train carries in large figures and its name below, the line's end state above and its last departure under.
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
@@ -45,23 +45,24 @@ export class TrainPlatform extends Container {
     // Shadow, the slab with its paving joints, then the safety edge along the track.
     g.roundRect(5, 7, width, height, 6).fill({ color: 0x000000, alpha: 0.45 });
     g.roundRect(0, 0, width, height, 6).fill(railColour.platform);
-    for (let x = 30; x < width - 14; x += 30) {
-      g.rect(x, 4, 1, height - 8).fill({ color: 0x000000, alpha: 0.18 });
+    for (let y = 30; y < height - 14; y += 30) {
+      g.rect(4, y, width - 8, 1).fill({ color: 0x000000, alpha: 0.18 });
     }
-    g.rect(width - 12, 3, 9, height - 6).fill(railColour.platformEdge);
-    for (let y = 6; y < height - 10; y += 14) {
-      g.poly([width - 12, y + 7, width - 3, y, width - 3, y + 5, width - 12, y + 12]).fill({ color: 0x1a1a1a, alpha: 0.75 });
+    g.rect(3, height - 12, width - 6, 9).fill(railColour.platformEdge);
+    for (let x = 6; x < width - 10; x += 14) {
+      g.poly([x + 7, height - 12, x, height - 3, x + 5, height - 3, x + 12, height - 12]).fill({ color: 0x1a1a1a, alpha: 0.75 });
     }
 
     this.nameText.text = `${layout.label.charAt(0).toUpperCase()}${layout.label.slice(1)}`;
     this.nameText.position.set(1, -4);
-    const textX = (width - 12) / 2;
-    this.countText.position.set(textX, height * 0.44);
-    this.captionText.position.set(textX, height * 0.44 + COUNT_SIZE / 2);
+    const textX = width / 2;
+    this.countText.position.set(textX, height * 0.36);
+    this.captionText.position.set(textX, height * 0.36 + COUNT_SIZE / 2);
     this.captionText.style.wordWrap = true;
-    this.captionText.style.wordWrapWidth = width - 26;
+    this.captionText.style.wordWrapWidth = width - 14;
     this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
-    this.departureText.position.set(1, height + 10);
+    // Under the platform is the track: the last departure is written beside it.
+    this.departureText.position.set(width + 8, height - 18);
 
     this.outline.clear().roundRect(-7, -7, width + 14, height + 14, 10).stroke({ width: 3, color: selectionColour });
     this.hoverOutline.clear().roundRect(-6, -6, width + 12, height + 12, 10).stroke({ width: 2, color: hoverColour, alpha: 0.75 });
@@ -87,7 +88,7 @@ export class TrainPlatform extends Container {
     }
     this.countText.text = String(count);
     this.countText.scale.set(1);
-    const room = this.layout.rect.w * TILE - 30;
+    const room = this.layout.rect.w * TILE - 16;
     if (this.countText.width > room) {
       this.countText.scale.set(room / this.countText.width);
     }

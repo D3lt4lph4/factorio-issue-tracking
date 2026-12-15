@@ -73,6 +73,7 @@ mod tests {
             storage: None,
             category: None,
             only: None,
+            group: None,
             ships_by: factory_domain::line::Shipping::Rocket,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),

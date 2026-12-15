@@ -58,6 +58,7 @@ pub struct LineFile {
     pub category: Option<String>,
     pub only: Option<OnlyFile>,
     pub ships_by: Option<String>,
+    pub group: Option<String>,
     #[serde(default)]
     pub steps: Vec<StepFile>,
     #[serde(default)]

@@ -44,6 +44,7 @@ pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
         storage: None,
         category: None,
         only: None,
+        group: None,
         ships_by: factory_domain::line::Shipping::Rocket,
         destination,
     }

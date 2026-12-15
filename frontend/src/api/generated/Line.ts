@@ -29,4 +29,8 @@ only: LineOnly | null,
 /**
  * What carries away the finished work items of a line that ends.
  */
-ships_by: Shipping, destination: LineDestination, };
+ships_by: Shipping, 
+/**
+ * The name under which the line is drawn with its neighbours of the same group, for example `From clients`; `None` for none.
+ */
+group: string | null, destination: LineDestination, };

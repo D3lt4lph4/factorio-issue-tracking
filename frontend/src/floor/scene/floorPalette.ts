@@ -148,9 +148,14 @@ export const railColour = {
   engine: 0xb8442e,
   engineDark: 0x6e2a1d,
   cab: 0x2b323c,
-  wagon: 0x4b5665,
+  wagon: 0x55606e,
   wagonEdge: 0x2b323c,
+  hold: 0x1d2228,
+  tank: 0x7a8794,
   load: 0xc9a54a,
+  stripe: 0xe0b83a,
+  glass: 0x9cc4e4,
+  lamp: 0xfff3b0,
 };
 
 /** The belt of work items created by e-mail: a mailbox for a storage and a blue bay under the row. */

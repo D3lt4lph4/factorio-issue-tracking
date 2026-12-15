@@ -67,6 +67,12 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
             });
         }
     };
+    // A line shipping by train is drawn as a column, which has no place for exit chests.
+    if ships_by == Shipping::Train && !file.exits.is_empty() {
+        return Err(ConfigError::TrainLineWithExits {
+            line: key.to_string(),
+        });
+    }
     Ok(Line {
         key: key.to_string(),
         name: file.name.clone(),
@@ -79,6 +85,7 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
             by_email: only.by_email,
         }),
         ships_by,
+        group: file.group.clone(),
         destination,
     })
 }
@@ -140,6 +147,7 @@ mod tests {
             name: "Development".to_string(),
             category: None,
             only: None,
+            group: None,
             ships_by: None,
             steps,
             exits: vec![],

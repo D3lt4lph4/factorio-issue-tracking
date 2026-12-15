@@ -22,8 +22,9 @@ lines:
     # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
     # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
     # line, in file order, that takes it, so the last of them has no `only`.
-    # Optional, on a line that ends: `ships_by: train` ends it at a platform instead of a rocket silo; consecutive lines
-    # shipping by train share one track and one train.
+    # Optional, on a line that ends: `ships_by: train` draws it as a column under the other lines, ending at a platform on the
+    # track that crosses the floor; no line may feed it and it has no exits. `group: "From us"` draws the consecutive columns
+    # naming the same group together, under that name.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }

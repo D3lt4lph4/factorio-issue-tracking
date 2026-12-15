@@ -45,6 +45,7 @@ const TOUCH_REACH = 14;
 const MOUSE_REACH = 4;
 const SMALL_NAME = 15;
 const LARGE_NAME = 30;
+const GROUP_NAME = 22;
 
 const stationKey = (layout: { lineKey: string; step: { label: string } }) => `${layout.lineKey}|${layout.step.label}`;
 
@@ -79,6 +80,7 @@ export class FloorScene {
   private chests = new Map<string, Chest>();
   private silos = new Map<string, RocketSilo | TrainPlatform>();
   private rails = new Map<string, Rail>();
+  private groupNames = new Map<string, LineName>();
   private railList: Rail[] = [];
   private spills = new Map<string, Spill>();
   private ores = new Map<string, OrePatch>();
@@ -413,7 +415,26 @@ export class FloorScene {
       (station) => this.simplifiedLayer.addChild(new StationBlock(station)),
       (drawn, station) => drawn.update(station),
     );
+    // A column has no loader arm: its belt comes down onto the station.
+    const columnKeys = new Set(layout.columns.map((column) => column.lineKey));
+    for (const [key, arm] of this.arms) {
+      arm.visible = !columnKeys.has(key.split("|")[0]!);
+    }
+    this.groupNames = reuseByKey(
+      this.groupNames,
+      layout.groups,
+      (group) => group.name,
+      (group) =>
+        this.chestLayer.addChild(
+          new LineName({ lineKey: group.name, text: group.name, at: { x: group.rect.x + 0.4, y: group.rect.y + 0.25 } }, GROUP_NAME, group.rect.w - 0.8),
+        ),
+      (drawn, group) =>
+        drawn.update({ lineKey: group.name, text: group.name, at: { x: group.rect.x + 0.4, y: group.rect.y + 0.25 } }, group.rect.w - 0.8),
+    );
     const rowWidth = (lineKey: string) => {
+      if (columnKeys.has(lineKey)) {
+        return 5;
+      }
       const row = layout.rows.find((candidate) => candidate.lineKey === lineKey);
       return row ? row.endX - row.startX - 0.6 : 8;
     };
