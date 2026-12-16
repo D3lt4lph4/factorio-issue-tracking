@@ -13,6 +13,11 @@ use crate::sync_store::SyncStore;
 /// How many issues have their label events and merge requests fetched at once.
 const CONCURRENCY: usize = 8;
 
+/// How far before the start of the last succeeded run a run reads again. The source can serve a change a few seconds late:
+/// a run that read just after it gets the old state, and without this overlap no later run would ask for it again.
+// lean: a fixed overlap, a change served more than ten minutes late is still lost; compare each issue's stored state if that happens.
+const OVERLAP_MINUTES: i64 = 10;
+
 /// Starts a run and performs it. When a run is already running, that one is returned and nothing starts.
 pub async fn sync_now<S: IssueSource, T: SyncStore>(
     source: &S,
@@ -24,7 +29,7 @@ pub async fn sync_now<S: IssueSource, T: SyncStore>(
     }
 }
 
-/// Performs the run `run_id` (already recorded as running): reads what changed since the last
+/// Performs the run `run_id` (already recorded as running): reads what changed since shortly before the last
 /// succeeded run and which features are open, saves it, and records the run as succeeded with counts or failed with the error message.
 pub async fn run_sync<S: IssueSource, T: SyncStore>(
     source: &S,
@@ -41,7 +46,10 @@ async fn read_and_save<S: IssueSource, T: SyncStore>(
     source: &S,
     store: &T,
 ) -> Result<SyncCounts, SyncError> {
-    let since: Option<DateTime<Utc>> = store.last_succeeded_started_at().await?;
+    let since: Option<DateTime<Utc>> = store
+        .last_succeeded_started_at()
+        .await?
+        .map(|started_at| started_at - chrono::Duration::minutes(OVERLAP_MINUTES));
     let issues = source.changed_issues(since).await?;
     let mut counts = SyncCounts::default();
     let mut synced = futures::stream::iter(issues)
@@ -143,15 +151,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_next_run_reads_since_the_start_of_the_last_succeeded_run() {
+    async fn the_next_run_reads_since_ten_minutes_before_the_start_of_the_last_succeeded_run() {
         let source = FakeSource::with_issues(vec![issue(1)]);
         let store = FakeStore::default();
         sync_now(&source, &store).await.unwrap();
         let first_start = store.runs.lock().unwrap()[0].started_at;
         sync_now(&source, &store).await.unwrap();
+        // A change the source served late to the first run is read again by the second.
         assert_eq!(
             source.since_asked.lock().unwrap().as_slice(),
-            [None, Some(first_start)]
+            [None, Some(first_start - chrono::Duration::minutes(10))]
         );
     }
 
