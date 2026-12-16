@@ -757,7 +757,8 @@ export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLay
       builder.placeColumn(line, axis, storageBottom, platformTop, { x: nameX, y: storageBottom + 0.85 }, "up"),
     );
     rails.push({ y: railY, side: "top", lines: flowingUp, stops });
-    top = bandBottom;
+    // Rows sit on half tiles, a merger counts on it to face the feeder row in its middle.
+    top = Math.ceil(bandBottom);
     oreTop = railY + RAIL_WIDTH + 0.5;
   }
 
