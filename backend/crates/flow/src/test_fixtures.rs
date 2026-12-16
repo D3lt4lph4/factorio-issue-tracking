@@ -7,7 +7,7 @@ use factory_domain::factory::Factory;
 use factory_domain::feature::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::line::{Exit, Line, LineDestination, LineOnly};
+use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::storage::Storage;
@@ -46,6 +46,7 @@ pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
         only: None,
         group: None,
         flows: factory_domain::line::ColumnFlow::Down,
+        parked: None,
         ships_by: factory_domain::line::Shipping::Rocket,
         destination,
     }
@@ -66,6 +67,15 @@ pub fn with_storage(mut line: Line, label: &str, capacity: Option<u32>) -> Line 
         label: label.to_string(),
         capacity,
         priority_prefix: "priority::".to_string(),
+    });
+    line
+}
+
+/// A parked tank named after its label.
+pub fn with_parked(mut line: Line, label: &str) -> Line {
+    line.parked = Some(ParkedTank {
+        name: label.to_string(),
+        label: label.to_string(),
     });
     line
 }

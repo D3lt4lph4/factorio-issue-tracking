@@ -17,6 +17,10 @@ released: number,
  */
 open: number, 
 /**
+ * Open work items set aside in the parked tank of a line; they count neither on the lines nor in `off_floor`.
+ */
+parked: number, 
+/**
  * Open work items that no line holds: the spilled ones and the ore together.
  */
 off_floor: number, 

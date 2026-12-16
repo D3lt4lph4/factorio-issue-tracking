@@ -39,6 +39,10 @@ export const EXIT_SLOT = 3;
 /** The patch of ground below a line's first belt where its spilled items lie; no wider than the shortest belt. */
 export const SPILL_WIDTH = 2;
 export const SPILL_HEIGHT = 1.5;
+/** The parked tank of a line, beside its storage, and the length of the pipe between the two. */
+export const PARKED_WIDTH = 2;
+export const PARKED_HEIGHT = 1.5;
+export const PARKED_PIPE = 0.5;
 /** The strip left of the lines holding the ore patches, wide enough for the largest patch and a gap. */
 export const ORE_STRIP_WIDTH = 6;
 export const ORE_MIN_SIDE = 1.5;

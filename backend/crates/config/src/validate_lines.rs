@@ -1,4 +1,6 @@
-use factory_domain::line::{ColumnFlow, Exit, Line, LineDestination, LineOnly, Shipping};
+use factory_domain::line::{
+    ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
+};
 use factory_domain::step::{Step, StepRequirement};
 
 use crate::error::ConfigError;
@@ -102,6 +104,10 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
         ships_by,
         group: file.group.clone(),
         flows,
+        parked: file.parked.as_ref().map(|parked| ParkedTank {
+            name: parked.name.clone(),
+            label: parked.label.clone(),
+        }),
         destination,
     })
 }
@@ -165,6 +171,7 @@ mod tests {
             only: None,
             group: None,
             flows: None,
+            parked: None,
             ships_by: None,
             steps,
             exits: vec![],

@@ -1,4 +1,4 @@
-// The words of the stray panel: its title and first sentence for spilled items and for an ore patch, and when an item was last touched.
+// The words of the stray panel: its title and first sentence for spilled items, for a parked tank and for an ore patch, and when an item was last touched.
 // Pure TypeScript: no Vue, no drawing.
 import type { StrayItem } from "../api/generated/StrayItem";
 
@@ -11,6 +11,16 @@ export function spillTitle(lineName: string): string {
 export function spillSentence(count: number, category: string | null): string {
   const label = category ? `the ${category} label` : "this line's category";
   return `${count} open, carrying ${label} without a step of the line, or a step of the line without it. The longest untouched first.`;
+}
+
+/** "Support · Out of scope" */
+export function parkedTitle(lineName: string, tankName: string): string {
+  return `${lineName} · ${tankName}`;
+}
+
+/** Why the items are in the tank, naming its label. */
+export function parkedSentence(count: number, label: string): string {
+  return `${count} open, set aside with the ${label} label to be handled later. The longest untouched first.`;
 }
 
 /** "Ore · Mobile" */

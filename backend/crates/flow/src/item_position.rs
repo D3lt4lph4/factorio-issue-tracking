@@ -1,6 +1,6 @@
 //! Where an open work item is. A line that names a category holds only the items carrying it; a line that names none holds
 //! any item carrying one of its labels. A line that is only for some work items holds only those, and among lines sharing
-//! a label an item goes to the first, in file order, that takes it. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, or not on the floor at all.
+//! a label an item goes to the first, in file order, that takes it. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, set aside in its parked tank, or not on the floor at all.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -28,6 +28,10 @@ pub enum ItemPosition {
     InStorage {
         line: usize,
         entered_at: DateTime<Utc>,
+    },
+    /// Set aside in the parked tank of the line.
+    Parked {
+        line: usize,
     },
     OffFloor,
 }
@@ -57,7 +61,7 @@ fn may_hold(factory: &Factory, line: &Line, item: &WorkItem) -> bool {
         && only_takes(factory, line, item)
 }
 
-/// Whether two lines are belts of one process: they declare the same category, or share a step, storage or exit label.
+/// Whether two lines are belts of one process: they declare the same category, or share a step, storage, exit or parked label.
 fn share_a_label(a: &Line, b: &Line) -> bool {
     let labels = |line: &'_ Line| -> Vec<String> {
         line.steps
@@ -65,6 +69,7 @@ fn share_a_label(a: &Line, b: &Line) -> bool {
             .map(|step| step.label.clone())
             .chain(line.exits.iter().map(|exit| exit.label.clone()))
             .chain(line.storage.iter().map(|storage| storage.label.clone()))
+            .chain(line.parked.iter().map(|parked| parked.label.clone()))
             .collect()
     };
     let of_b = labels(b);
@@ -87,8 +92,8 @@ fn first_takers(factory: &Factory, lets_in: impl Fn(&Line) -> bool) -> Vec<bool>
         .collect()
 }
 
-/// Only the labels of the lines that hold the item count. An exit label wins over everything. A step label wins over
-/// a storage label (the item has started).
+/// Only the labels of the lines that hold the item count. An exit label wins over everything, then a parked label
+/// (the item is set aside, wherever it was). A step label wins over a storage label (the item has started).
 /// Among several step labels, the most recently entered wins; on a tie, the later in file order.
 /// Among several storage labels (of different lines), the first line in file order wins.
 pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
@@ -107,6 +112,15 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
                 exit,
             };
         }
+    }
+    if let Some(line) = factory.lines.iter().enumerate().position(|(index, line)| {
+        holds[index]
+            && line
+                .parked
+                .as_ref()
+                .is_some_and(|parked| item.labels.contains(&parked.label))
+    }) {
+        return ItemPosition::Parked { line };
     }
     let carried: Vec<(StepAt, DateTime<Utc>)> = StepAt::all(factory)
         .filter(|at| holds[at.line] && item.labels.contains(&at.step_in(factory).label))
@@ -168,7 +182,7 @@ mod tests {
     use super::*;
     use crate::test_fixtures::{
         added, at, by_email, ends, factory, feeds, line, step, support_belts, with_category,
-        with_exit, with_storage, work_item,
+        with_exit, with_parked, with_storage, work_item,
     };
 
     fn two_lines() -> Factory {
@@ -400,6 +414,85 @@ mod tests {
             ItemPosition::InStorage { line, .. } => Some(line),
             _ => None,
         }
+    }
+
+    /// dev names the category `cat::dev` and parks `dev::stale`; ops names no category and parks `ops::later`.
+    fn parking() -> Factory {
+        factory(vec![
+            with_parked(
+                with_category(
+                    with_storage(
+                        line("dev", vec![step("dev::doing", 1, 1.0)], ends()),
+                        "dev::backlog",
+                        None,
+                    ),
+                    "cat::dev",
+                ),
+                "dev::stale",
+            ),
+            with_parked(
+                line("ops", vec![step("ops::doing", 1, 1.0)], ends()),
+                "ops::later",
+            ),
+        ])
+    }
+
+    #[test]
+    fn an_item_with_the_category_and_the_parked_label_of_a_line_is_parked_on_it() {
+        let item = work_item(1, &["cat::dev", "dev::stale"]);
+        assert_eq!(
+            item_position(&parking(), &item, &[]),
+            ItemPosition::Parked { line: 0 }
+        );
+    }
+
+    #[test]
+    fn the_parked_label_wins_over_a_step_or_storage_label_of_the_line() {
+        let at_step = work_item(1, &["cat::dev", "dev::stale", "dev::doing"]);
+        let stored = work_item(2, &["cat::dev", "dev::stale", "dev::backlog"]);
+        for item in [at_step, stored] {
+            assert_eq!(
+                item_position(&parking(), &item, &[]),
+                ItemPosition::Parked { line: 0 }
+            );
+        }
+    }
+
+    #[test]
+    fn the_parked_label_without_the_category_of_the_line_parks_nothing() {
+        let item = work_item(1, &["dev::stale"]);
+        assert_eq!(
+            item_position(&parking(), &item, &[]),
+            ItemPosition::OffFloor
+        );
+    }
+
+    #[test]
+    fn a_line_naming_no_category_parks_on_its_parked_label_alone() {
+        let item = work_item(1, &["ops::later"]);
+        assert_eq!(
+            item_position(&parking(), &item, &[]),
+            ItemPosition::Parked { line: 1 }
+        );
+    }
+
+    #[test]
+    fn among_belts_sharing_a_parked_label_an_item_is_parked_on_the_first_that_takes_it() {
+        let mut belts = support_belts();
+        belts.lines = belts
+            .lines
+            .into_iter()
+            .map(|belt| with_parked(belt, "support::stale"))
+            .collect();
+        let parked_on = |item: &WorkItem| item_position(&belts, item, &[]);
+        let of_haropa = work_item(1, &["cat::support", "support::stale", "Haropa"]);
+        assert_eq!(parked_on(&of_haropa), ItemPosition::Parked { line: 1 });
+        assert_eq!(
+            parked_on(&by_email(of_haropa)),
+            ItemPosition::Parked { line: 0 }
+        );
+        let of_nobody = work_item(2, &["cat::support", "support::stale"]);
+        assert_eq!(parked_on(&of_nobody), ItemPosition::Parked { line: 2 });
     }
 
     #[test]

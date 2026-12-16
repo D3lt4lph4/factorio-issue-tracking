@@ -1,5 +1,5 @@
 // What a tap on the floor touches: a work item (and so its station), a station, the belt leading into a station, a storage tank, a rocket silo,
-// the items spilled beside a line, or an ore patch.
+// the items spilled beside a line, its parked tank, or an ore patch.
 import { ITEM_SIZE } from "./floorMeasures";
 import type { FloorLayout } from "./floorLayout";
 import { contains, type Point } from "./geometry";
@@ -15,6 +15,7 @@ export type FloorHit =
   | { kind: "storage"; lineKey: string }
   | { kind: "silo"; lineKey: string }
   | { kind: "spill"; lineKey: string }
+  | { kind: "parked"; lineKey: string }
   | { kind: "ore"; name: string };
 
 /** What tells two hits apart as targets: a tap on another item of the same station is the same target. */
@@ -66,6 +67,12 @@ export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withIt
   for (const spill of layout.spills) {
     if (contains(spill.rect, point, tolerance)) {
       return { kind: "spill", lineKey: spill.lineKey };
+    }
+  }
+
+  for (const tank of layout.parkedTanks) {
+    if (contains(tank.rect, point, tolerance)) {
+      return { kind: "parked", lineKey: tank.lineKey };
     }
   }
 

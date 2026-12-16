@@ -64,6 +64,7 @@ fn line(
         only: None,
         group: None,
         flows: factory_domain::line::ColumnFlow::Down,
+        parked: None,
         ships_by: factory_domain::line::Shipping::Rocket,
         destination,
     }

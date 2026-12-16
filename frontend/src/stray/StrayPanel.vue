@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The selected stray work items: the ones spilled beside a line, or an ore patch. Its title, why they are there, and the items,
+// The selected stray work items: the ones spilled beside a line, the ones in its parked tank, or an ore patch. Its title, why they are there, and the items,
 // the longest untouched first, each with its labels; an ore patch lists them under their project. It must not hold the selection; it is given it.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
@@ -7,7 +7,7 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { itemsByProject } from "./itemsByProject";
 import type { StraySelection } from "./selectedStray";
-import { lastTouched, oreSentence, oreTitle, spillSentence, spillTitle } from "./strayWords";
+import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
 
 const props = defineProps<{
   factory: Factory;
@@ -23,6 +23,12 @@ function found(): { title: string; sentence: string; items: StrayItem[]; byProje
     return patch ? { title: oreTitle(patch.name), sentence: oreSentence(patch.count), items: patch.items, byProject: true } : null;
   }
   const line = props.factory.lines.find((candidate) => candidate.key === selection.lineKey);
+  if (selection.kind === "parked") {
+    const parked = props.snapshot.lines.find((candidate) => candidate.key === selection.lineKey)?.parked;
+    return line?.parked && parked
+      ? { title: parkedTitle(line.name, line.parked.name), sentence: parkedSentence(parked.length, line.parked.label), items: parked, byProject: false }
+      : null;
+  }
   const spilled = props.snapshot.lines.find((candidate) => candidate.key === selection.lineKey)?.spilled;
   return line && spilled
     ? { title: spillTitle(line.name), sentence: spillSentence(spilled.length, line.category), items: spilled, byProject: false }

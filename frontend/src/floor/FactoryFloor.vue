@@ -44,7 +44,7 @@ function showLayout(next: FloorLayout): void {
   shown = current;
 }
 
-/** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items and ore patches. */
+/** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
 const targets = computed(() => [
   ...layout.value.storages.map((storage) => ({
     hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
@@ -65,6 +65,11 @@ const targets = computed(() => [
     hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled items`,
+  })),
+  ...layout.value.parkedTanks.map((tank) => ({
+    hit: { kind: "parked", lineKey: tank.lineKey } as FloorHit,
+    key: `${tank.lineKey}/parked`,
+    name: `${tank.lineName} ${tank.name}`,
   })),
   ...layout.value.ores.map((ore) => ({
     hit: { kind: "ore", name: ore.patch.name } as FloorHit,

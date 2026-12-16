@@ -3,6 +3,7 @@ import type { ColumnFlow } from "./ColumnFlow";
 import type { Exit } from "./Exit";
 import type { LineDestination } from "./LineDestination";
 import type { LineOnly } from "./LineOnly";
+import type { ParkedTank } from "./ParkedTank";
 import type { Shipping } from "./Shipping";
 import type { Step } from "./Step";
 import type { Storage } from "./Storage";
@@ -38,4 +39,8 @@ group: string | null,
 /**
  * Which way the column of a line shipping by train runs.
  */
-flows: ColumnFlow, destination: LineDestination, };
+flows: ColumnFlow, 
+/**
+ * The tank for the work items of the line set aside; `None` when the line has none.
+ */
+parked: ParkedTank | null, destination: LineDestination, };

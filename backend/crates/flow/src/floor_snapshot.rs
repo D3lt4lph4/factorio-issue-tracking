@@ -54,6 +54,8 @@ pub struct FloorSnapshot {
     pub released: u32,
     /// Every open work item, on a line or not.
     pub open: u32,
+    /// Open work items set aside in the parked tank of a line; they count neither on the lines nor in `off_floor`.
+    pub parked: u32,
     /// Open work items that no line holds: the spilled ones and the ore together.
     pub off_floor: u32,
     /// The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
@@ -75,6 +77,8 @@ pub struct LineFloor {
     /// Open work items that fell off this line (its category and none of its labels, or one of its labels without its
     /// category), the longest untouched first.
     pub spilled: Vec<StrayItem>,
+    /// Open work items set aside in the parked tank of this line, the longest untouched first; empty when it has none.
+    pub parked: Vec<StrayItem>,
     /// Items not started, before the first station; `None` when the line has no storage.
     pub storage: Option<StorageFloor>,
 }
@@ -177,12 +181,14 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let mut exits = Vec::new();
     let mut open = 0;
     let mut off_floor = 0;
+    let mut parked = 0;
     let mut released = 0;
     let mut released_by_line = vec![0_u32; factory.lines.len()];
     let mut released_by_feature: HashMap<i64, u32> = HashMap::new();
     let mut strays_by_feature: HashMap<i64, u32> = HashMap::new();
     let mut closed_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
     let mut spilled_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
+    let mut parked_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
     let mut ore: Vec<&WorkItem> = Vec::new();
     for item in input.work_items {
         let item_history = history.get(&item.id).unwrap_or(&no_history);
@@ -218,6 +224,14 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                     entered_at,
                     features: item_features.get(&item.id).unwrap_or(&no_ids),
                 }),
+            ItemPosition::Parked { line } if is_open(item) => {
+                parked += 1;
+                // Set aside: for its features, not started like a stray.
+                for feature in item_features.get(&item.id).unwrap_or(&no_ids) {
+                    *strays_by_feature.entry(*feature).or_default() += 1;
+                }
+                parked_by_line[line].push(item);
+            }
             ItemPosition::OffFloor if is_open(item) => {
                 off_floor += 1;
                 for feature in item_features.get(&item.id).unwrap_or(&no_ids) {
@@ -312,6 +326,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 input.now.date_naive(),
             ),
             spilled: stray_items(std::mem::take(&mut spilled_by_line[line_index])),
+            parked: stray_items(std::mem::take(&mut parked_by_line[line_index])),
             storage: line.storage.as_ref().map(|storage| {
                 storage_floor(
                     storage,
@@ -334,6 +349,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
         lines,
         released,
         open,
+        parked,
         off_floor,
         ore: if factory.ore {
             ore_by_group(&factory.gitlab.groups, ore)
@@ -394,7 +410,7 @@ mod tests {
     use super::*;
     use crate::test_fixtures::{
         added, at, by_email, ends, factory, feeds, line, merge_request, review_step, step,
-        support_belts, with_category, with_exit, with_storage, work_item,
+        support_belts, with_category, with_exit, with_parked, with_storage, work_item,
     };
 
     /// spec (one step, 1 place) feeds dev (storage of capacity 2; doing: 1 place, review: 1 place, requires merge request and reviewer).
@@ -966,6 +982,91 @@ mod tests {
         });
         let card = &floor.features[0];
         assert_eq!((card.released, card.open, card.not_started), (0, 3, 2));
+    }
+
+    /// `categorised`, whose line dev parks `dev::stale`.
+    fn parking() -> Factory {
+        let mut factory = categorised();
+        factory.lines[1] = with_parked(factory.lines[1].clone(), "dev::stale");
+        factory
+    }
+
+    fn parked(floor: &FloorSnapshot, line: usize) -> Vec<i64> {
+        floor.lines[line]
+            .parked
+            .iter()
+            .map(|item| item.work_item_id)
+            .collect()
+    }
+
+    #[test]
+    fn the_open_items_set_aside_are_in_the_parked_tank_of_their_line_and_nowhere_else() {
+        let mut touched_last = work_item(1, &["cat::dev", "dev::stale"]);
+        touched_last.updated_at = at(10, 0);
+        let items = [
+            touched_last,
+            // Parked although it carries a step label, then a storage label.
+            work_item(2, &["cat::dev", "dev::stale", "dev::doing"]),
+            work_item(3, &["cat::dev", "dev::stale", "dev::backlog"]),
+            // Without the category: spilled beside the line.
+            work_item(4, &["dev::stale"]),
+            // Closed: not parked.
+            closed(5, &["cat::dev", "dev::stale"], 8),
+            work_item(6, &["cat::dev", "dev::doing"]),
+        ];
+        let floor = snapshot_of(&parking(), &items);
+        assert_eq!(parked(&floor, 1), vec![2, 3, 1]);
+        assert!(parked(&floor, 0).is_empty() && parked(&floor, 2).is_empty());
+        assert_eq!(spilled(&floor, 1), vec![4]);
+        assert_eq!(ids(&floor.lines[1].stations[0].items), vec![6]);
+        assert_eq!(floor.lines[1].storage.as_ref().unwrap().count, 0);
+    }
+
+    #[test]
+    fn the_parked_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
+        let items = [
+            work_item(1, &["cat::dev", "dev::doing"]),
+            work_item(2, &["cat::dev", "dev::stale"]),
+            work_item(3, &["cat::dev", "dev::stale"]),
+            work_item(4, &["cat::dev"]),
+            closed(5, &["cat::dev", "dev::stale"], 8),
+        ];
+        let floor = snapshot_of(&parking(), &items);
+        assert_eq!((floor.open, floor.parked, floor.off_floor), (4, 2, 1));
+    }
+
+    #[test]
+    fn a_feature_counts_its_parked_items_as_open_and_not_started() {
+        let features = [Feature {
+            id: 7,
+            source_ref: "7".to_string(),
+            title: "Billing".to_string(),
+            web_url: None,
+            state: None,
+            synced_at: at(7, 0),
+        }];
+        let items = [
+            work_item(1, &["cat::dev", "dev::doing"]),
+            work_item(2, &["cat::dev", "dev::stale"]),
+        ];
+        let memberships: Vec<FeatureMembership> = (1..=2)
+            .map(|work_item_id| FeatureMembership {
+                work_item_id,
+                feature_id: 7,
+            })
+            .collect();
+        let floor = floor_snapshot(&FloorInput {
+            factory: &parking(),
+            work_items: &items,
+            label_changes: &[],
+            merge_requests: &[],
+            features: &features,
+            feature_memberships: &memberships,
+            now: at(11, 0),
+            released_since: None,
+        });
+        let card = &floor.features[0];
+        assert_eq!((card.open, card.not_started), (2, 1));
     }
 
     #[test]

@@ -29,6 +29,7 @@ import { OrePatch } from "./OrePatch";
 import { Railway } from "./Railway";
 import { reuseByKey } from "./reuseByKey";
 import { RocketSilo } from "./RocketSilo";
+import { ParkedTank } from "./ParkedTank";
 import { Spill } from "./Spill";
 import { StationBlock } from "./StationBlock";
 import { StorageTank } from "./StorageTank";
@@ -38,7 +39,7 @@ import { TrainPlatform } from "./TrainPlatform";
 export type FloorSelection = FloorHit;
 
 /** What shows an outline under the pointer. */
-type Hoverable = Machine | StorageTank | RocketSilo | TrainPlatform | Spill | OrePatch;
+type Hoverable = Machine | StorageTank | RocketSilo | TrainPlatform | Spill | ParkedTank | OrePatch;
 
 /** Screen pixels around a tap that still reach a target, so small items stay tappable by a finger. */
 const TOUCH_REACH = 14;
@@ -84,6 +85,7 @@ export class FloorScene {
   private groupNames = new Map<string, LineName>();
 
   private spills = new Map<string, Spill>();
+  private parkedTanks = new Map<string, ParkedTank>();
   private ores = new Map<string, OrePatch>();
   private tanks = new Map<string, StorageTank>();
   private machines = new Map<string, Machine>();
@@ -286,6 +288,8 @@ export class FloorScene {
       target = this.siloOf(hit.lineKey) ?? null;
     } else if (hit?.kind === "spill") {
       target = this.spills.get(hit.lineKey) ?? null;
+    } else if (hit?.kind === "parked") {
+      target = this.parkedTanks.get(hit.lineKey) ?? null;
     } else if (hit?.kind === "ore") {
       target = this.ores.get(hit.name) ?? null;
     }
@@ -382,6 +386,13 @@ export class FloorScene {
       (spill) => this.chestLayer.addChild(new Spill(spill)),
       (drawn, spill) => drawn.update(spill),
     );
+    this.parkedTanks = reuseByKey(
+      this.parkedTanks,
+      layout.parkedTanks,
+      (tank) => tank.lineKey,
+      (tank) => this.chestLayer.addChild(new ParkedTank(tank)),
+      (drawn, tank) => drawn.update(tank),
+    );
     this.ores = reuseByKey(
       this.ores,
       layout.ores,
@@ -460,7 +471,7 @@ export class FloorScene {
     this.machineList = [...this.machines.values()];
     this.armList = [...this.arms.values()];
     this.tankList = [...this.tanks.values()];
-    const drawn: unknown[] = [...this.machineList, ...this.tankList, ...this.silos.values(), ...this.spills.values(), ...this.ores.values()];
+    const drawn: unknown[] = [...this.machineList, ...this.tankList, ...this.silos.values(), ...this.spills.values(), ...this.parkedTanks.values(), ...this.ores.values()];
     if (this.hovered && !drawn.includes(this.hovered)) {
       this.hovered = null;
     }
@@ -560,6 +571,9 @@ export class FloorScene {
     for (const spill of this.spills.values()) {
       spill.setSelected(selection?.kind === "spill" && selection.lineKey === spill.layout.lineKey);
     }
+    for (const tank of this.parkedTanks.values()) {
+      tank.setSelected(selection?.kind === "parked" && selection.lineKey === tank.layout.lineKey);
+    }
     for (const ore of this.ores.values()) {
       ore.setSelected(selection?.kind === "ore" && selection.name === ore.layout.patch.name);
     }
@@ -625,6 +639,8 @@ export class FloorScene {
         return this.siloOf(selection.lineKey);
       case "spill":
         return this.spills.get(selection.lineKey);
+      case "parked":
+        return this.parkedTanks.get(selection.lineKey);
       case "ore":
         return this.ores.get(selection.name);
     }

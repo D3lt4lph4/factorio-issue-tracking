@@ -34,7 +34,7 @@ pub struct StuckAt {
 }
 
 /// Features in the order given. `released_by_feature` maps a feature id to its released member count,
-/// `strays_by_feature` to the count of its open members on no line (spilled or ore).
+/// `strays_by_feature` to the count of its open members on no line (spilled or ore) or set aside in a parked tank.
 pub fn feature_progress(
     features: &[Feature],
     lines: &[LineFloor],
@@ -166,6 +166,7 @@ mod tests {
                 total: 0,
             },
             spilled: vec![],
+            parked: vec![],
             storage: Some(StorageFloor {
                 name: "Backlog".to_string(),
                 label: "dev::backlog".to_string(),

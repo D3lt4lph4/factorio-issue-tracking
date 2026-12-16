@@ -4,7 +4,7 @@ use factory_domain::line::Line;
 
 use crate::error::ConfigError;
 
-/// A step, exit or storage label belongs to one line, unless the lines sharing it are told apart: a later line may
+/// A step, exit, storage or parked label belongs to one line, unless the lines sharing it are told apart: a later line may
 /// reuse a label of an earlier one that is only for some work items (it has an `only`), and takes what that one leaves.
 pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
     // For each label, who used it last: its description, its line, and whether that line takes every work item.
@@ -29,6 +29,12 @@ pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
                 (
                     storage.label.as_str(),
                     format!("storage `{}` of line `{}`", storage.name, line.key),
+                )
+            }))
+            .chain(line.parked.iter().map(|parked| {
+                (
+                    parked.label.as_str(),
+                    format!("parked tank `{}` of line `{}`", parked.name, line.key),
                 )
             }));
         for (label, owner) in owners {
@@ -75,6 +81,7 @@ mod tests {
             only: None,
             group: None,
             flows: factory_domain::line::ColumnFlow::Down,
+            parked: None,
             ships_by: factory_domain::line::Shipping::Rocket,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),

@@ -17,7 +17,8 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - **ore**, **patch**: with `ore: true` the ore is grouped into patches on a strip left of the lines, one per subgroup or project directly inside a read group (`acme/product/mobile/app` read through `acme/product` gives the patch `mobile`; a project inside no read group gives a patch named by its full path); the largest first, each sized by its count. Without the `ore` key no patch is shown. Spilled items list their items the longest untouched first; the panel of a patch lists them under their project, the project holding the most first.
 - **feeds**: a line feeding another line. **exits**: legitimate ways out of a line (e.g. closed without development). **ends_at**: the final state of a line that feeds nothing.
 - **feature**: a group of work items across lines; never itself on a line. With the `epic` source a sync also reads the open epics of the configured groups (subgroups included): only those have a card, even with no work item yet, and an epic closed in GitLab has none. A card counts the feature's open work items wherever they are: those in a storage or on no line are "not started". A card links to the feature in GitLab. A label source tells no state: all its features have a card.
-- **open**, **off_floor**: the count of every open work item, and of the strays among them (spilled and ore together); shown beside the legend ("592 open: 213 on the lines, 379 on none").
+- **parked**: an optional tank beside a line (`parked: { name, label }`) for its open work items set aside, kept open to be handled later: the line holds them (its category, its `only`) and they carry the parked label, which wins over a step or storage label and loses to an exit label. They are neither on the belts nor strays, a feature counts them as not started, and the panel of the tank lists them the longest untouched first. The label without the line's category is spilled, as any label of the line. Belts of one process may share a parked label like any other. The tank is drawn only when it holds something: on a row under the storage, on a column beside it (without a storage: above, or left of, the first belt).
+- **open**, **parked**, **off_floor**: the count of every open work item, of those parked, and of the strays (spilled and ore together); shown beside the legend ("561 open: 217 on the lines, 115 parked, 229 on none", a count of zero left out).
 - **check**: a requirement on work items (e.g. a task identifier pattern).
 - **sync**: pulling from GitLab into Postgres, on a button click or at start-up.
 - **work_item**, **label_change**, **merge_request**: the synced GitLab data.
@@ -82,13 +83,13 @@ issue-factory/
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
       │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, exit chests, a silo per line, the spilled items, the ore patches on their strip; feeders stacked left of the line they feed), lineTree,
-      │  │               beltPile, stationSlots, hitTest (item, storage, spilled items, ore patch, silo, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
+      │  │               beltPile, stationSlots, hitTest (item, storage, spilled items, parked tank, ore patch, silo, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
       │  │               initialFrame (what the view opens on; phone: floor height around the most troubled station);
       │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items)
       │  ├─ travel/      pure TS: snapshotDiff (which items moved, were taken out of a storage, entered, left and to which chest), travelPath (the way along the
       │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload trips)
       │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
-      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest (an exit chest), RocketSilo (a line's silo, large or small: the rocket being loaded, its count, the last launch), Spill (the items spilled beside a line), OrePatch, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
+      │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest (an exit chest), RocketSilo (a line's silo, large or small: the rocket being loaded, its count, the last launch), Spill (the items spilled beside a line), ParkedTank (the tank of the items set aside, its count and its pipe), OrePatch, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
       │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
       │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
       │                  floorText, floorPalette
@@ -96,7 +97,7 @@ issue-factory/
       ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence), warningWords.ts (also used by storage/)
       ├─ storage/        StoragePanel.vue (a storage's items in priority order), selectedStorage.ts
       ├─ silo/           SiloPanel.vue (the rocket being loaded with its items, the earlier launches), selectedSilo.ts, rocketWords.ts (rocket name, headline, launch lines)
-      ├─ stray/          StrayPanel.vue (the items spilled beside a line, or an ore patch), selectedStray.ts, strayWords.ts (titles, sentences, last touched)
+      ├─ stray/          StrayPanel.vue (the items spilled beside a line, those in its parked tank, or an ore patch), selectedStray.ts, strayWords.ts (titles, sentences, last touched)
       ├─ team/           TeamFilter.vue, selectedTeamMember.ts, teamMembers.ts
       └─ sync/           SyncControl.vue, syncRun.ts (latest and last succeeded run, polling, message)
 ```

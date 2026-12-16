@@ -65,6 +65,7 @@ pub struct LineFile {
     #[serde(default)]
     pub exits: Vec<ExitFile>,
     pub storage: Option<StorageFile>,
+    pub parked: Option<ParkedFile>,
     pub feeds: Option<String>,
     pub ends_at: Option<String>,
 }
@@ -94,6 +95,13 @@ pub struct StorageFile {
     pub label: String,
     pub capacity: Option<u32>,
     pub priority_prefix: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParkedFile {
+    pub name: String,
+    pub label: String,
 }
 
 #[derive(Debug, Deserialize)]

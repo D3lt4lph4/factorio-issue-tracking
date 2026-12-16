@@ -30,6 +30,7 @@ function line(key: string, steps: number, destination: Line["destination"], exit
     ships_by: "rocket",
     group: null,
     flows: "down",
+    parked: null,
     destination,
   };
 }
@@ -40,6 +41,10 @@ function byTrain(of: Line, group: string | null = null): Line {
 
 function byTrainUp(of: Line, group: string | null = null): Line {
   return { ...byTrain(of, group), flows: "up" };
+}
+
+function withParked(of: Line): Line {
+  return { ...of, parked: { name: "Stale", label: `${of.key}::stale` } };
 }
 
 function withStorage(of: Line, capacity: number | null = 20): Line {
@@ -102,6 +107,7 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
       released: each.destination.kind === "ends_at" ? 7 : 0,
       silo,
       spilled: [],
+      parked: [],
       storage: each.storage
         ? { name: each.storage.name, label: each.storage.label, capacity: each.storage.capacity, count: 5, overflowing: false, items: [] }
         : null,
@@ -109,6 +115,7 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
     features: [],
     released: 7,
     open: 0,
+    parked: 0,
     off_floor: 0,
     ore: [],
   };
@@ -122,6 +129,7 @@ function solidRects(layout: FloorLayout): { name: string; rect: Rect }[] {
     ...layout.chests.map((chest) => ({ name: `chest ${chest.label} of ${chest.lineKey}`, rect: chest.rect })),
     ...layout.silos.map((each) => ({ name: `silo of ${each.lineKey}`, rect: each.rect })),
     ...layout.spills.map((each) => ({ name: `spill of ${each.lineKey}`, rect: each.rect })),
+    ...layout.parkedTanks.map((each) => ({ name: `parked tank of ${each.lineKey}`, rect: each.rect })),
     ...layout.ores.map((each) => ({ name: `ore ${each.patch.name}`, rect: each.rect })),
     ...layout.storages.map((storage) => ({ name: `storage of ${storage.lineKey}`, rect: storage.rect })),
     ...layout.junctions
@@ -363,6 +371,22 @@ describe("layoutFloor", () => {
     expectEverythingInside(layout);
   });
 
+  it("lays the parked tank of a line under its storage, and none for a line that parked nothing", () => {
+    const of = factory([withParked(line("spec", 1, feeds("dev"))), withParked(withStorage(line("dev", 2, ends)))]);
+    const floor = snapshot(of);
+    floor.lines[1]!.parked = [stray(1), stray(2), stray(3)];
+    const layout = layoutFloor(of, floor);
+
+    expect(layout.parkedTanks.map((each) => [each.lineKey, each.name, each.items.length])).toEqual([["dev", "Stale", 3]]);
+    const tank = layout.parkedTanks[0]!.rect;
+    const storage = layout.storages[0]!.rect;
+    expect(tank.x).toBeGreaterThanOrEqual(storage.x);
+    expect(tank.x + tank.w).toBeLessThanOrEqual(storage.x + storage.w);
+    expect(tank.y).toBeGreaterThanOrEqual(storage.y + storage.h);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
   it("puts the ore patches on a strip left of every line, the largest count the largest patch", () => {
     const chain = factory([line("spec", 1, feeds("dev")), line("dev", 2, ends)]);
     const floor = snapshot(chain, () => 3);
@@ -521,6 +545,43 @@ describe("layoutFloor", () => {
     expect([spill.lineKey, spill.items.length]).toEqual(["support", 2]);
     expect(spill.rect.x).toBeGreaterThanOrEqual(firstBelt.x + firstBelt.w);
     expect(spill.rect.y).toBeGreaterThanOrEqual(firstBelt.y);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  it("stands the parked tank of a column beside its storage, level with it, the next column further right", () => {
+    const of = factory([
+      byTrain(withParked(withStorage(line("support", 2, ends)))),
+      byTrain(withParked(withStorage(line("other", 2, ends)))),
+    ]);
+    const floor = snapshot(of);
+    floor.lines[0]!.parked = [stray(1), stray(2)];
+    floor.lines[0]!.spilled = [stray(3)];
+    const layout = layoutFloor(of, floor);
+
+    expect(layout.parkedTanks.map((each) => [each.lineKey, each.items.length])).toEqual([["support", 2]]);
+    const tank = layout.parkedTanks[0]!.rect;
+    const [storage, nextStorage] = layout.storages.map((each) => each.rect);
+    expect(tank.x).toBeGreaterThanOrEqual(storage!.x + storage!.w);
+    expect(tank.y).toBeGreaterThanOrEqual(storage!.y);
+    expect(bottom(tank)).toBeLessThanOrEqual(bottom(storage!));
+    expect(nextStorage!.x).toBeGreaterThanOrEqual(tank.x + tank.w);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  it("stands the parked tank of a column that flows up beside its storage too", () => {
+    const of = factory([byTrainUp(withParked(withStorage(line("mail", 2, ends))))]);
+    const floor = snapshot(of);
+    floor.lines[0]!.parked = [stray(1)];
+    floor.lines[0]!.spilled = [stray(2)];
+    const layout = layoutFloor(of, floor);
+
+    const tank = layout.parkedTanks[0]!.rect;
+    const storage = layout.storages[0]!.rect;
+    expect(tank.x).toBeGreaterThanOrEqual(storage.x + storage.w);
+    expect(tank.y).toBeGreaterThanOrEqual(storage.y);
+    expect(bottom(tank)).toBeLessThanOrEqual(bottom(storage));
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
   });

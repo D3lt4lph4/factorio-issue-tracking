@@ -45,6 +45,19 @@ describe("hitTest", () => {
     expect(hitTest(layout, centre)).toEqual({ kind: "silo", lineKey: "bugs" });
   });
 
+  it("finds the parked tank of a line", () => {
+    const factory = structuredClone(sampleFactory) as Factory;
+    const floor = structuredClone(sampleFloor) as FloorSnapshot;
+    const parked = { work_item_id: 901, iid: 901, project_path: "group/project", title: "Parked", web_url: "https://gitlab.example/901", assignees: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };
+    factory.lines.find((line) => line.key === "development")!.parked = { name: "Stale", label: "dev::stale" };
+    floor.lines.find((line) => line.key === "development")!.parked = [parked];
+    const withTank = layoutFloor(factory, floor);
+    const tank = withTank.parkedTanks[0]!;
+    const centre = { x: tank.rect.x + tank.rect.w / 2, y: tank.rect.y + tank.rect.h / 2 };
+    expect(hitTest(withTank, centre)).toEqual({ kind: "parked", lineKey: "development" });
+    expect(hitTest(withTank, centre, 0, false)).toEqual({ kind: "parked", lineKey: "development" });
+  });
+
   it("finds the items spilled beside a line and an ore patch, on its body and on its name above", () => {
     const floor = structuredClone(sampleFloor) as FloorSnapshot;
     const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };

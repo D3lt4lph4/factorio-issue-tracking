@@ -25,7 +25,18 @@ pub struct Line {
     pub group: Option<String>,
     /// Which way the column of a line shipping by train runs.
     pub flows: ColumnFlow,
+    /// The tank for the work items of the line set aside; `None` when the line has none.
+    pub parked: Option<ParkedTank>,
     pub destination: LineDestination,
+}
+
+/// A tank beside a line for its work items set aside: kept open, to be handled later. An open work item the line
+/// holds is in it when it carries this label, whatever step or storage label it also carries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct ParkedTank {
+    pub name: String,
+    pub label: String,
 }
 
 /// Which way the column of a line shipping by train runs: down to a platform under the other lines, or up to one above them.

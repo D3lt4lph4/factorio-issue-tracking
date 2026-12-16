@@ -57,6 +57,7 @@ lines:
   development:
     name: Development
     storage: { name: Backlog, label: "dev::backlog", capacity: 150 }   # not started yet; capacity and priority_prefix (default "priority::") are optional
+    parked: { name: On hold, label: "dev::on-hold" }                     # optional: set aside to be handled later, kept open; drawn as a second tank
     steps:
       - { name: Doing,   label: "dev::doing",   places: 4, expected_days: 4 }
       - { name: Review,  label: "dev::review",  places: 2, expected_days: 2, requires: [merge_request, reviewer] }

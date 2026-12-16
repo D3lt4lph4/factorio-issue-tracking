@@ -46,7 +46,7 @@ function select(hit: FloorHit | null): void {
   selectedStation.value = hit?.kind === "station" ? { lineKey: hit.lineKey, stepLabel: hit.stepLabel, workItemId: hit.workItemId } : null;
   selectedStorage.value = hit?.kind === "storage" ? { lineKey: hit.lineKey } : null;
   selectedSilo.value = hit?.kind === "silo" ? { lineKey: hit.lineKey } : null;
-  selectedStray.value = hit?.kind === "spill" || hit?.kind === "ore" ? hit : null;
+  selectedStray.value = hit?.kind === "spill" || hit?.kind === "parked" || hit?.kind === "ore" ? hit : null;
 }
 
 onMounted(loadFloor);

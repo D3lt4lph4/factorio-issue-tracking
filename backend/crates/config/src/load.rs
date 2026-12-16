@@ -194,6 +194,52 @@ lines:
         assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
     }
 
+    #[test]
+    fn the_parked_tank_of_a_line_is_read_and_a_line_without_one_has_none() {
+        assert_eq!(parse_factory(MINIMAL).unwrap().lines[0].parked, None);
+        let with_parked = MINIMAL.replace(
+            "    ends_at: released",
+            "    parked: { name: Out of scope, label: \"dev::out-of-scope\" }
+    ends_at: released",
+        );
+        let parked = parse_factory(&with_parked).unwrap().lines[0].parked.clone();
+        assert_eq!(
+            parked,
+            Some(factory_domain::line::ParkedTank {
+                name: "Out of scope".to_string(),
+                label: "dev::out-of-scope".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn a_parked_label_used_by_a_step_of_the_line_is_rejected() {
+        let text = MINIMAL.replace(
+            "    ends_at: released",
+            "    parked: { name: Out of scope, label: \"dev::doing\" }
+    ends_at: released",
+        );
+        let error = parse_factory(&text).unwrap_err();
+        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+        assert!(
+            error
+                .to_string()
+                .contains("parked tank `Out of scope` of line `development`")
+        );
+    }
+
+    #[test]
+    fn lines_told_apart_may_share_a_parked_label_unless_the_earlier_takes_every_work_item() {
+        let parked = r#"parked: { name: Stale, label: "support::stale" }, steps:"#;
+        let shared = belts().replace("steps:", parked);
+        let factory = parse_factory(&shared).unwrap();
+        assert!(factory.lines.iter().all(|line| line.parked.is_some()));
+        // The shared belt first: it takes every work item, the two after it could never park one.
+        let shared_first = shared.replace("  haropa-email:", "  first: { name: F, category: \"cat::support\", parked: { name: Stale, label: \"support::stale\" }, steps: [{ name: Other, label: \"support::other\", places: 1, expected_days: 1 }], ends_at: resolved }\n  haropa-email:");
+        let error = parse_factory(&shared_first).unwrap_err();
+        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+    }
+
     const STEP: &str = r#"steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }], ends_at: resolved"#;
 
     /// Three support belts sharing a category and a step: Haropa by e-mail, Haropa, everything else.

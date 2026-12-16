@@ -28,6 +28,10 @@ silo: Silo,
  */
 spilled: Array<StrayItem>, 
 /**
+ * Open work items set aside in the parked tank of this line, the longest untouched first; empty when it has none.
+ */
+parked: Array<StrayItem>, 
+/**
  * Items not started, before the first station; `None` when the line has no storage.
  */
 storage: StorageFloor | null, };

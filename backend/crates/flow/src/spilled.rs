@@ -1,5 +1,5 @@
 //! Which line an open work item on no line fell off: the first line, in file order, whose category label it carries;
-//! failing that, the first line naming a category whose step, storage or exit label it carries without the category.
+//! failing that, the first line naming a category whose step, storage, exit or parked label it carries without the category.
 //! A line that is only for some work items claims only those.
 
 use factory_domain::factory::Factory;
@@ -25,7 +25,11 @@ pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
                         || line
                             .storage
                             .as_ref()
-                            .is_some_and(|storage| carries(&storage.label)))
+                            .is_some_and(|storage| carries(&storage.label))
+                        || line
+                            .parked
+                            .as_ref()
+                            .is_some_and(|parked| carries(&parked.label)))
             })
         })
 }
@@ -34,8 +38,8 @@ pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        by_email, ends, factory, feeds, line, step, support_belts, with_category, with_storage,
-        work_item,
+        by_email, ends, factory, feeds, line, step, support_belts, with_category, with_parked,
+        with_storage, work_item,
     };
 
     fn two_lines() -> Factory {
@@ -71,6 +75,14 @@ mod tests {
             None
         );
         assert_eq!(spilled_from_line(&two_lines(), &work_item(1, &[])), None);
+    }
+
+    #[test]
+    fn an_item_carrying_the_parked_label_of_a_line_without_its_category_fell_off_that_line() {
+        let mut lines = two_lines();
+        lines.lines[2] = with_parked(lines.lines[2].clone(), "dev::stale");
+        let item = work_item(1, &["dev::stale"]);
+        assert_eq!(spilled_from_line(&lines, &item), Some(2));
     }
 
     #[test]

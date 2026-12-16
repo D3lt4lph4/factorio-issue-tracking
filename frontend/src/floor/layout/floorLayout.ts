@@ -24,6 +24,9 @@ import {
   ORE_MIN_SIDE,
   ORE_NAME_ROOM,
   ORE_STRIP_WIDTH,
+  PARKED_HEIGHT,
+  PARKED_PIPE,
+  PARKED_WIDTH,
   OUT_BELT_MIN_LENGTH,
   COLUMN_GAP,
   COLUMN_NAME_ROOM,
@@ -198,6 +201,18 @@ export interface StorageLayout {
   nameBelow: boolean;
 }
 
+/** The parked tank of a line: the open work items set aside, beside its storage. Only a line that parked some has one. */
+export interface ParkedTankLayout {
+  lineKey: string;
+  lineName: string;
+  /** The name the configuration gives the tank, for example `Out of scope`. */
+  name: string;
+  rect: Rect;
+  /** The side of the tank its pipe leaves from, towards the storage of the line or, without one, its first belt. */
+  pipe: "left" | "right" | "top" | "bottom";
+  items: StrayItem[];
+}
+
 export interface LineNameLayout {
   lineKey: string;
   text: string;
@@ -221,6 +236,7 @@ export interface FloorLayout {
   groups: GroupLayout[];
   storages: StorageLayout[];
   spills: SpillLayout[];
+  parkedTanks: ParkedTankLayout[];
   ores: OreLayout[];
 }
 
@@ -314,6 +330,7 @@ class LayoutBuilder {
     groups: [],
     storages: [],
     spills: [],
+    parkedTanks: [],
     ores: [],
   };
 
@@ -430,6 +447,13 @@ class LayoutBuilder {
     }
 
     const lineFloor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
+    this.placeParked(
+      line,
+      storage
+        ? { x: left + (TANK_WIDTH - PARKED_WIDTH) / 2, y: rowY + TANK_HEIGHT / 2 + PARKED_PIPE / 2 }
+        : { x: left, y: rowY - BELT_WIDTH / 2 - PARKED_PIPE / 2 - PARKED_HEIGHT },
+      storage ? "top" : "bottom",
+    );
     const spilled = lineFloor?.spilled ?? [];
     if (spilled.length > 0) {
       out.spills.push({
@@ -539,10 +563,36 @@ class LayoutBuilder {
     }
   }
 
-  /** Half the width a column needs left of its axis, and what it needs right of it (its spilled items lie there). */
+  /** The parked tank of a line that parked some work items: its name, the open items set aside, the longest untouched first. */
+  private placeParked(line: Line, at: Point, pipe: ParkedTankLayout["pipe"]): void {
+    const items = this.parkedOf(line);
+    if (line.parked && items.length > 0) {
+      this.layout.parkedTanks.push({
+        lineKey: line.key,
+        lineName: line.name,
+        name: line.parked.name,
+        rect: { x: at.x, y: at.y, w: PARKED_WIDTH, h: PARKED_HEIGHT },
+        pipe,
+        items,
+      });
+    }
+  }
+
+  private parkedOf(line: Line): StrayItem[] {
+    return this.snapshot.lines.find((candidate) => candidate.key === line.key)?.parked ?? [];
+  }
+
+  /**
+   * Half the width a column needs left of its axis, and what it needs right of it: its spilled items lie right of its first belt,
+   * its parked tank right of its storage or, without a storage, left of its first belt.
+   */
   columnHalves(line: Line): { left: number; right: number } {
     const half = Math.max(TANK_WIDTH, SILO_SIZE, ...line.steps.map((step) => machineWidth(step.places))) / 2;
-    return { left: half, right: Math.max(half, BELT_WIDTH / 2 + 0.5 + SPILL_WIDTH) };
+    const parked = this.parkedOf(line).length > 0 ? PARKED_PIPE + PARKED_WIDTH : 0;
+    return {
+      left: Math.max(half, line.storage ? 0 : parked && BELT_WIDTH / 2 + parked),
+      right: Math.max(half, BELT_WIDTH / 2 + 0.5 + SPILL_WIDTH, line.storage ? parked && TANK_WIDTH / 2 + parked : 0),
+    };
   }
 
   /** How tall a column is from the top of its storage (or first belt) to the end of its shortest last belt. */
@@ -587,6 +637,13 @@ class LayoutBuilder {
         nameBelow: !down,
       });
     }
+    this.placeParked(
+      line,
+      storage
+        ? { x: axis + TANK_WIDTH / 2 + PARKED_PIPE, y: (down ? start : start - TANK_HEIGHT) + (TANK_HEIGHT - PARKED_HEIGHT) / 2 }
+        : { x: axis - BELT_WIDTH / 2 - PARKED_PIPE - PARKED_WIDTH, y: down ? start : start - PARKED_HEIGHT },
+      storage ? "left" : "right",
+    );
 
     const spilled = lineFloor?.spilled ?? [];
     if (spilled.length > 0) {
