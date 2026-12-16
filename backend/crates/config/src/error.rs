@@ -102,4 +102,10 @@ pub enum ConfigError {
         "line `{line}` ships by train and has exits; a line shipping by train is drawn as a column and cannot have exits"
     )]
     TrainLineWithExits { line: String },
+    #[error("line `{line}` flows `{value}`, which is unknown; allowed values are down, up")]
+    UnknownFlow { line: String, value: String },
+    #[error(
+        "line `{line}` says which way it flows but does not ship by train; only a line shipping by train is a column"
+    )]
+    FlowsWithoutTrain { line: String },
 }

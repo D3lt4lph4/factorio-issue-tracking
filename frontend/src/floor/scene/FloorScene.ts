@@ -26,7 +26,7 @@ import { LineName } from "./LineName";
 import { Machine } from "./Machine";
 import { Merger } from "./Merger";
 import { OrePatch } from "./OrePatch";
-import { Rail } from "./Rail";
+import { Railway } from "./Railway";
 import { reuseByKey } from "./reuseByKey";
 import { RocketSilo } from "./RocketSilo";
 import { Spill } from "./Spill";
@@ -53,6 +53,7 @@ export class FloorScene {
   private readonly world = new Container();
   private readonly tilesLayer = new Container();
   private readonly defenceLayer = new Container();
+  private readonly railLayer = new Container();
   private readonly beltLayer = new Container();
   private readonly chestLayer = new Container();
   private readonly machineLayer = new Container();
@@ -79,9 +80,9 @@ export class FloorScene {
   private mergers = new Map<string, Merger>();
   private chests = new Map<string, Chest>();
   private silos = new Map<string, RocketSilo | TrainPlatform>();
-  private rails = new Map<string, Rail>();
+  private railway: Railway | null = null;
   private groupNames = new Map<string, LineName>();
-  private railList: Rail[] = [];
+
   private spills = new Map<string, Spill>();
   private ores = new Map<string, OrePatch>();
   private tanks = new Map<string, StorageTank>();
@@ -123,6 +124,7 @@ export class FloorScene {
     this.itemTextures = createItemTextures(app.renderer);
     this.world.addChild(
       this.tilesLayer,
+      this.railLayer,
       this.defenceLayer,
       this.beltLayer,
       this.chestLayer,
@@ -210,8 +212,9 @@ export class FloorScene {
       for (let index = 0; index < this.tankList.length; index += 1) {
         this.tankList[index]!.animate(deltaMs);
       }
-      for (let index = 0; index < this.railList.length; index += 1) {
-        this.railList[index]!.animate(seconds);
+      if (this.railway) {
+        this.railway.animate(seconds);
+        this.defence?.setGates(this.railway.gateOpenings());
       }
       this.travel.advance(deltaMs);
       this.defence?.advance(deltaMs);
@@ -236,9 +239,8 @@ export class FloorScene {
     for (const tank of this.tankList) {
       tank.rest();
     }
-    for (const rail of this.railList) {
-      rail.rest();
-    }
+    this.railway?.rest();
+    this.defence?.setGates([]);
   }
 
   private resize(): void {
@@ -365,14 +367,14 @@ export class FloorScene {
       (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo)),
       (drawn, silo) => drawn.update(silo),
     );
-    this.rails = reuseByKey(
-      this.rails,
-      layout.rails,
-      (rail) => rail.lineKeys.join("|"),
-      (rail) => this.chestLayer.addChild(new Rail(rail)),
-      (drawn, rail) => drawn.update(rail),
-    );
-    this.railList = [...this.rails.values()];
+    if (layout.rails.length === 0) {
+      this.railway?.destroy({ children: true });
+      this.railway = null;
+    } else if (this.railway) {
+      this.railway.update(layout.rails, layout);
+    } else {
+      this.railway = this.railLayer.addChild(new Railway(layout.rails, layout));
+    }
     this.spills = reuseByKey(
       this.spills,
       layout.spills,
@@ -426,10 +428,10 @@ export class FloorScene {
       (group) => group.name,
       (group) =>
         this.chestLayer.addChild(
-          new LineName({ lineKey: group.name, text: group.name, at: { x: group.rect.x + 0.4, y: group.rect.y + 0.25 } }, GROUP_NAME, group.rect.w - 0.8),
+          new LineName({ lineKey: group.name, text: group.name, at: group.nameAt }, GROUP_NAME, group.rect.w - 0.8),
         ),
       (drawn, group) =>
-        drawn.update({ lineKey: group.name, text: group.name, at: { x: group.rect.x + 0.4, y: group.rect.y + 0.25 } }, group.rect.w - 0.8),
+        drawn.update({ lineKey: group.name, text: group.name, at: group.nameAt }, group.rect.w - 0.8),
     );
     const rowWidth = (lineKey: string) => {
       if (columnKeys.has(lineKey)) {

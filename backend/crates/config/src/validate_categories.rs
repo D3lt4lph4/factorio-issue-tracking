@@ -38,6 +38,7 @@ mod tests {
             category: category.map(str::to_string),
             only: None,
             group: None,
+            flows: factory_domain::line::ColumnFlow::Down,
             ships_by: factory_domain::line::Shipping::Rocket,
             destination: LineDestination::EndsAt {
                 state: "done".to_string(),

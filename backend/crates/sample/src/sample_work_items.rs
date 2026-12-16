@@ -576,6 +576,7 @@ mod tests {
                 category: None,
                 only: None,
                 group: None,
+                flows: factory_domain::line::ColumnFlow::Down,
                 ships_by: factory_domain::line::Shipping::Rocket,
                 destination: factory_domain::line::LineDestination::EndsAt {
                     state: "released".to_string(),

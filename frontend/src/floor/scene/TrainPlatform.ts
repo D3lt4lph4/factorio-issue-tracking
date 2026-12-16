@@ -1,4 +1,5 @@
-// The end of a line that ships by train: a concrete platform with a yellow safety edge along the track under it, the count of what
+// The end of a line that ships by train: a concrete platform with a yellow safety edge along its track (under it, or above it
+// for a column that flows up), the count of what
 // the current iteration's train carries in large figures and its name below, the line's end state above and its last departure under.
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
@@ -48,21 +49,23 @@ export class TrainPlatform extends Container {
     for (let y = 30; y < height - 14; y += 30) {
       g.rect(4, y, width - 8, 1).fill({ color: 0x000000, alpha: 0.18 });
     }
-    g.rect(3, height - 12, width - 6, 9).fill(railColour.platformEdge);
+    const edge = layout.trackAbove ? 3 : height - 12;
+    g.rect(3, edge, width - 6, 9).fill(railColour.platformEdge);
     for (let x = 6; x < width - 10; x += 14) {
-      g.poly([x + 7, height - 12, x, height - 3, x + 5, height - 3, x + 12, height - 12]).fill({ color: 0x1a1a1a, alpha: 0.75 });
+      g.poly([x + 7, edge, x, edge + 9, x + 5, edge + 9, x + 12, edge]).fill({ color: 0x1a1a1a, alpha: 0.75 });
     }
 
     this.nameText.text = `${layout.label.charAt(0).toUpperCase()}${layout.label.slice(1)}`;
-    this.nameText.position.set(1, -4);
+    this.nameText.position.set(1, layout.trackAbove ? height + 20 : -4);
     const textX = width / 2;
-    this.countText.position.set(textX, height * 0.36);
-    this.captionText.position.set(textX, height * 0.36 + COUNT_SIZE / 2);
+    const countY = height * (layout.trackAbove ? 0.5 : 0.36);
+    this.countText.position.set(textX, countY);
+    this.captionText.position.set(textX, countY + COUNT_SIZE / 2);
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - 14;
     this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
     // Under the platform is the track: the last departure is written beside it.
-    this.departureText.position.set(width + 8, height - 18);
+    this.departureText.position.set(width + 8, layout.trackAbove ? 4 : height - 18);
 
     this.outline.clear().roundRect(-7, -7, width + 14, height + 14, 10).stroke({ width: 3, color: selectionColour });
     this.hoverOutline.clear().roundRect(-6, -6, width + 12, height + 12, 10).stroke({ width: 2, color: hoverColour, alpha: 0.75 });

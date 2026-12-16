@@ -74,8 +74,10 @@ export class FloorTiles extends Container {
     }
     for (const column of layout.columns) {
       const left = (column.x - 2.25) * TILE;
-      const top = (column.top - COLUMN_NAME_ROOM + 0.15) * TILE;
-      g.roundRect(left, top, 5.5 * TILE, (column.bottom + 0.1) * TILE - top, 8).fill(
+      // The names are above a column that flows down, under one that flows up.
+      const top = (column.flow === "down" ? column.top - COLUMN_NAME_ROOM + 0.15 : column.top - 0.05) * TILE;
+      const bottom = (column.flow === "down" ? column.bottom + 0.1 : column.bottom + COLUMN_NAME_ROOM - 0.15) * TILE;
+      g.roundRect(left, top, 5.5 * TILE, bottom - top, 8).fill(
         column.byEmail ? { color: mailColour.bay, alpha: 0.7 } : { color: floorColour.bay, alpha: 0.55 },
       );
     }

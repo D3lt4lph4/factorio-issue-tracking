@@ -136,6 +136,11 @@ export const defenceColour = {
   biterLight: 0xc9aa6c,
   biterDark: 0x5a4326,
   blood: 0x5c2a3a,
+  wall: 0x6b6f76,
+  wallLight: 0x8b9098,
+  post: 0x3a3f46,
+  gate: 0xb8862e,
+  gateEdge: 0x6e4f18,
 };
 
 /** The platform of a line that ships by train, the track beside it and the train standing on it. */

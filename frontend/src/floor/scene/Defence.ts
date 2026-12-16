@@ -1,4 +1,5 @@
-// The floor's defence, for show only: gun turrets on the margin around the floor, and biters that come out of the dark,
+// The floor's defence, for show only: a wall around the base with a gate where a track crosses it, gun turrets on the margin
+// inside the wall, and biters that come out of the dark,
 // run at a turret and are shot down before or as they reach it. It reads nothing from the work items and nobody can tap it:
 // it must stay a decoration, and never carry a figure.
 import { Container, Graphics } from "pixi.js";
@@ -8,7 +9,10 @@ import { defenceColour, TILE } from "./floorPalette";
 /** Tiles between two turrets along an edge. */
 const TURRET_SPACING = 9;
 /** Tiles of bare ground shown around the floor so the fights are in view. */
-export const DEFENCE_APRON = 2.5;
+export const DEFENCE_APRON = 6.5;
+/** The wall's thickness, and the opening of a gate, in pixels. */
+const WALL = 14;
+const GATE = 2.6 * TILE;
 const RANGE = 4.2 * TILE;
 const REACH = 0.75 * TILE;
 const SHOT_SECONDS = 0.14;
@@ -81,6 +85,11 @@ export class Defence extends Container {
   private readonly ground = new Graphics();
   private readonly guns = new Container();
   private readonly air = new Graphics();
+  private readonly walls = new Graphics();
+  private readonly gateLeaves = new Graphics();
+  /** Where the tracks cross the left and right walls: the centre of each gate, in pixels from the top. */
+  private gateYs: number[] = [];
+  private drawnFor = "";
   private turrets: Turret[] = [];
   private biters: Biter[] = [];
   private tracers: Tracer[] = [];
@@ -90,17 +99,19 @@ export class Defence extends Container {
 
   constructor(layout: FloorLayout) {
     super();
-    this.addChild(this.ground, this.bases, this.guns, this.air);
+    this.addChild(this.ground, this.walls, this.gateLeaves, this.bases, this.guns, this.air);
     this.update(layout);
   }
 
   /** Turrets follow the floor's size; the biters on their way are dropped when it changes. */
   update(layout: FloorLayout): void {
-    if (layout.width === this.width_ && layout.height === this.height_) {
-      return;
-    }
+    const resized = layout.width !== this.width_ || layout.height !== this.height_;
     this.width_ = layout.width;
     this.height_ = layout.height;
+    this.drawWalls(layout);
+    if (!resized) {
+      return;
+    }
     this.guns.removeChildren().forEach((gun) => gun.destroy());
     this.rest();
     const g = this.bases.clear();
@@ -115,6 +126,66 @@ export class Defence extends Container {
       gun.rotation = Math.atan2(spot.outY, spot.outX);
       this.guns.addChild(gun);
       return { x, y, outX: spot.outX, outY: spot.outY, gun, cooldown: 0, flash: 0 };
+    });
+  }
+
+  /** The wall around the floor, left open where a track crosses its left and right sides. */
+  private drawWalls(layout: FloorLayout): void {
+    const gateYs = layout.rails.map((rail) => (rail.rect.y + rail.rect.h / 2) * TILE);
+    const drawnFor = JSON.stringify([layout.width, layout.height, gateYs]);
+    if (drawnFor === this.drawnFor) {
+      return;
+    }
+    this.drawnFor = drawnFor;
+    this.gateYs = gateYs;
+    const width = layout.width * TILE;
+    const height = layout.height * TILE;
+    const g = this.walls.clear();
+    const block = (x: number, y: number, w: number, h: number) => {
+      g.rect(x + 3, y + 4, w, h).fill({ color: 0x000000, alpha: 0.4 });
+      g.rect(x, y, w, h).fill(defenceColour.wall);
+      g.rect(x, y, w, Math.min(h, 3)).fill(defenceColour.wallLight);
+    };
+    block(-WALL, -WALL, width + 2 * WALL, WALL);
+    block(-WALL, height, width + 2 * WALL, WALL);
+    for (const x of [-WALL, width]) {
+      let from = 0;
+      for (const gateY of [...gateYs].sort((a, b) => a - b)) {
+        block(x, from, WALL, gateY - GATE / 2 - from);
+        // The posts of the gate.
+        g.rect(x - 3, gateY - GATE / 2 - 8, WALL + 6, 8).fill(defenceColour.post);
+        g.rect(x - 3, gateY + GATE / 2, WALL + 6, 8).fill(defenceColour.post);
+        from = gateY + GATE / 2;
+      }
+      block(x, from, WALL, height - from);
+    }
+    // The joints between the wall's segments.
+    for (let x = 0; x < width; x += TILE) {
+      g.rect(x, -WALL, 1, WALL).fill({ color: 0x000000, alpha: 0.3 });
+      g.rect(x, height, 1, WALL).fill({ color: 0x000000, alpha: 0.3 });
+    }
+    this.setGates([]);
+  }
+
+  /**
+   * How open the gates are, 0 (closed) to 1, in pairs per track: the one in the left wall, then the one in the right wall.
+   * A missing value is a closed gate. The two leaves of a gate slide apart along the wall.
+   */
+  setGates(openings: number[]): void {
+    const g = this.gateLeaves.clear();
+    const width = this.width_ * TILE;
+    this.gateYs.forEach((gateY, track) => {
+      [-WALL, width].forEach((x, side) => {
+        const open = openings[track * 2 + side] ?? 0;
+        const leaf = (GATE / 2) * (1 - open);
+        if (leaf < 1) {
+          return;
+        }
+        g.rect(x + 2, gateY - GATE / 2, WALL - 4, leaf).fill(defenceColour.gate);
+        g.rect(x + 2, gateY + GATE / 2 - leaf, WALL - 4, leaf).fill(defenceColour.gate);
+        g.rect(x + 2, gateY - GATE / 2 + leaf - 3, WALL - 4, 3).fill(defenceColour.gateEdge);
+        g.rect(x + 2, gateY + GATE / 2 - leaf, WALL - 4, 3).fill(defenceColour.gateEdge);
+      });
     });
   }
 

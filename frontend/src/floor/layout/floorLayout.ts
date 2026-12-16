@@ -129,6 +129,8 @@ export interface SiloLayout {
   small: boolean;
   /** What carries the items away: the rocket of a silo, or the train stopping at a platform. */
   vehicle: "rocket" | "train";
+  /** For a platform: its track is above it (the column flows up), not under it. */
+  trackAbove: boolean;
   /** The `ends_at` state of a line that ends; "closed" for a line that feeds another. */
   label: string;
   /** Everything the line ever released (closed, for a line that feeds another); what the silo shows when it has no rocket. */
@@ -140,6 +142,8 @@ export interface SiloLayout {
 /** The track under the platforms of the lines that ship by train, across the whole floor and beyond its edges. */
 export interface RailLayout {
   rect: Rect;
+  /** Above the platforms of the columns that flow up, or under those of the columns that flow down. */
+  side: "top" | "bottom";
   /** The lines whose platforms the track serves, left to right. */
   lineKeys: string[];
   /** Where a wagon stops for each line, in the same order: under the middle of its platform, and what its train carries so far. */
@@ -154,13 +158,17 @@ export interface ColumnLayout {
   bottom: number;
   /** The line takes only work items created by e-mail. */
   byEmail: boolean;
+  /** Down: the storage on top and the platform at the bottom. Up: the other way round. */
+  flow: "down" | "up";
 }
 
 /** The columns of consecutive lines naming the same group, under its name. */
 export interface GroupLayout {
   name: string;
-  /** Around the group's columns, its name at the top left. */
+  /** Around the group's columns. */
   rect: Rect;
+  /** Where its name is written: at the top left of a group flowing down, at the bottom left of one flowing up. */
+  nameAt: Point;
 }
 
 /** The work items that fell off a line (its category, none of its labels), on the ground below its first belt; only when there are some. */
@@ -186,6 +194,8 @@ export interface StorageLayout {
   rect: Rect;
   /** The line takes only work items created by e-mail: the storage is drawn as a mailbox. */
   byEmail: boolean;
+  /** The storage's name is written under it, not above: on a column that flows up, its first belt is above it. */
+  nameBelow: boolean;
 }
 
 export interface LineNameLayout {
@@ -414,6 +424,7 @@ class LayoutBuilder {
         storage,
         rect: { x, y: rowY - TANK_HEIGHT / 2, w: TANK_WIDTH, h: TANK_HEIGHT },
         byEmail: line.only?.by_email === true,
+        nameBelow: false,
       });
       x += TANK_WIDTH;
     }
@@ -504,6 +515,7 @@ class LayoutBuilder {
         rect: { x, y: rowY - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE },
         small: false,
         vehicle: "rocket",
+        trackAbove: false,
         label: line.destination.state,
         released: lineFloor?.released ?? 0,
         silo,
@@ -519,6 +531,7 @@ class LayoutBuilder {
         },
         small: true,
         vehicle: "rocket",
+        trackAbove: false,
         label: "closed",
         released: silo.total,
         silo,
@@ -543,17 +556,25 @@ class LayoutBuilder {
   }
 
   /**
-   * Places a line that ships by train as a column on the vertical axis `axis`: its storage at `top`, then for each step a belt
-   * flowing south and its station, then a last belt down to its platform at `platformTop`.
+   * Places a line that ships by train as a column on the vertical axis `axis`, along its flow: its storage starting at `start`
+   * (its top when the column flows down, its bottom when it flows up), then for each step a belt and its station, then a last
+   * belt to its platform, whose top is `platformTop`.
    */
-  placeColumn(line: Line, axis: number, top: number, platformTop: number, nameAt: Point): void {
+  placeColumn(line: Line, axis: number, start: number, platformTop: number, nameAt: Point, flow: "down" | "up"): void {
     const out = this.layout;
+    const down = flow === "down";
     const lineIndex = this.factory.lines.indexOf(line);
     const byEmail = line.only?.by_email === true;
     const stations = stationsOf(line, this.snapshot);
     const lineFloor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
     out.lineNames.push({ lineKey: line.key, text: line.name, at: nameAt });
-    let y = top;
+    // Where the next piece starts, along the flow; `take` gives the top of a piece `length` tall and moves on.
+    let edge = start;
+    const take = (length: number): number => {
+      const top = down ? edge : edge - length;
+      edge += down ? length : -length;
+      return top;
+    };
 
     const storage = storageOf(line, this.snapshot);
     if (storage) {
@@ -561,10 +582,10 @@ class LayoutBuilder {
         lineKey: line.key,
         lineName: line.name,
         storage,
-        rect: { x: axis - TANK_WIDTH / 2, y, w: TANK_WIDTH, h: TANK_HEIGHT },
+        rect: { x: axis - TANK_WIDTH / 2, y: take(TANK_HEIGHT), w: TANK_WIDTH, h: TANK_HEIGHT },
         byEmail,
+        nameBelow: !down,
       });
-      y += TANK_HEIGHT;
     }
 
     const spilled = lineFloor?.spilled ?? [];
@@ -572,43 +593,45 @@ class LayoutBuilder {
       out.spills.push({
         lineKey: line.key,
         lineName: line.name,
-        rect: { x: axis + BELT_WIDTH / 2 + 0.5, y, w: SPILL_WIDTH, h: SPILL_HEIGHT },
+        rect: { x: axis + BELT_WIDTH / 2 + 0.5, y: down ? edge : edge - SPILL_HEIGHT, w: SPILL_WIDTH, h: SPILL_HEIGHT },
         items: spilled,
       });
     }
 
-    const belt = (from: number, length: number, state: BeltState, stepLabel: string | null, overflow: BeltLayout["overflow"]) =>
+    const belt = (top: number, length: number, state: BeltState, stepLabel: string | null, overflow: BeltLayout["overflow"]) =>
       out.belts.push({
         lineKey: line.key,
-        rect: { x: axis - BELT_WIDTH / 2, y: from, w: BELT_WIDTH, h: length },
-        flow: "south",
+        rect: { x: axis - BELT_WIDTH / 2, y: top, w: BELT_WIDTH, h: length },
+        flow: down ? "south" : "north",
         state,
         stepLabel,
         overflow,
       });
-    // The pile of a belt flowing east, turned a quarter: along the belt becomes down, across it becomes sideways.
-    const turned = (point: Point): Point => ({ x: point.y, y: point.x });
 
     line.steps.forEach((step, index) => {
       const station = stations[index]!;
       const waiting = waitingOf(station);
       const length = beltLength(waiting.length);
-      const pile = beltPile(waiting.length, y + length, axis, length);
-      belt(y, length, station.belt, step.label, pile.overflow && { at: turned(pile.overflow.at), count: pile.overflow.count });
+      const beltTop = take(length);
+      // The side of the belt the station is on, and the pile of a belt flowing east turned to lie along this one from there.
+      const entrance = down ? beltTop + length : beltTop;
+      const pile = beltPile(waiting.length, entrance, axis, length);
+      const turned = (point: Point): Point => ({ x: point.y, y: down ? point.x : 2 * entrance - point.x });
+      belt(beltTop, length, station.belt, step.label, pile.overflow && { at: turned(pile.overflow.at), count: pile.overflow.count });
       pile.spots.forEach((centre, spot) => {
         out.items.push({ item: waiting[spot]!, lineKey: line.key, stepLabel: step.label, centre: turned(centre), on: "belt" });
       });
-      y += length;
 
       const width = machineWidth(step.places);
-      const slots = stationSlots(step.places, axis - width / 2, y + MACHINE_HEIGHT / 2);
+      const stationTop = take(MACHINE_HEIGHT);
+      const slots = stationSlots(step.places, axis - width / 2, stationTop + MACHINE_HEIGHT / 2);
       out.stations.push({
         lineKey: line.key,
         lineName: line.name,
         lineIndex,
         step,
         station,
-        rect: { x: axis - width / 2, y, w: width, h: MACHINE_HEIGHT },
+        rect: { x: axis - width / 2, y: stationTop, w: width, h: MACHINE_HEIGHT },
         slots,
       });
       station.items
@@ -617,20 +640,31 @@ class LayoutBuilder {
         .forEach((item, slot) => {
           out.items.push({ item, lineKey: line.key, stepLabel: step.label, centre: slots[slot]!, on: "station" });
         });
-      y += MACHINE_HEIGHT;
     });
 
-    belt(y, platformTop - y, "moving", null, null);
+    if (down) {
+      belt(edge, platformTop - edge, "moving", null, null);
+    } else {
+      belt(platformTop + SILO_SIZE, edge - platformTop - SILO_SIZE, "moving", null, null);
+    }
     out.silos.push({
       lineKey: line.key,
       rect: { x: axis - SILO_SIZE / 2, y: platformTop, w: SILO_SIZE, h: SILO_SIZE },
       small: false,
       vehicle: "train",
+      trackAbove: !down,
       label: line.destination.kind === "ends_at" ? line.destination.state : "closed",
       released: lineFloor?.released ?? 0,
       silo: lineFloor?.silo ?? NO_SILO,
     });
-    out.columns.push({ lineKey: line.key, x: axis, top, bottom: platformTop + SILO_SIZE, byEmail });
+    out.columns.push({
+      lineKey: line.key,
+      x: axis,
+      top: down ? start : platformTop,
+      bottom: down ? platformTop + SILO_SIZE : start,
+      byEmail,
+      flow,
+    });
   }
 
   /** The ore patches, the largest first, stacked top to bottom on the strip left of the lines; returns where the stack ends. */
@@ -647,47 +681,48 @@ class LayoutBuilder {
 
 /**
  * Lines ending the flow are stacked top to bottom in the order of the configuration, each with the lines feeding it on its left.
- * When there is ore, its patches take a strip left of all the lines. The lines that ship by train come under all the others,
- * as columns side by side in the order of the configuration, the columns of one group together under its name, their platforms
- * level on one track that crosses the floor under them and under the ore.
+ * When there is ore, its patches take a strip left of all the lines. The lines that ship by train are columns side by side in
+ * the order of the configuration, the columns of one group together around its name: those that flow up above all the other
+ * lines, their platforms level under a track along the top of the floor; those that flow down under all the other lines and
+ * under the ore, their platforms level on a track along the bottom.
  */
 export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLayout {
   const builder = new LayoutBuilder(factory, snapshot);
+  const layout = builder.layout;
   const strip = (snapshot.ore ?? []).length > 0 ? ORE_STRIP_WIDTH : 0;
   const left = FLOOR_MARGIN + strip;
   const roots = lineTree(factory);
   const isColumn = (root: LineNode) =>
     root.line.ships_by === "train" && root.line.destination.kind === "ends_at" && root.feeders.length === 0 && root.line.exits.length === 0;
-
-  let top = FLOOR_MARGIN;
-  let width = 0;
-  for (const root of roots.filter((each) => !isColumn(each))) {
-    const size = sizeOf(root, snapshot);
-    builder.place(root, left, top);
-    top += size.height;
-    width = Math.max(width, size.width);
-  }
-  const oreBottom = builder.placeOre(FLOOR_MARGIN);
-  const layout = builder.layout;
-  let bottom = Math.max(top, oreBottom);
-
   const columns = roots.filter(isColumn).map((root) => root.line);
-  if (columns.length > 0) {
-    const columnTop = top + GROUP_NAME_ROOM + COLUMN_NAME_ROOM;
-    const railY = Math.max(
-      columnTop + Math.max(...columns.map((line) => builder.columnBody(line))) + SILO_SIZE + RAIL_GAP,
-      oreBottom + 0.5,
-    );
-    const platformTop = railY - RAIL_GAP - SILO_SIZE;
+  const flowingUp = columns.filter((line) => line.flows === "up");
+  const flowingDown = columns.filter((line) => line.flows !== "up");
+  let width = 0;
+
+  /**
+   * Stands `lines` side by side from the left, the consecutive ones of one group in a frame from `frameTop` to `frameBottom`;
+   * `placeOne` places a column on its axis. Returns where a wagon stops for each.
+   */
+  const stand = (
+    lines: Line[],
+    frameTop: number,
+    frameBottom: number,
+    nameY: number,
+    placeOne: (line: Line, axis: number, nameX: number) => void,
+  ): { x: number; loaded: number }[] => {
     const stops: { x: number; loaded: number }[] = [];
     let x = left;
     let group: { name: string | null; from: number } | null = null;
     const closeGroup = (to: number) => {
       if (group && group.name !== null) {
-        layout.groups.push({ name: group.name, rect: { x: group.from, y: top + 0.25, w: to - group.from, h: platformTop + SILO_SIZE - top } });
+        layout.groups.push({
+          name: group.name,
+          rect: { x: group.from, y: frameTop, w: to - group.from, h: frameBottom - frameTop },
+          nameAt: { x: group.from + 0.4, y: nameY },
+        });
       }
     };
-    columns.forEach((line, index) => {
+    lines.forEach((line, index) => {
       if (!group || group.name !== line.group) {
         closeGroup(x);
         x += index === 0 ? 0 : GROUP_GAP;
@@ -699,22 +734,65 @@ export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLay
       const halves = builder.columnHalves(line);
       // Rows and belts sit on whole tiles: the axis is on a half tile.
       const axis = Math.ceil(x + halves.left) + 0.5;
-      builder.placeColumn(line, axis, columnTop, platformTop, { x: axis - halves.left + 0.1, y: top + GROUP_NAME_ROOM + 0.2 });
+      placeOne(line, axis, axis - halves.left + 0.1);
       stops.push({ x: axis, loaded: snapshot.lines.find((floor) => floor.key === line.key)?.silo.loading?.count ?? 0 });
       x = axis + halves.right;
     });
     x += 0.5;
     closeGroup(x);
     width = Math.max(width, x - left);
-    layout.rails.push({
-      rect: { x: -RAIL_REACH, y: railY, w: strip + width + 2 * FLOOR_MARGIN + 2 * RAIL_REACH, h: RAIL_WIDTH },
-      lineKeys: columns.map((line) => line.key),
-      stops,
-    });
+    return stops;
+  };
+  const rails: { y: number; side: "top" | "bottom"; lines: Line[]; stops: { x: number; loaded: number }[] }[] = [];
+
+  let top = FLOOR_MARGIN;
+  let oreTop = FLOOR_MARGIN;
+  if (flowingUp.length > 0) {
+    // The track, the platforms under it, the columns down to their storages, level at the bottom, then their names.
+    const railY = FLOOR_MARGIN;
+    const platformTop = railY + RAIL_WIDTH + RAIL_GAP;
+    const storageBottom = platformTop + SILO_SIZE + Math.max(...flowingUp.map((line) => builder.columnBody(line)));
+    const bandBottom = storageBottom + COLUMN_NAME_ROOM + GROUP_NAME_ROOM;
+    const stops = stand(flowingUp, platformTop - 0.1, bandBottom - 0.25, bandBottom - GROUP_NAME_ROOM, (line, axis, nameX) =>
+      builder.placeColumn(line, axis, storageBottom, platformTop, { x: nameX, y: storageBottom + 0.85 }, "up"),
+    );
+    rails.push({ y: railY, side: "top", lines: flowingUp, stops });
+    top = bandBottom;
+    oreTop = railY + RAIL_WIDTH + 0.5;
+  }
+
+  for (const root of roots.filter((each) => !isColumn(each))) {
+    const size = sizeOf(root, snapshot);
+    builder.place(root, left, top);
+    top += size.height;
+    width = Math.max(width, size.width);
+  }
+  const oreBottom = builder.placeOre(oreTop);
+  let bottom = Math.max(top, oreBottom);
+
+  if (flowingDown.length > 0) {
+    const columnTop = top + GROUP_NAME_ROOM + COLUMN_NAME_ROOM;
+    const railY = Math.max(
+      columnTop + Math.max(...flowingDown.map((line) => builder.columnBody(line))) + SILO_SIZE + RAIL_GAP,
+      oreBottom + 0.5,
+    );
+    const platformTop = railY - RAIL_GAP - SILO_SIZE;
+    const stops = stand(flowingDown, top + 0.25, platformTop + SILO_SIZE + 0.1, top + 0.5, (line, axis, nameX) =>
+      builder.placeColumn(line, axis, columnTop, platformTop, { x: nameX, y: top + GROUP_NAME_ROOM + 0.2 }, "down"),
+    );
+    rails.push({ y: railY, side: "bottom", lines: flowingDown, stops });
     bottom = railY + RAIL_WIDTH;
   }
 
   layout.width = strip + width + 2 * FLOOR_MARGIN;
   layout.height = bottom + FLOOR_MARGIN;
+  for (const rail of rails) {
+    layout.rails.push({
+      rect: { x: -RAIL_REACH, y: rail.y, w: layout.width + 2 * RAIL_REACH, h: RAIL_WIDTH },
+      side: rail.side,
+      lineKeys: rail.lines.map((line) => line.key),
+      stops: rail.stops,
+    });
+  }
   return layout;
 }

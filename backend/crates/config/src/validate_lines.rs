@@ -1,4 +1,4 @@
-use factory_domain::line::{Exit, Line, LineDestination, LineOnly, Shipping};
+use factory_domain::line::{ColumnFlow, Exit, Line, LineDestination, LineOnly, Shipping};
 use factory_domain::step::{Step, StepRequirement};
 
 use crate::error::ConfigError;
@@ -67,6 +67,21 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
             });
         }
     };
+    let flows = match file.flows.as_deref() {
+        None | Some("down") => ColumnFlow::Down,
+        Some("up") => ColumnFlow::Up,
+        Some(value) => {
+            return Err(ConfigError::UnknownFlow {
+                line: key.to_string(),
+                value: value.to_string(),
+            });
+        }
+    };
+    if file.flows.is_some() && ships_by != Shipping::Train {
+        return Err(ConfigError::FlowsWithoutTrain {
+            line: key.to_string(),
+        });
+    }
     // A line shipping by train is drawn as a column, which has no place for exit chests.
     if ships_by == Shipping::Train && !file.exits.is_empty() {
         return Err(ConfigError::TrainLineWithExits {
@@ -86,6 +101,7 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
         }),
         ships_by,
         group: file.group.clone(),
+        flows,
         destination,
     })
 }
@@ -148,6 +164,7 @@ mod tests {
             category: None,
             only: None,
             group: None,
+            flows: None,
             ships_by: None,
             steps,
             exits: vec![],

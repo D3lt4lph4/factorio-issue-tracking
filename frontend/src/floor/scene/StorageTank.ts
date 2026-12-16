@@ -136,7 +136,7 @@ export class StorageTank extends Container {
     this.matchedText.position.set(textX, height * 0.5 - COUNT_SIZE / 2 - 18);
 
     this.nameText.text = storage.name;
-    this.nameText.position.set(1, -4);
+    this.nameText.position.set(1, layout.nameBelow ? height + 22 : -4);
 
     this.outline.clear().roundRect(-7, -7, width + 14, height + 14, 18).stroke({ width: 3, color: selectionColour });
     this.hoverOutline.clear().roundRect(-6, -6, width + 12, height + 12, 18).stroke({ width: 2, color: hoverColour, alpha: 0.75 });

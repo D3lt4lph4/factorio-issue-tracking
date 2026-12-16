@@ -342,4 +342,38 @@ lines:
         let error = parse_factory(&text).unwrap_err();
         assert!(matches!(error, ConfigError::TrainLineWithExits { .. }));
     }
+
+    #[test]
+    fn which_way_a_column_flows_is_read_and_is_down_when_left_out() {
+        use factory_domain::line::ColumnFlow;
+
+        let by_train = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    ships_by: train",
+        );
+        assert_eq!(
+            parse_factory(&by_train).unwrap().lines[0].flows,
+            ColumnFlow::Down
+        );
+        let up = format!("{by_train}    flows: up\n");
+        assert_eq!(parse_factory(&up).unwrap().lines[0].flows, ColumnFlow::Up);
+    }
+
+    #[test]
+    fn an_unknown_flow_and_a_flow_on_a_line_not_shipping_by_train_are_rejected() {
+        let sideways = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    ships_by: train\n    flows: sideways",
+        );
+        let error = parse_factory(&sideways).unwrap_err();
+        assert!(matches!(error, ConfigError::UnknownFlow { .. }));
+        assert!(error.to_string().contains("`sideways`"));
+
+        let by_rocket = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    flows: up",
+        );
+        let error = parse_factory(&by_rocket).unwrap_err();
+        assert!(matches!(error, ConfigError::FlowsWithoutTrain { .. }));
+    }
 }
