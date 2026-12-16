@@ -1,4 +1,4 @@
-// The parked tank of a line: a squat tank lying on its side beside the storage, holding the work items set aside to be handled later.
+// A parked tank of a line: a squat tank lying on its side beside the storage, holding the work items set aside to be handled later.
 // It shows their count, and a pipe joins it to the storage (or, on a line without one, to the first belt).
 import { Container, Graphics, type Text } from "pixi.js";
 import { PARKED_PIPE } from "../layout/floorMeasures";
@@ -27,7 +27,7 @@ export class ParkedTank extends Container {
 
   update(layout: ParkedTankLayout): void {
     this.layout = layout;
-    const { rect, items, pipe } = layout;
+    const { rect, items, pipe, tone } = layout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
@@ -46,7 +46,7 @@ export class ParkedTank extends Container {
     g.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, radius).fill(parkedColour.shell).stroke({ width: 2, color: parkedColour.shellDark });
     g.roundRect(inset + 5, inset + 4, width - 2 * inset - 10, (height - 2 * inset) * 0.3, radius * 0.5).fill({ color: parkedColour.shellLight, alpha: 0.6 });
     for (const share of [0.2, 0.8]) {
-      g.rect(width * share - 2, inset + 1, 4, height - 2 * inset - 2).fill(parkedColour.band);
+      g.rect(width * share - 2, inset + 1, 4, height - 2 * inset - 2).fill(parkedColour.bands[tone % parkedColour.bands.length]!);
     }
     this.countText.text = String(items.length);
     this.countText.position.set(width / 2, height / 2);

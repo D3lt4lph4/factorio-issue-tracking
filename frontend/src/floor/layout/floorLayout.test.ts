@@ -30,7 +30,7 @@ function line(key: string, steps: number, destination: Line["destination"], exit
     ships_by: "rocket",
     group: null,
     flows: "down",
-    parked: null,
+    parked: [],
     destination,
   };
 }
@@ -43,8 +43,13 @@ function byTrainUp(of: Line, group: string | null = null): Line {
   return { ...byTrain(of, group), flows: "up" };
 }
 
-function withParked(of: Line): Line {
-  return { ...of, parked: { name: "Stale", label: `${of.key}::stale` } };
+/** The line with one parked tank (`Stale`) or two (then `Waiting`). */
+function withParked(of: Line, tanks: 1 | 2 = 1): Line {
+  const parked = [
+    { name: "Stale", label: `${of.key}::stale` },
+    { name: "Waiting", label: `${of.key}::waiting` },
+  ];
+  return { ...of, parked: parked.slice(0, tanks) };
 }
 
 function withStorage(of: Line, capacity: number | null = 20): Line {
@@ -107,7 +112,7 @@ function snapshot(of: Factory, held: (label: string) => number = () => 0): Floor
       released: each.destination.kind === "ends_at" ? 7 : 0,
       silo,
       spilled: [],
-      parked: [],
+      parked: each.parked.map((tank) => ({ ...tank, items: [] })),
       storage: each.storage
         ? { name: each.storage.name, label: each.storage.label, capacity: each.storage.capacity, count: 5, overflowing: false, items: [] }
         : null,
@@ -374,7 +379,7 @@ describe("layoutFloor", () => {
   it("lays the parked tank of a line under its storage, and none for a line that parked nothing", () => {
     const of = factory([withParked(line("spec", 1, feeds("dev"))), withParked(withStorage(line("dev", 2, ends)))]);
     const floor = snapshot(of);
-    floor.lines[1]!.parked = [stray(1), stray(2), stray(3)];
+    floor.lines[1]!.parked[0]!.items = [stray(1), stray(2), stray(3)];
     const layout = layoutFloor(of, floor);
 
     expect(layout.parkedTanks.map((each) => [each.lineKey, each.name, each.items.length])).toEqual([["dev", "Stale", 3]]);
@@ -383,6 +388,29 @@ describe("layoutFloor", () => {
     expect(tank.x).toBeGreaterThanOrEqual(storage.x);
     expect(tank.x + tank.w).toBeLessThanOrEqual(storage.x + storage.w);
     expect(tank.y).toBeGreaterThanOrEqual(storage.y + storage.h);
+    expectNothingOverlaps(layout);
+    expectEverythingInside(layout);
+  });
+
+  it("lays two parked tanks of a line side by side under its storage, clear of its spilled items", () => {
+    const of = factory([withParked(withStorage(line("dev", 2, ends)), 2)]);
+    const floor = snapshot(of);
+    floor.lines[0]!.parked[0]!.items = [stray(1)];
+    floor.lines[0]!.parked[1]!.items = [stray(2), stray(3)];
+    floor.lines[0]!.spilled = [stray(4)];
+    const layout = layoutFloor(of, floor);
+
+    expect(layout.parkedTanks.map((each) => [each.name, each.label, each.tone, each.items.length])).toEqual([
+      ["Stale", "dev::stale", 0, 1],
+      ["Waiting", "dev::waiting", 1, 2],
+    ]);
+    const [first, second] = layout.parkedTanks.map((each) => each.rect);
+    const storage = layout.storages[0]!.rect;
+    expect(first!.y).toBe(second!.y);
+    expect(first!.x).toBeGreaterThanOrEqual(storage.x);
+    expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.w);
+    expect(second!.x + second!.w).toBeLessThanOrEqual(storage.x + storage.w);
+    expect(first!.y).toBeGreaterThanOrEqual(storage.y + storage.h);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
   });
@@ -555,7 +583,7 @@ describe("layoutFloor", () => {
       byTrain(withParked(withStorage(line("other", 2, ends)))),
     ]);
     const floor = snapshot(of);
-    floor.lines[0]!.parked = [stray(1), stray(2)];
+    floor.lines[0]!.parked[0]!.items = [stray(1), stray(2)];
     floor.lines[0]!.spilled = [stray(3)];
     const layout = layoutFloor(of, floor);
 
@@ -570,10 +598,49 @@ describe("layoutFloor", () => {
     expectEverythingInside(layout);
   });
 
+  it("stands two parked tanks of a column one above the other beside its storage", () => {
+    for (const column of [byTrain, byTrainUp]) {
+      const of = factory([column(withParked(withStorage(line("support", 2, ends)), 2)), column(withStorage(line("other", 2, ends)))]);
+      const floor = snapshot(of);
+      floor.lines[0]!.parked[0]!.items = [stray(1)];
+      floor.lines[0]!.parked[1]!.items = [stray(2)];
+      floor.lines[0]!.spilled = [stray(3)];
+      const layout = layoutFloor(of, floor);
+
+      expect(layout.parkedTanks.map((each) => [each.label, each.tone])).toEqual([
+        ["support::stale", 0],
+        ["support::waiting", 1],
+      ]);
+      const [first, second] = layout.parkedTanks.map((each) => each.rect);
+      const [storage, nextStorage] = layout.storages.map((each) => each.rect);
+      expect(first!.x).toBeGreaterThanOrEqual(storage!.x + storage!.w);
+      expect(second!.x).toBe(first!.x);
+      expect(first!.y).toBeGreaterThanOrEqual(storage!.y);
+      expect(second!.y).toBeGreaterThanOrEqual(bottom(first!));
+      expect(bottom(second!)).toBeLessThanOrEqual(bottom(storage!));
+      expect(nextStorage!.x).toBeGreaterThanOrEqual(first!.x + first!.w);
+      expectNothingOverlaps(layout);
+      expectEverythingInside(layout);
+    }
+  });
+
+  it("draws no tank for a parked tank holding nothing, the other standing where a lone tank does", () => {
+    const lone = factory([byTrain(withParked(withStorage(line("support", 2, ends))))]);
+    const loneFloor = snapshot(lone);
+    loneFloor.lines[0]!.parked[0]!.items = [stray(1)];
+    const two = factory([byTrain(withParked(withStorage(line("support", 2, ends)), 2))]);
+    const twoFloor = snapshot(two);
+    twoFloor.lines[0]!.parked[1]!.items = [stray(1)];
+
+    const tanks = layoutFloor(two, twoFloor).parkedTanks;
+    expect(tanks.map((each) => [each.label, each.tone])).toEqual([["support::waiting", 1]]);
+    expect(tanks[0]!.rect).toEqual(layoutFloor(lone, loneFloor).parkedTanks[0]!.rect);
+  });
+
   it("stands the parked tank of a column that flows up beside its storage too", () => {
     const of = factory([byTrainUp(withParked(withStorage(line("mail", 2, ends))))]);
     const floor = snapshot(of);
-    floor.lines[0]!.parked = [stray(1)];
+    floor.lines[0]!.parked[0]!.items = [stray(1)];
     floor.lines[0]!.spilled = [stray(2)];
     const layout = layoutFloor(of, floor);
 

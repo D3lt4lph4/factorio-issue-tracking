@@ -26,10 +26,7 @@ pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
                             .storage
                             .as_ref()
                             .is_some_and(|storage| carries(&storage.label))
-                        || line
-                            .parked
-                            .as_ref()
-                            .is_some_and(|parked| carries(&parked.label)))
+                        || line.parked.iter().any(|parked| carries(&parked.label)))
             })
         })
 }

@@ -15,7 +15,7 @@ export type FloorHit =
   | { kind: "storage"; lineKey: string }
   | { kind: "silo"; lineKey: string }
   | { kind: "spill"; lineKey: string }
-  | { kind: "parked"; lineKey: string }
+  | { kind: "parked"; lineKey: string; label: string }
   | { kind: "ore"; name: string };
 
 /** What tells two hits apart as targets: a tap on another item of the same station is the same target. */
@@ -25,6 +25,8 @@ export function targetKey(hit: FloorHit): string {
       return `station|${hit.lineKey}|${hit.stepLabel}`;
     case "ore":
       return `ore|${hit.name}`;
+    case "parked":
+      return `parked|${hit.lineKey}|${hit.label}`;
     default:
       return `${hit.kind}|${hit.lineKey}`;
   }
@@ -72,7 +74,7 @@ export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withIt
 
   for (const tank of layout.parkedTanks) {
     if (contains(tank.rect, point, tolerance)) {
-      return { kind: "parked", lineKey: tank.lineKey };
+      return { kind: "parked", lineKey: tank.lineKey, label: tank.label };
     }
   }
 

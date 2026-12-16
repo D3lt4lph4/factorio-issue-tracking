@@ -46,7 +46,7 @@ pub fn line(key: &str, steps: Vec<Step>, destination: LineDestination) -> Line {
         only: None,
         group: None,
         flows: factory_domain::line::ColumnFlow::Down,
-        parked: None,
+        parked: vec![],
         ships_by: factory_domain::line::Shipping::Rocket,
         destination,
     }
@@ -71,9 +71,9 @@ pub fn with_storage(mut line: Line, label: &str, capacity: Option<u32>) -> Line 
     line
 }
 
-/// A parked tank named after its label.
+/// One more parked tank, named after its label.
 pub fn with_parked(mut line: Line, label: &str) -> Line {
-    line.parked = Some(ParkedTank {
+    line.parked.push(ParkedTank {
         name: label.to_string(),
         label: label.to_string(),
     });

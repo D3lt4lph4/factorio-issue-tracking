@@ -2,6 +2,7 @@
 
 /**
  * A tank beside a line for its work items set aside: kept open, to be handled later. An open work item the line
- * holds is in it when it carries this label, whatever step or storage label it also carries.
+ * holds is in it when it carries this label, whatever step or storage label it also carries; an item carrying the
+ * labels of two tanks of the line is in the first.
  */
 export type ParkedTank = { name: string, label: string, };

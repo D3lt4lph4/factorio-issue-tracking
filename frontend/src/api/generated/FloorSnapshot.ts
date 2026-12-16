@@ -17,7 +17,7 @@ released: number,
  */
 open: number, 
 /**
- * Open work items set aside in the parked tank of a line; they count neither on the lines nor in `off_floor`.
+ * Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor`.
  */
 parked: number, 
 /**

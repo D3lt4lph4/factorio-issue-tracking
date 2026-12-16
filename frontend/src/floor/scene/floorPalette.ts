@@ -116,12 +116,12 @@ export const spillColour = {
   itemEdge: 0x1d2127,
 };
 
-/** The parked tank of a line: a squat tank lying on its side, banded in amber, and its pipe. */
+/** A parked tank of a line: a squat tank lying on its side, its pipe, and bands whose colour tells the tanks of one line apart. */
 export const parkedColour = {
   shell: 0x4f4a40,
   shellLight: 0x6a6456,
   shellDark: 0x2e2b25,
-  band: 0xd9a441,
+  bands: [0xd9a441, 0x5aa9e6, 0xc77dd6],
   pipe: 0x6f7a86,
   pipeDark: 0x2c333c,
 };

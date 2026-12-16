@@ -54,7 +54,7 @@ pub struct FloorSnapshot {
     pub released: u32,
     /// Every open work item, on a line or not.
     pub open: u32,
-    /// Open work items set aside in the parked tank of a line; they count neither on the lines nor in `off_floor`.
+    /// Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor`.
     pub parked: u32,
     /// Open work items that no line holds: the spilled ones and the ore together.
     pub off_floor: u32,
@@ -77,10 +77,20 @@ pub struct LineFloor {
     /// Open work items that fell off this line (its category and none of its labels, or one of its labels without its
     /// category), the longest untouched first.
     pub spilled: Vec<StrayItem>,
-    /// Open work items set aside in the parked tank of this line, the longest untouched first; empty when it has none.
-    pub parked: Vec<StrayItem>,
+    /// One per parked tank of this line, in order.
+    pub parked: Vec<ParkedFloor>,
     /// Items not started, before the first station; `None` when the line has no storage.
     pub storage: Option<StorageFloor>,
+}
+
+/// A parked tank of a line and the open work items set aside in it.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct ParkedFloor {
+    pub name: String,
+    pub label: String,
+    /// The longest untouched first.
+    pub items: Vec<StrayItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -188,7 +198,11 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
     let mut strays_by_feature: HashMap<i64, u32> = HashMap::new();
     let mut closed_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
     let mut spilled_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
-    let mut parked_by_line: Vec<Vec<&WorkItem>> = vec![Vec::new(); factory.lines.len()];
+    let mut parked_by_tank: Vec<Vec<Vec<&WorkItem>>> = factory
+        .lines
+        .iter()
+        .map(|line| vec![Vec::new(); line.parked.len()])
+        .collect();
     let mut ore: Vec<&WorkItem> = Vec::new();
     for item in input.work_items {
         let item_history = history.get(&item.id).unwrap_or(&no_history);
@@ -224,13 +238,13 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                     entered_at,
                     features: item_features.get(&item.id).unwrap_or(&no_ids),
                 }),
-            ItemPosition::Parked { line } if is_open(item) => {
+            ItemPosition::Parked { line, tank } if is_open(item) => {
                 parked += 1;
                 // Set aside: for its features, not started like a stray.
                 for feature in item_features.get(&item.id).unwrap_or(&no_ids) {
                     *strays_by_feature.entry(*feature).or_default() += 1;
                 }
-                parked_by_line[line].push(item);
+                parked_by_tank[line][tank].push(item);
             }
             ItemPosition::OffFloor if is_open(item) => {
                 off_floor += 1;
@@ -326,7 +340,16 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 input.now.date_naive(),
             ),
             spilled: stray_items(std::mem::take(&mut spilled_by_line[line_index])),
-            parked: stray_items(std::mem::take(&mut parked_by_line[line_index])),
+            parked: line
+                .parked
+                .iter()
+                .enumerate()
+                .map(|(tank_index, tank)| ParkedFloor {
+                    name: tank.name.clone(),
+                    label: tank.label.clone(),
+                    items: stray_items(std::mem::take(&mut parked_by_tank[line_index][tank_index])),
+                })
+                .collect(),
             storage: line.storage.as_ref().map(|storage| {
                 storage_floor(
                     storage,
@@ -984,19 +1007,44 @@ mod tests {
         assert_eq!((card.released, card.open, card.not_started), (0, 3, 2));
     }
 
-    /// `categorised`, whose line dev parks `dev::stale`.
+    /// `categorised`, whose line dev parks `dev::stale`, then `waiting::client`.
     fn parking() -> Factory {
         let mut factory = categorised();
-        factory.lines[1] = with_parked(factory.lines[1].clone(), "dev::stale");
+        factory.lines[1] = with_parked(
+            with_parked(factory.lines[1].clone(), "dev::stale"),
+            "waiting::client",
+        );
         factory
     }
 
-    fn parked(floor: &FloorSnapshot, line: usize) -> Vec<i64> {
+    /// The ids in each parked tank of the line, in order.
+    fn parked(floor: &FloorSnapshot, line: usize) -> Vec<Vec<i64>> {
         floor.lines[line]
             .parked
             .iter()
-            .map(|item| item.work_item_id)
+            .map(|tank| tank.items.iter().map(|item| item.work_item_id).collect())
             .collect()
+    }
+
+    #[test]
+    fn each_parked_tank_lists_its_own_items_and_the_total_counts_them_all() {
+        let mut touched_last = work_item(1, &["cat::dev", "waiting::client"]);
+        touched_last.updated_at = at(10, 0);
+        let items = [
+            touched_last,
+            work_item(2, &["cat::dev", "waiting::client"]),
+            work_item(3, &["cat::dev", "dev::stale"]),
+            // Both labels: in the first tank only.
+            work_item(4, &["cat::dev", "waiting::client", "dev::stale"]),
+        ];
+        let floor = snapshot_of(&parking(), &items);
+        assert_eq!(parked(&floor, 1), vec![vec![3, 4], vec![2, 1]]);
+        let tanks = &floor.lines[1].parked;
+        assert_eq!(
+            (tanks[0].label.as_str(), tanks[1].label.as_str()),
+            ("dev::stale", "waiting::client")
+        );
+        assert_eq!((floor.open, floor.parked, floor.off_floor), (4, 4, 0));
     }
 
     #[test]
@@ -1015,7 +1063,7 @@ mod tests {
             work_item(6, &["cat::dev", "dev::doing"]),
         ];
         let floor = snapshot_of(&parking(), &items);
-        assert_eq!(parked(&floor, 1), vec![2, 3, 1]);
+        assert_eq!(parked(&floor, 1), vec![vec![2, 3, 1], vec![]]);
         assert!(parked(&floor, 0).is_empty() && parked(&floor, 2).is_empty());
         assert_eq!(spilled(&floor, 1), vec![4]);
         assert_eq!(ids(&floor.lines[1].stations[0].items), vec![6]);

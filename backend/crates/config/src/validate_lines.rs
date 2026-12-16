@@ -104,10 +104,14 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
         ships_by,
         group: file.group.clone(),
         flows,
-        parked: file.parked.as_ref().map(|parked| ParkedTank {
-            name: parked.name.clone(),
-            label: parked.label.clone(),
-        }),
+        parked: file
+            .parked
+            .iter()
+            .map(|parked| ParkedTank {
+                name: parked.name.clone(),
+                label: parked.label.clone(),
+            })
+            .collect(),
         destination,
     })
 }
@@ -171,7 +175,7 @@ mod tests {
             only: None,
             group: None,
             flows: None,
-            parked: None,
+            parked: vec![],
             ships_by: None,
             steps,
             exits: vec![],

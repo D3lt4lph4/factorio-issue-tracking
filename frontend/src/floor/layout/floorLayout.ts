@@ -24,6 +24,7 @@ import {
   ORE_MIN_SIDE,
   ORE_NAME_ROOM,
   ORE_STRIP_WIDTH,
+  PARKED_GAP,
   PARKED_HEIGHT,
   PARKED_PIPE,
   PARKED_WIDTH,
@@ -201,12 +202,16 @@ export interface StorageLayout {
   nameBelow: boolean;
 }
 
-/** The parked tank of a line: the open work items set aside, beside its storage. Only a line that parked some has one. */
+/** A parked tank of a line: the open work items set aside, beside its storage. Only a tank that holds some is laid out. */
 export interface ParkedTankLayout {
   lineKey: string;
   lineName: string;
   /** The name the configuration gives the tank, for example `Out of scope`. */
   name: string;
+  /** The label of the tank: with the line, it tells the tank apart. */
+  label: string;
+  /** The position of the tank among those of its line; picks the colour of its bands. */
+  tone: number;
   rect: Rect;
   /** The side of the tank its pipe leaves from, towards the storage of the line or, without one, its first belt. */
   pipe: "left" | "right" | "top" | "bottom";
@@ -447,13 +452,12 @@ class LayoutBuilder {
     }
 
     const lineFloor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
-    this.placeParked(
-      line,
-      storage
-        ? { x: left + (TANK_WIDTH - PARKED_WIDTH) / 2, y: rowY + TANK_HEIGHT / 2 + PARKED_PIPE / 2 }
-        : { x: left, y: rowY - BELT_WIDTH / 2 - PARKED_PIPE / 2 - PARKED_HEIGHT },
-      storage ? "top" : "bottom",
-    );
+    // Under the storage, sharing its width; without one, above the first belt, no longer than the shortest belt.
+    if (storage) {
+      this.placeParked(line, { x: left, y: rowY + TANK_HEIGHT / 2 + PARKED_PIPE / 2 }, "x", TANK_WIDTH, "top");
+    } else {
+      this.placeParked(line, { x: left, y: rowY - BELT_WIDTH / 2 - PARKED_PIPE / 2 - PARKED_HEIGHT }, "x", PARKED_WIDTH, "bottom");
+    }
     const spilled = lineFloor?.spilled ?? [];
     if (spilled.length > 0) {
       out.spills.push({
@@ -563,28 +567,44 @@ class LayoutBuilder {
     }
   }
 
-  /** The parked tank of a line that parked some work items: its name, the open items set aside, the longest untouched first. */
-  private placeParked(line: Line, at: Point, pipe: ParkedTankLayout["pipe"]): void {
-    const items = this.parkedOf(line);
-    if (line.parked && items.length > 0) {
+  /** The parked tanks of a line that hold work items, each with its position among all the tanks of the line. */
+  private parkedOf(line: Line): { name: string; label: string; tone: number; items: StrayItem[] }[] {
+    const floor = this.snapshot.lines.find((candidate) => candidate.key === line.key);
+    return line.parked
+      .map((tank, tone) => ({ ...tank, tone, items: floor?.parked.find((candidate) => candidate.label === tank.label)?.items ?? [] }))
+      .filter((tank) => tank.items.length > 0);
+  }
+
+  /**
+   * Lays the parked tanks of a line that hold work items one after the other along `along`, from `at`, centred in `room`: side by side
+   * on a row, one above the other on a column.
+   */
+  private placeParked(line: Line, at: Point, along: "x" | "y", room: number, pipe: ParkedTankLayout["pipe"]): void {
+    const tanks = this.parkedOf(line);
+    // lean: the tanks share the room, three or more get narrow; give them rows of two if a line ever parks that many.
+    const each = Math.min(along === "x" ? PARKED_WIDTH : PARKED_HEIGHT, (room - PARKED_GAP * (tanks.length - 1)) / tanks.length);
+    const first = (room - each * tanks.length - PARKED_GAP * (tanks.length - 1)) / 2;
+    tanks.forEach((tank, index) => {
+      const offset = first + index * (each + PARKED_GAP);
       this.layout.parkedTanks.push({
         lineKey: line.key,
         lineName: line.name,
-        name: line.parked.name,
-        rect: { x: at.x, y: at.y, w: PARKED_WIDTH, h: PARKED_HEIGHT },
+        name: tank.name,
+        label: tank.label,
+        tone: tank.tone,
+        rect:
+          along === "x"
+            ? { x: at.x + offset, y: at.y, w: each, h: PARKED_HEIGHT }
+            : { x: at.x, y: at.y + offset, w: PARKED_WIDTH, h: each },
         pipe,
-        items,
+        items: tank.items,
       });
-    }
-  }
-
-  private parkedOf(line: Line): StrayItem[] {
-    return this.snapshot.lines.find((candidate) => candidate.key === line.key)?.parked ?? [];
+    });
   }
 
   /**
    * Half the width a column needs left of its axis, and what it needs right of it: its spilled items lie right of its first belt,
-   * its parked tank right of its storage or, without a storage, left of its first belt.
+   * its parked tanks right of its storage or, without a storage, left of its first belt.
    */
   columnHalves(line: Line): { left: number; right: number } {
     const half = Math.max(TANK_WIDTH, SILO_SIZE, ...line.steps.map((step) => machineWidth(step.places))) / 2;
@@ -637,13 +657,13 @@ class LayoutBuilder {
         nameBelow: !down,
       });
     }
-    this.placeParked(
-      line,
-      storage
-        ? { x: axis + TANK_WIDTH / 2 + PARKED_PIPE, y: (down ? start : start - TANK_HEIGHT) + (TANK_HEIGHT - PARKED_HEIGHT) / 2 }
-        : { x: axis - BELT_WIDTH / 2 - PARKED_PIPE - PARKED_WIDTH, y: down ? start : start - PARKED_HEIGHT },
-      storage ? "left" : "right",
-    );
+    // Beside the storage, sharing its height; without one, left of the first belt, no longer than the shortest belt.
+    if (storage) {
+      this.placeParked(line, { x: axis + TANK_WIDTH / 2 + PARKED_PIPE, y: down ? start : start - TANK_HEIGHT }, "y", TANK_HEIGHT, "left");
+    } else {
+      const x = axis - BELT_WIDTH / 2 - PARKED_PIPE - PARKED_WIDTH;
+      this.placeParked(line, { x, y: down ? start : start - PARKED_HEIGHT }, "y", PARKED_HEIGHT, "right");
+    }
 
     const spilled = lineFloor?.spilled ?? [];
     if (spilled.length > 0) {

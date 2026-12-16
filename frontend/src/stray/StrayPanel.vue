@@ -24,9 +24,11 @@ function found(): { title: string; sentence: string; items: StrayItem[]; byProje
   }
   const line = props.factory.lines.find((candidate) => candidate.key === selection.lineKey);
   if (selection.kind === "parked") {
-    const parked = props.snapshot.lines.find((candidate) => candidate.key === selection.lineKey)?.parked;
-    return line?.parked && parked
-      ? { title: parkedTitle(line.name, line.parked.name), sentence: parkedSentence(parked.length, line.parked.label), items: parked, byProject: false }
+    const tank = props.snapshot.lines
+      .find((candidate) => candidate.key === selection.lineKey)
+      ?.parked.find((candidate) => candidate.label === selection.label);
+    return line && tank
+      ? { title: parkedTitle(line.name, tank.name), sentence: parkedSentence(tank.items.length, tank.label), items: tank.items, byProject: false }
       : null;
   }
   const spilled = props.snapshot.lines.find((candidate) => candidate.key === selection.lineKey)?.spilled;

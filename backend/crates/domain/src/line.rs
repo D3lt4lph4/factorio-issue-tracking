@@ -25,13 +25,14 @@ pub struct Line {
     pub group: Option<String>,
     /// Which way the column of a line shipping by train runs.
     pub flows: ColumnFlow,
-    /// The tank for the work items of the line set aside; `None` when the line has none.
-    pub parked: Option<ParkedTank>,
+    /// The tanks for the work items of the line set aside, in the order of the file; empty when the line has none.
+    pub parked: Vec<ParkedTank>,
     pub destination: LineDestination,
 }
 
 /// A tank beside a line for its work items set aside: kept open, to be handled later. An open work item the line
-/// holds is in it when it carries this label, whatever step or storage label it also carries.
+/// holds is in it when it carries this label, whatever step or storage label it also carries; an item carrying the
+/// labels of two tanks of the line is in the first.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct ParkedTank {

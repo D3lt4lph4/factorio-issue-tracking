@@ -1,6 +1,6 @@
 //! Where an open work item is. A line that names a category holds only the items carrying it; a line that names none holds
 //! any item carrying one of its labels. A line that is only for some work items holds only those, and among lines sharing
-//! a label an item goes to the first, in file order, that takes it. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, set aside in its parked tank, or not on the floor at all.
+//! a label an item goes to the first, in file order, that takes it. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, set aside in one of its parked tanks, or not on the floor at all.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -29,9 +29,10 @@ pub enum ItemPosition {
         line: usize,
         entered_at: DateTime<Utc>,
     },
-    /// Set aside in the parked tank of the line.
+    /// Set aside in a parked tank of the line, named by its position among them.
     Parked {
         line: usize,
+        tank: usize,
     },
     OffFloor,
 }
@@ -93,7 +94,7 @@ fn first_takers(factory: &Factory, lets_in: impl Fn(&Line) -> bool) -> Vec<bool>
 }
 
 /// Only the labels of the lines that hold the item count. An exit label wins over everything, then a parked label
-/// (the item is set aside, wherever it was). A step label wins over a storage label (the item has started).
+/// (the item is set aside, wherever it was; among the tanks of a line, the first in file order whose label it carries). A step label wins over a storage label (the item has started).
 /// Among several step labels, the most recently entered wins; on a tie, the later in file order.
 /// Among several storage labels (of different lines), the first line in file order wins.
 pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> ItemPosition {
@@ -113,14 +114,20 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
             };
         }
     }
-    if let Some(line) = factory.lines.iter().enumerate().position(|(index, line)| {
-        holds[index]
-            && line
-                .parked
-                .as_ref()
-                .is_some_and(|parked| item.labels.contains(&parked.label))
-    }) {
-        return ItemPosition::Parked { line };
+    for (line_index, line) in factory.lines.iter().enumerate() {
+        if !holds[line_index] {
+            continue;
+        }
+        if let Some(tank) = line
+            .parked
+            .iter()
+            .position(|parked| item.labels.contains(&parked.label))
+        {
+            return ItemPosition::Parked {
+                line: line_index,
+                tank,
+            };
+        }
     }
     let carried: Vec<(StepAt, DateTime<Utc>)> = StepAt::all(factory)
         .filter(|at| holds[at.line] && item.labels.contains(&at.step_in(factory).label))
@@ -416,8 +423,14 @@ mod tests {
         }
     }
 
-    /// dev names the category `cat::dev` and parks `dev::stale`; ops names no category and parks `ops::later`.
+    /// dev names the category `cat::dev` and parks `dev::stale`, then `waiting::client`; ops names no category and parks `ops::later`.
     fn parking() -> Factory {
+        let mut factory = parking_once();
+        factory.lines[0] = with_parked(factory.lines[0].clone(), "waiting::client");
+        factory
+    }
+
+    fn parking_once() -> Factory {
         factory(vec![
             with_parked(
                 with_category(
@@ -442,7 +455,7 @@ mod tests {
         let item = work_item(1, &["cat::dev", "dev::stale"]);
         assert_eq!(
             item_position(&parking(), &item, &[]),
-            ItemPosition::Parked { line: 0 }
+            ItemPosition::Parked { line: 0, tank: 0 }
         );
     }
 
@@ -453,9 +466,27 @@ mod tests {
         for item in [at_step, stored] {
             assert_eq!(
                 item_position(&parking(), &item, &[]),
-                ItemPosition::Parked { line: 0 }
+                ItemPosition::Parked { line: 0, tank: 0 }
             );
         }
+    }
+
+    #[test]
+    fn an_item_with_the_label_of_the_second_tank_of_a_line_is_parked_in_that_tank() {
+        let item = work_item(1, &["cat::dev", "waiting::client"]);
+        assert_eq!(
+            item_position(&parking(), &item, &[]),
+            ItemPosition::Parked { line: 0, tank: 1 }
+        );
+    }
+
+    #[test]
+    fn an_item_with_the_labels_of_two_tanks_of_a_line_is_parked_in_the_first() {
+        let item = work_item(1, &["waiting::client", "cat::dev", "dev::stale"]);
+        assert_eq!(
+            item_position(&parking(), &item, &[]),
+            ItemPosition::Parked { line: 0, tank: 0 }
+        );
     }
 
     #[test]
@@ -472,7 +503,7 @@ mod tests {
         let item = work_item(1, &["ops::later"]);
         assert_eq!(
             item_position(&parking(), &item, &[]),
-            ItemPosition::Parked { line: 1 }
+            ItemPosition::Parked { line: 1, tank: 0 }
         );
     }
 
@@ -486,13 +517,19 @@ mod tests {
             .collect();
         let parked_on = |item: &WorkItem| item_position(&belts, item, &[]);
         let of_haropa = work_item(1, &["cat::support", "support::stale", "Haropa"]);
-        assert_eq!(parked_on(&of_haropa), ItemPosition::Parked { line: 1 });
+        assert_eq!(
+            parked_on(&of_haropa),
+            ItemPosition::Parked { line: 1, tank: 0 }
+        );
         assert_eq!(
             parked_on(&by_email(of_haropa)),
-            ItemPosition::Parked { line: 0 }
+            ItemPosition::Parked { line: 0, tank: 0 }
         );
         let of_nobody = work_item(2, &["cat::support", "support::stale"]);
-        assert_eq!(parked_on(&of_nobody), ItemPosition::Parked { line: 2 });
+        assert_eq!(
+            parked_on(&of_nobody),
+            ItemPosition::Parked { line: 2, tank: 0 }
+        );
     }
 
     #[test]

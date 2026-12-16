@@ -289,7 +289,7 @@ export class FloorScene {
     } else if (hit?.kind === "spill") {
       target = this.spills.get(hit.lineKey) ?? null;
     } else if (hit?.kind === "parked") {
-      target = this.parkedTanks.get(hit.lineKey) ?? null;
+      target = this.parkedTanks.get(`${hit.lineKey}|${hit.label}`) ?? null;
     } else if (hit?.kind === "ore") {
       target = this.ores.get(hit.name) ?? null;
     }
@@ -389,7 +389,7 @@ export class FloorScene {
     this.parkedTanks = reuseByKey(
       this.parkedTanks,
       layout.parkedTanks,
-      (tank) => tank.lineKey,
+      (tank) => `${tank.lineKey}|${tank.label}`,
       (tank) => this.chestLayer.addChild(new ParkedTank(tank)),
       (drawn, tank) => drawn.update(tank),
     );
@@ -572,7 +572,7 @@ export class FloorScene {
       spill.setSelected(selection?.kind === "spill" && selection.lineKey === spill.layout.lineKey);
     }
     for (const tank of this.parkedTanks.values()) {
-      tank.setSelected(selection?.kind === "parked" && selection.lineKey === tank.layout.lineKey);
+      tank.setSelected(selection?.kind === "parked" && selection.lineKey === tank.layout.lineKey && selection.label === tank.layout.label);
     }
     for (const ore of this.ores.values()) {
       ore.setSelected(selection?.kind === "ore" && selection.name === ore.layout.patch.name);
@@ -640,7 +640,7 @@ export class FloorScene {
       case "spill":
         return this.spills.get(selection.lineKey);
       case "parked":
-        return this.parkedTanks.get(selection.lineKey);
+        return this.parkedTanks.get(`${selection.lineKey}|${selection.label}`);
       case "ore":
         return this.ores.get(selection.name);
     }

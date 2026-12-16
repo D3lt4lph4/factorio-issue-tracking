@@ -67,8 +67,8 @@ const targets = computed(() => [
     name: `${spill.lineName} spilled items`,
   })),
   ...layout.value.parkedTanks.map((tank) => ({
-    hit: { kind: "parked", lineKey: tank.lineKey } as FloorHit,
-    key: `${tank.lineKey}/parked`,
+    hit: { kind: "parked", lineKey: tank.lineKey, label: tank.label } as FloorHit,
+    key: `${tank.lineKey}/parked/${tank.label}`,
     name: `${tank.lineName} ${tank.name}`,
   })),
   ...layout.value.ores.map((ore) => ({

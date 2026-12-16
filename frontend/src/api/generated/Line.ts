@@ -41,6 +41,6 @@ group: string | null,
  */
 flows: ColumnFlow, 
 /**
- * The tank for the work items of the line set aside; `None` when the line has none.
+ * The tanks for the work items of the line set aside, in the order of the file; empty when the line has none.
  */
-parked: ParkedTank | null, destination: LineDestination, };
+parked: Array<ParkedTank>, destination: LineDestination, };

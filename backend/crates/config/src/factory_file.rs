@@ -65,7 +65,8 @@ pub struct LineFile {
     #[serde(default)]
     pub exits: Vec<ExitFile>,
     pub storage: Option<StorageFile>,
-    pub parked: Option<ParkedFile>,
+    #[serde(default)]
+    pub parked: Vec<ParkedFile>,
     pub feeds: Option<String>,
     pub ends_at: Option<String>,
 }
