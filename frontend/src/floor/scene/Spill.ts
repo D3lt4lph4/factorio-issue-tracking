@@ -17,6 +17,8 @@ const ITEM = 9;
 export class Spill extends Container {
   private readonly ground = new Graphics();
   private readonly countText: Text;
+  private readonly ofText: Text;
+  private matched: number | null = null;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
   layout!: SpillLayout;
@@ -25,9 +27,11 @@ export class Spill extends Container {
     super();
     this.countText = floorText("", { size: 20, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
+    this.ofText = floorText("", { size: 10, colour: textColour.strong, weight: "600" });
+    this.ofText.anchor.set(0.5, 0);
     this.outline.visible = false;
     this.hoverOutline.visible = false;
-    this.addChild(this.ground, this.countText, this.hoverOutline, this.outline);
+    this.addChild(this.ground, this.countText, this.ofText, this.hoverOutline, this.outline);
     this.update(layout);
   }
 
@@ -50,11 +54,24 @@ export class Spill extends Container {
         .fill(spillColour.item)
         .stroke({ width: 1, color: spillColour.itemEdge });
     }
-    this.countText.text = String(items.length);
     this.countText.position.set(width * 0.74, height / 2);
+    this.writeCount();
 
     this.outline.clear().roundRect(-5, -5, width + 10, height + 10, 12).stroke({ width: 3, color: selectionColour });
     this.hoverOutline.clear().roundRect(-4, -4, width + 8, height + 8, 12).stroke({ width: 2, color: hoverColour, alpha: 0.75 });
+  }
+
+  /** How many of the items match the active filters; null when no filter is on, and the count is the total. */
+  setMatched(matched: number | null): void {
+    this.matched = matched;
+    this.writeCount();
+  }
+
+  private writeCount(): void {
+    const total = this.layout.items.length;
+    this.countText.text = String(this.matched ?? total);
+    this.ofText.text = this.matched === null ? "" : `of ${total}`;
+    this.ofText.position.set(this.countText.x, this.countText.y + 9);
   }
 
   setSelected(selected: boolean): void {

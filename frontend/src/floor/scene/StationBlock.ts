@@ -13,6 +13,8 @@ export class StationBlock extends Container {
   private readonly block = new Graphics();
   private readonly nameText: Text;
   private readonly count: Text;
+  private readonly ofText: Text;
+  private matched: number | null = null;
   private readonly light = new StatusLight();
   private readonly outline = new Graphics();
   layout!: StationLayout;
@@ -23,9 +25,11 @@ export class StationBlock extends Container {
     this.nameText.anchor.set(0.5, 0);
     this.count = floorText("", { size: 64, colour: textColour.strong, weight: "700" });
     this.count.anchor.set(0.5);
+    this.ofText = floorText("", { size: 20, colour: textColour.strong, weight: "600" });
+    this.ofText.anchor.set(0, 0.5);
     this.light.scale.set(2.2);
     this.outline.visible = false;
-    this.addChild(this.block, this.nameText, this.count, this.light, this.outline);
+    this.addChild(this.block, this.nameText, this.count, this.ofText, this.light, this.outline);
     this.update(layout);
   }
 
@@ -48,11 +52,29 @@ export class StationBlock extends Container {
       this.nameText.scale.set(room / this.nameText.width);
     }
     this.nameText.position.set(width / 2, 10);
-    this.count.text = String(station.items.length);
-    this.count.position.set(width / 2, height * 0.56);
+    this.writeCount();
     this.light.update(state);
     this.light.position.set(width / 2, height - 24);
     this.outline.clear().roundRect(-8, -8, width + 16, height + 16, 14).stroke({ width: 6, color: selectionColour });
+  }
+
+  /** How many of the station's items match the active filters; null when no filter is on, and the block shows them all. */
+  setMatched(matched: number | null): void {
+    this.matched = matched;
+    this.writeCount();
+  }
+
+  private writeCount(): void {
+    const { rect, station } = this.layout;
+    const width = rect.w * TILE + 8;
+    const height = (rect.h + ABOVE) * TILE;
+    this.count.text = String(this.matched ?? station.items.length);
+    this.ofText.text = this.matched === null ? "" : `of ${station.items.length}`;
+    // The two together stay centred on the block.
+    const gap = this.matched === null ? 0 : 6;
+    const left = (width - this.count.width - gap - this.ofText.width) / 2;
+    this.count.position.set(left + this.count.width / 2, height * 0.56);
+    this.ofText.position.set(left + this.count.width + gap, height * 0.56 + 14);
   }
 
   setSelected(selected: boolean): void {

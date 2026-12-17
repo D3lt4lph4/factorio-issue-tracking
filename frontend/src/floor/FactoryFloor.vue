@@ -5,7 +5,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
-import { filtersActive, type ItemFilters, matchesFilters } from "./dimming";
+import { type ItemFilters, matchesFilters } from "./dimming";
+import { loadedCount, matchedCount } from "./filteredCounts";
 import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
@@ -87,7 +88,11 @@ function nextFrame(): Promise<void> {
 }
 
 function applyFilters(): void {
-  scene?.setDimming((item) => !matchesFilters(item, props.filters), filtersActive(props.filters));
+  scene?.setDimming(
+    (item) => !matchesFilters(item, props.filters),
+    (items) => matchedCount(items, props.filters),
+    (silo) => loadedCount(silo, props.filters),
+  );
 }
 
 onMounted(async () => {

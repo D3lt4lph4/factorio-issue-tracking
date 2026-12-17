@@ -7,6 +7,7 @@ import { selectedFeature } from "../feature/selectedFeature";
 import type { ItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
 import FloorLegend from "../floor/FloorLegend.vue";
+import { filterName, openCounts } from "../floor/filteredCounts";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
 import { loadedFactory, loadedSnapshot, loadError, loadFloor, reloadSnapshot } from "../floor/loadedFloor";
@@ -69,7 +70,7 @@ if (import.meta.env.DEV) {
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(loadedSnapshot) }}</p>
+      <p class="open-summary">{{ openSummary(openCounts(loadedSnapshot, filters), filterName(loadedSnapshot, filters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor
@@ -111,6 +112,7 @@ if (import.meta.env.DEV) {
         v-else-if="selectedStray"
         class="panel"
         :factory="loadedFactory"
+        :filters="filters"
         :snapshot="loadedSnapshot"
         :selection="selectedStray"
         @close="selectedStray = null"

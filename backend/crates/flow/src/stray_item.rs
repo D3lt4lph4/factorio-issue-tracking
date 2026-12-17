@@ -1,5 +1,7 @@
 //! An open work item on no line, as the floor lists it beside a line (spilled) or in an ore patch.
 
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
@@ -16,6 +18,9 @@ pub struct StrayItem {
     pub title: String,
     pub web_url: String,
     pub assignees: Vec<String>,
+    /// Ids of the features the item belongs to; empty when none.
+    #[ts(type = "Array<number>")]
+    pub features: Vec<i64>,
     /// All the labels of the item, to tell why it is on no line.
     pub labels: Vec<String>,
     /// When the item was last touched in GitLab.
@@ -23,8 +28,9 @@ pub struct StrayItem {
     pub updated_at: DateTime<Utc>,
 }
 
-/// The items as the floor lists them: the longest untouched first.
-pub fn stray_items(mut items: Vec<&WorkItem>) -> Vec<StrayItem> {
+/// The items as the floor lists them: the longest untouched first. `features` maps the id of a work item to the ids
+/// of the features it belongs to, for example `{12: [7, 9]}`; an item it does not name belongs to none.
+pub fn stray_items(mut items: Vec<&WorkItem>, features: &HashMap<i64, Vec<i64>>) -> Vec<StrayItem> {
     items.sort_by_key(|item| (item.updated_at, item.id));
     items
         .into_iter()
@@ -35,6 +41,7 @@ pub fn stray_items(mut items: Vec<&WorkItem>) -> Vec<StrayItem> {
             title: item.title.clone(),
             web_url: item.web_url.clone(),
             assignees: item.assignees.clone(),
+            features: features.get(&item.id).cloned().unwrap_or_default(),
             labels: item.labels.clone(),
             updated_at: item.updated_at,
         })
@@ -52,7 +59,7 @@ mod tests {
         recent.updated_at = at(10, 0);
         let mut old = work_item(2, &["cat::dev"]);
         old.updated_at = at(8, 0);
-        let listed = stray_items(vec![&recent, &old]);
+        let listed = stray_items(vec![&recent, &old], &HashMap::new());
         assert_eq!(
             listed
                 .iter()

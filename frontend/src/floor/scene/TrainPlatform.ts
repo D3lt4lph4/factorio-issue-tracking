@@ -13,6 +13,7 @@ export class TrainPlatform extends Container {
   private readonly pad = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
+  private matched: number | null = null;
   private readonly captionText: Text;
   private readonly departureText: Text;
   private readonly outline = new Graphics();
@@ -78,6 +79,12 @@ export class TrainPlatform extends Container {
     this.writeCount();
   }
 
+  /** How many work items of the load are assigned to the selected team member; null when none is selected, and the count is the whole load. */
+  setMatched(matched: number | null): void {
+    this.matched = matched;
+    this.writeCount();
+  }
+
   private writeCount(): void {
     const { silo, released } = this.layout;
     let count = released;
@@ -88,6 +95,10 @@ export class TrainPlatform extends Container {
     } else if (silo.loading) {
       count = silo.loading.count;
       caption = rocketName(silo.loading);
+    }
+    if (this.matched !== null && this.featureCount === null) {
+      caption = `of ${count}, ${caption}`;
+      count = this.matched;
     }
     this.countText.text = String(count);
     this.countText.scale.set(1);

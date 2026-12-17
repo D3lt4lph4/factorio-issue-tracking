@@ -22,6 +22,9 @@ export class OrePatch extends Container {
   private readonly field = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
+  private readonly ofText: Text;
+  private matched: number | null = null;
+  private plateWidth = 0;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
   layout!: OreLayout;
@@ -32,9 +35,11 @@ export class OrePatch extends Container {
     this.nameText.anchor.set(0, 1);
     this.countText = floorText("", { size: 30, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
+    this.ofText = floorText("", { size: 11, colour: textColour.strong, weight: "600" });
+    this.ofText.anchor.set(0.5, 0);
     this.outline.visible = false;
     this.hoverOutline.visible = false;
-    this.addChild(this.field, this.nameText, this.countText, this.hoverOutline, this.outline);
+    this.addChild(this.field, this.nameText, this.countText, this.ofText, this.hoverOutline, this.outline);
     this.update(layout);
   }
 
@@ -68,15 +73,29 @@ export class OrePatch extends Container {
 
     this.nameText.text = capitalised(patch.name);
     this.nameText.position.set(1, -4);
-    this.countText.text = String(patch.count);
-    this.countText.scale.set(1);
-    if (this.countText.width > plateWidth - 8) {
-      this.countText.scale.set((plateWidth - 8) / this.countText.width);
-    }
+    this.plateWidth = plateWidth;
     this.countText.position.set(radius, radius);
+    this.ofText.position.set(radius, radius + 21);
+    this.writeCount();
 
     this.outline.clear().circle(radius, radius, radius + 7).stroke({ width: 3, color: selectionColour });
     this.hoverOutline.clear().circle(radius, radius, radius + 6).stroke({ width: 2, color: hoverColour, alpha: 0.75 });
+  }
+
+  /** How many of the patch's items match the active filters; null when no filter is on, and the count is the total. */
+  setMatched(matched: number | null): void {
+    this.matched = matched;
+    this.writeCount();
+  }
+
+  private writeCount(): void {
+    const total = this.layout.patch.count;
+    this.countText.text = String(this.matched ?? total);
+    this.countText.scale.set(1);
+    if (this.countText.width > this.plateWidth - 8) {
+      this.countText.scale.set((this.plateWidth - 8) / this.countText.width);
+    }
+    this.ofText.text = this.matched === null ? "" : `of ${total}`;
   }
 
   setSelected(selected: boolean): void {

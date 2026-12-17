@@ -80,7 +80,7 @@ issue-factory/
       ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts); generated/ = types from Rust
       ├─ app/            main.ts, App.vue (the page: wires state to components), theme.css
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
-      │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters)
+      │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
       │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, exit chests, a silo per line, the spilled items, the ore patches on their strip; feeders stacked left of the line they feed), lineTree,
       │  │               beltPile, stationSlots, hitTest (item, storage, spilled items, parked tank, ore patch, silo, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),

@@ -2,6 +2,10 @@
 
 export type StrayItem = { work_item_id: number, iid: number, project_path: string, title: string, web_url: string, assignees: Array<string>, 
 /**
+ * Ids of the features the item belongs to; empty when none.
+ */
+features: Array<number>, 
+/**
  * All the labels of the item, to tell why it is on no line.
  */
 labels: Array<string>, 

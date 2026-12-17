@@ -355,6 +355,7 @@ describe("layoutFloor", () => {
       title: `Stray ${id}`,
       web_url: "https://gitlab.example/stray",
       assignees: [],
+      features: [],
       labels: [],
       updated_at: "2026-11-03T09:00:00Z",
     };

@@ -48,7 +48,7 @@ describe("hitTest", () => {
   it("finds a parked tank by its line and its label", () => {
     const factory = structuredClone(sampleFactory) as Factory;
     const floor = structuredClone(sampleFloor) as FloorSnapshot;
-    const parked = { work_item_id: 901, iid: 901, project_path: "group/project", title: "Parked", web_url: "https://gitlab.example/901", assignees: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };
+    const parked = { work_item_id: 901, iid: 901, project_path: "group/project", title: "Parked", web_url: "https://gitlab.example/901", assignees: [], features: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };
     const tanks = [
       { name: "Stale", label: "dev::stale" },
       { name: "Waiting", label: "waiting::client" },
@@ -66,7 +66,7 @@ describe("hitTest", () => {
 
   it("finds the items spilled beside a line and an ore patch, on its body and on its name above", () => {
     const floor = structuredClone(sampleFloor) as FloorSnapshot;
-    const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };
+    const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], features: [], labels: [], updated_at: "2026-11-03T09:00:00Z" };
     floor.lines.find((line) => line.key === "development")!.spilled = [stray];
     floor.ore = [{ name: "support", count: 1, items: [stray] }];
     const strays = layoutFloor(sampleFactory as Factory, floor);

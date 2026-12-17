@@ -339,7 +339,10 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 &closed_by_line[line_index],
                 input.now.date_naive(),
             ),
-            spilled: stray_items(std::mem::take(&mut spilled_by_line[line_index])),
+            spilled: stray_items(
+                std::mem::take(&mut spilled_by_line[line_index]),
+                &item_features,
+            ),
             parked: line
                 .parked
                 .iter()
@@ -347,7 +350,10 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                 .map(|(tank_index, tank)| ParkedFloor {
                     name: tank.name.clone(),
                     label: tank.label.clone(),
-                    items: stray_items(std::mem::take(&mut parked_by_tank[line_index][tank_index])),
+                    items: stray_items(
+                        std::mem::take(&mut parked_by_tank[line_index][tank_index]),
+                        &item_features,
+                    ),
                 })
                 .collect(),
             storage: line.storage.as_ref().map(|storage| {
@@ -375,7 +381,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
         parked,
         off_floor,
         ore: if factory.ore {
-            ore_by_group(&factory.gitlab.groups, ore)
+            ore_by_group(&factory.gitlab.groups, ore, &item_features)
         } else {
             Vec::new()
         },
@@ -1115,6 +1121,61 @@ mod tests {
         });
         let card = &floor.features[0];
         assert_eq!((card.open, card.not_started), (2, 1));
+    }
+
+    #[test]
+    fn a_parked_spilled_or_ore_item_lists_the_features_it_belongs_to() {
+        let features = [Feature {
+            id: 7,
+            source_ref: "7".to_string(),
+            title: "Billing".to_string(),
+            web_url: None,
+            state: None,
+            synced_at: at(7, 0),
+        }];
+        let items = [
+            // Parked, spilled, ore; then one of each in no feature.
+            work_item(1, &["cat::dev", "dev::stale"]),
+            work_item(2, &["cat::dev"]),
+            work_item(3, &["cat::support"]),
+            work_item(4, &["cat::dev", "dev::stale"]),
+            work_item(5, &["cat::dev"]),
+            work_item(6, &["cat::support"]),
+        ];
+        let memberships: Vec<FeatureMembership> = (1..=3)
+            .map(|work_item_id| FeatureMembership {
+                work_item_id,
+                feature_id: 7,
+            })
+            .collect();
+        let floor = floor_snapshot(&FloorInput {
+            factory: &parking(),
+            work_items: &items,
+            label_changes: &[],
+            merge_requests: &[],
+            features: &features,
+            feature_memberships: &memberships,
+            now: at(11, 0),
+            released_since: None,
+        });
+        let features_of = |items: &[StrayItem]| -> Vec<(i64, Vec<i64>)> {
+            items
+                .iter()
+                .map(|item| (item.work_item_id, item.features.clone()))
+                .collect()
+        };
+        assert_eq!(
+            features_of(&floor.lines[1].parked[0].items),
+            vec![(1, vec![7]), (4, vec![])]
+        );
+        assert_eq!(
+            features_of(&floor.lines[1].spilled),
+            vec![(2, vec![7]), (5, vec![])]
+        );
+        assert_eq!(
+            features_of(&floor.ore[0].items),
+            vec![(3, vec![7]), (6, vec![])]
+        );
     }
 
     #[test]

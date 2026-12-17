@@ -1,6 +1,7 @@
 // The drawn floor: a Pixi application that assembles tiles, the turrets and biters around them, belts, junctions, mergers, exit chests, rocket silos, storage tanks, spilled items, ore patches, machines, arms and items from a floor layout,
 // animates them on one ticker, runs the items' travels, switches between the detailed and simplified floor with the zoom, and reports taps and hovers.
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
+import type { Silo } from "../../api/generated/Silo";
 import { Application, Container } from "pixi.js";
 import type { FilteredItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
@@ -107,7 +108,8 @@ export class FloorScene {
   private fittedTo: "initial" | "all" = "initial";
   private selection: FloorSelection | null = null;
   private dimmed: (item: FilteredItem) => boolean = () => false;
-  private filtering = false;
+  private matched: (items: FilteredItem[]) => number | null = () => null;
+  private loaded: (silo: Silo) => number | null = () => null;
   private releasedCount: number | null = null;
   private hovered: Hoverable | null = null;
   private seconds = 0;
@@ -539,10 +541,14 @@ export class FloorScene {
     this.applySelection();
   }
 
-  /** `dimmed` says which items do not match the filters; `filtering` whether any filter is active (the tanks then say how many of theirs match). */
-  setDimming(dimmed: (item: FilteredItem) => boolean, filtering: boolean): void {
+  /**
+   * `dimmed` says which items do not match the filters. `matched` counts the items of a place that match them and `loaded` those of
+   * the rocket a silo is loading; both give null when the place shows its own total.
+   */
+  setDimming(dimmed: (item: FilteredItem) => boolean, matched: (items: FilteredItem[]) => number | null, loaded: (silo: Silo) => number | null): void {
     this.dimmed = dimmed;
-    this.filtering = filtering;
+    this.matched = matched;
+    this.loaded = loaded;
     this.applyDimming();
   }
 
@@ -587,7 +593,22 @@ export class FloorScene {
       item.setDimmed(this.dimmed(item.layout.item));
     }
     for (const tank of this.tanks.values()) {
-      tank.setMatched(this.filtering ? tank.layout.storage.items.filter((item) => !this.dimmed(item)).length : null);
+      tank.setMatched(this.matched(tank.layout.storage.items));
+    }
+    for (const block of this.blocks.values()) {
+      block.setMatched(this.matched(block.layout.station.items));
+    }
+    for (const spill of this.spills.values()) {
+      spill.setMatched(this.matched(spill.layout.items));
+    }
+    for (const tank of this.parkedTanks.values()) {
+      tank.setMatched(this.matched(tank.layout.items));
+    }
+    for (const ore of this.ores.values()) {
+      ore.setMatched(this.matched(ore.layout.patch.items));
+    }
+    for (const silo of this.silos.values()) {
+      silo.setMatched(this.loaded(silo.layout.silo));
     }
   }
 

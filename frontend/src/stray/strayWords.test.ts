@@ -9,6 +9,7 @@ const item: StrayItem = {
   title: "Item 1",
   web_url: "https://gitlab.example/item",
   assignees: [],
+  features: [],
   labels: ["cat::dev", "dev::Stale"],
   updated_at: "2026-11-03T09:30:00Z",
 };

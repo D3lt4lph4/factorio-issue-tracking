@@ -31,7 +31,7 @@ export class StorageTank extends Container {
   private readonly nameText: Text;
   private readonly countText: Text;
   private readonly capacityText: Text;
-  private readonly matchedText: Text;
+  private matched: number | null = null;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
   private shownLevel = -1;
@@ -46,12 +46,9 @@ export class StorageTank extends Container {
     this.countText.anchor.set(0.5);
     this.capacityText = floorText("", { size: 13, colour: textColour.muted, weight: "600" });
     this.capacityText.anchor.set(0.5, 0);
-    this.matchedText = floorText("", { size: 12, colour: selectionColour, weight: "600" });
-    this.matchedText.anchor.set(0.5, 0);
-    this.matchedText.visible = false;
     this.outline.visible = false;
     this.hoverOutline.visible = false;
-    this.addChild(this.shell, this.fluid, this.glassFront, this.spill, this.nameText, this.countText, this.capacityText, this.matchedText, this.hoverOutline, this.outline);
+    this.addChild(this.shell, this.fluid, this.glassFront, this.spill, this.nameText, this.countText, this.capacityText, this.hoverOutline, this.outline);
     this.update(layout);
   }
 
@@ -122,18 +119,10 @@ export class StorageTank extends Container {
     }
 
     const textX = (GLASS_X + GLASS_WIDTH + width) / 2 + 2;
-    this.countText.text = String(storage.count);
     this.countText.style.fill = overflowing ? tankColour.overflowLight : textColour.strong;
-    this.countText.scale.set(1);
-    const room = width - GLASS_X - GLASS_WIDTH - 14;
-    if (this.countText.width > room) {
-      this.countText.scale.set(room / this.countText.width);
-    }
     this.countText.position.set(textX, height * 0.5);
-    this.capacityText.visible = storage.capacity !== null;
-    this.capacityText.text = storage.capacity !== null ? `of ${storage.capacity}` : "";
     this.capacityText.position.set(textX, height * 0.5 + COUNT_SIZE / 2 + 1);
-    this.matchedText.position.set(textX, height * 0.5 - COUNT_SIZE / 2 - 18);
+    this.writeCount();
 
     this.nameText.text = storage.name;
     this.nameText.position.set(1, layout.nameBelow ? height + 22 : -4);
@@ -167,10 +156,23 @@ export class StorageTank extends Container {
     g.rect(GLASS_X + 1, top, GLASS_WIDTH - 2, 2).fill({ color: light, alpha });
   }
 
-  /** How many stored items match the active filters; null when no filter is active. The count on the tank stays the total. */
+  /** How many stored items match the active filters; null when no filter is on. The tank then counts them, "of" all it holds; the gauge stays the total. */
   setMatched(matched: number | null): void {
-    this.matchedText.visible = matched !== null;
-    this.matchedText.text = matched === null ? "" : `${matched} match`;
+    this.matched = matched;
+    this.writeCount();
+  }
+
+  private writeCount(): void {
+    const { rect, storage } = this.layout;
+    this.countText.text = String(this.matched ?? storage.count);
+    this.countText.scale.set(1);
+    const room = rect.w * TILE - GLASS_X - GLASS_WIDTH - 14;
+    if (this.countText.width > room) {
+      this.countText.scale.set(room / this.countText.width);
+    }
+    const of = this.matched !== null ? storage.count : storage.capacity;
+    this.capacityText.visible = of !== null;
+    this.capacityText.text = of !== null ? `of ${of}` : "";
   }
 
   setSelected(selected: boolean): void {
