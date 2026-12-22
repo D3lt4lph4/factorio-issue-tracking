@@ -33,6 +33,8 @@ pub struct ClientFile {
 pub struct OnlyFile {
     pub client: Option<String>,
     pub by_email: Option<bool>,
+    #[serde(default)]
+    pub no_other_category: bool,
 }
 
 #[derive(Debug, Default, Deserialize)]

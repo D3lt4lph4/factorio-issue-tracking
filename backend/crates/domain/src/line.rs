@@ -70,6 +70,9 @@ pub struct LineOnly {
     pub client: Option<String>,
     /// `Some(true)` takes only the work items created by e-mail, `Some(false)` only the others, `None` both.
     pub by_email: Option<bool>,
+    /// `true` takes only the work items carrying no category of another line: a ticket that is also a development
+    /// or a support request belongs to that line, not to this one.
+    pub no_other_category: bool,
 }
 
 /// Where the items of a line go once they leave its last step.

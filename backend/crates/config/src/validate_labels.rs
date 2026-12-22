@@ -5,10 +5,11 @@ use factory_domain::line::Line;
 use crate::error::ConfigError;
 
 /// A step, exit, storage or parked label belongs to one line, unless the lines sharing it are told apart: a later line may
-/// reuse a label of an earlier one that is only for some work items (it has an `only`), and takes what that one leaves.
+/// reuse a label of an earlier one that is only for some work items (it has an `only`), and takes what that one leaves;
+/// two lines naming different categories may share a label, the category of the work item says which one holds it.
 pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
     // For each label, who used it last: its description, its line, and whether that line takes every work item.
-    let mut seen: HashMap<&str, (String, &str, bool)> = HashMap::new();
+    let mut seen: HashMap<&str, (String, &Line, bool)> = HashMap::new();
     for line in lines {
         let owners = line
             .steps
@@ -40,8 +41,12 @@ pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
         for (label, owner) in owners {
             let takes_all = line.only.is_none();
             if let Some((first, first_line, first_takes_all)) =
-                seen.insert(label, (owner.clone(), &line.key, takes_all))
-                && (first_line == line.key || first_takes_all)
+                seen.insert(label, (owner.clone(), line, takes_all))
+                && (first_line.key == line.key
+                    || (first_takes_all
+                        && (first_line.category.is_none()
+                            || line.category.is_none()
+                            || first_line.category == line.category)))
             {
                 return Err(ConfigError::DuplicateLabel {
                     label: label.to_string(),
@@ -104,6 +109,40 @@ mod tests {
                 .unwrap_err();
         assert!(error.to_string().contains("`x::one`"));
         assert!(error.to_string().contains("line `b`"));
+    }
+
+    fn of_category(mut line: Line, category: &str) -> Line {
+        line.category = Some(category.to_string());
+        line
+    }
+
+    #[test]
+    fn a_label_shared_by_lines_naming_different_categories_is_accepted() {
+        // A support request waiting for a release carries a step of the development line.
+        let dev = of_category(line("dev", "dev::go-prod", "dev::out"), "cat::dev");
+        let support = of_category(
+            line("support", "dev::go-prod", "support::out"),
+            "cat::support",
+        );
+        assert!(validate_labels(&[dev, support]).is_ok());
+    }
+
+    #[test]
+    fn a_label_shared_with_a_line_naming_no_category_is_rejected() {
+        let dev = of_category(line("dev", "dev::go-prod", "dev::out"), "cat::dev");
+        let any = line("any", "dev::go-prod", "any::out");
+        for lines in [[dev.clone(), any.clone()], [any, dev]] {
+            let error = validate_labels(&lines).unwrap_err();
+            assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+        }
+    }
+
+    #[test]
+    fn a_label_shared_by_lines_naming_the_same_category_and_taking_everything_is_rejected() {
+        let first = of_category(line("a", "dev::go-prod", "a::out"), "cat::dev");
+        let second = of_category(line("b", "dev::go-prod", "b::out"), "cat::dev");
+        let error = validate_labels(&[first, second]).unwrap_err();
+        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
     }
 
     #[test]

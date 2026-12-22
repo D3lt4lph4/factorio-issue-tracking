@@ -304,16 +304,48 @@ lines:
             vec![
                 Some(LineOnly {
                     client: haropa.clone(),
-                    by_email: Some(true)
+                    by_email: Some(true),
+                    no_other_category: false,
                 }),
                 Some(LineOnly {
                     client: haropa,
-                    by_email: None
+                    by_email: None,
+                    no_other_category: false,
                 }),
                 None,
             ]
         );
         assert!(parse_factory(MINIMAL).unwrap().clients.is_empty());
+    }
+
+    #[test]
+    fn a_line_only_for_work_items_of_no_other_category_is_read() {
+        let text = r#"
+features: { source: epic }
+lines:
+  bugs: { name: Bugs, category: "kind::bug", only: { no_other_category: true }, steps: [{ name: Analyze, label: "bug::analyze", places: 1, expected_days: 1 }], ends_at: analyzed }
+  dev: { name: Dev, category: "cat::dev", steps: [{ name: Doing, label: "dev::doing", places: 1, expected_days: 1 }], ends_at: released }
+"#;
+        let factory = parse_factory(text).unwrap();
+        assert_eq!(
+            factory.lines[0].only,
+            Some(factory_domain::line::LineOnly {
+                client: None,
+                by_email: None,
+                no_other_category: true,
+            })
+        );
+    }
+
+    #[test]
+    fn lines_naming_different_categories_may_share_a_step_label() {
+        let text = r#"
+features: { source: epic }
+lines:
+  dev: { name: Dev, category: "cat::dev", steps: [{ name: Go prod, label: "dev::go-prod", places: 1, expected_days: 1 }], ends_at: released }
+  support: { name: Support, category: "cat::support", steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }, { name: Go prod, label: "dev::go-prod", places: 1, expected_days: 1 }], ends_at: resolved }
+"#;
+        assert!(parse_factory(text).is_ok());
     }
 
     #[test]

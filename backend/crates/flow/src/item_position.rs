@@ -1,6 +1,7 @@
 //! Where an open work item is. A line that names a category holds only the items carrying it; a line that names none holds
 //! any item carrying one of its labels. A line that is only for some work items holds only those, and among lines sharing
-//! a label an item goes to the first, in file order, that takes it. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, set aside in one of its parked tanks, or not on the floor at all.
+//! a label an item goes to the first, in file order, that takes it. Lines naming different categories may share a label:
+//! the category tells them apart. On a line that holds it, the item is at the step whose label it carries, in an exit of a line, in the storage of a line, set aside in one of its parked tanks, or not on the floor at all.
 
 use chrono::{DateTime, Utc};
 use factory_domain::factory::Factory;
@@ -42,8 +43,19 @@ pub fn is_open(item: &WorkItem) -> bool {
     item.state != "closed"
 }
 
-/// Whether the line's restriction lets the item in: its client and whether it was created by e-mail. A line without
-/// a restriction lets every item in.
+/// Whether the item carries the category of a line other than `line`, naming another category.
+fn carries_another_category(factory: &Factory, line: &Line, item: &WorkItem) -> bool {
+    factory.lines.iter().any(|other| {
+        other.category != line.category
+            && other
+                .category
+                .as_ref()
+                .is_some_and(|category| item.labels.contains(category))
+    })
+}
+
+/// Whether the line's restriction lets the item in: its client, whether it was created by e-mail, and whether it
+/// carries the category of another line. A line without a restriction lets every item in.
 pub(crate) fn only_takes(factory: &Factory, line: &Line, item: &WorkItem) -> bool {
     line.only.as_ref().is_none_or(|only| {
         only.by_email
@@ -51,6 +63,7 @@ pub(crate) fn only_takes(factory: &Factory, line: &Line, item: &WorkItem) -> boo
             && only.client.as_ref().is_none_or(|key| {
                 client_of(&factory.clients, item).is_some_and(|client| &client.key == key)
             })
+            && !(only.no_other_category && carries_another_category(factory, line, item))
     })
 }
 
@@ -162,9 +175,17 @@ pub fn item_position(factory: &Factory, item: &WorkItem, history: &[&LabelChange
 }
 
 /// The step an item was at most recently, judged from its current labels and from every step label ever added to it.
-/// Among lines sharing a step label, only the first whose restriction lets the item in counts.
+/// Among lines sharing a step label, only the first whose restriction lets the item in counts; an item carrying the
+/// category of a line is not looked for on a line naming another category.
 pub fn last_step(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -> Option<StepAt> {
-    let considered = first_takers(factory, |line| only_takes(factory, line, item));
+    let considered = first_takers(factory, |line| {
+        only_takes(factory, line, item)
+            && (line
+                .category
+                .as_ref()
+                .is_none_or(|category| item.labels.contains(category))
+                || !carries_another_category(factory, line, item))
+    });
     StepAt::all(factory)
         .filter(|at| {
             let label = &at.step_in(factory).label;
@@ -188,8 +209,8 @@ pub fn last_step(factory: &Factory, item: &WorkItem, history: &[&LabelChange]) -
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        added, at, by_email, ends, factory, feeds, line, step, support_belts, with_category,
-        with_exit, with_parked, with_storage, work_item,
+        added, at, by_email, category_first, ends, factory, feeds, line, step, support_belts,
+        with_category, with_exit, with_parked, with_storage, work_item,
     };
 
     fn two_lines() -> Factory {
@@ -406,6 +427,90 @@ mod tests {
                 entered_at: item.created_at,
                 several_steps: false,
             }
+        );
+    }
+
+    #[test]
+    fn a_work_item_that_is_only_a_bug_is_on_the_bugs_line() {
+        let item = work_item(1, &["kind::bug", "bug::new"]);
+        assert!(matches!(
+            item_position(&category_first(), &item, &[]),
+            ItemPosition::InStorage { line: 0, .. }
+        ));
+    }
+
+    #[test]
+    fn a_bug_carrying_the_category_of_another_line_is_not_on_the_bugs_line() {
+        // A development ticket that is also a bug: its `bug::new` label does not store it with the bugs.
+        let item = work_item(1, &["kind::bug", "cat::dev", "bug::new"]);
+        assert_eq!(
+            item_position(&category_first(), &item, &[]),
+            ItemPosition::OffFloor
+        );
+    }
+
+    #[test]
+    fn a_bug_carrying_the_category_of_another_line_is_at_its_step_on_that_line() {
+        let item = work_item(1, &["kind::bug", "cat::dev", "dev::doing"]);
+        assert_eq!(
+            item_position(&category_first(), &item, &[]),
+            ItemPosition::AtStep {
+                at: StepAt { line: 1, step: 0 },
+                entered_at: item.created_at,
+                several_steps: false,
+            }
+        );
+    }
+
+    #[test]
+    fn a_step_label_shared_by_two_lines_places_the_item_on_the_line_of_its_category() {
+        let step_of =
+            |labels: &[&str]| match item_position(&category_first(), &work_item(1, labels), &[]) {
+                ItemPosition::AtStep {
+                    at, several_steps, ..
+                } => {
+                    assert!(!several_steps);
+                    Some(at)
+                }
+                _ => None,
+            };
+        // A support request waiting for the release that fixes it.
+        assert_eq!(
+            step_of(&["cat::support", "dev::go-prod"]),
+            Some(StepAt { line: 2, step: 1 })
+        );
+        assert_eq!(
+            step_of(&["cat::dev", "dev::go-prod"]),
+            Some(StepAt { line: 1, step: 1 })
+        );
+        // Both categories: the first of the two lines in file order.
+        assert_eq!(
+            step_of(&["cat::support", "cat::dev", "dev::go-prod"]),
+            Some(StepAt { line: 1, step: 1 })
+        );
+    }
+
+    #[test]
+    fn the_last_step_of_a_closed_item_is_on_the_line_of_its_category_among_lines_sharing_a_label() {
+        // dev and support share `dev::go-prod`: a closed support request still ended on the support line.
+        let mut resolved = work_item(1, &["cat::support"]);
+        resolved.state = "closed".to_string();
+        let doing = added(1, "support::doing", at(8, 0));
+        let go_prod = added(1, "dev::go-prod", at(9, 0));
+        assert_eq!(
+            last_step(&category_first(), &resolved, &[&doing]),
+            Some(StepAt { line: 2, step: 0 })
+        );
+        assert_eq!(
+            last_step(&category_first(), &resolved, &[&doing, &go_prod]),
+            Some(StepAt { line: 2, step: 1 })
+        );
+        let mut released = work_item(2, &["cat::dev"]);
+        released.state = "closed".to_string();
+        let released_go_prod = added(2, "dev::go-prod", at(9, 0));
+        assert_eq!(
+            last_step(&category_first(), &released, &[&released_go_prod]),
+            Some(StepAt { line: 1, step: 1 })
         );
     }
 

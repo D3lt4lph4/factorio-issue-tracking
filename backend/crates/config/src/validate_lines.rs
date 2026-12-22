@@ -100,6 +100,7 @@ pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
         only: file.only.as_ref().map(|only| LineOnly {
             client: only.client.clone(),
             by_email: only.by_email,
+            no_other_category: only.no_other_category,
         }),
         ships_by,
         group: file.group.clone(),

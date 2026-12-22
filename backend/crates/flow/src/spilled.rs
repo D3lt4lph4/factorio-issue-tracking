@@ -35,8 +35,8 @@ pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        by_email, ends, factory, feeds, line, step, support_belts, with_category, with_parked,
-        with_storage, work_item,
+        by_email, category_first, ends, factory, feeds, line, step, support_belts, with_category,
+        with_parked, with_storage, work_item,
     };
 
     fn two_lines() -> Factory {
@@ -107,6 +107,21 @@ mod tests {
         // A request of the spec line waiting for a release: it stays beside spec.
         let item = work_item(1, &["cat::spec", "dev::doing"]);
         assert_eq!(spilled_from_line(&two_lines(), &item), Some(0));
+    }
+
+    #[test]
+    fn a_bug_carrying_the_category_of_another_line_fell_off_that_line() {
+        // bugs comes first in the file, but it is only for work items of no other category.
+        let of_support = work_item(1, &["kind::bug", "cat::support"]);
+        assert_eq!(spilled_from_line(&category_first(), &of_support), Some(2));
+        let of_dev = work_item(2, &["kind::bug", "cat::dev", "bug::new"]);
+        assert_eq!(spilled_from_line(&category_first(), &of_dev), Some(1));
+    }
+
+    #[test]
+    fn a_work_item_that_is_only_a_bug_fell_off_the_bugs_line() {
+        let item = work_item(1, &["kind::bug"]);
+        assert_eq!(spilled_from_line(&category_first(), &item), Some(0));
     }
 
     #[test]

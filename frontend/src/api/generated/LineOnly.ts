@@ -12,4 +12,9 @@ client: string | null,
 /**
  * `Some(true)` takes only the work items created by e-mail, `Some(false)` only the others, `None` both.
  */
-by_email: boolean | null, };
+by_email: boolean | null, 
+/**
+ * `true` takes only the work items carrying no category of another line: a ticket that is also a development
+ * or a support request belongs to that line, not to this one.
+ */
+no_other_category: boolean, };

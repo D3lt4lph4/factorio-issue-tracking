@@ -90,8 +90,55 @@ pub fn with_only(mut line: Line, client: Option<&str>, by_email: Option<bool>) -
     line.only = Some(LineOnly {
         client: client.map(str::to_string),
         by_email,
+        no_other_category: false,
     });
     line
+}
+
+/// Restricts the line to the work items carrying no category of another line.
+pub fn with_no_other_category(mut line: Line) -> Line {
+    line.only = Some(LineOnly {
+        client: None,
+        by_email: None,
+        no_other_category: true,
+    });
+    line
+}
+
+/// Three lines where the category decides: `bugs` (category `kind::bug`, only for work items of no other category,
+/// storage `bug::new`, step `bug::analyze`), `dev` (category `cat::dev`, storage `dev::backlog`, steps `dev::doing`
+/// and `dev::go-prod`), `support` (category `cat::support`, steps `support::doing` and `dev::go-prod`).
+pub fn category_first() -> Factory {
+    factory(vec![
+        with_no_other_category(with_category(
+            with_storage(
+                line("bugs", vec![step("bug::analyze", 1, 1.0)], feeds("dev")),
+                "bug::new",
+                None,
+            ),
+            "kind::bug",
+        )),
+        with_category(
+            with_storage(
+                line(
+                    "dev",
+                    vec![step("dev::doing", 1, 1.0), step("dev::go-prod", 1, 1.0)],
+                    ends(),
+                ),
+                "dev::backlog",
+                None,
+            ),
+            "cat::dev",
+        ),
+        with_category(
+            line(
+                "support",
+                vec![step("support::doing", 1, 1.0), step("dev::go-prod", 1, 1.0)],
+                ends(),
+            ),
+            "cat::support",
+        ),
+    ])
 }
 
 /// A client named after its key.
