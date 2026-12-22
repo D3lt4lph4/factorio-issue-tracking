@@ -12,7 +12,7 @@ describe("teamMembers", () => {
     const floor = structuredClone(sampleFloor) as FloorSnapshot;
     const of = (id: number, assignee: string) => ({
       work_item_id: id, iid: id, project_path: "group/project", title: "Item", web_url: "https://gitlab.example/item",
-      assignees: [assignee], features: [], labels: [], updated_at: "2026-11-03T09:00:00Z",
+      assignees: [assignee], features: [], client: null, labels: [], updated_at: "2026-11-03T09:00:00Z",
     });
     floor.lines[0]!.spilled = [of(900, "user-spill")];
     floor.lines[0]!.parked = [{ name: "Stale", label: "x::stale", items: [of(901, "user-parked")] }];

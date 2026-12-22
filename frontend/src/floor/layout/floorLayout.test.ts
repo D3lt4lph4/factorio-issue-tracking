@@ -75,6 +75,7 @@ function item(place: FloorItem["place"]): FloorItem {
     web_url: "https://gitlab.example/item",
     assignees: [],
     features: [],
+    client: null,
     days_in_step: 1,
     expected_days: 2,
     tone: "within",
@@ -356,6 +357,7 @@ describe("layoutFloor", () => {
       web_url: "https://gitlab.example/stray",
       assignees: [],
       features: [],
+      client: null,
       labels: [],
       updated_at: "2026-11-03T09:00:00Z",
     };

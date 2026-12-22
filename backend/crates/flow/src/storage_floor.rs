@@ -41,6 +41,8 @@ pub struct StoredItem {
     /// Ids of the features the item belongs to; empty when none.
     #[ts(type = "Array<number>")]
     pub features: Vec<i64>,
+    /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+    pub client: Option<String>,
     /// From the priority label; a lower number comes first. `None` without one.
     pub priority: Option<u32>,
     /// Working days since the item entered the storage.
@@ -55,6 +57,8 @@ pub struct Stored<'a> {
     pub entered_at: DateTime<Utc>,
     /// Ids of the features the item belongs to.
     pub features: &'a [i64],
+    /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+    pub client: Option<String>,
 }
 
 pub fn storage_floor(
@@ -78,6 +82,7 @@ pub fn storage_floor(
                     web_url: item.web_url.clone(),
                     assignees: item.assignees.clone(),
                     features: entry.features.to_vec(),
+                    client: entry.client,
                     priority: item_priority(item, &storage.priority_prefix),
                     days_in_storage: days_in_step(entry.entered_at, now),
                     warnings: checks
@@ -128,6 +133,7 @@ mod tests {
             item,
             entered_at: at(day, 0),
             features: &[],
+            client: None,
         }
     }
 

@@ -11,6 +11,10 @@ export type FloorItem = { work_item_id: number, iid: number, project_path: strin
  */
 features: Array<number>, 
 /**
+ * The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+ */
+client: string | null, 
+/**
  * Working days since the item entered the step.
  */
 days_in_step: number, expected_days: number, tone: AgeTone, schedule: ItemSchedule, warnings: Array<ItemWarning>, place: ItemPlace, merge_requests: Array<ItemMergeRequest>, };

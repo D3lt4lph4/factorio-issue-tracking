@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use factory_domain::client::Client;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
@@ -35,10 +36,12 @@ fn patch_name<'a>(groups: &[String], project_path: &'a str) -> &'a str {
 /// one of `acme/product/roadmap` in the patch `roadmap`, and one of a project inside no configured group in the patch
 /// named by its full path. The largest patch comes first, then by name.
 /// `features` maps the id of a work item to the ids of the features it belongs to, for example `{12: [7, 9]}`.
+/// `clients` are the clients of the configuration, among which the client of each item is looked for.
 pub fn ore_by_group(
     groups: &[String],
     items: Vec<&WorkItem>,
     features: &HashMap<i64, Vec<i64>>,
+    clients: &[Client],
 ) -> Vec<OrePatch> {
     let mut by_name: BTreeMap<&str, Vec<&WorkItem>> = BTreeMap::new();
     for item in items {
@@ -52,7 +55,7 @@ pub fn ore_by_group(
         .map(|(name, items)| OrePatch {
             name: name.to_string(),
             count: items.len() as u32,
-            items: stray_items(items, features),
+            items: stray_items(items, features, clients),
         })
         .collect();
     // Stable: equal counts stay in name order.
@@ -88,14 +91,14 @@ mod tests {
             in_project(1, "acme/product/mobile/app"),
             in_project(2, "acme/product/mobile/docker/app-image"),
         ];
-        let patches = ore_by_group(&read_groups(), items.iter().collect(), &HashMap::new());
+        let patches = ore_by_group(&read_groups(), items.iter().collect(), &HashMap::new(), &[]);
         assert_eq!(names_and_counts(&patches), vec![("mobile", 2)]);
     }
 
     #[test]
     fn a_project_directly_in_the_group_is_its_own_patch() {
         let item = in_project(1, "acme/product/roadmap");
-        let patches = ore_by_group(&read_groups(), vec![&item], &HashMap::new());
+        let patches = ore_by_group(&read_groups(), vec![&item], &HashMap::new(), &[]);
         assert_eq!(names_and_counts(&patches), vec![("roadmap", 1)]);
     }
 
@@ -106,7 +109,7 @@ mod tests {
             // Only whole path segments count: `acme/products` is not inside `acme/product`.
             in_project(2, "acme/products/app"),
         ];
-        let patches = ore_by_group(&read_groups(), items.iter().collect(), &HashMap::new());
+        let patches = ore_by_group(&read_groups(), items.iter().collect(), &HashMap::new(), &[]);
         assert_eq!(
             names_and_counts(&patches),
             vec![("acme/products/app", 1), ("other/tools/api", 1)]
@@ -121,7 +124,7 @@ mod tests {
             in_project(3, "acme/product/web/api"),
             in_project(4, "acme/product/mobile/app"),
         ];
-        let patches = ore_by_group(&read_groups(), items.iter().collect(), &HashMap::new());
+        let patches = ore_by_group(&read_groups(), items.iter().collect(), &HashMap::new(), &[]);
         assert_eq!(
             names_and_counts(&patches),
             vec![("web", 2), ("mobile", 1), ("roadmap", 1)]
@@ -134,7 +137,7 @@ mod tests {
         recent.updated_at = at(10, 0);
         let mut old = in_project(2, "acme/product/web/api");
         old.updated_at = at(8, 0);
-        let patches = ore_by_group(&read_groups(), vec![&recent, &old], &HashMap::new());
+        let patches = ore_by_group(&read_groups(), vec![&recent, &old], &HashMap::new(), &[]);
         assert_eq!(
             patches[0]
                 .items
@@ -147,6 +150,6 @@ mod tests {
 
     #[test]
     fn no_item_gives_no_group_patch() {
-        assert!(ore_by_group(&read_groups(), vec![], &HashMap::new()).is_empty());
+        assert!(ore_by_group(&read_groups(), vec![], &HashMap::new(), &[]).is_empty());
     }
 }

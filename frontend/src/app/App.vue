@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// The page: feature cards, team filter and sync above the legend, the count of open work items and the factory floor, the panel of what is selected (a station, a storage, a silo, or work items on no line) beside it (below it on a phone).
+// The page: feature cards, client and team filters and sync above the legend, the count of open work items and the factory floor, the panel of what is selected (a station, a storage, a silo, or work items on no line) beside it (below it on a phone).
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
+import ClientFilter from "../client/ClientFilter.vue";
+import { selectedClient } from "../client/selectedClient";
 import FeatureCards from "../feature/FeatureCards.vue";
+import { openWithoutFeature } from "../feature/featureCounts";
 import { selectedFeature } from "../feature/selectedFeature";
 import type { ItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
@@ -23,7 +26,7 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const filters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value }));
+const filters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, client: selectedClient.value }));
 
 const releasedCount = computed(() => {
   const feature = loadedSnapshot.value?.features.find((candidate) => candidate.feature_id === selectedFeature.value);
@@ -61,8 +64,9 @@ if (import.meta.env.DEV) {
 <template>
   <div v-if="loadedFactory && loadedSnapshot" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
-      <FeatureCards class="features" :factory="loadedFactory" :features="loadedSnapshot.features" />
+      <FeatureCards class="features" :factory="loadedFactory" :features="loadedSnapshot.features" :without-feature="openWithoutFeature(loadedSnapshot)" />
       <div class="tools">
+        <ClientFilter v-if="loadedFactory.clients.length > 0" :clients="loadedFactory.clients" />
         <TeamFilter :snapshot="loadedSnapshot" />
         <SyncControl @synced="reloadSnapshot" />
       </div>
@@ -70,7 +74,7 @@ if (import.meta.env.DEV) {
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(openCounts(loadedSnapshot, filters), filterName(loadedSnapshot, filters)) }}</p>
+      <p class="open-summary">{{ openSummary(openCounts(loadedSnapshot, filters), filterName(loadedSnapshot, loadedFactory.clients, filters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor

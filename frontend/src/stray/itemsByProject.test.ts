@@ -11,6 +11,7 @@ function item(id: number, project: string): StrayItem {
     web_url: `https://gitlab.example/${project}/-/issues/${id}`,
     assignees: [],
     features: [],
+    client: null,
     labels: [],
     updated_at: "2026-11-03T09:30:00Z",
   };

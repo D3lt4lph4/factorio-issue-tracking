@@ -1,5 +1,6 @@
 // The counts the floor shows while a filter is on: how many work items of a station, a storage, a parked tank, spilled items, an ore patch
-// or a rocket match the selected feature and team member, and the totals of the sentence beside the legend. Pure TypeScript: no Vue, no drawing.
+// or a rocket match the selected feature, client and team member, and the totals of the sentence beside the legend. Pure TypeScript: no Vue, no drawing.
+import type { Client } from "../api/generated/Client";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Silo } from "../api/generated/Silo";
 import { type FilteredItem, filtersActive, type ItemFilters, matchesFilters } from "./dimming";
@@ -40,9 +41,16 @@ export function openCounts(snapshot: FloorSnapshot, filters: ItemFilters): Pick<
   return { open: onLines + parked + offFloor, parked, off_floor: offFloor };
 }
 
-/** What the filters are called in the sentence beside the legend: the feature's title, the team member, or both; null without a filter. */
-export function filterName(snapshot: FloorSnapshot, filters: ItemFilters): string | null {
-  const feature = snapshot.features.find((candidate) => candidate.feature_id === filters.featureId);
-  const names = [feature?.title, filters.teamMember].filter((name) => name != null);
+/**
+ * What the filters are called in the sentence beside the legend: the feature's title or "No epic", the client's name or "Any client",
+ * the team member, or several of them; null without a filter. `clients` are the clients of the configuration.
+ */
+export function filterName(snapshot: FloorSnapshot, clients: Client[], filters: ItemFilters): string | null {
+  const feature =
+    filters.featureId === "none" ? "No epic" : snapshot.features.find((candidate) => candidate.feature_id === filters.featureId)?.title;
+  const chosen = filters.client;
+  const client =
+    chosen === null ? null : chosen.kind === "any" ? "Any client" : (clients.find((candidate) => candidate.key === chosen.key)?.name ?? chosen.key);
+  const names = [feature, client, filters.teamMember].filter((name) => name != null);
   return names.length > 0 ? names.join(", ") : null;
 }

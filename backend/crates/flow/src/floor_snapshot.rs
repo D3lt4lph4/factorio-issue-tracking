@@ -12,6 +12,7 @@ use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::client_of::client_of;
 use crate::compiled_checks::CompiledChecks;
 use crate::exit_count::{ExitCount, counts_in_exit, exit_counts};
 use crate::feature_progress::{FeatureProgress, feature_progress};
@@ -120,6 +121,8 @@ pub struct FloorItem {
     /// Ids of the features the item belongs to; empty when none.
     #[ts(type = "Array<number>")]
     pub features: Vec<i64>,
+    /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+    pub client: Option<String>,
     /// Working days since the item entered the step.
     pub days_in_step: f64,
     pub expected_days: f64,
@@ -237,6 +240,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                     item,
                     entered_at,
                     features: item_features.get(&item.id).unwrap_or(&no_ids),
+                    client: client_of(&factory.clients, item).map(|client| client.key.clone()),
                 }),
             ItemPosition::Parked { line, tank } if is_open(item) => {
                 parked += 1;
@@ -342,6 +346,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
             spilled: stray_items(
                 std::mem::take(&mut spilled_by_line[line_index]),
                 &item_features,
+                &factory.clients,
             ),
             parked: line
                 .parked
@@ -353,6 +358,7 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
                     items: stray_items(
                         std::mem::take(&mut parked_by_tank[line_index][tank_index]),
                         &item_features,
+                        &factory.clients,
                     ),
                 })
                 .collect(),
@@ -381,7 +387,12 @@ pub fn floor_snapshot(input: &FloorInput) -> FloorSnapshot {
         parked,
         off_floor,
         ore: if factory.ore {
-            ore_by_group(&factory.gitlab.groups, ore, &item_features)
+            ore_by_group(
+                &factory.gitlab.groups,
+                ore,
+                &item_features,
+                &factory.clients,
+            )
         } else {
             Vec::new()
         },
@@ -417,6 +428,7 @@ fn floor_item(
         web_url: item.web_url.clone(),
         assignees: item.assignees.clone(),
         features: features.to_vec(),
+        client: client_of(&input.factory.clients, item).map(|client| client.key.clone()),
         days_in_step: days,
         expected_days: step.expected_days,
         tone: age_tone(days, step.expected_days),
@@ -1227,5 +1239,43 @@ mod tests {
         assert!(spilled(&floor, 0).is_empty() && spilled(&floor, 2).is_empty());
         let total = |line: usize| floor.lines[line].silo.total;
         assert_eq!((total(0), total(1), total(2)), (0, 1, 0));
+    }
+
+    #[test]
+    fn an_open_work_item_names_its_client_wherever_it_is() {
+        let mut belts = support_belts();
+        belts.lines[1] = with_parked(belts.lines[1].clone(), "support::stale");
+        let mut told_by_project = work_item(2, &["cat::support", "support::doing"]);
+        told_by_project.project_path = "acme/clients/haropa/support".to_string();
+        let items = [
+            work_item(1, &["cat::support", "support::doing", "Haropa"]),
+            told_by_project,
+            work_item(3, &["cat::support", "support::doing"]),
+            by_email(work_item(4, &["cat::support", "support::new", "Haropa"])),
+            work_item(5, &["cat::support", "support::new"]),
+            work_item(6, &["cat::support", "support::stale", "Haropa"]),
+            work_item(7, &["cat::support", "Haropa"]),
+            work_item(8, &["cat::support"]),
+        ];
+        let floor = snapshot_of(&belts, &items);
+        let haropa = Some("haropa".to_string());
+        let at_step = |line: usize| -> Vec<Option<String>> {
+            floor.lines[line].stations[0]
+                .items
+                .iter()
+                .map(|item| item.client.clone())
+                .collect()
+        };
+        assert_eq!(at_step(1), vec![haropa.clone(), haropa.clone()]);
+        assert_eq!(at_step(2), vec![None]);
+        let stored = |line: usize| {
+            floor.lines[line].storage.as_ref().unwrap().items[0]
+                .client
+                .clone()
+        };
+        assert_eq!((stored(0), stored(2)), (haropa.clone(), None));
+        assert_eq!(floor.lines[1].parked[0].items[0].client, haropa);
+        assert_eq!(floor.lines[1].spilled[0].client, haropa);
+        assert_eq!(floor.lines[2].spilled[0].client, None);
     }
 }

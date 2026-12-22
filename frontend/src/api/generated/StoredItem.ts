@@ -7,6 +7,10 @@ export type StoredItem = { work_item_id: number, iid: number, project_path: stri
  */
 features: Array<number>, 
 /**
+ * The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+ */
+client: string | null, 
+/**
  * From the priority label; a lower number comes first. `None` without one.
  */
 priority: number | null, 

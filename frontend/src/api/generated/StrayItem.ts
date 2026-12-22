@@ -6,6 +6,10 @@ export type StrayItem = { work_item_id: number, iid: number, project_path: strin
  */
 features: Array<number>, 
 /**
+ * The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+ */
+client: string | null, 
+/**
  * All the labels of the item, to tell why it is on no line.
  */
 labels: Array<string>, 

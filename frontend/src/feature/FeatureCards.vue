@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// One card per feature: released out of total, a progress bar, and whether it moves, is not started yet or where it is stuck.
-// Tapping a card selects or clears that feature; its "GitLab" link opens the feature there in a new tab.
+// One card per feature: its open work items, released out of total, a progress bar, and whether it moves, is not started yet or where it is stuck.
+// A last card counts the open work items belonging to no feature.
+// Tapping a card selects or clears that feature (or the work items of no feature); its "GitLab" link opens the feature there in a new tab.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
+import { cardProgress } from "./featureCounts";
 import { featureLink } from "./featureLink";
 import { selectedFeature, toggleFeature } from "./selectedFeature";
 
-const props = defineProps<{ factory: Factory; features: FeatureProgress[] }>();
+const props = defineProps<{ factory: Factory; features: FeatureProgress[]; withoutFeature: number }>();
 
 function stepName(lineKey: string, stepLabel: string): string {
   const line = props.factory.lines.find((candidate) => candidate.key === lineKey);
@@ -21,7 +23,7 @@ const cards = computed(() =>
       id: feature.feature_id,
       title: feature.title,
       link: featureLink(feature.web_url),
-      progress: `${feature.released} of ${total} work items released`,
+      progress: cardProgress(feature),
       share: total === 0 ? 0 : (feature.released / total) * 100,
       stuck: feature.stuck ? `Stuck in ${stepName(feature.stuck.line_key, feature.stuck.step_label)}` : null,
       notStarted: feature.open > 0 && feature.open === feature.not_started,
@@ -54,6 +56,12 @@ const cards = computed(() =>
       >
         GitLab ↗
       </a>
+    </div>
+    <div class="card" :class="{ selected: selectedFeature === 'none' }">
+      <button type="button" class="select" :aria-pressed="selectedFeature === 'none'" @click="toggleFeature('none')">
+        <span class="top"><span class="title">No epic</span></span>
+        <span class="progress">{{ withoutFeature }} open</span>
+      </button>
     </div>
   </div>
 </template>
