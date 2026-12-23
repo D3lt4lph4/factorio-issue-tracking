@@ -4,9 +4,21 @@ import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import sampleFactory from "./fixtures/sampleFactory.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { layoutFloor } from "./floorLayout";
-import { initialFrame } from "./initialFrame";
+import { contains } from "./geometry";
+import { factoryFrame, initialFrame } from "./initialFrame";
 
 const layout = layoutFloor(sampleFactory as Factory, sampleFloor as FloorSnapshot);
+
+describe("factoryFrame", () => {
+  it("holds the whole factory, and is null for a factory the floor does not have", () => {
+    const main = layout.factories.find((factory) => factory.kind === "main")!;
+    const frame = factoryFrame(layout, "main")!;
+    expect(contains(frame, { x: main.rect.x, y: main.rect.y })).toBe(true);
+    expect(contains(frame, { x: main.rect.x + main.rect.w, y: main.rect.y + main.rect.h })).toBe(true);
+    // The sample floor has no line shipping by train.
+    expect(factoryFrame(layout, "up")).toBeNull();
+  });
+});
 
 describe("initialFrame", () => {
   it("shows the whole floor on a wide view", () => {

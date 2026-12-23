@@ -1,26 +1,28 @@
-// The railway of the lines that ship by train. The track is one loop: it crosses the base under the platforms of the columns
-// that flow down and, when some columns flow up, above their platforms along the top; outside the walls it joins the two, or
-// goes around the base where there is no station. It passes each wall through a gate.
+// The railway of the lines that ship by train. The track is one closed loop linking the factories: it crosses the columns
+// that flow up above their platforms and those that flow down under them, passing each wall through a gate, and runs past
+// the depot outside the main factory.
 // Each station has its train: an engine pulling one open wagon per platform, filled according to what that line's train carries,
-// with tank wagons between them. The trains stand at their stations at the same time, then all pull away, run the whole loop
-// and stop again. Their round is for show: what they carry is written on the platforms.
+// with tank wagons between them. The trains stand at their stations at the same time, then all pull away and run the loop back
+// to their stations, always by the same distance so they never meet; all of them stand whenever one is at the depot.
+// Their round is for show: what they carry is written on the platforms.
 import { Container, Graphics } from "pixi.js";
-import type { RailLayout } from "../layout/floorLayout";
+import type { FloorLayout, RailLayout } from "../layout/floorLayout";
 import { railColour, TILE } from "./floorPalette";
+import { gateSpots } from "./gates";
 import { type LoopPath, loopPath } from "./loopPath";
 
-/** Seconds the train stands at the platforms, then takes to run the loop. */
+/** Seconds the trains stand at the platforms, take to run the loop, and stand while one of them is at the depot. */
 const STANDING = 40;
 const RUNNING = 50;
+const AT_DEPOT = 8;
 const WAGON_LENGTH = 3.6 * TILE;
 const ENGINE_LENGTH = 4.8 * TILE;
 const CAR_WIDTH = 1.25 * TILE;
 const COUPLING = 0.35 * TILE;
 /** Crates along a full wagon; two abreast. */
 const CRATES = 8;
-/** How far outside the base the loop runs, and how tight its corners are. */
-export const LOOP_OUT = 4;
-const LOOP_RADIUS = 6 * TILE;
+/** How tight the loop's corners are: the track must be nearly straight where it crosses a wall, 3 tiles from a side of the loop. */
+const LOOP_RADIUS = 4 * TILE;
 /** A gate starts opening when a car is this near, and is fully open at half of it. */
 const GATE_SIGHT = 7 * TILE;
 
@@ -121,79 +123,131 @@ export class Railway extends Container {
   private readonly smoke = new Graphics();
   private trains: Train[] = [];
   private path: LoopPath = loopPath(0, 0, 1, 1, 0.25);
-  /** Where the track crosses the walls, along the loop: per station, the left wall then the right wall. */
+  /** Where the track crosses the gates, along the loop, in the order of `gateSpots`. */
   private gates: number[] = [];
+  /** How far the trains run from their stations before standing for the depot, shortest first. */
+  private halts: number[] = [];
   /** How far the trains are from their stops, along the loop. */
   private run = 0;
   private drawnFor = "";
 
-  /** `rails` are the stations' tracks, `floor` the size of the floor in tiles: the loop goes around it where it has no station. */
-  constructor(rails: RailLayout[], floor: { width: number; height: number }) {
+  constructor(layout: FloorLayout) {
     super();
     this.addChild(this.track, this.couplings, this.carLayer, this.smoke);
-    this.update(rails, floor);
+    this.update(layout);
   }
 
-  update(rails: RailLayout[], floor: { width: number; height: number }): void {
-    const drawnFor = JSON.stringify([rails, floor.width, floor.height]);
+  /** Draws nothing on a floor without a loop. */
+  update(layout: FloorLayout): void {
+    const { loop, depot, rails } = layout;
+    const spots = gateSpots(layout);
+    const drawnFor = JSON.stringify([loop, depot, rails, spots]);
     if (drawnFor === this.drawnFor) {
       return;
     }
     this.drawnFor = drawnFor;
-    const centreOf = (side: "top" | "bottom") => {
-      const rail = rails.find((each) => each.side === side);
-      return rail ? (rail.rect.y + rail.rect.h / 2) * TILE : null;
-    };
-    const left = -LOOP_OUT * TILE;
-    const right = (floor.width + LOOP_OUT) * TILE;
-    const top = centreOf("top") ?? -LOOP_OUT * TILE;
-    const bottom = centreOf("bottom") ?? (floor.height + LOOP_OUT) * TILE;
-    this.path = loopPath(left, top, right, bottom, LOOP_RADIUS);
-    // Along the bottom the loop heads right from its first point; along the top it heads left, after the right side.
-    const across = right - left - 2 * LOOP_RADIUS;
-    const topStart = across + (Math.PI / 2) * LOOP_RADIUS * 2 + (bottom - top - 2 * LOOP_RADIUS);
-    const along = (side: "top" | "bottom", x: number) => (side === "bottom" ? x - (left + LOOP_RADIUS) : topStart + (right - LOOP_RADIUS - x));
-    this.gates = rails.flatMap((rail) => [along(rail.side, 0), along(rail.side, floor.width * TILE)]);
-    this.drawTrack();
-
     this.carLayer.removeChildren().forEach((car) => car.destroy());
-    this.trains = rails.map((rail) => {
-      const cars: Car[] = [];
-      const add = (body: Graphics, x: number) => cars.push({ body: this.carLayer.addChild(body), at: along(rail.side, x) });
-      const stops = rail.stops;
-      const heaviest = Math.max(1, ...stops.map((stop) => stop.loaded));
-      stops.forEach((stop, index) => {
-        if (index > 0) {
-          // Tank wagons fill the room between two platforms' wagons, so the train is one string of close cars.
-          const from = stops[index - 1]!.x * TILE + WAGON_LENGTH / 2;
-          const room = stop.x * TILE - WAGON_LENGTH / 2 - from;
-          const count = Math.round((room - COUPLING) / (WAGON_LENGTH * 0.8 + COUPLING));
-          const length = count > 0 ? (room - (count + 1) * COUPLING) / count : 0;
-          for (let tank = 0; tank < count; tank += 1) {
-            add(tankWagon(length), from + COUPLING + tank * (length + COUPLING) + length / 2);
-          }
-        }
-        add(wagon(stop.loaded > 0 ? Math.max(1, Math.round((stop.loaded / heaviest) * CRATES)) : 0), stop.x * TILE);
-      });
-      // The engine leads: right of the last wagon on the bottom track, left of the first on the top one.
-      const first = stops[0];
-      const last = stops[stops.length - 1];
-      let stack = 0;
-      if (first && last) {
-        const gap = WAGON_LENGTH / 2 + COUPLING + ENGINE_LENGTH / 2;
-        const x = rail.side === "bottom" ? last.x * TILE + gap : first.x * TILE - gap;
-        add(engine(), x);
-        stack = along(rail.side, x) + STACK_AHEAD;
+    this.track.clear();
+    this.trains = [];
+    this.gates = [];
+    this.halts = [];
+    if (!loop) {
+      this.rest();
+      return;
+    }
+    const left = loop.x * TILE;
+    const right = (loop.x + loop.w) * TILE;
+    const top = loop.y * TILE;
+    const bottom = (loop.y + loop.h) * TILE;
+    const radius = Math.min(LOOP_RADIUS, (right - left) / 2, (bottom - top) / 2);
+    this.path = loopPath(left, top, right, bottom, radius);
+    // Along the bottom the loop heads right from its first point; then up the right side, left along the top and down the left side.
+    const across = right - left - 2 * radius;
+    const up = bottom - top - 2 * radius;
+    const arc = (Math.PI / 2) * radius;
+    const along = (side: "top" | "bottom", x: number) =>
+      side === "bottom" ? x - (left + radius) : across + up + 2 * arc + (right - radius - x);
+    const depotAt = depot
+      ? 2 * across + up + 3 * arc + Math.max(0, Math.min(up, (depot.rect.y + depot.rect.h / 2) * TILE - (top + radius)))
+      : null;
+    this.gates = spots.map((spot) => {
+      if (spot.by === "depot") {
+        return depotAt!;
       }
-      cars.sort((a, b) => a.at - b.at);
-      return { cars, stack };
+      const { rect } = spot.factory;
+      return along(spot.by, (spot.wall === "west" ? rect.x : rect.x + rect.w) * TILE);
     });
+    this.drawTrack();
+    this.drawDepot(layout);
+
+    this.trains = rails.map((rail) => this.train(rail, along));
+    if (depotAt !== null) {
+      const { length } = this.path;
+      const halts = this.trains
+        .filter((train) => train.cars.length > 0)
+        .map((train) => {
+          const middle = (train.cars[0]!.at + train.cars[train.cars.length - 1]!.at) / 2;
+          return (((depotAt - middle) % length) + length) % length;
+        });
+      this.halts = [...new Set(halts)].sort((a, b) => a - b);
+    }
     this.rest();
+  }
+
+  /** The cars of the train standing at a track's platforms, from its back to its front along the loop. */
+  private train(rail: RailLayout, along: (side: "top" | "bottom", x: number) => number): Train {
+    const cars: Car[] = [];
+    const add = (body: Graphics, x: number) => cars.push({ body: this.carLayer.addChild(body), at: along(rail.side, x) });
+    const stops = rail.stops;
+    const heaviest = Math.max(1, ...stops.map((stop) => stop.loaded));
+    stops.forEach((stop, index) => {
+      if (index > 0) {
+        // Tank wagons fill the room between two platforms' wagons, so the train is one string of close cars.
+        const from = stops[index - 1]!.x * TILE + WAGON_LENGTH / 2;
+        const room = stop.x * TILE - WAGON_LENGTH / 2 - from;
+        const count = Math.round((room - COUPLING) / (WAGON_LENGTH * 0.8 + COUPLING));
+        const length = count > 0 ? (room - (count + 1) * COUPLING) / count : 0;
+        for (let tank = 0; tank < count; tank += 1) {
+          add(tankWagon(length), from + COUPLING + tank * (length + COUPLING) + length / 2);
+        }
+      }
+      add(wagon(stop.loaded > 0 ? Math.max(1, Math.round((stop.loaded / heaviest) * CRATES)) : 0), stop.x * TILE);
+    });
+    // The engine leads: right of the last wagon on the bottom track, left of the first on the top one.
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    let stack = 0;
+    if (first && last) {
+      const gap = WAGON_LENGTH / 2 + COUPLING + ENGINE_LENGTH / 2;
+      const x = rail.side === "bottom" ? last.x * TILE + gap : first.x * TILE - gap;
+      add(engine(), x);
+      stack = along(rail.side, x) + STACK_AHEAD;
+    }
+    cars.sort((a, b) => a.at - b.at);
+    return { cars, stack };
+  }
+
+  /** The platform of the depot: a slab of the track bed's colour, planked, with a painted edge on the track's side. */
+  private drawDepot(layout: FloorLayout): void {
+    if (!layout.depot) {
+      return;
+    }
+    const { rect } = layout.depot;
+    const x = rect.x * TILE;
+    const y = rect.y * TILE;
+    const w = rect.w * TILE;
+    const h = rect.h * TILE;
+    const g = this.track;
+    g.roundRect(x, y, w, h, 6).fill(railColour.bed);
+    for (let plank = y + 8; plank < y + h - 8; plank += 14) {
+      g.rect(x + 8, plank, w - 20, 6).fill(railColour.sleeper);
+    }
+    g.rect(x + w - 8, y + 4, 4, h - 8).fill(railColour.platformEdge);
   }
 
   /** Ballast, sleepers and the two rails, all along the loop. */
   private drawTrack(): void {
-    const g = this.track.clear();
+    const g = this.track;
     const { path } = this;
     const count = Math.ceil(path.length / 14);
     const side = (distance: number, offset: number) => {
@@ -222,17 +276,31 @@ export class Railway extends Container {
     }
   }
 
-  /** The trains stand, then pull away, run the loop and brake back to their stops. */
+  /** The trains stand, then pull away, run the loop and brake back to their stops, standing on the way for the depot. */
   animate(seconds: number): void {
-    const at = seconds % (STANDING + RUNNING);
-    if (at < STANDING) {
-      this.place(0, 0);
-      return;
+    let at = (seconds % (STANDING + RUNNING + AT_DEPOT * this.halts.length)) - STANDING;
+    let from = 0;
+    for (let leg = 0; at >= 0 && leg <= this.halts.length; leg += 1) {
+      const to = this.halts[leg] ?? this.path.length;
+      const duration = (RUNNING * (to - from)) / this.path.length;
+      if (at < duration) {
+        const share = at / duration;
+        // Slow away, fast in between, slow back in.
+        const eased = share < 0.5 ? 4 * share * share * share : 1 - Math.pow(-2 * share + 2, 3) / 2;
+        this.place(from + eased * (to - from), Math.min(1, 12 * share * (1 - share)));
+        return;
+      }
+      at -= duration;
+      if (leg < this.halts.length) {
+        if (at < AT_DEPOT) {
+          this.place(to, 0);
+          return;
+        }
+        at -= AT_DEPOT;
+      }
+      from = to;
     }
-    const share = (at - STANDING) / RUNNING;
-    // Slow away from the platforms, fast around the base, slow back in.
-    const eased = share < 0.5 ? 4 * share * share * share : 1 - Math.pow(-2 * share + 2, 3) / 2;
-    this.place(eased * this.path.length, Math.min(1, 12 * share * (1 - share)));
+    this.place(0, 0);
   }
 
   /** Every car `run` further along the loop than its stop; `speed` (0 to 1) stretches the exhaust behind each engine. */
@@ -261,10 +329,7 @@ export class Railway extends Container {
     couplings.stroke({ width: 6, color: railColour.wagonEdge });
   }
 
-  /**
-   * How open each gate is, 0 (closed) to 1: per station, in the order given, the gate in the left wall then the one in
-   * the right wall. A gate opens as a car comes near and closes behind the last one.
-   */
+  /** How open each gate is, 0 (closed) to 1, in the order of `gateSpots`. A gate opens as a car comes near and closes behind the last one. */
   gateOpenings(): number[] {
     return this.gates.map((gate) => {
       let nearest = Infinity;

@@ -5,9 +5,9 @@ import type { Silo } from "../../api/generated/Silo";
 import { Application, Container } from "pixi.js";
 import type { FilteredItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
-import type { FloorLayout, ItemLayout } from "../layout/floorLayout";
+import type { FactoryLayout, FloorLayout, ItemLayout } from "../layout/floorLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
-import { initialFrame } from "../layout/initialFrame";
+import { factoryFrame, initialFrame } from "../layout/initialFrame";
 import type { Rect } from "../layout/geometry";
 import type { ReloadPlan, Travel } from "../travel/travelPlan";
 import { Arm } from "./Arm";
@@ -84,7 +84,7 @@ export class FloorScene {
   private silos = new Map<string, RocketSilo | TrainPlatform>();
   private railway: Railway | null = null;
   private groupNames = new Map<string, LineName>();
-
+  private factoryNames = new Map<string, LineName>();
   private spills = new Map<string, Spill>();
   private parkedTanks = new Map<string, ParkedTank>();
   private ores = new Map<string, OrePatch>();
@@ -105,7 +105,7 @@ export class FloorScene {
   private tankList: StorageTank[] = [];
   private viewWidth: number;
   private viewHeight: number;
-  private fittedTo: "initial" | "all" = "initial";
+  private fittedTo: "initial" | "all" | FactoryLayout["kind"] = "initial";
   private selection: FloorSelection | null = null;
   private dimmed: (item: FilteredItem) => boolean = () => false;
   private matched: (items: FilteredItem[]) => number | null = () => null;
@@ -373,13 +373,13 @@ export class FloorScene {
       (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo)),
       (drawn, silo) => drawn.update(silo),
     );
-    if (layout.rails.length === 0) {
+    if (!layout.loop) {
       this.railway?.destroy({ children: true });
       this.railway = null;
     } else if (this.railway) {
-      this.railway.update(layout.rails, layout);
+      this.railway.update(layout);
     } else {
-      this.railway = this.railLayer.addChild(new Railway(layout.rails, layout));
+      this.railway = this.railLayer.addChild(new Railway(layout));
     }
     this.spills = reuseByKey(
       this.spills,
@@ -445,6 +445,15 @@ export class FloorScene {
         ),
       (drawn, group) =>
         drawn.update({ lineKey: group.name, text: group.name, at: group.nameAt }, group.rect.w - 0.8),
+    );
+    // A factory's name is written above its top wall, at its left.
+    const factoryName = ({ kind, name, rect }: FactoryLayout) => ({ lineKey: kind, text: name, at: { x: rect.x, y: rect.y - 1 } });
+    this.factoryNames = reuseByKey(
+      this.factoryNames,
+      layout.factories,
+      (factory) => factory.kind,
+      (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME, factory.rect.w)),
+      (drawn, factory) => drawn.update(factoryName(factory), factory.rect.w),
     );
     const rowWidth = (lineKey: string) => {
       if (columnKeys.has(lineKey)) {
@@ -618,8 +627,8 @@ export class FloorScene {
     }
   }
 
-  /** Fits the view to the whole floor, or to the opening frame (on a phone, the floor's height around its most troubled station). */
-  private frame(to: "initial" | "all"): void {
+  /** Fits the view to the whole floor, to one factory, or to the opening frame (on a phone, the floor's height around its most troubled station). */
+  private frame(to: "initial" | "all" | FactoryLayout["kind"]): void {
     const layout = this.layout;
     if (!layout) {
       return;
@@ -630,10 +639,11 @@ export class FloorScene {
       Math.min((this.viewWidth - 2 * padding) / (box.w * TILE), (this.viewHeight - 2 * padding) / (box.h * TILE));
     const whole: Rect = { x: 0, y: 0, w: layout.width, h: layout.height };
     this.camera.setMinScale(Math.min(room(whole) * 0.35, 1));
-    const framed = to === "all" ? whole : initialFrame(layout, this.viewWidth, this.viewHeight);
+    const factory = to === "initial" || to === "all" ? null : factoryFrame(layout, to);
+    const framed = factory ?? (to === "initial" ? initialFrame(layout, this.viewWidth, this.viewHeight) : whole);
     // The whole floor is framed with the ground around it, where the turrets fight.
     const box: Rect =
-      framed.w === whole.w && framed.h === whole.h
+      !factory && framed.w === whole.w && framed.h === whole.h
         ? { x: -DEFENCE_APRON, y: -DEFENCE_APRON, w: whole.w + 2 * DEFENCE_APRON, h: whole.h + 2 * DEFENCE_APRON }
         : framed;
     const scale = settledPixelsPerTile(room(box) * TILE) / TILE;
@@ -642,6 +652,10 @@ export class FloorScene {
 
   fitAll(): void {
     this.frame("all");
+  }
+
+  fitFactory(kind: FactoryLayout["kind"]): void {
+    this.frame(kind);
   }
 
   /** The silo or platform drawn for a line. */

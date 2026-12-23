@@ -1,4 +1,4 @@
-// The floor under everything: dark steel plates with seams and corner bolts, a painted bay with dashed safety lines under each line's row,
+// The floor under everything: bare ground, inside the factories dark steel plates with seams and corner bolts, a painted bay with dashed safety lines under each line's row,
 // a painted bay under each column, and a frame around the columns of a group.
 import { Container, Graphics, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
 import { COLUMN_NAME_ROOM, ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
@@ -43,13 +43,16 @@ export class FloorTiles extends Container {
   private readonly texture: Texture;
   private readonly ground = new Graphics();
   private readonly plates: TilingSprite;
+  /** The factories' rects: the plates show only there. */
+  private readonly plated = new Graphics();
   private readonly bays = new Graphics();
 
   constructor(renderer: Renderer, layout: FloorLayout) {
     super();
     this.texture = plateTexture(renderer);
     this.plates = new TilingSprite({ texture: this.texture, width: TILE, height: TILE });
-    this.addChild(this.ground, this.plates, this.bays);
+    this.plates.mask = this.plated;
+    this.addChild(this.ground, this.plates, this.plated, this.bays);
     this.update(layout);
   }
 
@@ -58,6 +61,11 @@ export class FloorTiles extends Container {
     this.ground.clear().rect(-TILE * 40, -TILE * 40, (width + 80) * TILE, (height + 80) * TILE).fill(floorColour.ground);
     this.plates.width = width * TILE;
     this.plates.height = height * TILE;
+    this.plates.visible = layout.factories.length > 0;
+    this.plated.clear();
+    for (const { rect } of layout.factories) {
+      this.plated.rect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE).fill(0xffffff);
+    }
     const g = this.bays.clear();
     for (const row of layout.rows) {
       const hasSilo = layout.silos.some((silo) => silo.lineKey === row.lineKey);

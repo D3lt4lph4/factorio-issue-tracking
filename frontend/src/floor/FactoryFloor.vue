@@ -117,13 +117,14 @@ onMounted(async () => {
   if (import.meta.env.DEV) {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
     const view = window as unknown as {
-      issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "fitAll" | "stats">;
+      issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "fitAll" | "fitFactory" | "stats">;
     };
     view.issueFactoryFloor = {
       stationScreenCentre: (lineKey, stepLabel) => scene?.stationScreenCentre(lineKey, stepLabel) ?? null,
       storageScreenCentre: (lineKey) => scene?.storageScreenCentre(lineKey) ?? null,
       lookAt: (x, y, pixelsPerTile) => scene?.lookAt(x, y, pixelsPerTile),
       fitAll: () => scene?.fitAll(),
+      fitFactory: (kind) => scene?.fitFactory(kind),
       stats: () => scene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
     };
   }
@@ -163,7 +164,14 @@ watch(
   <div class="floor">
     <div ref="host" class="canvas-host" :data-rendered="rendered ? 'true' : undefined" />
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-    <button v-else type="button" class="fit" @click="scene?.fitAll()">Fit all</button>
+    <div v-else class="fits">
+      <template v-if="layout.factories.length > 1">
+        <button v-for="factory in layout.factories" :key="factory.kind" type="button" class="fit" @click="scene?.fitFactory(factory.kind)">
+          {{ factory.name }}
+        </button>
+      </template>
+      <button type="button" class="fit" @click="scene?.fitAll()">Fit all</button>
+    </div>
     <ul class="station-list">
       <li v-for="target in targets" :key="target.key">
         <button type="button" :aria-pressed="sameTarget(selection, target.hit)" @click="emit('select', target.hit)">
@@ -188,10 +196,20 @@ watch(
   inset: 0;
 }
 
-.fit {
+.fits {
   position: absolute;
   top: 10px;
   right: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.fit {
+  pointer-events: auto;
   min-height: 40px;
   padding: 0 14px;
   border-radius: 8px;
