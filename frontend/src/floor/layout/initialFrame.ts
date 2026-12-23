@@ -1,4 +1,5 @@
-// The part of the floor the view opens on: the whole floor where it fits legibly, otherwise (a narrow phone screen) the floor's full height around its most troubled station.
+// The parts of the floor the view frames. It opens on the main factory when the floor has several, on the whole floor of a single one where it
+// fits legibly, and on a narrow (phone) screen where it does not on the floor's full height around its most troubled station.
 import type { FactoryLayout, FloorLayout } from "./floorLayout";
 import type { Rect } from "./geometry";
 
@@ -6,7 +7,7 @@ import type { Rect } from "./geometry";
 export const NARROW_VIEW = 760;
 /** Fitting the whole floor must leave at least this many screen pixels per tile, or a narrow view fits the height instead. */
 const LEGIBLE_TILE = 16;
-/** Tiles kept around a framed factory for its wall. */
+/** Tiles kept around a framed factory for its wall, and around the whole floor. */
 const WALL_ROOM = 2;
 
 /** The first bottleneck, else the first blocked station, else the middle of the floor; x in tiles. */
@@ -23,8 +24,17 @@ export function factoryFrame(layout: FloorLayout, kind: FactoryLayout["kind"]): 
   return rect ? { x: rect.x - WALL_ROOM, y: rect.y - WALL_ROOM, w: rect.w + 2 * WALL_ROOM, h: rect.h + 2 * WALL_ROOM } : null;
 }
 
+/** All the ground of the floor, the tracks around the factories included. In tiles. */
+export function wholeFrame(layout: FloorLayout): Rect {
+  const { x, y, w, h } = layout.bounds;
+  return { x: x - WALL_ROOM, y: y - WALL_ROOM, w: w + 2 * WALL_ROOM, h: h + 2 * WALL_ROOM };
+}
+
 /** In tiles; `viewWidth`, `viewHeight` in CSS pixels. */
 export function initialFrame(layout: FloorLayout, viewWidth: number, viewHeight: number): Rect {
+  if (layout.factories.length > 1 && viewWidth >= NARROW_VIEW) {
+    return (factoryFrame(layout, "main") ?? factoryFrame(layout, layout.factories[0]!.kind))!;
+  }
   const whole = { x: 0, y: 0, w: layout.width, h: layout.height };
   const fitAllTile = Math.min(viewWidth / layout.width, viewHeight / layout.height);
   if (viewWidth >= NARROW_VIEW || fitAllTile >= LEGIBLE_TILE || viewHeight <= 0) {

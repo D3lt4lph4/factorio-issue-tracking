@@ -1,5 +1,5 @@
 // Turns the configuration and a floor snapshot into positions on the tile grid: rows per line, storage tanks, stations, belts, mergers, exit chests, silos,
-// item spots, the items spilled beside a line and the ore patches.
+// item spots, the items spilled beside a line, the ore patches, the factories, and the tracks and platforms linking them.
 // Pure TypeScript: no drawing library, no Vue, no fetching. Lines feeding another are stacked in rows to its left, recursively.
 import type { BeltState } from "../../api/generated/BeltState";
 import type { Factory } from "../../api/generated/Factory";
@@ -35,6 +35,8 @@ import {
   GROUP_NAME_ROOM,
   RAIL_GAP,
   FACTORY_GAP,
+  MAIN_MIN_HEIGHT,
+  PLATFORM_GAP,
   RAIL_WIDTH,
   ROW_ABOVE,
   ROW_BELOW,
@@ -44,6 +46,9 @@ import {
   SPILL_WIDTH,
   TANK_HEIGHT,
   TANK_WIDTH,
+  TRACK_CLEARANCE,
+  TRACK_PAST_MAIN,
+  YARD_WIDTH,
 } from "./floorMeasures";
 import type { Point, Rect } from "./geometry";
 import { type LineNode, lineTree } from "./lineTree";
@@ -143,7 +148,7 @@ export interface SiloLayout {
   silo: Silo;
 }
 
-/** The track under the platforms of the lines that ship by train, from the left side of the loop to its right side. */
+/** The track under the platforms of the lines that ship by train: the level side of a factory's track across that factory. */
 export interface RailLayout {
   rect: Rect;
   /** Above the platforms of the columns that flow up, or under those of the columns that flow down. */
@@ -231,8 +236,26 @@ export interface FactoryLayout {
   lineKeys: string[];
 }
 
-/** The station of the main factory: a platform outside its east wall, beside the track, where every train stops on its round. */
-export interface DepotLayout {
+/** Where the trains of a track stand in one of its two factories. */
+export interface TrackStop {
+  factory: FactoryLayout["kind"];
+  /** On the centre line of the track, inside the factory: where the middle of a standing train is. */
+  at: Point;
+}
+
+/** One closed track linking two factories: it enters each of them through gates in its wall and its trains stop once in each. */
+export interface TrackLayout {
+  /** The two factories it links, in the order of `FloorLayout.factories`. */
+  between: [FactoryLayout["kind"], FactoryLayout["kind"]];
+  /** The corners of its centre line, in the order a train runs them; every side is level or upright, and the last corner joins the first. */
+  corners: Point[];
+  /** One per factory of `between`, in the same order. */
+  stops: [TrackStop, TrackStop];
+}
+
+/** A platform built beside a track inside a factory, where its trains stop away from the platforms of the columns. */
+export interface StationPlatformLayout {
+  factory: FactoryLayout["kind"];
   rect: Rect;
 }
 
@@ -263,10 +286,12 @@ export interface FloorLayout {
   ores: OreLayout[];
   /** The main factory first, then the columns flowing up, then those flowing down. */
   factories: FactoryLayout[];
-  /** The centre line of the closed track the trains run, a rectangle; null without a line shipping by train. */
-  loop: Rect | null;
-  /** Null without a line shipping by train. */
-  depot: DepotLayout | null;
+  /** One track per pair of factories: three with three factories, one with two, none with one. */
+  tracks: TrackLayout[];
+  /** The platforms built for the trains inside the factories. */
+  stationPlatforms: StationPlatformLayout[];
+  /** The ground everything stands on, the factories and the tracks; it may start left of or above the factories. */
+  bounds: Rect;
 }
 
 const ROW_HEIGHT = ROW_ABOVE + ROW_BELOW;
@@ -362,8 +387,9 @@ class LayoutBuilder {
     parkedTanks: [],
     ores: [],
     factories: [],
-    loop: null,
-    depot: null,
+    tracks: [],
+    stationPlatforms: [],
+    bounds: { x: 0, y: 0, w: 0, h: 0 },
   };
 
   constructor(
@@ -783,17 +809,141 @@ class LayoutBuilder {
   }
 }
 
-/** The open ground between the main factory's east wall and the track's left side, and between a factory and the track's other sides. */
-const LOOP_PAST_MAIN = 5;
-const LOOP_CLEARANCE = 4;
+/** The corners without those that turn nothing: two at one place, or the middle one of three on one line. */
+function turningCorners(corners: Point[]): Point[] {
+  const kept = [...corners];
+  const useless = (point: Point, index: number) => {
+    const before = kept[(index + kept.length - 1) % kept.length]!;
+    const after = kept[(index + 1) % kept.length]!;
+    return (
+      (before.x === point.x && before.y === point.y) ||
+      (before.x === point.x && point.x === after.x) ||
+      (before.y === point.y && point.y === after.y)
+    );
+  };
+  for (let index = kept.findIndex(useless); index >= 0; index = kept.findIndex(useless)) {
+    kept.splice(index, 1);
+  }
+  return kept;
+}
+
+/** The track of a column factory under its platforms, before it is known how far it runs. */
+interface PlatformRail {
+  y: number;
+  lines: Line[];
+  stops: { x: number; loaded: number }[];
+}
 
 /**
- * The floor holds up to three factories linked by one closed track. In the main one, on the left, the lines ending the flow are
+ * Lays one track per pair of factories, each running through both by gates in their walls, with the platforms built for it and the
+ * rails under the column platforms. The tracks never cross. In a yard, a track runs upright along the factory's east side with its
+ * platform west of it: the main factory has one such line for its two tracks, and the column factories, one above the other, share theirs.
+ */
+function layTracks(layout: FloorLayout, up: PlatformRail | null, down: PlatformRail | null): void {
+  const rectOf = (kind: FactoryLayout["kind"]) => layout.factories.find((each) => each.kind === kind)?.rect;
+  const main = rectOf("main");
+  const upper = rectOf("up");
+  const lower = rectOf("down");
+  const yardX = (rect: Rect) => rect.x + rect.w - FLOOR_MARGIN - RAIL_WIDTH / 2;
+  const past = (rect: Rect) => rect.x + rect.w + TRACK_CLEARANCE;
+  const centreOf = (rail: PlatformRail) => rail.y + RAIL_WIDTH / 2;
+  const turnPastMain = main && main.x + main.w + TRACK_PAST_MAIN;
+
+  /** The stop in a yard, at the middle of the upright part of a track inside a factory, and the platform built beside it. */
+  const yardStop = (factory: FactoryLayout["kind"], x: number, from: number, to: number): TrackStop => {
+    const at = { x, y: (from + to) / 2 };
+    layout.stationPlatforms.push({
+      factory,
+      rect: { x: x - RAIL_WIDTH / 2 - PLATFORM_GAP - SILO_SIZE, y: at.y - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE },
+    });
+    return { factory, at };
+  };
+  const columnStop = (factory: "up" | "down", rail: PlatformRail): TrackStop => ({
+    factory,
+    at: { x: (rail.stops[0]!.x + rail.stops[rail.stops.length - 1]!.x) / 2, y: centreOf(rail) },
+  });
+  const addTrack = (between: TrackLayout["between"], corners: Point[], stops: TrackLayout["stops"]) =>
+    layout.tracks.push({ between, corners: turningCorners(corners), stops });
+
+  if (main && upper && up) {
+    const a = yardX(main);
+    const g = turnPastMain!;
+    const m1 = main.y + Math.floor(main.h / 2) - 2;
+    const railUp = centreOf(up);
+    const right = past(upper);
+    const north = Math.min(main.y, upper.y) - TRACK_CLEARANCE;
+    addTrack(
+      ["main", "up"],
+      [{ x: a, y: m1 }, { x: g, y: m1 }, { x: g, y: railUp }, { x: right, y: railUp }, { x: right, y: north }, { x: a, y: north }],
+      [yardStop("main", a, main.y, m1), columnStop("up", up)],
+    );
+  }
+  if (main && lower && down) {
+    const a = yardX(main);
+    const g = turnPastMain!;
+    const m2 = main.y + Math.ceil(main.h / 2) + 2;
+    const railDown = centreOf(down);
+    const right = past(lower);
+    const south = Math.max(main.y + main.h, lower.y + lower.h) + TRACK_CLEARANCE;
+    addTrack(
+      ["main", "down"],
+      [{ x: a, y: m2 }, { x: a, y: south }, { x: right, y: south }, { x: right, y: railDown }, { x: g, y: railDown }, { x: g, y: m2 }],
+      [yardStop("main", a, m2, main.y + main.h), columnStop("down", down)],
+    );
+  }
+  if (upper && lower && up && down) {
+    const e = yardX(upper);
+    const u1 = centreOf(up) + TRACK_CLEARANCE;
+    const d1 = centreOf(down) - TRACK_CLEARANCE;
+    const right = Math.max(past(upper), past(lower));
+    addTrack(
+      ["up", "down"],
+      [{ x: e, y: u1 }, { x: right, y: u1 }, { x: right, y: d1 }, { x: e, y: d1 }],
+      [yardStop("up", e, u1, upper.y + upper.h), yardStop("down", e, lower.y, d1)],
+    );
+  }
+
+  for (const [rail, rect, side] of [
+    [up, upper, "top"],
+    [down, lower, "bottom"],
+  ] as const) {
+    if (rail && rect) {
+      const left = turnPastMain ?? rect.x - TRACK_CLEARANCE;
+      layout.rails.push({
+        rect: { x: left, y: rail.y, w: past(rect) - left, h: RAIL_WIDTH },
+        side,
+        lineKeys: rail.lines.map((line) => line.key),
+        stops: rail.stops,
+      });
+    }
+  }
+}
+
+/** The smallest rectangle around the factories, the rails and the ground of the tracks. */
+function groundBounds(layout: FloorLayout): Rect {
+  const rects = [
+    ...layout.factories.map((each) => each.rect),
+    ...layout.rails.map((each) => each.rect),
+    ...layout.tracks.flatMap((track) =>
+      track.corners.map(({ x, y }) => ({ x: x - RAIL_WIDTH / 2, y: y - RAIL_WIDTH / 2, w: RAIL_WIDTH, h: RAIL_WIDTH })),
+    ),
+  ];
+  if (rects.length === 0) {
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
+  const x = Math.min(...rects.map((rect) => rect.x));
+  const y = Math.min(...rects.map((rect) => rect.y));
+  return { x, y, w: Math.max(...rects.map((rect) => rect.x + rect.w)) - x, h: Math.max(...rects.map((rect) => rect.y + rect.h)) - y };
+}
+
+/**
+ * The floor holds up to three factories far apart, each pair linked by a closed track. In the main one, on the left, the lines ending the flow are
  * stacked top to bottom in the order of the configuration, each with the lines feeding it on its left; when there is ore, its
  * patches take a strip left of all the lines. The lines that ship by train are columns side by side in the order of the
  * configuration, the columns of one group together around its name, in two factories right of the main one: those that flow up
  * in the upper one, their platforms level under the track along its top; those that flow down in the lower one, their platforms
  * level on the track along its bottom. The shorter of the main factory and of the two others together is centred on the other.
+ * A factory that a track enters away from its column platforms is widened by a yard on its east side.
  */
 export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLayout {
   const builder = new LayoutBuilder(factory, snapshot);
@@ -859,7 +1009,10 @@ export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLay
   const linesHeight = sizes.reduce((sum, size) => sum + size.height, 0);
   const oreHeight = ore.reduce((sum, patch) => sum + oreSide(patch.count) + ORE_NAME_ROOM, 0);
   const mainWidth = hasMain ? 2 * FLOOR_MARGIN + strip + Math.max(0, ...sizes.map((size) => size.width)) : 0;
-  const mainHeight = hasMain ? 2 * FLOOR_MARGIN + Math.max(linesHeight, oreHeight) : 0;
+  // A main factory with tracks holds a yard east of its content, and is tall enough for it; its content stays at the top.
+  const mainHasYard = hasMain && columns.length > 0;
+  const mainHeight = hasMain ? Math.max(2 * FLOOR_MARGIN + Math.max(linesHeight, oreHeight), mainHasYard ? MAIN_MIN_HEIGHT : 0) : 0;
+  const mainOuterWidth = mainWidth + (mainHasYard ? YARD_WIDTH : 0);
   // A column factory holds its track, its platforms, its columns and their names, whichever way they flow.
   const columnsHeight = (lines: Line[]) =>
     lines.length === 0
@@ -889,20 +1042,15 @@ export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLay
     layout.factories.push({
       kind: "main",
       name: "Main",
-      rect: { x: 0, y: mainTop, w: mainWidth, h: mainHeight },
+      rect: { x: 0, y: mainTop, w: mainOuterWidth, h: mainHeight },
       lineKeys: factory.lines.map((line) => line.key).filter((key) => !columnKeys.has(key)),
     });
   }
 
-  const columnsLeft = hasMain ? Math.ceil(mainWidth) + FACTORY_GAP : 0;
-  const rails: { y: number; side: "top" | "bottom"; lines: Line[]; stops: { x: number; loaded: number }[] }[] = [];
-  const columnFactory = (kind: "up" | "down", lines: Line[], y: number, width: number, height: number) =>
-    layout.factories.push({
-      kind,
-      name: lines[0]!.group ?? "By train",
-      rect: { x: columnsLeft, y, w: width + 2 * FLOOR_MARGIN, h: height },
-      lineKeys: lines.map((line) => line.key),
-    });
+  const columnsLeft = hasMain ? Math.ceil(mainOuterWidth) + FACTORY_GAP : 0;
+  let up: PlatformRail | null = null;
+  let down: PlatformRail | null = null;
+  const columnFactories: { kind: "up" | "down"; lines: Line[]; y: number; width: number; height: number }[] = [];
 
   if (flowingUp.length > 0) {
     // The track, the platforms under it, the columns down to their storages, level at the bottom, then their names.
@@ -918,8 +1066,8 @@ export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLay
       bandBottom - GROUP_NAME_ROOM,
       (line, axis, nameX) => builder.placeColumn(line, axis, storageBottom, platformTop, { x: nameX, y: storageBottom + 0.85 }, "up"),
     );
-    rails.push({ y: railY, side: "top", lines: flowingUp, stops });
-    columnFactory("up", flowingUp, stackTop, width, upHeight);
+    up = { y: railY, lines: flowingUp, stops };
+    columnFactories.push({ kind: "up", lines: flowingUp, y: stackTop, width, height: upHeight });
   }
 
   if (flowingDown.length > 0) {
@@ -938,41 +1086,25 @@ export function layoutFloor(factory: Factory, snapshot: FloorSnapshot): FloorLay
       (line, axis, nameX) =>
         builder.placeColumn(line, axis, columnTop, platformTop, { x: nameX, y: top + GROUP_NAME_ROOM + 0.2 }, "down"),
     );
-    rails.push({ y: railY, side: "bottom", lines: flowingDown, stops });
-    columnFactory("down", flowingDown, factoryTop, width, downHeight);
+    down = { y: railY, lines: flowingDown, stops };
+    columnFactories.push({ kind: "down", lines: flowingDown, y: factoryTop, width, height: downHeight });
+  }
+
+  // Two column factories share a track through their yards: they are as wide as the wider one, plus the yard.
+  const bothColumns = columnFactories.length === 2;
+  const widest = Math.max(0, ...columnFactories.map((each) => each.width));
+  for (const { kind, lines, y, width, height } of columnFactories) {
+    layout.factories.push({
+      kind,
+      name: lines[0]!.group ?? "By train",
+      rect: { x: columnsLeft, y, w: (bothColumns ? widest + YARD_WIDTH : width) + 2 * FLOOR_MARGIN, h: height },
+      lineKeys: lines.map((line) => line.key),
+    });
   }
 
   layout.width = Math.max(0, ...layout.factories.map((each) => each.rect.x + each.rect.w));
   layout.height = Math.max(0, ...layout.factories.map((each) => each.rect.y + each.rect.h));
-
-  if (rails.length > 0) {
-    // The two station tracks are the top and bottom sides of the loop; without one of them, that side passes outside the other factory.
-    const trackY = (side: "top" | "bottom") => {
-      const rail = rails.find((each) => each.side === side);
-      return rail && rail.y + RAIL_WIDTH / 2;
-    };
-    const columnRects = layout.factories.filter((each) => each.kind !== "main").map((each) => each.rect);
-    const x = hasMain ? mainWidth + LOOP_PAST_MAIN : columnsLeft - LOOP_CLEARANCE;
-    const y = trackY("top") ?? columnRects[0]!.y - LOOP_CLEARANCE;
-    const right = Math.max(...columnRects.map((rect) => rect.x + rect.w)) + LOOP_CLEARANCE;
-    const bottom = trackY("bottom") ?? columnRects[0]!.y + columnRects[0]!.h + LOOP_CLEARANCE;
-    const loop = { x, y, w: right - x, h: bottom - y };
-    layout.loop = loop;
-
-    if (hasMain) {
-      // Level with the middle of the main factory, and always between the loop's top and bottom.
-      const middle = mainTop + mainHeight / 2;
-      const centre = Math.min(Math.max(middle, loop.y + SILO_SIZE / 2), loop.y + loop.h - SILO_SIZE / 2);
-      layout.depot = { rect: { x: mainWidth + 0.5, y: centre - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE } };
-    }
-    for (const rail of rails) {
-      layout.rails.push({
-        rect: { x: loop.x, y: rail.y, w: loop.w, h: RAIL_WIDTH },
-        side: rail.side,
-        lineKeys: rail.lines.map((line) => line.key),
-        stops: rail.stops,
-      });
-    }
-  }
+  layTracks(layout, up, down);
+  layout.bounds = groundBounds(layout);
   return layout;
 }

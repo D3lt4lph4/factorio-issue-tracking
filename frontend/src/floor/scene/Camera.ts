@@ -1,4 +1,4 @@
-// The view onto the floor: pan by dragging, zoom by wheel or pinch, fit a box, and tell taps apart from drags; reports a resting mouse for hover.
+// The view onto the floor: pan by dragging, zoom by wheel or pinch, fit a box (at once or gliding to it), and tell taps apart from drags; reports a resting mouse for hover.
 // It moves and scales the world container; it knows nothing of what the world holds.
 import type { Container } from "pixi.js";
 
@@ -12,6 +12,14 @@ export interface Box {
 /** A pointer that moved less than this (in screen pixels) between down and up made a tap. */
 const TAP_SLOP = 8;
 const MAX_SCALE = 4;
+const GLIDE_MS = 800;
+
+/** What the middle of the view shows: a point of the world, at a scale. */
+interface Sight {
+  x: number;
+  y: number;
+  scale: number;
+}
 
 export class Camera {
   private readonly pointers = new Map<number, { x: number; y: number }>();
@@ -19,6 +27,7 @@ export class Camera {
   private dragged = false;
   private pinch: { distance: number; scale: number } | null = null;
   private minScale = 0.1;
+  private gliding: { from: Sight; to: Sight; viewWidth: number; viewHeight: number; elapsed: number } | null = null;
   /** True while the view is as `fit` left it, so it can be fitted again when the view changes size. */
   fitted = false;
   private readonly listeners: [keyof HTMLElementEventMap, (event: never) => void][] = [];
@@ -72,6 +81,7 @@ export class Camera {
   }
 
   private down(event: PointerEvent): void {
+    this.stop();
     this.onInteract();
     this.onHover(null);
     this.element.setPointerCapture?.(event.pointerId);
@@ -138,21 +148,68 @@ export class Camera {
 
   private wheel(event: WheelEvent): void {
     event.preventDefault();
+    this.stop();
     this.onInteract();
     this.fitted = false;
     const lines = event.deltaMode === 1 ? 16 : 1;
     this.zoomAt(this.scale * Math.exp(-event.deltaY * lines * 0.0015), this.local(event));
   }
 
-  /** Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`, at `scale` when given (else the scale that fits it). */
-  fit(box: Box, viewWidth: number, viewHeight: number, padding = 12, scale?: number): void {
+  /**
+   * Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`, at `scale` when given (else the scale
+   * that fits it); at once, or gliding there from where the view is when `glide` is set.
+   */
+  fit(box: Box, viewWidth: number, viewHeight: number, padding = 12, scale?: number, glide = false): void {
     const fitting = Math.min((viewWidth - 2 * padding) / box.width, (viewHeight - 2 * padding) / box.height);
+    const to = {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      scale: Math.max(this.minScale, Math.min(scale ?? fitting, MAX_SCALE)),
+    };
     this.fitted = true;
-    this.world.scale.set(Math.max(this.minScale, Math.min(scale ?? fitting, MAX_SCALE)));
-    this.world.position.set(
-      (viewWidth - box.width * this.scale) / 2 - box.x * this.scale,
-      (viewHeight - box.height * this.scale) / 2 - box.y * this.scale,
+    if (!glide) {
+      this.gliding = null;
+      this.show(to, viewWidth, viewHeight);
+      return;
+    }
+    const from = { ...this.screenToWorld({ x: viewWidth / 2, y: viewHeight / 2 }), scale: this.scale };
+    this.gliding = { from, to, viewWidth, viewHeight, elapsed: 0 };
+  }
+
+  private show({ x, y, scale }: Sight, viewWidth: number, viewHeight: number): void {
+    this.world.scale.set(scale);
+    this.world.position.set(viewWidth / 2 - x * scale, viewHeight / 2 - y * scale);
+  }
+
+  /** Moves a glide on by `deltaMs`: eased, the zoom by equal ratios. */
+  advance(deltaMs: number): void {
+    if (!this.gliding) {
+      return;
+    }
+    const { from, to, viewWidth, viewHeight } = this.gliding;
+    this.gliding.elapsed += deltaMs;
+    const share = Math.min(1, this.gliding.elapsed / GLIDE_MS);
+    const eased = share < 0.5 ? 4 * share * share * share : 1 - Math.pow(-2 * share + 2, 3) / 2;
+    this.show(
+      {
+        x: from.x + (to.x - from.x) * eased,
+        y: from.y + (to.y - from.y) * eased,
+        scale: from.scale * Math.pow(to.scale / from.scale, eased),
+      },
+      viewWidth,
+      viewHeight,
     );
+    if (share === 1) {
+      this.gliding = null;
+    }
+  }
+
+  /** Ends a glide where it is: the view is then no longer a fitted one. */
+  private stop(): void {
+    if (this.gliding) {
+      this.gliding = null;
+      this.fitted = false;
+    }
   }
 
   /** The farthest the user can zoom out. */
@@ -162,6 +219,7 @@ export class Camera {
 
   /** Centres the view on `centre` (world pixels) at `scale`. */
   lookAt(centre: { x: number; y: number }, scale: number, viewWidth: number, viewHeight: number): void {
+    this.stop();
     this.fitted = false;
     this.world.scale.set(Math.min(MAX_SCALE, Math.max(this.minScale, scale)));
     this.world.position.set(viewWidth / 2 - centre.x * this.scale, viewHeight / 2 - centre.y * this.scale);
@@ -175,6 +233,7 @@ export class Camera {
 
   /** Pans (without zooming) so that `box` is in view, when it is not already. */
   reveal(box: Box, viewWidth: number, viewHeight: number, margin = 24): void {
+    this.stop();
     const topLeft = this.worldToScreen({ x: box.x, y: box.y });
     const bottomRight = this.worldToScreen({ x: box.x + box.width, y: box.y + box.height });
     const inView =

@@ -14,12 +14,35 @@ export const DEFENCE_APRON = 6.5;
 /** The wall's thickness, and the opening of a gate, in pixels. */
 const WALL = 14;
 const GATE = 2.6 * TILE;
+/** No turret stands nearer than this to a gate, in tiles: it would be on the track. */
+const GATE_CLEARANCE = 2;
 const RANGE = 4.2 * TILE;
 const REACH = 0.75 * TILE;
 const SHOT_SECONDS = 0.14;
 const TRACER_SECONDS = 0.07;
 const CORPSE_SECONDS = 4;
 const TURN_PER_SECOND = 9;
+
+/** A gate as it is drawn: its centre along its wall and the outer or inner edge it starts from across it, in pixels. */
+interface Gate {
+  /** True in a north or south wall, where "along" is x. */
+  level: boolean;
+  along: number;
+  across: number;
+}
+
+/** A rectangle given along and across a wall. */
+function inWall(g: Graphics, level: boolean, along: number, across: number, length: number, depth: number): Graphics {
+  return level ? g.rect(along, across, length, depth) : g.rect(across, along, depth, length);
+}
+
+/** The gate of a spot: across its wall it starts at the left or top edge of the wall. */
+function gateOf({ factory, wall, at }: GateSpot): Gate {
+  const { x, y, w, h } = factory.rect;
+  const level = wall === "north" || wall === "south";
+  const across = { north: y * TILE - WALL, south: (y + h) * TILE, west: x * TILE - WALL, east: (x + w) * TILE }[wall];
+  return { level, along: (level ? at.x : at.y) * TILE, across };
+}
 
 interface Turret {
   x: number;
@@ -88,8 +111,8 @@ export class Defence extends Container {
   private readonly air = new Graphics();
   private readonly walls = new Graphics();
   private readonly gateLeaves = new Graphics();
-  /** The gates in the order of `gateSpots`: the left edge of the wall each one is in and its centre, in pixels. */
-  private gates: { x: number; y: number }[] = [];
+  /** The gates in the order of `gateSpots`. */
+  private gates: Gate[] = [];
   private drawnFor = "";
   private turrets: Turret[] = [];
   private biters: Biter[] = [];
@@ -103,10 +126,11 @@ export class Defence extends Container {
     this.update(layout);
   }
 
-  /** Turrets follow the factories' rects; the biters on their way are dropped when they change. */
+  /** Turrets follow the factories' rects and stay clear of the gates; the biters on their way are dropped when they change. */
   update(layout: FloorLayout): void {
     this.drawWalls(layout);
-    const turretsFor = JSON.stringify(layout.factories.map((factory) => factory.rect));
+    const gates = gateSpots(layout).map((spot) => spot.at);
+    const turretsFor = JSON.stringify([layout.factories.map((factory) => factory.rect), gates]);
     if (turretsFor === this.turretsFor) {
       return;
     }
@@ -114,9 +138,9 @@ export class Defence extends Container {
     this.guns.removeChildren().forEach((gun) => gun.destroy());
     this.rest();
     const g = this.bases.clear();
-    const spots = layout.factories.flatMap(({ rect }) =>
-      turretSpots(rect.w, rect.h).map((spot) => ({ ...spot, x: rect.x + spot.x, y: rect.y + spot.y })),
-    );
+    const spots = layout.factories
+      .flatMap(({ rect }) => turretSpots(rect.w, rect.h).map((spot) => ({ ...spot, x: rect.x + spot.x, y: rect.y + spot.y })))
+      .filter((spot) => gates.every((gate) => Math.hypot(spot.x - gate.x, spot.y - gate.y) >= GATE_CLEARANCE));
     this.turrets = spots.map((spot) => {
       const x = spot.x * TILE;
       const y = spot.y * TILE;
@@ -139,8 +163,7 @@ export class Defence extends Container {
       return;
     }
     this.drawnFor = drawnFor;
-    const wallX = (spot: GateSpot) => (spot.wall === "west" ? spot.factory.rect.x * TILE - WALL : (spot.factory.rect.x + spot.factory.rect.w) * TILE);
-    this.gates = spots.map((spot) => ({ x: wallX(spot), y: spot.y * TILE }));
+    this.gates = spots.map(gateOf);
     const g = this.walls.clear();
     const block = (x: number, y: number, w: number, h: number) => {
       g.rect(x + 3, y + 4, w, h).fill({ color: 0x000000, alpha: 0.4 });
@@ -152,25 +175,31 @@ export class Defence extends Container {
       const top = factory.rect.y * TILE;
       const width = factory.rect.w * TILE;
       const height = factory.rect.h * TILE;
-      block(left - WALL, top - WALL, width + 2 * WALL, WALL);
-      block(left - WALL, top + height, width + 2 * WALL, WALL);
-      for (const wall of ["west", "east"] as const) {
-        const x = wall === "west" ? left - WALL : left + width;
-        let from = top;
-        const gateYs = spots.filter((spot) => spot.factory === factory && spot.wall === wall).map((spot) => spot.y * TILE);
-        for (const gateY of gateYs.sort((a, b) => a - b)) {
-          block(x, from, WALL, gateY - GATE / 2 - from);
+      for (const wall of ["north", "south", "west", "east"] as const) {
+        const level = wall === "north" || wall === "south";
+        const { across } = gateOf({ factory, wall, at: factory.rect, track: 0 });
+        const piece = (from: number, to: number) =>
+          level ? block(from, across, to - from, WALL) : block(across, from, WALL, to - from);
+        // The north and south walls cover the corners.
+        let from = level ? left - WALL : top;
+        const openings = spots.filter((spot) => spot.factory === factory && spot.wall === wall).map((spot) => gateOf(spot).along);
+        for (const centre of openings.sort((a, b) => a - b)) {
+          piece(from, centre - GATE / 2);
           // The posts of the gate.
-          g.rect(x - 3, gateY - GATE / 2 - 8, WALL + 6, 8).fill(defenceColour.post);
-          g.rect(x - 3, gateY + GATE / 2, WALL + 6, 8).fill(defenceColour.post);
-          from = gateY + GATE / 2;
+          for (const post of [centre - GATE / 2 - 8, centre + GATE / 2]) {
+            inWall(g, level, post, across - 3, 8, WALL + 6).fill(defenceColour.post);
+          }
+          from = centre + GATE / 2;
         }
-        block(x, from, WALL, top + height - from);
-      }
-      // The joints between the wall's segments.
-      for (let x = left; x < left + width; x += TILE) {
-        g.rect(x, top - WALL, 1, WALL).fill({ color: 0x000000, alpha: 0.3 });
-        g.rect(x, top + height, 1, WALL).fill({ color: 0x000000, alpha: 0.3 });
+        piece(from, level ? left + width + WALL : top + height);
+        if (level) {
+          // The joints between the wall's segments.
+          for (let x = left; x < left + width; x += TILE) {
+            if (openings.every((centre) => Math.abs(x - centre) > GATE / 2 + 8)) {
+              g.rect(x, across, 1, WALL).fill({ color: 0x000000, alpha: 0.3 });
+            }
+          }
+        }
       }
     }
     this.setGates([]);
@@ -182,15 +211,16 @@ export class Defence extends Container {
    */
   setGates(openings: number[]): void {
     const g = this.gateLeaves.clear();
-    this.gates.forEach(({ x, y }, index) => {
+    this.gates.forEach(({ level, along, across }, index) => {
       const leaf = (GATE / 2) * (1 - (openings[index] ?? 0));
       if (leaf < 1) {
         return;
       }
-      g.rect(x + 2, y - GATE / 2, WALL - 4, leaf).fill(defenceColour.gate);
-      g.rect(x + 2, y + GATE / 2 - leaf, WALL - 4, leaf).fill(defenceColour.gate);
-      g.rect(x + 2, y - GATE / 2 + leaf - 3, WALL - 4, 3).fill(defenceColour.gateEdge);
-      g.rect(x + 2, y + GATE / 2 - leaf, WALL - 4, 3).fill(defenceColour.gateEdge);
+      const slab = (from: number, length: number, colour: number) => inWall(g, level, from, across + 2, length, WALL - 4).fill(colour);
+      slab(along - GATE / 2, leaf, defenceColour.gate);
+      slab(along + GATE / 2 - leaf, leaf, defenceColour.gate);
+      slab(along - GATE / 2 + leaf - 3, 3, defenceColour.gateEdge);
+      slab(along + GATE / 2 - leaf, 3, defenceColour.gateEdge);
     });
   }
 

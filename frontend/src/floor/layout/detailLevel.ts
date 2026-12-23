@@ -11,7 +11,7 @@ export function detailLevel(pixelsPerTile: number): number {
 }
 
 /**
- * A zoom chosen by the view itself (on opening, "Fit all") should not stop half-way between the two levels, where both show faintly:
+ * A zoom chosen by the view itself (on opening, "Go to") should not stop half-way between the two levels, where both show faintly:
  * inside the band it moves out to the simplified edge, so everything it meant to show stays in view.
  */
 export function settledPixelsPerTile(pixelsPerTile: number): number {

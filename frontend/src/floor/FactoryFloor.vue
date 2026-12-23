@@ -164,13 +164,14 @@ watch(
   <div class="floor">
     <div ref="host" class="canvas-host" :data-rendered="rendered ? 'true' : undefined" />
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-    <div v-else class="fits">
+    <div v-else class="fits" role="group" aria-labelledby="go-to">
+      <span id="go-to" class="go-to">Go to</span>
       <template v-if="layout.factories.length > 1">
         <button v-for="factory in layout.factories" :key="factory.kind" type="button" class="fit" @click="scene?.fitFactory(factory.kind)">
           {{ factory.name }}
         </button>
       </template>
-      <button type="button" class="fit" @click="scene?.fitAll()">Fit all</button>
+      <button type="button" class="fit" @click="scene?.fitAll()">Whole floor</button>
     </div>
     <ul class="station-list">
       <li v-for="target in targets" :key="target.key">
@@ -204,6 +205,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   pointer-events: none;
 }
@@ -219,6 +221,14 @@ watch(
   font: inherit;
   font-size: 14px;
   cursor: pointer;
+}
+
+.go-to {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
 }
 
 .failure {

@@ -21,8 +21,15 @@ describe("factoryFrame", () => {
 });
 
 describe("initialFrame", () => {
-  it("shows the whole floor on a wide view", () => {
+  it("shows the whole floor of a single factory on a wide view", () => {
     expect(initialFrame(layout, 1440, 780)).toEqual({ x: 0, y: 0, w: layout.width, h: layout.height });
+  });
+
+  it("opens on the main factory when the floor has several", () => {
+    const several = structuredClone(layout);
+    several.factories.push({ kind: "down", name: "From us", rect: { x: layout.width + 60, y: 0, w: 30, h: 20 }, lineKeys: [] });
+    several.width = layout.width + 90;
+    expect(initialFrame(several, 1440, 780)).toEqual(factoryFrame(several, "main"));
   });
 
   it("fits a phone to the floor's height, around the first bottleneck", () => {

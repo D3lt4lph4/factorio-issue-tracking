@@ -57,8 +57,11 @@ export class FloorTiles extends Container {
   }
 
   update(layout: FloorLayout): void {
-    const { width, height } = layout;
-    this.ground.clear().rect(-TILE * 40, -TILE * 40, (width + 80) * TILE, (height + 80) * TILE).fill(floorColour.ground);
+    const { width, height, bounds } = layout;
+    this.ground
+      .clear()
+      .rect((bounds.x - 40) * TILE, (bounds.y - 40) * TILE, (bounds.w + 80) * TILE, (bounds.h + 80) * TILE)
+      .fill(floorColour.ground);
     this.plates.width = width * TILE;
     this.plates.height = height * TILE;
     this.plates.visible = layout.factories.length > 0;

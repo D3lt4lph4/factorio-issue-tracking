@@ -58,7 +58,16 @@ export const COLUMN_NAME_ROOM = 1.75;
 export const COLUMN_GAP = 1;
 export const GROUP_GAP = 2.5;
 export const GROUP_NAME_ROOM = 1.5;
-/** The open ground between two factories, where the track runs. */
-export const FACTORY_GAP = 8;
+/** The open ground between two factories, where the tracks run. */
+export const FACTORY_GAP = 60;
+/** A track outside a factory keeps this far from its wall; the one leaving the main factory's east wall turns this far from it. */
+export const TRACK_CLEARANCE = 4;
+export const TRACK_PAST_MAIN = 5;
+/** The strip of free ground along a factory's east wall where a track runs beside a platform built for its trains. */
+export const YARD_WIDTH = 7;
+/** Between a platform of a yard and the ground of its track. */
+export const PLATFORM_GAP = 0.25;
+/** A main factory holding two tracks and their platforms is at least this tall. */
+export const MAIN_MIN_HEIGHT = 14;
 /** Shortest belt after a line's last station. */
 export const OUT_BELT_MIN_LENGTH = 1;

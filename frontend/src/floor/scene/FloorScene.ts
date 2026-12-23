@@ -7,7 +7,7 @@ import type { FilteredItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
 import type { FactoryLayout, FloorLayout, ItemLayout } from "../layout/floorLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
-import { factoryFrame, initialFrame } from "../layout/initialFrame";
+import { factoryFrame, initialFrame, wholeFrame } from "../layout/initialFrame";
 import type { Rect } from "../layout/geometry";
 import type { ReloadPlan, Travel } from "../travel/travelPlan";
 import { Arm } from "./Arm";
@@ -188,6 +188,7 @@ export class FloorScene {
 
   private animate(deltaMs: number): void {
     const started = performance.now();
+    this.camera.advance(deltaMs);
     this.detail.apply(this.camera.scale * TILE);
     for (let index = 0; index < this.tankList.length; index += 1) {
       this.tankList[index]!.setDetail(this.detail.current);
@@ -373,7 +374,7 @@ export class FloorScene {
       (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo)),
       (drawn, silo) => drawn.update(silo),
     );
-    if (!layout.loop) {
+    if (layout.tracks.length === 0) {
       this.railway?.destroy({ children: true });
       this.railway = null;
     } else if (this.railway) {
@@ -627,8 +628,12 @@ export class FloorScene {
     }
   }
 
-  /** Fits the view to the whole floor, to one factory, or to the opening frame (on a phone, the floor's height around its most troubled station). */
-  private frame(to: "initial" | "all" | FactoryLayout["kind"]): void {
+  /**
+   * Fits the view to the whole floor, to one factory, or to the opening frame (the main factory when the floor has several;
+   * on a phone, the floor's height around its most troubled station). Gliding there is for the user's own moves, never with
+   * reduced motion.
+   */
+  private frame(to: "initial" | "all" | FactoryLayout["kind"], glide = false): void {
     const layout = this.layout;
     if (!layout) {
       return;
@@ -637,25 +642,29 @@ export class FloorScene {
     const padding = 12;
     const room = (box: Rect) =>
       Math.min((this.viewWidth - 2 * padding) / (box.w * TILE), (this.viewHeight - 2 * padding) / (box.h * TILE));
-    const whole: Rect = { x: 0, y: 0, w: layout.width, h: layout.height };
-    this.camera.setMinScale(Math.min(room(whole) * 0.35, 1));
-    const factory = to === "initial" || to === "all" ? null : factoryFrame(layout, to);
-    const framed = factory ?? (to === "initial" ? initialFrame(layout, this.viewWidth, this.viewHeight) : whole);
-    // The whole floor is framed with the ground around it, where the turrets fight.
-    const box: Rect =
-      !factory && framed.w === whole.w && framed.h === whole.h
-        ? { x: -DEFENCE_APRON, y: -DEFENCE_APRON, w: whole.w + 2 * DEFENCE_APRON, h: whole.h + 2 * DEFENCE_APRON }
-        : framed;
+    const all = wholeFrame(layout);
+    this.camera.setMinScale(Math.min(room(all) * 0.35, 1));
+    let box = all;
+    if (to === "initial") {
+      box = initialFrame(layout, this.viewWidth, this.viewHeight);
+      // A floor opened whole is framed with the ground around it, where the turrets fight.
+      if (box.w === layout.width && box.h === layout.height) {
+        box = { x: -DEFENCE_APRON, y: -DEFENCE_APRON, w: box.w + 2 * DEFENCE_APRON, h: box.h + 2 * DEFENCE_APRON };
+      }
+    } else if (to !== "all") {
+      box = factoryFrame(layout, to) ?? all;
+    }
     const scale = settledPixelsPerTile(room(box) * TILE) / TILE;
-    this.camera.fit({ x: box.x * TILE, y: box.y * TILE, width: box.w * TILE, height: box.h * TILE }, this.viewWidth, this.viewHeight, padding, scale);
+    const world = { x: box.x * TILE, y: box.y * TILE, width: box.w * TILE, height: box.h * TILE };
+    this.camera.fit(world, this.viewWidth, this.viewHeight, padding, scale, glide && this.motion);
   }
 
   fitAll(): void {
-    this.frame("all");
+    this.frame("all", true);
   }
 
   fitFactory(kind: FactoryLayout["kind"]): void {
-    this.frame(kind);
+    this.frame(kind, true);
   }
 
   /** The silo or platform drawn for a line. */
