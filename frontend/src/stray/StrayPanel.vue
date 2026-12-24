@@ -1,93 +1,95 @@
 <script setup lang="ts">
-// The selected stray work items: the ones spilled beside a line, the ones in its parked tank, or an ore patch. Its title, why they are there, and the items,
-// the longest untouched first, each with its labels (hiding those that do not match the filters); an ore patch lists them under their project. It must not hold the selection; it is given it.
+// The selected stray work items: the ones spilled beside a line, the ones in its parked tank, or an ore patch
+// (hiding those that do not match the filters). It must not hold the selection; it is given it.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
+import { configuredLine } from "../floor/configuredLine";
 import { type ItemFilters, matchesFilters } from "../floor/dimming";
+import { lineFloorOf } from "../floor/lineFloorOf";
 import { itemsByProject } from "./itemsByProject";
 import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
 
 const props = defineProps<{
   factory: Factory;
-  snapshot: FloorSnapshot;
-  selection: StraySelection;
-  filters: ItemFilters;
+  floorSnapshot: FloorSnapshot;
+  straySelection: StraySelection;
+  itemFilters: ItemFilters;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-function found(): { title: string; sentence: string; items: StrayItem[]; byProject: boolean } | null {
-  const selection = props.selection;
-  if (selection.kind === "ore") {
-    const patch = props.snapshot.ore.find((candidate) => candidate.name === selection.name);
+function selectedStrayPlace(): { title: string; sentence: string; items: StrayItem[]; byProject: boolean } | null {
+  const straySelection = props.straySelection;
+  if (straySelection.kind === "ore") {
+    const patch = props.floorSnapshot.ore.find((candidate) => candidate.name === straySelection.name);
     return patch ? { title: oreTitle(patch.name), sentence: oreSentence(patch.count), items: patch.items, byProject: true } : null;
   }
-  const line = props.factory.lines.find((candidate) => candidate.key === selection.lineKey);
-  if (selection.kind === "parked") {
-    const tank = props.snapshot.lines
-      .find((candidate) => candidate.key === selection.lineKey)
-      ?.parked.find((candidate) => candidate.label === selection.label);
+  const line = configuredLine(props.factory, straySelection.lineKey);
+  if (straySelection.kind === "parked") {
+    const tank = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked.find((candidate) => candidate.label === straySelection.label);
     return line && tank
       ? { title: parkedTitle(line.name, tank.name), sentence: parkedSentence(tank.items.length, tank.label), items: tank.items, byProject: false }
       : null;
   }
-  const spilled = props.snapshot.lines.find((candidate) => candidate.key === selection.lineKey)?.spilled;
-  return line && spilled
-    ? { title: spillTitle(line.name), sentence: spillSentence(spilled.length, line.category), items: spilled, byProject: false }
+  const spilledItems = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled;
+  return line && spilledItems
+    ? { title: spillTitle(line.name), sentence: spillSentence(spilledItems.length, line.category), items: spilledItems, byProject: false }
     : null;
 }
 
-const view = computed(() => {
-  const strays = found();
-  const shown = strays?.items.filter((item) => matchesFilters(item, props.filters)) ?? [];
-  return (
-    strays && {
-      title: strays.title,
-      sentence: strays.sentence,
-      hidden: strays.items.length - shown.length,
-      groups: (strays.byProject ? itemsByProject(shown) : [{ project: null, items: shown }]).map((group) => ({
-        project: group.project,
-        rows: group.items.map((item) => ({
-          item,
-          assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-          touched: lastTouched(item),
-        })),
+const strayDescription = computed(() => {
+  const strayPlace = selectedStrayPlace();
+  if (strayPlace === null) {
+    return null;
+  }
+  const matchingItems = strayPlace.items.filter((item) => matchesFilters(item, props.itemFilters));
+  const groups = strayPlace.byProject ? itemsByProject(matchingItems) : [{ project: null, items: matchingItems }];
+  return {
+    title: strayPlace.title,
+    sentence: strayPlace.sentence,
+    hiddenWorkItemCount: strayPlace.items.length - matchingItems.length,
+    groups: groups.map((group) => ({
+      project: group.project,
+      listedWorkItems: group.items.map((item) => ({
+        workItem: item,
+        assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
+        lastTouchedText: lastTouched(item),
       })),
-    }
-  );
+    })),
+  };
 });
 </script>
 
 <template>
-  <aside v-if="view" class="panel" aria-label="Work items on no line">
+  <aside v-if="strayDescription" class="panel" aria-label="Work items on no line">
     <header>
-      <h2>{{ view.title }}</h2>
+      <h2>{{ strayDescription.title }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
-    <p class="sentence">{{ view.sentence }}</p>
-    <section v-for="group in view.groups" :key="group.project ?? ''">
-      <h3 v-if="group.project">{{ group.project }} <span class="count">{{ group.rows.length }}</span></h3>
+    <p class="sentence">{{ strayDescription.sentence }}</p>
+    <section v-for="group in strayDescription.groups" :key="group.project ?? ''">
+      <h3 v-if="group.project">{{ group.project }} <span class="count">{{ group.listedWorkItems.length }}</span></h3>
       <ul class="items">
-      <li v-for="row in group.rows" :key="row.item.work_item_id">
+      <li v-for="listedWorkItem in group.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
-          <span class="iid">#{{ row.item.iid }}</span>
-          <a :href="row.item.web_url" target="_blank" rel="noopener">{{ row.item.title }}</a>
+          <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
+          <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span v-if="!group.project">{{ row.item.project_path }}</span>
-          <span>{{ row.assignees }}</span>
-          <span>{{ row.touched }}</span>
+          <span v-if="!group.project">{{ listedWorkItem.workItem.project_path }}</span>
+          <span>{{ listedWorkItem.assignees }}</span>
+          <span>{{ listedWorkItem.lastTouchedText }}</span>
         </div>
-        <div v-if="row.item.labels.length > 0" class="chips">
-          <span v-for="label in row.item.labels" :key="label" class="chip">{{ label }}</span>
+        <div v-if="listedWorkItem.workItem.labels.length > 0" class="chips">
+          <span v-for="label in listedWorkItem.workItem.labels" :key="label" class="chip">{{ label }}</span>
         </div>
       </li>
       </ul>
     </section>
-    <p v-if="view.hidden > 0" class="hidden">
-      {{ view.hidden }} more {{ view.hidden === 1 ? "does" : "do" }} not match the filters.
+    <p v-if="strayDescription.hiddenWorkItemCount > 0" class="hidden">
+      {{ strayDescription.hiddenWorkItemCount }} more {{ strayDescription.hiddenWorkItemCount === 1 ? "does" : "do" }} not match the filters.
     </p>
   </aside>
 </template>

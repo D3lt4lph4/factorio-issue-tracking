@@ -1,0 +1,823 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the list of what can be selected, for the keyboard > names every storage, station, silo, spill, parked tank and ore patch 1`] = `
+"<ul class="station-list">
+<!--[-->
+<li>
+<button type="button" aria-pressed="false">Development Backlog</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Functional requirements Drafting</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Functional requirements Validation</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Technical requirements Drafting</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Technical requirements Validation</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Client bugs Triage</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Client bugs Analysis</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Development Doing</button>
+</li>
+<li>
+<button type="button" aria-pressed="true">Development Review</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Development Test</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Development Release</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Support Answer</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">functional rocket silo</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">technical rocket silo</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">bugs rocket silo</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">development rocket silo</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">support rocket silo</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Development spilled items</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Development Stale</button>
+</li>
+<li>
+<button type="button" aria-pressed="false">Ore mobile</button>
+</li>
+<!--]-->
+</ul>"
+`;
+
+exports[`the page above the floor > marks the chosen client and the chosen team member 1`] = `
+"<header class="controls">
+<div class="cards features">
+<!--[-->
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Billing connector</span>
+<span class="stuck state">Stuck in Review</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:13.043478260869565%;">
+</span>
+</span>
+<span class="progress">20 open · 3 of 23 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Client portal</span>
+<span class="stuck state">Stuck in Review</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:5.555555555555555%;">
+</span>
+</span>
+<span class="progress">17 open · 1 of 18 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">ERP sync</span>
+<span class="state">Moving</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:9.523809523809524%;">
+</span>
+</span>
+<span class="progress">19 open · 2 of 21 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Empty</span>
+<span class="idle state">No work item</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:0%;">
+</span>
+</span>
+<span class="progress">0 open · 0 of 0 released</span>
+</button>
+<a class="open" href="https://gitlab.example/epics/4" target="_blank" rel="noopener" aria-label="Open Empty in GitLab"> GitLab ↗ </a>
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Planned</span>
+<span class="state">Not started</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:0%;">
+</span>
+</span>
+<span class="progress">2 open · 0 of 2 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Unknown step</span>
+<span class="stuck state">Stuck in gone::step</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:50%;">
+</span>
+</span>
+<span class="progress">1 open · 1 of 2 released</span>
+</button>
+<!---->
+</div>
+<!--]-->
+<div class="selected card">
+<button type="button" class="select" aria-pressed="true">
+<span class="top">
+<span class="title">No epic</span>
+</span>
+<span class="progress">8 open</span>
+</button>
+</div>
+</div>
+<div class="tools">
+<label class="filter">
+<span>Client</span>
+<select>
+<option value="">Everything</option>
+<option value="any">Any client</option>
+<!--[-->
+<option value="one:north">North</option>
+<option value="one:south" selected>South</option>
+<!--]-->
+</select>
+</label>
+<label class="filter">
+<span>Team member</span>
+<select>
+<option value="">Everyone</option>
+<!--[-->
+<option value="user-a" selected>user-a</option>
+<option value="user-b">user-b</option>
+<option value="user-c">user-c</option>
+<option value="user-d">user-d</option>
+<option value="user-e">user-e</option>
+<option value="user-spare">user-spare</option>
+<!--]-->
+</select>
+</label>
+<div class="sync">
+<button type="button">Sync</button>
+<!---->
+</div>
+</div>
+</header>"
+`;
+
+exports[`the page above the floor > names the filters in the count of open work items 1`] = `"<p class="open-summary">No epic, Any client: 1 open, all on the lines</p>"`;
+
+exports[`the page above the floor > shows a card per feature, the client filter and the team member filter 1`] = `
+"<header class="controls">
+<div class="cards features">
+<!--[-->
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Billing connector</span>
+<span class="stuck state">Stuck in Review</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:13.043478260869565%;">
+</span>
+</span>
+<span class="progress">20 open · 3 of 23 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Client portal</span>
+<span class="stuck state">Stuck in Review</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:5.555555555555555%;">
+</span>
+</span>
+<span class="progress">17 open · 1 of 18 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">ERP sync</span>
+<span class="state">Moving</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:9.523809523809524%;">
+</span>
+</span>
+<span class="progress">19 open · 2 of 21 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Empty</span>
+<span class="idle state">No work item</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:0%;">
+</span>
+</span>
+<span class="progress">0 open · 0 of 0 released</span>
+</button>
+<a class="open" href="https://gitlab.example/epics/4" target="_blank" rel="noopener" aria-label="Open Empty in GitLab"> GitLab ↗ </a>
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Planned</span>
+<span class="state">Not started</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:0%;">
+</span>
+</span>
+<span class="progress">2 open · 0 of 2 released</span>
+</button>
+<!---->
+</div>
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">Unknown step</span>
+<span class="stuck state">Stuck in gone::step</span>
+</span>
+<span class="bar">
+<span class="fill" style="width:50%;">
+</span>
+</span>
+<span class="progress">1 open · 1 of 2 released</span>
+</button>
+<!---->
+</div>
+<!--]-->
+<div class="card">
+<button type="button" class="select" aria-pressed="false">
+<span class="top">
+<span class="title">No epic</span>
+</span>
+<span class="progress">8 open</span>
+</button>
+</div>
+</div>
+<div class="tools">
+<label class="filter">
+<span>Client</span>
+<select>
+<option value="" selected>Everything</option>
+<option value="any">Any client</option>
+<!--[-->
+<option value="one:north">North</option>
+<option value="one:south">South</option>
+<!--]-->
+</select>
+</label>
+<label class="filter">
+<span>Team member</span>
+<select>
+<option value="" selected>Everyone</option>
+<!--[-->
+<option value="user-a">user-a</option>
+<option value="user-b">user-b</option>
+<option value="user-c">user-c</option>
+<option value="user-d">user-d</option>
+<option value="user-e">user-e</option>
+<option value="user-spare">user-spare</option>
+<!--]-->
+</select>
+</label>
+<div class="sync">
+<button type="button">Sync</button>
+<!---->
+</div>
+</div>
+</header>"
+`;
+
+exports[`the panel beside the floor > counts the spilled items that do not match the filters 1`] = `
+"<aside class="panel" aria-label="Work items on no line">
+<header>
+<h2>Development · Spilled items</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="sentence">2 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.</p>
+<!--[-->
+<section>
+<!---->
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#901</span>
+<a href="https://gitlab.example/901" target="_blank" rel="noopener">Stray 901</a>
+</div>
+<div class="facts">
+<span>acme/app</span>
+<span>user-a</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">cat::dev</span>
+<!--]-->
+</div>
+</li>
+<!--]-->
+</ul>
+</section>
+<!--]-->
+<p class="hidden">1 more does not match the filters. </p>
+</aside>"
+`;
+
+exports[`the panel beside the floor > counts the work items of a station that do not match the filters 1`] = `
+"<aside class="panel" aria-label="Station">
+<header>
+<div class="heading">
+<h2>Development · Doing</h2>
+<code>dev::doing</code>
+</div>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="explanation">Work finished here has nowhere to go: Review is full.</p>
+<ul class="items">
+<!--[-->
+<li data-item="9000000219" class="">
+<div class="first">
+<span class="iid">#219</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/219" target="_blank" rel="noopener">TASK-219 Batch import of contacts</a>
+</div>
+<div class="facts">
+<span>user-d</span>
+<span>In work</span>
+<span class="tone-beyond">10.1 d of 4 d</span>
+<span class="schedule-on_track">On track</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">No feature</span>
+<!--]-->
+<!--[-->
+<!--]-->
+</div>
+<!---->
+</li>
+<!--]-->
+</ul>
+<p class="hidden">2 more do not match the filters. </p>
+</aside>"
+`;
+
+exports[`the panel beside the floor > gives an idle station that is not the first of its line no storage 1`] = `
+"<aside class="panel" aria-label="Station">
+<header>
+<div class="heading">
+<h2>Development · Review</h2>
+<code>dev::review</code>
+</div>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="explanation">Nothing in work, although the storage holds 0 not started.</p>
+<ul class="items">
+<!--[-->
+<!--]-->
+</ul>
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > names the storage before an idle first station 1`] = `
+"<aside class="panel" aria-label="Station">
+<header>
+<div class="heading">
+<h2>Development · Doing</h2>
+<code>dev::doing</code>
+</div>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="explanation">Nothing in work, although Backlog holds 40 not started.</p>
+<ul class="items">
+<!--[-->
+<!--]-->
+</ul>
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows a bottleneck with its work items, highlighting the tapped one 1`] = `
+"<aside class="panel" aria-label="Station">
+<header>
+<div class="heading">
+<h2>Development · Review</h2>
+<code>dev::review</code>
+</div>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="explanation">It takes 2 at a time and 1 more are waiting. Everything before it backs up.</p>
+<ul class="items">
+<!--[-->
+<li data-item="9000000207" class="highlighted">
+<div class="first">
+<span class="iid">#207</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/207" target="_blank" rel="noopener">TASK-207 Webhook signature check</a>
+</div>
+<div class="facts">
+<span>user-c</span>
+<span>In work</span>
+<span class="tone-beyond">5.1 d of 2 d</span>
+<span class="schedule-on_track">On track</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">Billing connector</span>
+<span class="chip">Feature 99</span>
+<!--]-->
+<!--[-->
+<a class="problem chip" href="https://gitlab.example/mr/1" target="_blank" rel="noopener">api: no reviewer</a>
+<a class="chip" href="https://gitlab.example/mr/2" target="_blank" rel="noopener">web: review by user-a, user-b</a>
+<!--]-->
+</div>
+<ul class="warnings">
+<!--[-->
+<li>No reviewer on group/api</li>
+<!--]-->
+</ul>
+</li>
+<li data-item="9000000203" class="">
+<div class="first">
+<span class="iid">#203</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/203" target="_blank" rel="noopener">TASK-203 Field mapping editor</a>
+</div>
+<div class="facts">
+<span>Unassigned</span>
+<span>In work</span>
+<span class="tone-beyond">4.1 d of 2 d</span>
+<span class="schedule-on_track">On track</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">Client portal</span>
+<!--]-->
+<!--[-->
+<a class="chip" href="https://gitlab.example/sample-group/web/-/merge_requests/4" target="_blank" rel="noopener">sample-group/web: review by user-e</a>
+<!--]-->
+</div>
+<!---->
+</li>
+<li data-item="9000000205" class="">
+<div class="first">
+<span class="iid">#205</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/205" target="_blank" rel="noopener">TASK-205 Import log screen</a>
+</div>
+<div class="facts">
+<span>user-d</span>
+<span>Waiting</span>
+<span class="tone-up_to_twice">3.1 d of 2 d</span>
+<span class="schedule-on_track">On track</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">Client portal</span>
+<!--]-->
+<!--[-->
+<a class="problem chip" href="https://gitlab.example/sample-group/web/-/merge_requests/5" target="_blank" rel="noopener">sample-group/web: no reviewer</a>
+<!--]-->
+</div>
+<ul class="warnings">
+<!--[-->
+<li>No reviewer on sample-group/web</li>
+<!--]-->
+</ul>
+</li>
+<!--]-->
+</ul>
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows a storage with its work items in priority order 1`] = `
+"<aside class="panel" aria-label="Storage">
+<header>
+<div class="heading">
+<h2>Development · Backlog</h2>
+<code>dev::backlog</code>
+</div>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="fill">40 not started, out of a capacity of 150. Highest priority first.</p>
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#501</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/501" target="_blank" rel="noopener">TASK-501 Invoice PDF layout per client</a>
+</div>
+<div class="facts">
+<span class="prioritised">Priority 1</span>
+<span>Unassigned</span>
+<span>Stored 39 d</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">Billing connector</span>
+<!--]-->
+</div>
+<!---->
+</li>
+<li>
+<div class="first">
+<span class="iid">#506</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/506" target="_blank" rel="noopener">TASK-506 Two-factor login for portal users</a>
+</div>
+<div class="facts">
+<span class="prioritised">Priority 1</span>
+<span>Unassigned</span>
+<span>Stored 29 d</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">Client portal</span>
+<!--]-->
+</div>
+<!---->
+</li>
+<li>
+<div class="first">
+<span class="iid">#521</span>
+<a href="https://gitlab.example/sample-group/connectors/-/issues/521" target="_blank" rel="noopener">TASK-521 Payment reminders</a>
+</div>
+<div class="facts">
+<span class="prioritised">Priority 1</span>
+<span>Unassigned</span>
+<span>Stored 28 d</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">Billing connector</span>
+<!--]-->
+</div>
+<!---->
+</li>
+<!--]-->
+</ul>
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows the items of a parked tank 1`] = `
+"<aside class="panel" aria-label="Work items on no line">
+<header>
+<h2>Development · Stale</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="sentence">1 open, set aside with the dev::stale label to be handled later. The longest untouched first.</p>
+<!--[-->
+<section>
+<!---->
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#903</span>
+<a href="https://gitlab.example/903" target="_blank" rel="noopener">Stray 903</a>
+</div>
+<div class="facts">
+<span>acme/app</span>
+<span>user-spare</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">dev::stale</span>
+<!--]-->
+</div>
+</li>
+<!--]-->
+</ul>
+</section>
+<!--]-->
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows the items of an ore patch under their project 1`] = `
+"<aside class="panel" aria-label="Work items on no line">
+<header>
+<h2>Ore · Mobile</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="sentence">3 open, on no line, project by project. In each, the longest untouched first.</p>
+<!--[-->
+<section>
+<h3>acme/mobile/app <span class="count">2</span>
+</h3>
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#911</span>
+<a href="https://gitlab.example/911" target="_blank" rel="noopener">Stray 911</a>
+</div>
+<div class="facts">
+<!---->
+<span>user-a</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">bug</span>
+<!--]-->
+</div>
+</li>
+<li>
+<div class="first">
+<span class="iid">#912</span>
+<a href="https://gitlab.example/912" target="_blank" rel="noopener">Stray 912</a>
+</div>
+<div class="facts">
+<!---->
+<span>Unassigned</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<!---->
+</li>
+<!--]-->
+</ul>
+</section>
+<section>
+<h3>acme/mobile/web <span class="count">1</span>
+</h3>
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#910</span>
+<a href="https://gitlab.example/910" target="_blank" rel="noopener">Stray 910</a>
+</div>
+<div class="facts">
+<!---->
+<span>Unassigned</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<!---->
+</li>
+<!--]-->
+</ul>
+</section>
+<!--]-->
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows the items spilled beside a line 1`] = `
+"<aside class="panel" aria-label="Work items on no line">
+<header>
+<h2>Development · Spilled items</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="sentence">2 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.</p>
+<!--[-->
+<section>
+<!---->
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#901</span>
+<a href="https://gitlab.example/901" target="_blank" rel="noopener">Stray 901</a>
+</div>
+<div class="facts">
+<span>acme/app</span>
+<span>user-a</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<div class="chips">
+<!--[-->
+<span class="chip">cat::dev</span>
+<!--]-->
+</div>
+</li>
+<li>
+<div class="first">
+<span class="iid">#902</span>
+<a href="https://gitlab.example/902" target="_blank" rel="noopener">Stray 902</a>
+</div>
+<div class="facts">
+<span>acme/web</span>
+<span>Unassigned</span>
+<span>Last touched 2026-11-03</span>
+</div>
+<!---->
+</li>
+<!--]-->
+</ul>
+</section>
+<!--]-->
+<!---->
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows the rocket being loaded and the earlier launches of a silo 1`] = `
+"<aside class="panel" aria-label="Rocket silo">
+<header>
+<h2>Development · Rocket silo</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="headline">Sprint to 18 Dec: 1 loaded</p>
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#950</span>
+<a href="https://gitlab.example/950" target="_blank" rel="noopener">Closed</a>
+</div>
+<div class="facts">
+<span>user-a</span>
+<span>Released 10 Dec</span>
+</div>
+</li>
+<!--]-->
+</ul>
+<!--[-->
+<h3>Earlier launches</h3>
+<ul class="launches">
+<!--[-->
+<li>Launched 6 Dec: 4</li>
+<!--]-->
+</ul>
+<!--]-->
+<p class="total">5 in all.</p>
+</aside>"
+`;
+
+exports[`the panel beside the floor > speaks of departures for a line that ships by train 1`] = `
+"<aside class="panel" aria-label="Rocket silo">
+<header>
+<h2>Support · Train platform</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="headline">Sprint to 18 Dec: 1 loaded</p>
+<ul class="items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#950</span>
+<a href="https://gitlab.example/950" target="_blank" rel="noopener">Closed</a>
+</div>
+<div class="facts">
+<span>user-a</span>
+<span>Released 10 Dec</span>
+</div>
+</li>
+<!--]-->
+</ul>
+<!--[-->
+<h3>Earlier departures</h3>
+<ul class="launches">
+<!--[-->
+<li>Departed 6 Dec: 4</li>
+<!--]-->
+</ul>
+<!--]-->
+<p class="total">5 in all.</p>
+</aside>"
+`;

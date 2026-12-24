@@ -6,16 +6,21 @@ import type { Factory } from "../api/generated/Factory";
 import type { FloorItem } from "../api/generated/FloorItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { ItemSchedule } from "../api/generated/ItemSchedule";
+import type { Line } from "../api/generated/Line";
+import type { Step } from "../api/generated/Step";
+import type { StorageFloor } from "../api/generated/StorageFloor";
+import { configuredLine } from "../floor/configuredLine";
 import { type ItemFilters, matchesFilters } from "../floor/dimming";
+import { lineFloorOf } from "../floor/lineFloorOf";
 import type { StationSelection } from "./selectedStation";
 import { stationExplanation } from "./stationExplanation";
 import { warningWords } from "./warningWords";
 
 const props = defineProps<{
   factory: Factory;
-  snapshot: FloorSnapshot;
-  selection: StationSelection;
-  filters: ItemFilters;
+  floorSnapshot: FloorSnapshot;
+  stationSelection: StationSelection;
+  itemFilters: ItemFilters;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -26,28 +31,36 @@ const SCHEDULE: Record<ItemSchedule, string> = {
   none: "No schedule",
 };
 
-function days(value: number): string {
-  return `${Math.round(value * 10) / 10}`;
+function daysText(dayCount: number): string {
+  return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles = computed(() => new Map(props.snapshot.features.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles = computed(() => new Map(props.floorSnapshot.features.map((feature) => [feature.feature_id, feature.title])));
 
-const view = computed(() => {
-  const line = props.factory.lines.find((candidate) => candidate.key === props.selection.lineKey);
-  const step = line?.steps.find((candidate) => candidate.label === props.selection.stepLabel);
-  const station = props.snapshot.lines
-    .find((candidate) => candidate.key === props.selection.lineKey)
-    ?.stations.find((candidate) => candidate.step_label === props.selection.stepLabel);
-  if (!line || !step || !station) {
+/** The storage of the line for its first station; null for the others, and for a line without storage. */
+function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
+  if (line.steps[0]?.label !== step.label) {
     return null;
   }
-  const rows = station.items
-    .filter((item) => matchesFilters(item, props.filters))
+  return lineFloorOf(props.floorSnapshot, line.key)?.storage ?? null;
+}
+
+const stationDescription = computed(() => {
+  const line = configuredLine(props.factory, props.stationSelection.lineKey);
+  const step = line?.steps.find((candidate) => candidate.label === props.stationSelection.stepLabel);
+  const stationFloor = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.stations.find(
+    (candidate) => candidate.step_label === props.stationSelection.stepLabel,
+  );
+  if (!line || !step || !stationFloor) {
+    return null;
+  }
+  const listedWorkItems = stationFloor.items
+    .filter((item) => matchesFilters(item, props.itemFilters))
     .map((item: FloorItem) => ({
-      item,
+      workItem: item,
       assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
       place: item.place === "in_work" ? "In work" : "Waiting",
-      age: `${days(item.days_in_step)} d of ${days(item.expected_days)} d`,
+      age: `${daysText(item.days_in_step)} d of ${daysText(item.expected_days)} d`,
       schedule: SCHEDULE[item.schedule],
       features: item.features.length > 0 ? item.features.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: item.warnings.map(warningWords),
@@ -55,21 +68,15 @@ const view = computed(() => {
   return {
     title: `${line.name} · ${step.name}`,
     label: step.label,
-    explanation: stationExplanation(
-      props.factory,
-      line.key,
-      step,
-      station,
-      line.steps[0]?.label === step.label ? (props.snapshot.lines.find((candidate) => candidate.key === line.key)?.storage ?? null) : null,
-    ),
-    rows,
-    hidden: station.items.length - rows.length,
+    explanation: stationExplanation(props.factory, line.key, step, stationFloor, storageBeforeStation(line, step)),
+    listedWorkItems,
+    hiddenWorkItemCount: stationFloor.items.length - listedWorkItems.length,
   };
 });
 
 const list = ref<HTMLElement | null>(null);
 watch(
-  () => props.selection.workItemId,
+  () => props.stationSelection.workItemId,
   async (id) => {
     if (id === null) {
       return;
@@ -82,36 +89,36 @@ watch(
 </script>
 
 <template>
-  <aside v-if="view" class="panel" aria-label="Station">
+  <aside v-if="stationDescription" class="panel" aria-label="Station">
     <header>
       <div class="heading">
-        <h2>{{ view.title }}</h2>
-        <code>{{ view.label }}</code>
+        <h2>{{ stationDescription.title }}</h2>
+        <code>{{ stationDescription.label }}</code>
       </div>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
-    <p class="explanation">{{ view.explanation }}</p>
+    <p class="explanation">{{ stationDescription.explanation }}</p>
     <ul ref="list" class="items">
       <li
-        v-for="row in view.rows"
-        :key="row.item.work_item_id"
-        :data-item="row.item.work_item_id"
-        :class="{ highlighted: row.item.work_item_id === selection.workItemId }"
+        v-for="listedWorkItem in stationDescription.listedWorkItems"
+        :key="listedWorkItem.workItem.work_item_id"
+        :data-item="listedWorkItem.workItem.work_item_id"
+        :class="{ highlighted: listedWorkItem.workItem.work_item_id === stationSelection.workItemId }"
       >
         <div class="first">
-          <span class="iid">#{{ row.item.iid }}</span>
-          <a :href="row.item.web_url" target="_blank" rel="noopener">{{ row.item.title }}</a>
+          <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
+          <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span>{{ row.assignees }}</span>
-          <span>{{ row.place }}</span>
-          <span :class="`tone-${row.item.tone}`">{{ row.age }}</span>
-          <span :class="`schedule-${row.item.schedule}`">{{ row.schedule }}</span>
+          <span>{{ listedWorkItem.assignees }}</span>
+          <span>{{ listedWorkItem.place }}</span>
+          <span :class="`tone-${listedWorkItem.workItem.tone}`">{{ listedWorkItem.age }}</span>
+          <span :class="`schedule-${listedWorkItem.workItem.schedule}`">{{ listedWorkItem.schedule }}</span>
         </div>
         <div class="chips">
-          <span v-for="feature in row.features" :key="feature" class="chip">{{ feature }}</span>
+          <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
           <a
-            v-for="mergeRequest in row.item.merge_requests"
+            v-for="mergeRequest in listedWorkItem.workItem.merge_requests"
             :key="mergeRequest.web_url"
             class="chip"
             :class="{ problem: mergeRequest.reviewers.length === 0 }"
@@ -123,13 +130,13 @@ watch(
             {{ mergeRequest.reviewers.length > 0 ? `review by ${mergeRequest.reviewers.join(", ")}` : "no reviewer" }}
           </a>
         </div>
-        <ul v-if="row.warnings.length > 0" class="warnings">
-          <li v-for="warning in row.warnings" :key="warning">{{ warning }}</li>
+        <ul v-if="listedWorkItem.warnings.length > 0" class="warnings">
+          <li v-for="warning in listedWorkItem.warnings" :key="warning">{{ warning }}</li>
         </ul>
       </li>
     </ul>
-    <p v-if="view.hidden > 0" class="hidden">
-      {{ view.hidden }} more {{ view.hidden === 1 ? "does" : "do" }} not match the filters.
+    <p v-if="stationDescription.hiddenWorkItemCount > 0" class="hidden">
+      {{ stationDescription.hiddenWorkItemCount }} more {{ stationDescription.hiddenWorkItemCount === 1 ? "does" : "do" }} not match the filters.
     </p>
   </aside>
 </template>

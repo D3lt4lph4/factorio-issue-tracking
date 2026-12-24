@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// The page: feature cards, client and team filters and sync above the legend, the count of open work items and the factory floor, the panel of what is selected (a station, a storage, a silo, or work items on no line) beside it (below it on a phone).
+// The page: the factory floor, what filters it above, and the panel of what is selected beside it.
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
 import ClientFilter from "../client/ClientFilter.vue";
 import { selectedClient } from "../client/selectedClient";
 import FeatureCards from "../feature/FeatureCards.vue";
-import { openWithoutFeature } from "../feature/featureCounts";
+import { openWorkItemCountWithoutFeature } from "../feature/featureCounts";
 import { selectedFeature } from "../feature/selectedFeature";
 import type { ItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
@@ -13,7 +13,7 @@ import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openCounts } from "../floor/filteredCounts";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { loadedFactory, loadedSnapshot, loadError, loadFloor, reloadSnapshot } from "../floor/loadedFloor";
+import { loadedFactory, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -26,11 +26,11 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const filters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, client: selectedClient.value }));
+const itemFilters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, client: selectedClient.value }));
 
 const releasedCount = computed(() => {
-  const feature = loadedSnapshot.value?.features.find((candidate) => candidate.feature_id === selectedFeature.value);
-  return feature ? feature.released : null;
+  const featureProgress = loadedFloorSnapshot.value?.features.find((candidate) => candidate.feature_id === selectedFeature.value);
+  return featureProgress ? featureProgress.released : null;
 });
 
 const floorSelection = computed<FloorHit | null>(() => {
@@ -46,43 +46,51 @@ const floorSelection = computed<FloorHit | null>(() => {
   return selectedStray.value;
 });
 
-function select(hit: FloorHit | null): void {
-  selectedStation.value = hit?.kind === "station" ? { lineKey: hit.lineKey, stepLabel: hit.stepLabel, workItemId: hit.workItemId } : null;
-  selectedStorage.value = hit?.kind === "storage" ? { lineKey: hit.lineKey } : null;
-  selectedSilo.value = hit?.kind === "silo" ? { lineKey: hit.lineKey } : null;
-  selectedStray.value = hit?.kind === "spill" || hit?.kind === "parked" || hit?.kind === "ore" ? hit : null;
+function select(tappedTarget: FloorHit | null): void {
+  selectedStation.value =
+    tappedTarget?.kind === "station"
+      ? { lineKey: tappedTarget.lineKey, stepLabel: tappedTarget.stepLabel, workItemId: tappedTarget.workItemId }
+      : null;
+  selectedStorage.value = tappedTarget?.kind === "storage" ? { lineKey: tappedTarget.lineKey } : null;
+  selectedSilo.value = tappedTarget?.kind === "silo" ? { lineKey: tappedTarget.lineKey } : null;
+  selectedStray.value = tappedTarget?.kind === "spill" || tappedTarget?.kind === "parked" || tappedTarget?.kind === "ore" ? tappedTarget : null;
 }
 
 onMounted(loadFloor);
 
 if (import.meta.env.DEV) {
   // For the screenshot script: reload the snapshot as after a sync, to watch items travel.
-  (window as unknown as { issueFactoryReload?: () => Promise<void> }).issueFactoryReload = reloadSnapshot;
+  (window as unknown as { issueFactoryReload?: () => Promise<void> }).issueFactoryReload = reloadFloorSnapshot;
 }
 </script>
 
 <template>
-  <div v-if="loadedFactory && loadedSnapshot" class="page" :class="{ 'with-panel': floorSelection }">
+  <div v-if="loadedFactory && loadedFloorSnapshot" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
-      <FeatureCards class="features" :factory="loadedFactory" :features="loadedSnapshot.features" :without-feature="openWithoutFeature(loadedSnapshot)" />
+      <FeatureCards
+        class="features"
+        :factory="loadedFactory"
+        :feature-progresses="loadedFloorSnapshot.features"
+        :open-work-item-count-without-feature="openWorkItemCountWithoutFeature(loadedFloorSnapshot)"
+      />
       <div class="tools">
         <ClientFilter v-if="loadedFactory.clients.length > 0" :clients="loadedFactory.clients" />
-        <TeamFilter :snapshot="loadedSnapshot" />
-        <SyncControl @synced="reloadSnapshot" />
+        <TeamFilter :floor-snapshot="loadedFloorSnapshot" />
+        <SyncControl @synced="reloadFloorSnapshot" />
       </div>
     </header>
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(openCounts(loadedSnapshot, filters), filterName(loadedSnapshot, loadedFactory.clients, filters)) }}</p>
+      <p class="open-summary">{{ openSummary(openCounts(loadedFloorSnapshot, itemFilters), filterName(loadedFloorSnapshot, loadedFactory.clients, itemFilters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor
         class="floor"
         :factory="loadedFactory"
-        :snapshot="loadedSnapshot"
+        :snapshot="loadedFloorSnapshot"
         :selection="floorSelection"
-        :filters="filters"
+        :filters="itemFilters"
         :released-count="releasedCount"
         @select="select"
       />
@@ -90,35 +98,35 @@ if (import.meta.env.DEV) {
         v-if="selectedStation"
         class="panel"
         :factory="loadedFactory"
-        :snapshot="loadedSnapshot"
-        :selection="selectedStation"
-        :filters="filters"
+        :floor-snapshot="loadedFloorSnapshot"
+        :station-selection="selectedStation"
+        :item-filters="itemFilters"
         @close="selectedStation = null"
       />
       <StoragePanel
         v-else-if="selectedStorage"
         class="panel"
         :factory="loadedFactory"
-        :snapshot="loadedSnapshot"
-        :selection="selectedStorage"
-        :filters="filters"
+        :floor-snapshot="loadedFloorSnapshot"
+        :storage-selection="selectedStorage"
+        :item-filters="itemFilters"
         @close="selectedStorage = null"
       />
       <SiloPanel
         v-else-if="selectedSilo"
         class="panel"
         :factory="loadedFactory"
-        :snapshot="loadedSnapshot"
-        :selection="selectedSilo"
+        :floor-snapshot="loadedFloorSnapshot"
+        :silo-selection="selectedSilo"
         @close="selectedSilo = null"
       />
       <StrayPanel
         v-else-if="selectedStray"
         class="panel"
         :factory="loadedFactory"
-        :filters="filters"
-        :snapshot="loadedSnapshot"
-        :selection="selectedStray"
+        :item-filters="itemFilters"
+        :floor-snapshot="loadedFloorSnapshot"
+        :stray-selection="selectedStray"
         @close="selectedStray = null"
       />
     </main>

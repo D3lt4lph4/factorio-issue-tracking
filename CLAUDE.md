@@ -77,9 +77,12 @@ issue-factory/
    ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core: stills, close-up, simplified level, motion and travel
    │                     sequences, 300-item stress measurement); out/ is git-ignored
    └─ src/
-      ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts); generated/ = types from Rust
-      ├─ app/            main.ts, App.vue (the page: wires state to components), theme.css
+      ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts), all calling askBackEnd.ts; generated/ = types from Rust
+      ├─ app/            main.ts, App.vue (the page: wires state to components), App.test.ts (the page rendered to HTML, compared with the recorded __snapshots__/), theme.css
+      ├─ errorMessage.ts the text of a caught error, for the user
+      ├─ client/         ClientFilter.vue, selectedClient.ts, clientOption.ts (the client choice as the value of the select, and back)
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
+      │  │               configuredLine.ts and lineFloorOf.ts (a line by its key, in the configuration and in the snapshot), openWorkItems.ts (every open work item of the floor),
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
       │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, exit chests, a silo per line, the spilled items, the ore patches on their strip; feeders stacked left of the line they feed), lineTree,
@@ -93,7 +96,7 @@ issue-factory/
       │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
       │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
       │                  floorText, floorPalette
-      ├─ feature/        FeatureCards.vue, selectedFeature.ts
+      ├─ feature/        FeatureCards.vue, selectedFeature.ts, featureCounts.ts (the count lines of the cards), featureStateWords.ts (stuck, no work item, not started or moving), featureLink.ts
       ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence), warningWords.ts (also used by storage/)
       ├─ storage/        StoragePanel.vue (a storage's items in priority order), selectedStorage.ts
       ├─ silo/           SiloPanel.vue (the rocket being loaded with its items, the earlier launches), selectedSilo.ts, rocketWords.ts (rocket name, headline, launch lines)

@@ -5,6 +5,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import { errorMessage } from "../errorMessage";
 import { type ItemFilters, matchesFilters } from "./dimming";
 import { loadedCount, matchedCount } from "./filteredCounts";
 import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
@@ -23,56 +24,56 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [hit: FloorHit | null] }>();
 
-const host = ref<HTMLDivElement | null>(null);
+const canvasHost = ref<HTMLDivElement | null>(null);
 const failure = ref<string | null>(null);
 const rendered = ref(false);
-let scene: FloorScene | null = null;
+let floorScene: FloorScene | null = null;
 let unmounted = false;
 
-const layout = computed(() => layoutFloor(props.factory, props.snapshot));
+const floorLayout = computed(() => layoutFloor(props.factory, props.snapshot));
 /** What the scene shows now, to tell which items travel when the next snapshot arrives. */
-let shown: { snapshot: FloorSnapshot; layout: FloorLayout } | null = null;
+let drawnFloor: { snapshot: FloorSnapshot; layout: FloorLayout } | null = null;
 
-function showLayout(next: FloorLayout): void {
-  if (!scene) {
+function showLayout(layoutToDraw: FloorLayout): void {
+  if (!floorScene) {
     return;
   }
-  const current = { snapshot: props.snapshot, layout: next };
-  const plan = shown
-    ? reloadTravels(props.factory, shown, current)
-    : { travels: arrivalTravels(next), appear: [], vanish: [] };
-  scene.show(next, plan);
-  shown = current;
+  const floorToDraw = { snapshot: props.snapshot, layout: layoutToDraw };
+  const travelPlan = drawnFloor
+    ? reloadTravels(props.factory, drawnFloor, floorToDraw)
+    : { travels: arrivalTravels(layoutToDraw), appear: [], vanish: [] };
+  floorScene.show(layoutToDraw, travelPlan);
+  drawnFloor = floorToDraw;
 }
 
 /** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
 const targets = computed(() => [
-  ...layout.value.storages.map((storage) => ({
+  ...floorLayout.value.storages.map((storage) => ({
     hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
     name: `${storage.lineName} ${storage.storage.name}`,
   })),
-  ...layout.value.stations.map((station) => ({
+  ...floorLayout.value.stations.map((station) => ({
     hit: { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
     key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
-  ...layout.value.silos.map((silo) => ({
+  ...floorLayout.value.silos.map((silo) => ({
     hit: { kind: "silo", lineKey: silo.lineKey } as FloorHit,
     key: `${silo.lineKey}/silo`,
     name: `${silo.lineKey} rocket silo`,
   })),
-  ...layout.value.spills.map((spill) => ({
+  ...floorLayout.value.spills.map((spill) => ({
     hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled items`,
   })),
-  ...layout.value.parkedTanks.map((tank) => ({
+  ...floorLayout.value.parkedTanks.map((tank) => ({
     hit: { kind: "parked", lineKey: tank.lineKey, label: tank.label } as FloorHit,
     key: `${tank.lineKey}/parked/${tank.label}`,
     name: `${tank.lineName} ${tank.name}`,
   })),
-  ...layout.value.ores.map((ore) => ({
+  ...floorLayout.value.ores.map((ore) => ({
     hit: { kind: "ore", name: ore.patch.name } as FloorHit,
     key: `ore/${ore.patch.name}`,
     name: `Ore ${ore.patch.name}`,
@@ -88,7 +89,7 @@ function nextFrame(): Promise<void> {
 }
 
 function applyFilters(): void {
-  scene?.setDimming(
+  floorScene?.setDimming(
     (item) => !matchesFilters(item, props.filters),
     (items) => matchedCount(items, props.filters),
     (silo) => loadedCount(silo, props.filters),
@@ -96,36 +97,36 @@ function applyFilters(): void {
 }
 
 onMounted(async () => {
-  if (!host.value) {
+  if (!canvasHost.value) {
     return;
   }
   try {
-    const created = await FloorScene.create(host.value, (hit) => emit("select", hit));
+    const createdFloorScene = await FloorScene.create(canvasHost.value, (hit) => emit("select", hit));
     if (unmounted) {
-      created.destroy();
+      createdFloorScene.destroy();
       return;
     }
-    scene = created;
-  } catch (caught) {
-    failure.value = `The floor cannot be drawn in this browser: ${caught instanceof Error ? caught.message : String(caught)}`;
+    floorScene = createdFloorScene;
+  } catch (error) {
+    failure.value = `The floor cannot be drawn in this browser: ${errorMessage(error)}`;
     return;
   }
-  showLayout(layout.value);
-  scene.setSelection(props.selection);
+  showLayout(floorLayout.value);
+  floorScene.setSelection(props.selection);
   applyFilters();
-  scene.setReleasedCount(props.releasedCount);
+  floorScene.setReleasedCount(props.releasedCount);
   if (import.meta.env.DEV) {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
-    const view = window as unknown as {
+    const windowForScreenshots = window as unknown as {
       issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "fitAll" | "fitFactory" | "stats">;
     };
-    view.issueFactoryFloor = {
-      stationScreenCentre: (lineKey, stepLabel) => scene?.stationScreenCentre(lineKey, stepLabel) ?? null,
-      storageScreenCentre: (lineKey) => scene?.storageScreenCentre(lineKey) ?? null,
-      lookAt: (x, y, pixelsPerTile) => scene?.lookAt(x, y, pixelsPerTile),
-      fitAll: () => scene?.fitAll(),
-      fitFactory: (kind) => scene?.fitFactory(kind),
-      stats: () => scene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
+    windowForScreenshots.issueFactoryFloor = {
+      stationScreenCentre: (lineKey, stepLabel) => floorScene?.stationScreenCentre(lineKey, stepLabel) ?? null,
+      storageScreenCentre: (lineKey) => floorScene?.storageScreenCentre(lineKey) ?? null,
+      lookAt: (x, y, pixelsPerTile) => floorScene?.lookAt(x, y, pixelsPerTile),
+      fitAll: () => floorScene?.fitAll(),
+      fitFactory: (kind) => floorScene?.fitFactory(kind),
+      stats: () => floorScene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
     };
   }
   await nextFrame();
@@ -135,26 +136,26 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   unmounted = true;
-  scene?.destroy();
-  scene = null;
+  floorScene?.destroy();
+  floorScene = null;
 });
 
-watch(layout, showLayout);
+watch(floorLayout, showLayout);
 watch(() => props.filters, applyFilters, { deep: true });
 watch(
   () => props.releasedCount,
-  (count) => scene?.setReleasedCount(count),
+  (count) => floorScene?.setReleasedCount(count),
 );
 watch(
   () => props.selection,
   async (selection, previous) => {
-    scene?.setSelection(selection);
+    floorScene?.setSelection(selection);
     if (selection && !sameTarget(selection, previous ?? null)) {
       // The panel may have just opened and shrunk the floor: wait for the new size before panning.
       await nextTick();
       await nextFrame();
       await nextFrame();
-      scene?.reveal(selection);
+      floorScene?.reveal(selection);
     }
   },
 );
@@ -162,16 +163,16 @@ watch(
 
 <template>
   <div class="floor">
-    <div ref="host" class="canvas-host" :data-rendered="rendered ? 'true' : undefined" />
+    <div ref="canvasHost" class="canvas-host" :data-rendered="rendered ? 'true' : undefined" />
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
     <div v-else class="fits" role="group" aria-labelledby="go-to">
       <span id="go-to" class="go-to">Go to</span>
-      <template v-if="layout.factories.length > 1">
-        <button v-for="factory in layout.factories" :key="factory.kind" type="button" class="fit" @click="scene?.fitFactory(factory.kind)">
+      <template v-if="floorLayout.factories.length > 1">
+        <button v-for="factory in floorLayout.factories" :key="factory.kind" type="button" class="fit" @click="floorScene?.fitFactory(factory.kind)">
           {{ factory.name }}
         </button>
       </template>
-      <button type="button" class="fit" @click="scene?.fitAll()">Whole floor</button>
+      <button type="button" class="fit" @click="floorScene?.fitAll()">Whole floor</button>
     </div>
     <ul class="station-list">
       <li v-for="target in targets" :key="target.key">

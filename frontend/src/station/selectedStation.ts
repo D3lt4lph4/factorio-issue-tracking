@@ -4,7 +4,7 @@ import { ref } from "vue";
 export interface StationSelection {
   lineKey: string;
   stepLabel: string;
-  /** The tapped work item, highlighted in the station panel. */
+  /** The tapped work item; null when the tap was not on one. */
   workItemId: number | null;
 }
 

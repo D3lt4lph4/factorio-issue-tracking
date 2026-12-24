@@ -199,6 +199,15 @@ describe("filterName", () => {
     expect(filterName(floor(), clients, { featureId: 7, teamMember: "alice", client: null })).toBe("Billing, alice");
   });
 
+  it("is the key of a client the configuration does not have", () => {
+    expect(filterName(floor(), [], ofHaropa)).toBe("haropa");
+  });
+
+  it("leaves out a feature the snapshot does not have", () => {
+    expect(filterName(floor(), clients, { featureId: 99, teamMember: null, client: null })).toBeNull();
+    expect(filterName(floor(), clients, { featureId: 99, teamMember: "alice", client: null })).toBe("alice");
+  });
+
   it("is null without a filter", () => {
     expect(filterName(floor(), clients, none)).toBeNull();
   });

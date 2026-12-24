@@ -1,4 +1,4 @@
-// The silo selected on the floor (by tapping it), named by its line; null when none is. A station, a storage and a silo are never selected together.
+// The silo selected on the floor (by tapping it), named by its line; null when none is.
 import { ref } from "vue";
 
 export interface SiloSelection {

@@ -1,22 +1,12 @@
-// The team members seen on the floor: every assignee (at a station, in a storage or a parked tank, spilled or in an ore patch)
-// and every merge request reviewer, sorted. No state here.
+// The team members seen on the floor: every assignee and every merge request reviewer of the open work items, sorted.
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import { openWorkItems } from "../floor/openWorkItems";
 
-export function teamMembers(snapshot: FloorSnapshot): string[] {
+export function teamMembers(floorSnapshot: FloorSnapshot): string[] {
   const names = new Set<string>();
-  for (const line of snapshot.lines) {
-    for (const station of line.stations) {
-      for (const item of station.items) {
-        item.assignees.forEach((name) => names.add(name));
-        item.merge_requests.forEach((mergeRequest) => mergeRequest.reviewers.forEach((name) => names.add(name)));
-      }
-    }
-    for (const item of [...(line.storage?.items ?? []), ...line.spilled, ...line.parked.flatMap((tank) => tank.items)]) {
-      item.assignees.forEach((name) => names.add(name));
-    }
-  }
-  for (const item of snapshot.ore.flatMap((patch) => patch.items)) {
+  for (const item of openWorkItems(floorSnapshot)) {
     item.assignees.forEach((name) => names.add(name));
+    item.merge_requests?.forEach((mergeRequest) => mergeRequest.reviewers.forEach((name) => names.add(name)));
   }
   return [...names].sort((a, b) => a.localeCompare(b));
 }

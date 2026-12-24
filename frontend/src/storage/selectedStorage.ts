@@ -1,4 +1,4 @@
-// The storage selected on the floor (by tapping its tank), named by its line; null when none is. A station and a storage are never selected together.
+// The storage selected on the floor (by tapping its tank), named by its line; null when none is.
 import { ref } from "vue";
 
 export interface StorageSelection {

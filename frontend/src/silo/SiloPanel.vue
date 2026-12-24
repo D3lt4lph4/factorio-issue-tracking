@@ -4,64 +4,66 @@
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import { configuredLine } from "../floor/configuredLine";
+import { lineFloorOf } from "../floor/lineFloorOf";
 import { dayAndMonth, launchLines, siloHeadline } from "./rocketWords";
 import type { SiloSelection } from "./selectedSilo";
 
 const props = defineProps<{
   factory: Factory;
-  snapshot: FloorSnapshot;
-  selection: SiloSelection;
+  floorSnapshot: FloorSnapshot;
+  siloSelection: SiloSelection;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-const view = computed(() => {
-  const line = props.factory.lines.find((candidate) => candidate.key === props.selection.lineKey);
-  const floor = props.snapshot.lines.find((candidate) => candidate.key === props.selection.lineKey);
-  if (!line || !floor) {
+const siloDescription = computed(() => {
+  const line = configuredLine(props.factory, props.siloSelection.lineKey);
+  const lineFloor = lineFloorOf(props.floorSnapshot, props.siloSelection.lineKey);
+  if (!line || !lineFloor) {
     return null;
   }
-  const byTrain = line.ships_by === "train";
+  const shipsByTrain = line.ships_by === "train";
   return {
-    title: `${line.name} · ${byTrain ? "Train platform" : "Rocket silo"}`,
-    earlier: byTrain ? "Earlier departures" : "Earlier launches",
-    headline: siloHeadline(floor.silo, floor.silo.total),
-    rows: floor.silo.loading_items.map((item) => ({
-      item,
+    title: `${line.name} · ${shipsByTrain ? "Train platform" : "Rocket silo"}`,
+    launchesHeading: shipsByTrain ? "Earlier departures" : "Earlier launches",
+    headline: siloHeadline(lineFloor.silo, lineFloor.silo.total),
+    listedWorkItems: lineFloor.silo.loading_items.map((item) => ({
+      workItem: item,
       assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-      released: `Released ${dayAndMonth(item.closed_at)}`,
+      releasedOnText: `Released ${dayAndMonth(item.closed_at)}`,
     })),
-    launches: launchLines(floor.silo, byTrain ? "Departed" : "Launched"),
-    total: `${floor.silo.total} in all.`,
+    launches: launchLines(lineFloor.silo, shipsByTrain ? "Departed" : "Launched"),
+    totalSentence: `${lineFloor.silo.total} in all.`,
   };
 });
 </script>
 
 <template>
-  <aside v-if="view" class="panel" aria-label="Rocket silo">
+  <aside v-if="siloDescription" class="panel" aria-label="Rocket silo">
     <header>
-      <h2>{{ view.title }}</h2>
+      <h2>{{ siloDescription.title }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
-    <p class="headline">{{ view.headline }}</p>
+    <p class="headline">{{ siloDescription.headline }}</p>
     <ul class="items">
-      <li v-for="row in view.rows" :key="row.item.work_item_id">
+      <li v-for="listedWorkItem in siloDescription.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
-          <span class="iid">#{{ row.item.iid }}</span>
-          <a :href="row.item.web_url" target="_blank" rel="noopener">{{ row.item.title }}</a>
+          <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
+          <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span>{{ row.assignees }}</span>
-          <span>{{ row.released }}</span>
+          <span>{{ listedWorkItem.assignees }}</span>
+          <span>{{ listedWorkItem.releasedOnText }}</span>
         </div>
       </li>
     </ul>
-    <template v-if="view.launches.length > 0">
-      <h3>{{ view.earlier }}</h3>
+    <template v-if="siloDescription.launches.length > 0">
+      <h3>{{ siloDescription.launchesHeading }}</h3>
       <ul class="launches">
-        <li v-for="launch in view.launches" :key="launch">{{ launch }}</li>
+        <li v-for="launch in siloDescription.launches" :key="launch">{{ launch }}</li>
       </ul>
     </template>
-    <p class="total">{{ view.total }}</p>
+    <p class="total">{{ siloDescription.totalSentence }}</p>
   </aside>
 </template>
 

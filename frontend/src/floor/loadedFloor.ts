@@ -4,33 +4,30 @@ import { fetchFactory } from "../api/factory";
 import { fetchFloor } from "../api/floor";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import { errorMessage } from "../errorMessage";
 
 export const loadedFactory = ref<Factory | null>(null);
-export const loadedSnapshot = ref<FloorSnapshot | null>(null);
+export const loadedFloorSnapshot = ref<FloorSnapshot | null>(null);
 export const loadError = ref<string | null>(null);
-
-function message(caught: unknown): string {
-  return caught instanceof Error ? caught.message : String(caught);
-}
 
 /** Loads both; on failure keeps what was shown before and sets the error. */
 export async function loadFloor(): Promise<void> {
   try {
-    const [factory, snapshot] = await Promise.all([fetchFactory(), fetchFloor()]);
+    const [factory, floorSnapshot] = await Promise.all([fetchFactory(), fetchFloor()]);
     loadedFactory.value = factory;
-    loadedSnapshot.value = snapshot;
+    loadedFloorSnapshot.value = floorSnapshot;
     loadError.value = null;
-  } catch (caught) {
-    loadError.value = message(caught);
+  } catch (error) {
+    loadError.value = errorMessage(error);
   }
 }
 
-/** After a sync: only the snapshot changes, the configuration is read once at back end start-up. */
-export async function reloadSnapshot(): Promise<void> {
+/** Loads the snapshot again and keeps the configuration; on failure keeps what was shown before and sets the error. */
+export async function reloadFloorSnapshot(): Promise<void> {
   try {
-    loadedSnapshot.value = await fetchFloor();
+    loadedFloorSnapshot.value = await fetchFloor();
     loadError.value = null;
-  } catch (caught) {
-    loadError.value = message(caught);
+  } catch (error) {
+    loadError.value = errorMessage(error);
   }
 }

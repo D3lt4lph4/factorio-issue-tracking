@@ -25,6 +25,12 @@ describe("stationExplanation", () => {
     expect(explain("development", "dev::doing")).toBe("Work finished here has nowhere to go: Review is full.");
   });
 
+  it("names the line of the full station when it is another line", () => {
+    const step = factory.lines.find((line) => line.key === "bugs")!.steps[1]!;
+    const blocked = { step_label: step.label, state: "blocked" as const, belt: "moving" as const, items: [], lacking_requirement: 0 };
+    expect(stationExplanation(factory, "bugs", step, blocked)).toBe("Work finished here has nowhere to go: Doing in Development is full.");
+  });
+
   it("points upstream for a starved station", () => {
     expect(explain("bugs", "bug::triage")).toBe("Nothing is coming in. Look upstream for what holds the work back.");
   });

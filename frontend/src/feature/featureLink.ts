@@ -1,4 +1,4 @@
-// The address a feature card opens in GitLab. No state here.
+// The address a feature card opens in GitLab.
 
 /** The feature's address when it is a complete one (`https://…`); null without one, or for a path without its host. */
 export function featureLink(webUrl: string | null): string | null {

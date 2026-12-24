@@ -1,5 +1,4 @@
 // The words of the silo: how a rocket is named, the headline of the silo and one line per launched rocket.
-// Pure TypeScript: no Vue, no drawing; the panel and the scene only print what these return.
 import type { Rocket } from "../api/generated/Rocket";
 import type { Silo } from "../api/generated/Silo";
 
@@ -20,8 +19,8 @@ export function rocketName(rocket: Rocket): string {
  * What the silo says first: the rocket being loaded and its count ("Sprint to 19 Dec: 86 loaded"),
  * or, without one, everything the line ever released ("1832 released").
  */
-export function siloHeadline(silo: Silo, released: number): string {
-  return silo.loading ? `${rocketName(silo.loading)}: ${silo.loading.count} loaded` : `${released} released`;
+export function siloHeadline(silo: Silo, releasedWorkItemCount: number): string {
+  return silo.loading ? `${rocketName(silo.loading)}: ${silo.loading.count} loaded` : `${releasedWorkItemCount} released`;
 }
 
 /**

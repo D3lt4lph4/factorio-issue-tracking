@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
-import { cardProgress, openWithoutFeature } from "./featureCounts";
+import { cardProgress, openWorkItemCountWithoutFeature } from "./featureCounts";
 
 function item(id: number, features: number[]): StrayItem {
   return {
@@ -25,7 +25,7 @@ describe("cardProgress", () => {
   });
 });
 
-describe("openWithoutFeature", () => {
+describe("openWorkItemCountWithoutFeature", () => {
   it("counts the open work items of no feature at the stations, in the storages, parked, spilled and ore", () => {
     const snapshot = {
       lines: [
@@ -40,6 +40,6 @@ describe("openWithoutFeature", () => {
       ore: [{ items: [item(9, []), item(10, [7])] }],
     } as unknown as FloorSnapshot;
     // Items 2, 3, 5, 6, 8 and 9.
-    expect(openWithoutFeature(snapshot)).toBe(6);
+    expect(openWorkItemCountWithoutFeature(snapshot)).toBe(6);
   });
 });

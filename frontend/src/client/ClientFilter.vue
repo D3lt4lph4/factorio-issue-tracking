@@ -2,18 +2,15 @@
 // The client filter: every work item, those of any client, or those of one client of the configuration.
 import { computed } from "vue";
 import type { Client } from "../api/generated/Client";
+import { clientChoiceOf, optionValueOf } from "./clientOption";
 import { selectedClient } from "./selectedClient";
 
 defineProps<{ clients: Client[] }>();
 
-// The select holds a string: "" for every work item, "any" for any client, "one:<key>" for one client.
-const choice = computed({
-  get: () => {
-    const chosen = selectedClient.value;
-    return chosen === null ? "" : chosen.kind === "any" ? "any" : `one:${chosen.key}`;
-  },
-  set: (value: string) => {
-    selectedClient.value = value === "" ? null : value === "any" ? { kind: "any" } : { kind: "one", key: value.slice("one:".length) };
+const clientOptionValue = computed({
+  get: () => optionValueOf(selectedClient.value),
+  set: (optionValue: string) => {
+    selectedClient.value = clientChoiceOf(optionValue);
   },
 });
 </script>
@@ -21,10 +18,10 @@ const choice = computed({
 <template>
   <label class="filter">
     <span>Client</span>
-    <select v-model="choice">
+    <select v-model="clientOptionValue">
       <option value="">Everything</option>
       <option value="any">Any client</option>
-      <option v-for="client in clients" :key="client.key" :value="`one:${client.key}`">{{ client.name }}</option>
+      <option v-for="client in clients" :key="client.key" :value="optionValueOf({ kind: 'one', key: client.key })">{{ client.name }}</option>
     </select>
   </label>
 </template>

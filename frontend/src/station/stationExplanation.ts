@@ -1,58 +1,73 @@
-// One sentence saying why a station is in its state, in the wording of the mock-up. No state here.
+// One sentence saying why a station is in its state, in the wording of the mock-up.
 import type { Factory } from "../api/generated/Factory";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { Step } from "../api/generated/Step";
 import type { StorageFloor } from "../api/generated/StorageFloor";
+import { configuredLine } from "../floor/configuredLine";
+
+/** The step after another one, and the line it is on. */
+interface NextStep {
+  lineName: string;
+  step: Step;
+  sameLine: boolean;
+}
 
 /** The step after a given one: the next of its line, or the first of the line it feeds. */
-export function nextStep(factory: Factory, lineKey: string, stepLabel: string): { lineName: string; step: Step; sameLine: boolean } | null {
-  const line = factory.lines.find((candidate) => candidate.key === lineKey);
+export function nextStep(factory: Factory, lineKey: string, stepLabel: string): NextStep | null {
+  const line = configuredLine(factory, lineKey);
   if (!line) {
     return null;
   }
   const index = line.steps.findIndex((step) => step.label === stepLabel);
-  const following = line.steps[index + 1];
-  if (index >= 0 && following) {
-    return { lineName: line.name, step: following, sameLine: true };
+  const followingStep = line.steps[index + 1];
+  if (index >= 0 && followingStep) {
+    return { lineName: line.name, step: followingStep, sameLine: true };
   }
   if (line.destination.kind !== "feeds") {
     return null;
   }
-  const fedKey = line.destination.line;
-  const fed = factory.lines.find((candidate) => candidate.key === fedKey);
-  const first = fed?.steps[0];
-  return fed && first ? { lineName: fed.name, step: first, sameLine: false } : null;
+  const fedLine = configuredLine(factory, line.destination.line);
+  const firstStepOfFedLine = fedLine?.steps[0];
+  return fedLine && firstStepOfFedLine ? { lineName: fedLine.name, step: firstStepOfFedLine, sameLine: false } : null;
 }
 
-/** `storage` is the storage before the station (its line's, for the first station), if any. */
-export function stationExplanation(factory: Factory, lineKey: string, step: Step, station: StationFloor, storage: StorageFloor | null = null): string {
-  const inWork = station.items.filter((item) => item.place === "in_work").length;
-  const waiting = station.items.length - inWork;
-  switch (station.state) {
+/** `storageFloor` is the storage before the station (its line's, for the first station), if any. */
+export function stationExplanation(factory: Factory, lineKey: string, step: Step, stationFloor: StationFloor, storageFloor: StorageFloor | null = null): string {
+  const inWorkItemCount = stationFloor.items.filter((item) => item.place === "in_work").length;
+  const waitingItemCount = stationFloor.items.length - inWorkItemCount;
+  switch (stationFloor.state) {
     case "bottleneck":
-      return `It takes ${step.places} at a time and ${waiting} more are waiting. Everything before it backs up.`;
-    case "blocked": {
-      const next = nextStep(factory, lineKey, step.label);
-      const where = next ? (next.sameLine ? next.step.name : `${next.step.name} in ${next.lineName}`) : "the next station";
-      return `Work finished here has nowhere to go: ${where} is full.`;
-    }
+      return `It takes ${step.places} at a time and ${waitingItemCount} more are waiting. Everything before it backs up.`;
+    case "blocked":
+      return `Work finished here has nowhere to go: ${fullStationName(nextStep(factory, lineKey, step.label))} is full.`;
     case "starved":
       return "Nothing is coming in. Look upstream for what holds the work back.";
     case "idle": {
-      const count = storage?.count ?? 0;
-      return `Nothing in work, although ${storage?.name ?? "the storage"} holds ${count} not started.`;
+      const storedItemCount = storageFloor?.count ?? 0;
+      return `Nothing in work, although ${storageFloor?.name ?? "the storage"} holds ${storedItemCount} not started.`;
     }
     case "running":
-      return `${inWork} of ${step.places} places in use, ${waiting === 0 ? "nothing" : waiting} waiting on the belt.`;
+      return `${inWorkItemCount} of ${step.places} places in use, ${waitingItemCount === 0 ? "nothing" : waitingItemCount} waiting on the belt.`;
   }
+}
+
+/** The station a blocked one feeds, with its line when that is another one. */
+function fullStationName(stepAfterStation: NextStep | null): string {
+  if (stepAfterStation === null) {
+    return "the next station";
+  }
+  if (stepAfterStation.sameLine) {
+    return stepAfterStation.step.name;
+  }
+  return `${stepAfterStation.step.name} in ${stepAfterStation.lineName}`;
 }
 
 /** What the items counted in `lacking_requirement` lack, from what the step requires. */
 export function lackingWords(step: Step): string {
-  const mergeRequest = step.requires.includes("merge_request");
-  const reviewer = step.requires.includes("reviewer");
-  if (mergeRequest && reviewer) {
+  const requiresMergeRequest = step.requires.includes("merge_request");
+  const requiresReviewer = step.requires.includes("reviewer");
+  if (requiresMergeRequest && requiresReviewer) {
     return "lack a merge request or reviewer";
   }
-  return mergeRequest ? "lack a merge request" : "lack a reviewer";
+  return requiresMergeRequest ? "lack a merge request" : "lack a reviewer";
 }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // The sync button with the time of the last successful sync, or the back end's message when a run cannot start or failed. Emits `synced` when a run finishes well.
 import { computed, onBeforeUnmount, onMounted } from "vue";
-import { lastSucceededAt, latestRun, loadLatestRun, startRun, stopFollowing, syncProblem } from "./syncRun";
+import { lastSucceededAt, latestSyncRun, loadLatestRun, startRun, stopFollowing, syncProblem } from "./syncRun";
 
 const emit = defineEmits<{ synced: [] }>();
 
-const running = computed(() => latestRun.value?.state === "running");
+const running = computed(() => latestSyncRun.value?.state === "running");
 const syncedAt = computed(() =>
   lastSucceededAt.value
     ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastSucceededAt.value))

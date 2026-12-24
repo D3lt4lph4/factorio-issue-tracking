@@ -5,43 +5,45 @@ import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StorageFloor } from "../api/generated/StorageFloor";
+import { configuredLine } from "../floor/configuredLine";
 import { type ItemFilters, matchesFilters } from "../floor/dimming";
+import { lineFloorOf } from "../floor/lineFloorOf";
 import { warningWords } from "../station/warningWords";
 import type { StorageSelection } from "./selectedStorage";
 
 const props = defineProps<{
   factory: Factory;
-  snapshot: FloorSnapshot;
-  selection: StorageSelection;
-  filters: ItemFilters;
+  floorSnapshot: FloorSnapshot;
+  storageSelection: StorageSelection;
+  itemFilters: ItemFilters;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-function fill(storage: StorageFloor): string {
-  if (storage.count === 0) {
+function storageSentence(storageFloor: StorageFloor): string {
+  if (storageFloor.count === 0) {
     return "Nothing waits here.";
   }
-  if (storage.capacity === null) {
-    return `${storage.count} not started, highest priority first.`;
+  if (storageFloor.capacity === null) {
+    return `${storageFloor.count} not started, highest priority first.`;
   }
-  if (storage.overflowing) {
-    return `${storage.count} not started: ${storage.count - storage.capacity} over its capacity of ${storage.capacity}. Highest priority first.`;
+  if (storageFloor.overflowing) {
+    return `${storageFloor.count} not started: ${storageFloor.count - storageFloor.capacity} over its capacity of ${storageFloor.capacity}. Highest priority first.`;
   }
-  return `${storage.count} not started, out of a capacity of ${storage.capacity}. Highest priority first.`;
+  return `${storageFloor.count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
 }
 
-const featureTitles = computed(() => new Map(props.snapshot.features.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles = computed(() => new Map(props.floorSnapshot.features.map((feature) => [feature.feature_id, feature.title])));
 
-const view = computed(() => {
-  const line = props.factory.lines.find((candidate) => candidate.key === props.selection.lineKey);
-  const storage = props.snapshot.lines.find((candidate) => candidate.key === props.selection.lineKey)?.storage;
-  if (!line || !storage) {
+const storageDescription = computed(() => {
+  const line = configuredLine(props.factory, props.storageSelection.lineKey);
+  const storageFloor = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage;
+  if (!line || !storageFloor) {
     return null;
   }
-  const rows = storage.items
-    .filter((item) => matchesFilters(item, props.filters))
+  const listedWorkItems = storageFloor.items
+    .filter((item) => matchesFilters(item, props.itemFilters))
     .map((item) => ({
-      item,
+      workItem: item,
       priority: item.priority === null ? "No priority" : `Priority ${item.priority}`,
       assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
       age: `Stored ${Math.round(item.days_in_storage)} d`,
@@ -49,47 +51,47 @@ const view = computed(() => {
       warnings: item.warnings.map(warningWords),
     }));
   return {
-    title: `${line.name} · ${storage.name}`,
-    label: storage.label,
-    fill: fill(storage),
-    overflowing: storage.overflowing,
-    rows,
-    hidden: storage.items.length - rows.length,
+    title: `${line.name} · ${storageFloor.name}`,
+    label: storageFloor.label,
+    sentence: storageSentence(storageFloor),
+    overflowing: storageFloor.overflowing,
+    listedWorkItems,
+    hiddenWorkItemCount: storageFloor.items.length - listedWorkItems.length,
   };
 });
 </script>
 
 <template>
-  <aside v-if="view" class="panel" aria-label="Storage">
+  <aside v-if="storageDescription" class="panel" aria-label="Storage">
     <header>
       <div class="heading">
-        <h2>{{ view.title }}</h2>
-        <code>{{ view.label }}</code>
+        <h2>{{ storageDescription.title }}</h2>
+        <code>{{ storageDescription.label }}</code>
       </div>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
-    <p class="fill" :class="{ overflowing: view.overflowing }">{{ view.fill }}</p>
+    <p class="fill" :class="{ overflowing: storageDescription.overflowing }">{{ storageDescription.sentence }}</p>
     <ul class="items">
-      <li v-for="row in view.rows" :key="row.item.work_item_id">
+      <li v-for="listedWorkItem in storageDescription.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
-          <span class="iid">#{{ row.item.iid }}</span>
-          <a :href="row.item.web_url" target="_blank" rel="noopener">{{ row.item.title }}</a>
+          <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
+          <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span :class="{ prioritised: row.item.priority !== null }">{{ row.priority }}</span>
-          <span>{{ row.assignees }}</span>
-          <span>{{ row.age }}</span>
+          <span :class="{ prioritised: listedWorkItem.workItem.priority !== null }">{{ listedWorkItem.priority }}</span>
+          <span>{{ listedWorkItem.assignees }}</span>
+          <span>{{ listedWorkItem.age }}</span>
         </div>
         <div class="chips">
-          <span v-for="feature in row.features" :key="feature" class="chip">{{ feature }}</span>
+          <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
         </div>
-        <ul v-if="row.warnings.length > 0" class="warnings">
-          <li v-for="warning in row.warnings" :key="warning">{{ warning }}</li>
+        <ul v-if="listedWorkItem.warnings.length > 0" class="warnings">
+          <li v-for="warning in listedWorkItem.warnings" :key="warning">{{ warning }}</li>
         </ul>
       </li>
     </ul>
-    <p v-if="view.hidden > 0" class="hidden">
-      {{ view.hidden }} more {{ view.hidden === 1 ? "does" : "do" }} not match the filters.
+    <p v-if="storageDescription.hiddenWorkItemCount > 0" class="hidden">
+      {{ storageDescription.hiddenWorkItemCount }} more {{ storageDescription.hiddenWorkItemCount === 1 ? "does" : "do" }} not match the filters.
     </p>
   </aside>
 </template>

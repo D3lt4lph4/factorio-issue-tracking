@@ -1,33 +1,34 @@
 <script setup lang="ts">
-// One card per feature: its open work items, released out of total, a progress bar, and whether it moves, is not started yet or where it is stuck.
-// A last card counts the open work items belonging to no feature.
-// Tapping a card selects or clears that feature (or the work items of no feature); its "GitLab" link opens the feature there in a new tab.
+// The cards of the features, and a last one for the open work items belonging to no feature. Tapping a card selects or clears it.
 import { computed } from "vue";
 import type { Factory } from "../api/generated/Factory";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
+import { configuredLine } from "../floor/configuredLine";
 import { cardProgress } from "./featureCounts";
 import { featureLink } from "./featureLink";
+import { featureStateWords } from "./featureStateWords";
 import { selectedFeature, toggleFeature } from "./selectedFeature";
 
-const props = defineProps<{ factory: Factory; features: FeatureProgress[]; withoutFeature: number }>();
+const props = defineProps<{ factory: Factory; featureProgresses: FeatureProgress[]; openWorkItemCountWithoutFeature: number }>();
 
 function stepName(lineKey: string, stepLabel: string): string {
-  const line = props.factory.lines.find((candidate) => candidate.key === lineKey);
+  const line = configuredLine(props.factory, lineKey);
   return line?.steps.find((step) => step.label === stepLabel)?.name ?? stepLabel;
 }
 
 const cards = computed(() =>
-  props.features.map((feature) => {
-    const total = feature.released + feature.open;
+  props.featureProgresses.map((featureProgress) => {
+    const workItemCount = featureProgress.released + featureProgress.open;
+    const stuckStepName = featureProgress.stuck ? stepName(featureProgress.stuck.line_key, featureProgress.stuck.step_label) : null;
     return {
-      id: feature.feature_id,
-      title: feature.title,
-      link: featureLink(feature.web_url),
-      progress: cardProgress(feature),
-      share: total === 0 ? 0 : (feature.released / total) * 100,
-      stuck: feature.stuck ? `Stuck in ${stepName(feature.stuck.line_key, feature.stuck.step_label)}` : null,
-      notStarted: feature.open > 0 && feature.open === feature.not_started,
-      empty: total === 0,
+      id: featureProgress.feature_id,
+      title: featureProgress.title,
+      link: featureLink(featureProgress.web_url),
+      progress: cardProgress(featureProgress),
+      releasedPercentage: workItemCount === 0 ? 0 : (featureProgress.released / workItemCount) * 100,
+      stateWords: featureStateWords(featureProgress, stuckStepName),
+      stuck: featureProgress.stuck !== null,
+      empty: workItemCount === 0,
     };
   }),
 );
@@ -40,10 +41,10 @@ const cards = computed(() =>
         <span class="top">
           <span class="title">{{ card.title }}</span>
           <span class="state" :class="{ stuck: card.stuck, idle: card.empty }">
-            {{ card.stuck ?? (card.empty ? "No work item" : card.notStarted ? "Not started" : "Moving") }}
+            {{ card.stateWords }}
           </span>
         </span>
-        <span class="bar"><span class="fill" :style="{ width: `${card.share}%` }" /></span>
+        <span class="bar"><span class="fill" :style="{ width: `${card.releasedPercentage}%` }" /></span>
         <span class="progress">{{ card.progress }}</span>
       </button>
       <a
@@ -60,7 +61,7 @@ const cards = computed(() =>
     <div class="card" :class="{ selected: selectedFeature === 'none' }">
       <button type="button" class="select" :aria-pressed="selectedFeature === 'none'" @click="toggleFeature('none')">
         <span class="top"><span class="title">No epic</span></span>
-        <span class="progress">{{ withoutFeature }} open</span>
+        <span class="progress">{{ openWorkItemCountWithoutFeature }} open</span>
       </button>
     </div>
   </div>

@@ -1,4 +1,4 @@
-// Whether a work item matches the selected feature, client and team member; items that do not match are dimmed on the floor and hidden in the station and storage panels.
+// Whether a work item matches the selected feature, client and team member.
 import type { ItemMergeRequest } from "../api/generated/ItemMergeRequest";
 
 /** Which clients the filter keeps: the work items of any client, or those of one client, named by its key. */
@@ -20,23 +20,39 @@ export interface FilteredItem {
   merge_requests?: ItemMergeRequest[];
 }
 
-export function filtersActive(filters: ItemFilters): boolean {
-  return filters.featureId !== null || filters.teamMember !== null || filters.client !== null;
+export function filtersActive(itemFilters: ItemFilters): boolean {
+  return itemFilters.featureId !== null || itemFilters.teamMember !== null || itemFilters.client !== null;
+}
+
+export function matchesFilters(item: FilteredItem, itemFilters: ItemFilters): boolean {
+  return matchesFeature(item, itemFilters.featureId) && matchesClient(item, itemFilters.client) && matchesTeamMember(item, itemFilters.teamMember);
+}
+
+function matchesFeature(item: FilteredItem, featureId: ItemFilters["featureId"]): boolean {
+  if (featureId === null) {
+    return true;
+  }
+  if (featureId === "none") {
+    return item.features.length === 0;
+  }
+  return item.features.includes(featureId);
+}
+
+function matchesClient(item: FilteredItem, clientChoice: ClientChoice | null): boolean {
+  if (clientChoice === null) {
+    return true;
+  }
+  if (clientChoice.kind === "any") {
+    return item.client !== null;
+  }
+  return item.client === clientChoice.key;
 }
 
 /** A team member matches as an assignee or as a reviewer of one of the item's merge requests. */
-export function matchesFilters(item: FilteredItem, filters: ItemFilters): boolean {
-  if (filters.featureId === "none" ? item.features.length > 0 : filters.featureId !== null && !item.features.includes(filters.featureId)) {
-    return false;
+function matchesTeamMember(item: FilteredItem, teamMember: string | null): boolean {
+  if (teamMember === null) {
+    return true;
   }
-  if (filters.client !== null && (filters.client.kind === "any" ? item.client === null : item.client !== filters.client.key)) {
-    return false;
-  }
-  if (filters.teamMember !== null) {
-    const member = filters.teamMember;
-    const assigned = item.assignees.includes(member);
-    const reviewing = (item.merge_requests ?? []).some((mergeRequest) => mergeRequest.reviewers.includes(member));
-    return assigned || reviewing;
-  }
-  return true;
+  const mergeRequests = item.merge_requests ?? [];
+  return item.assignees.includes(teamMember) || mergeRequests.some((mergeRequest) => mergeRequest.reviewers.includes(teamMember));
 }

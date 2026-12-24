@@ -1,4 +1,4 @@
-// How a work item's warning reads in the station and storage panels. No state here.
+// How a work item's warning reads.
 import type { ItemWarning } from "../api/generated/ItemWarning";
 
 export function warningWords(warning: ItemWarning): string {

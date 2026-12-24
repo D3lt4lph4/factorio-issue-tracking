@@ -5,13 +5,13 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { selectedTeamMember } from "./selectedTeamMember";
 import { teamMembers } from "./teamMembers";
 
-const props = defineProps<{ snapshot: FloorSnapshot }>();
-const members = computed(() => teamMembers(props.snapshot));
+const props = defineProps<{ floorSnapshot: FloorSnapshot }>();
+const members = computed(() => teamMembers(props.floorSnapshot));
 
-const choice = computed({
+const teamMemberOptionValue = computed({
   get: () => selectedTeamMember.value ?? "",
-  set: (value: string) => {
-    selectedTeamMember.value = value === "" ? null : value;
+  set: (optionValue: string) => {
+    selectedTeamMember.value = optionValue === "" ? null : optionValue;
   },
 });
 </script>
@@ -19,7 +19,7 @@ const choice = computed({
 <template>
   <label class="filter">
     <span>Team member</span>
-    <select v-model="choice">
+    <select v-model="teamMemberOptionValue">
       <option value="">Everyone</option>
       <option v-for="member in members" :key="member" :value="member">{{ member }}</option>
     </select>

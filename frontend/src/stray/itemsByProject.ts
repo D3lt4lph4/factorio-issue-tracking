@@ -1,5 +1,4 @@
 // The items of an ore patch as its panel lists them: under the project each comes from.
-// Pure TypeScript: no Vue, no drawing.
 import type { StrayItem } from "../api/generated/StrayItem";
 
 export interface ProjectItems {
@@ -13,14 +12,21 @@ export interface ProjectItems {
 export function itemsByProject(items: StrayItem[]): ProjectItems[] {
   const byProject = new Map<string, StrayItem[]>();
   for (const item of items) {
-    const held = byProject.get(item.project_path);
-    if (held) {
-      held.push(item);
+    const strayItemsOfProject = byProject.get(item.project_path);
+    if (strayItemsOfProject) {
+      strayItemsOfProject.push(item);
     } else {
       byProject.set(item.project_path, [item]);
     }
   }
   return [...byProject]
-    .map(([project, held]) => ({ project, items: held }))
-    .sort((a, b) => b.items.length - a.items.length || a.project.localeCompare(b.project));
+    .map(([project, strayItemsOfProject]) => ({ project, items: strayItemsOfProject }))
+    .sort(mostItemsFirstThenByPath);
+}
+
+function mostItemsFirstThenByPath(a: ProjectItems, b: ProjectItems): number {
+  if (a.items.length !== b.items.length) {
+    return b.items.length - a.items.length;
+  }
+  return a.project.localeCompare(b.project);
 }
