@@ -152,4 +152,16 @@ mod tests {
     fn no_item_gives_no_group_patch() {
         assert!(ore_by_group(&read_groups(), vec![], &HashMap::new(), &[]).is_empty());
     }
+
+    #[test]
+    fn a_read_group_does_not_contain_the_project_of_that_very_path() {
+        // The full path names the patch, as for a project inside no read group.
+        assert_eq!(patch_name(&read_groups(), "acme/product"), "acme/product");
+    }
+
+    #[test]
+    fn a_project_at_the_path_of_a_read_group_is_named_from_the_group_around_it() {
+        let groups = ["acme".to_string(), "acme/product".to_string()];
+        assert_eq!(patch_name(&groups, "acme/product"), "product");
+    }
 }

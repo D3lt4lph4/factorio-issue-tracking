@@ -420,6 +420,7 @@ dependencies = [
  "factory-domain",
  "regex",
  "serde",
+ "serde_json",
  "ts-rs",
 ]
 
@@ -442,6 +443,7 @@ name = "factory-sample"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "factory-config",
  "factory-domain",
 ]
 

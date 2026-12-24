@@ -158,6 +158,7 @@ fn validate_step(line: &str, file: &StepFile) -> Result<Step, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::factory_file::{ExitFile, StorageFile};
 
     fn step(places: u32, expected_days: f64, requires: &[&str]) -> StepFile {
         StepFile {
@@ -277,5 +278,136 @@ mod tests {
         let error =
             validate_line("development", &line(vec![step(1, 1.0, &[])], None, None)).unwrap_err();
         assert!(error.to_string().contains("but has neither"));
+    }
+
+    /// Everything that can be wrong with one line, in the order it is looked for.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    enum LineFault {
+        NoStep,
+        NoPlace,
+        NoExpectedDays,
+        UnknownRequirement,
+        StorageWithoutName,
+        StorageWithoutCapacity,
+        EmptyPriorityPrefix,
+        TwoDestinations,
+        NoDestination,
+        EmptyCategory,
+        UnknownShipping,
+        UnknownFlow,
+        FlowWithoutTrain,
+        TrainWithExits,
+    }
+
+    const LINE_FAULTS_IN_ORDER: [LineFault; 14] = [
+        LineFault::NoStep,
+        LineFault::NoPlace,
+        LineFault::NoExpectedDays,
+        LineFault::UnknownRequirement,
+        LineFault::StorageWithoutName,
+        LineFault::StorageWithoutCapacity,
+        LineFault::EmptyPriorityPrefix,
+        LineFault::TwoDestinations,
+        LineFault::NoDestination,
+        LineFault::EmptyCategory,
+        LineFault::UnknownShipping,
+        LineFault::UnknownFlow,
+        LineFault::FlowWithoutTrain,
+        LineFault::TrainWithExits,
+    ];
+
+    impl LineFault {
+        fn introduce_in(self, line_file: &mut LineFile) {
+            match self {
+                Self::NoStep => line_file.steps.clear(),
+                Self::NoPlace => line_file.steps[0].places = 0,
+                Self::NoExpectedDays => line_file.steps[0].expected_days = 0.0,
+                Self::UnknownRequirement => {
+                    line_file.steps[0].requires = vec!["coffee".to_string()];
+                }
+                Self::StorageWithoutName => storage_of(line_file).name = String::new(),
+                Self::StorageWithoutCapacity => storage_of(line_file).capacity = Some(0),
+                Self::EmptyPriorityPrefix => {
+                    storage_of(line_file).priority_prefix = Some(String::new());
+                }
+                Self::TwoDestinations => {
+                    line_file.feeds = Some("other".to_string());
+                    line_file.ends_at = Some("released".to_string());
+                }
+                Self::NoDestination => {
+                    line_file.feeds = None;
+                    line_file.ends_at = None;
+                }
+                Self::EmptyCategory => line_file.category = Some(String::new()),
+                Self::UnknownShipping => line_file.ships_by = Some("boat".to_string()),
+                Self::UnknownFlow => line_file.flows = Some("sideways".to_string()),
+                Self::FlowWithoutTrain => {
+                    line_file.ships_by = None;
+                    line_file.flows = Some("up".to_string());
+                }
+                Self::TrainWithExits => {
+                    line_file.ships_by = Some("train".to_string());
+                    line_file.exits = vec![ExitFile {
+                        name: "Dropped".to_string(),
+                        label: "dev::dropped".to_string(),
+                    }];
+                }
+            }
+        }
+
+        fn reported_by(error: &ConfigError) -> Self {
+            match error {
+                ConfigError::LineWithoutSteps { .. } => Self::NoStep,
+                ConfigError::PlacesBelowOne { .. } => Self::NoPlace,
+                ConfigError::ExpectedDaysNotPositive { .. } => Self::NoExpectedDays,
+                ConfigError::UnknownRequirement { .. } => Self::UnknownRequirement,
+                ConfigError::StorageWithoutName { .. } => Self::StorageWithoutName,
+                ConfigError::StorageCapacityZero { .. } => Self::StorageWithoutCapacity,
+                ConfigError::StoragePriorityPrefixEmpty { .. } => Self::EmptyPriorityPrefix,
+                ConfigError::LineDestination { found: "both", .. } => Self::TwoDestinations,
+                ConfigError::LineDestination { .. } => Self::NoDestination,
+                ConfigError::CategoryEmpty { .. } => Self::EmptyCategory,
+                ConfigError::UnknownShipping { .. } => Self::UnknownShipping,
+                ConfigError::UnknownFlow { .. } => Self::UnknownFlow,
+                ConfigError::FlowsWithoutTrain { .. } => Self::FlowWithoutTrain,
+                ConfigError::TrainLineWithExits { .. } => Self::TrainWithExits,
+                other => panic!("not a fault of one line: {other}"),
+            }
+        }
+    }
+
+    /// The storage of the line, a valid one being added when it has none.
+    fn storage_of(line_file: &mut LineFile) -> &mut StorageFile {
+        line_file.storage.get_or_insert_with(|| StorageFile {
+            name: "Backlog".to_string(),
+            label: "dev::backlog".to_string(),
+            capacity: None,
+            priority_prefix: None,
+        })
+    }
+
+    #[test]
+    fn of_two_faults_of_a_line_the_first_looked_for_is_reported() {
+        for (index, earlier_fault) in LINE_FAULTS_IN_ORDER.into_iter().enumerate() {
+            for later_fault in &LINE_FAULTS_IN_ORDER[index + 1..] {
+                let mut line_file = line(vec![step(1, 1.0, &[])], None, Some("released"));
+                // The later fault first: when both set the same key, the earlier one stays.
+                later_fault.introduce_in(&mut line_file);
+                earlier_fault.introduce_in(&mut line_file);
+                let error = validate_line("development", &line_file).unwrap_err();
+                assert_eq!(
+                    LineFault::reported_by(&error),
+                    earlier_fault,
+                    "with {later_fault:?} on the same line"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_fault_of_the_first_step_is_reported_before_one_of_the_second() {
+        let steps = vec![step(1, 1.0, &["coffee"]), step(0, 1.0, &[])];
+        let error = validate_line("development", &line(steps, None, Some("released"))).unwrap_err();
+        assert!(matches!(error, ConfigError::UnknownRequirement { .. }));
     }
 }

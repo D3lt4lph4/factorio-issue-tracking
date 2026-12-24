@@ -77,4 +77,9 @@ mod tests {
     fn neither_a_label_nor_a_project_of_a_client_gives_none() {
         assert_eq!(key_of(&["cat::support"], "acme/roadmap"), None);
     }
+
+    #[test]
+    fn a_client_path_contains_the_project_of_that_very_path() {
+        assert_eq!(key_of(&[], "acme/clients/rouen"), Some("rouen".to_string()));
+    }
 }

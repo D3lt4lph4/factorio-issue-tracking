@@ -62,7 +62,7 @@ pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use factory_domain::line::{Exit, LineDestination};
+    use factory_domain::line::{Exit, LineDestination, LineOnly};
     use factory_domain::step::Step;
     use factory_domain::storage::Storage;
 
@@ -164,5 +164,151 @@ mod tests {
         let error = validate_labels(&[first, second]).unwrap_err();
         assert!(error.to_string().contains("storage `Backlog` of line `a`"));
         assert!(error.to_string().contains("step `Step` of line `b`"));
+    }
+
+    const SHARED_LABEL: &str = "shared::label";
+
+    /// What decides whether a line may share a label: its category, and whether it has an `only`.
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    struct LineSharingLabel {
+        category: Option<&'static str>,
+        has_only: bool,
+    }
+
+    const PLAIN: LineSharingLabel = LineSharingLabel {
+        category: None,
+        has_only: false,
+    };
+    const ONLY: LineSharingLabel = LineSharingLabel {
+        category: None,
+        has_only: true,
+    };
+    const DEV: LineSharingLabel = LineSharingLabel {
+        category: Some("cat::dev"),
+        has_only: false,
+    };
+    const DEV_ONLY: LineSharingLabel = LineSharingLabel {
+        category: Some("cat::dev"),
+        has_only: true,
+    };
+    const SUPPORT: LineSharingLabel = LineSharingLabel {
+        category: Some("cat::support"),
+        has_only: false,
+    };
+    const SUPPORT_ONLY: LineSharingLabel = LineSharingLabel {
+        category: Some("cat::support"),
+        has_only: true,
+    };
+    const EVERY_LINE_SHARING_LABEL: [LineSharingLabel; 6] =
+        [PLAIN, ONLY, DEV, DEV_ONLY, SUPPORT, SUPPORT_ONLY];
+
+    impl LineSharingLabel {
+        fn with_key(self, key: &str) -> Line {
+            let mut line = line(key, SHARED_LABEL, &format!("{key}::out"));
+            line.category = self.category.map(str::to_string);
+            line.only = self.has_only.then_some(LineOnly {
+                client: None,
+                by_email: Some(true),
+                no_other_category: false,
+            });
+            line
+        }
+    }
+
+    fn two_lines_may_share(earlier: LineSharingLabel, later: LineSharingLabel) -> bool {
+        validate_labels(&[earlier.with_key("a"), later.with_key("b")]).is_ok()
+    }
+
+    #[test]
+    fn two_lines_share_a_label_only_when_the_earlier_has_an_only_or_their_categories_differ() {
+        // One row per earlier line; the later lines it may share a label with.
+        let later_lines_accepted: [(LineSharingLabel, &[LineSharingLabel]); 6] = [
+            (PLAIN, &[]),
+            (ONLY, &EVERY_LINE_SHARING_LABEL),
+            (DEV, &[SUPPORT, SUPPORT_ONLY]),
+            (DEV_ONLY, &EVERY_LINE_SHARING_LABEL),
+            (SUPPORT, &[DEV, DEV_ONLY]),
+            (SUPPORT_ONLY, &EVERY_LINE_SHARING_LABEL),
+        ];
+        for (earlier, accepted) in later_lines_accepted {
+            for later in EVERY_LINE_SHARING_LABEL {
+                assert_eq!(
+                    two_lines_may_share(earlier, later),
+                    accepted.contains(&later),
+                    "earlier {earlier:?}, later {later:?}"
+                );
+            }
+        }
+    }
+
+    // pinned as is; possibly a fault, see audit "Could not judge" 1
+    #[test]
+    fn among_three_lines_sharing_a_label_the_first_and_the_third_are_not_compared() {
+        for first in EVERY_LINE_SHARING_LABEL {
+            for second in EVERY_LINE_SHARING_LABEL {
+                for third in EVERY_LINE_SHARING_LABEL {
+                    let lines = [
+                        first.with_key("a"),
+                        second.with_key("b"),
+                        third.with_key("c"),
+                    ];
+                    assert_eq!(
+                        validate_labels(&lines).is_ok(),
+                        two_lines_may_share(first, second) && two_lines_may_share(second, third),
+                        "first {first:?}, second {second:?}, third {third:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    // pinned as is; possibly a fault, see audit "Could not judge" 1
+    #[test]
+    fn a_clash_between_the_first_and_the_third_line_is_accepted_behind_a_second_with_an_only() {
+        assert!(!two_lines_may_share(DEV, PLAIN));
+        let lines = [
+            DEV.with_key("a"),
+            SUPPORT_ONLY.with_key("b"),
+            PLAIN.with_key("c"),
+        ];
+        assert!(validate_labels(&lines).is_ok());
+    }
+
+    #[test]
+    fn a_line_between_two_others_that_does_not_carry_their_label_changes_nothing() {
+        for first in EVERY_LINE_SHARING_LABEL {
+            for third in EVERY_LINE_SHARING_LABEL {
+                let lines = [
+                    first.with_key("a"),
+                    line("b", "b::one", "b::out"),
+                    third.with_key("c"),
+                ];
+                assert_eq!(
+                    validate_labels(&lines).is_ok(),
+                    two_lines_may_share(first, third),
+                    "first {first:?}, third {third:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_label_used_twice_on_one_line_is_rejected_even_when_the_line_has_an_only() {
+        let mut line = DEV_ONLY.with_key("a");
+        line.exits[0].label = SHARED_LABEL.to_string();
+        assert!(validate_labels(&[line]).is_err());
+    }
+
+    #[test]
+    fn the_first_clash_in_file_order_is_the_one_reported() {
+        let lines = [
+            PLAIN.with_key("a"),
+            PLAIN.with_key("b"),
+            PLAIN.with_key("c"),
+        ];
+        assert_eq!(
+            validate_labels(&lines).unwrap_err().to_string(),
+            "label `shared::label` is used twice: by step `Step` of line `a` and by step `Step` of line `b`; labels must be unique"
+        );
     }
 }

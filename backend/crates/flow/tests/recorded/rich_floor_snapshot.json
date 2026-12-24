@@ -1,0 +1,1322 @@
+{
+  "lines": [
+    {
+      "key": "specification",
+      "stations": [
+        {
+          "step_label": "spec::draft",
+          "state": "blocked",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 101,
+              "iid": 1,
+              "project_path": "acme/product/api",
+              "title": "TASK-101 blocked by the bottleneck of the development line",
+              "web_url": "https://gitlab.example/issues/101",
+              "assignees": [
+                "ana",
+                "bob"
+              ],
+              "features": [
+                1
+              ],
+              "client": null,
+              "days_in_step": 1.25,
+              "expected_days": 2.0,
+              "tone": "within",
+              "schedule": "on_track",
+              "warnings": [],
+              "place": "in_work",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [
+        {
+          "label": "spec::no-dev",
+          "count": 1
+        }
+      ],
+      "released": 0,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 1
+        },
+        "loading_items": [
+          {
+            "work_item_id": 815,
+            "iid": 715,
+            "project_path": "acme/product/api",
+            "title": "TASK-815 closed on the line feeding another",
+            "web_url": "https://gitlab.example/issues/815",
+            "assignees": [],
+            "closed_at": "2026-12-15T09:00:00Z"
+          }
+        ],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 0
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 0
+          }
+        ],
+        "total": 1
+      },
+      "spilled": [
+        {
+          "work_item_id": 605,
+          "iid": 505,
+          "project_path": "acme/product/api",
+          "title": "TASK-605 an exit label without the category",
+          "web_url": "https://gitlab.example/issues/605",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [
+            "spec::no-dev"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z"
+        },
+        {
+          "work_item_id": 607,
+          "iid": 507,
+          "project_path": "acme/product/api",
+          "title": "TASK-607 a bug that is also a specification",
+          "web_url": "https://gitlab.example/issues/607",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [
+            "kind::bug",
+            "cat::spec"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "parked": [],
+      "storage": null
+    },
+    {
+      "key": "development",
+      "stations": [
+        {
+          "step_label": "dev::doing",
+          "state": "bottleneck",
+          "belt": "stopped",
+          "items": [
+            {
+              "work_item_id": 201,
+              "iid": 101,
+              "project_path": "acme/product/api",
+              "title": "TASK-201 in work far beyond its expected time",
+              "web_url": "https://gitlab.example/issues/201",
+              "assignees": [],
+              "features": [
+                1,
+                2
+              ],
+              "client": null,
+              "days_in_step": 11.25,
+              "expected_days": 2.0,
+              "tone": "beyond",
+              "schedule": "late",
+              "warnings": [],
+              "place": "in_work",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 210,
+              "iid": 110,
+              "project_path": "acme/product/api",
+              "title": "TASK-210 carries the step labels of two lines",
+              "web_url": "https://gitlab.example/issues/210",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 5.25,
+              "expected_days": 2.0,
+              "tone": "beyond",
+              "schedule": "at_risk",
+              "warnings": [
+                {
+                  "kind": "several_steps"
+                }
+              ],
+              "place": "waiting",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 202,
+              "iid": 102,
+              "project_path": "acme/product/api",
+              "title": "TASK-202 waits, entered at the same instant as 203",
+              "web_url": "https://gitlab.example/issues/202",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 2.25,
+              "expected_days": 2.0,
+              "tone": "up_to_twice",
+              "schedule": "at_risk",
+              "warnings": [],
+              "place": "waiting",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 203,
+              "iid": 103,
+              "project_path": "acme/product/api",
+              "title": "TASK-203 waits, entered at the same instant as 202",
+              "web_url": "https://gitlab.example/issues/203",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 2.25,
+              "expected_days": 2.0,
+              "tone": "up_to_twice",
+              "schedule": "on_track",
+              "warnings": [],
+              "place": "waiting",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 204,
+              "iid": 104,
+              "project_path": "acme/product/api",
+              "title": "No identifier, fails both checks, no date",
+              "web_url": "https://gitlab.example/issues/204",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 0.25,
+              "expected_days": 2.0,
+              "tone": "within",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "check_failed",
+                  "check": "Task identifier"
+                },
+                {
+                  "kind": "check_failed",
+                  "check": "Repository named"
+                },
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "waiting",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        },
+        {
+          "step_label": "dev::review",
+          "state": "running",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 205,
+              "iid": 105,
+              "project_path": "acme/product/api",
+              "title": "TASK-205 carries two step labels, the last entered counts",
+              "web_url": "https://gitlab.example/issues/205",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 3.25,
+              "expected_days": 2.0,
+              "tone": "up_to_twice",
+              "schedule": "on_track",
+              "warnings": [
+                {
+                  "kind": "several_steps"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": [
+                {
+                  "repository": "acme/product/api",
+                  "web_url": "https://gitlab.example/acme/product/api/-/merge_requests/901",
+                  "reviewers": [
+                    "ana",
+                    "bob"
+                  ]
+                }
+              ]
+            },
+            {
+              "work_item_id": 206,
+              "iid": 106,
+              "project_path": "acme/product/api",
+              "title": "TASK-206 has only an abandoned merge request",
+              "web_url": "https://gitlab.example/issues/206",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 1.25,
+              "expected_days": 2.0,
+              "tone": "within",
+              "schedule": "at_risk",
+              "warnings": [
+                {
+                  "kind": "no_merge_request"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 207,
+              "iid": 107,
+              "project_path": "acme/product/api",
+              "title": "TASK-207 has two merge requests, one without reviewer",
+              "web_url": "https://gitlab.example/issues/207",
+              "assignees": [],
+              "features": [
+                2
+              ],
+              "client": null,
+              "days_in_step": 0.25,
+              "expected_days": 2.0,
+              "tone": "within",
+              "schedule": "on_track",
+              "warnings": [
+                {
+                  "kind": "no_reviewer",
+                  "repository": "acme/product/api"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": [
+                {
+                  "repository": "acme/product/web",
+                  "web_url": "https://gitlab.example/acme/product/web/-/merge_requests/904",
+                  "reviewers": [
+                    "cleo"
+                  ]
+                },
+                {
+                  "repository": "acme/product/api",
+                  "web_url": "https://gitlab.example/acme/product/api/-/merge_requests/903",
+                  "reviewers": []
+                }
+              ]
+            }
+          ],
+          "lacking_requirement": 2
+        },
+        {
+          "step_label": "dev::test",
+          "state": "starved",
+          "belt": "moving",
+          "items": [],
+          "lacking_requirement": 0
+        },
+        {
+          "step_label": "dev::release",
+          "state": "bottleneck",
+          "belt": "stopped",
+          "items": [
+            {
+              "work_item_id": 208,
+              "iid": 108,
+              "project_path": "acme/product/api",
+              "title": "TASK-208 carries two step labels entered at the same instant",
+              "web_url": "https://gitlab.example/issues/208",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 32.25,
+              "expected_days": 0.5,
+              "tone": "beyond",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "several_steps"
+                },
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 502,
+              "iid": 402,
+              "project_path": "acme/product/api",
+              "title": "TASK-502 a bug that is also a development",
+              "web_url": "https://gitlab.example/issues/502",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 1.25,
+              "expected_days": 0.5,
+              "tone": "beyond",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "waiting",
+              "merge_requests": []
+            },
+            {
+              "work_item_id": 209,
+              "iid": 109,
+              "project_path": "acme/product/api",
+              "title": "TASK-209 carries a step label and the storage label: it has started",
+              "web_url": "https://gitlab.example/issues/209",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 0.25,
+              "expected_days": 0.5,
+              "tone": "within",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "waiting",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [
+        {
+          "label": "dev::dropped",
+          "count": 2
+        },
+        {
+          "label": "dev::duplicate",
+          "count": 0
+        }
+      ],
+      "released": 7,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 3
+        },
+        "loading_items": [
+          {
+            "work_item_id": 812,
+            "iid": 712,
+            "project_path": "acme/product/api",
+            "title": "TASK-812 released after its step labels were removed",
+            "web_url": "https://gitlab.example/issues/812",
+            "assignees": [],
+            "closed_at": "2026-12-16T09:00:00Z"
+          },
+          {
+            "work_item_id": 810,
+            "iid": 710,
+            "project_path": "acme/product/api",
+            "title": "TASK-810 released at the same instant as 811",
+            "web_url": "https://gitlab.example/issues/810",
+            "assignees": [],
+            "closed_at": "2026-12-15T09:00:00Z"
+          },
+          {
+            "work_item_id": 811,
+            "iid": 711,
+            "project_path": "acme/product/api",
+            "title": "TASK-811 released during the current sprint",
+            "web_url": "https://gitlab.example/issues/811",
+            "assignees": [
+              "bob"
+            ],
+            "closed_at": "2026-12-15T09:00:00Z"
+          }
+        ],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 1
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 1
+          }
+        ],
+        "total": 7
+      },
+      "spilled": [
+        {
+          "work_item_id": 602,
+          "iid": 502,
+          "project_path": "acme/product/api",
+          "title": "TASK-602 a step label without the category",
+          "web_url": "https://gitlab.example/issues/602",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [
+            "dev::doing"
+          ],
+          "updated_at": "2026-12-04T09:00:00Z"
+        },
+        {
+          "work_item_id": 603,
+          "iid": 503,
+          "project_path": "acme/product/api",
+          "title": "TASK-603 a parked label without the category",
+          "web_url": "https://gitlab.example/issues/603",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [
+            "waiting::client"
+          ],
+          "updated_at": "2026-12-04T09:00:00Z"
+        },
+        {
+          "work_item_id": 601,
+          "iid": 501,
+          "project_path": "acme/product/api",
+          "title": "TASK-601 a category and no label of its line",
+          "web_url": "https://gitlab.example/issues/601",
+          "assignees": [],
+          "features": [
+            1
+          ],
+          "client": null,
+          "labels": [
+            "cat::dev"
+          ],
+          "updated_at": "2026-12-10T09:00:00Z"
+        }
+      ],
+      "parked": [
+        {
+          "name": "On hold",
+          "label": "dev::on-hold",
+          "items": [
+            {
+              "work_item_id": 312,
+              "iid": 212,
+              "project_path": "acme/product/api",
+              "title": "TASK-312 parked for longer, from the storage",
+              "web_url": "https://gitlab.example/issues/312",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "labels": [
+                "cat::dev",
+                "dev::on-hold",
+                "dev::backlog"
+              ],
+              "updated_at": "2026-12-03T09:00:00Z"
+            },
+            {
+              "work_item_id": 313,
+              "iid": 213,
+              "project_path": "acme/product/api",
+              "title": "TASK-313 carries the labels of two tanks: the first holds it",
+              "web_url": "https://gitlab.example/issues/313",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "labels": [
+                "cat::dev",
+                "waiting::client",
+                "dev::on-hold"
+              ],
+              "updated_at": "2026-12-05T09:00:00Z"
+            },
+            {
+              "work_item_id": 311,
+              "iid": 211,
+              "project_path": "acme/product/api",
+              "title": "TASK-311 parked while it carries a step label",
+              "web_url": "https://gitlab.example/issues/311",
+              "assignees": [],
+              "features": [
+                1
+              ],
+              "client": null,
+              "labels": [
+                "cat::dev",
+                "dev::on-hold",
+                "dev::doing"
+              ],
+              "updated_at": "2026-12-09T09:00:00Z"
+            }
+          ]
+        },
+        {
+          "name": "Waiting for the client",
+          "label": "waiting::client",
+          "items": [
+            {
+              "work_item_id": 314,
+              "iid": 214,
+              "project_path": "acme/clients/rouen/portal",
+              "title": "TASK-314 waits for the client",
+              "web_url": "https://gitlab.example/issues/314",
+              "assignees": [],
+              "features": [],
+              "client": "rouen",
+              "labels": [
+                "cat::dev",
+                "waiting::client"
+              ],
+              "updated_at": "2026-12-01T09:00:00Z"
+            }
+          ]
+        }
+      ],
+      "storage": {
+        "name": "Backlog",
+        "label": "dev::backlog",
+        "capacity": 3,
+        "count": 5,
+        "overflowing": true,
+        "items": [
+          {
+            "work_item_id": 304,
+            "iid": 204,
+            "project_path": "acme/product/api",
+            "title": "TASK-304 stored with priorities 3 and 1, for longer",
+            "web_url": "https://gitlab.example/issues/304",
+            "assignees": [],
+            "features": [],
+            "client": "haropa",
+            "priority": 1,
+            "days_in_storage": 8.25,
+            "warnings": []
+          },
+          {
+            "work_item_id": 303,
+            "iid": 203,
+            "project_path": "acme/product/api",
+            "title": "TASK-303 stored with priority 1, recently",
+            "web_url": "https://gitlab.example/issues/303",
+            "assignees": [
+              "cleo"
+            ],
+            "features": [],
+            "client": null,
+            "priority": 1,
+            "days_in_storage": 3.25,
+            "warnings": []
+          },
+          {
+            "work_item_id": 302,
+            "iid": 202,
+            "project_path": "acme/product/api",
+            "title": "TASK-302 stored with priority 2",
+            "web_url": "https://gitlab.example/issues/302",
+            "assignees": [],
+            "features": [
+              1
+            ],
+            "client": null,
+            "priority": 2,
+            "days_in_storage": 9.25,
+            "warnings": []
+          },
+          {
+            "work_item_id": 305,
+            "iid": 205,
+            "project_path": "acme/product/api",
+            "title": "Stored without identifier, its priority is not a number",
+            "web_url": "https://gitlab.example/issues/305",
+            "assignees": [],
+            "features": [],
+            "client": null,
+            "priority": null,
+            "days_in_storage": 32.25,
+            "warnings": [
+              {
+                "kind": "check_failed",
+                "check": "Task identifier"
+              }
+            ]
+          },
+          {
+            "work_item_id": 301,
+            "iid": 201,
+            "project_path": "acme/product/api",
+            "title": "TASK-301 stored without priority",
+            "web_url": "https://gitlab.example/issues/301",
+            "assignees": [],
+            "features": [],
+            "client": null,
+            "priority": null,
+            "days_in_storage": 10.25,
+            "warnings": []
+          }
+        ]
+      }
+    },
+    {
+      "key": "haropa_email",
+      "stations": [
+        {
+          "step_label": "support::analysis",
+          "state": "running",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 401,
+              "iid": 301,
+              "project_path": "acme/clients/haropa",
+              "title": "TASK-401 an e-mail of the client told by its project path",
+              "web_url": "https://gitlab.example/issues/401",
+              "assignees": [],
+              "features": [],
+              "client": "haropa",
+              "days_in_step": 0.25,
+              "expected_days": 2.0,
+              "tone": "within",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        },
+        {
+          "step_label": "support::answer",
+          "state": "running",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 406,
+              "iid": 306,
+              "project_path": "acme/product/api",
+              "title": "TASK-406 as late as 201, of the same feature",
+              "web_url": "https://gitlab.example/issues/406",
+              "assignees": [],
+              "features": [
+                2
+              ],
+              "client": "haropa",
+              "days_in_step": 11.25,
+              "expected_days": 2.0,
+              "tone": "beyond",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [],
+      "released": 1,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 1
+        },
+        "loading_items": [
+          {
+            "work_item_id": 816,
+            "iid": 716,
+            "project_path": "acme/product/api",
+            "title": "TASK-816 an e-mail answered, shipped by train",
+            "web_url": "https://gitlab.example/issues/816",
+            "assignees": [],
+            "closed_at": "2026-12-14T09:00:00Z"
+          }
+        ],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 0
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 0
+          }
+        ],
+        "total": 1
+      },
+      "spilled": [
+        {
+          "work_item_id": 606,
+          "iid": 506,
+          "project_path": "acme/product/api",
+          "title": "TASK-606 the category of three belts, of the client of the first",
+          "web_url": "https://gitlab.example/issues/606",
+          "assignees": [],
+          "features": [],
+          "client": "haropa",
+          "labels": [
+            "cat::support",
+            "Haropa"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "parked": [
+        {
+          "name": "Stale",
+          "label": "support::stale",
+          "items": []
+        }
+      ],
+      "storage": {
+        "name": "Inbox",
+        "label": "support::inbox",
+        "capacity": 10,
+        "count": 0,
+        "overflowing": false,
+        "items": []
+      }
+    },
+    {
+      "key": "haropa",
+      "stations": [
+        {
+          "step_label": "support::analysis",
+          "state": "idle",
+          "belt": "moving",
+          "items": [],
+          "lacking_requirement": 0
+        },
+        {
+          "step_label": "support::answer",
+          "state": "running",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 402,
+              "iid": 302,
+              "project_path": "acme/product/api",
+              "title": "TASK-402 of the client told by its label, not an e-mail",
+              "web_url": "https://gitlab.example/issues/402",
+              "assignees": [],
+              "features": [],
+              "client": "haropa",
+              "days_in_step": 2.25,
+              "expected_days": 2.0,
+              "tone": "up_to_twice",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [],
+      "released": 0,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 0
+        },
+        "loading_items": [],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 0
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 0
+          }
+        ],
+        "total": 0
+      },
+      "spilled": [],
+      "parked": [
+        {
+          "name": "Stale",
+          "label": "support::stale",
+          "items": [
+            {
+              "work_item_id": 315,
+              "iid": 215,
+              "project_path": "acme/product/api",
+              "title": "TASK-315 parked on the first belt that takes it",
+              "web_url": "https://gitlab.example/issues/315",
+              "assignees": [],
+              "features": [],
+              "client": "haropa",
+              "labels": [
+                "cat::support",
+                "support::stale",
+                "Haropa"
+              ],
+              "updated_at": "2026-12-01T09:00:00Z"
+            }
+          ]
+        }
+      ],
+      "storage": {
+        "name": "Inbox",
+        "label": "support::inbox",
+        "capacity": 10,
+        "count": 1,
+        "overflowing": false,
+        "items": [
+          {
+            "work_item_id": 403,
+            "iid": 303,
+            "project_path": "acme/clients/rouen/portal",
+            "title": "TASK-403 the label of a client wins over the project of another",
+            "web_url": "https://gitlab.example/issues/403",
+            "assignees": [],
+            "features": [],
+            "client": "haropa",
+            "priority": 1,
+            "days_in_storage": 4.25,
+            "warnings": []
+          }
+        ]
+      }
+    },
+    {
+      "key": "support",
+      "stations": [
+        {
+          "step_label": "support::analysis",
+          "state": "idle",
+          "belt": "moving",
+          "items": [],
+          "lacking_requirement": 0
+        },
+        {
+          "step_label": "support::answer",
+          "state": "running",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 404,
+              "iid": 304,
+              "project_path": "acme/clients/rouen/portal",
+              "title": "TASK-404 an e-mail of another client",
+              "web_url": "https://gitlab.example/issues/404",
+              "assignees": [],
+              "features": [],
+              "client": "rouen",
+              "days_in_step": 3.25,
+              "expected_days": 2.0,
+              "tone": "up_to_twice",
+              "schedule": "none",
+              "warnings": [
+                {
+                  "kind": "no_due_date"
+                }
+              ],
+              "place": "in_work",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [],
+      "released": 0,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 0
+        },
+        "loading_items": [],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 0
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 0
+          }
+        ],
+        "total": 0
+      },
+      "spilled": [
+        {
+          "work_item_id": 604,
+          "iid": 504,
+          "project_path": "acme/product/api",
+          "title": "TASK-604 a storage label without the category",
+          "web_url": "https://gitlab.example/issues/604",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [
+            "support::inbox"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "parked": [
+        {
+          "name": "Stale",
+          "label": "support::stale",
+          "items": []
+        }
+      ],
+      "storage": {
+        "name": "Inbox",
+        "label": "support::inbox",
+        "capacity": 10,
+        "count": 1,
+        "overflowing": false,
+        "items": [
+          {
+            "work_item_id": 405,
+            "iid": 305,
+            "project_path": "acme/clients/haropa-test",
+            "title": "TASK-405 of no client: only whole path segments count",
+            "web_url": "https://gitlab.example/issues/405",
+            "assignees": [],
+            "features": [
+              2
+            ],
+            "client": null,
+            "priority": 2,
+            "days_in_storage": 6.25,
+            "warnings": []
+          }
+        ]
+      }
+    },
+    {
+      "key": "bugs",
+      "stations": [
+        {
+          "step_label": "bug::triage",
+          "state": "running",
+          "belt": "moving",
+          "items": [
+            {
+              "work_item_id": 501,
+              "iid": 401,
+              "project_path": "acme/product/api",
+              "title": "TASK-501 a bug of no other category",
+              "web_url": "https://gitlab.example/issues/501",
+              "assignees": [],
+              "features": [],
+              "client": null,
+              "days_in_step": 2.25,
+              "expected_days": 2.0,
+              "tone": "up_to_twice",
+              "schedule": "on_track",
+              "warnings": [],
+              "place": "in_work",
+              "merge_requests": []
+            }
+          ],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [],
+      "released": 0,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 0
+        },
+        "loading_items": [],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 0
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 0
+          }
+        ],
+        "total": 0
+      },
+      "spilled": [],
+      "parked": [],
+      "storage": null
+    },
+    {
+      "key": "operations",
+      "stations": [
+        {
+          "step_label": "ops::doing",
+          "state": "idle",
+          "belt": "moving",
+          "items": [],
+          "lacking_requirement": 0
+        }
+      ],
+      "exits": [],
+      "released": 1,
+      "silo": {
+        "loading": {
+          "title": "Sprint 25",
+          "start_date": "2026-12-14",
+          "due_date": "2026-12-24",
+          "count": 0
+        },
+        "loading_items": [],
+        "launched": [
+          {
+            "title": "Sprint 24",
+            "start_date": "2026-11-30",
+            "due_date": "2026-12-11",
+            "count": 1
+          },
+          {
+            "title": "",
+            "start_date": "2026-11-16",
+            "due_date": "2026-11-27",
+            "count": 0
+          }
+        ],
+        "total": 1
+      },
+      "spilled": [],
+      "parked": [],
+      "storage": {
+        "name": "Planned",
+        "label": "ops::planned",
+        "capacity": null,
+        "count": 2,
+        "overflowing": false,
+        "items": [
+          {
+            "work_item_id": 504,
+            "iid": 404,
+            "project_path": "acme/product/api",
+            "title": "TASK-504 planned, carrying the category of another line",
+            "web_url": "https://gitlab.example/issues/504",
+            "assignees": [],
+            "features": [],
+            "client": null,
+            "priority": null,
+            "days_in_storage": 2.25,
+            "warnings": []
+          },
+          {
+            "work_item_id": 503,
+            "iid": 403,
+            "project_path": "acme/product/api",
+            "title": "TASK-503 planned on a line without category",
+            "web_url": "https://gitlab.example/issues/503",
+            "assignees": [],
+            "features": [],
+            "client": null,
+            "priority": null,
+            "days_in_storage": 1.25,
+            "warnings": []
+          }
+        ]
+      }
+    }
+  ],
+  "features": [
+    {
+      "feature_id": 2,
+      "title": "Client portal",
+      "web_url": null,
+      "released": 1,
+      "open": 5,
+      "not_started": 2,
+      "stuck": {
+        "line_key": "development",
+        "step_label": "dev::doing"
+      }
+    },
+    {
+      "feature_id": 1,
+      "title": "Billing",
+      "web_url": "https://gitlab.example/epics/1",
+      "released": 1,
+      "open": 5,
+      "not_started": 3,
+      "stuck": {
+        "line_key": "development",
+        "step_label": "dev::doing"
+      }
+    },
+    {
+      "feature_id": 4,
+      "title": "Not split yet",
+      "web_url": "https://gitlab.example/epics/4",
+      "released": 0,
+      "open": 0,
+      "not_started": 0,
+      "stuck": null
+    }
+  ],
+  "released": 9,
+  "open": 45,
+  "parked": 5,
+  "off_floor": 13,
+  "ore": [
+    {
+      "name": "api",
+      "count": 2,
+      "items": [
+        {
+          "work_item_id": 702,
+          "iid": 602,
+          "project_path": "acme/product/api",
+          "title": "TASK-702 in the largest patch, untouched for longer",
+          "web_url": "https://gitlab.example/issues/702",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [
+            "idea"
+          ],
+          "updated_at": "2026-11-09T09:00:00Z"
+        },
+        {
+          "work_item_id": 701,
+          "iid": 601,
+          "project_path": "acme/product/api",
+          "title": "TASK-701 without label, in the largest patch",
+          "web_url": "https://gitlab.example/issues/701",
+          "assignees": [],
+          "features": [
+            2
+          ],
+          "client": null,
+          "labels": [],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "name": "app",
+      "count": 1,
+      "items": [
+        {
+          "work_item_id": 703,
+          "iid": 603,
+          "project_path": "acme/product/mobile/app/android",
+          "title": "TASK-703 in a project of the deepest read group",
+          "web_url": "https://gitlab.example/issues/703",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "name": "haropa",
+      "count": 1,
+      "items": [
+        {
+          "work_item_id": 706,
+          "iid": 606,
+          "project_path": "acme/clients/haropa/portal",
+          "title": "TASK-706 in the project of a client",
+          "web_url": "https://gitlab.example/issues/706",
+          "assignees": [],
+          "features": [],
+          "client": "haropa",
+          "labels": [],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "name": "mobile",
+      "count": 1,
+      "items": [
+        {
+          "work_item_id": 704,
+          "iid": 604,
+          "project_path": "acme/product/mobile",
+          "title": "TASK-704 its project path is that of a read group",
+          "web_url": "https://gitlab.example/issues/704",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "name": "tools/scripts",
+      "count": 1,
+      "items": [
+        {
+          "work_item_id": 705,
+          "iid": 605,
+          "project_path": "tools/scripts",
+          "title": "TASK-705 in a project inside no read group",
+          "web_url": "https://gitlab.example/issues/705",
+          "assignees": [],
+          "features": [],
+          "client": null,
+          "labels": [],
+          "updated_at": "2026-12-01T09:00:00Z"
+        }
+      ]
+    }
+  ]
+}

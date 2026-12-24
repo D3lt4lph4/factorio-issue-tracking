@@ -1,0 +1,264 @@
+//! A configuration using everything a factory can have: a line feeding another, storages, exits, parked tanks, categories,
+//! clients, lines restricted to some work items, a line shipping by train, checks and ore.
+
+use factory_domain::check::Check;
+use factory_domain::client::Client;
+use factory_domain::factory::Factory;
+use factory_domain::feature::{Feature, FeatureSource, FeatureState};
+use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::line::{
+    ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
+};
+use factory_domain::step::{Step, StepRequirement};
+use factory_domain::storage::Storage;
+
+use crate::work_item_with_history::now;
+
+/// An open epic with work items everywhere on the floor.
+pub const BILLING: i64 = 1;
+/// A feature whose source tells no state.
+pub const PORTAL: i64 = 2;
+/// An epic closed in GitLab: it has no card, and its work items do not name it.
+pub const CLOSED_EPIC: i64 = 3;
+/// An open epic without any work item.
+pub const EMPTY_EPIC: i64 = 4;
+
+pub fn rich_factory() -> Factory {
+    Factory {
+        gitlab: GitlabScope {
+            // `acme/product/mobile` lies inside `acme/product`: the deepest group names the ore patch.
+            groups: vec![
+                "acme/product".to_string(),
+                "acme/product/mobile".to_string(),
+                "acme/clients".to_string(),
+            ],
+            projects: vec!["tools/scripts".to_string()],
+        },
+        feature_source: FeatureSource::Epic,
+        lines: vec![
+            specification_line(),
+            development_line(),
+            haropa_email_line(),
+            haropa_line(),
+            support_line(),
+            bugs_line(),
+            operations_line(),
+        ],
+        checks: vec![
+            Check {
+                name: "Task identifier".to_string(),
+                applies_to: "all".to_string(),
+                pattern: r"TASK-\d+".to_string(),
+            },
+            Check {
+                name: "Repository named".to_string(),
+                applies_to: "development".to_string(),
+                pattern: "api|web".to_string(),
+            },
+        ],
+        clients: vec![
+            Client {
+                key: "haropa".to_string(),
+                name: "Haropa".to_string(),
+                label: Some("Haropa".to_string()),
+                projects: vec!["acme/clients/haropa".to_string()],
+            },
+            Client {
+                key: "rouen".to_string(),
+                name: "Rouen".to_string(),
+                label: None,
+                projects: vec!["acme/clients/rouen".to_string()],
+            },
+        ],
+        ore: true,
+    }
+}
+
+pub fn rich_features() -> Vec<Feature> {
+    let feature = |id: i64, title: &str, state: Option<FeatureState>| Feature {
+        id,
+        source_ref: format!("source-{id}"),
+        title: title.to_string(),
+        web_url: state.map(|_| format!("https://gitlab.example/epics/{id}")),
+        state,
+        synced_at: now(),
+    };
+    vec![
+        feature(PORTAL, "Client portal", None),
+        feature(BILLING, "Billing", Some(FeatureState::Opened)),
+        feature(CLOSED_EPIC, "Old connector", Some(FeatureState::Closed)),
+        feature(EMPTY_EPIC, "Not split yet", Some(FeatureState::Opened)),
+    ]
+}
+
+/// Feeds the development line, whose first station is a bottleneck: its own station is blocked.
+fn specification_line() -> Line {
+    Line {
+        category: Some("cat::spec".to_string()),
+        exits: vec![Exit {
+            name: "Closed without development".to_string(),
+            label: "spec::no-dev".to_string(),
+        }],
+        destination: LineDestination::Feeds {
+            line: "development".to_string(),
+        },
+        ..line_with_steps("specification", vec![step("spec::draft")])
+    }
+}
+
+fn development_line() -> Line {
+    Line {
+        category: Some("cat::dev".to_string()),
+        storage: Some(Storage {
+            name: "Backlog".to_string(),
+            label: "dev::backlog".to_string(),
+            capacity: Some(3),
+            priority_prefix: "priority::".to_string(),
+        }),
+        exits: vec![
+            Exit {
+                name: "Dropped".to_string(),
+                label: "dev::dropped".to_string(),
+            },
+            Exit {
+                name: "Duplicate".to_string(),
+                label: "dev::duplicate".to_string(),
+            },
+        ],
+        parked: vec![
+            ParkedTank {
+                name: "On hold".to_string(),
+                label: "dev::on-hold".to_string(),
+            },
+            ParkedTank {
+                name: "Waiting for the client".to_string(),
+                label: "waiting::client".to_string(),
+            },
+        ],
+        ..line_with_steps(
+            "development",
+            vec![
+                step("dev::doing"),
+                Step {
+                    places: 3,
+                    requires: vec![StepRequirement::MergeRequest, StepRequirement::Reviewer],
+                    ..step("dev::review")
+                },
+                step("dev::test"),
+                Step {
+                    expected_days: 0.5,
+                    ..step("dev::release")
+                },
+            ],
+        )
+    }
+}
+
+/// The first of three belts of one process: only the e-mails of one client. Its column flows up.
+fn haropa_email_line() -> Line {
+    Line {
+        key: "haropa_email".to_string(),
+        name: "Haropa by e-mail".to_string(),
+        only: Some(LineOnly {
+            client: Some("haropa".to_string()),
+            by_email: Some(true),
+            no_other_category: false,
+        }),
+        flows: ColumnFlow::Up,
+        ..support_line()
+    }
+}
+
+/// The second belt: what the first leaves of the same client.
+fn haropa_line() -> Line {
+    Line {
+        key: "haropa".to_string(),
+        name: "Haropa".to_string(),
+        only: Some(LineOnly {
+            client: Some("haropa".to_string()),
+            by_email: None,
+            no_other_category: false,
+        }),
+        ..support_line()
+    }
+}
+
+/// The last belt: takes every support request the first two leave.
+fn support_line() -> Line {
+    Line {
+        category: Some("cat::support".to_string()),
+        storage: Some(Storage {
+            name: "Inbox".to_string(),
+            label: "support::inbox".to_string(),
+            capacity: Some(10),
+            priority_prefix: "urgency::".to_string(),
+        }),
+        parked: vec![ParkedTank {
+            name: "Stale".to_string(),
+            label: "support::stale".to_string(),
+        }],
+        ships_by: Shipping::Train,
+        group: Some("From clients".to_string()),
+        ..line_with_steps(
+            "support",
+            vec![step("support::analysis"), step("support::answer")],
+        )
+    }
+}
+
+/// Takes only the bugs that carry no category of another line.
+fn bugs_line() -> Line {
+    Line {
+        category: Some("kind::bug".to_string()),
+        only: Some(LineOnly {
+            client: None,
+            by_email: None,
+            no_other_category: true,
+        }),
+        ..line_with_steps("bugs", vec![step("bug::triage")])
+    }
+}
+
+/// Names no category: holds any work item carrying one of its labels.
+fn operations_line() -> Line {
+    Line {
+        storage: Some(Storage {
+            name: "Planned".to_string(),
+            label: "ops::planned".to_string(),
+            capacity: None,
+            priority_prefix: "priority::".to_string(),
+        }),
+        ..line_with_steps("operations", vec![step("ops::doing")])
+    }
+}
+
+/// A line that ends, with nothing optional.
+fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
+    Line {
+        key: key.to_string(),
+        name: format!("The {key} line"),
+        steps,
+        exits: vec![],
+        storage: None,
+        category: None,
+        only: None,
+        ships_by: Shipping::Rocket,
+        group: None,
+        flows: ColumnFlow::Down,
+        parked: vec![],
+        destination: LineDestination::EndsAt {
+            state: "released".to_string(),
+        },
+    }
+}
+
+/// A step with one place and two expected days that requires nothing.
+fn step(label: &str) -> Step {
+    Step {
+        name: format!("Step {label}"),
+        label: label.to_string(),
+        places: 1,
+        expected_days: 2.0,
+        requires: vec![],
+    }
+}

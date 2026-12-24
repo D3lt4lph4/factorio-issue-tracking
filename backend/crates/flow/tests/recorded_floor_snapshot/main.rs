@@ -1,0 +1,58 @@
+//! The whole floor snapshot of one factory that uses every feature of the product, compared with a recorded file.
+
+#[path = "../recorded/recorded_text.rs"]
+mod recorded_text;
+mod rich_factory;
+mod rich_work_items;
+mod work_item_with_history;
+
+use std::path::Path;
+
+use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::label_change::LabelChange;
+use factory_domain::merge_request::MergeRequest;
+use factory_domain::work_item::WorkItem;
+use factory_flow::{FloorInput, floor_snapshot};
+
+use crate::recorded_text::assert_matches_recorded_file;
+use crate::rich_factory::{rich_factory, rich_features};
+use crate::rich_work_items::{merge_request_without_work_item, rich_work_items};
+use crate::work_item_with_history::now;
+
+#[test]
+fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
+    let work_items_with_history = rich_work_items();
+    let work_items: Vec<WorkItem> = work_items_with_history
+        .iter()
+        .map(|with_history| with_history.work_item.clone())
+        .collect();
+    let label_changes: Vec<LabelChange> = work_items_with_history
+        .iter()
+        .flat_map(|with_history| with_history.label_changes.clone())
+        .collect();
+    let mut merge_requests: Vec<MergeRequest> = work_items_with_history
+        .iter()
+        .flat_map(|with_history| with_history.merge_requests.clone())
+        .collect();
+    merge_requests.push(merge_request_without_work_item());
+    let feature_memberships: Vec<FeatureMembership> = work_items_with_history
+        .iter()
+        .flat_map(|with_history| with_history.feature_memberships())
+        .collect();
+
+    let snapshot = floor_snapshot(&FloorInput {
+        factory: &rich_factory(),
+        work_items: &work_items,
+        label_changes: &label_changes,
+        merge_requests: &merge_requests,
+        features: &rich_features(),
+        feature_memberships: &feature_memberships,
+        now: now(),
+        released_since: None,
+    });
+
+    let recorded_file =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/recorded/rich_floor_snapshot.json");
+    let snapshot_json = serde_json::to_string_pretty(&snapshot).unwrap() + "\n";
+    assert_matches_recorded_file(&recorded_file, &snapshot_json);
+}
