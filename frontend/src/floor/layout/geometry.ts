@@ -1,8 +1,13 @@
-// Points and rectangles on the tile grid, and the two tests made on them. No knowledge of what is drawn.
+// Points, sizes and rectangles on the tile grid, and the two tests made on rectangles. No knowledge of what is drawn.
 
 export interface Point {
   x: number;
   y: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
 }
 
 /** `x`, `y` is the top-left corner. */

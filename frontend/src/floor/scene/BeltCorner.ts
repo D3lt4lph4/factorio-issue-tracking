@@ -1,6 +1,6 @@
 // A belt corner: the quarter turn where a feeder's row turns onto the belt collecting into a merger. Its slats sweep round the turn while the belt moves.
 import { Container, Graphics } from "pixi.js";
-import type { BeltJunctionLayout } from "../layout/floorLayout";
+import type { BeltJunctionLayout } from "../layout/feederLayout";
 import { BELT_SPEED, RAIL } from "./Belt";
 import { beltColour, machineColour, TILE } from "./floorPalette";
 

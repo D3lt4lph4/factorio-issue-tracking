@@ -1,6 +1,6 @@
 // The work items that fell off a line, lying on the ground below its first belt: a stain with a few scattered items and their count.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { SpillLayout } from "../layout/floorLayout";
+import type { SpillLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { hoverColour, selectionColour, spillColour, textColour, TILE } from "./floorPalette";
 

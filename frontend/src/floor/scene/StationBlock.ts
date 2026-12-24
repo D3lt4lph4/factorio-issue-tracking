@@ -1,6 +1,6 @@
 // A station in the simplified (zoomed-out) floor: a large block in its state's colour with the step name, how many items it holds, and the state's light shape.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { StationLayout } from "../layout/floorLayout";
+import type { StationLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { selectionColour, stateBlockColour, stateColour, textColour, TILE } from "./floorPalette";
 import { StatusLight } from "./StatusLight";

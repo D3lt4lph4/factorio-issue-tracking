@@ -4,7 +4,7 @@
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
 import { SILO_SIZE } from "../layout/floorMeasures";
-import type { SiloLayout } from "../layout/floorLayout";
+import type { SiloLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { hoverColour, selectionColour, siloColour, textColour, TILE } from "./floorPalette";
 

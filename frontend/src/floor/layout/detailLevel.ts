@@ -6,8 +6,8 @@ export const DETAILED_ABOVE = 24;
 
 /** `pixelsPerTile` is the tile size on screen. Smooth (no jump) across the band between the thresholds. */
 export function detailLevel(pixelsPerTile: number): number {
-  const t = Math.min(1, Math.max(0, (pixelsPerTile - SIMPLIFIED_BELOW) / (DETAILED_ABOVE - SIMPLIFIED_BELOW)));
-  return t * t * (3 - 2 * t);
+  const shareOfBlend = Math.min(1, Math.max(0, (pixelsPerTile - SIMPLIFIED_BELOW) / (DETAILED_ABOVE - SIMPLIFIED_BELOW)));
+  return shareOfBlend * shareOfBlend * (3 - 2 * shareOfBlend);
 }
 
 /**

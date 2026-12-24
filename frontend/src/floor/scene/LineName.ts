@@ -1,6 +1,6 @@
 // The name of a line, written on the floor above the start of its row: small on the detailed floor, large on the simplified one, never wider than its row.
 import { Container, type Text } from "pixi.js";
-import type { LineNameLayout } from "../layout/floorLayout";
+import type { LineNameLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { textColour, TILE } from "./floorPalette";
 

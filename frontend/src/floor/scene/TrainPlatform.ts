@@ -3,7 +3,7 @@
 // the current iteration's train carries in large figures and its name below, the line's end state above and its last departure under.
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
-import type { SiloLayout } from "../layout/floorLayout";
+import type { SiloLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { hoverColour, railColour, selectionColour, textColour, TILE } from "./floorPalette";
 

@@ -1,7 +1,8 @@
 // The way an item travels along the belts of a floor layout: out of a storage tank or a station, along its line's row, through the corner and merger
 // into the line it feeds, to a spot, a station or a chest.
 // Pure TypeScript on the layout; null when no forward way along the belts exists (the item then simply appears).
-import type { FloorLayout, RowLayout } from "../layout/floorLayout";
+import type { FloorLayout } from "../layout/floorLayout";
+import type { RowLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
 import type { Departure } from "./snapshotDiff";
 

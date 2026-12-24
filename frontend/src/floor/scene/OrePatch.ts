@@ -1,7 +1,7 @@
 // An ore patch on the strip left of the lines: a field of ore nuggets whose size follows the count of open work items on no line
 // carrying one label, its name above and the count in large figures.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { OreLayout } from "../layout/floorLayout";
+import type { OreLayout } from "../layout/oreLayout";
 import { floorText } from "./floorText";
 import { hoverColour, oreColour, selectionColour, textColour, TILE } from "./floorPalette";
 

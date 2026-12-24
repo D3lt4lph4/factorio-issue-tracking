@@ -1,7 +1,7 @@
 // A small exit chest beside a line's last station, collecting the items that left the line by that exit: its count, and the exit's name below.
 import { Container, Graphics, type Text } from "pixi.js";
 import { EXIT_SLOT } from "../layout/floorMeasures";
-import type { ChestLayout } from "../layout/floorLayout";
+import type { ChestLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { chestColour, TILE, textColour } from "./floorPalette";
 

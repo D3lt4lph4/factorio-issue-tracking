@@ -3,7 +3,7 @@
 import { Container, Graphics, Rectangle, type Renderer, Sprite, type Texture } from "pixi.js";
 import type { AgeTone } from "../../api/generated/AgeTone";
 import { ITEM_SIZE } from "../layout/floorMeasures";
-import type { ItemLayout } from "../layout/floorLayout";
+import type { ItemLayout } from "../layout/line/lineLayout";
 import { itemColour, selectionColour, TILE, toneColour } from "./floorPalette";
 
 const DIMMED_ALPHA = 0.18;

@@ -5,7 +5,8 @@
 // wagons. A train stands at one stop, runs on to the other, stands, and runs on back to the first.
 // Their round is for show: what they carry is written on the platforms.
 import { Container, Graphics } from "pixi.js";
-import type { FloorLayout, RailLayout, TrackLayout } from "../layout/floorLayout";
+import type { FloorLayout } from "../layout/floorLayout";
+import type { RailLayout, TrackLayout } from "../layout/trackLayout";
 import { railColour, TILE } from "./floorPalette";
 import { gateSpots } from "./gates";
 import { type TrackPath, trackPath } from "./trackPath";

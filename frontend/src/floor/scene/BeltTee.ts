@@ -1,6 +1,6 @@
 // A side inlet: where a feeder's row in between the outermost ones joins the belt collecting into a merger from the side.
 import { Container, Graphics } from "pixi.js";
-import type { BeltJunctionLayout } from "../layout/floorLayout";
+import type { BeltJunctionLayout } from "../layout/feederLayout";
 import { RAIL } from "./Belt";
 import { beltColour, TILE } from "./floorPalette";
 

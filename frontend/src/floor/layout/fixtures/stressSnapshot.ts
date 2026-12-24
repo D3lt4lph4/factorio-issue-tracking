@@ -9,6 +9,13 @@ import type { StoredItem } from "../../../api/generated/StoredItem";
 
 const TONES: AgeTone[] = ["within", "within", "up_to_twice", "beyond"];
 
+function stationState(itemCount: number, waitingItemCount: number, places: number): StationState {
+  if (itemCount === 0) {
+    return "starved";
+  }
+  return waitingItemCount >= places ? "bottleneck" : "running";
+}
+
 /** Items are dealt to the stations in turn, more to the later lines; each station's state follows from how many it holds. */
 export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
   const steps = factory.lines.flatMap((line) => line.steps.map((step) => ({ line, step })));
@@ -42,7 +49,7 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
         const items = held[cursor]!;
         cursor += 1;
         const waiting = Math.max(0, items.length - step.places);
-        const state: StationState = items.length === 0 ? "starved" : waiting >= step.places ? "bottleneck" : "running";
+        const state = stationState(items.length, waiting, step.places);
         return {
           step_label: step.label,
           state,
@@ -55,7 +62,7 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
       released: line.destination.kind === "ends_at" ? 40 : 0,
       silo: { loading: null, loading_items: [], launched: [], total: line.destination.kind === "ends_at" ? 40 : 0 },
       spilled: [],
-      parked: [],
+      parked: line.parked.map((parkedTank) => ({ ...parkedTank, items: [] })),
       storage: line.storage
         ? {
             name: line.storage.name,

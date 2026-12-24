@@ -2,7 +2,8 @@
 // Pure TypeScript: it turns snapshots and layouts into travels; the scene only animates them. Every path's first point is where the item is before it travels.
 import type { Factory } from "../../api/generated/Factory";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import type { FloorLayout, ItemLayout } from "../layout/floorLayout";
+import type { FloorLayout } from "../layout/floorLayout";
+import type { ItemLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
 import { pathLength } from "./pathPoint";
 import { snapshotDiff } from "./snapshotDiff";

@@ -1,6 +1,6 @@
 // A merger: the housing where the belts of the lines feeding a line join onto that line's first belt; its diverter turns while that belt moves.
 import { Container, Graphics } from "pixi.js";
-import type { MergerLayout, Side } from "../layout/floorLayout";
+import type { MergerLayout, Side } from "../layout/feederLayout";
 import { RAIL } from "./Belt";
 import { beltColour, machineColour, TILE } from "./floorPalette";
 

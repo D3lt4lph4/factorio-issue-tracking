@@ -1,0 +1,3332 @@
+{
+ "width": 38,
+ "height": 25.5,
+ "lineNames": [
+  {
+   "lineKey": "contracts",
+   "text": "Line contracts",
+   "at": {
+    "x": 2.6,
+    "y": 2.7
+   }
+  },
+  {
+   "lineKey": "renewals",
+   "text": "Line renewals",
+   "at": {
+    "x": 10.6,
+    "y": 2.7
+   }
+  },
+  {
+   "lineKey": "surveys",
+   "text": "Line surveys",
+   "at": {
+    "x": 20.6,
+    "y": 2.7
+   }
+  },
+  {
+   "lineKey": "invoices",
+   "text": "Line invoices",
+   "at": {
+    "x": 30.6,
+    "y": 2.7
+   }
+  }
+ ],
+ "rows": [],
+ "belts": [
+  {
+   "lineKey": "contracts",
+   "rect": {
+    "x": 4,
+    "y": 7.25,
+    "w": 1,
+    "h": 3
+   },
+   "flow": "south",
+   "state": "stopped",
+   "stepLabel": "contracts::0",
+   "overflow": null
+  },
+  {
+   "lineKey": "contracts",
+   "rect": {
+    "x": 4,
+    "y": 13.25,
+    "w": 1,
+    "h": 2
+   },
+   "flow": "south",
+   "state": "moving",
+   "stepLabel": "contracts::1",
+   "overflow": null
+  },
+  {
+   "lineKey": "contracts",
+   "rect": {
+    "x": 4,
+    "y": 18.25,
+    "w": 1,
+    "h": 1
+   },
+   "flow": "south",
+   "state": "moving",
+   "stepLabel": null,
+   "overflow": null
+  },
+  {
+   "lineKey": "renewals",
+   "rect": {
+    "x": 13,
+    "y": 4.25,
+    "w": 1,
+    "h": 2
+   },
+   "flow": "south",
+   "state": "stopped",
+   "stepLabel": "renewals::0",
+   "overflow": null
+  },
+  {
+   "lineKey": "renewals",
+   "rect": {
+    "x": 13,
+    "y": 9.25,
+    "w": 1,
+    "h": 10
+   },
+   "flow": "south",
+   "state": "moving",
+   "stepLabel": null,
+   "overflow": null
+  },
+  {
+   "lineKey": "surveys",
+   "rect": {
+    "x": 23,
+    "y": 4.25,
+    "w": 1,
+    "h": 6
+   },
+   "flow": "south",
+   "state": "stopped",
+   "stepLabel": "surveys::0",
+   "overflow": {
+    "at": {
+     "x": 23.5,
+     "y": 4.75
+    },
+    "count": 7
+   }
+  },
+  {
+   "lineKey": "surveys",
+   "rect": {
+    "x": 23,
+    "y": 13.25,
+    "w": 1,
+    "h": 6
+   },
+   "flow": "south",
+   "state": "moving",
+   "stepLabel": null,
+   "overflow": null
+  },
+  {
+   "lineKey": "invoices",
+   "rect": {
+    "x": 33,
+    "y": 7.25,
+    "w": 1,
+    "h": 2
+   },
+   "flow": "south",
+   "state": "moving",
+   "stepLabel": "invoices::0",
+   "overflow": null
+  },
+  {
+   "lineKey": "invoices",
+   "rect": {
+    "x": 33,
+    "y": 12.25,
+    "w": 1,
+    "h": 7
+   },
+   "flow": "south",
+   "state": "moving",
+   "stepLabel": null,
+   "overflow": null
+  }
+ ],
+ "junctions": [],
+ "stations": [
+  {
+   "lineKey": "contracts",
+   "lineName": "Line contracts",
+   "lineIndex": 0,
+   "step": {
+    "name": "Step 0",
+    "label": "contracts::0",
+    "places": 2,
+    "expected_days": 2,
+    "requires": []
+   },
+   "station": {
+    "step_label": "contracts::0",
+    "state": "bottleneck",
+    "belt": "stopped",
+    "items": [
+     {
+      "work_item_id": 10000,
+      "iid": 10000,
+      "project_path": "group/project",
+      "title": "Item 10000",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10001,
+      "iid": 10001,
+      "project_path": "group/project",
+      "title": "Item 10001",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10002,
+      "iid": 10002,
+      "project_path": "group/project",
+      "title": "Item 10002",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10003,
+      "iid": 10003,
+      "project_path": "group/project",
+      "title": "Item 10003",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10004,
+      "iid": 10004,
+      "project_path": "group/project",
+      "title": "Item 10004",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10005,
+      "iid": 10005,
+      "project_path": "group/project",
+      "title": "Item 10005",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10006,
+      "iid": 10006,
+      "project_path": "group/project",
+      "title": "Item 10006",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     }
+    ],
+    "lacking_requirement": 0
+   },
+   "rect": {
+    "x": 3,
+    "y": 10.25,
+    "w": 3,
+    "h": 3
+   },
+   "slots": [
+    {
+     "x": 4.5,
+     "y": 11.875
+    },
+    {
+     "x": 4.5,
+     "y": 12.625
+    }
+   ]
+  },
+  {
+   "lineKey": "contracts",
+   "lineName": "Line contracts",
+   "lineIndex": 0,
+   "step": {
+    "name": "Step 1",
+    "label": "contracts::1",
+    "places": 6,
+    "expected_days": 2,
+    "requires": []
+   },
+   "station": {
+    "step_label": "contracts::1",
+    "state": "running",
+    "belt": "moving",
+    "items": [
+     {
+      "work_item_id": 10100,
+      "iid": 10100,
+      "project_path": "group/project",
+      "title": "Item 10100",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10101,
+      "iid": 10101,
+      "project_path": "group/project",
+      "title": "Item 10101",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10102,
+      "iid": 10102,
+      "project_path": "group/project",
+      "title": "Item 10102",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10103,
+      "iid": 10103,
+      "project_path": "group/project",
+      "title": "Item 10103",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10104,
+      "iid": 10104,
+      "project_path": "group/project",
+      "title": "Item 10104",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 10105,
+      "iid": 10105,
+      "project_path": "group/project",
+      "title": "Item 10105",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     }
+    ],
+    "lacking_requirement": 0
+   },
+   "rect": {
+    "x": 2.5,
+    "y": 15.25,
+    "w": 4,
+    "h": 3
+   },
+   "slots": [
+    {
+     "x": 3.75,
+     "y": 16.875
+    },
+    {
+     "x": 3.75,
+     "y": 17.625
+    },
+    {
+     "x": 4.5,
+     "y": 16.875
+    },
+    {
+     "x": 4.5,
+     "y": 17.625
+    },
+    {
+     "x": 5.25,
+     "y": 16.875
+    },
+    {
+     "x": 5.25,
+     "y": 17.625
+    }
+   ]
+  },
+  {
+   "lineKey": "renewals",
+   "lineName": "Line renewals",
+   "lineIndex": 1,
+   "step": {
+    "name": "Step 0",
+    "label": "renewals::0",
+    "places": 1,
+    "expected_days": 2,
+    "requires": []
+   },
+   "station": {
+    "step_label": "renewals::0",
+    "state": "bottleneck",
+    "belt": "stopped",
+    "items": [
+     {
+      "work_item_id": 20000,
+      "iid": 20000,
+      "project_path": "group/project",
+      "title": "Item 20000",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 20001,
+      "iid": 20001,
+      "project_path": "group/project",
+      "title": "Item 20001",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     }
+    ],
+    "lacking_requirement": 0
+   },
+   "rect": {
+    "x": 12,
+    "y": 6.25,
+    "w": 3,
+    "h": 3
+   },
+   "slots": [
+    {
+     "x": 13.5,
+     "y": 8.25
+    }
+   ]
+  },
+  {
+   "lineKey": "surveys",
+   "lineName": "Line surveys",
+   "lineIndex": 2,
+   "step": {
+    "name": "Step 0",
+    "label": "surveys::0",
+    "places": 3,
+    "expected_days": 2,
+    "requires": []
+   },
+   "station": {
+    "step_label": "surveys::0",
+    "state": "bottleneck",
+    "belt": "stopped",
+    "items": [
+     {
+      "work_item_id": 30000,
+      "iid": 30000,
+      "project_path": "group/project",
+      "title": "Item 30000",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30001,
+      "iid": 30001,
+      "project_path": "group/project",
+      "title": "Item 30001",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30002,
+      "iid": 30002,
+      "project_path": "group/project",
+      "title": "Item 30002",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30003,
+      "iid": 30003,
+      "project_path": "group/project",
+      "title": "Item 30003",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30004,
+      "iid": 30004,
+      "project_path": "group/project",
+      "title": "Item 30004",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30005,
+      "iid": 30005,
+      "project_path": "group/project",
+      "title": "Item 30005",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30006,
+      "iid": 30006,
+      "project_path": "group/project",
+      "title": "Item 30006",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30007,
+      "iid": 30007,
+      "project_path": "group/project",
+      "title": "Item 30007",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30008,
+      "iid": 30008,
+      "project_path": "group/project",
+      "title": "Item 30008",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30009,
+      "iid": 30009,
+      "project_path": "group/project",
+      "title": "Item 30009",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30010,
+      "iid": 30010,
+      "project_path": "group/project",
+      "title": "Item 30010",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30011,
+      "iid": 30011,
+      "project_path": "group/project",
+      "title": "Item 30011",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30012,
+      "iid": 30012,
+      "project_path": "group/project",
+      "title": "Item 30012",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30013,
+      "iid": 30013,
+      "project_path": "group/project",
+      "title": "Item 30013",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30014,
+      "iid": 30014,
+      "project_path": "group/project",
+      "title": "Item 30014",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30015,
+      "iid": 30015,
+      "project_path": "group/project",
+      "title": "Item 30015",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30016,
+      "iid": 30016,
+      "project_path": "group/project",
+      "title": "Item 30016",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30017,
+      "iid": 30017,
+      "project_path": "group/project",
+      "title": "Item 30017",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30018,
+      "iid": 30018,
+      "project_path": "group/project",
+      "title": "Item 30018",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30019,
+      "iid": 30019,
+      "project_path": "group/project",
+      "title": "Item 30019",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30020,
+      "iid": 30020,
+      "project_path": "group/project",
+      "title": "Item 30020",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30021,
+      "iid": 30021,
+      "project_path": "group/project",
+      "title": "Item 30021",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30022,
+      "iid": 30022,
+      "project_path": "group/project",
+      "title": "Item 30022",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30023,
+      "iid": 30023,
+      "project_path": "group/project",
+      "title": "Item 30023",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30024,
+      "iid": 30024,
+      "project_path": "group/project",
+      "title": "Item 30024",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30025,
+      "iid": 30025,
+      "project_path": "group/project",
+      "title": "Item 30025",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30026,
+      "iid": 30026,
+      "project_path": "group/project",
+      "title": "Item 30026",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30027,
+      "iid": 30027,
+      "project_path": "group/project",
+      "title": "Item 30027",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30028,
+      "iid": 30028,
+      "project_path": "group/project",
+      "title": "Item 30028",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 30029,
+      "iid": 30029,
+      "project_path": "group/project",
+      "title": "Item 30029",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     }
+    ],
+    "lacking_requirement": 0
+   },
+   "rect": {
+    "x": 22,
+    "y": 10.25,
+    "w": 3,
+    "h": 3
+   },
+   "slots": [
+    {
+     "x": 23.125,
+     "y": 11.875
+    },
+    {
+     "x": 23.125,
+     "y": 12.625
+    },
+    {
+     "x": 23.875,
+     "y": 11.875
+    }
+   ]
+  },
+  {
+   "lineKey": "invoices",
+   "lineName": "Line invoices",
+   "lineIndex": 3,
+   "step": {
+    "name": "Step 0",
+    "label": "invoices::0",
+    "places": 12,
+    "expected_days": 2,
+    "requires": []
+   },
+   "station": {
+    "step_label": "invoices::0",
+    "state": "running",
+    "belt": "moving",
+    "items": [
+     {
+      "work_item_id": 40000,
+      "iid": 40000,
+      "project_path": "group/project",
+      "title": "Item 40000",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40001,
+      "iid": 40001,
+      "project_path": "group/project",
+      "title": "Item 40001",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40002,
+      "iid": 40002,
+      "project_path": "group/project",
+      "title": "Item 40002",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40003,
+      "iid": 40003,
+      "project_path": "group/project",
+      "title": "Item 40003",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40004,
+      "iid": 40004,
+      "project_path": "group/project",
+      "title": "Item 40004",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40005,
+      "iid": 40005,
+      "project_path": "group/project",
+      "title": "Item 40005",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40006,
+      "iid": 40006,
+      "project_path": "group/project",
+      "title": "Item 40006",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40007,
+      "iid": 40007,
+      "project_path": "group/project",
+      "title": "Item 40007",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40008,
+      "iid": 40008,
+      "project_path": "group/project",
+      "title": "Item 40008",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40009,
+      "iid": 40009,
+      "project_path": "group/project",
+      "title": "Item 40009",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40010,
+      "iid": 40010,
+      "project_path": "group/project",
+      "title": "Item 40010",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40011,
+      "iid": 40011,
+      "project_path": "group/project",
+      "title": "Item 40011",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "in_work",
+      "merge_requests": []
+     },
+     {
+      "work_item_id": 40012,
+      "iid": 40012,
+      "project_path": "group/project",
+      "title": "Item 40012",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "days_in_step": 1,
+      "expected_days": 2,
+      "tone": "within",
+      "schedule": "none",
+      "warnings": [],
+      "place": "waiting",
+      "merge_requests": []
+     }
+    ],
+    "lacking_requirement": 0
+   },
+   "rect": {
+    "x": 30.5,
+    "y": 9.25,
+    "w": 6,
+    "h": 3
+   },
+   "slots": [
+    {
+     "x": 31.625,
+     "y": 10.875
+    },
+    {
+     "x": 31.625,
+     "y": 11.625
+    },
+    {
+     "x": 32.375,
+     "y": 10.875
+    },
+    {
+     "x": 32.375,
+     "y": 11.625
+    },
+    {
+     "x": 33.125,
+     "y": 10.875
+    },
+    {
+     "x": 33.125,
+     "y": 11.625
+    },
+    {
+     "x": 33.875,
+     "y": 10.875
+    },
+    {
+     "x": 33.875,
+     "y": 11.625
+    },
+    {
+     "x": 34.625,
+     "y": 10.875
+    },
+    {
+     "x": 34.625,
+     "y": 11.625
+    },
+    {
+     "x": 35.375,
+     "y": 10.875
+    },
+    {
+     "x": 35.375,
+     "y": 11.625
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "item": {
+    "work_item_id": 10002,
+    "iid": 10002,
+    "project_path": "group/project",
+    "title": "Item 10002",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.28,
+    "y": 9.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 10003,
+    "iid": 10003,
+    "project_path": "group/project",
+    "title": "Item 10003",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.72,
+    "y": 9.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 10004,
+    "iid": 10004,
+    "project_path": "group/project",
+    "title": "Item 10004",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.28,
+    "y": 9.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 10005,
+    "iid": 10005,
+    "project_path": "group/project",
+    "title": "Item 10005",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.72,
+    "y": 9.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 10006,
+    "iid": 10006,
+    "project_path": "group/project",
+    "title": "Item 10006",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.5,
+    "y": 8.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 10000,
+    "iid": 10000,
+    "project_path": "group/project",
+    "title": "Item 10000",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.5,
+    "y": 11.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10001,
+    "iid": 10001,
+    "project_path": "group/project",
+    "title": "Item 10001",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::0",
+   "centre": {
+    "x": 4.5,
+    "y": 12.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10100,
+    "iid": 10100,
+    "project_path": "group/project",
+    "title": "Item 10100",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::1",
+   "centre": {
+    "x": 3.75,
+    "y": 16.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10101,
+    "iid": 10101,
+    "project_path": "group/project",
+    "title": "Item 10101",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::1",
+   "centre": {
+    "x": 3.75,
+    "y": 17.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10102,
+    "iid": 10102,
+    "project_path": "group/project",
+    "title": "Item 10102",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::1",
+   "centre": {
+    "x": 4.5,
+    "y": 16.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10103,
+    "iid": 10103,
+    "project_path": "group/project",
+    "title": "Item 10103",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::1",
+   "centre": {
+    "x": 4.5,
+    "y": 17.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10104,
+    "iid": 10104,
+    "project_path": "group/project",
+    "title": "Item 10104",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::1",
+   "centre": {
+    "x": 5.25,
+    "y": 16.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 10105,
+    "iid": 10105,
+    "project_path": "group/project",
+    "title": "Item 10105",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "contracts",
+   "stepLabel": "contracts::1",
+   "centre": {
+    "x": 5.25,
+    "y": 17.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 20001,
+    "iid": 20001,
+    "project_path": "group/project",
+    "title": "Item 20001",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "renewals",
+   "stepLabel": "renewals::0",
+   "centre": {
+    "x": 13.5,
+    "y": 5.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 20000,
+    "iid": 20000,
+    "project_path": "group/project",
+    "title": "Item 20000",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "renewals",
+   "stepLabel": "renewals::0",
+   "centre": {
+    "x": 13.5,
+    "y": 8.25
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 30003,
+    "iid": 30003,
+    "project_path": "group/project",
+    "title": "Item 30003",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 9.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30004,
+    "iid": 30004,
+    "project_path": "group/project",
+    "title": "Item 30004",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 9.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30005,
+    "iid": 30005,
+    "project_path": "group/project",
+    "title": "Item 30005",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 9.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30006,
+    "iid": 30006,
+    "project_path": "group/project",
+    "title": "Item 30006",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 9.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30007,
+    "iid": 30007,
+    "project_path": "group/project",
+    "title": "Item 30007",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 8.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30008,
+    "iid": 30008,
+    "project_path": "group/project",
+    "title": "Item 30008",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 8.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30009,
+    "iid": 30009,
+    "project_path": "group/project",
+    "title": "Item 30009",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 8.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30010,
+    "iid": 30010,
+    "project_path": "group/project",
+    "title": "Item 30010",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 8.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30011,
+    "iid": 30011,
+    "project_path": "group/project",
+    "title": "Item 30011",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 7.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30012,
+    "iid": 30012,
+    "project_path": "group/project",
+    "title": "Item 30012",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 7.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30013,
+    "iid": 30013,
+    "project_path": "group/project",
+    "title": "Item 30013",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 7.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30014,
+    "iid": 30014,
+    "project_path": "group/project",
+    "title": "Item 30014",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 7.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30015,
+    "iid": 30015,
+    "project_path": "group/project",
+    "title": "Item 30015",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 6.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30016,
+    "iid": 30016,
+    "project_path": "group/project",
+    "title": "Item 30016",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 6.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30017,
+    "iid": 30017,
+    "project_path": "group/project",
+    "title": "Item 30017",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 6.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30018,
+    "iid": 30018,
+    "project_path": "group/project",
+    "title": "Item 30018",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 6.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30019,
+    "iid": 30019,
+    "project_path": "group/project",
+    "title": "Item 30019",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 5.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30020,
+    "iid": 30020,
+    "project_path": "group/project",
+    "title": "Item 30020",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 5.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30021,
+    "iid": 30021,
+    "project_path": "group/project",
+    "title": "Item 30021",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.28,
+    "y": 5.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30022,
+    "iid": 30022,
+    "project_path": "group/project",
+    "title": "Item 30022",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.72,
+    "y": 5.25
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 30000,
+    "iid": 30000,
+    "project_path": "group/project",
+    "title": "Item 30000",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.125,
+    "y": 11.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 30001,
+    "iid": 30001,
+    "project_path": "group/project",
+    "title": "Item 30001",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.125,
+    "y": 12.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 30002,
+    "iid": 30002,
+    "project_path": "group/project",
+    "title": "Item 30002",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "surveys",
+   "stepLabel": "surveys::0",
+   "centre": {
+    "x": 23.875,
+    "y": 11.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40012,
+    "iid": 40012,
+    "project_path": "group/project",
+    "title": "Item 40012",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "waiting",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 33.5,
+    "y": 8.75
+   },
+   "on": "belt"
+  },
+  {
+   "item": {
+    "work_item_id": 40000,
+    "iid": 40000,
+    "project_path": "group/project",
+    "title": "Item 40000",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 31.625,
+    "y": 10.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40001,
+    "iid": 40001,
+    "project_path": "group/project",
+    "title": "Item 40001",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 31.625,
+    "y": 11.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40002,
+    "iid": 40002,
+    "project_path": "group/project",
+    "title": "Item 40002",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 32.375,
+    "y": 10.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40003,
+    "iid": 40003,
+    "project_path": "group/project",
+    "title": "Item 40003",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 32.375,
+    "y": 11.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40004,
+    "iid": 40004,
+    "project_path": "group/project",
+    "title": "Item 40004",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 33.125,
+    "y": 10.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40005,
+    "iid": 40005,
+    "project_path": "group/project",
+    "title": "Item 40005",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 33.125,
+    "y": 11.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40006,
+    "iid": 40006,
+    "project_path": "group/project",
+    "title": "Item 40006",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 33.875,
+    "y": 10.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40007,
+    "iid": 40007,
+    "project_path": "group/project",
+    "title": "Item 40007",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 33.875,
+    "y": 11.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40008,
+    "iid": 40008,
+    "project_path": "group/project",
+    "title": "Item 40008",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 34.625,
+    "y": 10.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40009,
+    "iid": 40009,
+    "project_path": "group/project",
+    "title": "Item 40009",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 34.625,
+    "y": 11.625
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40010,
+    "iid": 40010,
+    "project_path": "group/project",
+    "title": "Item 40010",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 35.375,
+    "y": 10.875
+   },
+   "on": "station"
+  },
+  {
+   "item": {
+    "work_item_id": 40011,
+    "iid": 40011,
+    "project_path": "group/project",
+    "title": "Item 40011",
+    "web_url": "https://gitlab.example/item",
+    "assignees": [],
+    "features": [],
+    "client": null,
+    "days_in_step": 1,
+    "expected_days": 2,
+    "tone": "within",
+    "schedule": "none",
+    "warnings": [],
+    "place": "in_work",
+    "merge_requests": []
+   },
+   "lineKey": "invoices",
+   "stepLabel": "invoices::0",
+   "centre": {
+    "x": 35.375,
+    "y": 11.625
+   },
+   "on": "station"
+  }
+ ],
+ "mergers": [],
+ "chests": [],
+ "silos": [
+  {
+   "lineKey": "contracts",
+   "rect": {
+    "x": 3,
+    "y": 19.25,
+    "w": 3,
+    "h": 3
+   },
+   "small": false,
+   "vehicle": "train",
+   "trackAbove": false,
+   "label": "contracts done",
+   "released": 10,
+   "silo": {
+    "loading": {
+     "title": "Sprint",
+     "start_date": "2026-11-22",
+     "due_date": "2026-12-19",
+     "count": 3
+    },
+    "loading_items": [],
+    "launched": [
+     {
+      "title": "",
+      "start_date": "2026-10-25",
+      "due_date": "2026-11-21",
+      "count": 5
+     }
+    ],
+    "total": 20
+   }
+  },
+  {
+   "lineKey": "renewals",
+   "rect": {
+    "x": 12,
+    "y": 19.25,
+    "w": 3,
+    "h": 3
+   },
+   "small": false,
+   "vehicle": "train",
+   "trackAbove": false,
+   "label": "renewals done",
+   "released": 11,
+   "silo": {
+    "loading": null,
+    "loading_items": [],
+    "launched": [
+     {
+      "title": "",
+      "start_date": "2026-10-25",
+      "due_date": "2026-11-21",
+      "count": 5
+     }
+    ],
+    "total": 21
+   }
+  },
+  {
+   "lineKey": "surveys",
+   "rect": {
+    "x": 22,
+    "y": 19.25,
+    "w": 3,
+    "h": 3
+   },
+   "small": false,
+   "vehicle": "train",
+   "trackAbove": false,
+   "label": "surveys done",
+   "released": 12,
+   "silo": {
+    "loading": null,
+    "loading_items": [],
+    "launched": [
+     {
+      "title": "",
+      "start_date": "2026-10-25",
+      "due_date": "2026-11-21",
+      "count": 5
+     }
+    ],
+    "total": 22
+   }
+  },
+  {
+   "lineKey": "invoices",
+   "rect": {
+    "x": 32,
+    "y": 19.25,
+    "w": 3,
+    "h": 3
+   },
+   "small": false,
+   "vehicle": "train",
+   "trackAbove": false,
+   "label": "invoices done",
+   "released": 13,
+   "silo": {
+    "loading": null,
+    "loading_items": [],
+    "launched": [
+     {
+      "title": "",
+      "start_date": "2026-10-25",
+      "due_date": "2026-11-21",
+      "count": 5
+     }
+    ],
+    "total": 23
+   }
+  }
+ ],
+ "rails": [
+  {
+   "rect": {
+    "x": -4,
+    "y": 22.5,
+    "w": 46,
+    "h": 2
+   },
+   "side": "bottom",
+   "lineKeys": [
+    "contracts",
+    "renewals",
+    "surveys",
+    "invoices"
+   ],
+   "stops": [
+    {
+     "x": 4.5,
+     "loaded": 3
+    },
+    {
+     "x": 13.5,
+     "loaded": 0
+    },
+    {
+     "x": 23.5,
+     "loaded": 0
+    },
+    {
+     "x": 33.5,
+     "loaded": 0
+    }
+   ]
+  }
+ ],
+ "columns": [
+  {
+   "lineKey": "contracts",
+   "x": 4.5,
+   "top": 4.25,
+   "bottom": 22.25,
+   "byEmail": false,
+   "flow": "down"
+  },
+  {
+   "lineKey": "renewals",
+   "x": 13.5,
+   "top": 4.25,
+   "bottom": 22.25,
+   "byEmail": false,
+   "flow": "down"
+  },
+  {
+   "lineKey": "surveys",
+   "x": 23.5,
+   "top": 4.25,
+   "bottom": 22.25,
+   "byEmail": false,
+   "flow": "down"
+  },
+  {
+   "lineKey": "invoices",
+   "x": 33.5,
+   "top": 4.25,
+   "bottom": 22.25,
+   "byEmail": false,
+   "flow": "down"
+  }
+ ],
+ "groups": [
+  {
+   "name": "From us",
+   "rect": {
+    "x": 1,
+    "y": 1.25,
+    "w": 15.5,
+    "h": 21.1
+   },
+   "nameAt": {
+    "x": 1.4,
+    "y": 1.5
+   }
+  },
+  {
+   "name": "Accounts",
+   "rect": {
+    "x": 29,
+    "y": 1.25,
+    "w": 8,
+    "h": 21.1
+   },
+   "nameAt": {
+    "x": 29.4,
+    "y": 1.5
+   }
+  }
+ ],
+ "storages": [
+  {
+   "lineKey": "contracts",
+   "lineName": "Line contracts",
+   "storage": {
+    "name": "Backlog",
+    "label": "contracts::backlog",
+    "capacity": 2,
+    "count": 5,
+    "overflowing": true,
+    "items": [
+     {
+      "work_item_id": 11000,
+      "iid": 11000,
+      "project_path": "group/project",
+      "title": "Item 11000",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "priority": null,
+      "days_in_storage": 0,
+      "warnings": []
+     },
+     {
+      "work_item_id": 11001,
+      "iid": 11001,
+      "project_path": "group/project",
+      "title": "Item 11001",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "priority": null,
+      "days_in_storage": 1,
+      "warnings": []
+     },
+     {
+      "work_item_id": 11002,
+      "iid": 11002,
+      "project_path": "group/project",
+      "title": "Item 11002",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "priority": null,
+      "days_in_storage": 2,
+      "warnings": []
+     },
+     {
+      "work_item_id": 11003,
+      "iid": 11003,
+      "project_path": "group/project",
+      "title": "Item 11003",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "priority": null,
+      "days_in_storage": 3,
+      "warnings": []
+     },
+     {
+      "work_item_id": 11004,
+      "iid": 11004,
+      "project_path": "group/project",
+      "title": "Item 11004",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "priority": null,
+      "days_in_storage": 4,
+      "warnings": []
+     }
+    ]
+   },
+   "rect": {
+    "x": 3,
+    "y": 4.25,
+    "w": 3,
+    "h": 3
+   },
+   "byEmail": false,
+   "nameBelow": false
+  },
+  {
+   "lineKey": "invoices",
+   "lineName": "Line invoices",
+   "storage": {
+    "name": "Backlog",
+    "label": "invoices::backlog",
+    "capacity": null,
+    "count": 1,
+    "overflowing": false,
+    "items": [
+     {
+      "work_item_id": 41000,
+      "iid": 41000,
+      "project_path": "group/project",
+      "title": "Item 41000",
+      "web_url": "https://gitlab.example/item",
+      "assignees": [],
+      "features": [],
+      "client": null,
+      "priority": null,
+      "days_in_storage": 0,
+      "warnings": []
+     }
+    ]
+   },
+   "rect": {
+    "x": 32,
+    "y": 4.25,
+    "w": 3,
+    "h": 3
+   },
+   "byEmail": false,
+   "nameBelow": false
+  }
+ ],
+ "spills": [
+  {
+   "lineKey": "contracts",
+   "lineName": "Line contracts",
+   "rect": {
+    "x": 5.5,
+    "y": 7.25,
+    "w": 2,
+    "h": 1.5
+   },
+   "items": [
+    {
+     "work_item_id": 12000,
+     "iid": 12000,
+     "project_path": "group/project",
+     "title": "Item 12000",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "lineKey": "renewals",
+   "lineName": "Line renewals",
+   "rect": {
+    "x": 14.5,
+    "y": 4.25,
+    "w": 2,
+    "h": 1.5
+   },
+   "items": [
+    {
+     "work_item_id": 22000,
+     "iid": 22000,
+     "project_path": "group/project",
+     "title": "Item 22000",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+     "work_item_id": 22001,
+     "iid": 22001,
+     "project_path": "group/project",
+     "title": "Item 22001",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  }
+ ],
+ "parkedTanks": [
+  {
+   "lineKey": "contracts",
+   "lineName": "Line contracts",
+   "name": "Parked 0",
+   "label": "contracts::parked-0",
+   "tone": 0,
+   "rect": {
+    "x": 6.5,
+    "y": 4.25,
+    "w": 2,
+    "h": 1.375
+   },
+   "pipe": "left",
+   "items": [
+    {
+     "work_item_id": 13000,
+     "iid": 13000,
+     "project_path": "group/project",
+     "title": "Item 13000",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+     "work_item_id": 13001,
+     "iid": 13001,
+     "project_path": "group/project",
+     "title": "Item 13001",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "lineKey": "contracts",
+   "lineName": "Line contracts",
+   "name": "Parked 1",
+   "label": "contracts::parked-1",
+   "tone": 1,
+   "rect": {
+    "x": 6.5,
+    "y": 5.875,
+    "w": 2,
+    "h": 1.375
+   },
+   "pipe": "left",
+   "items": [
+    {
+     "work_item_id": 13100,
+     "iid": 13100,
+     "project_path": "group/project",
+     "title": "Item 13100",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "lineKey": "renewals",
+   "lineName": "Line renewals",
+   "name": "Parked 0",
+   "label": "renewals::parked-0",
+   "tone": 0,
+   "rect": {
+    "x": 10.5,
+    "y": 4.25,
+    "w": 2,
+    "h": 0.625
+   },
+   "pipe": "right",
+   "items": [
+    {
+     "work_item_id": 23000,
+     "iid": 23000,
+     "project_path": "group/project",
+     "title": "Item 23000",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "lineKey": "renewals",
+   "lineName": "Line renewals",
+   "name": "Parked 1",
+   "label": "renewals::parked-1",
+   "tone": 1,
+   "rect": {
+    "x": 10.5,
+    "y": 5.125,
+    "w": 2,
+    "h": 0.625
+   },
+   "pipe": "right",
+   "items": [
+    {
+     "work_item_id": 23100,
+     "iid": 23100,
+     "project_path": "group/project",
+     "title": "Item 23100",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "lineKey": "surveys",
+   "lineName": "Line surveys",
+   "name": "Parked 1",
+   "label": "surveys::parked-1",
+   "tone": 1,
+   "rect": {
+    "x": 20.5,
+    "y": 4.25,
+    "w": 2,
+    "h": 1.5
+   },
+   "pipe": "right",
+   "items": [
+    {
+     "work_item_id": 33100,
+     "iid": 33100,
+     "project_path": "group/project",
+     "title": "Item 33100",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+     "work_item_id": 33101,
+     "iid": 33101,
+     "project_path": "group/project",
+     "title": "Item 33101",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+     "work_item_id": 33102,
+     "iid": 33102,
+     "project_path": "group/project",
+     "title": "Item 33102",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    },
+    {
+     "work_item_id": 33103,
+     "iid": 33103,
+     "project_path": "group/project",
+     "title": "Item 33103",
+     "web_url": "https://gitlab.example/item",
+     "assignees": [],
+     "features": [],
+     "client": null,
+     "labels": [],
+     "updated_at": "2026-11-03T09:00:00Z"
+    }
+   ]
+  }
+ ],
+ "ores": [],
+ "factories": [
+  {
+   "kind": "down",
+   "name": "From us",
+   "rect": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 25.5
+   },
+   "lineKeys": [
+    "contracts",
+    "renewals",
+    "surveys",
+    "invoices"
+   ]
+  }
+ ],
+ "tracks": [],
+ "stationPlatforms": [],
+ "bounds": {
+  "x": -4,
+  "y": 0,
+  "w": 46,
+  "h": 25.5
+ }
+}

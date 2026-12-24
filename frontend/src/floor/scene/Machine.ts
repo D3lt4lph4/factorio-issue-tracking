@@ -5,7 +5,7 @@ import { Container, Graphics, type Text } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { lackingWords } from "../../station/stationExplanation";
 import { MACHINE_HEADER } from "../layout/floorMeasures";
-import type { StationLayout } from "../layout/floorLayout";
+import type { StationLayout } from "../layout/line/lineLayout";
 import { Beacon } from "./Beacon";
 import { floorText } from "./floorText";
 import { hoverColour, selectionColour, stateColour, textColour, TILE } from "./floorPalette";

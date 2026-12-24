@@ -2,7 +2,7 @@
 // A moving belt's slats run; a stopped belt stands still, tinted red, with a stop bar at the station it backs up into.
 import { Container, Graphics, Rectangle, type Renderer, type Text, type Texture, TilingSprite } from "pixi.js";
 import type { BeltState } from "../../api/generated/BeltState";
-import type { BeltLayout } from "../layout/floorLayout";
+import type { BeltLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { beltColour, hazardColour, TILE, textColour } from "./floorPalette";
 

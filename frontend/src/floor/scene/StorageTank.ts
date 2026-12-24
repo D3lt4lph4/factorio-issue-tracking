@@ -2,7 +2,7 @@
 // (full and pale without a capacity), the count in large figures readable at both detail levels, an outlet pipe onto the belt that runs with fluid
 // while the tank holds work, and an overflowing look (orange fluid spilling over the rim) beyond the capacity. The level eases to a new count.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { StorageLayout } from "../layout/floorLayout";
+import type { StorageLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { hoverColour, mailColour, selectionColour, tankColour, textColour, TILE } from "./floorPalette";
 

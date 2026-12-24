@@ -1,7 +1,7 @@
 // The loader arm at a station's input: mounted on the floor beside the belt, it swings items from the pile into the machine while the station works.
 // It rests folded when the station is starved, and rests extended over the belt, still, when the station is blocked.
 import { Container, Graphics } from "pixi.js";
-import type { StationLayout } from "../layout/floorLayout";
+import type { StationLayout } from "../layout/line/lineLayout";
 import { machineColour, silhouetteAccent, TILE } from "./floorPalette";
 import { silhouetteOf } from "./MachineBody";
 

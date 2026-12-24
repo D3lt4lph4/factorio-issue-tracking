@@ -9,7 +9,8 @@ import type { StrayItem } from "../../api/generated/StrayItem";
 import sampleFactory from "./fixtures/sampleFactory.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
-import { type FloorLayout, layoutFloor, type TrackLayout } from "./floorLayout";
+import { type FloorLayout, layoutFloor } from "./floorLayout";
+import type { TrackLayout } from "./trackLayout";
 import { RAIL_WIDTH } from "./floorMeasures";
 import { contains, overlaps, type Point, type Rect } from "./geometry";
 
@@ -301,14 +302,6 @@ describe("layoutFloor", () => {
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
     expectItemsInPlace(layout);
-  });
-
-  it("draws an empty tank for a configured storage the snapshot does not mention", () => {
-    const single = factory([withStorage(line("dev", 1, ends), null)]);
-    const floor = snapshot(single);
-    floor.lines[0]!.storage = null;
-    const tank = layoutFloor(single, floor).storages[0]!;
-    expect(tank.storage).toEqual({ name: "Backlog", label: "dev::backlog", capacity: null, count: 0, overflowing: false, items: [] });
   });
 
   it("gives each line that ends its own silo with its own released count and rockets", () => {

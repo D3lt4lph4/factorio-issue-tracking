@@ -1,6 +1,7 @@
 // Where the walls of the factories are opened for the railway: one gate wherever a side of a track crosses a wall. The walls
 // and the trains both read this list, so a gate and its opening always have the same place in it.
-import type { FactoryLayout, FloorLayout } from "../layout/floorLayout";
+import type { FactoryLayout } from "../layout/factoryLayout";
+import type { FloorLayout } from "../layout/floorLayout";
 import type { Point, Rect } from "../layout/geometry";
 
 export interface GateSpot {

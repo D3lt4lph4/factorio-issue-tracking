@@ -2,7 +2,7 @@
 // It shows their count, and a pipe joins it to the storage (or, on a line without one, to the first belt).
 import { Container, Graphics, type Text } from "pixi.js";
 import { PARKED_PIPE } from "../layout/floorMeasures";
-import type { ParkedTankLayout } from "../layout/floorLayout";
+import type { ParkedTankLayout } from "../layout/line/lineLayout";
 import { floorText } from "./floorText";
 import { hoverColour, parkedColour, selectionColour, textColour, TILE } from "./floorPalette";
 

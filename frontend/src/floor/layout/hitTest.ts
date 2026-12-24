@@ -37,16 +37,16 @@ const NAME_ABOVE = 1;
 
 /**
  * `tolerance` (in tiles) widens every target, so small things stay tappable when the floor is zoomed out.
- * Without `withItems` (the simplified floor, where items are not drawn) only stations and belts are found.
+ * Without `withItems` (the simplified floor, where items are not drawn) work items are not found.
  */
-export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withItems = true): FloorHit | null {
-  const reach = ITEM_SIZE / 2 + tolerance;
+export function hitTest(floorLayout: FloorLayout, point: Point, tolerance = 0, withItems = true): FloorHit | null {
+  const reachFromCentre = ITEM_SIZE / 2 + tolerance;
   let nearest: { hit: FloorHit; distance: number } | null = null;
-  for (const item of withItems ? layout.items : []) {
-    const dx = Math.abs(point.x - item.centre.x);
-    const dy = Math.abs(point.y - item.centre.y);
-    if (dx <= reach && dy <= reach) {
-      const distance = Math.hypot(dx, dy);
+  for (const item of withItems ? floorLayout.items : []) {
+    const distanceX = Math.abs(point.x - item.centre.x);
+    const distanceY = Math.abs(point.y - item.centre.y);
+    if (distanceX <= reachFromCentre && distanceY <= reachFromCentre) {
+      const distance = Math.hypot(distanceX, distanceY);
       if (!nearest || distance < nearest.distance) {
         nearest = {
           hit: { kind: "station", lineKey: item.lineKey, stepLabel: item.stepLabel, workItemId: item.item.work_item_id },
@@ -59,46 +59,46 @@ export function hitTest(layout: FloorLayout, point: Point, tolerance = 0, withIt
     return nearest.hit;
   }
 
-  for (const storage of layout.storages) {
+  for (const storage of floorLayout.storages) {
     const { x, y, w, h } = storage.rect;
     if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
       return { kind: "storage", lineKey: storage.lineKey };
     }
   }
 
-  for (const spill of layout.spills) {
+  for (const spill of floorLayout.spills) {
     if (contains(spill.rect, point, tolerance)) {
       return { kind: "spill", lineKey: spill.lineKey };
     }
   }
 
-  for (const tank of layout.parkedTanks) {
+  for (const tank of floorLayout.parkedTanks) {
     if (contains(tank.rect, point, tolerance)) {
       return { kind: "parked", lineKey: tank.lineKey, label: tank.label };
     }
   }
 
-  for (const ore of layout.ores) {
+  for (const ore of floorLayout.ores) {
     const { x, y, w, h } = ore.rect;
     if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
       return { kind: "ore", name: ore.patch.name };
     }
   }
 
-  for (const silo of layout.silos) {
+  for (const silo of floorLayout.silos) {
     if (contains(silo.rect, point, tolerance)) {
       return { kind: "silo", lineKey: silo.lineKey };
     }
   }
 
-  for (const station of layout.stations) {
+  for (const station of floorLayout.stations) {
     const { x, y, w, h } = station.rect;
     if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
       return { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null };
     }
   }
 
-  for (const belt of layout.belts) {
+  for (const belt of floorLayout.belts) {
     if (belt.stepLabel !== null && contains(belt.rect, point, tolerance)) {
       return { kind: "station", lineKey: belt.lineKey, stepLabel: belt.stepLabel, workItemId: null };
     }

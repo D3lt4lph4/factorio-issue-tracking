@@ -84,11 +84,15 @@ issue-factory/
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
       │  │               configuredLine.ts and lineFloorOf.ts (a line by its key, in the configuration and in the snapshot), openWorkItems.ts (every open work item of the floor),
       │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
-      │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: rows, belts, corner/tee
-      │  │               junctions, mergers, storage tanks (after the merger, before the first belt), stations, exit chests, a silo per line, the spilled items, the ore patches on their strip; feeders stacked left of the line they feed), lineTree,
-      │  │               beltPile, stationSlots, hitTest (item, storage, spilled items, parked tank, ore patch, silo, station, belt), geometry, floorMeasures, detailLevel (zoom -> detailed/simplified blend),
-      │  │               initialFrame (what the view opens on; phone: floor height around the most troubled station);
-      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items)
+      │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: measures the factories, places them, joins all they hold),
+      │  │               factoryLayout (the main factory with its lines and ore, the two column factories with their groups), trackLayout (tracks, train stops, platforms in the yards, rails under the column platforms),
+      │  │               feederLayout (the lines feeding a line stacked on its left, and the merger, corners, side inlets and collecting belts joining them), oreLayout (the ore patches on their strip),
+      │  │               line/ = one line laid along its flow, east, south or north: lineLayout (name, storage, parked tanks, spilled items, belts, stations, work items, exit chests, silo or platform),
+      │  │               lineFlow (distances along and across the flow -> places on the floor), beltPile (waiting items on a belt), stationPlaces (a machine's width and its places),
+      │  │               lineWithFloor (each configured line joined with its floor, an error naming the line when a part is missing), lineTree (which lines feed which), geometry, floorMeasures (every size, in tiles),
+      │  │               hitTest (item, storage, spilled items, parked tank, ore patch, silo, station, belt), detailLevel (zoom -> detailed/simplified blend), initialFrame (what the view opens on; phone: floor height around the most troubled station);
+      │  │               recordedLayouts.test.ts compares layouts with fixtures/recordedLayouts/*.json (RECORD_LAYOUT=1 records them again after a wanted change);
+      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items), everyPartFloor.ts (a made-up floor with the parts the sample lacks)
       │  ├─ travel/      pure TS: snapshotDiff (which items moved, were taken out of a storage, entered, left and to which chest), travelPath (the way along the
       │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload trips)
       │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
