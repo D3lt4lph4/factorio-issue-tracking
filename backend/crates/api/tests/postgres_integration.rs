@@ -19,7 +19,7 @@ use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue};
 use factory_store::sync_run::StartedRun;
-use factory_store::{PgPool, floor_data, sync_run, synced_work_item, work_item};
+use factory_store::{PgPool, sync_run, synced_factory, synced_work_item, work_item};
 use factory_sync::{IssueSource, sync_now};
 use http_body_util::BodyExt;
 use serde_json::Value;
@@ -165,14 +165,14 @@ async fn saved_work_items_come_back_unchanged() {
         .await
         .unwrap();
 
-    let data = floor_data::load(&database.pool).await.unwrap();
-    assert_eq!(data.work_items, vec![synced.work_item.clone()]);
-    assert_eq!(data.label_changes, synced.label_changes);
-    assert_eq!(data.merge_requests, synced.merge_requests);
-    assert_eq!(data.features.len(), 1);
-    assert_eq!(data.features[0].title, "Billing");
-    assert_eq!(data.feature_memberships.len(), 1);
-    assert_eq!(data.feature_memberships[0].work_item_id, 7);
+    let synced_factory = synced_factory::load(&database.pool).await.unwrap();
+    assert_eq!(synced_factory.work_items, vec![synced.work_item.clone()]);
+    assert_eq!(synced_factory.label_changes, synced.label_changes);
+    assert_eq!(synced_factory.merge_requests, synced.merge_requests);
+    assert_eq!(synced_factory.features.len(), 1);
+    assert_eq!(synced_factory.features[0].title, "Billing");
+    assert_eq!(synced_factory.feature_memberships.len(), 1);
+    assert_eq!(synced_factory.feature_memberships[0].work_item_id, 7);
     assert_eq!(work_item::count(&database.pool).await.unwrap(), 1);
     database.drop_schema().await;
 }
@@ -198,11 +198,11 @@ async fn a_changed_work_item_replaces_its_features_and_keeps_its_history() {
         .await
         .unwrap();
 
-    let data = floor_data::load(&database.pool).await.unwrap();
-    assert_eq!(data.work_items[0].title, "TASK-7 Renamed");
-    assert!(data.feature_memberships.is_empty());
-    assert_eq!(data.label_changes.len(), 2);
-    assert_eq!(data.label_changes[1].action, LabelAction::Removed);
+    let synced_factory = synced_factory::load(&database.pool).await.unwrap();
+    assert_eq!(synced_factory.work_items[0].title, "TASK-7 Renamed");
+    assert!(synced_factory.feature_memberships.is_empty());
+    assert_eq!(synced_factory.label_changes.len(), 2);
+    assert_eq!(synced_factory.label_changes[1].action, LabelAction::Removed);
     database.drop_schema().await;
 }
 

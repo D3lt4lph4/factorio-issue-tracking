@@ -4,18 +4,28 @@ use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::check::Check;
 use factory_domain::client::Client;
 use factory_domain::factory::Factory;
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::storage::Storage;
+use factory_domain::synced_factory::SyncedFactory;
 use factory_domain::work_item::WorkItem;
 
-/// An instant in December 2026 (the 7th is a Monday, the 12th and 13th a weekend).
-pub fn at(day: u32, hour: u32) -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 12, day, hour, 0, 0).unwrap()
+use crate::positioned_factory::PositionedFactory;
+use crate::positioned_work_item::positioned_work_items;
+use crate::snapshot_period::SnapshotPeriod;
+use crate::work_item_with_history::{WorkItemWithHistory, work_items_with_history};
+
+/// The start of that day of December 2026 (the 7th is a Monday, the 12th and 13th a weekend).
+pub fn december(day: u32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 12, day, 0, 0, 0).unwrap()
+}
+
+pub fn december_noon(day: u32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 12, day, 12, 0, 0).unwrap()
 }
 
 pub fn step(label: &str, places: u32, expected_days: f64) -> Step {
@@ -175,9 +185,9 @@ pub fn support_belts() -> Factory {
 }
 
 /// The work item, created from an e-mail of a client.
-pub fn by_email(mut item: WorkItem) -> WorkItem {
-    item.created_by_email = true;
-    item
+pub fn by_email(mut work_item: WorkItem) -> WorkItem {
+    work_item.created_by_email = true;
+    work_item
 }
 
 pub fn feeds(key: &str) -> LineDestination {
@@ -225,12 +235,53 @@ pub fn work_item(id: i64, labels: &[&str]) -> WorkItem {
         iteration: None,
         start_date: None,
         due_date: chrono::NaiveDate::from_ymd_opt(2027, 6, 30),
-        created_at: at(7, 0),
-        updated_at: at(7, 0),
+        created_at: december(7),
+        updated_at: december(7),
         closed_at: None,
         labels: labels.iter().map(|label| label.to_string()).collect(),
         created_by_email: false,
     }
+}
+
+/// The work item with no label change, merge request, feature or client.
+pub fn without_history(work_item: &WorkItem) -> WorkItemWithHistory<'_> {
+    WorkItemWithHistory {
+        work_item,
+        label_changes: vec![],
+        merge_requests: vec![],
+        feature_ids: vec![],
+        client_key: None,
+    }
+}
+
+/// These work items synced alone: no label change, merge request nor feature.
+pub fn synced_work_items(work_items: &[WorkItem]) -> SyncedFactory {
+    SyncedFactory {
+        work_items: work_items.to_vec(),
+        ..SyncedFactory::default()
+    }
+}
+
+/// The floor as it stands at `now`, counting everything ever released.
+pub fn everything_until(now: DateTime<Utc>) -> SnapshotPeriod {
+    SnapshotPeriod {
+        now,
+        released_since: None,
+    }
+}
+
+pub fn positioned_factory<'a>(
+    factory: &'a Factory,
+    synced_factory: &'a SyncedFactory,
+    snapshot_period: &'a SnapshotPeriod,
+) -> PositionedFactory<'a> {
+    let work_items_with_history = work_items_with_history(factory, synced_factory);
+    let positioned_work_items = positioned_work_items(
+        factory,
+        work_items_with_history,
+        snapshot_period.released_since,
+    );
+    PositionedFactory::new(factory, positioned_work_items, snapshot_period)
 }
 
 pub fn added(work_item_id: i64, label: &str, changed_at: DateTime<Utc>) -> LabelChange {
@@ -257,8 +308,8 @@ pub fn merge_request(
         state: "opened".to_string(),
         web_url: format!("https://gitlab.example/{repository}/-/merge_requests/{id}"),
         reviewers: reviewers.iter().map(|name| name.to_string()).collect(),
-        created_at: at(7, 0),
-        updated_at: at(7, 0),
+        created_at: december(7),
+        updated_at: december(7),
         merged_at: None,
     }
 }

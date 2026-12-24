@@ -1,4 +1,5 @@
-use factory_domain::feature::{FeatureAtSource, FeatureSource};
+use factory_domain::feature::FeatureAtSource;
+use factory_domain::feature_source::FeatureSource;
 use serde::Deserialize;
 
 use crate::error::GitlabError;

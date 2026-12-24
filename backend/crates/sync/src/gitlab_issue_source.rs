@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
-use factory_domain::feature::{FeatureAtSource, FeatureSource};
+use factory_domain::feature::FeatureAtSource;
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;

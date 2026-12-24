@@ -1,16 +1,5 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
-/// How the work items of one feature are found in GitLab.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-#[ts(export)]
-pub enum FeatureSource {
-    Epic,
-    LabelPrefix { prefix: String },
-    Parent,
-}
 
 /// Whether a feature is still open at its source (an epic is open or closed in GitLab).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

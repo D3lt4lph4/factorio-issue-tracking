@@ -4,7 +4,8 @@
 use factory_domain::check::Check;
 use factory_domain::client::Client;
 use factory_domain::factory::Factory;
-use factory_domain::feature::{Feature, FeatureSource, FeatureState};
+use factory_domain::feature::{Feature, FeatureState};
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::{
     ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,

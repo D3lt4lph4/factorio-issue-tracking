@@ -4,20 +4,22 @@
 use factory_domain::client::Client;
 use factory_domain::work_item::WorkItem;
 
+use crate::path_below::path_below;
+
 /// `clients` in file order. A project is contained on whole path segments: `acme/clients/haropa` contains
 /// `acme/clients/haropa/support` and not `acme/clients/haropa-test`.
-pub fn client_of<'a>(clients: &'a [Client], item: &WorkItem) -> Option<&'a Client> {
+pub fn client_of<'a>(clients: &'a [Client], work_item: &WorkItem) -> Option<&'a Client> {
     let labelled = |client: &&Client| {
         client
             .label
             .as_ref()
-            .is_some_and(|label| item.labels.contains(label))
+            .is_some_and(|label| work_item.labels.contains(label))
     };
     let in_project = |client: &&Client| {
-        client.projects.iter().any(|path| {
-            item.project_path
-                .strip_prefix(path.as_str())
-                .is_some_and(|below| below.is_empty() || below.starts_with('/'))
+        client.projects.iter().any(|client_path| {
+            // A client may be given one project: its path then is the path of the project itself.
+            work_item.project_path == *client_path
+                || path_below(client_path, &work_item.project_path).is_some()
         })
     };
     clients
@@ -39,9 +41,9 @@ mod tests {
     }
 
     fn key_of(labels: &[&str], project_path: &str) -> Option<String> {
-        let mut item = work_item(1, labels);
-        item.project_path = project_path.to_string();
-        client_of(&clients(), &item).map(|client| client.key.clone())
+        let mut work_item = work_item(1, labels);
+        work_item.project_path = project_path.to_string();
+        client_of(&clients(), &work_item).map(|client| client.key.clone())
     }
 
     #[test]

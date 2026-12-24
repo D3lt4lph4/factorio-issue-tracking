@@ -12,24 +12,24 @@ pub enum ItemPlace {
     Waiting,
 }
 
-/// Orders the items oldest entry first (then by work item id) and puts the first `places` in work.
-/// `entry` gives each item's entry time and work item id.
-pub fn station_load<T>(
+/// The items of a station with their place: the oldest entry first (then by work item id), the first `places` in work.
+/// `entered_at_and_id` gives when an item entered the step, and its work item id.
+pub fn items_with_place<T>(
     mut items: Vec<T>,
-    entry: impl Fn(&T) -> (DateTime<Utc>, i64),
+    entered_at_and_id: impl Fn(&T) -> (DateTime<Utc>, i64),
     places: u32,
 ) -> Vec<(T, ItemPlace)> {
-    items.sort_by_key(|item| entry(item));
+    items.sort_by_key(|item| entered_at_and_id(item));
     items
         .into_iter()
         .enumerate()
-        .map(|(index, item)| {
-            let place = if index < places as usize {
+        .map(|(item_index, item)| {
+            let item_place = if item_index < places as usize {
                 ItemPlace::InWork
             } else {
                 ItemPlace::Waiting
             };
-            (item, place)
+            (item, item_place)
         })
         .collect()
 }
@@ -37,12 +37,12 @@ pub fn station_load<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::at;
+    use crate::test_fixtures::december;
 
     #[test]
     fn oldest_are_in_work_and_the_rest_wait() {
-        let items = vec![(3, at(10, 0)), (1, at(8, 0)), (2, at(9, 0))];
-        let placed = station_load(items, |(id, entered)| (*entered, *id), 2);
+        let items = vec![(3, december(10)), (1, december(8)), (2, december(9))];
+        let placed = items_with_place(items, |(id, entered)| (*entered, *id), 2);
         let summary: Vec<(i64, ItemPlace)> = placed
             .iter()
             .map(|((id, _), place)| (*id, *place))
@@ -59,15 +59,15 @@ mod tests {
 
     #[test]
     fn same_entry_time_is_ordered_by_id() {
-        let items = vec![(5, at(8, 0)), (4, at(8, 0))];
-        let placed = station_load(items, |(id, entered)| (*entered, *id), 1);
-        assert_eq!(placed[0], ((4, at(8, 0)), ItemPlace::InWork));
-        assert_eq!(placed[1], ((5, at(8, 0)), ItemPlace::Waiting));
+        let items = vec![(5, december(8)), (4, december(8))];
+        let placed = items_with_place(items, |(id, entered)| (*entered, *id), 1);
+        assert_eq!(placed[0], ((4, december(8)), ItemPlace::InWork));
+        assert_eq!(placed[1], ((5, december(8)), ItemPlace::Waiting));
     }
 
     #[test]
     fn empty_station() {
-        let placed = station_load(
+        let placed = items_with_place(
             Vec::<(i64, DateTime<Utc>)>::new(),
             |(id, entered)| (*entered, *id),
             2,

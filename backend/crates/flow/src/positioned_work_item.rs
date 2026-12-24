@@ -1,0 +1,74 @@
+//! Each work item with where it is in the factory: every part of the floor snapshot is derived from these.
+
+use chrono::{DateTime, Utc};
+use factory_domain::factory::Factory;
+
+use crate::item_position::{ItemPosition, item_position};
+use crate::released::{closed_on_line, released_from_line};
+use crate::spilled::spilled_from_line;
+use crate::work_item_state::is_open;
+use crate::work_item_with_history::WorkItemWithHistory;
+
+/// A work item with where its labels place it, and the line it ended on or fell off. The lines are told by their index
+/// in the order of the configuration.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PositionedWorkItem<'a> {
+    pub work_item_with_history: WorkItemWithHistory<'a>,
+    /// Where its labels place it, open or closed; see `open_item_position` for what stands on the floor now.
+    pub item_position: ItemPosition,
+    /// The line it was on last, once closed; `None` while open, when it never was at a step or left through an exit.
+    pub closed_on_line_index: Option<usize>,
+    /// The line whose end released it, in the period of the snapshot; `None` when it was not released.
+    pub released_from_line_index: Option<usize>,
+    /// The line it fell off, when it is open and off the floor; `None` for the ore, and for what is not a stray.
+    pub spilled_from_line_index: Option<usize>,
+}
+
+impl PositionedWorkItem<'_> {
+    /// Where the work item stands on the floor; `None` once it is closed.
+    pub fn open_item_position(&self) -> Option<ItemPosition> {
+        is_open(self.work_item_with_history.work_item).then_some(self.item_position)
+    }
+}
+
+/// One per work item, in the same order. Only the work items closed at or after `released_since` are released; all of
+/// them when it is `None`.
+pub fn positioned_work_items<'a>(
+    factory: &Factory,
+    work_items_with_history: Vec<WorkItemWithHistory<'a>>,
+    released_since: Option<DateTime<Utc>>,
+) -> Vec<PositionedWorkItem<'a>> {
+    work_items_with_history
+        .into_iter()
+        .map(|work_item_with_history| {
+            positioned_work_item(factory, work_item_with_history, released_since)
+        })
+        .collect()
+}
+
+fn positioned_work_item<'a>(
+    factory: &Factory,
+    work_item_with_history: WorkItemWithHistory<'a>,
+    released_since: Option<DateTime<Utc>>,
+) -> PositionedWorkItem<'a> {
+    let work_item = work_item_with_history.work_item;
+    let label_changes = &work_item_with_history.label_changes;
+    let item_position = item_position(factory, work_item, label_changes);
+    let is_stray = is_open(work_item) && item_position == ItemPosition::OffFloor;
+    let spilled_from_line_index = if is_stray {
+        spilled_from_line(factory, work_item)
+    } else {
+        None
+    };
+    PositionedWorkItem {
+        item_position,
+        closed_on_line_index: closed_on_line(factory, work_item, label_changes),
+        released_from_line_index: released_from_line(
+            factory,
+            &work_item_with_history,
+            released_since,
+        ),
+        spilled_from_line_index,
+        work_item_with_history,
+    }
+}

@@ -5,28 +5,24 @@
 use factory_domain::factory::Factory;
 use factory_domain::work_item::WorkItem;
 
-use crate::item_position::only_takes;
+use crate::line_labels::line_labels;
+use crate::line_taking_work_item::restriction_takes;
 
-/// Asked only for open items that no line holds. `None`: no line claims the item, it is ore.
-pub fn spilled_from_line(factory: &Factory, item: &WorkItem) -> Option<usize> {
-    let carries = |label: &String| item.labels.contains(label);
+/// `None` when no line claims the item.
+pub fn spilled_from_line(factory: &Factory, work_item: &WorkItem) -> Option<usize> {
+    let carries = |label: &String| work_item.labels.contains(label);
     factory
         .lines
         .iter()
         .position(|line| {
-            line.category.as_ref().is_some_and(carries) && only_takes(factory, line, item)
+            line.category.as_ref().is_some_and(carries)
+                && restriction_takes(factory, line, work_item)
         })
         .or_else(|| {
             factory.lines.iter().position(|line| {
                 line.category.is_some()
-                    && only_takes(factory, line, item)
-                    && (line.steps.iter().any(|step| carries(&step.label))
-                        || line.exits.iter().any(|exit| carries(&exit.label))
-                        || line
-                            .storage
-                            .as_ref()
-                            .is_some_and(|storage| carries(&storage.label))
-                        || line.parked.iter().any(|parked| carries(&parked.label)))
+                    && restriction_takes(factory, line, work_item)
+                    && line_labels(line).any(carries)
             })
         })
 }
@@ -55,14 +51,14 @@ mod tests {
 
     #[test]
     fn an_item_carrying_the_category_of_a_line_fell_off_that_line() {
-        let item = work_item(1, &["cat::dev", "dev::stale"]);
-        assert_eq!(spilled_from_line(&two_lines(), &item), Some(2));
+        let work_item = work_item(1, &["cat::dev", "dev::stale"]);
+        assert_eq!(spilled_from_line(&two_lines(), &work_item), Some(2));
     }
 
     #[test]
     fn an_item_carrying_two_categories_fell_off_the_first_line_in_file_order() {
-        let item = work_item(1, &["cat::dev", "cat::spec"]);
-        assert_eq!(spilled_from_line(&two_lines(), &item), Some(0));
+        let work_item = work_item(1, &["cat::dev", "cat::spec"]);
+        assert_eq!(spilled_from_line(&two_lines(), &work_item), Some(0));
     }
 
     #[test]
@@ -78,14 +74,14 @@ mod tests {
     fn an_item_carrying_the_parked_label_of_a_line_without_its_category_fell_off_that_line() {
         let mut lines = two_lines();
         lines.lines[2] = with_parked(lines.lines[2].clone(), "dev::stale");
-        let item = work_item(1, &["dev::stale"]);
-        assert_eq!(spilled_from_line(&lines, &item), Some(2));
+        let work_item = work_item(1, &["dev::stale"]);
+        assert_eq!(spilled_from_line(&lines, &work_item), Some(2));
     }
 
     #[test]
     fn an_item_carrying_a_step_of_a_line_without_its_category_fell_off_that_line() {
-        let item = work_item(1, &["dev::doing"]);
-        assert_eq!(spilled_from_line(&two_lines(), &item), Some(2));
+        let work_item = work_item(1, &["dev::doing"]);
+        assert_eq!(spilled_from_line(&two_lines(), &work_item), Some(2));
     }
 
     #[test]
@@ -98,15 +94,15 @@ mod tests {
             ),
             "cat::dev",
         )]);
-        let item = work_item(1, &["dev::backlog"]);
-        assert_eq!(spilled_from_line(&stored, &item), Some(0));
+        let work_item = work_item(1, &["dev::backlog"]);
+        assert_eq!(spilled_from_line(&stored, &work_item), Some(0));
     }
 
     #[test]
     fn the_category_of_a_line_wins_over_a_step_of_another_line() {
         // A request of the spec line waiting for a release: it stays beside spec.
-        let item = work_item(1, &["cat::spec", "dev::doing"]);
-        assert_eq!(spilled_from_line(&two_lines(), &item), Some(0));
+        let work_item = work_item(1, &["cat::spec", "dev::doing"]);
+        assert_eq!(spilled_from_line(&two_lines(), &work_item), Some(0));
     }
 
     #[test]
@@ -120,8 +116,8 @@ mod tests {
 
     #[test]
     fn a_work_item_that_is_only_a_bug_fell_off_the_bugs_line() {
-        let item = work_item(1, &["kind::bug"]);
-        assert_eq!(spilled_from_line(&category_first(), &item), Some(0));
+        let work_item = work_item(1, &["kind::bug"]);
+        assert_eq!(spilled_from_line(&category_first(), &work_item), Some(0));
     }
 
     #[test]

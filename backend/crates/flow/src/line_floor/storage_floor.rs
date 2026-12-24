@@ -1,0 +1,260 @@
+//! The storage of a line on the floor: its fill against its capacity and its items in the order they should be started
+//! (priority, then the longest stored_work_item). Stored items are not started: no age tone, no lateness in a step, no step requirement;
+//! only the configured checks apply to them.
+
+use chrono::{DateTime, Utc};
+use factory_domain::storage::Storage;
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::item_position::ItemPosition;
+use crate::line_floor::item_priority::item_priority;
+use crate::line_floor::item_warnings::{ItemWarning, failed_check_warnings};
+use crate::positioned_factory::PositionedFactory;
+use crate::work_item_with_history::WorkItemWithHistory;
+use crate::working_days::working_days_between;
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct StorageFloor {
+    pub name: String,
+    pub label: String,
+    pub capacity: Option<u32>,
+    /// How many items it holds.
+    pub count: u32,
+    /// It holds more than its capacity; never when no capacity is set.
+    pub overflowing: bool,
+    /// Highest priority first (items without a priority last), then the longest stored, then by work item id.
+    pub items: Vec<StoredItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct StoredItem {
+    #[ts(type = "number")]
+    pub work_item_id: i64,
+    #[ts(type = "number")]
+    pub iid: i64,
+    pub project_path: String,
+    pub title: String,
+    pub web_url: String,
+    pub assignees: Vec<String>,
+    /// Ids of the features the item belongs to; empty when none.
+    #[ts(type = "Array<number>")]
+    pub features: Vec<i64>,
+    /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
+    pub client: Option<String>,
+    /// From the priority label; a lower number comes first. `None` without one.
+    pub priority: Option<u32>,
+    /// Working days since the item entered the storage.
+    pub days_in_storage: f64,
+    /// Only failed checks.
+    pub warnings: Vec<ItemWarning>,
+}
+
+/// A work item waiting in a storage since `entered_at`.
+struct StoredWorkItem<'a> {
+    work_item_with_history: &'a WorkItemWithHistory<'a>,
+    entered_at: DateTime<Utc>,
+}
+
+/// `None` when the line has no storage.
+pub fn storage_floor(
+    positioned_factory: &PositionedFactory,
+    line_index: usize,
+) -> Option<StorageFloor> {
+    let storage = positioned_factory.factory.lines[line_index]
+        .storage
+        .as_ref()?;
+    let stored_items = stored_items(positioned_factory, line_index, storage);
+    let stored_item_count = stored_items.len() as u32;
+    Some(StorageFloor {
+        name: storage.name.clone(),
+        label: storage.label.clone(),
+        capacity: storage.capacity,
+        count: stored_item_count,
+        overflowing: storage
+            .capacity
+            .is_some_and(|capacity| stored_item_count > capacity),
+        items: stored_items,
+    })
+}
+
+/// How many open work items wait in the storage of the line; 0 when it has none.
+pub fn stored_work_item_count(positioned_factory: &PositionedFactory, line_index: usize) -> usize {
+    stored_work_items(positioned_factory, line_index).count()
+}
+
+fn stored_work_items<'a>(
+    positioned_factory: &'a PositionedFactory,
+    line_index: usize,
+) -> impl Iterator<Item = StoredWorkItem<'a>> {
+    positioned_factory
+        .positioned_work_items
+        .iter()
+        .filter_map(
+            move |positioned_work_item| match positioned_work_item.open_item_position() {
+                Some(ItemPosition::InStorage {
+                    line_index: storage_line_index,
+                    entered_at,
+                }) if storage_line_index == line_index => Some(StoredWorkItem {
+                    work_item_with_history: &positioned_work_item.work_item_with_history,
+                    entered_at,
+                }),
+                _ => None,
+            },
+        )
+}
+
+/// In the order they should be started.
+fn stored_items(
+    positioned_factory: &PositionedFactory,
+    line_index: usize,
+    storage: &Storage,
+) -> Vec<StoredItem> {
+    let line = &positioned_factory.factory.lines[line_index];
+    let priority_of = |stored_work_item: &StoredWorkItem| {
+        item_priority(
+            stored_work_item.work_item_with_history.work_item,
+            &storage.priority_prefix,
+        )
+    };
+    let mut stored_work_items: Vec<StoredWorkItem> =
+        stored_work_items(positioned_factory, line_index).collect();
+    stored_work_items.sort_by_cached_key(|stored_work_item| {
+        let priority = priority_of(stored_work_item);
+        (
+            priority.is_none(),
+            priority,
+            stored_work_item.entered_at,
+            stored_work_item.work_item_with_history.work_item.id,
+        )
+    });
+    stored_work_items
+        .into_iter()
+        .map(|stored_work_item| {
+            let work_item = stored_work_item.work_item_with_history.work_item;
+            StoredItem {
+                work_item_id: work_item.id,
+                iid: work_item.iid,
+                project_path: work_item.project_path.clone(),
+                title: work_item.title.clone(),
+                web_url: work_item.web_url.clone(),
+                assignees: work_item.assignees.clone(),
+                features: stored_work_item.work_item_with_history.feature_ids.clone(),
+                client: stored_work_item
+                    .work_item_with_history
+                    .client_key
+                    .map(str::to_string),
+                priority: priority_of(&stored_work_item),
+                days_in_storage: working_days_between(
+                    stored_work_item.entered_at,
+                    positioned_factory.snapshot_period.now,
+                ),
+                warnings: failed_check_warnings(
+                    &positioned_factory.compiled_checks,
+                    &line.key,
+                    work_item,
+                ),
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::floor_snapshot_fixtures::{closed, snapshot};
+    use crate::line_floor::station_state::StationState;
+    use crate::test_fixtures::{
+        added, check, december, ends, everything_until, factory, line, positioned_factory, step,
+        synced_work_items, with_storage, work_item,
+    };
+    use factory_domain::factory::Factory;
+    use factory_domain::synced_factory::SyncedFactory;
+
+    /// One line, whose storage `dev::backlog` holds that many.
+    fn factory_with_storage(capacity: Option<u32>) -> Factory {
+        factory(vec![with_storage(
+            line("dev", vec![step("dev::doing", 1, 1.0)], ends()),
+            "dev::backlog",
+            capacity,
+        )])
+    }
+
+    /// The storage of the only line of the factory, on Friday 11 December.
+    fn storage_floor_of(factory: &Factory, synced_factory: &SyncedFactory) -> StorageFloor {
+        let snapshot_period = everything_until(december(11));
+        let positioned_factory = positioned_factory(factory, synced_factory, &snapshot_period);
+        storage_floor(&positioned_factory, 0).unwrap()
+    }
+
+    #[test]
+    fn ordered_by_priority_then_longest_stored_with_unprioritised_last() {
+        let stored_since = |id: i64, day: u32| added(id, "dev::backlog", december(day));
+        let synced_factory = SyncedFactory {
+            work_items: vec![
+                work_item(1, &["dev::backlog"]),
+                work_item(2, &["dev::backlog", "priority::2"]),
+                work_item(3, &["dev::backlog", "priority::1"]),
+                work_item(4, &["dev::backlog", "priority::2"]),
+                work_item(5, &["dev::backlog"]),
+            ],
+            label_changes: vec![
+                stored_since(1, 9),
+                stored_since(2, 10),
+                stored_since(3, 10),
+                stored_since(4, 8),
+                stored_since(5, 8),
+            ],
+            ..SyncedFactory::default()
+        };
+        let floor = storage_floor_of(&factory_with_storage(None), &synced_factory);
+        let order: Vec<i64> = floor
+            .items
+            .iter()
+            .map(|stored_item| stored_item.work_item_id)
+            .collect();
+        assert_eq!(order, vec![3, 4, 2, 5, 1]);
+        assert_eq!(floor.items[0].priority, Some(1));
+        assert_eq!(floor.items[1].days_in_storage, 3.0);
+        assert_eq!(floor.count, 5);
+        assert!(!floor.overflowing);
+    }
+
+    #[test]
+    fn overflowing_only_above_the_capacity() {
+        let synced_factory = synced_work_items(&[
+            work_item(1, &["dev::backlog"]),
+            work_item(2, &["dev::backlog"]),
+        ]);
+        let overflows = |capacity| {
+            storage_floor_of(&factory_with_storage(capacity), &synced_factory).overflowing
+        };
+        assert!(overflows(Some(1)));
+        assert!(!overflows(Some(2)));
+        assert!(!overflows(None));
+    }
+
+    #[test]
+    fn only_checks_warn_not_a_missing_due_date() {
+        let mut work_item = work_item(1, &["dev::backlog"]);
+        work_item.due_date = None;
+        let mut factory = factory_with_storage(None);
+        factory.checks = vec![check("Task", "all", "TASK")];
+        let floor = storage_floor_of(&factory, &synced_work_items(&[work_item]));
+        assert_eq!(
+            floor.items[0].warnings,
+            vec![ItemWarning::CheckFailed {
+                check: "Task".to_string()
+            }]
+        );
+    }
+
+    #[test]
+    fn closed_stored_items_are_not_in_the_storage() {
+        let floor = snapshot(&[closed(1, &["dev::backlog"], 8)], &[], &[]);
+        assert_eq!(floor.lines[1].storage.as_ref().unwrap().count, 0);
+        assert_eq!(floor.lines[1].stations[0].state, StationState::Starved);
+    }
+}

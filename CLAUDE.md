@@ -30,7 +30,7 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - No catch-all names: no `utils`, `helpers`, `common`, `misc`, `shared`, no `types.rs` dumping ground, no `mod.rs`-only logic.
 - Every crate's `lib.rs` and every front end folder's entry file starts with one or two sentences saying what it is for and what it must not contain.
 - No speculative placeholder files for later phases; planned parts are listed below, not created.
-- Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `simulator` on `domain` and `config` only (its tests also use `gitlab` as a dev-dependency); `api` on everything (not `simulator`).
+- Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `simulator` on `domain` and `config` only (its tests also use `gitlab` as a dev-dependency); the tests of `sample` also use `config`; `api` on everything (not `simulator`).
 
 ## Tree (phases 1 to 6 exist now)
 
@@ -46,24 +46,31 @@ issue-factory/
 ├─ backend/              Cargo workspace (`cargo build|test|clippy` run here), Dockerfile
 │  ├─ .cargo/config.toml sets TS_RS_EXPORT_DIR for the type export
 │  └─ crates/
-│     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature,
-│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, client, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), factory (the whole validated configuration)
+│     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature, feature_source (how features are found in GitLab),
+│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, client, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), synced_factory (everything last synced: returned by `store`, read by `flow`), factory (the whole validated configuration)
 │     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope, validate_storage, validate_categories, validate_clients)
-│     ├─ flow/           [phase 2] pure calculations, one rule per file, assembled by floor_snapshot.rs (input, output types, `floor_snapshot()`):
-│     │                  working_days, step_at, next_step, item_position (step, exit, storage or off the floor), time_in_step, station_load,
-│     │                  station_state (incl. idle and the storage/feeds rule), item_age, item_priority, storage_floor (a line's storage and its ordered items),
-│     │                  compiled_checks, item_warnings, item_schedule, exit_count, released (total and per ending line), silo (the rockets of a line: one per iteration), client_of (the client of a work item), spilled (which line a stray fell off), stray_item, ore_patches, feature_progress (open, not_started, stuck);
-│     │                  test_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted)
+│     ├─ flow/           [phase 2] pure calculations, one concept per file, assembled by floor_snapshot.rs (`floor_snapshot()` and the counts of the whole floor):
+│     │                  the steps of the calculation: snapshot_period (now, and since when releases count), work_item_with_history (a work item joined with its label changes, merge requests, features and client),
+│     │                  positioned_work_item (the same with its position and the line it ended on or fell off), positioned_factory (the factory with all of them: what every part below is derived from);
+│     │                  the rules placing a work item: item_position (step, exit, storage, parked tank or off the floor), line_taking_work_item (category, restriction, belts of one process), last_step,
+│     │                  label_added_at, released (the line a closed work item ended on, and whether it released it), spilled (which line a stray fell off), work_item_state (open or closed),
+│     │                  step_address, next_step, line_labels, path_below, client_of (the client of a work item), compiled_checks, working_days;
+│     │                  line_floor.rs and line_floor/ (a line and its parts): station_floor, station_load, station_state (incl. idle and the storage/feeds rule), work_item_at_step, floor_item, item_place (in work or waiting),
+│     │                  item_age, item_schedule, item_warnings, storage_floor (a line's storage and its ordered items), item_priority, silo (the rockets of a line: one per iteration), exit_count, parked_tank_floor;
+│     │                  beside the lines: ore_patches, stray_item (an item in no station nor storage, as listed), feature_progress (open, not_started, stuck);
+│     │                  test_fixtures.rs and floor_snapshot_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted),
+│     │                  tests/recorded_floor_snapshot/ (the whole snapshot of a factory using every feature, compared with tests/recorded/rich_floor_snapshot.json), tests/recorded/ (the recording, and recorded_text.rs which compares, also used by the tests of `sample`)
 │     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues, label_events, open_epics,
 │     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, feature_of_issue;
 │     │                  tests/client_against_mock_gitlab.rs (local axum mock) with tests/fixtures/*.json
 │     ├─ store/          [phase 3] Postgres pool, migrations (crates/store/migrations/*.sql), one query file per table (work_item, label_change,
-│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + floor_data (load everything for the floor)
-│     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names)
+│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + synced_factory (load everything synced)
+│     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names);
+│     │                  tests/recorded_sample_work_items.rs (the sample of factory.yaml compared with tests/recorded/)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
 │     ├─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
 │     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background;
-│     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL)
+│     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL), tests/unreachable_database.rs (what the routes answer without a database)
 │     └─ simulator/      [phase 6] a stand-in for GitLab (binary `factory-simulator`, package `factory-simulator`): a world of issues, label changes, merge requests and features
 │                        built from factory.yaml, advanced by pure rules, served on the GitLab REST v4 paths the `gitlab` crate reads.
 │                        world/ (state: simulated_issue, simulated_label_change, simulated_merge_request, simulated_feature, world_state, simulated_setup,
@@ -83,7 +90,7 @@ issue-factory/
       ├─ client/         ClientFilter.vue, selectedClient.ts, clientOption.ts (the client choice as the value of the select, and back)
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
       │  │               configuredLine.ts and lineFloorOf.ts (a line by its key, in the configuration and in the snapshot), openWorkItems.ts (every open work item of the floor),
-      │  │               loadedFloor.ts (factory + snapshot from the back end), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
+      │  │               loadedFloor.ts (factory + snapshot from the back end, and the layout made from them; a failure of either is shown on the page and written to the console), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: measures the factories, places them, joins all they hold),
       │  │               factoryLayout (the main factory with its lines and ore, the two column factories with their groups), trackLayout (tracks, train stops, platforms in the yards, rails under the column platforms),
       │  │               feederLayout (the lines feeding a line stacked on its left, and the merger, corners, side inlets and collecting belts joining them), oreLayout (the ore patches on their strip),

@@ -1,13 +1,9 @@
 //! The state of a station (bottleneck, blocked, idle, starved, running) and whether the belt before it moves.
-//!
-//! Storage (items not started yet) is not a queue: stored items never make a station a bottleneck. An empty first station
-//! of a line whose storage holds items is `Idle` (work is there to start, nobody started it), not `Starved` (nothing comes in).
-//! Blocked follows `next_step` as before: the last station of a line that feeds another is blocked only when the fed line's
-//! first station is a bottleneck. The fed line's storage never blocks it: it has no places, so it can always take more
-//! (a storage beyond its capacity overflows, which the storage itself shows).
 
 use serde::Serialize;
 use ts_rs::TS;
+
+use crate::line_floor::station_load::StationLoad;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -33,34 +29,25 @@ pub enum BeltState {
     Stopped,
 }
 
-/// How many items a station holds (in work and waiting) and how many places it has.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Load {
-    pub held: usize,
-    pub places: u32,
-}
-
-impl Load {
-    pub fn waiting(&self) -> usize {
-        self.held.saturating_sub(self.places as usize)
-    }
-
-    pub fn is_bottleneck(&self) -> bool {
-        let waiting = self.waiting();
-        waiting > 0 && waiting >= self.places as usize
-    }
-}
-
-/// `next` is the load of the next station (see `next_step`), if there is one.
-/// `stored_before` is how many items the storage before this station holds: those of the line's storage for its first station, else 0.
-pub fn station_state(load: Load, next: Option<Load>, stored_before: usize) -> StationState {
-    if load.is_bottleneck() {
+/// `next_station_load` is that of the station the items go to after this one, if there is one;
+/// `stored_work_item_count` is how many wait in a storage just before this station.
+pub fn station_state(
+    station_load: StationLoad,
+    next_station_load: Option<StationLoad>,
+    stored_work_item_count: usize,
+) -> StationState {
+    let is_empty = station_load.held_work_item_count == 0;
+    let is_next_a_bottleneck =
+        next_station_load.is_some_and(|next_station_load| next_station_load.is_bottleneck());
+    if station_load.is_bottleneck() {
         StationState::Bottleneck
-    } else if load.held > 0 && next.is_some_and(|next| next.is_bottleneck()) {
+    } else if !is_empty && is_next_a_bottleneck {
+        // Only the next station can block: a storage in between has no places, it can always take more.
         StationState::Blocked
-    } else if load.held == 0 && stored_before > 0 {
+    } else if is_empty && stored_work_item_count > 0 {
+        // Work is there to start and nobody started it. Stored items are no queue: they never make a bottleneck.
         StationState::Idle
-    } else if load.held == 0 {
+    } else if is_empty {
         StationState::Starved
     } else {
         StationState::Running
@@ -68,8 +55,8 @@ pub fn station_state(load: Load, next: Option<Load>, stored_before: usize) -> St
 }
 
 /// The belt before a station.
-pub fn belt_state(station: StationState) -> BeltState {
-    if station == StationState::Bottleneck {
+pub fn belt_state(station_state: StationState) -> BeltState {
+    if station_state == StationState::Bottleneck {
         BeltState::Stopped
     } else {
         BeltState::Moving
@@ -80,8 +67,11 @@ pub fn belt_state(station: StationState) -> BeltState {
 mod tests {
     use super::*;
 
-    fn load(held: usize, places: u32) -> Load {
-        Load { held, places }
+    fn load(held_work_item_count: usize, places: u32) -> StationLoad {
+        StationLoad {
+            held_work_item_count,
+            places,
+        }
     }
 
     #[test]

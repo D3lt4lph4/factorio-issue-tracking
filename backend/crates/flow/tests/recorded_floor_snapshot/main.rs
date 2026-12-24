@@ -11,8 +11,9 @@ use std::path::Path;
 use factory_domain::feature_membership::FeatureMembership;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
+use factory_domain::synced_factory::SyncedFactory;
 use factory_domain::work_item::WorkItem;
-use factory_flow::{FloorInput, floor_snapshot};
+use factory_flow::{SnapshotPeriod, floor_snapshot};
 
 use crate::recorded_text::assert_matches_recorded_file;
 use crate::rich_factory::{rich_factory, rich_features};
@@ -40,16 +41,19 @@ fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
         .flat_map(|with_history| with_history.feature_memberships())
         .collect();
 
-    let snapshot = floor_snapshot(&FloorInput {
-        factory: &rich_factory(),
-        work_items: &work_items,
-        label_changes: &label_changes,
-        merge_requests: &merge_requests,
-        features: &rich_features(),
-        feature_memberships: &feature_memberships,
+    let synced_factory = SyncedFactory {
+        work_items,
+        label_changes,
+        merge_requests,
+        features: rich_features(),
+        feature_memberships,
+    };
+    let snapshot_period = SnapshotPeriod {
         now: now(),
         released_since: None,
-    });
+    };
+
+    let snapshot = floor_snapshot(&rich_factory(), &synced_factory, &snapshot_period);
 
     let recorded_file =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/recorded/rich_floor_snapshot.json");

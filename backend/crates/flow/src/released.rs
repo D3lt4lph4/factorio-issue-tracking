@@ -6,13 +6,17 @@ use factory_domain::label_change::LabelChange;
 use factory_domain::line::LineDestination;
 use factory_domain::work_item::WorkItem;
 
-use crate::item_position::{is_open, last_step};
+use crate::last_step::last_step;
+use crate::work_item_state::is_open;
+use crate::work_item_with_history::WorkItemWithHistory;
 
-/// Whether the item was closed at or after `since`; always true without `since`.
-pub fn closed_since(item: &WorkItem, since: Option<DateTime<Utc>>) -> bool {
-    match since {
+/// Whether the item was closed at or after `released_since`; always true without it.
+pub fn closed_since(work_item: &WorkItem, released_since: Option<DateTime<Utc>>) -> bool {
+    match released_since {
         None => true,
-        Some(since) => item.closed_at.is_some_and(|closed_at| closed_at >= since),
+        Some(released_since) => work_item
+            .closed_at
+            .is_some_and(|closed_at| closed_at >= released_since),
     }
 }
 
@@ -20,51 +24,46 @@ pub fn closed_since(item: &WorkItem, since: Option<DateTime<Utc>>) -> bool {
 /// `None` for an open item, one that never was at a step, and one carrying an exit label (it left its line another way).
 pub fn closed_on_line(
     factory: &Factory,
-    item: &WorkItem,
-    history: &[&LabelChange],
+    work_item: &WorkItem,
+    label_changes: &[&LabelChange],
 ) -> Option<usize> {
-    let in_exit = factory
+    let left_by_exit = factory
         .lines
         .iter()
         .flat_map(|line| &line.exits)
-        .any(|exit| item.labels.contains(&exit.label));
-    if is_open(item) || in_exit {
+        .any(|exit| work_item.labels.contains(&exit.label));
+    if is_open(work_item) || left_by_exit {
         return None;
     }
-    last_step(factory, item, history).map(|at| at.line)
+    last_step(factory, work_item, label_changes).map(|step_address| step_address.line_index)
 }
 
-/// The index of the line whose end released the item; `None` when it is not released.
-/// A closed item carrying an exit label left its line another way and is not released.
+/// The index of the line whose end released the item: the line it was closed on, when that line `ends_at`.
+/// With `released_since`, only an item closed at or after that instant.
 pub fn released_from_line(
     factory: &Factory,
-    item: &WorkItem,
-    history: &[&LabelChange],
-    since: Option<DateTime<Utc>>,
+    work_item_with_history: &WorkItemWithHistory,
+    released_since: Option<DateTime<Utc>>,
 ) -> Option<usize> {
-    let in_exit = factory
-        .lines
-        .iter()
-        .flat_map(|line| &line.exits)
-        .any(|exit| item.labels.contains(&exit.label));
-    if is_open(item) || !closed_since(item, since) || in_exit {
-        return None;
+    let work_item = work_item_with_history.work_item;
+    let line_index = closed_on_line(factory, work_item, &work_item_with_history.label_changes)?;
+    let line_ends = matches!(
+        factory.lines[line_index].destination,
+        LineDestination::EndsAt { .. }
+    );
+    if line_ends && closed_since(work_item, released_since) {
+        Some(line_index)
+    } else {
+        None
     }
-    last_step(factory, item, history)
-        .filter(|at| {
-            matches!(
-                at.line_in(factory).destination,
-                LineDestination::EndsAt { .. }
-            )
-        })
-        .map(|at| at.line)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        added, at, by_email, ends, factory, feeds, line, step, support_belts, with_exit, work_item,
+        added, by_email, december, ends, factory, feeds, line, step, support_belts, with_exit,
+        without_history, work_item,
     };
 
     fn two_lines() -> Factory {
@@ -79,18 +78,22 @@ mod tests {
 
     fn is_released_at(
         factory: &Factory,
-        item: &WorkItem,
-        history: &[&LabelChange],
-        since: Option<DateTime<Utc>>,
+        work_item: &WorkItem,
+        label_changes: &[&LabelChange],
+        released_since: Option<DateTime<Utc>>,
     ) -> bool {
-        released_from_line(factory, item, history, since).is_some()
+        let work_item_with_history = WorkItemWithHistory {
+            label_changes: label_changes.to_vec(),
+            ..without_history(work_item)
+        };
+        released_from_line(factory, &work_item_with_history, released_since).is_some()
     }
 
     fn closed(labels: &[&str]) -> WorkItem {
-        let mut item = work_item(1, labels);
-        item.state = "closed".to_string();
-        item.closed_at = Some(at(10, 0));
-        item
+        let mut work_item = work_item(1, labels);
+        work_item.state = "closed".to_string();
+        work_item.closed_at = Some(december(10));
+        work_item
     }
 
     #[test]
@@ -135,8 +138,8 @@ mod tests {
 
     #[test]
     fn labels_removed_on_close_are_found_in_history() {
-        let into_spec = added(1, "spec::draft", at(7, 0));
-        let into_release = added(1, "dev::release", at(9, 0));
+        let into_spec = added(1, "spec::draft", december(7));
+        let into_release = added(1, "dev::release", december(9));
         assert!(is_released_at(
             &two_lines(),
             &closed(&[]),
@@ -148,9 +151,19 @@ mod tests {
 
     #[test]
     fn released_since_counts_only_recent_ones() {
-        let item = closed(&["dev::release"]);
-        assert!(is_released_at(&two_lines(), &item, &[], Some(at(10, 0))));
-        assert!(!is_released_at(&two_lines(), &item, &[], Some(at(11, 0))));
+        let work_item = closed(&["dev::release"]);
+        assert!(is_released_at(
+            &two_lines(),
+            &work_item,
+            &[],
+            Some(december(10))
+        ));
+        assert!(!is_released_at(
+            &two_lines(),
+            &work_item,
+            &[],
+            Some(december(11))
+        ));
     }
 
     #[test]
@@ -164,8 +177,8 @@ mod tests {
             closed_on_line(&lines, &closed(&["dev::release"]), &[]),
             Some(1)
         );
-        let into_spec = added(1, "spec::draft", at(7, 0));
-        let into_release = added(1, "dev::release", at(9, 0));
+        let into_spec = added(1, "spec::draft", december(7));
+        let into_release = added(1, "dev::release", december(9));
         assert_eq!(
             closed_on_line(&lines, &closed(&[]), &[&into_spec, &into_release]),
             Some(1)
@@ -194,15 +207,15 @@ mod tests {
             line("ops", vec![step("ops::done", 1, 1.0)], ends()),
         ]);
         assert_eq!(
-            released_from_line(&factory, &closed(&["dev::release"]), &[], None),
+            released_from_line(&factory, &without_history(&closed(&["dev::release"])), None),
             Some(1)
         );
         assert_eq!(
-            released_from_line(&factory, &closed(&["ops::done"]), &[], None),
+            released_from_line(&factory, &without_history(&closed(&["ops::done"])), None),
             Some(2)
         );
         assert_eq!(
-            released_from_line(&factory, &closed(&["spec::draft"]), &[], None),
+            released_from_line(&factory, &without_history(&closed(&["spec::draft"])), None),
             None
         );
     }
@@ -212,7 +225,7 @@ mod tests {
         let haropa = closed(&["cat::support", "support::doing", "Haropa"]);
         assert_eq!(closed_on_line(&support_belts(), &haropa, &[]), Some(1));
         assert_eq!(
-            released_from_line(&support_belts(), &haropa, &[], None),
+            released_from_line(&support_belts(), &without_history(&haropa), None),
             Some(1)
         );
         assert_eq!(

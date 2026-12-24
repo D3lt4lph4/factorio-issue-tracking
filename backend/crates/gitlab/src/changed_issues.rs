@@ -1,5 +1,5 @@
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::iteration::Iteration;
 use factory_domain::work_item::WorkItem;

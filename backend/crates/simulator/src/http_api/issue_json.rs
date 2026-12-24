@@ -1,4 +1,4 @@
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 use serde_json::{Value, json};
 
 use crate::world::issue_schedule::sprint_dates;

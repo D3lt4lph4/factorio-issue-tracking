@@ -561,7 +561,7 @@ mod tests {
     fn the_development_storage_gets_forty_items_with_and_without_a_priority() {
         let mut factory = Factory {
             gitlab: Default::default(),
-            feature_source: factory_domain::feature::FeatureSource::Epic,
+            feature_source: factory_domain::feature_source::FeatureSource::Epic,
             lines: vec![factory_domain::line::Line {
                 key: "development".to_string(),
                 name: "Development".to_string(),
@@ -609,7 +609,7 @@ mod tests {
     fn no_configured_line_places_nothing() {
         let factory = Factory {
             gitlab: Default::default(),
-            feature_source: factory_domain::feature::FeatureSource::Epic,
+            feature_source: factory_domain::feature_source::FeatureSource::Epic,
             lines: vec![],
             checks: vec![],
             ore: false,

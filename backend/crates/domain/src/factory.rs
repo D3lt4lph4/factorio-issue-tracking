@@ -3,7 +3,7 @@ use ts_rs::TS;
 
 use crate::check::Check;
 use crate::client::Client;
-use crate::feature::FeatureSource;
+use crate::feature_source::FeatureSource;
 use crate::gitlab_scope::GitlabScope;
 use crate::line::Line;
 

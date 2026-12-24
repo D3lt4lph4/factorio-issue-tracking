@@ -3,8 +3,9 @@
 use factory_domain::work_item::WorkItem;
 
 /// The number after `prefix` in the item's labels; the smallest when it carries several, `None` when it carries none that parses.
-pub fn item_priority(item: &WorkItem, prefix: &str) -> Option<u32> {
-    item.labels
+pub fn item_priority(work_item: &WorkItem, prefix: &str) -> Option<u32> {
+    work_item
+        .labels
         .iter()
         .filter_map(|label| label.strip_prefix(prefix)?.trim().parse::<u32>().ok())
         .min()
@@ -17,8 +18,8 @@ mod tests {
 
     #[test]
     fn the_number_after_the_prefix() {
-        let item = work_item(1, &["dev::backlog", "priority::2"]);
-        assert_eq!(item_priority(&item, "priority::"), Some(2));
+        let work_item = work_item(1, &["dev::backlog", "priority::2"]);
+        assert_eq!(item_priority(&work_item, "priority::"), Some(2));
     }
 
     #[test]
@@ -35,13 +36,13 @@ mod tests {
 
     #[test]
     fn several_priority_labels_keep_the_highest_priority() {
-        let item = work_item(1, &["priority::3", "priority::1"]);
-        assert_eq!(item_priority(&item, "priority::"), Some(1));
+        let work_item = work_item(1, &["priority::3", "priority::1"]);
+        assert_eq!(item_priority(&work_item, "priority::"), Some(1));
     }
 
     #[test]
     fn the_configured_prefix_is_used() {
-        let item = work_item(1, &["priority::3", "prio::4"]);
-        assert_eq!(item_priority(&item, "prio::"), Some(4));
+        let work_item = work_item(1, &["priority::3", "prio::4"]);
+        assert_eq!(item_priority(&work_item, "prio::"), Some(4));
     }
 }

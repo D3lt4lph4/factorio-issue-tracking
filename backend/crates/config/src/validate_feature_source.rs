@@ -1,4 +1,4 @@
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 
 use crate::error::ConfigError;
 use crate::factory_file::FeaturesFile;

@@ -2,16 +2,18 @@
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeZone, Utc, Weekday};
 use factory_domain::factory::Factory;
-use factory_domain::feature::{Feature, FeatureSource};
+use factory_domain::feature::Feature;
 use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::{Exit, Line, LineDestination};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::step::{Step, StepRequirement};
+use factory_domain::synced_factory::SyncedFactory;
 use factory_domain::work_item::WorkItem;
 use factory_flow::{
-    FloorInput, FloorSnapshot, StationFloor, StationState, StuckAt, floor_snapshot,
+    FloorSnapshot, SnapshotPeriod, StationFloor, StationState, StuckAt, floor_snapshot,
 };
 
 /// Monday 14 December 2026, midnight UTC.
@@ -324,16 +326,8 @@ fn closed(id: i64, label: &str) -> WorkItem {
     item
 }
 
-struct MockData {
-    work_items: Vec<WorkItem>,
-    label_changes: Vec<LabelChange>,
-    merge_requests: Vec<MergeRequest>,
-    features: Vec<Feature>,
-    memberships: Vec<FeatureMembership>,
-}
-
-fn mockup_data() -> MockData {
-    let mut data = MockData {
+fn mockup_synced_factory() -> SyncedFactory {
+    let mut synced_factory = SyncedFactory {
         work_items: vec![],
         label_changes: vec![],
         merge_requests: vec![],
@@ -352,28 +346,28 @@ fn mockup_data() -> MockData {
             synced_at: now(),
         })
         .collect(),
-        memberships: vec![],
+        feature_memberships: vec![],
     };
     let mut next_merge_request = 1000;
     for (label, (id, title, who, days, feature, merge_requests)) in mockup_issues() {
         let mut item = work_item(id, title, &[label]);
         item.assignees = vec![who.to_string()];
-        data.work_items.push(item);
-        data.label_changes.push(LabelChange {
+        synced_factory.work_items.push(item);
+        synced_factory.label_changes.push(LabelChange {
             work_item_id: id,
             label: label.to_string(),
             action: LabelAction::Added,
             changed_at: working_days_before(days),
         });
         if feature != 0 {
-            data.memberships.push(FeatureMembership {
+            synced_factory.feature_memberships.push(FeatureMembership {
                 work_item_id: id,
                 feature_id: feature,
             });
         }
         for (repository, reviewer) in merge_requests {
             next_merge_request += 1;
-            data.merge_requests.push(MergeRequest {
+            synced_factory.merge_requests.push(MergeRequest {
                 id: next_merge_request,
                 iid: next_merge_request,
                 repository: repository.to_string(),
@@ -399,30 +393,34 @@ fn mockup_data() -> MockData {
         (105, ERP),
         (106, ERP),
     ] {
-        data.work_items.push(closed(id, "dev::to-release"));
-        data.memberships.push(FeatureMembership {
+        synced_factory
+            .work_items
+            .push(closed(id, "dev::to-release"));
+        synced_factory.feature_memberships.push(FeatureMembership {
             work_item_id: id,
             feature_id: feature,
         });
     }
     // Two closed without development.
-    data.work_items.push(closed(150, "functional::no-dev"));
-    data.work_items.push(closed(151, "functional::no-dev"));
-    data
+    synced_factory
+        .work_items
+        .push(closed(150, "functional::no-dev"));
+    synced_factory
+        .work_items
+        .push(closed(151, "functional::no-dev"));
+    synced_factory
 }
 
 fn mockup_floor() -> FloorSnapshot {
-    let data = mockup_data();
-    floor_snapshot(&FloorInput {
-        factory: &mockup_factory(),
-        work_items: &data.work_items,
-        label_changes: &data.label_changes,
-        merge_requests: &data.merge_requests,
-        features: &data.features,
-        feature_memberships: &data.memberships,
+    let snapshot_period = SnapshotPeriod {
         now: now(),
         released_since: None,
-    })
+    };
+    floor_snapshot(
+        &mockup_factory(),
+        &mockup_synced_factory(),
+        &snapshot_period,
+    )
 }
 
 fn station<'a>(floor: &'a FloorSnapshot, label: &str) -> &'a StationFloor {

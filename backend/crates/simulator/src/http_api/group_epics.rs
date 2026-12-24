@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 use serde_json::json;
 
 use crate::http_api::issue_json::epic_address;

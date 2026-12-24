@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 
 use crate::world::simulated_feature::SimulatedFeature;
 use crate::world::simulated_setup::SimulatedSetup;

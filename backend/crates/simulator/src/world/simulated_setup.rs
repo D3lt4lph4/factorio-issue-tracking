@@ -1,5 +1,5 @@
 use factory_domain::factory::Factory;
-use factory_domain::feature::FeatureSource;
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::line::LineDestination;
 
 use crate::world::task_identifier_shape::TaskIdentifierShape;
