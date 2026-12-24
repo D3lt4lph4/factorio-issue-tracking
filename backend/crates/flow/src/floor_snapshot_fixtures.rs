@@ -122,8 +122,8 @@ pub fn ids(floor_items: &[FloorItem]) -> Vec<i64> {
 }
 
 pub fn spilled(floor: &FloorSnapshot, line: usize) -> Vec<i64> {
-    floor.lines[line]
-        .spilled
+    floor.line_floors[line]
+        .spilled_items
         .iter()
         .map(|stray_item| stray_item.work_item_id)
         .collect()

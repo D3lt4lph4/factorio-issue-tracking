@@ -1,5 +1,5 @@
 //! Per feature: how many member items are released, how many are still open (and of those, not started), and where it is stuck.
-//! Stored items and items on no line count as open and not started; they never make a feature stuck.
+//! Stored items, parked items and items on no line count as open and not started; they never make a feature stuck.
 
 use factory_domain::feature::Feature;
 use serde::Serialize;
@@ -18,13 +18,13 @@ pub struct FeatureProgress {
     pub feature_id: i64,
     pub title: String,
     pub web_url: Option<String>,
-    pub released: u32,
-    /// Open member items: at a step, in a storage, or on no line.
-    pub open: u32,
-    /// Of the open members, those not started yet: in a storage or on no line.
-    pub not_started: u32,
+    pub released_work_item_count: u32,
+    /// Open member items: at a step, in a storage, in a parked tank, or on no line.
+    pub open_work_item_count: u32,
+    /// Of the open members, those not started: in a storage, in a parked tank, or on no line.
+    pub not_started_work_item_count: u32,
     /// Set when a member on the floor is beyond twice its expected time: the step of the member with the worst ratio.
-    pub stuck: Option<StuckAt>,
+    pub stuck_at: Option<StuckAt>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -55,10 +55,10 @@ pub fn feature_progresses<'a>(
                 feature_id: feature.id,
                 title: feature.title.clone(),
                 web_url: feature.web_url.clone(),
-                released: released_member_count(&member_work_items),
-                open: open_member_count(&member_work_items),
-                not_started: not_started_member_count(&member_work_items),
-                stuck: stuck_at(feature.id, line_floors),
+                released_work_item_count: released_member_count(&member_work_items),
+                open_work_item_count: open_member_count(&member_work_items),
+                not_started_work_item_count: not_started_member_count(&member_work_items),
+                stuck_at: stuck_at(feature.id, line_floors),
             }
         })
         .collect()
@@ -125,7 +125,7 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
     let members_at_steps = members_at_steps(feature_id, line_floors);
     let is_stuck = members_at_steps
         .iter()
-        .any(|member_at_step| member_at_step.floor_item.tone == AgeTone::Beyond);
+        .any(|member_at_step| member_at_step.floor_item.age_tone == AgeTone::Beyond);
     if !is_stuck {
         return None;
     }
@@ -149,9 +149,9 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
 fn members_at_steps(feature_id: i64, line_floors: &[LineFloor]) -> Vec<MemberAtStep<'_>> {
     let mut members_at_steps = Vec::new();
     for line_floor in line_floors {
-        for station_floor in &line_floor.stations {
-            for floor_item in &station_floor.items {
-                if floor_item.features.contains(&feature_id) {
+        for station_floor in &line_floor.station_floors {
+            for floor_item in &station_floor.floor_items {
+                if floor_item.feature_ids.contains(&feature_id) {
                     members_at_steps.push(MemberAtStep {
                         line_key: &line_floor.key,
                         step_label: &station_floor.step_label,
@@ -277,26 +277,38 @@ mod tests {
             &synced_factory,
             &everything_until(december(28)),
         );
-        floor_snapshot.features[0].clone()
+        floor_snapshot.feature_progresses[0].clone()
     }
 
     #[test]
     fn stored_members_are_open_and_not_started_but_never_stuck() {
         let progress = progress_of(4, vec![]);
-        assert_eq!((progress.open, progress.not_started), (2, 2));
-        assert_eq!(progress.stuck, None);
+        assert_eq!(
+            (
+                progress.open_work_item_count,
+                progress.not_started_work_item_count
+            ),
+            (2, 2)
+        );
+        assert_eq!(progress.stuck_at, None);
         let progress = progress_of(1, vec![]);
-        assert_eq!((progress.open, progress.not_started), (3, 1));
+        assert_eq!(
+            (
+                progress.open_work_item_count,
+                progress.not_started_work_item_count
+            ),
+            (3, 1)
+        );
     }
 
     #[test]
     fn stuck_where_the_worst_member_is() {
         let released_members = (11..14).map(|id| released(id, &[1])).collect();
         let progress = progress_of(1, released_members);
-        assert_eq!(progress.released, 3);
-        assert_eq!(progress.open, 3);
+        assert_eq!(progress.released_work_item_count, 3);
+        assert_eq!(progress.open_work_item_count, 3);
         assert_eq!(
-            progress.stuck,
+            progress.stuck_at,
             Some(StuckAt {
                 line_key: "dev".to_string(),
                 step_label: "dev::review".to_string()
@@ -312,7 +324,7 @@ mod tests {
             at_step_since(22, "dev::test", 15, &[5]),
         ];
         assert_eq!(
-            progress_of(5, members).stuck.unwrap().step_label,
+            progress_of(5, members).stuck_at.unwrap().step_label,
             "dev::doing"
         );
     }
@@ -320,9 +332,9 @@ mod tests {
     #[test]
     fn up_to_twice_is_not_stuck() {
         let progress = progress_of(3, vec![]);
-        assert_eq!(progress.open, 1);
-        assert_eq!(progress.released, 0);
-        assert_eq!(progress.stuck, None);
+        assert_eq!(progress.open_work_item_count, 1);
+        assert_eq!(progress.released_work_item_count, 0);
+        assert_eq!(progress.stuck_at, None);
     }
 
     #[test]
@@ -330,17 +342,33 @@ mod tests {
         // Feature 4 has two stored members; three more are on no line. Feature 9 has only strays.
         let strays = (31..34).map(|id| on_no_line(id, &[4])).collect();
         let progress = progress_of(4, strays);
-        assert_eq!((progress.open, progress.not_started), (5, 5));
+        assert_eq!(
+            (
+                progress.open_work_item_count,
+                progress.not_started_work_item_count
+            ),
+            (5, 5)
+        );
         let progress = progress_of(9, vec![on_no_line(41, &[9]), on_no_line(42, &[9])]);
-        assert_eq!((progress.open, progress.not_started), (2, 2));
-        assert_eq!(progress.stuck, None);
+        assert_eq!(
+            (
+                progress.open_work_item_count,
+                progress.not_started_work_item_count
+            ),
+            (2, 2)
+        );
+        assert_eq!(progress.stuck_at, None);
     }
 
     #[test]
     fn feature_without_members_on_the_floor() {
         let progress = progress_of(9, vec![released(51, &[9]), released(52, &[9])]);
         assert_eq!(
-            (progress.released, progress.open, progress.stuck),
+            (
+                progress.released_work_item_count,
+                progress.open_work_item_count,
+                progress.stuck_at
+            ),
             (2, 0, None)
         );
     }
@@ -370,13 +398,16 @@ mod tests {
         let floor = snapshot_with(&work_items, &[], &[], &features, &memberships, None);
         assert_eq!(
             floor
-                .features
+                .feature_progresses
                 .iter()
                 .map(|card| card.feature_id)
                 .collect::<Vec<_>>(),
             vec![1, 3]
         );
-        assert_eq!(floor.lines[1].stations[0].items[0].features, vec![1, 3]);
+        assert_eq!(
+            floor.line_floors[1].station_floors[0].floor_items[0].feature_ids,
+            vec![1, 3]
+        );
     }
 
     #[test]
@@ -416,8 +447,15 @@ mod tests {
                 released_since: None,
             },
         );
-        let card = &floor.features[0];
-        assert_eq!((card.released, card.open, card.not_started), (0, 3, 2));
+        let card = &floor.feature_progresses[0];
+        assert_eq!(
+            (
+                card.released_work_item_count,
+                card.open_work_item_count,
+                card.not_started_work_item_count
+            ),
+            (0, 3, 2)
+        );
     }
 
     #[test]
@@ -453,7 +491,10 @@ mod tests {
                 released_since: None,
             },
         );
-        let card = &floor.features[0];
-        assert_eq!((card.open, card.not_started), (2, 1));
+        let card = &floor.feature_progresses[0];
+        assert_eq!(
+            (card.open_work_item_count, card.not_started_work_item_count),
+            (2, 1)
+        );
     }
 }

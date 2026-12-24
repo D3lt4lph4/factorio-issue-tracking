@@ -6,16 +6,16 @@ export type Silo = {
 /**
  * The rocket of the iteration whose dates contain today; `None` when no known iteration does.
  */
-loading: Rocket | null, 
+loading_rocket: Rocket | null, 
 /**
  * What the loading rocket carries; empty without one.
  */
-loading_items: Array<RocketItem>, 
+loading_rocket_items: Array<RocketItem>, 
 /**
  * The rockets of the iterations that ended, the most recent first.
  */
-launched: Array<Rocket>, 
+launched_rockets: Array<Rocket>, 
 /**
  * Every work item the line ever closed, in a rocket or not.
  */
-total: number, };
+closed_work_item_count: number, };

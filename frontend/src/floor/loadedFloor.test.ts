@@ -12,7 +12,7 @@ function designFactoryAndFloor(): { factory: Factory; floorSnapshot: FloorSnapsh
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {
   const { floorSnapshot } = designFactoryAndFloor();
-  return { ...floorSnapshot, lines: floorSnapshot.lines.filter(({ key }) => key !== "design") };
+  return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }) => key !== "design") };
 }
 
 /** Makes the back end answer with this configuration and this floor snapshot. */

@@ -7,24 +7,24 @@ export type FloorSnapshot = {
 /**
  * In the order of the configuration.
  */
-lines: Array<LineFloor>, features: Array<FeatureProgress>, 
+line_floors: Array<LineFloor>, feature_progresses: Array<FeatureProgress>, 
 /**
  * Released at the end of every line that `ends_at`, together; each line's own count is in its `LineFloor`.
  */
-released: number, 
+released_work_item_count: number, 
 /**
  * Every open work item, on a line or not.
  */
-open: number, 
+open_work_item_count: number, 
 /**
- * Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor`.
+ * Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor_work_item_count`.
  */
-parked: number, 
+parked_work_item_count: number, 
 /**
  * Open work items that no line holds: the spilled ones and the ore together.
  */
-off_floor: number, 
+off_floor_work_item_count: number, 
 /**
  * The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
  */
-ore: Array<OrePatch>, };
+ore_patches: Array<OrePatch>, };

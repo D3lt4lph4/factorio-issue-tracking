@@ -48,13 +48,13 @@ describe("hitTest", () => {
   it("finds a parked tank by its line and its label", () => {
     const factory = structuredClone(sampleFactory) as Factory;
     const floor = structuredClone(sampleFloor) as FloorSnapshot;
-    const parked = { work_item_id: 901, iid: 901, project_path: "group/project", title: "Parked", web_url: "https://gitlab.example/901", assignees: [], features: [], client: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
+    const parked = { work_item_id: 901, iid: 901, project_path: "group/project", title: "Parked", web_url: "https://gitlab.example/901", assignees: [], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
     const tanks = [
       { name: "Stale", label: "dev::stale" },
       { name: "Waiting", label: "waiting::client" },
     ];
     factory.lines.find((line) => line.key === "development")!.parked = tanks;
-    floor.lines.find((line) => line.key === "development")!.parked = tanks.map((tank) => ({ ...tank, items: [parked] }));
+    floor.line_floors.find((line) => line.key === "development")!.parked_tank_floors = tanks.map((tank) => ({ ...tank, stray_items: [parked] }));
     const withTanks = layoutFloor(factory, floor);
     expect(withTanks.parkedTanks.map((tank) => tank.label)).toEqual(["dev::stale", "waiting::client"]);
     for (const tank of withTanks.parkedTanks) {
@@ -66,9 +66,9 @@ describe("hitTest", () => {
 
   it("finds the items spilled beside a line and an ore patch, on its body and on its name above", () => {
     const floor = structuredClone(sampleFloor) as FloorSnapshot;
-    const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], features: [], client: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
-    floor.lines.find((line) => line.key === "development")!.spilled = [stray];
-    floor.ore = [{ name: "support", count: 1, items: [stray] }];
+    const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
+    floor.line_floors.find((line) => line.key === "development")!.spilled_items = [stray];
+    floor.ore_patches = [{ name: "support", work_item_count: 1, stray_items: [stray] }];
     const strays = layoutFloor(sampleFactory as Factory, floor);
     const spill = strays.spills[0]!;
     expect(hitTest(strays, { x: spill.rect.x + spill.rect.w / 2, y: spill.rect.y + spill.rect.h / 2 })).toEqual({ kind: "spill", lineKey: "development" });

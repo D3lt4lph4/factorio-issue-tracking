@@ -3,12 +3,12 @@ import type { Rocket } from "../api/generated/Rocket";
 import type { Silo } from "../api/generated/Silo";
 import { launchLines, rocketName, siloHeadline } from "./rocketWords";
 
-const december: Rocket = { title: "", start_date: "2026-11-22", due_date: "2026-12-19", count: 86 };
-const october: Rocket = { title: "", start_date: "2026-10-25", due_date: "2026-11-21", count: 141 };
-const september: Rocket = { title: "", start_date: "2026-09-27", due_date: "2026-10-24", count: 94 };
+const december: Rocket = { title: "", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: 86 };
+const october: Rocket = { title: "", start_date: "2026-10-25", due_date: "2026-11-21", work_item_count: 141 };
+const september: Rocket = { title: "", start_date: "2026-09-27", due_date: "2026-10-24", work_item_count: 94 };
 
 function silo(loading: Rocket | null, launched: Rocket[]): Silo {
-  return { loading, loading_items: [], launched, total: 1832 };
+  return { loading_rocket: loading, loading_rocket_items: [], launched_rockets: launched, closed_work_item_count: 1832 };
 }
 
 describe("rocketName", () => {

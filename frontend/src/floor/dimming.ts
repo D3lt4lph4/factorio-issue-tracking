@@ -13,11 +13,11 @@ export interface ItemFilters {
 
 /** What the filters look at: an item at a station has merge requests, a stored one has none yet. */
 export interface FilteredItem {
-  features: number[];
+  feature_ids: number[];
   /** The key of the client the item belongs to; null when it belongs to none. */
-  client: string | null;
+  client_key: string | null;
   assignees: string[];
-  merge_requests?: ItemMergeRequest[];
+  item_merge_requests?: ItemMergeRequest[];
 }
 
 export function filtersActive(itemFilters: ItemFilters): boolean {
@@ -33,9 +33,9 @@ function matchesFeature(item: FilteredItem, featureId: ItemFilters["featureId"])
     return true;
   }
   if (featureId === "none") {
-    return item.features.length === 0;
+    return item.feature_ids.length === 0;
   }
-  return item.features.includes(featureId);
+  return item.feature_ids.includes(featureId);
 }
 
 function matchesClient(item: FilteredItem, clientChoice: ClientChoice | null): boolean {
@@ -43,9 +43,9 @@ function matchesClient(item: FilteredItem, clientChoice: ClientChoice | null): b
     return true;
   }
   if (clientChoice.kind === "any") {
-    return item.client !== null;
+    return item.client_key !== null;
   }
-  return item.client === clientChoice.key;
+  return item.client_key === clientChoice.key;
 }
 
 /** A team member matches as an assignee or as a reviewer of one of the item's merge requests. */
@@ -53,6 +53,6 @@ function matchesTeamMember(item: FilteredItem, teamMember: string | null): boole
   if (teamMember === null) {
     return true;
   }
-  const mergeRequests = item.merge_requests ?? [];
+  const mergeRequests = item.item_merge_requests ?? [];
   return item.assignees.includes(teamMember) || mergeRequests.some((mergeRequest) => mergeRequest.reviewers.includes(teamMember));
 }

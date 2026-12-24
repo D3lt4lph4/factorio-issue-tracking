@@ -23,17 +23,17 @@ pub struct FloorItem {
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
     #[ts(type = "Array<number>")]
-    pub features: Vec<i64>,
+    pub feature_ids: Vec<i64>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
-    pub client: Option<String>,
+    pub client_key: Option<String>,
     /// Working days since the item entered the step.
     pub days_in_step: f64,
     pub expected_days: f64,
-    pub tone: AgeTone,
-    pub schedule: ItemSchedule,
-    pub warnings: Vec<ItemWarning>,
-    pub place: ItemPlace,
-    pub merge_requests: Vec<ItemMergeRequest>,
+    pub age_tone: AgeTone,
+    pub item_schedule: ItemSchedule,
+    pub item_warnings: Vec<ItemWarning>,
+    pub item_place: ItemPlace,
+    pub item_merge_requests: Vec<ItemMergeRequest>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -65,15 +65,15 @@ pub fn floor_item(
         title: work_item.title.clone(),
         web_url: work_item.web_url.clone(),
         assignees: work_item.assignees.clone(),
-        features: work_item_with_history.feature_ids.clone(),
-        client: work_item_with_history.client_key.map(str::to_string),
+        feature_ids: work_item_with_history.feature_ids.clone(),
+        client_key: work_item_with_history.client_key.map(str::to_string),
         days_in_step: item_age.days_in_step,
         expected_days: item_age.expected_days,
-        tone: item_age.age_tone(),
-        schedule: item_schedule(positioned_factory, work_item_at_step),
-        warnings: item_warnings(positioned_factory, work_item_at_step),
-        place: item_place,
-        merge_requests: work_item_with_history
+        age_tone: item_age.age_tone(),
+        item_schedule: item_schedule(positioned_factory, work_item_at_step),
+        item_warnings: item_warnings(positioned_factory, work_item_at_step),
+        item_place,
+        item_merge_requests: work_item_with_history
             .merge_requests
             .iter()
             .map(|merge_request| ItemMergeRequest {

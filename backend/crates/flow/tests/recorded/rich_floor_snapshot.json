@@ -1,13 +1,13 @@
 {
-  "lines": [
+  "line_floors": [
     {
       "key": "specification",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "spec::draft",
-          "state": "blocked",
-          "belt": "moving",
-          "items": [
+          "station_state": "blocked",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 101,
               "iid": 1,
@@ -18,37 +18,37 @@
                 "ana",
                 "bob"
               ],
-              "features": [
+              "feature_ids": [
                 1
               ],
-              "client": null,
+              "client_key": null,
               "days_in_step": 1.25,
               "expected_days": 2.0,
-              "tone": "within",
-              "schedule": "on_track",
-              "warnings": [],
-              "place": "in_work",
-              "merge_requests": []
+              "age_tone": "within",
+              "item_schedule": "on_track",
+              "item_warnings": [],
+              "item_place": "in_work",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [
+      "exit_counts": [
         {
           "label": "spec::no-dev",
-          "count": 1
+          "work_item_count": 1
         }
       ],
-      "released": 0,
+      "released_work_item_count": 0,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 1
+          "work_item_count": 1
         },
-        "loading_items": [
+        "loading_rocket_items": [
           {
             "work_item_id": 815,
             "iid": 715,
@@ -59,23 +59,23 @@
             "closed_at": "2026-12-15T09:00:00Z"
           }
         ],
-        "launched": [
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 0
+            "work_item_count": 0
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 0
+            "work_item_count": 0
           }
         ],
-        "total": 1
+        "closed_work_item_count": 1
       },
-      "spilled": [
+      "spilled_items": [
         {
           "work_item_id": 605,
           "iid": 505,
@@ -83,8 +83,8 @@
           "title": "TASK-605 an exit label without the category",
           "web_url": "https://gitlab.example/issues/605",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [
             "spec::no-dev"
           ],
@@ -97,8 +97,8 @@
           "title": "TASK-607 a bug that is also a specification",
           "web_url": "https://gitlab.example/issues/607",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [
             "kind::bug",
             "cat::spec"
@@ -106,17 +106,17 @@
           "updated_at": "2026-12-01T09:00:00Z"
         }
       ],
-      "parked": [],
-      "storage": null
+      "parked_tank_floors": [],
+      "storage_floor": null
     },
     {
       "key": "development",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "dev::doing",
-          "state": "bottleneck",
-          "belt": "stopped",
-          "items": [
+          "station_state": "bottleneck",
+          "belt_state": "stopped",
+          "floor_items": [
             {
               "work_item_id": 201,
               "iid": 101,
@@ -124,18 +124,18 @@
               "title": "TASK-201 in work far beyond its expected time",
               "web_url": "https://gitlab.example/issues/201",
               "assignees": [],
-              "features": [
+              "feature_ids": [
                 1,
                 2
               ],
-              "client": null,
+              "client_key": null,
               "days_in_step": 11.25,
               "expected_days": 2.0,
-              "tone": "beyond",
-              "schedule": "late",
-              "warnings": [],
-              "place": "in_work",
-              "merge_requests": []
+              "age_tone": "beyond",
+              "item_schedule": "late",
+              "item_warnings": [],
+              "item_place": "in_work",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 210,
@@ -144,19 +144,19 @@
               "title": "TASK-210 carries the step labels of two lines",
               "web_url": "https://gitlab.example/issues/210",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 5.25,
               "expected_days": 2.0,
-              "tone": "beyond",
-              "schedule": "at_risk",
-              "warnings": [
+              "age_tone": "beyond",
+              "item_schedule": "at_risk",
+              "item_warnings": [
                 {
                   "kind": "several_steps"
                 }
               ],
-              "place": "waiting",
-              "merge_requests": []
+              "item_place": "waiting",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 202,
@@ -165,15 +165,15 @@
               "title": "TASK-202 waits, entered at the same instant as 203",
               "web_url": "https://gitlab.example/issues/202",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 2.25,
               "expected_days": 2.0,
-              "tone": "up_to_twice",
-              "schedule": "at_risk",
-              "warnings": [],
-              "place": "waiting",
-              "merge_requests": []
+              "age_tone": "up_to_twice",
+              "item_schedule": "at_risk",
+              "item_warnings": [],
+              "item_place": "waiting",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 203,
@@ -182,15 +182,15 @@
               "title": "TASK-203 waits, entered at the same instant as 202",
               "web_url": "https://gitlab.example/issues/203",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 2.25,
               "expected_days": 2.0,
-              "tone": "up_to_twice",
-              "schedule": "on_track",
-              "warnings": [],
-              "place": "waiting",
-              "merge_requests": []
+              "age_tone": "up_to_twice",
+              "item_schedule": "on_track",
+              "item_warnings": [],
+              "item_place": "waiting",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 204,
@@ -199,13 +199,13 @@
               "title": "No identifier, fails both checks, no date",
               "web_url": "https://gitlab.example/issues/204",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 0.25,
               "expected_days": 2.0,
-              "tone": "within",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "within",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "check_failed",
                   "check": "Task identifier"
@@ -218,17 +218,17 @@
                   "kind": "no_due_date"
                 }
               ],
-              "place": "waiting",
-              "merge_requests": []
+              "item_place": "waiting",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "dev::review",
-          "state": "running",
-          "belt": "moving",
-          "items": [
+          "station_state": "running",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 205,
               "iid": 105,
@@ -236,19 +236,19 @@
               "title": "TASK-205 carries two step labels, the last entered counts",
               "web_url": "https://gitlab.example/issues/205",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 3.25,
               "expected_days": 2.0,
-              "tone": "up_to_twice",
-              "schedule": "on_track",
-              "warnings": [
+              "age_tone": "up_to_twice",
+              "item_schedule": "on_track",
+              "item_warnings": [
                 {
                   "kind": "several_steps"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": [
+              "item_place": "in_work",
+              "item_merge_requests": [
                 {
                   "repository": "acme/product/api",
                   "web_url": "https://gitlab.example/acme/product/api/-/merge_requests/901",
@@ -266,19 +266,19 @@
               "title": "TASK-206 has only an abandoned merge request",
               "web_url": "https://gitlab.example/issues/206",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 1.25,
               "expected_days": 2.0,
-              "tone": "within",
-              "schedule": "at_risk",
-              "warnings": [
+              "age_tone": "within",
+              "item_schedule": "at_risk",
+              "item_warnings": [
                 {
                   "kind": "no_merge_request"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": []
+              "item_place": "in_work",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 207,
@@ -287,22 +287,22 @@
               "title": "TASK-207 has two merge requests, one without reviewer",
               "web_url": "https://gitlab.example/issues/207",
               "assignees": [],
-              "features": [
+              "feature_ids": [
                 2
               ],
-              "client": null,
+              "client_key": null,
               "days_in_step": 0.25,
               "expected_days": 2.0,
-              "tone": "within",
-              "schedule": "on_track",
-              "warnings": [
+              "age_tone": "within",
+              "item_schedule": "on_track",
+              "item_warnings": [
                 {
                   "kind": "no_reviewer",
                   "repository": "acme/product/api"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": [
+              "item_place": "in_work",
+              "item_merge_requests": [
                 {
                   "repository": "acme/product/web",
                   "web_url": "https://gitlab.example/acme/product/web/-/merge_requests/904",
@@ -318,20 +318,20 @@
               ]
             }
           ],
-          "lacking_requirement": 2
+          "work_item_count_lacking_requirement": 2
         },
         {
           "step_label": "dev::test",
-          "state": "starved",
-          "belt": "moving",
-          "items": [],
-          "lacking_requirement": 0
+          "station_state": "starved",
+          "belt_state": "moving",
+          "floor_items": [],
+          "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "dev::release",
-          "state": "bottleneck",
-          "belt": "stopped",
-          "items": [
+          "station_state": "bottleneck",
+          "belt_state": "stopped",
+          "floor_items": [
             {
               "work_item_id": 208,
               "iid": 108,
@@ -339,13 +339,13 @@
               "title": "TASK-208 carries two step labels entered at the same instant",
               "web_url": "https://gitlab.example/issues/208",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 32.25,
               "expected_days": 0.5,
-              "tone": "beyond",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "beyond",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "several_steps"
                 },
@@ -353,8 +353,8 @@
                   "kind": "no_due_date"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": []
+              "item_place": "in_work",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 502,
@@ -363,19 +363,19 @@
               "title": "TASK-502 a bug that is also a development",
               "web_url": "https://gitlab.example/issues/502",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 1.25,
               "expected_days": 0.5,
-              "tone": "beyond",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "beyond",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "place": "waiting",
-              "merge_requests": []
+              "item_place": "waiting",
+              "item_merge_requests": []
             },
             {
               "work_item_id": 209,
@@ -384,43 +384,43 @@
               "title": "TASK-209 carries a step label and the storage label: it has started",
               "web_url": "https://gitlab.example/issues/209",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 0.25,
               "expected_days": 0.5,
-              "tone": "within",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "within",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "place": "waiting",
-              "merge_requests": []
+              "item_place": "waiting",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [
+      "exit_counts": [
         {
           "label": "dev::dropped",
-          "count": 2
+          "work_item_count": 2
         },
         {
           "label": "dev::duplicate",
-          "count": 0
+          "work_item_count": 0
         }
       ],
-      "released": 7,
+      "released_work_item_count": 7,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 3
+          "work_item_count": 3
         },
-        "loading_items": [
+        "loading_rocket_items": [
           {
             "work_item_id": 812,
             "iid": 712,
@@ -451,23 +451,23 @@
             "closed_at": "2026-12-15T09:00:00Z"
           }
         ],
-        "launched": [
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 1
+            "work_item_count": 1
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 1
+            "work_item_count": 1
           }
         ],
-        "total": 7
+        "closed_work_item_count": 7
       },
-      "spilled": [
+      "spilled_items": [
         {
           "work_item_id": 602,
           "iid": 502,
@@ -475,8 +475,8 @@
           "title": "TASK-602 a step label without the category",
           "web_url": "https://gitlab.example/issues/602",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [
             "dev::doing"
           ],
@@ -489,8 +489,8 @@
           "title": "TASK-603 a parked label without the category",
           "web_url": "https://gitlab.example/issues/603",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [
             "waiting::client"
           ],
@@ -503,21 +503,21 @@
           "title": "TASK-601 a category and no label of its line",
           "web_url": "https://gitlab.example/issues/601",
           "assignees": [],
-          "features": [
+          "feature_ids": [
             1
           ],
-          "client": null,
+          "client_key": null,
           "labels": [
             "cat::dev"
           ],
           "updated_at": "2026-12-10T09:00:00Z"
         }
       ],
-      "parked": [
+      "parked_tank_floors": [
         {
           "name": "On hold",
           "label": "dev::on-hold",
-          "items": [
+          "stray_items": [
             {
               "work_item_id": 312,
               "iid": 212,
@@ -525,8 +525,8 @@
               "title": "TASK-312 parked for longer, from the storage",
               "web_url": "https://gitlab.example/issues/312",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "labels": [
                 "cat::dev",
                 "dev::on-hold",
@@ -541,8 +541,8 @@
               "title": "TASK-313 carries the labels of two tanks: the first holds it",
               "web_url": "https://gitlab.example/issues/313",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "labels": [
                 "cat::dev",
                 "waiting::client",
@@ -557,10 +557,10 @@
               "title": "TASK-311 parked while it carries a step label",
               "web_url": "https://gitlab.example/issues/311",
               "assignees": [],
-              "features": [
+              "feature_ids": [
                 1
               ],
-              "client": null,
+              "client_key": null,
               "labels": [
                 "cat::dev",
                 "dev::on-hold",
@@ -573,7 +573,7 @@
         {
           "name": "Waiting for the client",
           "label": "waiting::client",
-          "items": [
+          "stray_items": [
             {
               "work_item_id": 314,
               "iid": 214,
@@ -581,8 +581,8 @@
               "title": "TASK-314 waits for the client",
               "web_url": "https://gitlab.example/issues/314",
               "assignees": [],
-              "features": [],
-              "client": "rouen",
+              "feature_ids": [],
+              "client_key": "rouen",
               "labels": [
                 "cat::dev",
                 "waiting::client"
@@ -592,13 +592,13 @@
           ]
         }
       ],
-      "storage": {
+      "storage_floor": {
         "name": "Backlog",
         "label": "dev::backlog",
         "capacity": 3,
-        "count": 5,
+        "work_item_count": 5,
         "overflowing": true,
-        "items": [
+        "stored_items": [
           {
             "work_item_id": 304,
             "iid": 204,
@@ -606,11 +606,11 @@
             "title": "TASK-304 stored with priorities 3 and 1, for longer",
             "web_url": "https://gitlab.example/issues/304",
             "assignees": [],
-            "features": [],
-            "client": "haropa",
+            "feature_ids": [],
+            "client_key": "haropa",
             "priority": 1,
             "days_in_storage": 8.25,
-            "warnings": []
+            "item_warnings": []
           },
           {
             "work_item_id": 303,
@@ -621,11 +621,11 @@
             "assignees": [
               "cleo"
             ],
-            "features": [],
-            "client": null,
+            "feature_ids": [],
+            "client_key": null,
             "priority": 1,
             "days_in_storage": 3.25,
-            "warnings": []
+            "item_warnings": []
           },
           {
             "work_item_id": 302,
@@ -634,13 +634,13 @@
             "title": "TASK-302 stored with priority 2",
             "web_url": "https://gitlab.example/issues/302",
             "assignees": [],
-            "features": [
+            "feature_ids": [
               1
             ],
-            "client": null,
+            "client_key": null,
             "priority": 2,
             "days_in_storage": 9.25,
-            "warnings": []
+            "item_warnings": []
           },
           {
             "work_item_id": 305,
@@ -649,11 +649,11 @@
             "title": "Stored without identifier, its priority is not a number",
             "web_url": "https://gitlab.example/issues/305",
             "assignees": [],
-            "features": [],
-            "client": null,
+            "feature_ids": [],
+            "client_key": null,
             "priority": null,
             "days_in_storage": 32.25,
-            "warnings": [
+            "item_warnings": [
               {
                 "kind": "check_failed",
                 "check": "Task identifier"
@@ -667,23 +667,23 @@
             "title": "TASK-301 stored without priority",
             "web_url": "https://gitlab.example/issues/301",
             "assignees": [],
-            "features": [],
-            "client": null,
+            "feature_ids": [],
+            "client_key": null,
             "priority": null,
             "days_in_storage": 10.25,
-            "warnings": []
+            "item_warnings": []
           }
         ]
       }
     },
     {
       "key": "haropa_email",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "support::analysis",
-          "state": "running",
-          "belt": "moving",
-          "items": [
+          "station_state": "running",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 401,
               "iid": 301,
@@ -691,28 +691,28 @@
               "title": "TASK-401 an e-mail of the client told by its project path",
               "web_url": "https://gitlab.example/issues/401",
               "assignees": [],
-              "features": [],
-              "client": "haropa",
+              "feature_ids": [],
+              "client_key": "haropa",
               "days_in_step": 0.25,
               "expected_days": 2.0,
-              "tone": "within",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "within",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": []
+              "item_place": "in_work",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "support::answer",
-          "state": "running",
-          "belt": "moving",
-          "items": [
+          "station_state": "running",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 406,
               "iid": 306,
@@ -720,36 +720,36 @@
               "title": "TASK-406 as late as 201, of the same feature",
               "web_url": "https://gitlab.example/issues/406",
               "assignees": [],
-              "features": [
+              "feature_ids": [
                 2
               ],
-              "client": "haropa",
+              "client_key": "haropa",
               "days_in_step": 11.25,
               "expected_days": 2.0,
-              "tone": "beyond",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "beyond",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": []
+              "item_place": "in_work",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [],
-      "released": 1,
+      "exit_counts": [],
+      "released_work_item_count": 1,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 1
+          "work_item_count": 1
         },
-        "loading_items": [
+        "loading_rocket_items": [
           {
             "work_item_id": 816,
             "iid": 716,
@@ -760,23 +760,23 @@
             "closed_at": "2026-12-14T09:00:00Z"
           }
         ],
-        "launched": [
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 0
+            "work_item_count": 0
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 0
+            "work_item_count": 0
           }
         ],
-        "total": 1
+        "closed_work_item_count": 1
       },
-      "spilled": [
+      "spilled_items": [
         {
           "work_item_id": 606,
           "iid": 506,
@@ -784,8 +784,8 @@
           "title": "TASK-606 the category of three belts, of the client of the first",
           "web_url": "https://gitlab.example/issues/606",
           "assignees": [],
-          "features": [],
-          "client": "haropa",
+          "feature_ids": [],
+          "client_key": "haropa",
           "labels": [
             "cat::support",
             "Haropa"
@@ -793,37 +793,37 @@
           "updated_at": "2026-12-01T09:00:00Z"
         }
       ],
-      "parked": [
+      "parked_tank_floors": [
         {
           "name": "Stale",
           "label": "support::stale",
-          "items": []
+          "stray_items": []
         }
       ],
-      "storage": {
+      "storage_floor": {
         "name": "Inbox",
         "label": "support::inbox",
         "capacity": 10,
-        "count": 0,
+        "work_item_count": 0,
         "overflowing": false,
-        "items": []
+        "stored_items": []
       }
     },
     {
       "key": "haropa",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "support::analysis",
-          "state": "idle",
-          "belt": "moving",
-          "items": [],
-          "lacking_requirement": 0
+          "station_state": "idle",
+          "belt_state": "moving",
+          "floor_items": [],
+          "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "support::answer",
-          "state": "running",
-          "belt": "moving",
-          "items": [
+          "station_state": "running",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 402,
               "iid": 302,
@@ -831,56 +831,56 @@
               "title": "TASK-402 of the client told by its label, not an e-mail",
               "web_url": "https://gitlab.example/issues/402",
               "assignees": [],
-              "features": [],
-              "client": "haropa",
+              "feature_ids": [],
+              "client_key": "haropa",
               "days_in_step": 2.25,
               "expected_days": 2.0,
-              "tone": "up_to_twice",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "up_to_twice",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": []
+              "item_place": "in_work",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [],
-      "released": 0,
+      "exit_counts": [],
+      "released_work_item_count": 0,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 0
+          "work_item_count": 0
         },
-        "loading_items": [],
-        "launched": [
+        "loading_rocket_items": [],
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 0
+            "work_item_count": 0
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 0
+            "work_item_count": 0
           }
         ],
-        "total": 0
+        "closed_work_item_count": 0
       },
-      "spilled": [],
-      "parked": [
+      "spilled_items": [],
+      "parked_tank_floors": [
         {
           "name": "Stale",
           "label": "support::stale",
-          "items": [
+          "stray_items": [
             {
               "work_item_id": 315,
               "iid": 215,
@@ -888,8 +888,8 @@
               "title": "TASK-315 parked on the first belt that takes it",
               "web_url": "https://gitlab.example/issues/315",
               "assignees": [],
-              "features": [],
-              "client": "haropa",
+              "feature_ids": [],
+              "client_key": "haropa",
               "labels": [
                 "cat::support",
                 "support::stale",
@@ -900,13 +900,13 @@
           ]
         }
       ],
-      "storage": {
+      "storage_floor": {
         "name": "Inbox",
         "label": "support::inbox",
         "capacity": 10,
-        "count": 1,
+        "work_item_count": 1,
         "overflowing": false,
-        "items": [
+        "stored_items": [
           {
             "work_item_id": 403,
             "iid": 303,
@@ -914,30 +914,30 @@
             "title": "TASK-403 the label of a client wins over the project of another",
             "web_url": "https://gitlab.example/issues/403",
             "assignees": [],
-            "features": [],
-            "client": "haropa",
+            "feature_ids": [],
+            "client_key": "haropa",
             "priority": 1,
             "days_in_storage": 4.25,
-            "warnings": []
+            "item_warnings": []
           }
         ]
       }
     },
     {
       "key": "support",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "support::analysis",
-          "state": "idle",
-          "belt": "moving",
-          "items": [],
-          "lacking_requirement": 0
+          "station_state": "idle",
+          "belt_state": "moving",
+          "floor_items": [],
+          "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "support::answer",
-          "state": "running",
-          "belt": "moving",
-          "items": [
+          "station_state": "running",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 404,
               "iid": 304,
@@ -945,51 +945,51 @@
               "title": "TASK-404 an e-mail of another client",
               "web_url": "https://gitlab.example/issues/404",
               "assignees": [],
-              "features": [],
-              "client": "rouen",
+              "feature_ids": [],
+              "client_key": "rouen",
               "days_in_step": 3.25,
               "expected_days": 2.0,
-              "tone": "up_to_twice",
-              "schedule": "none",
-              "warnings": [
+              "age_tone": "up_to_twice",
+              "item_schedule": "none",
+              "item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "place": "in_work",
-              "merge_requests": []
+              "item_place": "in_work",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [],
-      "released": 0,
+      "exit_counts": [],
+      "released_work_item_count": 0,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 0
+          "work_item_count": 0
         },
-        "loading_items": [],
-        "launched": [
+        "loading_rocket_items": [],
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 0
+            "work_item_count": 0
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 0
+            "work_item_count": 0
           }
         ],
-        "total": 0
+        "closed_work_item_count": 0
       },
-      "spilled": [
+      "spilled_items": [
         {
           "work_item_id": 604,
           "iid": 504,
@@ -997,28 +997,28 @@
           "title": "TASK-604 a storage label without the category",
           "web_url": "https://gitlab.example/issues/604",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [
             "support::inbox"
           ],
           "updated_at": "2026-12-01T09:00:00Z"
         }
       ],
-      "parked": [
+      "parked_tank_floors": [
         {
           "name": "Stale",
           "label": "support::stale",
-          "items": []
+          "stray_items": []
         }
       ],
-      "storage": {
+      "storage_floor": {
         "name": "Inbox",
         "label": "support::inbox",
         "capacity": 10,
-        "count": 1,
+        "work_item_count": 1,
         "overflowing": false,
-        "items": [
+        "stored_items": [
           {
             "work_item_id": 405,
             "iid": 305,
@@ -1026,25 +1026,25 @@
             "title": "TASK-405 of no client: only whole path segments count",
             "web_url": "https://gitlab.example/issues/405",
             "assignees": [],
-            "features": [
+            "feature_ids": [
               2
             ],
-            "client": null,
+            "client_key": null,
             "priority": 2,
             "days_in_storage": 6.25,
-            "warnings": []
+            "item_warnings": []
           }
         ]
       }
     },
     {
       "key": "bugs",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "bug::triage",
-          "state": "running",
-          "belt": "moving",
-          "items": [
+          "station_state": "running",
+          "belt_state": "moving",
+          "floor_items": [
             {
               "work_item_id": 501,
               "iid": 401,
@@ -1052,96 +1052,96 @@
               "title": "TASK-501 a bug of no other category",
               "web_url": "https://gitlab.example/issues/501",
               "assignees": [],
-              "features": [],
-              "client": null,
+              "feature_ids": [],
+              "client_key": null,
               "days_in_step": 2.25,
               "expected_days": 2.0,
-              "tone": "up_to_twice",
-              "schedule": "on_track",
-              "warnings": [],
-              "place": "in_work",
-              "merge_requests": []
+              "age_tone": "up_to_twice",
+              "item_schedule": "on_track",
+              "item_warnings": [],
+              "item_place": "in_work",
+              "item_merge_requests": []
             }
           ],
-          "lacking_requirement": 0
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [],
-      "released": 0,
+      "exit_counts": [],
+      "released_work_item_count": 0,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 0
+          "work_item_count": 0
         },
-        "loading_items": [],
-        "launched": [
+        "loading_rocket_items": [],
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 0
+            "work_item_count": 0
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 0
+            "work_item_count": 0
           }
         ],
-        "total": 0
+        "closed_work_item_count": 0
       },
-      "spilled": [],
-      "parked": [],
-      "storage": null
+      "spilled_items": [],
+      "parked_tank_floors": [],
+      "storage_floor": null
     },
     {
       "key": "operations",
-      "stations": [
+      "station_floors": [
         {
           "step_label": "ops::doing",
-          "state": "idle",
-          "belt": "moving",
-          "items": [],
-          "lacking_requirement": 0
+          "station_state": "idle",
+          "belt_state": "moving",
+          "floor_items": [],
+          "work_item_count_lacking_requirement": 0
         }
       ],
-      "exits": [],
-      "released": 1,
+      "exit_counts": [],
+      "released_work_item_count": 1,
       "silo": {
-        "loading": {
+        "loading_rocket": {
           "title": "Sprint 25",
           "start_date": "2026-12-14",
           "due_date": "2026-12-24",
-          "count": 0
+          "work_item_count": 0
         },
-        "loading_items": [],
-        "launched": [
+        "loading_rocket_items": [],
+        "launched_rockets": [
           {
             "title": "Sprint 24",
             "start_date": "2026-11-30",
             "due_date": "2026-12-11",
-            "count": 1
+            "work_item_count": 1
           },
           {
             "title": "",
             "start_date": "2026-11-16",
             "due_date": "2026-11-27",
-            "count": 0
+            "work_item_count": 0
           }
         ],
-        "total": 1
+        "closed_work_item_count": 1
       },
-      "spilled": [],
-      "parked": [],
-      "storage": {
+      "spilled_items": [],
+      "parked_tank_floors": [],
+      "storage_floor": {
         "name": "Planned",
         "label": "ops::planned",
         "capacity": null,
-        "count": 2,
+        "work_item_count": 2,
         "overflowing": false,
-        "items": [
+        "stored_items": [
           {
             "work_item_id": 504,
             "iid": 404,
@@ -1149,11 +1149,11 @@
             "title": "TASK-504 planned, carrying the category of another line",
             "web_url": "https://gitlab.example/issues/504",
             "assignees": [],
-            "features": [],
-            "client": null,
+            "feature_ids": [],
+            "client_key": null,
             "priority": null,
             "days_in_storage": 2.25,
-            "warnings": []
+            "item_warnings": []
           },
           {
             "work_item_id": 503,
@@ -1162,25 +1162,25 @@
             "title": "TASK-503 planned on a line without category",
             "web_url": "https://gitlab.example/issues/503",
             "assignees": [],
-            "features": [],
-            "client": null,
+            "feature_ids": [],
+            "client_key": null,
             "priority": null,
             "days_in_storage": 1.25,
-            "warnings": []
+            "item_warnings": []
           }
         ]
       }
     }
   ],
-  "features": [
+  "feature_progresses": [
     {
       "feature_id": 2,
       "title": "Client portal",
       "web_url": null,
-      "released": 1,
-      "open": 5,
-      "not_started": 2,
-      "stuck": {
+      "released_work_item_count": 1,
+      "open_work_item_count": 5,
+      "not_started_work_item_count": 2,
+      "stuck_at": {
         "line_key": "development",
         "step_label": "dev::doing"
       }
@@ -1189,10 +1189,10 @@
       "feature_id": 1,
       "title": "Billing",
       "web_url": "https://gitlab.example/epics/1",
-      "released": 1,
-      "open": 5,
-      "not_started": 3,
-      "stuck": {
+      "released_work_item_count": 1,
+      "open_work_item_count": 5,
+      "not_started_work_item_count": 3,
+      "stuck_at": {
         "line_key": "development",
         "step_label": "dev::doing"
       }
@@ -1201,21 +1201,21 @@
       "feature_id": 4,
       "title": "Not split yet",
       "web_url": "https://gitlab.example/epics/4",
-      "released": 0,
-      "open": 0,
-      "not_started": 0,
-      "stuck": null
+      "released_work_item_count": 0,
+      "open_work_item_count": 0,
+      "not_started_work_item_count": 0,
+      "stuck_at": null
     }
   ],
-  "released": 9,
-  "open": 45,
-  "parked": 5,
-  "off_floor": 13,
-  "ore": [
+  "released_work_item_count": 9,
+  "open_work_item_count": 45,
+  "parked_work_item_count": 5,
+  "off_floor_work_item_count": 13,
+  "ore_patches": [
     {
       "name": "api",
-      "count": 2,
-      "items": [
+      "work_item_count": 2,
+      "stray_items": [
         {
           "work_item_id": 702,
           "iid": 602,
@@ -1223,8 +1223,8 @@
           "title": "TASK-702 in the largest patch, untouched for longer",
           "web_url": "https://gitlab.example/issues/702",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [
             "idea"
           ],
@@ -1237,10 +1237,10 @@
           "title": "TASK-701 without label, in the largest patch",
           "web_url": "https://gitlab.example/issues/701",
           "assignees": [],
-          "features": [
+          "feature_ids": [
             2
           ],
-          "client": null,
+          "client_key": null,
           "labels": [],
           "updated_at": "2026-12-01T09:00:00Z"
         }
@@ -1248,8 +1248,8 @@
     },
     {
       "name": "app",
-      "count": 1,
-      "items": [
+      "work_item_count": 1,
+      "stray_items": [
         {
           "work_item_id": 703,
           "iid": 603,
@@ -1257,8 +1257,8 @@
           "title": "TASK-703 in a project of the deepest read group",
           "web_url": "https://gitlab.example/issues/703",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [],
           "updated_at": "2026-12-01T09:00:00Z"
         }
@@ -1266,8 +1266,8 @@
     },
     {
       "name": "haropa",
-      "count": 1,
-      "items": [
+      "work_item_count": 1,
+      "stray_items": [
         {
           "work_item_id": 706,
           "iid": 606,
@@ -1275,8 +1275,8 @@
           "title": "TASK-706 in the project of a client",
           "web_url": "https://gitlab.example/issues/706",
           "assignees": [],
-          "features": [],
-          "client": "haropa",
+          "feature_ids": [],
+          "client_key": "haropa",
           "labels": [],
           "updated_at": "2026-12-01T09:00:00Z"
         }
@@ -1284,8 +1284,8 @@
     },
     {
       "name": "mobile",
-      "count": 1,
-      "items": [
+      "work_item_count": 1,
+      "stray_items": [
         {
           "work_item_id": 704,
           "iid": 604,
@@ -1293,8 +1293,8 @@
           "title": "TASK-704 its project path is that of a read group",
           "web_url": "https://gitlab.example/issues/704",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [],
           "updated_at": "2026-12-01T09:00:00Z"
         }
@@ -1302,8 +1302,8 @@
     },
     {
       "name": "tools/scripts",
-      "count": 1,
-      "items": [
+      "work_item_count": 1,
+      "stray_items": [
         {
           "work_item_id": 705,
           "iid": 605,
@@ -1311,8 +1311,8 @@
           "title": "TASK-705 in a project inside no read group",
           "web_url": "https://gitlab.example/issues/705",
           "assignees": [],
-          "features": [],
-          "client": null,
+          "feature_ids": [],
+          "client_key": null,
           "labels": [],
           "updated_at": "2026-12-01T09:00:00Z"
         }

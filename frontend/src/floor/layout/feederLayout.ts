@@ -92,7 +92,7 @@ export function layLineNode({ measuredLineNode, topLeft, lastBeltState }: {
     return { beltY, fedLineLayouts: [{ lineLayout, merging: null }] };
   }
 
-  const firstBeltState = lineWithFloor.stepsWithFloor[0]!.stationFloor.belt;
+  const firstBeltState = lineWithFloor.stepsWithFloor[0]!.stationFloor.belt_state;
   const { feederBeltYs, feederLayouts } = layFeeders(measuredLineNode, topLeft, firstBeltState);
   const topFeederBeltY = feederBeltYs[0]!;
   const bottomFeederBeltY = feederBeltYs.at(-1)!;

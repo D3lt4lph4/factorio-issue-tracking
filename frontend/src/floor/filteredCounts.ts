@@ -17,22 +17,30 @@ export function matchedCount(items: FilteredItem[], itemFilters: ItemFilters): n
  */
 export function loadedCount(silo: Silo, itemFilters: ItemFilters): number | null {
   const member = itemFilters.teamMember;
-  if (member === null || !silo.loading) {
+  if (member === null || !silo.loading_rocket) {
     return null;
   }
   // lean: a closed work item does not say which features it belongs to, so the rocket follows the team member only.
-  return silo.loading_items.filter((item) => item.assignees.includes(member)).length;
+  return silo.loading_rocket_items.filter((item) => item.assignees.includes(member)).length;
 }
 
 /** The open work items the sentence beside the legend counts: all of them without a filter, those matching the filters with one. */
-export function openCounts(floorSnapshot: FloorSnapshot, itemFilters: ItemFilters): Pick<FloorSnapshot, "open" | "parked" | "off_floor"> {
+export function openCounts(floorSnapshot: FloorSnapshot, itemFilters: ItemFilters): Pick<FloorSnapshot, "open_work_item_count" | "parked_work_item_count" | "off_floor_work_item_count"> {
   if (!filtersActive(itemFilters)) {
-    return { open: floorSnapshot.open, parked: floorSnapshot.parked, off_floor: floorSnapshot.off_floor };
+    return {
+      open_work_item_count: floorSnapshot.open_work_item_count,
+      parked_work_item_count: floorSnapshot.parked_work_item_count,
+      off_floor_work_item_count: floorSnapshot.off_floor_work_item_count,
+    };
   }
   const matchingItemCount = (items: FilteredItem[]) => items.filter((item) => matchesFilters(item, itemFilters)).length;
-  const parkedItems = floorSnapshot.lines.flatMap((lineFloor) => lineFloor.parked.flatMap((parkedFloor) => parkedFloor.items));
-  const strayItems = [...floorSnapshot.lines.flatMap((lineFloor) => lineFloor.spilled), ...floorSnapshot.ore.flatMap((patch) => patch.items)];
-  return { open: matchingItemCount(openWorkItems(floorSnapshot)), parked: matchingItemCount(parkedItems), off_floor: matchingItemCount(strayItems) };
+  const parkedItems = floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor) => parkedFloor.stray_items));
+  const strayItems = [...floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.spilled_items), ...floorSnapshot.ore_patches.flatMap((patch) => patch.stray_items)];
+  return {
+    open_work_item_count: matchingItemCount(openWorkItems(floorSnapshot)),
+    parked_work_item_count: matchingItemCount(parkedItems),
+    off_floor_work_item_count: matchingItemCount(strayItems),
+  };
 }
 
 /**
@@ -51,7 +59,7 @@ function featureFilterName(floorSnapshot: FloorSnapshot, featureId: ItemFilters[
   if (featureId === "none") {
     return "No epic";
   }
-  const featureProgress = floorSnapshot.features.find((candidate) => candidate.feature_id === featureId);
+  const featureProgress = floorSnapshot.feature_progresses.find((candidate) => candidate.feature_id === featureId);
   return featureProgress ? featureProgress.title : null;
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Factory } from "../../api/generated/Factory";
 import type { FloorItem } from "../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
+import type { ItemPlace } from "../../api/generated/ItemPlace";
 import type { Line } from "../../api/generated/Line";
 import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
@@ -67,7 +68,7 @@ function factory(lines: Line[]): Factory {
 }
 
 let nextId = 1;
-function item(place: FloorItem["place"]): FloorItem {
+function item(itemPlace: ItemPlace): FloorItem {
   nextId += 1;
   return {
     work_item_id: nextId,
@@ -76,56 +77,56 @@ function item(place: FloorItem["place"]): FloorItem {
     title: `Item ${nextId}`,
     web_url: "https://gitlab.example/item",
     assignees: [],
-    features: [],
-    client: null,
+    feature_ids: [],
+    client_key: null,
     days_in_step: 1,
     expected_days: 2,
-    tone: "within",
-    schedule: "none",
-    warnings: [],
-    place,
-    merge_requests: [],
+    age_tone: "within",
+    item_schedule: "none",
+    item_warnings: [],
+    item_place: itemPlace,
+    item_merge_requests: [],
   };
 }
 
 /** The silo of every line: a rocket loading 2 of its 7 closed items, and one launch of 5. */
 const silo: Silo = {
-  loading: { title: "", start_date: "2026-11-22", due_date: "2026-12-19", count: 2 },
-  loading_items: [],
-  launched: [{ title: "", start_date: "2026-10-25", due_date: "2026-11-21", count: 5 }],
-  total: 7,
+  loading_rocket: { title: "", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: 2 },
+  loading_rocket_items: [],
+  launched_rockets: [{ title: "", start_date: "2026-10-25", due_date: "2026-11-21", work_item_count: 5 }],
+  closed_work_item_count: 7,
 };
 
 /** A snapshot with `held` items at every station (two in work, the rest waiting). */
 function snapshot(of: Factory, held: (label: string) => number = () => 0): FloorSnapshot {
   return {
-    lines: of.lines.map((each) => ({
+    line_floors: of.lines.map((each) => ({
       key: each.key,
-      stations: each.steps.map((step): StationFloor => {
+      station_floors: each.steps.map((step): StationFloor => {
         const count = held(step.label);
         return {
           step_label: step.label,
-          state: count === 0 ? "starved" : "running",
-          belt: "moving",
-          items: Array.from({ length: count }, (_, index) => item(index < step.places ? "in_work" : "waiting")),
-          lacking_requirement: 0,
+          station_state: count === 0 ? "starved" : "running",
+          belt_state: "moving",
+          floor_items: Array.from({ length: count }, (_, index) => item(index < step.places ? "in_work" : "waiting")),
+          work_item_count_lacking_requirement: 0,
         };
       }),
-      exits: each.exits.map((exit) => ({ label: exit.label, count: 3 })),
-      released: each.destination.kind === "ends_at" ? 7 : 0,
+      exit_counts: each.exits.map((exit) => ({ label: exit.label, work_item_count: 3 })),
+      released_work_item_count: each.destination.kind === "ends_at" ? 7 : 0,
       silo,
-      spilled: [],
-      parked: each.parked.map((tank) => ({ ...tank, items: [] })),
-      storage: each.storage
-        ? { name: each.storage.name, label: each.storage.label, capacity: each.storage.capacity, count: 5, overflowing: false, items: [] }
+      spilled_items: [],
+      parked_tank_floors: each.parked.map((tank) => ({ ...tank, stray_items: [] })),
+      storage_floor: each.storage
+        ? { name: each.storage.name, label: each.storage.label, capacity: each.storage.capacity, work_item_count: 5, overflowing: false, stored_items: [] }
         : null,
     })),
-    features: [],
-    released: 7,
-    open: 0,
-    parked: 0,
-    off_floor: 0,
-    ore: [],
+    feature_progresses: [],
+    released_work_item_count: 7,
+    open_work_item_count: 0,
+    parked_work_item_count: 0,
+    off_floor_work_item_count: 0,
+    ore_patches: [],
   };
 }
 
@@ -274,14 +275,14 @@ describe("layoutFloor", () => {
   it("lays out the sample floor of the example configuration without overlaps", () => {
     const layout = layoutFloor(sampleFactory as Factory, sampleFloor as FloorSnapshot);
     expect(layout.stations).toHaveLength(10);
-    const onFloor = (sampleFloor as FloorSnapshot).lines.flatMap((each) => each.stations.flatMap((s) => s.items));
+    const onFloor = (sampleFloor as FloorSnapshot).line_floors.flatMap((each) => each.station_floors.flatMap((s) => s.floor_items));
     expect(layout.items).toHaveLength(onFloor.length);
     expect(layout.mergers).toHaveLength(1);
     // Technical requirements meet development head on; the two other feeders come in through corners.
     expect(layout.mergers[0]!.inlets).toEqual(["north", "west", "south"]);
     expect(layout.junctions.map((junction) => junction.kind)).toEqual(["corner", "corner"]);
     expect(layout.rows.map((row) => row.lineKey)).toEqual(["functional", "technical", "bugs", "development"]);
-    expect(layout.storages.map((storage) => [storage.lineKey, storage.storage.count > 0])).toEqual([["development", true]]);
+    expect(layout.storages.map((storage) => [storage.lineKey, storage.storage.work_item_count > 0])).toEqual([["development", true]]);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
     expectItemsInPlace(layout);
@@ -293,7 +294,7 @@ describe("layoutFloor", () => {
     expect(layout.storages).toHaveLength(1);
     const tank = layout.storages[0]!;
     expect(tank.lineKey).toBe("dev");
-    expect(tank.storage.count).toBe(5);
+    expect(tank.storage.work_item_count).toBe(5);
     const merger = layout.mergers.find((each) => each.intoLineKey === "dev")!;
     expect(tank.rect.x).toBe(merger.rect.x + merger.rect.w);
     expect(tank.rect.y + tank.rect.h / 2).toBe(rowOf(layout, "dev"));
@@ -307,11 +308,11 @@ describe("layoutFloor", () => {
   it("gives each line that ends its own silo with its own released count and rockets", () => {
     const two = factory([line("a", 1, ends), line("b", 1, ends)]);
     const floor = snapshot(two, () => 1);
-    floor.lines[0]!.released = 2;
-    floor.lines[1]!.released = 5;
-    floor.lines[1]!.silo = { loading: null, loading_items: [], launched: [], total: 5 };
+    floor.line_floors[0]!.released_work_item_count = 2;
+    floor.line_floors[1]!.released_work_item_count = 5;
+    floor.line_floors[1]!.silo = { loading_rocket: null, loading_rocket_items: [], launched_rockets: [], closed_work_item_count: 5 };
     const layout = layoutFloor(two, floor);
-    expect(layout.silos.map((each) => [each.lineKey, each.released, each.silo.loading?.count ?? null])).toEqual([
+    expect(layout.silos.map((each) => [each.lineKey, each.released, each.silo.loading_rocket?.work_item_count ?? null])).toEqual([
       ["a", 2, 2],
       ["b", 5, null],
     ]);
@@ -320,7 +321,7 @@ describe("layoutFloor", () => {
   it("gives a line that feeds another a small silo beside its last station, after its exit chests", () => {
     const chain = factory([line("spec", 2, feeds("dev"), 1), line("dev", 1, ends)]);
     const floor = snapshot(chain, () => 3);
-    floor.lines[0]!.silo = { ...silo, total: 4 };
+    floor.line_floors[0]!.silo = { ...silo, closed_work_item_count: 4 };
     const layout = layoutFloor(chain, floor);
 
     expect(layout.silos.map((each) => [each.lineKey, each.small])).toEqual([
@@ -329,7 +330,7 @@ describe("layoutFloor", () => {
     ]);
     const small = layout.silos[0]!;
     expect(small.released).toBe(4);
-    expect(small.silo.loading?.count).toBe(2);
+    expect(small.silo.loading_rocket?.work_item_count).toBe(2);
     const lastStation = stationsOf(layout, "spec")[1]!;
     const exit = layout.chests.find((chest) => chest.lineKey === "spec")!;
     const row = layout.rows.find((each) => each.lineKey === "spec")!;
@@ -350,8 +351,8 @@ describe("layoutFloor", () => {
       title: `Stray ${id}`,
       web_url: "https://gitlab.example/stray",
       assignees: [],
-      features: [],
-      client: null,
+      feature_ids: [],
+      client_key: null,
       labels: [],
       updated_at: "2026-11-03T09:00:00Z",
     };
@@ -360,7 +361,7 @@ describe("layoutFloor", () => {
   it("lays the items spilled by a line below its first belt, and nothing for a line that spilled none", () => {
     const chain = factory([line("spec", 1, feeds("dev"), 1), withStorage(line("dev", 2, ends))]);
     const floor = snapshot(chain, () => 3);
-    floor.lines[1]!.spilled = [stray(1), stray(2)];
+    floor.line_floors[1]!.spilled_items = [stray(1), stray(2)];
     const layout = layoutFloor(chain, floor);
 
     expect(layout.spills.map((each) => [each.lineKey, each.items.length])).toEqual([["dev", 2]]);
@@ -376,7 +377,7 @@ describe("layoutFloor", () => {
   it("lays the parked tank of a line under its storage, and none for a line that parked nothing", () => {
     const of = factory([withParked(line("spec", 1, feeds("dev"))), withParked(withStorage(line("dev", 2, ends)))]);
     const floor = snapshot(of);
-    floor.lines[1]!.parked[0]!.items = [stray(1), stray(2), stray(3)];
+    floor.line_floors[1]!.parked_tank_floors[0]!.stray_items = [stray(1), stray(2), stray(3)];
     const layout = layoutFloor(of, floor);
 
     expect(layout.parkedTanks.map((each) => [each.lineKey, each.name, each.items.length])).toEqual([["dev", "Stale", 3]]);
@@ -392,9 +393,9 @@ describe("layoutFloor", () => {
   it("lays two parked tanks of a line side by side under its storage, clear of its spilled items", () => {
     const of = factory([withParked(withStorage(line("dev", 2, ends)), 2)]);
     const floor = snapshot(of);
-    floor.lines[0]!.parked[0]!.items = [stray(1)];
-    floor.lines[0]!.parked[1]!.items = [stray(2), stray(3)];
-    floor.lines[0]!.spilled = [stray(4)];
+    floor.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
+    floor.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(2), stray(3)];
+    floor.line_floors[0]!.spilled_items = [stray(4)];
     const layout = layoutFloor(of, floor);
 
     expect(layout.parkedTanks.map((each) => [each.name, each.label, each.tone, each.items.length])).toEqual([
@@ -416,12 +417,12 @@ describe("layoutFloor", () => {
     const chain = factory([line("spec", 1, feeds("dev")), line("dev", 2, ends)]);
     const floor = snapshot(chain, () => 3);
     const without = layoutFloor(chain, floor);
-    floor.ore = [
-      { name: "support", count: 193, items: [] },
-      { name: "No category", count: 120, items: [] },
-      { name: "prospection", count: 14, items: [] },
-      { name: "dag", count: 1, items: [] },
-      { name: "huge", count: 5000, items: [] },
+    floor.ore_patches = [
+      { name: "support", work_item_count: 193, stray_items: [] },
+      { name: "No category", work_item_count: 120, stray_items: [] },
+      { name: "prospection", work_item_count: 14, stray_items: [] },
+      { name: "dag", work_item_count: 1, stray_items: [] },
+      { name: "huge", work_item_count: 5000, stray_items: [] },
     ];
     const layout = layoutFloor(chain, floor);
 
@@ -471,7 +472,7 @@ describe("layoutFloor", () => {
     const layout = layoutFloor(sampleFactory as Factory, crowded);
     expect(performance.now() - started).toBeLessThan(50);
     const overflow = layout.belts.reduce((sum, belt) => sum + (belt.overflow?.count ?? 0), 0);
-    const inWork = crowded.lines.flatMap((each) => each.stations).flatMap((station) => station.items);
+    const inWork = crowded.line_floors.flatMap((each) => each.station_floors).flatMap((station) => station.floor_items);
     expect(layout.items.length + overflow).toBe(inWork.length);
     expectNothingOverlaps(layout);
     expectEverythingInside(layout);
@@ -493,7 +494,7 @@ describe("layoutFloor", () => {
     const single = factory([line("dev", 1, ends)]);
     const floor = snapshot(single, () => 6);
     const layout = layoutFloor(single, floor);
-    const waiting = floor.lines[0]!.stations[0]!.items.filter((each) => each.place === "waiting");
+    const waiting = floor.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
     const xOf = (id: number) => layout.items.find((placed) => placed.item.work_item_id === id)!.centre.x;
     expect(xOf(waiting[0]!.work_item_id)).toBeGreaterThan(xOf(waiting[3]!.work_item_id));
   });
@@ -520,14 +521,14 @@ describe("layoutFloor", () => {
       byTrainUp(withStorage(line("mail", 1, ends)), "By e-mail"),
     ]);
     const floor = snapshot(of);
-    floor.ore = [
-      { name: "mobile", count: 40, items: [] },
-      { name: "web", count: 10, items: [] },
+    floor.ore_patches = [
+      { name: "mobile", work_item_count: 40, stray_items: [] },
+      { name: "web", work_item_count: 10, stray_items: [] },
     ];
     for (const key of ["dev", "us", "mail"]) {
-      const lineFloor = floor.lines.find((each) => each.key === key)!;
-      lineFloor.spilled = [stray(900)];
-      lineFloor.parked = lineFloor.parked.map((tank) => ({ ...tank, items: [stray(901)] }));
+      const lineFloor = floor.line_floors.find((each) => each.key === key)!;
+      lineFloor.spilled_items = [stray(900)];
+      lineFloor.parked_tank_floors = lineFloor.parked_tank_floors.map((tank) => ({ ...tank, items: [stray(901)] }));
     }
     return layoutFloor(of, floor);
   }
@@ -719,7 +720,7 @@ describe("layoutFloor", () => {
 
     const station = stationsOf(layout, "support")[0]!.rect;
     const belt = layout.belts.find((each) => each.stepLabel === "support::0")!.rect;
-    const waiting = floor.lines[0]!.stations[0]!.items.filter((each) => each.place === "waiting");
+    const waiting = floor.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
     const spotOf = (id: number) => layout.items.find((placed) => placed.item.work_item_id === id)!;
     expect(layout.items).toHaveLength(5);
     expectItemsInPlace(layout);
@@ -737,7 +738,7 @@ describe("layoutFloor", () => {
   it("lays the items spilled by a column beside its first belt", () => {
     const of = factory([byTrain(withStorage(line("support", 2, ends)))]);
     const floor = snapshot(of);
-    floor.lines[0]!.spilled = [stray(1), stray(2)];
+    floor.line_floors[0]!.spilled_items = [stray(1), stray(2)];
     const layout = layoutFloor(of, floor);
 
     const spill = layout.spills[0]!;
@@ -755,8 +756,8 @@ describe("layoutFloor", () => {
       byTrain(withParked(withStorage(line("other", 2, ends)))),
     ]);
     const floor = snapshot(of);
-    floor.lines[0]!.parked[0]!.items = [stray(1), stray(2)];
-    floor.lines[0]!.spilled = [stray(3)];
+    floor.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1), stray(2)];
+    floor.line_floors[0]!.spilled_items = [stray(3)];
     const layout = layoutFloor(of, floor);
 
     expect(layout.parkedTanks.map((each) => [each.lineKey, each.items.length])).toEqual([["support", 2]]);
@@ -774,9 +775,9 @@ describe("layoutFloor", () => {
     for (const column of [byTrain, byTrainUp]) {
       const of = factory([column(withParked(withStorage(line("support", 2, ends)), 2)), column(withStorage(line("other", 2, ends)))]);
       const floor = snapshot(of);
-      floor.lines[0]!.parked[0]!.items = [stray(1)];
-      floor.lines[0]!.parked[1]!.items = [stray(2)];
-      floor.lines[0]!.spilled = [stray(3)];
+      floor.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
+      floor.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(2)];
+      floor.line_floors[0]!.spilled_items = [stray(3)];
       const layout = layoutFloor(of, floor);
 
       expect(layout.parkedTanks.map((each) => [each.label, each.tone])).toEqual([
@@ -799,10 +800,10 @@ describe("layoutFloor", () => {
   it("draws no tank for a parked tank holding nothing, the other standing where a lone tank does", () => {
     const lone = factory([byTrain(withParked(withStorage(line("support", 2, ends))))]);
     const loneFloor = snapshot(lone);
-    loneFloor.lines[0]!.parked[0]!.items = [stray(1)];
+    loneFloor.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
     const two = factory([byTrain(withParked(withStorage(line("support", 2, ends)), 2))]);
     const twoFloor = snapshot(two);
-    twoFloor.lines[0]!.parked[1]!.items = [stray(1)];
+    twoFloor.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(1)];
 
     const tanks = layoutFloor(two, twoFloor).parkedTanks;
     expect(tanks.map((each) => [each.label, each.tone])).toEqual([["support::waiting", 1]]);
@@ -812,8 +813,8 @@ describe("layoutFloor", () => {
   it("stands the parked tank of a column that flows up beside its storage too", () => {
     const of = factory([byTrainUp(withParked(withStorage(line("mail", 2, ends))))]);
     const floor = snapshot(of);
-    floor.lines[0]!.parked[0]!.items = [stray(1)];
-    floor.lines[0]!.spilled = [stray(2)];
+    floor.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
+    floor.line_floors[0]!.spilled_items = [stray(2)];
     const layout = layoutFloor(of, floor);
 
     const tank = layout.parkedTanks[0]!.rect;
@@ -882,11 +883,11 @@ describe("layoutFloor", () => {
   it("lays the columns right of every line that ships by rocket and of the ore, wherever they are in the configuration", () => {
     const of = factory([byTrain(line("support", 1, ends)), line("spec", 1, feeds("dev")), line("dev", 2, ends)]);
     const floor = snapshot(of);
-    floor.ore = [
-      { name: "mobile", count: 5000, items: [] },
-      { name: "web", count: 5000, items: [] },
-      { name: "ops", count: 5000, items: [] },
-      { name: "docs", count: 5000, items: [] },
+    floor.ore_patches = [
+      { name: "mobile", work_item_count: 5000, stray_items: [] },
+      { name: "web", work_item_count: 5000, stray_items: [] },
+      { name: "ops", work_item_count: 5000, stray_items: [] },
+      { name: "docs", work_item_count: 5000, stray_items: [] },
     ];
     const layout = layoutFloor(of, floor);
 
@@ -939,7 +940,7 @@ describe("layoutFloor", () => {
 
     const station = stationsOf(layout, "mail")[0]!.rect;
     const belt = layout.belts.find((each) => each.stepLabel === "mail::0")!.rect;
-    const waiting = floor.lines[0]!.stations[0]!.items.filter((each) => each.place === "waiting");
+    const waiting = floor.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
     const spotOf = (id: number) => layout.items.find((placed) => placed.item.work_item_id === id)!;
     expect(layout.items).toHaveLength(5);
     expectItemsInPlace(layout);
@@ -956,7 +957,7 @@ describe("layoutFloor", () => {
   it("lays the items spilled by a column that flows up beside its first belt", () => {
     const of = factory([byTrainUp(withStorage(line("mail", 2, ends)))]);
     const floor = snapshot(of);
-    floor.lines[0]!.spilled = [stray(1), stray(2)];
+    floor.line_floors[0]!.spilled_items = [stray(1), stray(2)];
     const layout = layoutFloor(of, floor);
 
     const spill = layout.spills[0]!.rect;
@@ -971,9 +972,9 @@ describe("layoutFloor", () => {
   it("puts the columns that flow up on a track of their own, above the ones that flow down, both right of the other lines", () => {
     const of = factory([byTrain(line("us", 2, ends), "From us"), line("dev", 3, ends), byTrainUp(line("mail", 1, ends), "By e-mail")]);
     const floor = snapshot(of);
-    floor.ore = [
-      { name: "mobile", count: 5000, items: [] },
-      { name: "web", count: 5000, items: [] },
+    floor.ore_patches = [
+      { name: "mobile", work_item_count: 5000, stray_items: [] },
+      { name: "web", work_item_count: 5000, stray_items: [] },
     ];
     const layout = layoutFloor(of, floor);
 

@@ -1,5 +1,5 @@
 //! The storage of a line on the floor: its fill against its capacity and its items in the order they should be started
-//! (priority, then the longest stored_work_item). Stored items are not started: no age tone, no lateness in a step, no step requirement;
+//! (priority, then the longest stored). Stored items are not started: no age tone, no lateness in a step, no step requirement;
 //! only the configured checks apply to them.
 
 use chrono::{DateTime, Utc};
@@ -21,11 +21,11 @@ pub struct StorageFloor {
     pub label: String,
     pub capacity: Option<u32>,
     /// How many items it holds.
-    pub count: u32,
+    pub work_item_count: u32,
     /// It holds more than its capacity; never when no capacity is set.
     pub overflowing: bool,
     /// Highest priority first (items without a priority last), then the longest stored, then by work item id.
-    pub items: Vec<StoredItem>,
+    pub stored_items: Vec<StoredItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -41,15 +41,15 @@ pub struct StoredItem {
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
     #[ts(type = "Array<number>")]
-    pub features: Vec<i64>,
+    pub feature_ids: Vec<i64>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
-    pub client: Option<String>,
+    pub client_key: Option<String>,
     /// From the priority label; a lower number comes first. `None` without one.
     pub priority: Option<u32>,
     /// Working days since the item entered the storage.
     pub days_in_storage: f64,
     /// Only failed checks.
-    pub warnings: Vec<ItemWarning>,
+    pub item_warnings: Vec<ItemWarning>,
 }
 
 /// A work item waiting in a storage since `entered_at`.
@@ -72,11 +72,11 @@ pub fn storage_floor(
         name: storage.name.clone(),
         label: storage.label.clone(),
         capacity: storage.capacity,
-        count: stored_item_count,
+        work_item_count: stored_item_count,
         overflowing: storage
             .capacity
             .is_some_and(|capacity| stored_item_count > capacity),
-        items: stored_items,
+        stored_items,
     })
 }
 
@@ -141,8 +141,8 @@ fn stored_items(
                 title: work_item.title.clone(),
                 web_url: work_item.web_url.clone(),
                 assignees: work_item.assignees.clone(),
-                features: stored_work_item.work_item_with_history.feature_ids.clone(),
-                client: stored_work_item
+                feature_ids: stored_work_item.work_item_with_history.feature_ids.clone(),
+                client_key: stored_work_item
                     .work_item_with_history
                     .client_key
                     .map(str::to_string),
@@ -151,7 +151,7 @@ fn stored_items(
                     stored_work_item.entered_at,
                     positioned_factory.snapshot_period.now,
                 ),
-                warnings: failed_check_warnings(
+                item_warnings: failed_check_warnings(
                     &positioned_factory.compiled_checks,
                     &line.key,
                     work_item,
@@ -211,14 +211,14 @@ mod tests {
         };
         let floor = storage_floor_of(&factory_with_storage(None), &synced_factory);
         let order: Vec<i64> = floor
-            .items
+            .stored_items
             .iter()
             .map(|stored_item| stored_item.work_item_id)
             .collect();
         assert_eq!(order, vec![3, 4, 2, 5, 1]);
-        assert_eq!(floor.items[0].priority, Some(1));
-        assert_eq!(floor.items[1].days_in_storage, 3.0);
-        assert_eq!(floor.count, 5);
+        assert_eq!(floor.stored_items[0].priority, Some(1));
+        assert_eq!(floor.stored_items[1].days_in_storage, 3.0);
+        assert_eq!(floor.work_item_count, 5);
         assert!(!floor.overflowing);
     }
 
@@ -244,7 +244,7 @@ mod tests {
         factory.checks = vec![check("Task", "all", "TASK")];
         let floor = storage_floor_of(&factory, &synced_work_items(&[work_item]));
         assert_eq!(
-            floor.items[0].warnings,
+            floor.stored_items[0].item_warnings,
             vec![ItemWarning::CheckFailed {
                 check: "Task".to_string()
             }]
@@ -254,7 +254,17 @@ mod tests {
     #[test]
     fn closed_stored_items_are_not_in_the_storage() {
         let floor = snapshot(&[closed(1, &["dev::backlog"], 8)], &[], &[]);
-        assert_eq!(floor.lines[1].storage.as_ref().unwrap().count, 0);
-        assert_eq!(floor.lines[1].stations[0].state, StationState::Starved);
+        assert_eq!(
+            floor.line_floors[1]
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .work_item_count,
+            0
+        );
+        assert_eq!(
+            floor.line_floors[1].station_floors[0].station_state,
+            StationState::Starved
+        );
     }
 }

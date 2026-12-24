@@ -29,8 +29,8 @@ import TeamFilter from "../team/TeamFilter.vue";
 const itemFilters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, client: selectedClient.value }));
 
 const releasedCount = computed(() => {
-  const featureProgress = loadedFloorSnapshot.value?.features.find((candidate) => candidate.feature_id === selectedFeature.value);
-  return featureProgress ? featureProgress.released : null;
+  const featureProgress = loadedFloorSnapshot.value?.feature_progresses.find((candidate) => candidate.feature_id === selectedFeature.value);
+  return featureProgress ? featureProgress.released_work_item_count : null;
 });
 
 const floorSelection = computed<FloorHit | null>(() => {
@@ -70,7 +70,7 @@ if (import.meta.env.DEV) {
       <FeatureCards
         class="features"
         :factory="loadedFactory"
-        :feature-progresses="loadedFloorSnapshot.features"
+        :feature-progresses="loadedFloorSnapshot.feature_progresses"
         :open-work-item-count-without-feature="openWorkItemCountWithoutFeature(loadedFloorSnapshot)"
       />
       <div class="tools">

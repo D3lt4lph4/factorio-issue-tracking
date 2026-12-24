@@ -14,7 +14,7 @@ use crate::work_item_state::is_open;
 #[ts(export)]
 pub struct ExitCount {
     pub label: String,
-    pub count: u32,
+    pub work_item_count: u32,
 }
 
 /// An item carrying an exit label counts while open, and once closed only if closed since `released_since`.
@@ -35,7 +35,7 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
             };
             ExitCount {
                 label: exit.label.clone(),
-                count: positioned_factory
+                work_item_count: positioned_factory
                     .positioned_work_items
                     .iter()
                     .filter(|positioned_work_item| {
@@ -83,11 +83,11 @@ mod tests {
             vec![
                 ExitCount {
                     label: "a::no".to_string(),
-                    count: 1
+                    work_item_count: 1
                 },
                 ExitCount {
                     label: "a::dup".to_string(),
-                    count: 2
+                    work_item_count: 2
                 }
             ]
         );

@@ -20,35 +20,35 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 function storageSentence(storageFloor: StorageFloor): string {
-  if (storageFloor.count === 0) {
+  if (storageFloor.work_item_count === 0) {
     return "Nothing waits here.";
   }
   if (storageFloor.capacity === null) {
-    return `${storageFloor.count} not started, highest priority first.`;
+    return `${storageFloor.work_item_count} not started, highest priority first.`;
   }
   if (storageFloor.overflowing) {
-    return `${storageFloor.count} not started: ${storageFloor.count - storageFloor.capacity} over its capacity of ${storageFloor.capacity}. Highest priority first.`;
+    return `${storageFloor.work_item_count} not started: ${storageFloor.work_item_count - storageFloor.capacity} over its capacity of ${storageFloor.capacity}. Highest priority first.`;
   }
-  return `${storageFloor.count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
+  return `${storageFloor.work_item_count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
 }
 
-const featureTitles = computed(() => new Map(props.floorSnapshot.features.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
 
 const storageDescription = computed(() => {
   const line = configuredLine(props.factory, props.storageSelection.lineKey);
-  const storageFloor = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage;
+  const storageFloor = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage_floor;
   if (!line || !storageFloor) {
     return null;
   }
-  const listedWorkItems = storageFloor.items
+  const listedWorkItems = storageFloor.stored_items
     .filter((item) => matchesFilters(item, props.itemFilters))
     .map((item) => ({
       workItem: item,
       priority: item.priority === null ? "No priority" : `Priority ${item.priority}`,
       assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
       age: `Stored ${Math.round(item.days_in_storage)} d`,
-      features: item.features.length > 0 ? item.features.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
-      warnings: item.warnings.map(warningWords),
+      features: item.feature_ids.length > 0 ? item.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      warnings: item.item_warnings.map(warningWords),
     }));
   return {
     title: `${line.name} · ${storageFloor.name}`,
@@ -56,7 +56,7 @@ const storageDescription = computed(() => {
     sentence: storageSentence(storageFloor),
     overflowing: storageFloor.overflowing,
     listedWorkItems,
-    hiddenWorkItemCount: storageFloor.items.length - listedWorkItems.length,
+    hiddenWorkItemCount: storageFloor.stored_items.length - listedWorkItems.length,
   };
 });
 </script>

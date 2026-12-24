@@ -20,7 +20,7 @@ export function rocketName(rocket: Rocket): string {
  * or, without one, everything the line ever released ("1832 released").
  */
 export function siloHeadline(silo: Silo, releasedWorkItemCount: number): string {
-  return silo.loading ? `${rocketName(silo.loading)}: ${silo.loading.count} loaded` : `${releasedWorkItemCount} released`;
+  return silo.loading_rocket ? `${rocketName(silo.loading_rocket)}: ${silo.loading_rocket.work_item_count} loaded` : `${releasedWorkItemCount} released`;
 }
 
 /**
@@ -28,7 +28,7 @@ export function siloHeadline(silo: Silo, releasedWorkItemCount: number): string 
  * `verb` is what a train does instead ("Departed").
  */
 export function launchLines(silo: Silo, verb = "Launched"): string[] {
-  return silo.launched.map((rocket) =>
-    rocket.title !== "" ? `${rocket.title}: ${rocket.count}` : `${verb} ${dayAndMonth(rocket.due_date)}: ${rocket.count}`,
+  return silo.launched_rockets.map((rocket) =>
+    rocket.title !== "" ? `${rocket.title}: ${rocket.work_item_count}` : `${verb} ${dayAndMonth(rocket.due_date)}: ${rocket.work_item_count}`,
   );
 }

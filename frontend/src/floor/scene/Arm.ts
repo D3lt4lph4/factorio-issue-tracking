@@ -82,14 +82,14 @@ export class Arm extends Container {
     this.foreBar.poly([FORE + 2, -5.5, FORE + 9, -4, FORE + 9, -1.6, FORE + 3, -2]).fill(machineColour.rotor).stroke({ width: 1, color: machineColour.edge });
     this.foreBar.poly([FORE + 2, 5.5, FORE + 9, 4, FORE + 9, 1.6, FORE + 3, 2]).fill(machineColour.rotor).stroke({ width: 1, color: machineColour.edge });
 
-    const state = station.state;
-    this.swinging = (state === "running" || state === "bottleneck") && station.items.length > 0;
+    const state = station.station_state;
+    this.swinging = (state === "running" || state === "bottleneck") && station.floor_items.length > 0;
     this.rest();
   }
 
   /** The pose at rest: extended over the belt when blocked, folded otherwise; mid-swing when working but motion is reduced. */
   rest(): void {
-    const state = this.layout.station.state;
+    const state = this.layout.station.station_state;
     if (this.swinging) {
       this.pose(PICK, PLACE, 0.5);
     } else if (state === "blocked") {

@@ -3,16 +3,16 @@ import type { BeltState } from "./BeltState";
 import type { FloorItem } from "./FloorItem";
 import type { StationState } from "./StationState";
 
-export type StationFloor = { step_label: string, state: StationState, 
+export type StationFloor = { step_label: string, station_state: StationState, 
 /**
  * The belt before the station.
  */
-belt: BeltState, 
+belt_state: BeltState, 
 /**
  * Oldest entry first; the first `places` are in work, the rest wait on the belt.
  */
-items: Array<FloorItem>, 
+floor_items: Array<FloorItem>, 
 /**
  * Items lacking a merge request or a reviewer the step requires.
  */
-lacking_requirement: number, };
+work_item_count_lacking_requirement: number, };

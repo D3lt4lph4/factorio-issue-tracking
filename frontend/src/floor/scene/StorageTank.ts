@@ -16,11 +16,11 @@ const COUNT_SIZE = 38;
 
 /** The fill shown in the gauge, 0 to 1. */
 function levelOf(layout: StorageLayout): number {
-  const { count, capacity } = layout.storage;
+  const { work_item_count: workItemCount, capacity } = layout.storage;
   if (capacity === null) {
-    return count > 0 ? 1 : 0;
+    return workItemCount > 0 ? 1 : 0;
   }
-  return Math.min(1, count / capacity);
+  return Math.min(1, workItemCount / capacity);
 }
 
 export class StorageTank extends Container {
@@ -57,7 +57,7 @@ export class StorageTank extends Container {
     const { rect, storage } = layout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
-    const stocked = storage.count > 0;
+    const stocked = storage.work_item_count > 0;
     const overflowing = storage.overflowing;
     const fluid = overflowing ? tankColour.overflow : tankColour.fluid;
     // The storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag.
@@ -164,13 +164,13 @@ export class StorageTank extends Container {
 
   private writeCount(): void {
     const { rect, storage } = this.layout;
-    this.countText.text = String(this.matched ?? storage.count);
+    this.countText.text = String(this.matched ?? storage.work_item_count);
     this.countText.scale.set(1);
     const room = rect.w * TILE - GLASS_X - GLASS_WIDTH - 14;
     if (this.countText.width > room) {
       this.countText.scale.set(room / this.countText.width);
     }
-    const of = this.matched !== null ? storage.count : storage.capacity;
+    const of = this.matched !== null ? storage.work_item_count : storage.capacity;
     this.capacityText.visible = of !== null;
     this.capacityText.text = of !== null ? `of ${of}` : "";
   }

@@ -18,13 +18,13 @@ use crate::step_address::StepAddress;
 #[ts(export)]
 pub struct StationFloor {
     pub step_label: String,
-    pub state: StationState,
+    pub station_state: StationState,
     /// The belt before the station.
-    pub belt: BeltState,
+    pub belt_state: BeltState,
     /// Oldest entry first; the first `places` are in work, the rest wait on the belt.
-    pub items: Vec<FloorItem>,
+    pub floor_items: Vec<FloorItem>,
     /// Items lacking a merge request or a reviewer the step requires.
-    pub lacking_requirement: u32,
+    pub work_item_count_lacking_requirement: u32,
 }
 
 /// The stations of a line, one per step, in order.
@@ -56,10 +56,10 @@ fn station_floor(
             .step_in(positioned_factory.factory)
             .label
             .clone(),
-        state: station_state,
-        belt: belt_state(station_state),
-        lacking_requirement: item_count_lacking_requirement(&floor_items),
-        items: floor_items,
+        station_state,
+        belt_state: belt_state(station_state),
+        work_item_count_lacking_requirement: item_count_lacking_requirement(&floor_items),
+        floor_items,
     }
 }
 
@@ -108,7 +108,7 @@ fn item_count_lacking_requirement(floor_items: &[FloorItem]) -> u32 {
         .iter()
         .filter(|floor_item| {
             floor_item
-                .warnings
+                .item_warnings
                 .iter()
                 .any(ItemWarning::is_missing_requirement)
         })
@@ -131,13 +131,16 @@ mod tests {
             work_item(3, &["dev::doing"]),
         ];
         let floor = snapshot(&work_items, &[], &[]);
-        let spec = &floor.lines[0].stations[0];
-        let doing = &floor.lines[1].stations[0];
-        assert_eq!(spec.state, StationState::Blocked);
-        assert_eq!(spec.belt, BeltState::Moving);
-        assert_eq!(doing.state, StationState::Bottleneck);
-        assert_eq!(doing.belt, BeltState::Stopped);
-        assert_eq!(floor.lines[1].stations[1].state, StationState::Starved);
+        let spec = &floor.line_floors[0].station_floors[0];
+        let doing = &floor.line_floors[1].station_floors[0];
+        assert_eq!(spec.station_state, StationState::Blocked);
+        assert_eq!(spec.belt_state, BeltState::Moving);
+        assert_eq!(doing.station_state, StationState::Bottleneck);
+        assert_eq!(doing.belt_state, BeltState::Stopped);
+        assert_eq!(
+            floor.line_floors[1].station_floors[1].station_state,
+            StationState::Starved
+        );
     }
 
     #[test]
@@ -148,21 +151,21 @@ mod tests {
             work_item(3, &["dev::backlog", "dev::review"]),
         ];
         let floor = snapshot(&work_items, &[], &[]);
-        let dev = &floor.lines[1];
-        let storage = dev.storage.as_ref().unwrap();
-        assert_eq!((storage.count, storage.overflowing), (2, false));
+        let dev = &floor.line_floors[1];
+        let storage = dev.storage_floor.as_ref().unwrap();
+        assert_eq!((storage.work_item_count, storage.overflowing), (2, false));
         assert_eq!(
             storage
-                .items
+                .stored_items
                 .iter()
                 .map(|stored_item| stored_item.work_item_id)
                 .collect::<Vec<_>>(),
             vec![2, 1]
         );
-        assert_eq!(dev.stations[0].state, StationState::Idle);
-        assert_eq!(dev.stations[1].items[0].work_item_id, 3);
-        assert_eq!(floor.lines[0].storage, None);
-        assert_eq!(floor.off_floor, 0);
+        assert_eq!(dev.station_floors[0].station_state, StationState::Idle);
+        assert_eq!(dev.station_floors[1].floor_items[0].work_item_id, 3);
+        assert_eq!(floor.line_floors[0].storage_floor, None);
+        assert_eq!(floor.off_floor_work_item_count, 0);
     }
 
     #[test]
@@ -173,9 +176,21 @@ mod tests {
         ];
         work_items.extend((10..15).map(|id| work_item(id, &["dev::backlog"])));
         let floor = snapshot(&work_items, &[], &[]);
-        assert_eq!(floor.lines[0].stations[0].state, StationState::Running);
-        assert_eq!(floor.lines[1].stations[0].state, StationState::Running);
-        assert!(floor.lines[1].storage.as_ref().unwrap().overflowing);
+        assert_eq!(
+            floor.line_floors[0].station_floors[0].station_state,
+            StationState::Running
+        );
+        assert_eq!(
+            floor.line_floors[1].station_floors[0].station_state,
+            StationState::Running
+        );
+        assert!(
+            floor.line_floors[1]
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .overflowing
+        );
     }
 
     #[test]
@@ -186,15 +201,15 @@ mod tests {
             added(2, "dev::doing", december(9)),
         ];
         let floor = snapshot(&work_items, &label_changes, &[]);
-        let doing = &floor.lines[1].stations[0];
+        let doing = &floor.line_floors[1].station_floors[0];
         let order: Vec<(i64, ItemPlace)> = doing
-            .items
+            .floor_items
             .iter()
-            .map(|floor_item| (floor_item.work_item_id, floor_item.place))
+            .map(|floor_item| (floor_item.work_item_id, floor_item.item_place))
             .collect();
         assert_eq!(order, vec![(2, ItemPlace::InWork), (1, ItemPlace::Waiting)]);
-        assert_eq!(doing.items[0].days_in_step, 2.0);
-        assert_eq!(doing.items[0].tone, AgeTone::Within);
+        assert_eq!(doing.floor_items[0].days_in_step, 2.0);
+        assert_eq!(doing.floor_items[0].age_tone, AgeTone::Within);
     }
 
     #[test]
@@ -205,9 +220,13 @@ mod tests {
             added(1, "dev::doing", december(9)),
         ];
         let floor = snapshot(&work_items, &label_changes, &[]);
-        assert!(floor.lines[0].stations[0].items.is_empty());
+        assert!(
+            floor.line_floors[0].station_floors[0]
+                .floor_items
+                .is_empty()
+        );
         assert_eq!(
-            floor.lines[1].stations[0].items[0].warnings,
+            floor.line_floors[1].station_floors[0].floor_items[0].item_warnings,
             vec![ItemWarning::SeveralSteps]
         );
     }
@@ -228,17 +247,20 @@ mod tests {
             abandoned,
         ];
         let floor = snapshot(&work_items, &[], &merge_requests);
-        let review = &floor.lines[1].stations[1];
-        assert_eq!(review.lacking_requirement, 2);
-        assert_eq!(review.items[0].merge_requests.len(), 2);
+        let review = &floor.line_floors[1].station_floors[1];
+        assert_eq!(review.work_item_count_lacking_requirement, 2);
+        assert_eq!(review.floor_items[0].item_merge_requests.len(), 2);
         assert_eq!(
-            review.items[0].warnings,
+            review.floor_items[0].item_warnings,
             vec![ItemWarning::NoReviewer {
                 repository: "connectors".to_string()
             }]
         );
-        assert!(review.items[1].warnings.is_empty());
-        assert_eq!(review.items[2].warnings, vec![ItemWarning::NoMergeRequest]);
-        assert!(review.items[2].merge_requests.is_empty());
+        assert!(review.floor_items[1].item_warnings.is_empty());
+        assert_eq!(
+            review.floor_items[2].item_warnings,
+            vec![ItemWarning::NoMergeRequest]
+        );
+        assert!(review.floor_items[2].item_merge_requests.is_empty());
     }
 }

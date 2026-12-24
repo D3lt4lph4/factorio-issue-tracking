@@ -134,8 +134,8 @@ function workItem(workItemId: number) {
     title: `Item ${workItemId}`,
     web_url: "https://gitlab.example/item",
     assignees: [],
-    features: [],
-    client: null,
+    feature_ids: [],
+    client_key: null,
   };
 }
 
@@ -152,11 +152,11 @@ function floorItems(firstWorkItemId: number, itemCount: number, places: number):
     ...workItem(firstWorkItemId + index),
     days_in_step: 1,
     expected_days: 2,
-    tone: "within",
-    schedule: "none",
-    warnings: [],
-    place: index < places ? "in_work" : "waiting",
-    merge_requests: [],
+    age_tone: "within",
+    item_schedule: "none",
+    item_warnings: [],
+    item_place: index < places ? "in_work" : "waiting",
+    item_merge_requests: [],
   }));
 }
 
@@ -165,7 +165,7 @@ function storedItems(firstWorkItemId: number, itemCount: number): StoredItem[] {
     ...workItem(firstWorkItemId + index),
     priority: null,
     days_in_storage: index,
-    warnings: [],
+    item_warnings: [],
   }));
 }
 
@@ -174,14 +174,14 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
   const line = lineOf(madeUpLine);
   // Every line numbers its work items in its own ten thousand, every part of it in its own hundred.
   const firstWorkItemId = (lineIndex + 1) * 10000;
-  const stations = steps.map(({ places, itemCount }, index): StationFloor => {
+  const stationFloors = steps.map(({ places, itemCount }, index): StationFloor => {
     const isBottleneck = itemCount >= 2 * places;
     return {
       step_label: `${key}::${index}`,
-      state: isBottleneck ? "bottleneck" : "running",
-      belt: isBottleneck ? "stopped" : "moving",
-      items: floorItems(firstWorkItemId + index * 100, itemCount, places),
-      lacking_requirement: 0,
+      station_state: isBottleneck ? "bottleneck" : "running",
+      belt_state: isBottleneck ? "stopped" : "moving",
+      floor_items: floorItems(firstWorkItemId + index * 100, itemCount, places),
+      work_item_count_lacking_requirement: 0,
     };
   });
   let storageFloor: StorageFloor | null = null;
@@ -190,28 +190,28 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
       name: "Backlog",
       label: `${key}::backlog`,
       capacity: storage.capacity,
-      count: storage.itemCount,
+      work_item_count: storage.itemCount,
       overflowing: storage.capacity !== null && storage.itemCount > storage.capacity,
-      items: storedItems(firstWorkItemId + 1000, storage.itemCount),
+      stored_items: storedItems(firstWorkItemId + 1000, storage.itemCount),
     };
   }
   return {
     key,
-    stations,
-    exits: line.exits.map((exit, index) => ({ label: exit.label, count: index + 3 })),
-    released: line.destination.kind === "ends_at" ? 10 + lineIndex : 0,
+    station_floors: stationFloors,
+    exit_counts: line.exits.map((exit, index) => ({ label: exit.label, work_item_count: index + 3 })),
+    released_work_item_count: line.destination.kind === "ends_at" ? 10 + lineIndex : 0,
     silo: {
-      loading: loadingCount === undefined ? null : { title: "Sprint", start_date: "2026-11-22", due_date: "2026-12-19", count: loadingCount },
-      loading_items: [],
-      launched: [{ title: "", start_date: "2026-10-25", due_date: "2026-11-21", count: 5 }],
-      total: 20 + lineIndex,
+      loading_rocket: loadingCount === undefined ? null : { title: "Sprint", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: loadingCount },
+      loading_rocket_items: [],
+      launched_rockets: [{ title: "", start_date: "2026-10-25", due_date: "2026-11-21", work_item_count: 5 }],
+      closed_work_item_count: 20 + lineIndex,
     },
-    spilled: strayItems(firstWorkItemId + 2000, spilledItemCount),
-    parked: line.parked.map((parkedTank, index) => ({
+    spilled_items: strayItems(firstWorkItemId + 2000, spilledItemCount),
+    parked_tank_floors: line.parked.map((parkedTank, index) => ({
       ...parkedTank,
-      items: strayItems(firstWorkItemId + 3000 + index * 100, parkedItemCounts[index]!),
+      stray_items: strayItems(firstWorkItemId + 3000 + index * 100, parkedItemCounts[index]!),
     })),
-    storage: storageFloor,
+    storage_floor: storageFloor,
   };
 }
 
@@ -233,10 +233,10 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
     return kept.mainLines;
   });
   const orePatches = [
-    { name: "mobile", count: 5000, items: strayItems(1, 2) },
-    { name: "support", count: 120, items: [] },
-    { name: "web", count: 14, items: [] },
-    { name: "docs", count: 1, items: strayItems(3, 1) },
+    { name: "mobile", work_item_count: 5000, stray_items: strayItems(1, 2) },
+    { name: "support", work_item_count: 120, stray_items: [] },
+    { name: "web", work_item_count: 14, stray_items: [] },
+    { name: "docs", work_item_count: 1, stray_items: strayItems(3, 1) },
   ];
   return {
     factory: {
@@ -248,13 +248,13 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
       ore: kept.ore,
     },
     floorSnapshot: {
-      lines: keptLines.map(madeUpLineFloor),
-      features: [],
-      released: 0,
-      open: 0,
-      parked: 0,
-      off_floor: 0,
-      ore: kept.ore ? orePatches : [],
+      line_floors: keptLines.map(madeUpLineFloor),
+      feature_progresses: [],
+      released_work_item_count: 0,
+      open_work_item_count: 0,
+      parked_work_item_count: 0,
+      off_floor_work_item_count: 0,
+      ore_patches: kept.ore ? orePatches : [],
     },
   };
 }

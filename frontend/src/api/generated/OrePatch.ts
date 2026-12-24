@@ -5,8 +5,8 @@ export type OrePatch = {
 /**
  * The subgroup or project directly inside a read group (`mobile`, `roadmap`), or the full path of a project inside none.
  */
-name: string, count: number, 
+name: string, work_item_count: number, 
 /**
  * The longest untouched first.
  */
-items: Array<StrayItem>, };
+stray_items: Array<StrayItem>, };

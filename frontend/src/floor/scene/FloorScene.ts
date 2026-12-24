@@ -605,10 +605,10 @@ export class FloorScene {
       item.setDimmed(this.dimmed(item.layout.item));
     }
     for (const tank of this.tanks.values()) {
-      tank.setMatched(this.matched(tank.layout.storage.items));
+      tank.setMatched(this.matched(tank.layout.storage.stored_items));
     }
     for (const block of this.blocks.values()) {
-      block.setMatched(this.matched(block.layout.station.items));
+      block.setMatched(this.matched(block.layout.station.floor_items));
     }
     for (const spill of this.spills.values()) {
       spill.setMatched(this.matched(spill.layout.items));
@@ -617,7 +617,7 @@ export class FloorScene {
       tank.setMatched(this.matched(tank.layout.items));
     }
     for (const ore of this.ores.values()) {
-      ore.setMatched(this.matched(ore.layout.patch.items));
+      ore.setMatched(this.matched(ore.layout.patch.stray_items));
     }
     for (const silo of this.silos.values()) {
       silo.setMatched(this.loaded(silo.layout.silo));

@@ -26,8 +26,8 @@ function strayItem(id: number, projectPath: string, assignees: string[], labels:
     title: `Stray ${id}`,
     web_url: `https://gitlab.example/${id}`,
     assignees,
-    features: [],
-    client: null,
+    feature_ids: [],
+    client_key: null,
     labels,
     updated_at: "2026-11-03T09:00:00Z",
   };
@@ -59,55 +59,55 @@ function factoryWithEveryKindOfPlace(): Factory {
 /** The sample floor, at most three work items a place, with spilled and parked items, ore, a loading rocket and a loading train. */
 function floorWithEveryKindOfPlace(): FloorSnapshot {
   const floorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
-  for (const lineFloor of floorSnapshot.lines) {
-    for (const stationFloor of lineFloor.stations) {
-      stationFloor.items = stationFloor.items.slice(0, 3);
+  for (const lineFloor of floorSnapshot.line_floors) {
+    for (const stationFloor of lineFloor.station_floors) {
+      stationFloor.floor_items = stationFloor.floor_items.slice(0, 3);
     }
   }
-  const development = floorSnapshot.lines[3]!;
-  development.storage!.items = development.storage!.items.slice(0, 3);
-  development.stations[0]!.items[0]!.client = "north";
-  development.stations[0]!.items[0]!.features = [];
-  development.stations[1]!.items[0]!.warnings = [{ kind: "no_reviewer", repository: "group/api" }];
-  development.stations[1]!.items[0]!.features = [1, 99];
-  development.stations[1]!.items[0]!.merge_requests = [
+  const development = floorSnapshot.line_floors[3]!;
+  development.storage_floor!.stored_items = development.storage_floor!.stored_items.slice(0, 3);
+  development.station_floors[0]!.floor_items[0]!.client_key = "north";
+  development.station_floors[0]!.floor_items[0]!.feature_ids = [];
+  development.station_floors[1]!.floor_items[0]!.item_warnings = [{ kind: "no_reviewer", repository: "group/api" }];
+  development.station_floors[1]!.floor_items[0]!.feature_ids = [1, 99];
+  development.station_floors[1]!.floor_items[0]!.item_merge_requests = [
     { repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [] },
     { repository: "web", web_url: "https://gitlab.example/mr/2", reviewers: ["user-a", "user-b"] },
   ];
-  development.stations[1]!.items[1]!.assignees = [];
-  development.spilled = [strayItem(901, "acme/app", ["user-a"], ["cat::dev"]), strayItem(902, "acme/web", [], [])];
-  development.parked = [{ name: "Stale", label: "dev::stale", items: [strayItem(903, "acme/app", ["user-spare"], ["dev::stale"])] }];
+  development.station_floors[1]!.floor_items[1]!.assignees = [];
+  development.spilled_items = [strayItem(901, "acme/app", ["user-a"], ["cat::dev"]), strayItem(902, "acme/web", [], [])];
+  development.parked_tank_floors = [{ name: "Stale", label: "dev::stale", stray_items: [strayItem(903, "acme/app", ["user-spare"], ["dev::stale"])] }];
   development.silo = {
-    loading: { title: "", start_date: "2026-12-07", due_date: "2026-12-18", count: 1 },
-    loading_items: [
+    loading_rocket: { title: "", start_date: "2026-12-07", due_date: "2026-12-18", work_item_count: 1 },
+    loading_rocket_items: [
       { work_item_id: 950, iid: 950, project_path: "acme/app", title: "Closed", web_url: "https://gitlab.example/950", assignees: ["user-a"], closed_at: "2026-12-10T09:00:00Z" },
     ],
-    launched: [{ title: "", start_date: "2026-11-22", due_date: "2026-12-06", count: 4 }],
-    total: 5,
+    launched_rockets: [{ title: "", start_date: "2026-11-22", due_date: "2026-12-06", work_item_count: 4 }],
+    closed_work_item_count: 5,
   };
-  floorSnapshot.lines.push({
+  floorSnapshot.line_floors.push({
     ...structuredClone(development),
     key: "support",
-    stations: [{ step_label: "support::answer", state: "idle", belt: "moving", items: [], lacking_requirement: 0 }],
-    storage: null,
-    spilled: [],
-    parked: [],
+    station_floors: [{ step_label: "support::answer", station_state: "idle", belt_state: "moving", floor_items: [], work_item_count_lacking_requirement: 0 }],
+    storage_floor: null,
+    spilled_items: [],
+    parked_tank_floors: [],
   });
-  floorSnapshot.ore = [
+  floorSnapshot.ore_patches = [
     {
       name: "mobile",
-      count: 3,
-      items: [strayItem(910, "acme/mobile/web", [], []), strayItem(911, "acme/mobile/app", ["user-a"], ["bug"]), strayItem(912, "acme/mobile/app", [], [])],
+      work_item_count: 3,
+      stray_items: [strayItem(910, "acme/mobile/web", [], []), strayItem(911, "acme/mobile/app", ["user-a"], ["bug"]), strayItem(912, "acme/mobile/app", [], [])],
     },
   ];
-  floorSnapshot.features.push(
-    { feature_id: 4, title: "Empty", web_url: "https://gitlab.example/epics/4", released: 0, open: 0, not_started: 0, stuck: null },
-    { feature_id: 5, title: "Planned", web_url: null, released: 0, open: 2, not_started: 2, stuck: null },
-    { feature_id: 6, title: "Unknown step", web_url: null, released: 1, open: 1, not_started: 0, stuck: { line_key: "gone", step_label: "gone::step" } },
+  floorSnapshot.feature_progresses.push(
+    { feature_id: 4, title: "Empty", web_url: "https://gitlab.example/epics/4", released_work_item_count: 0, open_work_item_count: 0, not_started_work_item_count: 0, stuck_at: null },
+    { feature_id: 5, title: "Planned", web_url: null, released_work_item_count: 0, open_work_item_count: 2, not_started_work_item_count: 2, stuck_at: null },
+    { feature_id: 6, title: "Unknown step", web_url: null, released_work_item_count: 1, open_work_item_count: 1, not_started_work_item_count: 0, stuck_at: { line_key: "gone", step_label: "gone::step" } },
   );
-  floorSnapshot.open = 30;
-  floorSnapshot.parked = 1;
-  floorSnapshot.off_floor = 5;
+  floorSnapshot.open_work_item_count = 30;
+  floorSnapshot.parked_work_item_count = 1;
+  floorSnapshot.off_floor_work_item_count = 5;
   return floorSnapshot;
 }
 
@@ -175,7 +175,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("shows a bottleneck with its work items, highlighting the tapped one", async () => {
-    const tappedWorkItemId = floorWithEveryKindOfPlace().lines[3]!.stations[1]!.items[0]!.work_item_id;
+    const tappedWorkItemId = floorWithEveryKindOfPlace().line_floors[3]!.station_floors[1]!.floor_items[0]!.work_item_id;
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: tappedWorkItemId };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -187,17 +187,17 @@ describe("the panel beside the floor", () => {
   });
 
   it("names the storage before an idle first station", async () => {
-    const stationFloor = loadedFloorSnapshot.value!.lines[3]!.stations[0]!;
-    stationFloor.state = "idle";
-    stationFloor.items = [];
+    const stationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[0]!;
+    stationFloor.station_state = "idle";
+    stationFloor.floor_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::doing", workItemId: null };
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
   it("gives an idle station that is not the first of its line no storage", async () => {
-    const stationFloor = loadedFloorSnapshot.value!.lines[3]!.stations[1]!;
-    stationFloor.state = "idle";
-    stationFloor.items = [];
+    const stationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[1]!;
+    stationFloor.station_state = "idle";
+    stationFloor.floor_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: null };
     expect(await renderedPanel()).toMatchSnapshot();
   });

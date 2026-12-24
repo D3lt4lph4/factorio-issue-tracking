@@ -5,10 +5,10 @@ export function featureStateWords(featureProgress: FeatureProgress, stuckStepNam
   if (stuckStepName !== null) {
     return `Stuck in ${stuckStepName}`;
   }
-  if (featureProgress.released + featureProgress.open === 0) {
+  if (featureProgress.released_work_item_count + featureProgress.open_work_item_count === 0) {
     return "No work item";
   }
-  if (featureProgress.open > 0 && featureProgress.open === featureProgress.not_started) {
+  if (featureProgress.open_work_item_count > 0 && featureProgress.open_work_item_count === featureProgress.not_started_work_item_count) {
     return "Not started";
   }
   return "Moving";

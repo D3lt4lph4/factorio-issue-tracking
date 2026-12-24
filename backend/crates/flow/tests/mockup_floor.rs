@@ -425,9 +425,9 @@ fn mockup_floor() -> FloorSnapshot {
 
 fn station<'a>(floor: &'a FloorSnapshot, label: &str) -> &'a StationFloor {
     floor
-        .lines
+        .line_floors
         .iter()
-        .flat_map(|line| &line.stations)
+        .flat_map(|line| &line.station_floors)
         .find(|station| station.step_label == label)
         .unwrap()
 }
@@ -435,7 +435,7 @@ fn station<'a>(floor: &'a FloorSnapshot, label: &str) -> &'a StationFloor {
 #[test]
 fn station_states_match_the_mockup() {
     let floor = mockup_floor();
-    let state = |label: &str| station(&floor, label).state;
+    let state = |label: &str| station(&floor, label).station_state;
     assert_eq!(state("dev::review"), StationState::Bottleneck);
     assert_eq!(state("dev::doing"), StationState::Blocked);
     assert_eq!(state("dev::to-release"), StationState::Starved);
@@ -452,8 +452,8 @@ fn station_states_match_the_mockup() {
 fn review_has_three_items_lacking_a_merge_request_or_reviewer() {
     let floor = mockup_floor();
     let review = station(&floor, "dev::review");
-    assert_eq!(review.lacking_requirement, 3);
-    assert_eq!(review.items.len(), 7);
+    assert_eq!(review.work_item_count_lacking_requirement, 3);
+    assert_eq!(review.floor_items.len(), 7);
 }
 
 #[test]
@@ -465,31 +465,34 @@ fn billing_and_portal_are_stuck_in_review_but_erp_sync_is_not() {
     });
     let progress = |title: &str| {
         floor
-            .features
+            .feature_progresses
             .iter()
             .find(|f| f.title == title)
             .unwrap()
             .clone()
     };
-    assert_eq!(progress("Billing connector").stuck, in_review);
-    assert_eq!(progress("Client portal").stuck, in_review);
-    assert_eq!(progress("ERP sync").stuck, None);
+    assert_eq!(progress("Billing connector").stuck_at, in_review);
+    assert_eq!(progress("Client portal").stuck_at, in_review);
+    assert_eq!(progress("ERP sync").stuck_at, None);
     assert_eq!(
         (
-            progress("Billing connector").released,
-            progress("Billing connector").open
+            progress("Billing connector").released_work_item_count,
+            progress("Billing connector").open_work_item_count
         ),
         (3, 8)
     );
     assert_eq!(
         (
-            progress("Client portal").released,
-            progress("Client portal").open
+            progress("Client portal").released_work_item_count,
+            progress("Client portal").open_work_item_count
         ),
         (1, 6)
     );
     assert_eq!(
-        (progress("ERP sync").released, progress("ERP sync").open),
+        (
+            progress("ERP sync").released_work_item_count,
+            progress("ERP sync").open_work_item_count
+        ),
         (2, 8)
     );
 }
@@ -497,7 +500,7 @@ fn billing_and_portal_are_stuck_in_review_but_erp_sync_is_not() {
 #[test]
 fn released_and_exits_match_the_mockup() {
     let floor = mockup_floor();
-    assert_eq!(floor.released, 6);
-    assert_eq!(floor.lines[0].exits[0].count, 2);
-    assert_eq!(floor.off_floor, 0);
+    assert_eq!(floor.released_work_item_count, 6);
+    assert_eq!(floor.line_floors[0].exit_counts[0].work_item_count, 2);
+    assert_eq!(floor.off_floor_work_item_count, 0);
 }

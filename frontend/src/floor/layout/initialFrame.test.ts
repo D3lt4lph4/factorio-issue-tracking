@@ -37,7 +37,7 @@ describe("initialFrame", () => {
     expect(frame.h).toBe(layout.height);
     expect(frame.y).toBe(0);
     expect(frame.w / frame.h).toBeCloseTo(390 / 520);
-    const review = layout.stations.find((station) => station.station.state === "bottleneck")!;
+    const review = layout.stations.find((station) => station.station.station_state === "bottleneck")!;
     expect(frame.x).toBeLessThan(review.rect.x);
     expect(frame.x + frame.w).toBeGreaterThan(review.rect.x + review.rect.w);
     expect(frame.x + frame.w).toBeLessThanOrEqual(layout.width);
@@ -46,11 +46,11 @@ describe("initialFrame", () => {
   it("falls back to the first blocked station, else the middle of the floor", () => {
     const blocked = structuredClone(layout);
     for (const station of blocked.stations) {
-      if (station.station.state === "bottleneck") {
-        station.station = { ...station.station, state: "running" };
+      if (station.station.station_state === "bottleneck") {
+        station.station = { ...station.station, station_state: "running" };
       }
     }
-    const doing = blocked.stations.find((station) => station.station.state === "blocked")!;
+    const doing = blocked.stations.find((station) => station.station.station_state === "blocked")!;
     const frame = initialFrame(blocked, 390, 520);
     expect(frame.x + frame.w / 2).toBeCloseTo(Math.min(blocked.width - frame.w / 2, doing.rect.x + doing.rect.w / 2));
   });

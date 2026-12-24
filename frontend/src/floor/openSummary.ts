@@ -6,15 +6,15 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
  * "561 open: 217 on the lines, 115 parked, 229 on none", leaving out a count of zero; only the total when every open item is on a line.
  * With the name of a filter, "alice: 14 open: 8 on the lines, 3 parked, 3 on none".
  */
-export function openSummary(openWorkItemCounts: Pick<FloorSnapshot, "open" | "parked" | "off_floor">, filterName: string | null = null): string {
+export function openSummary(openWorkItemCounts: Pick<FloorSnapshot, "open_work_item_count" | "parked_work_item_count" | "off_floor_work_item_count">, filterName: string | null = null): string {
   const filterPrefix = filterName === null ? "" : `${filterName}: `;
-  if (openWorkItemCounts.off_floor === 0 && openWorkItemCounts.parked === 0) {
-    return `${filterPrefix}${openWorkItemCounts.open} open, all on the lines`;
+  if (openWorkItemCounts.off_floor_work_item_count === 0 && openWorkItemCounts.parked_work_item_count === 0) {
+    return `${filterPrefix}${openWorkItemCounts.open_work_item_count} open, all on the lines`;
   }
   const counts = [
-    `${openWorkItemCounts.open - openWorkItemCounts.parked - openWorkItemCounts.off_floor} on the lines`,
-    ...(openWorkItemCounts.parked > 0 ? [`${openWorkItemCounts.parked} parked`] : []),
-    ...(openWorkItemCounts.off_floor > 0 ? [`${openWorkItemCounts.off_floor} on none`] : []),
+    `${openWorkItemCounts.open_work_item_count - openWorkItemCounts.parked_work_item_count - openWorkItemCounts.off_floor_work_item_count} on the lines`,
+    ...(openWorkItemCounts.parked_work_item_count > 0 ? [`${openWorkItemCounts.parked_work_item_count} parked`] : []),
+    ...(openWorkItemCounts.off_floor_work_item_count > 0 ? [`${openWorkItemCounts.off_floor_work_item_count} on none`] : []),
   ];
-  return `${filterPrefix}${openWorkItemCounts.open} open: ${counts.join(", ")}`;
+  return `${filterPrefix}${openWorkItemCounts.open_work_item_count} open: ${counts.join(", ")}`;
 }

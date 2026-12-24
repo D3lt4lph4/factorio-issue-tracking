@@ -16,9 +16,9 @@ use crate::work_item_with_history::WorkItemWithHistory;
 pub struct OrePatch {
     /// The subgroup or project directly inside a read group (`mobile`, `roadmap`), or the full path of a project inside none.
     pub name: String,
-    pub count: u32,
+    pub work_item_count: u32,
     /// The longest untouched first.
-    pub items: Vec<StrayItem>,
+    pub stray_items: Vec<StrayItem>,
 }
 
 /// `acme/product/mobile/app` read through the group `acme/product` gives `mobile`; a project inside no group gives its full path.
@@ -67,12 +67,12 @@ fn patches_of_ore(
         .into_iter()
         .map(|(patch_name, work_items_with_history)| OrePatch {
             name: patch_name.to_string(),
-            count: work_items_with_history.len() as u32,
-            items: stray_items(work_items_with_history),
+            work_item_count: work_items_with_history.len() as u32,
+            stray_items: stray_items(work_items_with_history),
         })
         .collect();
     // Stable: equal counts stay in name order.
-    ore_patches.sort_by_key(|ore_patch| std::cmp::Reverse(ore_patch.count));
+    ore_patches.sort_by_key(|ore_patch| std::cmp::Reverse(ore_patch.work_item_count));
     ore_patches
 }
 
@@ -87,7 +87,7 @@ mod tests {
     fn names_and_counts(patches: &[OrePatch]) -> Vec<(&str, u32)> {
         patches
             .iter()
-            .map(|patch| (patch.name.as_str(), patch.count))
+            .map(|patch| (patch.name.as_str(), patch.work_item_count))
             .collect()
     }
 
@@ -161,7 +161,7 @@ mod tests {
         let patches = patches_of(&[recent, old]);
         assert_eq!(
             patches[0]
-                .items
+                .stray_items
                 .iter()
                 .map(|stray_item| stray_item.work_item_id)
                 .collect::<Vec<_>>(),
@@ -211,13 +211,13 @@ mod tests {
 
     fn patches(floor: &FloorSnapshot) -> Vec<(&str, Vec<i64>)> {
         floor
-            .ore
+            .ore_patches
             .iter()
             .map(|patch| {
                 (
                     patch.name.as_str(),
                     patch
-                        .items
+                        .stray_items
                         .iter()
                         .map(|stray_item| stray_item.work_item_id)
                         .collect(),
@@ -240,9 +240,9 @@ mod tests {
         ];
         let floor = snapshot_of(&categorised(), &work_items);
         assert_eq!(patches(&floor), vec![("group/project", vec![1, 2, 3, 4])]);
-        assert_eq!(floor.ore[0].count, 4);
+        assert_eq!(floor.ore_patches[0].work_item_count, 4);
         // Spilled and ore together.
-        assert_eq!(floor.off_floor, 5);
+        assert_eq!(floor.off_floor_work_item_count, 5);
     }
 
     #[test]
@@ -251,7 +251,7 @@ mod tests {
         factory.ore = false;
         let work_items = [work_item(1, &["cat::support"]), work_item(2, &[])];
         let floor = snapshot_of(&factory, &work_items);
-        assert!(floor.ore.is_empty());
-        assert_eq!(floor.off_floor, 2);
+        assert!(floor.ore_patches.is_empty());
+        assert_eq!(floor.off_floor_work_item_count, 2);
     }
 }

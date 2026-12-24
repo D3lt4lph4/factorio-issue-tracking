@@ -63,21 +63,21 @@ function lineWithFloor(line: Line, lineIndex: number, lineFloor: LineFloor): Lin
     lineIndex,
     takesOnlyEmail: line.only?.by_email === true,
     stepsWithFloor: line.steps.map((step) => {
-      const stationFloor = lineFloor.stations.find(({ step_label }) => step_label === step.label);
+      const stationFloor = lineFloor.station_floors.find(({ step_label }) => step_label === step.label);
       return { step, stationFloor: sentFor(line, `station "${step.label}"`, stationFloor) };
     }),
-    storageFloor: line.storage ? sentFor(line, `storage "${line.storage.label}"`, lineFloor.storage) : null,
+    storageFloor: line.storage ? sentFor(line, `storage "${line.storage.label}"`, lineFloor.storage_floor) : null,
     exitsWithCount: line.exits.map((exit) => {
-      const exitCount = lineFloor.exits.find(({ label }) => label === exit.label);
-      return { exit, workItemCount: sentFor(line, `exit "${exit.label}"`, exitCount).count };
+      const exitCount = lineFloor.exit_counts.find(({ label }) => label === exit.label);
+      return { exit, workItemCount: sentFor(line, `exit "${exit.label}"`, exitCount).work_item_count };
     }),
     parkedTanksWithItems: line.parked.map((parkedTank, position) => {
-      const parkedFloor = lineFloor.parked.find(({ label }) => label === parkedTank.label);
-      return { parkedTank, position, items: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).items };
+      const parkedFloor = lineFloor.parked_tank_floors.find(({ label }) => label === parkedTank.label);
+      return { parkedTank, position, items: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_items };
     }),
-    spilledItems: lineFloor.spilled,
+    spilledItems: lineFloor.spilled_items,
     silo: lineFloor.silo,
-    releasedWorkItemCount: lineFloor.released,
+    releasedWorkItemCount: lineFloor.released_work_item_count,
   };
 }
 

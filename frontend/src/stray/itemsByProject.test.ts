@@ -10,8 +10,8 @@ function item(id: number, project: string): StrayItem {
     title: `Item ${id}`,
     web_url: `https://gitlab.example/${project}/-/issues/${id}`,
     assignees: [],
-    features: [],
-    client: null,
+    feature_ids: [],
+    client_key: null,
     labels: [],
     updated_at: "2026-11-03T09:30:00Z",
   };

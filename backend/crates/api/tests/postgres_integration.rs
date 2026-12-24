@@ -372,8 +372,8 @@ async fn an_empty_database_gives_an_empty_floor() {
         return;
     };
     let floor = get_floor(&database).await;
-    assert_eq!(floor["released"], 0);
-    assert_eq!(floor["lines"].as_array().unwrap().len(), 4);
+    assert_eq!(floor["released_work_item_count"], 0);
+    assert_eq!(floor["line_floors"].as_array().unwrap().len(), 4);
     database.drop_schema().await;
 }
 
@@ -397,25 +397,28 @@ async fn sample_data_fills_an_empty_database_once_and_shows_on_the_floor() {
     );
 
     let floor = get_floor(&database).await;
-    assert_eq!(floor["released"], 6);
-    assert_eq!(floor["lines"][3]["released"], 6);
-    assert_eq!(floor["lines"][0]["released"], 0);
-    assert_eq!(floor["off_floor"], 0);
-    let review = floor["lines"][3]["stations"][1].clone();
+    assert_eq!(floor["released_work_item_count"], 6);
+    assert_eq!(floor["line_floors"][3]["released_work_item_count"], 6);
+    assert_eq!(floor["line_floors"][0]["released_work_item_count"], 0);
+    assert_eq!(floor["off_floor_work_item_count"], 0);
+    let review = floor["line_floors"][3]["station_floors"][1].clone();
     assert_eq!(review["step_label"], "dev::review");
-    assert_eq!(review["items"].as_array().unwrap().len(), 7);
-    assert_eq!(review["lacking_requirement"], 3);
-    assert_eq!(floor["lines"][0]["exits"][0]["count"], 2);
-    assert_eq!(floor["features"].as_array().unwrap().len(), 3);
+    assert_eq!(review["floor_items"].as_array().unwrap().len(), 7);
+    assert_eq!(review["work_item_count_lacking_requirement"], 3);
+    assert_eq!(
+        floor["line_floors"][0]["exit_counts"][0]["work_item_count"],
+        2
+    );
+    assert_eq!(floor["feature_progresses"].as_array().unwrap().len(), 3);
     // Ages are relative to now: the oldest item of "doing" is about 11 working days in.
-    let doing_days = floor["lines"][3]["stations"][0]["items"][0]["days_in_step"]
+    let doing_days = floor["line_floors"][3]["station_floors"][0]["floor_items"][0]["days_in_step"]
         .as_f64()
         .unwrap();
     assert!(doing_days > 10.0 && doing_days < 12.0, "{doing_days}");
-    let storage = &floor["lines"][3]["storage"];
-    assert_eq!(storage["count"], 40);
+    let storage = &floor["line_floors"][3]["storage_floor"];
+    assert_eq!(storage["work_item_count"], 40);
     assert_eq!(storage["capacity"], 150);
-    assert_eq!(storage["items"][0]["priority"], 1);
+    assert_eq!(storage["stored_items"][0]["priority"], 1);
     database.drop_schema().await;
 }
 
@@ -461,18 +464,21 @@ async fn the_line_that_ends_shows_its_loading_rocket_and_its_last_launch() {
     }
 
     let floor = get_floor(&database).await;
-    let silo = &floor["lines"][3]["silo"];
-    assert_eq!(silo["loading"]["count"], 2);
-    assert_eq!(silo["loading"]["start_date"], current.0.to_string());
-    assert_eq!(silo["loading"]["due_date"], current.1.to_string());
-    assert_eq!(silo["loading_items"].as_array().unwrap().len(), 2);
-    assert_eq!(silo["launched"].as_array().unwrap().len(), 1);
-    assert_eq!(silo["launched"][0]["count"], 1);
-    assert_eq!(silo["launched"][0]["due_date"], previous.1.to_string());
+    let silo = &floor["line_floors"][3]["silo"];
+    assert_eq!(silo["loading_rocket"]["work_item_count"], 2);
+    assert_eq!(silo["loading_rocket"]["start_date"], current.0.to_string());
+    assert_eq!(silo["loading_rocket"]["due_date"], current.1.to_string());
+    assert_eq!(silo["loading_rocket_items"].as_array().unwrap().len(), 2);
+    assert_eq!(silo["launched_rockets"].as_array().unwrap().len(), 1);
+    assert_eq!(silo["launched_rockets"][0]["work_item_count"], 1);
+    assert_eq!(
+        silo["launched_rockets"][0]["due_date"],
+        previous.1.to_string()
+    );
     // A feeding line has its own silo; nothing was closed on it.
-    assert_eq!(floor["lines"][0]["silo"]["total"], 0);
-    assert_eq!(floor["lines"][3]["silo"]["total"], 3);
-    assert_eq!(floor["lines"][3]["released"], 3);
+    assert_eq!(floor["line_floors"][0]["silo"]["closed_work_item_count"], 0);
+    assert_eq!(floor["line_floors"][3]["silo"]["closed_work_item_count"], 3);
+    assert_eq!(floor["line_floors"][3]["released_work_item_count"], 3);
     database.drop_schema().await;
 }
 
@@ -506,7 +512,7 @@ async fn only_the_features_open_at_their_source_have_a_card() {
             .unwrap();
     }
     assert_eq!(
-        get_floor(&database).await["features"]
+        get_floor(&database).await["feature_progresses"]
             .as_array()
             .unwrap()
             .len(),
@@ -528,7 +534,7 @@ async fn only_the_features_open_at_their_source_have_a_card() {
     .await
     .unwrap();
     let floor = get_floor(&database).await;
-    let titles: Vec<&str> = floor["features"]
+    let titles: Vec<&str> = floor["feature_progresses"]
         .as_array()
         .unwrap()
         .iter()
@@ -536,19 +542,19 @@ async fn only_the_features_open_at_their_source_have_a_card() {
         .collect();
     assert_eq!(titles, ["Billing", "Parking"]);
     assert_eq!(
-        floor["features"][0]["web_url"],
+        floor["feature_progresses"][0]["web_url"],
         "https://gitlab.example/groups/example-group/-/epics/41"
     );
-    assert_eq!(floor["features"][1]["open"], 0);
+    assert_eq!(floor["feature_progresses"][1]["open_work_item_count"], 0);
 
     // Saving the work item again (it names its epic without a state) keeps Billing open with its full address.
     synced_work_item::save(&database.pool, &billing)
         .await
         .unwrap();
     let floor = get_floor(&database).await;
-    assert_eq!(floor["features"].as_array().unwrap().len(), 2);
+    assert_eq!(floor["feature_progresses"].as_array().unwrap().len(), 2);
     assert_eq!(
-        floor["features"][0]["web_url"],
+        floor["feature_progresses"][0]["web_url"],
         "https://gitlab.example/groups/example-group/-/epics/41"
     );
     database.drop_schema().await;
@@ -575,11 +581,13 @@ async fn the_floor_shows_the_spilled_items_and_the_ore() {
     }
 
     let floor = get_json_of(&database, factory, "/api/floor").await;
-    let development = &floor["lines"][3];
-    let on_station = development["stations"][0]["items"].as_array().unwrap();
+    let development = &floor["line_floors"][3];
+    let on_station = development["station_floors"][0]["floor_items"]
+        .as_array()
+        .unwrap();
     assert_eq!(on_station.len(), 1);
     assert_eq!(on_station[0]["work_item_id"], 5);
-    let mut spilled: Vec<i64> = development["spilled"]
+    let mut spilled: Vec<i64> = development["spilled_items"]
         .as_array()
         .unwrap()
         .iter()
@@ -588,11 +596,11 @@ async fn the_floor_shows_the_spilled_items_and_the_ore() {
     spilled.sort();
     assert_eq!(spilled, [1, 2]);
     // Every work item is in the project `example-group/connectors`, read through the group `example-group`.
-    assert_eq!(floor["ore"].as_array().unwrap().len(), 1);
-    assert_eq!(floor["ore"][0]["name"], "connectors");
-    assert_eq!(floor["ore"][0]["count"], 2);
-    assert_eq!(floor["off_floor"], 4);
-    assert_eq!(floor["open"], 5);
+    assert_eq!(floor["ore_patches"].as_array().unwrap().len(), 1);
+    assert_eq!(floor["ore_patches"][0]["name"], "connectors");
+    assert_eq!(floor["ore_patches"][0]["work_item_count"], 2);
+    assert_eq!(floor["off_floor_work_item_count"], 4);
+    assert_eq!(floor["open_work_item_count"], 5);
     database.drop_schema().await;
 }
 
@@ -634,12 +642,21 @@ async fn a_work_item_carrying_only_the_storage_label_is_kept_and_stored_on_the_f
         .unwrap();
 
     let floor = get_floor(&database).await;
-    let development = &floor["lines"][3];
-    assert_eq!(development["storage"]["count"], 1);
-    assert_eq!(development["storage"]["items"][0]["work_item_id"], 9);
-    assert_eq!(development["storage"]["items"][0]["priority"], 2);
-    assert_eq!(development["stations"][0]["state"], "idle");
-    assert_eq!(floor["off_floor"], 0);
-    assert_eq!(floor["features"][0]["not_started"], 1);
+    let development = &floor["line_floors"][3];
+    assert_eq!(development["storage_floor"]["work_item_count"], 1);
+    assert_eq!(
+        development["storage_floor"]["stored_items"][0]["work_item_id"],
+        9
+    );
+    assert_eq!(
+        development["storage_floor"]["stored_items"][0]["priority"],
+        2
+    );
+    assert_eq!(development["station_floors"][0]["station_state"], "idle");
+    assert_eq!(floor["off_floor_work_item_count"], 0);
+    assert_eq!(
+        floor["feature_progresses"][0]["not_started_work_item_count"],
+        1
+    );
     database.drop_schema().await;
 }

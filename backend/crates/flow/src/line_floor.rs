@@ -31,20 +31,20 @@ use crate::stray_item::{StrayItem, stray_items};
 pub struct LineFloor {
     pub key: String,
     /// One per step, in order.
-    pub stations: Vec<StationFloor>,
+    pub station_floors: Vec<StationFloor>,
     /// One per exit, in order.
-    pub exits: Vec<ExitCount>,
+    pub exit_counts: Vec<ExitCount>,
     /// Work items released at the end of this line; always 0 for a line that feeds another.
-    pub released: u32,
+    pub released_work_item_count: u32,
     /// The rockets of this line, one per iteration, carrying the work items closed after a last step on this line.
     pub silo: Silo,
     /// Open work items that fell off this line (its category and none of its labels, or one of its labels without its
     /// category), the longest untouched first.
-    pub spilled: Vec<StrayItem>,
+    pub spilled_items: Vec<StrayItem>,
     /// One per parked tank of this line, in order.
-    pub parked: Vec<ParkedFloor>,
+    pub parked_tank_floors: Vec<ParkedFloor>,
     /// Items not started, before the first station; `None` when the line has no storage.
-    pub storage: Option<StorageFloor>,
+    pub storage_floor: Option<StorageFloor>,
 }
 
 /// The lines on the floor, in the order of the configuration.
@@ -57,13 +57,13 @@ pub fn line_floors(positioned_factory: &PositionedFactory) -> Vec<LineFloor> {
 fn line_floor(positioned_factory: &PositionedFactory, line_index: usize) -> LineFloor {
     LineFloor {
         key: positioned_factory.factory.lines[line_index].key.clone(),
-        stations: station_floors(positioned_factory, line_index),
-        exits: exit_counts(positioned_factory, line_index),
-        released: released_work_item_count(positioned_factory, line_index),
+        station_floors: station_floors(positioned_factory, line_index),
+        exit_counts: exit_counts(positioned_factory, line_index),
+        released_work_item_count: released_work_item_count(positioned_factory, line_index),
         silo: silo(positioned_factory, line_index),
-        spilled: spilled_items(positioned_factory, line_index),
-        parked: parked_tank_floors(positioned_factory, line_index),
-        storage: storage_floor(positioned_factory, line_index),
+        spilled_items: spilled_items(positioned_factory, line_index),
+        parked_tank_floors: parked_tank_floors(positioned_factory, line_index),
+        storage_floor: storage_floor(positioned_factory, line_index),
     }
 }
 
@@ -106,14 +106,29 @@ mod tests {
             work_item(5, &["ops::doing"]),
         ];
         let floor = snapshot_of(&categorised(), &work_items);
-        assert_eq!(ids(&floor.lines[1].stations[0].items), vec![2]);
-        let storage = floor.lines[1].storage.as_ref().unwrap();
-        assert_eq!((storage.count, storage.items[0].work_item_id), (1, 4));
-        assert_eq!(ids(&floor.lines[2].stations[0].items), vec![5]);
+        assert_eq!(
+            ids(&floor.line_floors[1].station_floors[0].floor_items),
+            vec![2]
+        );
+        let storage = floor.line_floors[1].storage_floor.as_ref().unwrap();
+        assert_eq!(
+            (
+                storage.work_item_count,
+                storage.stored_items[0].work_item_id
+            ),
+            (1, 4)
+        );
+        assert_eq!(
+            ids(&floor.line_floors[2].station_floors[0].floor_items),
+            vec![5]
+        );
         // Without the category they lie beside the line whose label they carry, and count as on no line.
         assert_eq!(spilled(&floor, 1), vec![1, 3]);
-        assert!(floor.ore.is_empty());
-        assert_eq!((floor.open, floor.off_floor), (5, 2));
+        assert!(floor.ore_patches.is_empty());
+        assert_eq!(
+            (floor.open_work_item_count, floor.off_floor_work_item_count),
+            (5, 2)
+        );
     }
 
     #[test]
@@ -137,8 +152,8 @@ mod tests {
         // The longest untouched first.
         assert_eq!(spilled(&floor, 1), vec![2, 1]);
         assert!(spilled(&floor, 2).is_empty());
-        assert!(floor.ore.is_empty());
-        assert_eq!(floor.off_floor, 3);
+        assert!(floor.ore_patches.is_empty());
+        assert_eq!(floor.off_floor_work_item_count, 3);
     }
 
     #[test]
@@ -155,8 +170,14 @@ mod tests {
             closed(7, &["cat::support", "support::doing", "Haropa"], 8),
         ];
         let floor = snapshot_of(&support_belts(), &work_items);
-        let on_step = |line: usize| ids(&floor.lines[line].stations[0].items);
-        let stored = |line: usize| floor.lines[line].storage.as_ref().unwrap().count;
+        let on_step = |line: usize| ids(&floor.line_floors[line].station_floors[0].floor_items);
+        let stored = |line: usize| {
+            floor.line_floors[line]
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .work_item_count
+        };
         assert_eq!(
             (on_step(0), on_step(1), on_step(2)),
             (vec![2], vec![1], vec![3])
@@ -164,7 +185,7 @@ mod tests {
         assert_eq!((stored(0), stored(1), stored(2)), (1, 0, 1));
         assert_eq!(spilled(&floor, 1), vec![6]);
         assert!(spilled(&floor, 0).is_empty() && spilled(&floor, 2).is_empty());
-        let total = |line: usize| floor.lines[line].silo.total;
+        let total = |line: usize| floor.line_floors[line].silo.closed_work_item_count;
         assert_eq!((total(0), total(1), total(2)), (0, 1, 0));
     }
 }

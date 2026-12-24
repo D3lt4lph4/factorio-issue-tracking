@@ -379,7 +379,7 @@ function placeSteps(lineWithFloor: LineWithFloor, flow: Flow): StepOnAxis[] {
   const stepsOnAxis: StepOnAxis[] = [];
   let beltDistance = distanceOfFirstBelt(lineWithFloor, flow);
   for (const { step, stationFloor } of lineWithFloor.stepsWithFloor) {
-    const waitingItems = stationFloor.items.filter((item) => item.place === "waiting");
+    const waitingItems = stationFloor.floor_items.filter((item) => item.item_place === "waiting");
     const lengthOfBelt = beltLength(waitingItems.length);
     const machineDistance = beltDistance + lengthOfBelt;
     const machineSize = { width: machineWidth(step.places), height: MACHINE_HEIGHT };
@@ -424,7 +424,7 @@ function layBeltBeforeStation(line: Line, stepOnAxis: StepOnAxis, lineAxis: Line
     lineKey: line.key,
     rect: beltRect(lineAxis, stepOnAxis.beltDistance, stepOnAxis.beltLength),
     flow: lineAxis.flow,
-    state: stepOnAxis.stationFloor.belt,
+    state: stepOnAxis.stationFloor.belt_state,
     stepLabel: stepOnAxis.step.label,
     overflow: overflow ? { at: pointOnBelt(lineAxis, stepOnAxis, overflow.spot), count: overflow.count } : null,
   };
@@ -460,8 +460,8 @@ function layStation(
 
 function layItemsInWork(stationLayout: StationLayout): ItemLayout[] {
   const { station, slots, step, lineKey } = stationLayout;
-  return station.items
-    .filter((item) => item.place === "in_work")
+  return station.floor_items
+    .filter((item) => item.item_place === "in_work")
     .slice(0, slots.length)
     .map((item, index) => ({ item, lineKey, stepLabel: step.label, centre: slots[index]!, on: "station" }));
 }
@@ -530,7 +530,7 @@ function laySmallSilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis): SiloLay
     vehicle: "rocket",
     trackAbove: false,
     label: "closed",
-    released: silo.total,
+    released: silo.closed_work_item_count,
     silo,
   };
 }

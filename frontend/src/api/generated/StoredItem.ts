@@ -5,11 +5,11 @@ export type StoredItem = { work_item_id: number, iid: number, project_path: stri
 /**
  * Ids of the features the item belongs to; empty when none.
  */
-features: Array<number>, 
+feature_ids: Array<number>, 
 /**
  * The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
  */
-client: string | null, 
+client_key: string | null, 
 /**
  * From the priority label; a lower number comes first. `None` without one.
  */
@@ -21,4 +21,4 @@ days_in_storage: number,
 /**
  * Only failed checks.
  */
-warnings: Array<ItemWarning>, };
+item_warnings: Array<ItemWarning>, };

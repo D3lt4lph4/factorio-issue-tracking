@@ -30,67 +30,67 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
       title: `Stress item ${index}`,
       web_url: "https://gitlab.example/stress",
       assignees: [],
-      features: [],
-      client: null,
+      feature_ids: [],
+      client_key: null,
       days_in_step: (index % 9) + 0.5,
       expected_days: step.expected_days,
-      tone: TONES[index % TONES.length]!,
-      schedule: "none",
-      warnings: index % 11 === 0 ? [{ kind: "no_merge_request" }] : [],
-      place: held[at]!.length < step.places ? "in_work" : "waiting",
-      merge_requests: [],
+      age_tone: TONES[index % TONES.length]!,
+      item_schedule: "none",
+      item_warnings: index % 11 === 0 ? [{ kind: "no_merge_request" }] : [],
+      item_place: held[at]!.length < step.places ? "in_work" : "waiting",
+      item_merge_requests: [],
     });
   }
   let cursor = 0;
   return {
-    lines: factory.lines.map((line) => ({
+    line_floors: factory.lines.map((line) => ({
       key: line.key,
-      stations: line.steps.map((step) => {
-        const items = held[cursor]!;
+      station_floors: line.steps.map((step) => {
+        const floorItems = held[cursor]!;
         cursor += 1;
-        const waiting = Math.max(0, items.length - step.places);
-        const state = stationState(items.length, waiting, step.places);
+        const waiting = Math.max(0, floorItems.length - step.places);
+        const currentStationState = stationState(floorItems.length, waiting, step.places);
         return {
           step_label: step.label,
-          state,
-          belt: state === "bottleneck" ? "stopped" : "moving",
-          items,
-          lacking_requirement: items.filter((item) => item.warnings.length > 0).length,
+          station_state: currentStationState,
+          belt_state: currentStationState === "bottleneck" ? "stopped" : "moving",
+          floor_items: floorItems,
+          work_item_count_lacking_requirement: floorItems.filter((item) => item.item_warnings.length > 0).length,
         };
       }),
-      exits: line.exits.map((exit) => ({ label: exit.label, count: 4 })),
-      released: line.destination.kind === "ends_at" ? 40 : 0,
-      silo: { loading: null, loading_items: [], launched: [], total: line.destination.kind === "ends_at" ? 40 : 0 },
-      spilled: [],
-      parked: line.parked.map((parkedTank) => ({ ...parkedTank, items: [] })),
-      storage: line.storage
+      exit_counts: line.exits.map((exit) => ({ label: exit.label, work_item_count: 4 })),
+      released_work_item_count: line.destination.kind === "ends_at" ? 40 : 0,
+      silo: { loading_rocket: null, loading_rocket_items: [], launched_rockets: [], closed_work_item_count: line.destination.kind === "ends_at" ? 40 : 0 },
+      spilled_items: [],
+      parked_tank_floors: line.parked.map((parkedTank) => ({ ...parkedTank, stray_items: [] })),
+      storage_floor: line.storage
         ? {
             name: line.storage.name,
             label: line.storage.label,
             capacity: line.storage.capacity,
-            count,
+            work_item_count: count,
             overflowing: line.storage.capacity !== null && count > line.storage.capacity,
-            items: Array.from({ length: count }, (_, index): StoredItem => ({
+            stored_items: Array.from({ length: count }, (_, index): StoredItem => ({
               work_item_id: 200000 + index,
               iid: 2000 + index,
               project_path: "stress/project",
               title: `Stored stress item ${index}`,
               web_url: "https://gitlab.example/stress",
               assignees: [],
-              features: [],
-              client: null,
+              feature_ids: [],
+              client_key: null,
               priority: index % 4 === 3 ? null : (index % 4) + 1,
               days_in_storage: index % 60,
-              warnings: [],
+              item_warnings: [],
             })),
           }
         : null,
     })),
-    features: [],
-    released: 40,
-    open: 0,
-    parked: 0,
-    off_floor: 0,
-    ore: [],
+    feature_progresses: [],
+    released_work_item_count: 40,
+    open_work_item_count: 0,
+    parked_work_item_count: 0,
+    off_floor_work_item_count: 0,
+    ore_patches: [],
   };
 }

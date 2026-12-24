@@ -8,4 +8,4 @@ export type ParkedFloor = { name: string, label: string,
 /**
  * The longest untouched first.
  */
-items: Array<StrayItem>, };
+stray_items: Array<StrayItem>, };

@@ -95,7 +95,7 @@ function measureFactories(factory: Factory, floorSnapshot: FloorSnapshot): Measu
   const main = measureMainFactory({
     lineKeys: factory.lines.map((line) => line.key).filter((lineKey) => !columnKeys.has(lineKey)),
     lineNodes: lineNodes.filter((lineNode) => !isColumn(lineNode)),
-    orePatches: floorSnapshot.ore,
+    orePatches: floorSnapshot.ore_patches,
     hasTracks: columnLines.length > 0,
   });
   const columnFactoriesLeft = main ? Math.ceil(main.size.width) + FACTORY_GAP : 0;

@@ -14,8 +14,8 @@ const WALL_ROOM = 2;
 /** The first bottleneck, else the first blocked station, else the middle of the floor; x in tiles. */
 function focusX(floorLayout: FloorLayout): number {
   const troubledStation =
-    floorLayout.stations.find((station) => station.station.state === "bottleneck") ??
-    floorLayout.stations.find((station) => station.station.state === "blocked");
+    floorLayout.stations.find((station) => station.station.station_state === "bottleneck") ??
+    floorLayout.stations.find((station) => station.station.station_state === "blocked");
   return troubledStation ? troubledStation.rect.x + troubledStation.rect.w / 2 : floorLayout.width / 2;
 }
 

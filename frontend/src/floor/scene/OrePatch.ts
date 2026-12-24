@@ -89,7 +89,7 @@ export class OrePatch extends Container {
   }
 
   private writeCount(): void {
-    const total = this.layout.patch.count;
+    const total = this.layout.patch.work_item_count;
     this.countText.text = String(this.matched ?? total);
     this.countText.scale.set(1);
     if (this.countText.width > this.plateWidth - 8) {

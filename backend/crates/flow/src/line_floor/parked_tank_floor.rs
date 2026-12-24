@@ -14,7 +14,7 @@ pub struct ParkedFloor {
     pub name: String,
     pub label: String,
     /// The longest untouched first.
-    pub items: Vec<StrayItem>,
+    pub stray_items: Vec<StrayItem>,
 }
 
 /// One per parked tank of the line, in the order of the configuration.
@@ -34,7 +34,7 @@ pub fn parked_tank_floors(
             ParkedFloor {
                 name: parked_tank.name.clone(),
                 label: parked_tank.label.clone(),
-                items: stray_items(
+                stray_items: stray_items(
                     positioned_factory
                         .positioned_work_items
                         .iter()
@@ -57,11 +57,11 @@ mod tests {
 
     /// The ids in each parked tank of the line, in order.
     fn parked(floor: &FloorSnapshot, line: usize) -> Vec<Vec<i64>> {
-        floor.lines[line]
-            .parked
+        floor.line_floors[line]
+            .parked_tank_floors
             .iter()
             .map(|tank| {
-                tank.items
+                tank.stray_items
                     .iter()
                     .map(|stray_item| stray_item.work_item_id)
                     .collect()
@@ -82,12 +82,19 @@ mod tests {
         ];
         let floor = snapshot_of(&parking(), &work_items);
         assert_eq!(parked(&floor, 1), vec![vec![3, 4], vec![2, 1]]);
-        let tanks = &floor.lines[1].parked;
+        let tanks = &floor.line_floors[1].parked_tank_floors;
         assert_eq!(
             (tanks[0].label.as_str(), tanks[1].label.as_str()),
             ("dev::stale", "waiting::client")
         );
-        assert_eq!((floor.open, floor.parked, floor.off_floor), (4, 4, 0));
+        assert_eq!(
+            (
+                floor.open_work_item_count,
+                floor.parked_work_item_count,
+                floor.off_floor_work_item_count
+            ),
+            (4, 4, 0)
+        );
     }
 
     #[test]
@@ -109,7 +116,17 @@ mod tests {
         assert_eq!(parked(&floor, 1), vec![vec![2, 3, 1], vec![]]);
         assert!(parked(&floor, 0).is_empty() && parked(&floor, 2).is_empty());
         assert_eq!(spilled(&floor, 1), vec![4]);
-        assert_eq!(ids(&floor.lines[1].stations[0].items), vec![6]);
-        assert_eq!(floor.lines[1].storage.as_ref().unwrap().count, 0);
+        assert_eq!(
+            ids(&floor.line_floors[1].station_floors[0].floor_items),
+            vec![6]
+        );
+        assert_eq!(
+            floor.line_floors[1]
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .work_item_count,
+            0
+        );
     }
 }

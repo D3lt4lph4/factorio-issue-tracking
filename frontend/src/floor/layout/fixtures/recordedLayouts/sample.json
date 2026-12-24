@@ -319,9 +319,9 @@
    },
    "station": {
     "step_label": "functional::draft",
-    "state": "running",
-    "belt": "moving",
-    "items": [
+    "station_state": "running",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000298,
       "iid": 298,
@@ -331,17 +331,17 @@
       "assignees": [
        "user-a"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 3.1277430555555554,
       "expected_days": 5,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000305,
@@ -352,20 +352,20 @@
       "assignees": [
        "user-a"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 1.1277430555555557,
       "expected_days": 5,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 3,
@@ -397,9 +397,9 @@
    },
    "station": {
     "step_label": "functional::validation",
-    "state": "running",
-    "belt": "moving",
-    "items": [
+    "station_state": "running",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000301,
       "iid": 301,
@@ -409,20 +409,20 @@
       "assignees": [
        "user-b"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 1.1277430555555557,
       "expected_days": 3,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 8,
@@ -454,9 +454,9 @@
    },
    "station": {
     "step_label": "technical::draft",
-    "state": "running",
-    "belt": "moving",
-    "items": [
+    "station_state": "running",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000294,
       "iid": 294,
@@ -466,17 +466,17 @@
       "assignees": [
        "user-c"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 5.127743055555555,
       "expected_days": 4,
-      "tone": "up_to_twice",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "up_to_twice",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000292,
@@ -487,20 +487,20 @@
       "assignees": [
        "user-c"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 2.1277430555555554,
       "expected_days": 4,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 3,
@@ -532,9 +532,9 @@
    },
    "station": {
     "step_label": "technical::validation",
-    "state": "running",
-    "belt": "moving",
-    "items": [
+    "station_state": "running",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000290,
       "iid": 290,
@@ -544,17 +544,17 @@
       "assignees": [
        "user-d"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 6.127743055555555,
       "expected_days": 3,
-      "tone": "beyond",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "beyond",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000288,
@@ -565,17 +565,17 @@
       "assignees": [
        "user-b"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 4.127743055555555,
       "expected_days": 3,
-      "tone": "up_to_twice",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "up_to_twice",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000286,
@@ -586,20 +586,20 @@
       "assignees": [
        "user-d"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 3.1277430555555554,
       "expected_days": 3,
-      "tone": "up_to_twice",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "waiting",
-      "merge_requests": []
+      "age_tone": "up_to_twice",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "waiting",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 8,
@@ -631,10 +631,10 @@
    },
    "station": {
     "step_label": "bug::triage",
-    "state": "starved",
-    "belt": "moving",
-    "items": [],
-    "lacking_requirement": 0
+    "station_state": "starved",
+    "belt_state": "moving",
+    "floor_items": [],
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 3,
@@ -666,9 +666,9 @@
    },
    "station": {
     "step_label": "bug::analysis",
-    "state": "running",
-    "belt": "moving",
-    "items": [
+    "station_state": "running",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000409,
       "iid": 409,
@@ -678,18 +678,18 @@
       "assignees": [
        "user-e"
       ],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "days_in_step": 0.12774305555555557,
       "expected_days": 2,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 8,
@@ -721,9 +721,9 @@
    },
    "station": {
     "step_label": "dev::doing",
-    "state": "blocked",
-    "belt": "moving",
-    "items": [
+    "station_state": "blocked",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000219,
       "iid": 219,
@@ -733,17 +733,17 @@
       "assignees": [
        "user-d"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 10.127743055555555,
       "expected_days": 4,
-      "tone": "beyond",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "beyond",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000236,
@@ -754,17 +754,17 @@
       "assignees": [
        "user-d"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 8.127743055555555,
       "expected_days": 4,
-      "tone": "beyond",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "beyond",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000225,
@@ -775,17 +775,17 @@
       "assignees": [
        "user-c"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 4.127743055555555,
       "expected_days": 4,
-      "tone": "up_to_twice",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "up_to_twice",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000214,
@@ -796,17 +796,17 @@
       "assignees": [
        "user-b"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 2.1277430555555554,
       "expected_days": 4,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000231,
@@ -817,17 +817,17 @@
       "assignees": [
        "user-e"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 1.1277430555555557,
       "expected_days": 4,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "waiting",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "waiting",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000222,
@@ -838,20 +838,20 @@
       "assignees": [
        "user-e"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 0.12774305555555557,
       "expected_days": 4,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "waiting",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "waiting",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 23,
@@ -894,9 +894,9 @@
    },
    "station": {
     "step_label": "dev::review",
-    "state": "bottleneck",
-    "belt": "stopped",
-    "items": [
+    "station_state": "bottleneck",
+    "belt_state": "stopped",
+    "floor_items": [
      {
       "work_item_id": 9000000207,
       "iid": 207,
@@ -906,22 +906,22 @@
       "assignees": [
        "user-c"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 5.127743055555555,
       "expected_days": 2,
-      "tone": "beyond",
-      "schedule": "on_track",
-      "warnings": [
+      "age_tone": "beyond",
+      "item_schedule": "on_track",
+      "item_warnings": [
        {
         "kind": "no_reviewer",
         "repository": "sample-group/connectors"
        }
       ],
-      "place": "in_work",
-      "merge_requests": [
+      "item_place": "in_work",
+      "item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/1",
@@ -945,17 +945,17 @@
       "assignees": [
        "user-a"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 4.127743055555555,
       "expected_days": 2,
-      "tone": "beyond",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": [
+      "age_tone": "beyond",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": [
        {
         "repository": "sample-group/web",
         "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/4",
@@ -974,22 +974,22 @@
       "assignees": [
        "user-d"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 3.1277430555555554,
       "expected_days": 2,
-      "tone": "up_to_twice",
-      "schedule": "on_track",
-      "warnings": [
+      "age_tone": "up_to_twice",
+      "item_schedule": "on_track",
+      "item_warnings": [
        {
         "kind": "no_reviewer",
         "repository": "sample-group/web"
        }
       ],
-      "place": "waiting",
-      "merge_requests": [
+      "item_place": "waiting",
+      "item_merge_requests": [
        {
         "repository": "sample-group/web",
         "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/5",
@@ -1006,17 +1006,17 @@
       "assignees": [
        "user-e"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 2.1277430555555554,
       "expected_days": 2,
-      "tone": "up_to_twice",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "waiting",
-      "merge_requests": [
+      "age_tone": "up_to_twice",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "waiting",
+      "item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/6",
@@ -1042,17 +1042,17 @@
       "assignees": [
        "user-b"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 1.1277430555555557,
       "expected_days": 2,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "waiting",
-      "merge_requests": [
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "waiting",
+      "item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/8",
@@ -1071,21 +1071,21 @@
       "assignees": [
        "user-c"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 1.1277430555555557,
       "expected_days": 2,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [
        {
         "kind": "no_merge_request"
        }
       ],
-      "place": "waiting",
-      "merge_requests": []
+      "item_place": "waiting",
+      "item_merge_requests": []
      },
      {
       "work_item_id": 9000000211,
@@ -1096,17 +1096,17 @@
       "assignees": [
        "user-b"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 0.12774305555555557,
       "expected_days": 2,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "waiting",
-      "merge_requests": [
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "waiting",
+      "item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/3",
@@ -1117,7 +1117,7 @@
       ]
      }
     ],
-    "lacking_requirement": 3
+    "work_item_count_lacking_requirement": 3
    },
    "rect": {
     "x": 29,
@@ -1149,9 +1149,9 @@
    },
    "station": {
     "step_label": "dev::test",
-    "state": "running",
-    "belt": "moving",
-    "items": [
+    "station_state": "running",
+    "belt_state": "moving",
+    "floor_items": [
      {
       "work_item_id": 9000000198,
       "iid": 198,
@@ -1161,20 +1161,20 @@
       "assignees": [
        "user-d"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "days_in_step": 1.1277430555555557,
       "expected_days": 2,
-      "tone": "within",
-      "schedule": "on_track",
-      "warnings": [],
-      "place": "in_work",
-      "merge_requests": []
+      "age_tone": "within",
+      "item_schedule": "on_track",
+      "item_warnings": [],
+      "item_place": "in_work",
+      "item_merge_requests": []
      }
     ],
-    "lacking_requirement": 0
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 34,
@@ -1206,10 +1206,10 @@
    },
    "station": {
     "step_label": "dev::release",
-    "state": "starved",
-    "belt": "moving",
-    "items": [],
-    "lacking_requirement": 0
+    "station_state": "starved",
+    "belt_state": "moving",
+    "floor_items": [],
+    "work_item_count_lacking_requirement": 0
    },
    "rect": {
     "x": 39,
@@ -1236,17 +1236,17 @@
     "assignees": [
      "user-a"
     ],
-    "features": [
+    "feature_ids": [
      2
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 3.1277430555555554,
     "expected_days": 5,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "functional",
    "stepLabel": "functional::draft",
@@ -1266,17 +1266,17 @@
     "assignees": [
      "user-a"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 1.1277430555555557,
     "expected_days": 5,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "functional",
    "stepLabel": "functional::draft",
@@ -1296,17 +1296,17 @@
     "assignees": [
      "user-b"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 1.1277430555555557,
     "expected_days": 3,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "functional",
    "stepLabel": "functional::validation",
@@ -1326,17 +1326,17 @@
     "assignees": [
      "user-c"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 5.127743055555555,
     "expected_days": 4,
-    "tone": "up_to_twice",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "up_to_twice",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::draft",
@@ -1356,17 +1356,17 @@
     "assignees": [
      "user-c"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 2.1277430555555554,
     "expected_days": 4,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::draft",
@@ -1386,17 +1386,17 @@
     "assignees": [
      "user-d"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 3.1277430555555554,
     "expected_days": 3,
-    "tone": "up_to_twice",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "waiting",
-    "merge_requests": []
+    "age_tone": "up_to_twice",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "waiting",
+    "item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::validation",
@@ -1416,17 +1416,17 @@
     "assignees": [
      "user-d"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 6.127743055555555,
     "expected_days": 3,
-    "tone": "beyond",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "beyond",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::validation",
@@ -1446,17 +1446,17 @@
     "assignees": [
      "user-b"
     ],
-    "features": [
+    "feature_ids": [
      2
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 4.127743055555555,
     "expected_days": 3,
-    "tone": "up_to_twice",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "up_to_twice",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::validation",
@@ -1476,15 +1476,15 @@
     "assignees": [
      "user-e"
     ],
-    "features": [],
-    "client": null,
+    "feature_ids": [],
+    "client_key": null,
     "days_in_step": 0.12774305555555557,
     "expected_days": 2,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "bugs",
    "stepLabel": "bug::analysis",
@@ -1504,17 +1504,17 @@
     "assignees": [
      "user-e"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 1.1277430555555557,
     "expected_days": 4,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "waiting",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "waiting",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1534,17 +1534,17 @@
     "assignees": [
      "user-e"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 0.12774305555555557,
     "expected_days": 4,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "waiting",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "waiting",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1564,17 +1564,17 @@
     "assignees": [
      "user-d"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 10.127743055555555,
     "expected_days": 4,
-    "tone": "beyond",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "beyond",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1594,17 +1594,17 @@
     "assignees": [
      "user-d"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 8.127743055555555,
     "expected_days": 4,
-    "tone": "beyond",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "beyond",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1624,17 +1624,17 @@
     "assignees": [
      "user-c"
     ],
-    "features": [
+    "feature_ids": [
      2
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 4.127743055555555,
     "expected_days": 4,
-    "tone": "up_to_twice",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "up_to_twice",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1654,17 +1654,17 @@
     "assignees": [
      "user-b"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 2.1277430555555554,
     "expected_days": 4,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1684,22 +1684,22 @@
     "assignees": [
      "user-d"
     ],
-    "features": [
+    "feature_ids": [
      2
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 3.1277430555555554,
     "expected_days": 2,
-    "tone": "up_to_twice",
-    "schedule": "on_track",
-    "warnings": [
+    "age_tone": "up_to_twice",
+    "item_schedule": "on_track",
+    "item_warnings": [
      {
       "kind": "no_reviewer",
       "repository": "sample-group/web"
      }
     ],
-    "place": "waiting",
-    "merge_requests": [
+    "item_place": "waiting",
+    "item_merge_requests": [
      {
       "repository": "sample-group/web",
       "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/5",
@@ -1725,17 +1725,17 @@
     "assignees": [
      "user-e"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 2.1277430555555554,
     "expected_days": 2,
-    "tone": "up_to_twice",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "waiting",
-    "merge_requests": [
+    "age_tone": "up_to_twice",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "waiting",
+    "item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/6",
@@ -1770,17 +1770,17 @@
     "assignees": [
      "user-b"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 1.1277430555555557,
     "expected_days": 2,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "waiting",
-    "merge_requests": [
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "waiting",
+    "item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/8",
@@ -1808,21 +1808,21 @@
     "assignees": [
      "user-c"
     ],
-    "features": [
+    "feature_ids": [
      2
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 1.1277430555555557,
     "expected_days": 2,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [
      {
       "kind": "no_merge_request"
      }
     ],
-    "place": "waiting",
-    "merge_requests": []
+    "item_place": "waiting",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::review",
@@ -1842,17 +1842,17 @@
     "assignees": [
      "user-b"
     ],
-    "features": [
+    "feature_ids": [
      3
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 0.12774305555555557,
     "expected_days": 2,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "waiting",
-    "merge_requests": [
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "waiting",
+    "item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/3",
@@ -1880,22 +1880,22 @@
     "assignees": [
      "user-c"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 5.127743055555555,
     "expected_days": 2,
-    "tone": "beyond",
-    "schedule": "on_track",
-    "warnings": [
+    "age_tone": "beyond",
+    "item_schedule": "on_track",
+    "item_warnings": [
      {
       "kind": "no_reviewer",
       "repository": "sample-group/connectors"
      }
     ],
-    "place": "in_work",
-    "merge_requests": [
+    "item_place": "in_work",
+    "item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/1",
@@ -1928,17 +1928,17 @@
     "assignees": [
      "user-a"
     ],
-    "features": [
+    "feature_ids": [
      2
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 4.127743055555555,
     "expected_days": 2,
-    "tone": "beyond",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": [
+    "age_tone": "beyond",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": [
      {
       "repository": "sample-group/web",
       "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/4",
@@ -1966,17 +1966,17 @@
     "assignees": [
      "user-d"
     ],
-    "features": [
+    "feature_ids": [
      1
     ],
-    "client": null,
+    "client_key": null,
     "days_in_step": 1.1277430555555557,
     "expected_days": 2,
-    "tone": "within",
-    "schedule": "on_track",
-    "warnings": [],
-    "place": "in_work",
-    "merge_requests": []
+    "age_tone": "within",
+    "item_schedule": "on_track",
+    "item_warnings": [],
+    "item_place": "in_work",
+    "item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::test",
@@ -2057,15 +2057,15 @@
    "label": "closed",
    "released": 0,
    "silo": {
-    "loading": {
+    "loading_rocket": {
      "title": "",
      "start_date": "2026-11-22",
      "due_date": "2026-12-19",
-     "count": 0
+     "work_item_count": 0
     },
-    "loading_items": [],
-    "launched": [],
-    "total": 0
+    "loading_rocket_items": [],
+    "launched_rockets": [],
+    "closed_work_item_count": 0
    }
   },
   {
@@ -2082,15 +2082,15 @@
    "label": "closed",
    "released": 0,
    "silo": {
-    "loading": {
+    "loading_rocket": {
      "title": "",
      "start_date": "2026-11-22",
      "due_date": "2026-12-19",
-     "count": 0
+     "work_item_count": 0
     },
-    "loading_items": [],
-    "launched": [],
-    "total": 0
+    "loading_rocket_items": [],
+    "launched_rockets": [],
+    "closed_work_item_count": 0
    }
   },
   {
@@ -2107,15 +2107,15 @@
    "label": "closed",
    "released": 0,
    "silo": {
-    "loading": {
+    "loading_rocket": {
      "title": "",
      "start_date": "2026-11-22",
      "due_date": "2026-12-19",
-     "count": 0
+     "work_item_count": 0
     },
-    "loading_items": [],
-    "launched": [],
-    "total": 0
+    "loading_rocket_items": [],
+    "launched_rockets": [],
+    "closed_work_item_count": 0
    }
   },
   {
@@ -2132,22 +2132,22 @@
    "label": "released",
    "released": 6,
    "silo": {
-    "loading": {
+    "loading_rocket": {
      "title": "",
      "start_date": "2026-11-22",
      "due_date": "2026-12-19",
-     "count": 2
+     "work_item_count": 2
     },
-    "loading_items": [],
-    "launched": [
+    "loading_rocket_items": [],
+    "launched_rockets": [
      {
       "title": "",
       "start_date": "2026-10-25",
       "due_date": "2026-11-21",
-      "count": 4
+      "work_item_count": 4
      }
     ],
-    "total": 6
+    "closed_work_item_count": 6
    }
   }
  ],
@@ -2162,9 +2162,9 @@
     "name": "Backlog",
     "label": "dev::backlog",
     "capacity": 150,
-    "count": 40,
+    "work_item_count": 40,
     "overflowing": false,
-    "items": [
+    "stored_items": [
      {
       "work_item_id": 9000000501,
       "iid": 501,
@@ -2172,13 +2172,13 @@
       "title": "TASK-501 Invoice PDF layout per client",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/501",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 39.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000506,
@@ -2187,13 +2187,13 @@
       "title": "TASK-506 Two-factor login for portal users",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/506",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 29.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000521,
@@ -2202,13 +2202,13 @@
       "title": "TASK-521 Payment reminders",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/521",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 28.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000526,
@@ -2217,13 +2217,13 @@
       "title": "TASK-526 Order cancellation sync",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/526",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 23.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000503,
@@ -2232,13 +2232,13 @@
       "title": "TASK-503 Bulk retry from the sync history",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/503",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 21.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000502,
@@ -2249,13 +2249,13 @@
       "assignees": [
        "user-a"
       ],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 11.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000535,
@@ -2264,13 +2264,13 @@
       "title": "TASK-535 Recurring invoices",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/535",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 10.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000511,
@@ -2281,13 +2281,13 @@
       "assignees": [
        "user-b"
       ],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 1,
       "days_in_storage": 8.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000515,
@@ -2296,13 +2296,13 @@
       "title": "TASK-515 Sync pause and resume",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/515",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 49.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000539,
@@ -2311,13 +2311,13 @@
       "title": "TASK-539 Portal audit trail",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/539",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 37.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000513,
@@ -2326,13 +2326,13 @@
       "title": "TASK-513 Tax codes per country",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/513",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 36.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000528,
@@ -2341,13 +2341,13 @@
       "title": "TASK-528 Pro forma invoices",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/528",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 34.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000509,
@@ -2356,13 +2356,13 @@
       "title": "TASK-509 Partial shipments in order sync",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/509",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 25.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000529,
@@ -2371,13 +2371,13 @@
       "title": "TASK-529 Portal user roles",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/529",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 18.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000507,
@@ -2386,13 +2386,13 @@
       "title": "TASK-507 Currency rounding rules",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/507",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 17.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000533,
@@ -2401,13 +2401,13 @@
       "title": "TASK-533 Stock reservations",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/533",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 15.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000525,
@@ -2416,13 +2416,13 @@
       "title": "TASK-525 Field mapping templates",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/525",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 12.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000505,
@@ -2433,13 +2433,13 @@
       "assignees": [
        "user-c"
       ],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 7.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000520,
@@ -2450,11 +2450,11 @@
       "assignees": [
        "user-d"
       ],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "priority": 2,
       "days_in_storage": 5.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000527,
@@ -2463,11 +2463,11 @@
       "title": "TASK-527 API keys rotation reminder",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/527",
       "assignees": [],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 74.12774305555556,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000508,
@@ -2476,11 +2476,11 @@
       "title": "TASK-508 Connector health dashboard",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/508",
       "assignees": [],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 69.12774305555556,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000532,
@@ -2489,13 +2489,13 @@
       "title": "TASK-532 Accessibility review of the portal",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/532",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 60.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000504,
@@ -2504,13 +2504,13 @@
       "title": "TASK-504 Dark mode for the client portal",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/504",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 54.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000512,
@@ -2519,13 +2519,13 @@
       "title": "TASK-512 Purchase orders import",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/512",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 43.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000523,
@@ -2534,13 +2534,13 @@
       "title": "TASK-523 Supplier list import",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/523",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 40.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000518,
@@ -2549,13 +2549,13 @@
       "title": "TASK-518 Portal language switch",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/518",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 32.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000537,
@@ -2564,13 +2564,13 @@
       "title": "TASK-537 Returns in order sync",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/537",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 30.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000517,
@@ -2579,13 +2579,13 @@
       "title": "TASK-517 Discount lines in invoices",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/517",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 20.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000540,
@@ -2594,11 +2594,11 @@
       "title": "TASK-540 Batch size setting for imports",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/540",
       "assignees": [],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "priority": 3,
       "days_in_storage": 19.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000534,
@@ -2607,11 +2607,11 @@
       "title": "TASK-534 Sandbox mode for connectors",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/534",
       "assignees": [],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "priority": null,
       "days_in_storage": 89.12774305555556,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000516,
@@ -2620,11 +2620,11 @@
       "title": "TASK-516 Usage report per connector",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/516",
       "assignees": [],
-      "features": [],
-      "client": null,
+      "feature_ids": [],
+      "client_key": null,
       "priority": null,
       "days_in_storage": 79.12774305555556,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000524,
@@ -2633,13 +2633,13 @@
       "title": "TASK-524 Archive of sent invoices",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/524",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 65.12774305555556,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000510,
@@ -2648,13 +2648,13 @@
       "title": "TASK-510 Client logo on invoices",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/510",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 63.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000522,
@@ -2663,13 +2663,13 @@
       "title": "TASK-522 Portal session timeout setting",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/522",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 57.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000538,
@@ -2678,13 +2678,13 @@
       "title": "TASK-538 Late fee calculation",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/538",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 56.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000530,
@@ -2693,13 +2693,13 @@
       "title": "TASK-530 Delivery address validation",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/530",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 51.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000519,
@@ -2708,13 +2708,13 @@
       "title": "TASK-519 Serial numbers in stock sync",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/519",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        3
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 46.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000536,
@@ -2723,13 +2723,13 @@
       "title": "TASK-536 Notification preferences",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/536",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 42.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000531,
@@ -2738,13 +2738,13 @@
       "title": "TASK-531 Billing contacts per site",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/531",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        1
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 26.127743055555555,
-      "warnings": []
+      "item_warnings": []
      },
      {
       "work_item_id": 9000000514,
@@ -2753,13 +2753,13 @@
       "title": "TASK-514 Search in the import log",
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/514",
       "assignees": [],
-      "features": [
+      "feature_ids": [
        2
       ],
-      "client": null,
+      "client_key": null,
       "priority": null,
       "days_in_storage": 14.127743055555555,
-      "warnings": []
+      "item_warnings": []
      }
     ]
    },

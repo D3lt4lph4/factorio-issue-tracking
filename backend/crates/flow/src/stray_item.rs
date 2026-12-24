@@ -1,4 +1,5 @@
-//! An open work item on no line, as the floor lists it beside a line (spilled) or in an ore patch.
+//! An open work item at no station and in no storage, as the floor lists it: spilled beside a line, set aside in a parked tank, or
+//! in an ore patch.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -19,10 +20,10 @@ pub struct StrayItem {
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
     #[ts(type = "Array<number>")]
-    pub features: Vec<i64>,
+    pub feature_ids: Vec<i64>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
-    pub client: Option<String>,
-    /// All the labels of the item, to tell why it is on no line.
+    pub client_key: Option<String>,
+    /// All the labels of the item, to tell why it is where it is.
     pub labels: Vec<String>,
     /// When the item was last touched in GitLab.
     #[ts(type = "string")]
@@ -50,8 +51,8 @@ fn stray_item(work_item_with_history: &WorkItemWithHistory) -> StrayItem {
         title: work_item.title.clone(),
         web_url: work_item.web_url.clone(),
         assignees: work_item.assignees.clone(),
-        features: work_item_with_history.feature_ids.clone(),
-        client: work_item_with_history.client_key.map(str::to_string),
+        feature_ids: work_item_with_history.feature_ids.clone(),
+        client_key: work_item_with_history.client_key.map(str::to_string),
         labels: work_item.labels.clone(),
         updated_at: work_item.updated_at,
     }
@@ -127,19 +128,19 @@ mod tests {
         let features_of = |stray_items: &[StrayItem]| -> Vec<(i64, Vec<i64>)> {
             stray_items
                 .iter()
-                .map(|stray_item| (stray_item.work_item_id, stray_item.features.clone()))
+                .map(|stray_item| (stray_item.work_item_id, stray_item.feature_ids.clone()))
                 .collect()
         };
         assert_eq!(
-            features_of(&floor.lines[1].parked[0].items),
+            features_of(&floor.line_floors[1].parked_tank_floors[0].stray_items),
             vec![(1, vec![7]), (4, vec![])]
         );
         assert_eq!(
-            features_of(&floor.lines[1].spilled),
+            features_of(&floor.line_floors[1].spilled_items),
             vec![(2, vec![7]), (5, vec![])]
         );
         assert_eq!(
-            features_of(&floor.ore[0].items),
+            features_of(&floor.ore_patches[0].stray_items),
             vec![(3, vec![7]), (6, vec![])]
         );
     }

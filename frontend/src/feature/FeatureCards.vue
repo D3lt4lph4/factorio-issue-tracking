@@ -18,16 +18,16 @@ function stepName(lineKey: string, stepLabel: string): string {
 
 const cards = computed(() =>
   props.featureProgresses.map((featureProgress) => {
-    const workItemCount = featureProgress.released + featureProgress.open;
-    const stuckStepName = featureProgress.stuck ? stepName(featureProgress.stuck.line_key, featureProgress.stuck.step_label) : null;
+    const workItemCount = featureProgress.released_work_item_count + featureProgress.open_work_item_count;
+    const stuckStepName = featureProgress.stuck_at ? stepName(featureProgress.stuck_at.line_key, featureProgress.stuck_at.step_label) : null;
     return {
       id: featureProgress.feature_id,
       title: featureProgress.title,
       link: featureLink(featureProgress.web_url),
       progress: cardProgress(featureProgress),
-      releasedPercentage: workItemCount === 0 ? 0 : (featureProgress.released / workItemCount) * 100,
+      releasedPercentage: workItemCount === 0 ? 0 : (featureProgress.released_work_item_count / workItemCount) * 100,
       stateWords: featureStateWords(featureProgress, stuckStepName),
-      stuck: featureProgress.stuck !== null,
+      stuck: featureProgress.stuck_at !== null,
       empty: workItemCount === 0,
     };
   }),

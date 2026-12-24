@@ -77,7 +77,7 @@ export class Machine extends Container {
     const { rect, station, step, slots, lineIndex } = layout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
-    const state = station.state;
+    const state = station.station_state;
     this.state = state;
     const accent = stateColour[state];
     this.position.set(rect.x * TILE, rect.y * TILE);
@@ -110,9 +110,9 @@ export class Machine extends Container {
 
     this.nameText.text = step.name;
     this.nameText.position.set(1, -NAME_ABOVE + 2);
-    this.lacking.visible = station.lacking_requirement > 0;
+    this.lacking.visible = station.work_item_count_lacking_requirement > 0;
     if (this.lacking.visible) {
-      this.lacking.text = `⚠ ${station.lacking_requirement} ${lackingWords(step)}`;
+      this.lacking.text = `⚠ ${station.work_item_count_lacking_requirement} ${lackingWords(step)}`;
       this.lacking.style.wordWrapWidth = width + 8;
       this.lacking.position.set(1, height + 6);
     }

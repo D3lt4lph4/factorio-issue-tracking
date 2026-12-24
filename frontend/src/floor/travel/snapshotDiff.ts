@@ -36,9 +36,9 @@ interface Place {
 
 function places(snapshot: FloorSnapshot): Map<number, Place> {
   const found = new Map<number, Place>();
-  for (const line of snapshot.lines) {
-    for (const station of line.stations) {
-      for (const item of station.items) {
+  for (const line of snapshot.line_floors) {
+    for (const station of line.station_floors) {
+      for (const item of station.floor_items) {
         found.set(item.work_item_id, { lineKey: line.key, stepLabel: station.step_label });
       }
     }
@@ -49,8 +49,8 @@ function places(snapshot: FloorSnapshot): Map<number, Place> {
 /** The line whose storage holds each stored item. */
 function storedIn(snapshot: FloorSnapshot): Map<number, string> {
   const found = new Map<number, string>();
-  for (const line of snapshot.lines) {
-    for (const item of line.storage?.items ?? []) {
+  for (const line of snapshot.line_floors) {
+    for (const item of line.storage_floor?.stored_items ?? []) {
       found.set(item.work_item_id, line.key);
     }
   }
@@ -75,13 +75,13 @@ function endingLineOf(factory: Factory, lineKey: string): string | null {
 /** How many more items each exit (by line and label) and each line's released chest counts in `next` than in `previous`. */
 function increases(previous: FloorSnapshot, next: FloorSnapshot): Map<string, number> {
   const budget = new Map<string, number>();
-  for (const line of next.lines) {
-    const before = previous.lines.find((candidate) => candidate.key === line.key);
-    for (const exit of line.exits) {
-      const was = before?.exits.find((candidate) => candidate.label === exit.label)?.count ?? 0;
-      budget.set(exitKey(line.key, exit.label), Math.max(0, exit.count - was));
+  for (const line of next.line_floors) {
+    const before = previous.line_floors.find((candidate) => candidate.key === line.key);
+    for (const exit of line.exit_counts) {
+      const was = before?.exit_counts.find((candidate) => candidate.label === exit.label)?.work_item_count ?? 0;
+      budget.set(exitKey(line.key, exit.label), Math.max(0, exit.work_item_count - was));
     }
-    budget.set(releasedKey(line.key), Math.max(0, (line.released ?? 0) - (before?.released ?? 0)));
+    budget.set(releasedKey(line.key), Math.max(0, (line.released_work_item_count ?? 0) - (before?.released_work_item_count ?? 0)));
   }
   return budget;
 }

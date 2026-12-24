@@ -72,7 +72,7 @@ export class RocketSilo extends Container {
     const pitHeight = height - 28;
     g.roundRect(PIT_X - 3, pitTop - 3, PIT_WIDTH + 6, pitHeight + 6, 6).fill(siloColour.trim);
     g.roundRect(PIT_X, pitTop, PIT_WIDTH, pitHeight, 4).fill(siloColour.pit);
-    if (silo.loading) {
+    if (silo.loading_rocket) {
       // The rocket standing in the pit: fins, body, a band, the nose and a porthole.
       const centre = PIT_X + PIT_WIDTH / 2;
       const base = pitTop + pitHeight - 8;
@@ -120,9 +120,9 @@ export class RocketSilo extends Container {
     if (this.featureCount !== null) {
       count = this.featureCount;
       caption = "released of this feature";
-    } else if (silo.loading) {
-      count = silo.loading.count;
-      caption = rocketName(silo.loading);
+    } else if (silo.loading_rocket) {
+      count = silo.loading_rocket.work_item_count;
+      caption = rocketName(silo.loading_rocket);
     }
     if (this.matched !== null && this.featureCount === null) {
       caption = `of ${count}, ${caption}`;

@@ -36,7 +36,7 @@ export class StationBlock extends Container {
   update(layout: StationLayout): void {
     this.layout = layout;
     const { rect, station, step } = layout;
-    const state = station.state;
+    const state = station.station_state;
     const width = rect.w * TILE + 8;
     const height = (rect.h + ABOVE) * TILE;
     this.position.set(rect.x * TILE - 4, (rect.y - ABOVE) * TILE);
@@ -68,8 +68,8 @@ export class StationBlock extends Container {
     const { rect, station } = this.layout;
     const width = rect.w * TILE + 8;
     const height = (rect.h + ABOVE) * TILE;
-    this.count.text = String(this.matched ?? station.items.length);
-    this.ofText.text = this.matched === null ? "" : `of ${station.items.length}`;
+    this.count.text = String(this.matched ?? station.floor_items.length);
+    this.ofText.text = this.matched === null ? "" : `of ${station.floor_items.length}`;
     // The two together stay centred on the block.
     const gap = this.matched === null ? 0 : 6;
     const left = (width - this.count.width - gap - this.ofText.width) / 2;

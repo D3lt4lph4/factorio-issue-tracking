@@ -10,7 +10,7 @@ const floor = sampleFloor as FloorSnapshot;
 
 function explain(lineKey: string, stepLabel: string): string {
   const step = factory.lines.find((line) => line.key === lineKey)!.steps.find((each) => each.label === stepLabel)!;
-  const station = floor.lines.find((line) => line.key === lineKey)!.stations.find((each) => each.step_label === stepLabel)!;
+  const station = floor.line_floors.find((line) => line.key === lineKey)!.station_floors.find((each) => each.step_label === stepLabel)!;
   return stationExplanation(factory, lineKey, step, station);
 }
 
@@ -27,7 +27,7 @@ describe("stationExplanation", () => {
 
   it("names the line of the full station when it is another line", () => {
     const step = factory.lines.find((line) => line.key === "bugs")!.steps[1]!;
-    const blocked = { step_label: step.label, state: "blocked" as const, belt: "moving" as const, items: [], lacking_requirement: 0 };
+    const blocked = { step_label: step.label, station_state: "blocked" as const, belt_state: "moving" as const, floor_items: [], work_item_count_lacking_requirement: 0 };
     expect(stationExplanation(factory, "bugs", step, blocked)).toBe("Work finished here has nowhere to go: Doing in Development is full.");
   });
 
@@ -37,10 +37,10 @@ describe("stationExplanation", () => {
 
   it("points to the storage for an idle station", () => {
     const step = factory.lines[3]!.steps[0]!;
-    const idle = { step_label: step.label, state: "idle" as const, belt: "moving" as const, items: [], lacking_requirement: 0 };
-    const storage = floor.lines[3]!.storage!;
+    const idle = { step_label: step.label, station_state: "idle" as const, belt_state: "moving" as const, floor_items: [], work_item_count_lacking_requirement: 0 };
+    const storage = floor.line_floors[3]!.storage_floor!;
     expect(stationExplanation(factory, "development", step, idle, storage)).toBe(
-      `Nothing in work, although Backlog holds ${storage.count} not started.`,
+      `Nothing in work, although Backlog holds ${storage.work_item_count} not started.`,
     );
   });
 

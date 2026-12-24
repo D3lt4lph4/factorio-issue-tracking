@@ -5,7 +5,7 @@ export type StorageFloor = { name: string, label: string, capacity: number | nul
 /**
  * How many items it holds.
  */
-count: number, 
+work_item_count: number, 
 /**
  * It holds more than its capacity; never when no capacity is set.
  */
@@ -13,4 +13,4 @@ overflowing: boolean,
 /**
  * Highest priority first (items without a priority last), then the longest stored, then by work item id.
  */
-items: Array<StoredItem>, };
+stored_items: Array<StoredItem>, };

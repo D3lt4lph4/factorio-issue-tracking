@@ -10,15 +10,15 @@ export type LineFloor = { key: string,
 /**
  * One per step, in order.
  */
-stations: Array<StationFloor>, 
+station_floors: Array<StationFloor>, 
 /**
  * One per exit, in order.
  */
-exits: Array<ExitCount>, 
+exit_counts: Array<ExitCount>, 
 /**
  * Work items released at the end of this line; always 0 for a line that feeds another.
  */
-released: number, 
+released_work_item_count: number, 
 /**
  * The rockets of this line, one per iteration, carrying the work items closed after a last step on this line.
  */
@@ -27,12 +27,12 @@ silo: Silo,
  * Open work items that fell off this line (its category and none of its labels, or one of its labels without its
  * category), the longest untouched first.
  */
-spilled: Array<StrayItem>, 
+spilled_items: Array<StrayItem>, 
 /**
  * One per parked tank of this line, in order.
  */
-parked: Array<ParkedFloor>, 
+parked_tank_floors: Array<ParkedFloor>, 
 /**
  * Items not started, before the first station; `None` when the line has no storage.
  */
-storage: StorageFloor | null, };
+storage_floor: StorageFloor | null, };

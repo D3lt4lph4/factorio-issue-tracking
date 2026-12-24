@@ -33,9 +33,9 @@ export function nextStep(factory: Factory, lineKey: string, stepLabel: string): 
 
 /** `storageFloor` is the storage before the station (its line's, for the first station), if any. */
 export function stationExplanation(factory: Factory, lineKey: string, step: Step, stationFloor: StationFloor, storageFloor: StorageFloor | null = null): string {
-  const inWorkItemCount = stationFloor.items.filter((item) => item.place === "in_work").length;
-  const waitingItemCount = stationFloor.items.length - inWorkItemCount;
-  switch (stationFloor.state) {
+  const inWorkItemCount = stationFloor.floor_items.filter((item) => item.item_place === "in_work").length;
+  const waitingItemCount = stationFloor.floor_items.length - inWorkItemCount;
+  switch (stationFloor.station_state) {
     case "bottleneck":
       return `It takes ${step.places} at a time and ${waitingItemCount} more are waiting. Everything before it backs up.`;
     case "blocked":
@@ -43,7 +43,7 @@ export function stationExplanation(factory: Factory, lineKey: string, step: Step
     case "starved":
       return "Nothing is coming in. Look upstream for what holds the work back.";
     case "idle": {
-      const storedItemCount = storageFloor?.count ?? 0;
+      const storedItemCount = storageFloor?.work_item_count ?? 0;
       return `Nothing in work, although ${storageFloor?.name ?? "the storage"} holds ${storedItemCount} not started.`;
     }
     case "running":
@@ -62,7 +62,7 @@ function fullStationName(stepAfterStation: NextStep | null): string {
   return `${stepAfterStation.step.name} in ${stepAfterStation.lineName}`;
 }
 
-/** What the items counted in `lacking_requirement` lack, from what the step requires. */
+/** What the items counted in `work_item_count_lacking_requirement` lack, from what the step requires. */
 export function lackingWords(step: Step): string {
   const requiresMergeRequest = step.requires.includes("merge_request");
   const requiresReviewer = step.requires.includes("reviewer");

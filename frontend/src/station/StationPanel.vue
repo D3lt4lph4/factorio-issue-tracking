@@ -35,42 +35,42 @@ function daysText(dayCount: number): string {
   return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles = computed(() => new Map(props.floorSnapshot.features.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
 
 /** The storage of the line for its first station; null for the others, and for a line without storage. */
 function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
   if (line.steps[0]?.label !== step.label) {
     return null;
   }
-  return lineFloorOf(props.floorSnapshot, line.key)?.storage ?? null;
+  return lineFloorOf(props.floorSnapshot, line.key)?.storage_floor ?? null;
 }
 
 const stationDescription = computed(() => {
   const line = configuredLine(props.factory, props.stationSelection.lineKey);
   const step = line?.steps.find((candidate) => candidate.label === props.stationSelection.stepLabel);
-  const stationFloor = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.stations.find(
+  const stationFloor = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
     (candidate) => candidate.step_label === props.stationSelection.stepLabel,
   );
   if (!line || !step || !stationFloor) {
     return null;
   }
-  const listedWorkItems = stationFloor.items
+  const listedWorkItems = stationFloor.floor_items
     .filter((item) => matchesFilters(item, props.itemFilters))
     .map((item: FloorItem) => ({
       workItem: item,
       assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-      place: item.place === "in_work" ? "In work" : "Waiting",
+      place: item.item_place === "in_work" ? "In work" : "Waiting",
       age: `${daysText(item.days_in_step)} d of ${daysText(item.expected_days)} d`,
-      schedule: SCHEDULE[item.schedule],
-      features: item.features.length > 0 ? item.features.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
-      warnings: item.warnings.map(warningWords),
+      schedule: SCHEDULE[item.item_schedule],
+      features: item.feature_ids.length > 0 ? item.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      warnings: item.item_warnings.map(warningWords),
     }));
   return {
     title: `${line.name} · ${step.name}`,
     label: step.label,
     explanation: stationExplanation(props.factory, line.key, step, stationFloor, storageBeforeStation(line, step)),
     listedWorkItems,
-    hiddenWorkItemCount: stationFloor.items.length - listedWorkItems.length,
+    hiddenWorkItemCount: stationFloor.floor_items.length - listedWorkItems.length,
   };
 });
 
@@ -112,13 +112,13 @@ watch(
         <div class="facts">
           <span>{{ listedWorkItem.assignees }}</span>
           <span>{{ listedWorkItem.place }}</span>
-          <span :class="`tone-${listedWorkItem.workItem.tone}`">{{ listedWorkItem.age }}</span>
-          <span :class="`schedule-${listedWorkItem.workItem.schedule}`">{{ listedWorkItem.schedule }}</span>
+          <span :class="`tone-${listedWorkItem.workItem.age_tone}`">{{ listedWorkItem.age }}</span>
+          <span :class="`schedule-${listedWorkItem.workItem.item_schedule}`">{{ listedWorkItem.schedule }}</span>
         </div>
         <div class="chips">
           <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
           <a
-            v-for="mergeRequest in listedWorkItem.workItem.merge_requests"
+            v-for="mergeRequest in listedWorkItem.workItem.item_merge_requests"
             :key="mergeRequest.web_url"
             class="chip"
             :class="{ problem: mergeRequest.reviewers.length === 0 }"

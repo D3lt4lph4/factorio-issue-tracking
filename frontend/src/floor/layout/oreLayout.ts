@@ -18,7 +18,7 @@ function orePatchSide(workItemCount: number): number {
 
 /** The height the patches take one under the other, each with its name above it. */
 export function orePatchesHeight(orePatches: OrePatch[]): number {
-  return orePatches.reduce((height, orePatch) => height + orePatchSide(orePatch.count) + ORE_NAME_ROOM, 0);
+  return orePatches.reduce((height, orePatch) => height + orePatchSide(orePatch.work_item_count) + ORE_NAME_ROOM, 0);
 }
 
 /** The patches in their order, stacked from `top` on the strip left of the lines. */
@@ -26,7 +26,7 @@ export function layOrePatches(orePatches: OrePatch[], top: number): OreLayout[] 
   const oreLayouts: OreLayout[] = [];
   let patchTop = top + ORE_NAME_ROOM;
   for (const orePatch of orePatches) {
-    const side = orePatchSide(orePatch.count);
+    const side = orePatchSide(orePatch.work_item_count);
     oreLayouts.push({ patch: orePatch, rect: { x: FLOOR_MARGIN, y: patchTop, w: side, h: side } });
     patchTop += side + ORE_NAME_ROOM;
   }

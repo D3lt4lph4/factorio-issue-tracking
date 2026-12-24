@@ -92,9 +92,9 @@ export class TrainPlatform extends Container {
     if (this.featureCount !== null) {
       count = this.featureCount;
       caption = "released of this feature";
-    } else if (silo.loading) {
-      count = silo.loading.count;
-      caption = rocketName(silo.loading);
+    } else if (silo.loading_rocket) {
+      count = silo.loading_rocket.work_item_count;
+      caption = rocketName(silo.loading_rocket);
     }
     if (this.matched !== null && this.featureCount === null) {
       caption = `of ${count}, ${caption}`;

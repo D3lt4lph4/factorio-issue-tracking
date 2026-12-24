@@ -6,7 +6,7 @@ export function teamMembers(floorSnapshot: FloorSnapshot): string[] {
   const names = new Set<string>();
   for (const item of openWorkItems(floorSnapshot)) {
     item.assignees.forEach((name) => names.add(name));
-    item.merge_requests?.forEach((mergeRequest) => mergeRequest.reviewers.forEach((name) => names.add(name)));
+    item.item_merge_requests?.forEach((mergeRequest) => mergeRequest.reviewers.forEach((name) => names.add(name)));
   }
   return [...names].sort((a, b) => a.localeCompare(b));
 }

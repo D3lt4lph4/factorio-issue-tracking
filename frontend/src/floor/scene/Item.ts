@@ -93,8 +93,8 @@ export class Item extends Container {
   /** Takes on the work item and its spot; does not move the crate (the scene places or sends it). */
   update(layout: ItemLayout): void {
     this.layout = layout;
-    this.crate.texture = this.textures.crate[layout.item.tone];
-    this.warning.visible = layout.item.warnings.length > 0;
+    this.crate.texture = this.textures.crate[layout.item.age_tone];
+    this.warning.visible = layout.item.item_warnings.length > 0;
     this.scale.set(1);
     this.visible = true;
   }

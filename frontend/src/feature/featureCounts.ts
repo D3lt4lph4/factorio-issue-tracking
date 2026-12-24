@@ -5,10 +5,10 @@ import { openWorkItems } from "../floor/openWorkItems";
 
 /** The count line of a feature card, for example "9 open · 3 of 12 released". */
 export function cardProgress(featureProgress: FeatureProgress): string {
-  return `${featureProgress.open} open · ${featureProgress.released} of ${featureProgress.released + featureProgress.open} released`;
+  return `${featureProgress.open_work_item_count} open · ${featureProgress.released_work_item_count} of ${featureProgress.released_work_item_count + featureProgress.open_work_item_count} released`;
 }
 
 /** How many open work items belong to no feature. */
 export function openWorkItemCountWithoutFeature(floorSnapshot: FloorSnapshot): number {
-  return openWorkItems(floorSnapshot).filter((item) => item.features.length === 0).length;
+  return openWorkItems(floorSnapshot).filter((item) => item.feature_ids.length === 0).length;
 }

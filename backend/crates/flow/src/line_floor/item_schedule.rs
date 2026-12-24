@@ -18,7 +18,7 @@ use crate::working_days::{start_of_day, working_days_between};
 pub enum ItemSchedule {
     /// The date is past.
     Late,
-    /// Fewer working days remain than the expected working days still expected_days_ahead.
+    /// Fewer working days remain than the expected working days still ahead.
     AtRisk,
     OnTrack,
     /// The item has no due date and no iteration end date.

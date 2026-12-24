@@ -23,17 +23,17 @@ const emit = defineEmits<{ close: [] }>();
 function selectedStrayPlace(): { title: string; sentence: string; items: StrayItem[]; byProject: boolean } | null {
   const straySelection = props.straySelection;
   if (straySelection.kind === "ore") {
-    const patch = props.floorSnapshot.ore.find((candidate) => candidate.name === straySelection.name);
-    return patch ? { title: oreTitle(patch.name), sentence: oreSentence(patch.count), items: patch.items, byProject: true } : null;
+    const patch = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
+    return patch ? { title: oreTitle(patch.name), sentence: oreSentence(patch.work_item_count), items: patch.stray_items, byProject: true } : null;
   }
   const line = configuredLine(props.factory, straySelection.lineKey);
   if (straySelection.kind === "parked") {
-    const tank = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked.find((candidate) => candidate.label === straySelection.label);
+    const tank = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
     return line && tank
-      ? { title: parkedTitle(line.name, tank.name), sentence: parkedSentence(tank.items.length, tank.label), items: tank.items, byProject: false }
+      ? { title: parkedTitle(line.name, tank.name), sentence: parkedSentence(tank.stray_items.length, tank.label), items: tank.stray_items, byProject: false }
       : null;
   }
-  const spilledItems = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled;
+  const spilledItems = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled_items;
   return line && spilledItems
     ? { title: spillTitle(line.name), sentence: spillSentence(spilledItems.length, line.category), items: spilledItems, byProject: false }
     : null;

@@ -45,7 +45,7 @@ export class ItemTooltip extends Container {
         .fill({ color: machineColour.edge, alpha: 0.96 })
         .stroke({ width: 1, color: machineColour.slotEdge })
         .roundRect(PAD - 2, PAD, 4, height - 2 * PAD, 2)
-        .fill(toneColour[item.tone]);
+        .fill(toneColour[item.age_tone]);
     }
     const width = this.card.width;
     const height = this.card.height;

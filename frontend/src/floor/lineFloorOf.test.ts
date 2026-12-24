@@ -7,7 +7,7 @@ const floorSnapshot = sampleFloor as FloorSnapshot;
 
 describe("lineFloorOf", () => {
   it("is what the snapshot holds of the line with the key", () => {
-    expect(lineFloorOf(floorSnapshot, "development")).toBe(floorSnapshot.lines[3]);
+    expect(lineFloorOf(floorSnapshot, "development")).toBe(floorSnapshot.line_floors[3]);
   });
 
   it("is undefined for a line the snapshot does not have", () => {

@@ -322,6 +322,6 @@ function layGroupFrames(standingGroups: StandingGroup[], { frameTop, frameBottom
 }
 
 /** Without a current iteration nothing is being loaded. */
-function loadedWorkItemCount({ loading }: Silo): number {
-  return loading ? loading.count : 0;
+function loadedWorkItemCount({ loading_rocket }: Silo): number {
+  return loading_rocket ? loading_rocket.work_item_count : 0;
 }

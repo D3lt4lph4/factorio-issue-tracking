@@ -228,9 +228,9 @@ try {
     const { context, page } = await open(browser, { width: 1440, height: 900 }, false, true);
     await page.waitForTimeout(1500);
     const floor = await page.evaluate(() => fetch("/api/floor").then((response) => response.json()));
-    const station = (label) => floor.lines.flatMap((line) => line.stations).find((each) => each.step_label === label);
-    const crossing = station("technical::validation").items[0];
-    const exiting = station("functional::validation").items[0];
+    const station = (label) => floor.line_floors.flatMap((lineFloor) => lineFloor.station_floors).find((each) => each.step_label === label);
+    const crossing = station("technical::validation").floor_items[0];
+    const exiting = station("functional::validation").floor_items[0];
     const moves = [
       { id: crossing.work_item_id, forward: "array_replace(labels, 'technical::validation', 'dev::doing')", back: "array_replace(labels, 'dev::doing', 'technical::validation')" },
       { id: exiting.work_item_id, forward: "array_append(labels, 'functional::no-dev')", back: "array_remove(labels, 'functional::no-dev')" },

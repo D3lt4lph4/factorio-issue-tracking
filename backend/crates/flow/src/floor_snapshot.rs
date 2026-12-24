@@ -18,18 +18,18 @@ use crate::work_item_with_history::{shown_features, work_items_with_history};
 #[ts(export)]
 pub struct FloorSnapshot {
     /// In the order of the configuration.
-    pub lines: Vec<LineFloor>,
-    pub features: Vec<FeatureProgress>,
+    pub line_floors: Vec<LineFloor>,
+    pub feature_progresses: Vec<FeatureProgress>,
     /// Released at the end of every line that `ends_at`, together; each line's own count is in its `LineFloor`.
-    pub released: u32,
+    pub released_work_item_count: u32,
     /// Every open work item, on a line or not.
-    pub open: u32,
-    /// Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor`.
-    pub parked: u32,
+    pub open_work_item_count: u32,
+    /// Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor_work_item_count`.
+    pub parked_work_item_count: u32,
     /// Open work items that no line holds: the spilled ones and the ore together.
-    pub off_floor: u32,
+    pub off_floor_work_item_count: u32,
     /// The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
-    pub ore: Vec<OrePatch>,
+    pub ore_patches: Vec<OrePatch>,
 }
 
 /// The factory floor as it stands at the `now` of the period.
@@ -50,17 +50,21 @@ pub fn floor_snapshot(
     let line_floors = line_floors(&positioned_factory);
 
     FloorSnapshot {
-        features: feature_progresses(
+        feature_progresses: feature_progresses(
             shown_features(synced_factory),
             &line_floors,
             &positioned_factory.positioned_work_items,
         ),
-        lines: line_floors,
-        released: released_work_item_count(&positioned_factory.positioned_work_items),
-        open: open_work_item_count(&positioned_factory.positioned_work_items),
-        parked: parked_work_item_count(&positioned_factory.positioned_work_items),
-        off_floor: off_floor_work_item_count(&positioned_factory.positioned_work_items),
-        ore: ore_patches(&positioned_factory),
+        line_floors,
+        released_work_item_count: released_work_item_count(
+            &positioned_factory.positioned_work_items,
+        ),
+        open_work_item_count: open_work_item_count(&positioned_factory.positioned_work_items),
+        parked_work_item_count: parked_work_item_count(&positioned_factory.positioned_work_items),
+        off_floor_work_item_count: off_floor_work_item_count(
+            &positioned_factory.positioned_work_items,
+        ),
+        ore_patches: ore_patches(&positioned_factory),
     }
 }
 
@@ -113,16 +117,22 @@ mod tests {
     #[test]
     fn empty_floor() {
         let floor = snapshot(&[], &[], &[]);
-        assert_eq!(floor.lines.len(), 3);
-        assert!(floor.lines[2].stations.is_empty());
+        assert_eq!(floor.line_floors.len(), 3);
+        assert!(floor.line_floors[2].station_floors.is_empty());
         assert!(
             floor
-                .lines
+                .line_floors
                 .iter()
-                .flat_map(|line_floor| &line_floor.stations)
-                .all(|station_floor| station_floor.state == StationState::Starved)
+                .flat_map(|line_floor| &line_floor.station_floors)
+                .all(|station_floor| station_floor.station_state == StationState::Starved)
         );
-        assert_eq!((floor.released, floor.off_floor), (0, 0));
+        assert_eq!(
+            (
+                floor.released_work_item_count,
+                floor.off_floor_work_item_count
+            ),
+            (0, 0)
+        );
     }
 
     #[test]
@@ -134,16 +144,16 @@ mod tests {
             closed(4, &["unrelated"], 8),
         ];
         let floor = snapshot(&work_items, &[], &[]);
-        assert_eq!(floor.off_floor, 1);
+        assert_eq!(floor.off_floor_work_item_count, 1);
         assert_eq!(
-            floor.lines[0].exits,
+            floor.line_floors[0].exit_counts,
             vec![ExitCount {
                 label: "spec::no-dev".to_string(),
-                count: 2
+                work_item_count: 2
             }]
         );
         let recent = snapshot_with(&work_items, &[], &[], &[], &[], Some(december(9)));
-        assert_eq!(recent.lines[0].exits[0].count, 1);
+        assert_eq!(recent.line_floors[0].exit_counts[0].work_item_count, 1);
     }
 
     #[test]
@@ -177,17 +187,26 @@ mod tests {
             },
         ];
         let floor = snapshot_with(&work_items, &[], &[], &features, &memberships, None);
-        assert_eq!(floor.released, 2);
+        assert_eq!(floor.released_work_item_count, 2);
         assert_eq!(
             floor
-                .lines
+                .line_floors
                 .iter()
-                .map(|line| line.released)
+                .map(|line| line.released_work_item_count)
                 .collect::<Vec<_>>(),
             vec![0, 2, 0]
         );
-        assert_eq!((floor.features[0].released, floor.features[0].open), (2, 1));
-        assert_eq!(floor.lines[1].stations[0].items[0].features, vec![7]);
+        assert_eq!(
+            (
+                floor.feature_progresses[0].released_work_item_count,
+                floor.feature_progresses[0].open_work_item_count
+            ),
+            (2, 1)
+        );
+        assert_eq!(
+            floor.line_floors[1].station_floors[0].floor_items[0].feature_ids,
+            vec![7]
+        );
         let recent = snapshot_with(
             &work_items,
             &[],
@@ -196,7 +215,13 @@ mod tests {
             &memberships,
             Some(december(9)),
         );
-        assert_eq!((recent.released, recent.features[0].released), (1, 1));
+        assert_eq!(
+            (
+                recent.released_work_item_count,
+                recent.feature_progresses[0].released_work_item_count
+            ),
+            (1, 1)
+        );
     }
 
     #[test]
@@ -209,7 +234,14 @@ mod tests {
             closed(5, &["cat::dev", "dev::stale"], 8),
         ];
         let floor = snapshot_of(&parking(), &work_items);
-        assert_eq!((floor.open, floor.parked, floor.off_floor), (4, 2, 1));
+        assert_eq!(
+            (
+                floor.open_work_item_count,
+                floor.parked_work_item_count,
+                floor.off_floor_work_item_count
+            ),
+            (4, 2, 1)
+        );
     }
 
     #[test]
@@ -222,8 +254,11 @@ mod tests {
             closed(5, &["cat::dev", "dev::doing"], 8),
         ];
         let floor = snapshot_of(&categorised(), &work_items);
-        assert_eq!((floor.open, floor.off_floor), (4, 2));
-        assert_eq!(snapshot(&[], &[], &[]).open, 0);
+        assert_eq!(
+            (floor.open_work_item_count, floor.off_floor_work_item_count),
+            (4, 2)
+        );
+        assert_eq!(snapshot(&[], &[], &[]).open_work_item_count, 0);
     }
 
     #[test]
@@ -245,22 +280,29 @@ mod tests {
         let floor = snapshot_of(&belts, &work_items);
         let haropa = Some("haropa".to_string());
         let at_step = |line: usize| -> Vec<Option<String>> {
-            floor.lines[line].stations[0]
-                .items
+            floor.line_floors[line].station_floors[0]
+                .floor_items
                 .iter()
-                .map(|floor_item| floor_item.client.clone())
+                .map(|floor_item| floor_item.client_key.clone())
                 .collect()
         };
         assert_eq!(at_step(1), vec![haropa.clone(), haropa.clone()]);
         assert_eq!(at_step(2), vec![None]);
         let stored = |line: usize| {
-            floor.lines[line].storage.as_ref().unwrap().items[0]
-                .client
+            floor.line_floors[line]
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .stored_items[0]
+                .client_key
                 .clone()
         };
         assert_eq!((stored(0), stored(2)), (haropa.clone(), None));
-        assert_eq!(floor.lines[1].parked[0].items[0].client, haropa);
-        assert_eq!(floor.lines[1].spilled[0].client, haropa);
-        assert_eq!(floor.lines[2].spilled[0].client, None);
+        assert_eq!(
+            floor.line_floors[1].parked_tank_floors[0].stray_items[0].client_key,
+            haropa
+        );
+        assert_eq!(floor.line_floors[1].spilled_items[0].client_key, haropa);
+        assert_eq!(floor.line_floors[2].spilled_items[0].client_key, None);
     }
 }
