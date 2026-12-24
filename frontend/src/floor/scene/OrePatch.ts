@@ -31,11 +31,11 @@ export class OrePatch extends Container {
 
   constructor(layout: OreLayout) {
     super();
-    this.nameText = floorText("", { size: 16, colour: textColour.strong, weight: "600" });
+    this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
-    this.countText = floorText("", { size: 30, colour: textColour.strong, weight: "700" });
+    this.countText = floorText({ size: 30, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
-    this.ofText = floorText("", { size: 11, colour: textColour.strong, weight: "600" });
+    this.ofText = floorText({ size: 11, colour: textColour.strong, weight: "600" });
     this.ofText.anchor.set(0.5, 0);
     this.outline.visible = false;
     this.hoverOutline.visible = false;

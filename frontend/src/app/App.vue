@@ -13,7 +13,7 @@ import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openCounts } from "../floor/filteredCounts";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { loadedFactory, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFactory, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -65,7 +65,7 @@ if (import.meta.env.DEV) {
 </script>
 
 <template>
-  <div v-if="loadedFactory && loadedFloorSnapshot" class="page" :class="{ 'with-panel': floorSelection }">
+  <div v-if="loadedFactory && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
       <FeatureCards
         class="features"
@@ -89,6 +89,7 @@ if (import.meta.env.DEV) {
         class="floor"
         :factory="loadedFactory"
         :snapshot="loadedFloorSnapshot"
+        :floor-layout="loadedFloorLayout"
         :selection="floorSelection"
         :filters="itemFilters"
         :released-count="releasedCount"

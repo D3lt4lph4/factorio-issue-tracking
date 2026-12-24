@@ -314,9 +314,9 @@ export class FloorScene {
 
   /**
    * Replaces what is drawn, reusing what can be reused; frames the view the first time.
-   * `plan` says which items travel (the first-load slide, or the trips after a reload); null places every item at once.
+   * `plan` says which items travel (the first-load slide, or the trips after a reload).
    */
-  show(layout: FloorLayout, plan: ReloadPlan | null): void {
+  show(layout: FloorLayout, plan: ReloadPlan): void {
     const first = this.layout === null;
     this.layout = layout;
     this.travel.finishAll();
@@ -503,8 +503,8 @@ export class FloorScene {
     }
   }
 
-  private showItems(layout: FloorLayout, plan: ReloadPlan | null): void {
-    const travels = new Map<number, Travel>((this.motion && plan ? plan.travels : []).map((travel) => [travel.workItemId, travel]));
+  private showItems(layout: FloorLayout, plan: ReloadPlan): void {
+    const travels = new Map<number, Travel>((this.motion ? plan.travels : []).map((travel) => [travel.workItemId, travel]));
     const next = new Map<number, Item>();
     for (const placed of layout.items) {
       const id = placed.item.work_item_id;
@@ -658,7 +658,7 @@ export class FloorScene {
     }
     const scale = settledPixelsPerTile(room(box) * TILE) / TILE;
     const world = { x: box.x * TILE, y: box.y * TILE, width: box.w * TILE, height: box.h * TILE };
-    this.camera.fit(world, this.viewWidth, this.viewHeight, padding, scale, glide && this.motion);
+    this.camera.fit(world, this.viewWidth, this.viewHeight, scale, glide && this.motion);
   }
 
   fitAll(): void {

@@ -9,7 +9,8 @@ import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
 import sampleFactory from "../floor/layout/fixtures/sampleFactory.json";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
-import { loadedFactory, loadedFloorSnapshot } from "../floor/loadedFloor";
+import { layoutFloor } from "../floor/layout/floorLayout";
+import { loadedFactory, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import { selectedStation } from "../station/selectedStation";
 import { selectedStorage } from "../storage/selectedStorage";
@@ -132,6 +133,7 @@ beforeEach(() => {
   vi.stubGlobal("window", {});
   loadedFactory.value = factoryWithEveryKindOfPlace();
   loadedFloorSnapshot.value = floorWithEveryKindOfPlace();
+  loadedFloorLayout.value = layoutFloor(loadedFactory.value, loadedFloorSnapshot.value);
   selectedStation.value = null;
   selectedStorage.value = null;
   selectedSilo.value = null;

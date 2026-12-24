@@ -26,7 +26,6 @@ export class Merger extends Container {
   private readonly diverter = new Graphics();
   private readonly cap = new Graphics();
   private moving = false;
-  layout!: MergerLayout;
 
   constructor(layout: MergerLayout) {
     super();
@@ -35,7 +34,6 @@ export class Merger extends Container {
   }
 
   update(layout: MergerLayout): void {
-    this.layout = layout;
     const { rect } = layout;
     const size = rect.w * TILE;
     const colour = beltColour[layout.state];

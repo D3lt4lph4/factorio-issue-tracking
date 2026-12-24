@@ -6,7 +6,6 @@ import { beltColour, TILE } from "./floorPalette";
 
 export class BeltTee extends Container {
   private readonly inlet = new Graphics();
-  layout!: BeltJunctionLayout;
 
   constructor(layout: BeltJunctionLayout) {
     super();
@@ -15,7 +14,6 @@ export class BeltTee extends Container {
   }
 
   update(layout: BeltJunctionLayout): void {
-    this.layout = layout;
     const colour = beltColour[layout.state];
     this.position.set(layout.rect.x * TILE, layout.rect.y * TILE);
     const reach = TILE * 0.55;

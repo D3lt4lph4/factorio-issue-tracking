@@ -38,15 +38,6 @@ export class ItemTravel {
     return this.trips.length > 0;
   }
 
-  isTravelling(item: Item): boolean {
-    return this.trips.some((trip) => trip.item === item);
-  }
-
-  /** Where the item is now, in tiles. */
-  static positionOf(item: Item): Point {
-    return { x: item.position.x / TILE, y: item.position.y / TILE };
-  }
-
   send(item: Item, travel: Travel): void {
     this.cancel(item);
     this.layer.addChild(item);

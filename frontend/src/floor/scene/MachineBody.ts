@@ -6,7 +6,7 @@ import type { Point } from "../layout/geometry";
 import { MACHINE_HEADER, SLOT_SIZE } from "../layout/floorMeasures";
 import { machineColour, silhouetteAccent, stateColour, TILE } from "./floorPalette";
 
-export const SILHOUETTES = 4;
+const SILHOUETTES = 4;
 
 /** The silhouette of the machines of the line at `lineIndex` in the configuration. */
 export function silhouetteOf(lineIndex: number): number {

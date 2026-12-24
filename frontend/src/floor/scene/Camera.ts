@@ -156,15 +156,14 @@ export class Camera {
   }
 
   /**
-   * Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`, at `scale` when given (else the scale
-   * that fits it); at once, or gliding there from where the view is when `glide` is set.
+   * Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`, at `scale`; at once, or gliding
+   * there from where the view is when `glide` is set.
    */
-  fit(box: Box, viewWidth: number, viewHeight: number, padding = 12, scale?: number, glide = false): void {
-    const fitting = Math.min((viewWidth - 2 * padding) / box.width, (viewHeight - 2 * padding) / box.height);
+  fit(box: Box, viewWidth: number, viewHeight: number, scale: number, glide: boolean): void {
     const to = {
       x: box.x + box.width / 2,
       y: box.y + box.height / 2,
-      scale: Math.max(this.minScale, Math.min(scale ?? fitting, MAX_SCALE)),
+      scale: Math.max(this.minScale, Math.min(scale, MAX_SCALE)),
     };
     this.fitted = true;
     if (!glide) {

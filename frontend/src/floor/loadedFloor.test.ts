@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Factory } from "../api/generated/Factory";
+import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import { everyPartFloor } from "./layout/fixtures/everyPartFloor";
+import { loadedFactory, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
+
+const MISSING_LINE_MESSAGE = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
+
+function designFactoryAndFloor(): { factory: Factory; floorSnapshot: FloorSnapshot } {
+  return everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: false, ore: false });
+}
+
+function floorSnapshotWithoutDesignLine(): FloorSnapshot {
+  const { floorSnapshot } = designFactoryAndFloor();
+  return { ...floorSnapshot, lines: floorSnapshot.lines.filter(({ key }) => key !== "design") };
+}
+
+/** Makes the back end answer with this configuration and this floor snapshot. */
+function backEndAnswers(factory: Factory, floorSnapshot: FloorSnapshot): void {
+  vi.stubGlobal("fetch", async (path: string) => Response.json(path === "/api/factory" ? factory : floorSnapshot));
+}
+
+const consoleError = vi.spyOn(console, "error");
+
+beforeEach(() => {
+  consoleError.mockReset();
+  loadedFactory.value = null;
+  loadedFloorSnapshot.value = null;
+  loadedFloorLayout.value = null;
+  loadError.value = null;
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("loading the floor", () => {
+  it("lays out the floor without an error when the snapshot has every configured line", async () => {
+    const { factory, floorSnapshot } = designFactoryAndFloor();
+    backEndAnswers(factory, floorSnapshot);
+    await loadFloor();
+    expect(loadedFloorLayout.value?.rows.map(({ lineKey }) => lineKey)).toContain("design");
+    expect(loadError.value).toBeNull();
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("tells the user which configured line the snapshot lacks", async () => {
+    backEndAnswers(designFactoryAndFloor().factory, floorSnapshotWithoutDesignLine());
+    await loadFloor();
+    expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
+  });
+
+  it("writes to the console that laying out the floor failed", async () => {
+    backEndAnswers(designFactoryAndFloor().factory, floorSnapshotWithoutDesignLine());
+    await loadFloor();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      "Loading the configuration and the floor snapshot, and laying out the floor, failed:",
+      new Error(MISSING_LINE_MESSAGE),
+    );
+  });
+});
+
+describe("reloading the floor snapshot", () => {
+  beforeEach(async () => {
+    const { factory, floorSnapshot } = designFactoryAndFloor();
+    backEndAnswers(factory, floorSnapshot);
+    await loadFloor();
+    backEndAnswers(factory, floorSnapshotWithoutDesignLine());
+  });
+
+  it("tells the user which configured line the snapshot lacks", async () => {
+    await reloadFloorSnapshot();
+    expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
+  });
+
+  it("keeps the floor shown before when the new one cannot be laid out", async () => {
+    const floorSnapshotBefore = loadedFloorSnapshot.value;
+    const floorLayoutBefore = loadedFloorLayout.value;
+    await reloadFloorSnapshot();
+    expect(loadedFloorSnapshot.value).toBe(floorSnapshotBefore);
+    expect(loadedFloorLayout.value).toBe(floorLayoutBefore);
+  });
+
+  it("writes to the console that laying out the floor failed", async () => {
+    await reloadFloorSnapshot();
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith("Reloading the floor snapshot and laying out the floor failed:", new Error(MISSING_LINE_MESSAGE));
+  });
+});

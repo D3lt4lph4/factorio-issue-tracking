@@ -20,8 +20,8 @@ export class ItemTooltip extends Container {
 
   constructor() {
     super();
-    this.title = floorText("", { size: 13, colour: textColour.strong, weight: "600", wrapWidth: MAX_WIDTH - 2 * PAD });
-    this.detail = floorText("", { size: 12, colour: textColour.muted });
+    this.title = floorText({ size: 13, colour: textColour.strong, weight: "600", wrapWidth: MAX_WIDTH - 2 * PAD });
+    this.detail = floorText({ size: 12, colour: textColour.muted });
     this.title.resolution = window.devicePixelRatio || 1;
     this.detail.resolution = window.devicePixelRatio || 1;
     this.addChild(this.card, this.title, this.detail);

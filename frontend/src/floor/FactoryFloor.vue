@@ -8,7 +8,7 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { errorMessage } from "../errorMessage";
 import { type ItemFilters, matchesFilters } from "./dimming";
 import { loadedCount, matchedCount } from "./filteredCounts";
-import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
+import type { FloorLayout } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
 import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
@@ -16,6 +16,8 @@ import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
 const props = defineProps<{
   factory: Factory;
   snapshot: FloorSnapshot;
+  /** The layout of `snapshot`. */
+  floorLayout: FloorLayout;
   selection: FloorHit | null;
   filters: ItemFilters;
   /** Shown on the silo instead of its rocket: what the selected feature released. */
@@ -30,7 +32,6 @@ const rendered = ref(false);
 let floorScene: FloorScene | null = null;
 let unmounted = false;
 
-const floorLayout = computed(() => layoutFloor(props.factory, props.snapshot));
 /** What the scene shows now, to tell which items travel when the next snapshot arrives. */
 let drawnFloor: { snapshot: FloorSnapshot; layout: FloorLayout } | null = null;
 
@@ -48,32 +49,32 @@ function showLayout(layoutToDraw: FloorLayout): void {
 
 /** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
 const targets = computed(() => [
-  ...floorLayout.value.storages.map((storage) => ({
+  ...props.floorLayout.storages.map((storage) => ({
     hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
     name: `${storage.lineName} ${storage.storage.name}`,
   })),
-  ...floorLayout.value.stations.map((station) => ({
+  ...props.floorLayout.stations.map((station) => ({
     hit: { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
     key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
-  ...floorLayout.value.silos.map((silo) => ({
+  ...props.floorLayout.silos.map((silo) => ({
     hit: { kind: "silo", lineKey: silo.lineKey } as FloorHit,
     key: `${silo.lineKey}/silo`,
     name: `${silo.lineKey} rocket silo`,
   })),
-  ...floorLayout.value.spills.map((spill) => ({
+  ...props.floorLayout.spills.map((spill) => ({
     hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled items`,
   })),
-  ...floorLayout.value.parkedTanks.map((tank) => ({
+  ...props.floorLayout.parkedTanks.map((tank) => ({
     hit: { kind: "parked", lineKey: tank.lineKey, label: tank.label } as FloorHit,
     key: `${tank.lineKey}/parked/${tank.label}`,
     name: `${tank.lineName} ${tank.name}`,
   })),
-  ...floorLayout.value.ores.map((ore) => ({
+  ...props.floorLayout.ores.map((ore) => ({
     hit: { kind: "ore", name: ore.patch.name } as FloorHit,
     key: `ore/${ore.patch.name}`,
     name: `Ore ${ore.patch.name}`,
@@ -111,7 +112,7 @@ onMounted(async () => {
     failure.value = `The floor cannot be drawn in this browser: ${errorMessage(error)}`;
     return;
   }
-  showLayout(floorLayout.value);
+  showLayout(props.floorLayout);
   floorScene.setSelection(props.selection);
   applyFilters();
   floorScene.setReleasedCount(props.releasedCount);
@@ -140,7 +141,7 @@ onBeforeUnmount(() => {
   floorScene = null;
 });
 
-watch(floorLayout, showLayout);
+watch(() => props.floorLayout, showLayout);
 watch(() => props.filters, applyFilters, { deep: true });
 watch(
   () => props.releasedCount,

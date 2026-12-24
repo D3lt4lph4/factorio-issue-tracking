@@ -21,11 +21,11 @@ export class StationBlock extends Container {
 
   constructor(layout: StationLayout) {
     super();
-    this.nameText = floorText("", { size: NAME_SIZE, colour: textColour.strong, weight: "700" });
+    this.nameText = floorText({ size: NAME_SIZE, colour: textColour.strong, weight: "700" });
     this.nameText.anchor.set(0.5, 0);
-    this.count = floorText("", { size: 64, colour: textColour.strong, weight: "700" });
+    this.count = floorText({ size: 64, colour: textColour.strong, weight: "700" });
     this.count.anchor.set(0.5);
-    this.ofText = floorText("", { size: 20, colour: textColour.strong, weight: "600" });
+    this.ofText = floorText({ size: 20, colour: textColour.strong, weight: "600" });
     this.ofText.anchor.set(0, 0.5);
     this.light.scale.set(2.2);
     this.outline.visible = false;

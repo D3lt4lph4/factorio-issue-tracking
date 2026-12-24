@@ -11,19 +11,17 @@ export class Chest extends Container {
   private readonly crate = new Graphics();
   private readonly labelText: Text;
   private readonly countText: Text;
-  layout!: ChestLayout;
 
   constructor(layout: ChestLayout) {
     super();
-    this.labelText = floorText("", { size: 12, colour: textColour.muted, wrapWidth: (EXIT_SLOT - 0.4) * TILE });
-    this.countText = floorText("", { size: 15, colour: textColour.strong, weight: "700" });
+    this.labelText = floorText({ size: 12, colour: textColour.muted, wrapWidth: (EXIT_SLOT - 0.4) * TILE });
+    this.countText = floorText({ size: 15, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
     this.addChild(this.crate, this.labelText, this.countText);
     this.update(layout);
   }
 
   update(layout: ChestLayout): void {
-    this.layout = layout;
     const { rect } = layout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;

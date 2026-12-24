@@ -40,11 +40,11 @@ export class StorageTank extends Container {
 
   constructor(layout: StorageLayout) {
     super();
-    this.nameText = floorText("", { size: 16, colour: textColour.strong, weight: "600" });
+    this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
-    this.countText = floorText("", { size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
+    this.countText = floorText({ size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
-    this.capacityText = floorText("", { size: 13, colour: textColour.muted, weight: "600" });
+    this.capacityText = floorText({ size: 13, colour: textColour.muted, weight: "600" });
     this.capacityText.anchor.set(0.5, 0);
     this.outline.visible = false;
     this.hoverOutline.visible = false;

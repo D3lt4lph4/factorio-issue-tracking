@@ -19,9 +19,9 @@ export class ParkedTank extends Container {
 
   constructor(layout: ParkedTankLayout) {
     super();
-    this.countText = floorText("", { size: 20, colour: textColour.strong, weight: "700" });
+    this.countText = floorText({ size: 20, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
-    this.ofText = floorText("", { size: 10, colour: textColour.strong, weight: "600" });
+    this.ofText = floorText({ size: 10, colour: textColour.strong, weight: "600" });
     this.ofText.anchor.set(0.5, 0);
     this.outline.visible = false;
     this.hoverOutline.visible = false;

@@ -45,7 +45,6 @@ export const machineColour = {
   shadow: 0x000000,
   edge: 0x15191e,
   body: 0x3a4350,
-  bodyLight: 0x4b5665,
   bodyDark: 0x2b323c,
   plate: 0x46515f,
   bay: 0x1d2228,
@@ -94,7 +93,6 @@ export const itemColour = {
 
 export const chestColour = {
   body: 0x4a4136,
-  plank: 0x564b3e,
   seam: 0x2e2822,
   band: 0x30353d,
   rivet: 0x9aa3ae,

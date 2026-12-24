@@ -23,13 +23,13 @@ export class TrainPlatform extends Container {
 
   constructor(layout: SiloLayout) {
     super();
-    this.nameText = floorText("", { size: 16, colour: textColour.strong, weight: "600" });
+    this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
-    this.countText = floorText("", { size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
+    this.countText = floorText({ size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
-    this.captionText = floorText("", { size: 11, colour: textColour.muted, weight: "600", align: "center" });
+    this.captionText = floorText({ size: 11, colour: textColour.muted, weight: "600", align: "center" });
     this.captionText.anchor.set(0.5, 0);
-    this.departureText = floorText("", { size: 12, colour: textColour.muted });
+    this.departureText = floorText({ size: 12, colour: textColour.muted });
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.departureText, this.hoverOutline, this.outline);

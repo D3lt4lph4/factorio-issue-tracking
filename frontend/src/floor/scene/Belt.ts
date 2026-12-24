@@ -53,7 +53,6 @@ export class Belt extends Container {
   private readonly stopBar = new Graphics();
   private overflowText: Text | null = null;
   private moving = false;
-  layout!: BeltLayout;
 
   constructor(layout: BeltLayout, private readonly textures: BeltTextures) {
     super();
@@ -63,7 +62,6 @@ export class Belt extends Container {
   }
 
   update(layout: BeltLayout): void {
-    this.layout = layout;
     const { rect, flow, state } = layout;
     this.moving = state === "moving";
     const length = (flow === "east" ? rect.w : rect.h) * TILE;
@@ -95,7 +93,7 @@ export class Belt extends Container {
 
     if (layout.overflow) {
       if (!this.overflowText) {
-        this.overflowText = floorText("", { size: 13, colour: textColour.strong, weight: "700" });
+        this.overflowText = floorText({ size: 13, colour: textColour.strong, weight: "700" });
         this.overflowText.anchor.set(0.5);
         this.addChild(this.overflowText);
       }

@@ -13,7 +13,6 @@ export class BeltCorner extends Container {
   private readonly slatMask = new Graphics();
   private readonly rails = new Graphics();
   private moving = false;
-  layout!: BeltJunctionLayout;
 
   constructor(layout: BeltJunctionLayout) {
     super();
@@ -25,7 +24,6 @@ export class BeltCorner extends Container {
   }
 
   update(layout: BeltJunctionLayout): void {
-    this.layout = layout;
     const colour = beltColour[layout.state];
     this.moving = layout.state === "moving";
     const { rect } = layout;

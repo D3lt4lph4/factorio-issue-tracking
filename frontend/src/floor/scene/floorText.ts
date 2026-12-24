@@ -11,9 +11,8 @@ export interface FloorTextStyle {
   letterSpacing?: number;
 }
 
-export function floorText(text: string, style: FloorTextStyle): Text {
+export function floorText(style: FloorTextStyle): Text {
   return new Text({
-    text,
     resolution: 3,
     style: {
       fontFamily: FONT_FAMILY,

@@ -61,11 +61,11 @@ export class Machine extends Container {
 
   constructor(layout: StationLayout) {
     super();
-    this.stateWord = floorText("", { size: 11, colour: textColour.strong, weight: "700", letterSpacing: 0.6 });
+    this.stateWord = floorText({ size: 11, colour: textColour.strong, weight: "700", letterSpacing: 0.6 });
     this.stateWord.anchor.set(0, 0.5);
-    this.nameText = floorText("", { size: 16, colour: textColour.strong, weight: "600" });
+    this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
-    this.lacking = floorText("", { size: 12, colour: textColour.warning, weight: "600", wrapWidth: 4 * TILE });
+    this.lacking = floorText({ size: 12, colour: textColour.warning, weight: "600", wrapWidth: 4 * TILE });
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.body, this.edge, this.rotor, this.beacon, this.gate, this.light, this.stateWord, this.nameText, this.lacking, this.hoverOutline, this.outline);
