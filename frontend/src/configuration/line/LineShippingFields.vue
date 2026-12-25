@@ -6,6 +6,7 @@ import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import type { Place } from "../place/place";
+import { changeLineShipping } from "./lineShipping";
 
 const props = defineProps<{ writtenLine: WrittenLine; linePlace: Place }>();
 
@@ -20,13 +21,6 @@ const FLOW_FIELD_CHOICES: FieldChoice[] = [
 
 const shipsByTrain = computed(() => props.writtenLine.ships_by === "train");
 
-/** Only a line shipping by train may say which way it flows. */
-function takeShipping(chosenShipping: string | undefined): void {
-  props.writtenLine.ships_by = chosenShipping;
-  if (chosenShipping !== "train") {
-    props.writtenLine.flows = undefined;
-  }
-}
 </script>
 
 <template>
@@ -36,7 +30,7 @@ function takeShipping(chosenShipping: string | undefined): void {
     label="Ships by"
     :field-choices="SHIPPING_FIELD_CHOICES"
     :place="[...linePlace, 'ships_by']"
-    @update:model-value="takeShipping"
+    @update:model-value="changeLineShipping(writtenLine, $event)"
   />
   <ChoiceField
     v-if="shipsByTrain || writtenLine.flows"

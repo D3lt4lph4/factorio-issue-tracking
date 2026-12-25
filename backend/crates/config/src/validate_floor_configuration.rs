@@ -212,7 +212,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
     #[test]
     fn a_fault_of_two_fields_is_at_the_thing_that_has_them() {
         assert_eq!(
-            places_of_faults(&[("ends_at: resolved", "group: Any")]),
+            places_of_faults(&[("ends_at: resolved", "parked: []")]),
             ["lines.support"]
         );
     }

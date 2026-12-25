@@ -542,11 +542,8 @@ lines:
     }
 
     #[test]
-    fn the_group_of_a_line_is_read() {
-        let grouped = MINIMAL.replace(
-            "    ends_at: released",
-            "    ends_at: released\n    group: From us",
-        );
+    fn the_group_of_a_line_shipping_by_train_is_read() {
+        let grouped = format!("{}    group: From us\n", minimal_shipping_by_train());
         assert_eq!(
             parse_floor_configuration(&grouped).unwrap().lines[0]
                 .group
@@ -627,6 +624,23 @@ lines:
             configuration_fault,
             ConfigurationFault::FlowsWithoutTrain { .. }
         ));
+    }
+
+    #[test]
+    fn a_group_on_a_line_not_shipping_by_train_is_refused_at_the_group() {
+        let text = MINIMAL.replace(
+            "    ends_at: released",
+            "    ends_at: released\n    group: From us",
+        );
+        let placed_fault = parse_floor_configuration(&text).only_placed_fault();
+        assert!(matches!(
+            placed_fault.configuration_fault,
+            ConfigurationFault::GroupWithoutTrain { .. }
+        ));
+        assert_eq!(
+            placed_fault.configuration_place.to_string(),
+            "lines.development.group"
+        );
     }
 
     #[test]

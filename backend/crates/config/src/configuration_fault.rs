@@ -175,6 +175,10 @@ pub enum ConfigurationFault {
     )]
     FlowsWithoutTrain { line_key: String },
     #[error(
+        "line `{line_key}` names a group but does not ship by train; a group frames columns, and only a line shipping by train is a column"
+    )]
+    GroupWithoutTrain { line_key: String },
+    #[error(
         "the configuration has no factory; list at least one, for example factories: [{{ name: Main, zone: A1 }}]"
     )]
     NoFactories,

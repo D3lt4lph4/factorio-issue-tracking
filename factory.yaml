@@ -37,7 +37,7 @@ lines:
     # line, in file order, that takes it, so the last of them has no `only`.
     # Optional, on a line that ends: `ships_by: train` draws it as a column, ending at a platform on the tracks that cross its
     # factory; no line may feed it and it has no exits. `group: "From us"` draws the consecutive columns naming the same group
-    # together, under that name. `flows: up` turns the column upside down, its platform on the tracks along the top of the factory;
+    # together, under that name (only such a line may name one). `flows: up` turns the column upside down, its platform on the tracks along the top of the factory;
     # without it the column flows down, its platform on the tracks along the bottom.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
