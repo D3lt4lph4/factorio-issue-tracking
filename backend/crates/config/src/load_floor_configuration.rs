@@ -577,16 +577,13 @@ lines:
     }
 
     #[test]
-    fn a_line_shipping_by_train_with_exits_is_rejected() {
+    fn a_line_shipping_by_train_keeps_its_exits() {
         let text = MINIMAL.replace(
             "    ends_at: released",
             "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released\n    ships_by: train",
         );
-        let configuration_fault = parse_floor_configuration(&text).only_fault();
-        assert!(matches!(
-            configuration_fault,
-            ConfigurationFault::TrainLineWithExits { .. }
-        ));
+        let floor_configuration = parse_floor_configuration(&text).unwrap();
+        assert_eq!(floor_configuration.lines[0].exits[0].name, "Dropped");
     }
 
     #[test]

@@ -35,7 +35,7 @@ export const BELT_MAX_LENGTH = 6;
 export const OUT_BELT_MIN_LENGTH = 1;
 /** Between a belt and what stands beside it: exit chests, small silo, spilled items. */
 export const GAP_BESIDE_BELT = 0.5;
-/** Between the last station of a line and what stands after it beside the last belt: exit chests, small silo. */
+/** Between the last station of a line and what stands after it beside the last belt: exit chests, small silo. On a line flowing east. */
 export const GAP_AFTER_LAST_STATION = 0.5;
 
 /** Waiting items keep this gap from the station they wait for. */
@@ -60,8 +60,20 @@ export const SILO_SIZE = 3;
 /** The silo of a line that feeds another, below its last belt; it takes one exit slot. */
 export const SMALL_SILO_SIZE = 2;
 export const EXIT_CHEST_SIZE = 1;
-/** Width given to each exit chest and its name, and to a small silo, beside the last station. */
+/** On a line flowing east: the width given to each exit chest and its name, and to a small silo, beside the last station. */
 export const EXIT_SLOT_LENGTH = 3;
+/** The name of an exit, written under its chest from the left of it, is wrapped to this width. */
+export const EXIT_NAME_WIDTH = 2.6;
+/** The room under an exit chest for its name, of up to four lines. */
+export const EXIT_NAME_ROOM_HEIGHT = 1.5;
+/** Between two exit chests of a column, which stand one above the other: from the name of one to the next chest. */
+export const GAP_BETWEEN_EXITS_OF_COLUMN = 0.5;
+/** On a column: the height given to each exit chest and its name, and the gap to the next. */
+export const EXIT_SLOT_LENGTH_ON_COLUMN = EXIT_CHEST_SIZE + EXIT_NAME_ROOM_HEIGHT + GAP_BETWEEN_EXITS_OF_COLUMN;
+/** Between the last station of a column and its exit chests: the name of the station is written above it, the requirements its work items lack below. */
+export const STATION_TEXT_ROOM_HEIGHT = 1;
+/** Between the exit chests of a column and its platform, whose name is written there. */
+export const PLATFORM_NAME_ROOM_HEIGHT = 1;
 
 /** The patch of ground beside a line's first belt where its spilled items lie; no wider than the shortest belt. */
 export const SPILL_WIDTH = 2;

@@ -11,7 +11,10 @@ import type { StrayItem } from "../../../api/generated/StrayItem";
 import {
   BELT_WIDTH,
   EXIT_CHEST_SIZE,
+  EXIT_NAME_ROOM_HEIGHT,
+  EXIT_NAME_WIDTH,
   EXIT_SLOT_LENGTH,
+  EXIT_SLOT_LENGTH_ON_COLUMN,
   GAP_AFTER_LAST_STATION,
   GAP_BESIDE_BELT,
   MACHINE_HEIGHT,
@@ -21,10 +24,12 @@ import {
   PARKED_PIPE_LENGTH,
   PARKED_PIPE_LENGTH_ON_ROW,
   PARKED_WIDTH,
+  PLATFORM_NAME_ROOM_HEIGHT,
   SILO_SIZE,
   SMALL_SILO_SIZE,
   SPILL_HEIGHT,
   SPILL_WIDTH,
+  STATION_TEXT_ROOM_HEIGHT,
   TANK_HEIGHT,
   TANK_WIDTH,
 } from "../floorMeasures";
@@ -223,7 +228,7 @@ export function layLine({ lineWithFloor, lineAxis, namePoint, siloDistance, last
 
 /** From the start of a line to its silo or platform, when its last belt is as short as it can be. */
 export function shortestSiloDistance(lineWithFloor: LineWithFloor, flow: Flow): number {
-  return distanceOfLastBelt(lineWithFloor, flow) + shortestLastBeltLength(lineWithFloor.line);
+  return distanceOfLastBelt(lineWithFloor, flow) + shortestLastBeltLength(lineWithFloor.line, flow);
 }
 
 /** The length of a line flowing east, its silo included: a small silo stands beside the last belt and adds nothing. */
@@ -234,7 +239,8 @@ export function rowLength(lineWithFloor: LineWithFloor): number {
 
 /**
  * How far the parts of a line flowing south or north reach left and right of its centre line. Its spilled items lie right of its
- * first belt, its parked tanks right of its storage or, without a storage, left of its first belt.
+ * first belt, its exit chests and their names right of its last belt, its parked tanks right of its storage or, without a storage,
+ * left of its first belt.
  */
 export function columnReach(lineWithFloor: LineWithFloor): { left: number; right: number } {
   const { line } = lineWithFloor;
@@ -251,10 +257,14 @@ export function columnReach(lineWithFloor: LineWithFloor): { left: number; right
     parkedTanksReachLeft = BELT_WIDTH / 2 + parkedTankWidthWithPipe;
   }
   const spilledItemsReachRight = BELT_WIDTH / 2 + GAP_BESIDE_BELT + SPILL_WIDTH;
+  let exitNamesReachRight = 0;
+  if (line.exits.length > 0) {
+    exitNamesReachRight = BELT_WIDTH / 2 + GAP_BESIDE_BELT + EXIT_NAME_WIDTH;
+  }
 
   return {
     left: Math.max(halfWidthOfWidestPart, parkedTanksReachLeft),
-    right: Math.max(halfWidthOfWidestPart, spilledItemsReachRight, parkedTanksReachRight),
+    right: Math.max(halfWidthOfWidestPart, spilledItemsReachRight, exitNamesReachRight, parkedTanksReachRight),
   };
 }
 
@@ -395,10 +405,16 @@ function distanceOfLastBelt(lineWithFloor: LineWithFloor, flow: Flow): number {
   return lastStepOnAxis.machineDistance + lengthAlongFlow(flow, lastStepOnAxis.machineSize);
 }
 
-/** The last belt runs along the exit chests and, on a line that feeds another, its small silo. */
-function shortestLastBeltLength(line: Line): number {
+/** The last belt runs along the exit chests and what stands before or after them: the texts beside them on a column, the small silo of a line that feeds another. */
+function shortestLastBeltLength(line: Line, flow: Flow): number {
+  if (line.exits.length === 0 && line.destination.kind === "ends_at") {
+    return OUT_BELT_MIN_LENGTH;
+  }
+  if (flow !== "east") {
+    return STATION_TEXT_ROOM_HEIGHT + line.exits.length * EXIT_SLOT_LENGTH_ON_COLUMN + PLATFORM_NAME_ROOM_HEIGHT;
+  }
   const smallSiloCount = line.destination.kind === "feeds" ? 1 : 0;
-  return Math.max(OUT_BELT_MIN_LENGTH, (line.exits.length + smallSiloCount) * EXIT_SLOT_LENGTH);
+  return (line.exits.length + smallSiloCount) * EXIT_SLOT_LENGTH;
 }
 
 /** The ground of a belt: the one part of a line that is turned to run along the flow. */
@@ -483,10 +499,23 @@ function layLastBelt({ lineWithFloor, lineAxis, siloDistance, lastBeltState }: {
   };
 }
 
+/** From the last station of a line to its first exit chest. The name of a chest is under it: on a line flowing north, between the two. */
+function gapBeforeFirstExitChest(flow: Flow): number {
+  switch (flow) {
+    case "east":
+      return GAP_AFTER_LAST_STATION;
+    case "south":
+      return STATION_TEXT_ROOM_HEIGHT;
+    case "north":
+      return STATION_TEXT_ROOM_HEIGHT + EXIT_NAME_ROOM_HEIGHT;
+  }
+}
+
 /** The place beside the last belt of a line at one of the slots shared by its exit chests and then its small silo. */
 function placeOfExitSlot(lineWithFloor: LineWithFloor, flow: Flow, slotIndex: number): PlaceOnAxis {
+  const slotLength = flow === "east" ? EXIT_SLOT_LENGTH : EXIT_SLOT_LENGTH_ON_COLUMN;
   return {
-    distanceFromStart: distanceOfLastBelt(lineWithFloor, flow) + GAP_AFTER_LAST_STATION + slotIndex * EXIT_SLOT_LENGTH,
+    distanceFromStart: distanceOfLastBelt(lineWithFloor, flow) + gapBeforeFirstExitChest(flow) + slotIndex * slotLength,
     offsetFromCentreLine: BELT_WIDTH / 2 + GAP_BESIDE_BELT,
   };
 }

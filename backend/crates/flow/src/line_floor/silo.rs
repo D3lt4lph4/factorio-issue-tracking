@@ -540,6 +540,35 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_train_of_a_line_carries_no_item_closed_through_an_exit() {
+        let floor_configuration = floor_configuration(vec![
+            line("support")
+                .with_step(step("support::doing"))
+                .with_exit("support::refused")
+                .shipping_by_train(),
+        ]);
+        let floor_snapshot = floor_snapshot_of(
+            &floor_configuration,
+            &synced_work_items(&[
+                work_item(1)
+                    .labelled(&["support::doing", "support::refused"])
+                    .planned_in(december_iteration())
+                    .closed_on(december(8)),
+                work_item(2)
+                    .labelled(&["support::doing"])
+                    .planned_in(december_iteration())
+                    .closed_on(december(8)),
+            ]),
+        );
+        let support_floor = &floor_snapshot.line_floors[0];
+        assert_eq!(
+            work_item_ids(&support_floor.silo.loading_rocket_items),
+            vec![2]
+        );
+        assert_eq!(support_floor.released_work_item_count, 1);
+    }
+
     /// Work item 1 closed on `dev`, planned in no iteration.
     fn dev_floor_without_iteration() -> LineFloor {
         let floor_snapshot = floor_snapshot_of(

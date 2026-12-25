@@ -1,7 +1,7 @@
 // Floors made only to place factories and link them by tracks: each factory stands in a given zone and holds lines of one step, with nothing on them.
 import type { Line } from "../../../api/generated/Line";
 import type { Zone } from "../../../api/generated/Zone";
-import type { FloorConfigurationWithSnapshot } from "./everyPartFloor";
+import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
 
 /** How the lines of a factory are drawn. */
 export type LinesDrawnAs = "rows" | "columnsDown" | "columnsUp";

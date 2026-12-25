@@ -10,9 +10,11 @@ import type { StationFloor } from "../../api/generated/StationFloor";
 import type { StrayItem } from "../../api/generated/StrayItem";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
+import { recordedFloors } from "./fixtures/recordedFloors";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
-import { CORRIDOR_BASE_WIDTH, RAIL_WIDTH, TRACK_PITCH } from "./floorMeasures";
+import type { ChestLayout } from "./line/lineLayout";
+import { CORRIDOR_BASE_WIDTH, EXIT_NAME_ROOM_HEIGHT, EXIT_NAME_WIDTH, PLATFORM_NAME_ROOM_HEIGHT, RAIL_WIDTH, STATION_TEXT_ROOM_HEIGHT, TRACK_PITCH } from "./floorMeasures";
 import { groundOf } from "./fixtures/trackSides";
 import type { TrackLayout } from "./track/trackLayout";
 import { sidesOf } from "./track/trackSide";
@@ -1019,6 +1021,95 @@ describe("layoutFloor", () => {
     expect(bottom(tankRect)).toBeLessThanOrEqual(bottom(storageRect));
     expectNothingOverlaps(floorLayout);
     expectEverythingInside(floorLayout);
+  });
+
+  describe.each(["down", "up"] as const)("the exit chests of a column that flows %s", (columnFlow) => {
+    const { floorConfiguration, floorSnapshot } = recordedFloors.columnsWithExits;
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const columnKeys = floorLayout.columns.filter((column) => column.flow === columnFlow).map((column) => column.lineKey);
+    const chestLayouts = floorLayout.chests.filter((chest) => columnKeys.includes(chest.lineKey));
+    /** The ground under an exit chest where its name is written. */
+    const nameRoomOf = ({ rect }: ChestLayout): Rect => ({ x: rect.x, y: bottom(rect), w: EXIT_NAME_WIDTH, h: EXIT_NAME_ROOM_HEIGHT });
+    const chestsWithNameRoom = chestLayouts.map((chestLayout) => ({ chestLayout, nameRoomRect: nameRoomOf(chestLayout) }));
+    const lastStationRectOf = (lineKey: string) => stationsOf(floorLayout, lineKey).at(-1)!.rect;
+    const platformRectOf = (lineKey: string) => floorLayout.silos.find((each) => each.lineKey === lineKey)!.rect;
+
+    it("are one per exit, with its count", () => {
+      expect(chestLayouts.map(({ lineKey, exitLabel, count }) => [lineKey, exitLabel, count])).toEqual([
+        [`claims-${columnFlow}`, `claims-${columnFlow}::exit-0`, 3],
+        [`claims-${columnFlow}`, `claims-${columnFlow}::exit-1`, 4],
+        [`claims-${columnFlow}`, `claims-${columnFlow}::exit-2`, 5],
+        [`returns-${columnFlow}`, `returns-${columnFlow}::exit-0`, 3],
+        [`returns-${columnFlow}`, `returns-${columnFlow}::exit-1`, 4],
+        [`repairs-${columnFlow}`, `repairs-${columnFlow}::exit-0`, 3],
+      ]);
+    });
+
+    it("stand beside the last belt of their column", () => {
+      for (const { lineKey, rect } of chestLayouts) {
+        const lastBeltRect = floorLayout.belts.find((belt) => belt.lineKey === lineKey && belt.stepLabel === null)!.rect;
+        expect(rect.x).toBeGreaterThan(right(lastBeltRect));
+        expect(rect.y).toBeGreaterThan(lastBeltRect.y);
+        expect(bottom(rect)).toBeLessThan(bottom(lastBeltRect));
+      }
+    });
+
+    it("keep the parts of the floor apart", () => {
+      expectNothingOverlaps(floorLayout);
+      expectEverythingInside(floorLayout);
+    });
+
+    it("have names that touch no part of the floor", () => {
+      const solids = solidRects(floorLayout);
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
+        expect(solids.filter((solid) => overlaps(solid.rect, nameRoomRect)).map((solid) => solid.name), chestLayout.exitLabel).toEqual([]);
+      }
+    });
+
+    it("have names that touch no other name of an exit", () => {
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
+        const touchedChests = chestsWithNameRoom.filter((other) => other.chestLayout !== chestLayout && overlaps(other.nameRoomRect, nameRoomRect));
+        expect(touchedChests.map((other) => other.chestLayout.exitLabel), chestLayout.exitLabel).toEqual([]);
+      }
+    });
+
+    it("have names that stay inside their factory", () => {
+      const factoryRect = factoryLayoutOf(floorLayout, columnFlow === "down" ? "From us" : "From clients").rect;
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
+        expect(right(nameRoomRect), chestLayout.exitLabel).toBeLessThanOrEqual(right(factoryRect));
+      }
+    });
+
+    it("have names that stay inside the frame of their group", () => {
+      const groupRect = floorLayout.groups.find((group) => contains(group.rect, chestLayouts[0]!.rect))!.rect;
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom.filter((each) => !each.chestLayout.lineKey.startsWith("repairs"))) {
+        expect(right(nameRoomRect), chestLayout.exitLabel).toBeLessThanOrEqual(right(groupRect));
+      }
+    });
+
+    it("leave the texts of the last station their room, above it and below it", () => {
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
+        const stationRect = lastStationRectOf(chestLayout.lineKey);
+        const distanceToStation = columnFlow === "down" ? chestLayout.rect.y - bottom(stationRect) : stationRect.y - bottom(nameRoomRect);
+        expect(distanceToStation, chestLayout.exitLabel).toBeGreaterThanOrEqual(STATION_TEXT_ROOM_HEIGHT);
+      }
+    });
+
+    it("leave the name of the platform its room", () => {
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
+        const platformRect = platformRectOf(chestLayout.lineKey);
+        const distanceToPlatform = columnFlow === "down" ? platformRect.y - bottom(nameRoomRect) : chestLayout.rect.y - bottom(platformRect);
+        expect(distanceToPlatform, chestLayout.exitLabel).toBeGreaterThanOrEqual(PLATFORM_NAME_ROOM_HEIGHT);
+      }
+    });
+
+    it("stay clear of the tracks with their names", () => {
+      const trackGroundRects = floorLayout.tracks.flatMap((track) => sidesOf(track).map(groundOf));
+      expect(trackGroundRects.length).toBeGreaterThan(0);
+      for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
+        expect(trackGroundRects.some((groundRect) => overlaps(groundRect, chestLayout.rect) || overlaps(groundRect, nameRoomRect)), chestLayout.exitLabel).toBe(false);
+      }
+    });
   });
 
   describe("the columns of two groups", () => {

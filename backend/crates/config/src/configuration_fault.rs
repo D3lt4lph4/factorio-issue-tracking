@@ -164,10 +164,6 @@ pub enum ConfigurationFault {
         line_key: String,
         feeder_line_key: String,
     },
-    #[error(
-        "line `{line_key}` ships by train and has exits; a line shipping by train is drawn as a column and cannot have exits"
-    )]
-    TrainLineWithExits { line_key: String },
     #[error("line `{line_key}` flows `{flow}`, which is unknown; allowed values are down, up")]
     UnknownFlow { line_key: String, flow: String },
     #[error(

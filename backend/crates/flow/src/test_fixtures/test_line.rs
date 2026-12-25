@@ -37,6 +37,7 @@ pub trait LineBuilder {
     fn with_parked_tank(self, label: &str) -> Self;
     fn in_category(self, category: &str) -> Self;
     fn feeding(self, fed_line_key: &str) -> Self;
+    fn shipping_by_train(self) -> Self;
     /// Restricts the line to the work items of a client, by its key.
     fn only_for_client(self, client_key: &str) -> Self;
     /// Restricts the line to the work items created by e-mail.
@@ -89,6 +90,11 @@ impl LineBuilder for Line {
         self.destination = LineDestination::Feeds {
             line: fed_line_key.to_string(),
         };
+        self
+    }
+
+    fn shipping_by_train(mut self) -> Self {
+        self.ships_by = Shipping::Train;
         self
     }
 

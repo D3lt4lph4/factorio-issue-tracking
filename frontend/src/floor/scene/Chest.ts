@@ -1,6 +1,6 @@
 // A small exit chest beside a line's last station, collecting the items that left the line by that exit: its count, and the exit's name below.
 import { Container, Graphics, type Text } from "pixi.js";
-import { EXIT_SLOT_LENGTH } from "../layout/floorMeasures";
+import { EXIT_NAME_WIDTH } from "../layout/floorMeasures";
 import type { ChestLayout } from "../layout/line/lineLayout";
 import { FLOOR_SHADOW_OPACITY } from "./castShadow";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
@@ -34,8 +34,6 @@ const RIVET_RADIUS = 1.4;
 
 const LABEL_FONT_SIZE = 12;
 const LABEL_GAP_BELOW_CHEST = 4;
-/** Between the end of a label and the next chest's slot, in tiles. */
-const LABEL_GAP_BEFORE_NEXT_SLOT = 0.4;
 
 const COUNT_FONT_SIZE = 15;
 const COUNT_POSITION_SHARE = 0.62;
@@ -47,7 +45,7 @@ export class Chest extends Container {
 
   constructor(chestLayout: ChestLayout) {
     super();
-    this.labelText = floorText({ size: LABEL_FONT_SIZE, colour: textColour.muted, wrapWidth: (EXIT_SLOT_LENGTH - LABEL_GAP_BEFORE_NEXT_SLOT) * TILE });
+    this.labelText = floorText({ size: LABEL_FONT_SIZE, colour: textColour.muted, wrapWidth: EXIT_NAME_WIDTH * TILE });
     this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
     this.addChild(this.crate, this.labelText, this.countText);

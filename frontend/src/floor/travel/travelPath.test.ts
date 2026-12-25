@@ -3,6 +3,7 @@ import type { FloorConfiguration } from "../../api/generated/FloorConfiguration"
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
+import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { layoutFloor } from "../layout/floorLayout";
 import { contains, type Point } from "../layout/geometry";
 import { travelPath } from "./travelPath";
@@ -95,6 +96,13 @@ describe("travelPath", () => {
     const pathPointsToExit = travelPath(floorLayout, { kind: "station", lineKey: "bugs", stepLabel: "bug::triage" }, { kind: "exit", lineKey: "bugs", exitLabel: "bug::not-a-bug" })!;
     expect(pathPointsToExit.at(-1)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 });
     expect(pathPointsToExit.at(-2)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: row("bugs").y });
+  });
+
+  it("finds no way to the exit chest of a column: its work items do not travel", () => {
+    const { floorConfiguration, floorSnapshot } = recordedFloors.columnsWithExits;
+    const columnsLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const departure = { kind: "station", lineKey: "repairs-down", stepLabel: "repairs-down::0" } as const;
+    expect(travelPath(columnsLayout, departure, { kind: "exit", lineKey: "repairs-down", exitLabel: "repairs-down::exit-0" })).toBeNull();
   });
 
   it("finds no way backwards along a line or into a line not downstream", () => {

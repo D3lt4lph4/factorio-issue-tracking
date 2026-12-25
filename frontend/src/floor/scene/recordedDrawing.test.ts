@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StationState } from "../../api/generated/StationState";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/everyPartFloor";
+import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
 import type { Point, Size } from "../layout/geometry";

@@ -1,7 +1,9 @@
 // The floors whose layout and drawing are recorded, by the name of their recording.
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
-import { everyPartFloor, type FloorConfigurationWithSnapshot } from "./everyPartFloor";
+import { columnsWithExitsFloor } from "./columnsWithExitsFloor";
+import { everyPartFloor } from "./everyPartFloor";
+import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
 import sampleFloorConfiguration from "./sampleFloorConfiguration.json";
 import sampleFloor from "./sampleFloor.json";
 import { stressSnapshot } from "./stressSnapshot";
@@ -16,4 +18,5 @@ export const recordedFloors = {
   mainAndColumnsUp: everyPartFloor({ mainFactory: "withOre", columnsDown: false, columnsUp: true }),
   columnsDownAndUp: everyPartFloor({ mainFactory: "absent", columnsDown: true, columnsUp: true }),
   columnsDownOnly: everyPartFloor({ mainFactory: "absent", columnsDown: true, columnsUp: false }),
+  columnsWithExits: columnsWithExitsFloor(),
 } satisfies Record<string, FloorConfigurationWithSnapshot>;

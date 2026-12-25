@@ -82,9 +82,7 @@ function removeLine(): void {
     <div class="field-row">
       <LineDestinationFields :written-floor-configuration="writtenFloorConfiguration" :line-key="lineKey" :written-line="writtenLine" />
     </div>
-    <!-- A line shipping by train may have no exit: those it has are shown to be removed. -->
     <PartList
-      v-if="writtenLine.ships_by !== 'train' || writtenLine.exits.length > 0"
       v-slot="{ part, partPlace }"
       v-model="writtenLine.exits"
       title="Exits"

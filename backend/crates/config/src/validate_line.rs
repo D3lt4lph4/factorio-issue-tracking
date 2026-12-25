@@ -167,8 +167,8 @@ fn validated_flow(line_key: &str, written_line: &WrittenLine) -> Validated<Colum
     }
 }
 
-/// What the line writes that its way of shipping does not allow. A line shipping by train is drawn as a column, which
-/// has no place for exit chests; only a column may say which way it flows or name the group it is framed with.
+/// What the line writes that its way of shipping does not allow. Only a line shipping by train is drawn as a column, and
+/// only a column may say which way it flows or name the group it is framed with.
 fn shipping_mismatches(
     line_key: &str,
     written_line: &WrittenLine,
@@ -190,15 +190,7 @@ fn shipping_mismatches(
             ConfigurationFault::GroupWithoutTrain {
                 line_key: line_key.to_string(),
             }
-            .at(line_place.clone().key("group")),
-        );
-    }
-    if ships_by_train && !written_line.exits.is_empty() {
-        placed_faults.push(
-            ConfigurationFault::TrainLineWithExits {
-                line_key: line_key.to_string(),
-            }
-            .at(line_place.key("exits")),
+            .at(line_place.key("group")),
         );
     }
     placed_faults
@@ -643,11 +635,10 @@ mod tests {
         UnknownFlow,
         FlowWithoutTrain,
         GroupWithoutTrain,
-        TrainWithExits,
         NoFactory,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 23] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 22] = [
         LineFault::NoStep,
         LineFault::StepWithoutName,
         LineFault::StepWithoutLabel,
@@ -669,7 +660,6 @@ mod tests {
         LineFault::UnknownFlow,
         LineFault::FlowWithoutTrain,
         LineFault::GroupWithoutTrain,
-        LineFault::TrainWithExits,
         LineFault::NoFactory,
     ];
 
@@ -717,10 +707,6 @@ mod tests {
                     written_line.ships_by = None;
                     written_line.group = Some("From us".to_string());
                 }
-                Self::TrainWithExits => {
-                    written_line.ships_by = Some("train".to_string());
-                    exit_of(written_line);
-                }
                 Self::NoFactory => written_line.factory_name = None,
             }
         }
@@ -754,7 +740,6 @@ mod tests {
                 ConfigurationFault::UnknownFlow { .. } => Self::UnknownFlow,
                 ConfigurationFault::FlowsWithoutTrain { .. } => Self::FlowWithoutTrain,
                 ConfigurationFault::GroupWithoutTrain { .. } => Self::GroupWithoutTrain,
-                ConfigurationFault::TrainLineWithExits { .. } => Self::TrainWithExits,
                 ConfigurationFault::LineWithoutFactory { .. } => Self::NoFactory,
                 other => panic!("not a fault of one line: {other}"),
             }

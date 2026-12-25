@@ -7,6 +7,7 @@ import type { PlacedFault } from "../api/generated/PlacedFault";
 import { editedWrittenFloorConfiguration, saveEditedConfiguration } from "./editedConfiguration";
 import { twoFactoryConfiguration } from "./fixtures/twoFactoryConfiguration";
 import { refuseKey } from "./key/refusedKeys";
+import { openedLineKeys } from "./line/openedLineKeys";
 import { closeConfiguration, openConfiguration } from "./openedConfiguration";
 
 const SHARED_ZONE_FAULT: PlacedFault = { message: "both in the zone A1", place: ["factories", 1, "zone"] };
@@ -90,6 +91,13 @@ describe("editing a field", () => {
     await openConfiguration();
     editedWrittenFloorConfiguration.value!.factories[1]!.zone = "C2";
     expect(await saveButtonHtml()).not.toContain("disabled");
+  });
+
+  it("offers to add an exit to a line shipping by train", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    openedLineKeys.value.add("support");
+    expect(await renderedPage()).toMatch(/<section id="place\/lines\/support\/exits"[^>]*>(?:(?!<\/section>).)*\+ Add exit/s);
   });
 
   it("shows a refused key as it was typed, with the reason", async () => {

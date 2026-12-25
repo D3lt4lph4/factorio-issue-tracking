@@ -2,7 +2,7 @@
 import type { AgeTone } from "../../../api/generated/AgeTone";
 import type { LineFloor } from "../../../api/generated/LineFloor";
 import type { StationState } from "../../../api/generated/StationState";
-import type { FloorConfigurationWithSnapshot } from "../../layout/fixtures/everyPartFloor";
+import type { FloorConfigurationWithSnapshot } from "../../layout/fixtures/madeUpFloor";
 
 const AGE_TONES: AgeTone[] = ["within", "up_to_twice", "beyond"];
 /** Wider than the room any part of the floor has for a count. */

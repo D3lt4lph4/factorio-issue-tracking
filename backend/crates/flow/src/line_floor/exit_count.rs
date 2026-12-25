@@ -95,6 +95,29 @@ mod tests {
     }
 
     #[test]
+    fn an_item_closed_through_an_exit_of_a_line_shipping_by_train_counts_in_that_exit() {
+        let floor_configuration = floor_configuration(vec![
+            line("support")
+                .with_step(step("support::doing"))
+                .with_exit("support::refused")
+                .shipping_by_train(),
+        ]);
+        let synced_floor = synced_work_items(&[work_item(1)
+            .labelled(&["support::doing", "support::refused"])
+            .closed_on(december(10))]);
+        let snapshot_period = everything_until(december(11));
+        let positioned_floor =
+            positioned_floor(&floor_configuration, &synced_floor, &snapshot_period);
+        assert_eq!(
+            exit_counts(&positioned_floor, 0),
+            vec![ExitCount {
+                label: "support::refused".to_string(),
+                work_item_count: 1
+            }]
+        );
+    }
+
+    #[test]
     fn an_open_item_counts_in_its_exit_whatever_the_period() {
         assert!(counts_in_exit(&work_item(1), Some(december(20))));
     }
