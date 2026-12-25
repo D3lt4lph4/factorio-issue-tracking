@@ -252,7 +252,7 @@ mod tests {
         }
     }
 
-    // pinned as is; possibly a fault, see audit "Could not judge" 1
+    // Recorded as the code behaves today, which is probably a fault: only the last earlier use of a label is compared, so the first and third lines may clash unnoticed.
     #[test]
     fn among_three_lines_sharing_a_label_the_third_is_not_compared_with_the_first() {
         for first in EVERY_LINE_SHARING_LABEL {
@@ -273,7 +273,7 @@ mod tests {
         }
     }
 
-    // pinned as is; possibly a fault, see audit "Could not judge" 1
+    // Recorded as the code behaves today, which is probably a fault: only the last earlier use of a label is compared, so the first and third lines may clash unnoticed.
     #[test]
     fn a_clash_between_the_first_and_the_third_line_is_accepted_behind_a_second_with_an_only() {
         assert!(!two_lines_may_share(DEV, PLAIN));
