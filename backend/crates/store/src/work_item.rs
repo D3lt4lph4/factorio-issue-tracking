@@ -7,8 +7,11 @@ use sqlx::{PgConnection, PgPool, Row};
 use crate::error::StoreError;
 
 /// Inserts the work item, or updates it when its GitLab id is already stored.
-pub async fn upsert(connection: &mut PgConnection, item: &WorkItem) -> Result<(), StoreError> {
-    let iteration = item.iteration.as_ref();
+pub(crate) async fn upsert(
+    connection: &mut PgConnection,
+    work_item: &WorkItem,
+) -> Result<(), sqlx::Error> {
+    let iteration = work_item.iteration.as_ref();
     sqlx::query(
         "INSERT INTO work_item (id, iid, project_path, title, description, state, web_url, assignees,
              iteration_title, iteration_start_date, iteration_due_date, start_date, due_date,
@@ -24,49 +27,51 @@ pub async fn upsert(connection: &mut PgConnection, item: &WorkItem) -> Result<()
              updated_at = EXCLUDED.updated_at, closed_at = EXCLUDED.closed_at,
              labels = EXCLUDED.labels, created_by_email = EXCLUDED.created_by_email, synced_at = now()",
     )
-    .bind(item.id)
-    .bind(item.iid)
-    .bind(&item.project_path)
-    .bind(&item.title)
-    .bind(&item.description)
-    .bind(&item.state)
-    .bind(&item.web_url)
-    .bind(&item.assignees)
+    .bind(work_item.id)
+    .bind(work_item.iid)
+    .bind(&work_item.project_path)
+    .bind(&work_item.title)
+    .bind(&work_item.description)
+    .bind(&work_item.state)
+    .bind(&work_item.web_url)
+    .bind(&work_item.assignees)
     .bind(iteration.map(|iteration| iteration.title.as_str()))
     .bind(iteration.and_then(|iteration| iteration.start_date))
     .bind(iteration.and_then(|iteration| iteration.due_date))
-    .bind(item.start_date)
-    .bind(item.due_date)
-    .bind(item.created_at)
-    .bind(item.updated_at)
-    .bind(item.closed_at)
-    .bind(&item.labels)
-    .bind(item.created_by_email)
+    .bind(work_item.start_date)
+    .bind(work_item.due_date)
+    .bind(work_item.created_at)
+    .bind(work_item.updated_at)
+    .bind(work_item.closed_at)
+    .bind(&work_item.labels)
+    .bind(work_item.created_by_email)
     .execute(connection)
     .await?;
     Ok(())
 }
 
 /// Every stored work item, oldest id first.
-pub async fn all(pool: &PgPool) -> Result<Vec<WorkItem>, StoreError> {
-    let rows = sqlx::query(
+pub async fn all(database: &PgPool) -> Result<Vec<WorkItem>, StoreError> {
+    sqlx::query(
         "SELECT id, iid, project_path, title, description, state, web_url, assignees,
                 iteration_title, iteration_start_date, iteration_due_date, start_date, due_date,
                 created_at, updated_at, closed_at, labels, created_by_email
          FROM work_item ORDER BY id",
     )
-    .fetch_all(pool)
-    .await?;
-    rows.iter().map(from_row).collect()
+    .try_map(from_row)
+    .fetch_all(database)
+    .await
+    .map_err(StoreError::while_doing("loading the work items"))
 }
 
-pub async fn count(pool: &PgPool) -> Result<i64, StoreError> {
-    Ok(sqlx::query_scalar("SELECT count(*) FROM work_item")
-        .fetch_one(pool)
-        .await?)
+pub async fn count(database: &PgPool) -> Result<i64, StoreError> {
+    sqlx::query_scalar("SELECT count(*) FROM work_item")
+        .fetch_one(database)
+        .await
+        .map_err(StoreError::while_doing("counting the work items"))
 }
 
-fn from_row(row: &PgRow) -> Result<WorkItem, StoreError> {
+fn from_row(row: PgRow) -> Result<WorkItem, sqlx::Error> {
     let iteration_title: Option<String> = row.try_get("iteration_title")?;
     let iteration_start_date: Option<NaiveDate> = row.try_get("iteration_start_date")?;
     let iteration_due_date: Option<NaiveDate> = row.try_get("iteration_due_date")?;

@@ -5,19 +5,38 @@ use crate::error::StoreError;
 use crate::{feature, feature_membership, label_change, merge_request, work_item};
 
 /// Saves a work item with its features, label changes and merge requests in one transaction.
-pub async fn save(pool: &PgPool, synced: &SyncedWorkItem) -> Result<(), StoreError> {
-    let mut transaction = pool.begin().await?;
-    work_item::upsert(&mut transaction, &synced.work_item).await?;
+pub async fn save(database: &PgPool, synced_work_item: &SyncedWorkItem) -> Result<(), StoreError> {
+    let work_item = &synced_work_item.work_item;
+    let while_saving = |saved_part: &str| {
+        StoreError::while_doing(format!(
+            "saving work item {} ({}#{}): {saved_part}",
+            work_item.id, work_item.project_path, work_item.iid
+        ))
+    };
+    let mut transaction = database.begin().await.map_err(while_saving("starting"))?;
+    work_item::upsert(&mut transaction, work_item)
+        .await
+        .map_err(while_saving("the work item itself"))?;
     let mut feature_ids = Vec::new();
-    for source_feature in &synced.features {
-        feature_ids.push(feature::upsert(&mut transaction, source_feature).await?);
+    for feature_at_source in &synced_work_item.features {
+        let feature_id = feature::upsert(&mut transaction, feature_at_source)
+            .await
+            .map_err(while_saving("its features"))?;
+        feature_ids.push(feature_id);
     }
-    feature_membership::replace_for_work_item(&mut transaction, synced.work_item.id, &feature_ids)
-        .await?;
-    label_change::insert_missing(&mut transaction, &synced.label_changes).await?;
-    for merge_request in &synced.merge_requests {
-        merge_request::upsert(&mut transaction, merge_request).await?;
+    feature_membership::replace_for_work_item(&mut transaction, work_item.id, &feature_ids)
+        .await
+        .map_err(while_saving("its feature memberships"))?;
+    label_change::insert_missing(&mut transaction, &synced_work_item.label_changes)
+        .await
+        .map_err(while_saving("its label changes"))?;
+    for merge_request in &synced_work_item.merge_requests {
+        merge_request::upsert(&mut transaction, merge_request)
+            .await
+            .map_err(while_saving("its merge requests"))?;
     }
-    transaction.commit().await?;
-    Ok(())
+    transaction
+        .commit()
+        .await
+        .map_err(while_saving("committing"))
 }

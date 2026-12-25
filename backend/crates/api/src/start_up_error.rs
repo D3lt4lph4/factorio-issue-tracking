@@ -1,0 +1,26 @@
+use factory_api::EnvironmentError;
+use factory_config::ConfigError;
+use factory_gitlab::GitlabError;
+use factory_store::StoreError;
+
+/// Why the back end stopped before or while serving; each message says what it was doing.
+#[derive(Debug, thiserror::Error)]
+pub enum StartUpError {
+    #[error("{0}")]
+    Environment(#[from] EnvironmentError),
+    #[error("{0}")]
+    Configuration(#[from] ConfigError),
+    #[error("{0}")]
+    Database(#[from] StoreError),
+    #[error("cannot fill the empty database with sample work items: {0}")]
+    SampleData(StoreError),
+    #[error("cannot set up the GitLab client: {0}")]
+    GitlabClient(#[from] GitlabError),
+    #[error("cannot listen on {address}: {source}")]
+    Listen {
+        address: &'static str,
+        source: std::io::Error,
+    },
+    #[error("serving the API stopped: {0}")]
+    Serve(std::io::Error),
+}

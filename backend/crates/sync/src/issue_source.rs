@@ -7,7 +7,7 @@ use factory_domain::merge_request::MergeRequest;
 use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue};
 
-/// Where a sync reads from: GitLab in production, a fake in tests.
+/// Where a sync reads from.
 pub trait IssueSource: Sync {
     /// The issues changed at or after `since`; all of them when `None`.
     fn changed_issues(

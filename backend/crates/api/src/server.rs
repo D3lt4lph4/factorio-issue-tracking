@@ -5,7 +5,7 @@ use crate::app_state::AppState;
 use crate::route::{factory, floor, health, start_sync, sync_status};
 
 /// The router with every route of the API.
-pub fn router(state: AppState) -> Router {
+pub fn router(app_state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health::health))
         .route("/api/factory", get(factory::factory))
@@ -14,7 +14,7 @@ pub fn router(state: AppState) -> Router {
             "/api/sync",
             get(sync_status::sync_status).post(start_sync::start_sync),
         )
-        .with_state(state)
+        .with_state(app_state)
 }
 
 #[cfg(test)]

@@ -9,24 +9,6 @@ pub enum FeatureState {
     Closed,
 }
 
-impl FeatureState {
-    /// As stored: `opened` or `closed`.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Opened => "opened",
-            Self::Closed => "closed",
-        }
-    }
-
-    pub fn from_stored(text: &str) -> Option<Self> {
-        match text {
-            "opened" => Some(Self::Opened),
-            "closed" => Some(Self::Closed),
-            _ => None,
-        }
-    }
-}
-
 /// A group of work items across lines. It is never itself on a line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Feature {

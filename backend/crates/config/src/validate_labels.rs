@@ -4,59 +4,66 @@ use factory_domain::line::Line;
 
 use crate::error::ConfigError;
 
-/// A step, exit, storage or parked label belongs to one line, unless the lines sharing it are told apart: a later line may
-/// reuse a label of an earlier one that is only for some work items (it has an `only`), and takes what that one leaves;
-/// two lines naming different categories may share a label, the category of the work item says which one holds it.
+/// One use of a label by a line, for a step, an exit, the storage or a parked tank.
+struct LabelUse<'a> {
+    label: &'a str,
+    /// For the error message, for example "step `Review` of line `development`".
+    description: String,
+    line: &'a Line,
+}
+
+/// A step, exit, storage or parked label belongs to one line, unless the lines sharing it are told apart
+/// (`may_share_label`). Each use of a label is compared with the last one before it.
 pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
-    // For each label, who used it last: its description, its line, and whether that line takes every work item.
-    let mut seen: HashMap<&str, (String, &Line, bool)> = HashMap::new();
-    for line in lines {
-        let owners = line
-            .steps
-            .iter()
-            .map(|step| {
-                (
-                    step.label.as_str(),
-                    format!("step `{}` of line `{}`", step.name, line.key),
-                )
-            })
-            .chain(line.exits.iter().map(|exit| {
-                (
-                    exit.label.as_str(),
-                    format!("exit `{}` of line `{}`", exit.name, line.key),
-                )
-            }))
-            .chain(line.storage.iter().map(|storage| {
-                (
-                    storage.label.as_str(),
-                    format!("storage `{}` of line `{}`", storage.name, line.key),
-                )
-            }))
-            .chain(line.parked.iter().map(|parked| {
-                (
-                    parked.label.as_str(),
-                    format!("parked tank `{}` of line `{}`", parked.name, line.key),
-                )
-            }));
-        for (label, owner) in owners {
-            let takes_all = line.only.is_none();
-            if let Some((first, first_line, first_takes_all)) =
-                seen.insert(label, (owner.clone(), line, takes_all))
-                && (first_line.key == line.key
-                    || (first_takes_all
-                        && (first_line.category.is_none()
-                            || line.category.is_none()
-                            || first_line.category == line.category)))
-            {
-                return Err(ConfigError::DuplicateLabel {
-                    label: label.to_string(),
-                    first,
-                    second: owner,
-                });
-            }
+    let mut last_use_of_label: HashMap<&str, LabelUse> = HashMap::new();
+    for label_use in lines.iter().flat_map(label_uses) {
+        if let Some(earlier_use) = last_use_of_label.get(label_use.label)
+            && !may_share_label(earlier_use.line, label_use.line)
+        {
+            return Err(ConfigError::DuplicateLabel {
+                label: label_use.label.to_string(),
+                first_use: earlier_use.description.clone(),
+                second_use: label_use.description,
+            });
         }
+        last_use_of_label.insert(label_use.label, label_use);
     }
     Ok(())
+}
+
+/// Every use of a label by the line: its steps, then its exits, its storage and its parked tanks.
+fn label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+    let label_use = |label, user: &str, user_name: &str| LabelUse {
+        label,
+        description: format!("{user} `{user_name}` of line `{}`", line.key),
+        line,
+    };
+    let steps = line.steps.iter();
+    let exits = line.exits.iter();
+    let storages = line.storage.iter();
+    let parked_tanks = line.parked.iter();
+    steps
+        .map(|step| label_use(&step.label, "step", &step.name))
+        .chain(exits.map(|exit| label_use(&exit.label, "exit", &exit.name)))
+        .chain(storages.map(|storage| label_use(&storage.label, "storage", &storage.name)))
+        .chain(parked_tanks.map(|tank| label_use(&tank.label, "parked tank", &tank.name)))
+        .collect()
+}
+
+/// A later line may reuse a label of an earlier one that is only for some work items (it has an `only`), and takes
+/// what that one leaves. Two lines naming different categories may share a label too: the category of the work item
+/// says which one holds it.
+fn may_share_label(earlier_line: &Line, later_line: &Line) -> bool {
+    if earlier_line.key == later_line.key {
+        return false;
+    }
+    if earlier_line.only.is_some() {
+        return true;
+    }
+    match (&earlier_line.category, &later_line.category) {
+        (Some(earlier_category), Some(later_category)) => earlier_category != later_category,
+        _ => false,
+    }
 }
 
 #[cfg(test)]

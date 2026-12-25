@@ -30,6 +30,9 @@ sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio",
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
 tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+# Without `ansi`: no colour codes in the log, and no newer Windows crate (see the toolchain note in CLAUDE.md).
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 ts-rs = "12"
 
 [workspace.lints.cargo]

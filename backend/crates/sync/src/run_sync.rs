@@ -3,7 +3,7 @@ use factory_domain::sync_run::{SyncCounts, SyncRun};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_gitlab::Issue;
 use factory_store::StoreError;
-use factory_store::sync_run::StartedRun;
+use factory_store::sync_run::SyncRunStart;
 use futures::{StreamExt, TryStreamExt};
 
 use crate::issue_source::IssueSource;
@@ -11,7 +11,7 @@ use crate::sync_error::SyncError;
 use crate::sync_store::SyncStore;
 
 /// How many issues have their label events and merge requests fetched at once.
-const CONCURRENCY: usize = 8;
+const ISSUES_READ_AT_ONCE: usize = 8;
 
 /// How far before the start of the last succeeded run a run reads again. The source can serve a change a few seconds late:
 /// a run that read just after it gets the old state, and without this overlap no later run would ask for it again.
@@ -20,58 +20,80 @@ const OVERLAP_MINUTES: i64 = 10;
 
 /// Starts a run and performs it. When a run is already running, that one is returned and nothing starts.
 pub async fn sync_now<S: IssueSource, T: SyncStore>(
-    source: &S,
-    store: &T,
+    issue_source: &S,
+    sync_store: &T,
 ) -> Result<SyncRun, StoreError> {
-    match store.start().await? {
-        StartedRun::Started(run) => run_sync(source, store, run.id).await,
-        StartedRun::AlreadyRunning(run) => Ok(run),
+    match sync_store.start().await? {
+        SyncRunStart::Started(sync_run) => run_sync(issue_source, sync_store, sync_run.id).await,
+        SyncRunStart::AlreadyRunning(sync_run) => Ok(sync_run),
     }
 }
 
-/// Performs the run `run_id` (already recorded as running): reads what changed since shortly before the last
+/// Performs the run `sync_run_id` (already recorded as running): reads what changed since shortly before the last
 /// succeeded run and which features are open, saves it, and records the run as succeeded with counts or failed with the error message.
 pub async fn run_sync<S: IssueSource, T: SyncStore>(
-    source: &S,
-    store: &T,
-    run_id: i64,
+    issue_source: &S,
+    sync_store: &T,
+    sync_run_id: i64,
 ) -> Result<SyncRun, StoreError> {
-    match read_and_save(source, store).await {
-        Ok(counts) => store.finish_succeeded(run_id, counts).await,
-        Err(error) => store.finish_failed(run_id, &error.to_string()).await,
+    tracing::info!("sync run {sync_run_id} started");
+    match read_and_save(issue_source, sync_store).await {
+        Ok(sync_counts) => {
+            tracing::info!(
+                "sync run {sync_run_id} saved {} work items, {} label changes, {} merge requests",
+                sync_counts.work_items,
+                sync_counts.label_changes,
+                sync_counts.merge_requests
+            );
+            sync_store.finish_succeeded(sync_run_id, sync_counts).await
+        }
+        Err(sync_error) => {
+            // Before recording it: if that fails too, the log still tells why the run failed.
+            tracing::error!("sync run {sync_run_id} failed: {sync_error}");
+            sync_store
+                .finish_failed(sync_run_id, &sync_error.to_string())
+                .await
+        }
     }
 }
 
 async fn read_and_save<S: IssueSource, T: SyncStore>(
-    source: &S,
-    store: &T,
+    issue_source: &S,
+    sync_store: &T,
 ) -> Result<SyncCounts, SyncError> {
-    let since: Option<DateTime<Utc>> = store
+    let since: Option<DateTime<Utc>> = sync_store
         .last_succeeded_started_at()
         .await?
         .map(|started_at| started_at - chrono::Duration::minutes(OVERLAP_MINUTES));
-    let issues = source.changed_issues(since).await?;
-    let mut counts = SyncCounts::default();
-    let mut synced = futures::stream::iter(issues)
-        .map(|issue| read_one(source, issue))
-        .buffer_unordered(CONCURRENCY);
-    while let Some(item) = synced.try_next().await? {
-        store.save(&item).await?;
-        counts.work_items += 1;
-        counts.label_changes += item.label_changes.len() as u32;
-        counts.merge_requests += item.merge_requests.len() as u32;
+    let issues = issue_source.changed_issues(since).await?;
+    let mut sync_counts = SyncCounts::default();
+    let mut synced_work_items = futures::stream::iter(issues)
+        .map(|issue| read_synced_work_item(issue_source, issue))
+        .buffer_unordered(ISSUES_READ_AT_ONCE);
+    while let Some(synced_work_item) = synced_work_items.try_next().await? {
+        sync_store.save(&synced_work_item).await?;
+        add_to_counts(&mut sync_counts, &synced_work_item);
     }
     // After the issues: saving an issue names its epic without a state.
-    if let Some(open) = source.open_features().await? {
-        store.save_open_features(&open).await?;
+    if let Some(open_features) = issue_source.open_features().await? {
+        sync_store.save_open_features(&open_features).await?;
     }
-    Ok(counts)
+    Ok(sync_counts)
 }
 
-async fn read_one<S: IssueSource>(source: &S, issue: Issue) -> Result<SyncedWorkItem, SyncError> {
+fn add_to_counts(sync_counts: &mut SyncCounts, synced_work_item: &SyncedWorkItem) {
+    sync_counts.work_items += 1;
+    sync_counts.label_changes += synced_work_item.label_changes.len() as u32;
+    sync_counts.merge_requests += synced_work_item.merge_requests.len() as u32;
+}
+
+async fn read_synced_work_item<S: IssueSource>(
+    issue_source: &S,
+    issue: Issue,
+) -> Result<SyncedWorkItem, SyncError> {
     let (label_changes, merge_requests) = futures::try_join!(
-        source.label_changes(&issue.work_item),
-        source.merge_requests(&issue.work_item)
+        issue_source.label_changes(&issue.work_item),
+        issue_source.merge_requests(&issue.work_item)
     )?;
     Ok(SyncedWorkItem {
         work_item: issue.work_item,
@@ -105,7 +127,7 @@ mod tests {
         );
         assert!(run.finished_at.is_some());
         assert_eq!(source.since_asked.lock().unwrap().as_slice(), [None]);
-        assert_eq!(store.saved.lock().unwrap().len(), 3);
+        assert_eq!(store.saved_work_items.lock().unwrap().len(), 3);
     }
 
     #[tokio::test]
@@ -126,7 +148,11 @@ mod tests {
         );
         // The issue was saved before the open features were.
         assert_eq!(
-            store.saved_before_open_features.lock().unwrap().as_slice(),
+            store
+                .work_item_counts_before_open_features
+                .lock()
+                .unwrap()
+                .as_slice(),
             [1]
         );
     }
@@ -155,7 +181,7 @@ mod tests {
         let source = FakeSource::with_issues(vec![issue(1)]);
         let store = FakeStore::default();
         sync_now(&source, &store).await.unwrap();
-        let first_start = store.runs.lock().unwrap()[0].started_at;
+        let first_start = store.sync_runs.lock().unwrap()[0].started_at;
         sync_now(&source, &store).await.unwrap();
         // A change the source served late to the first run is read again by the second.
         assert_eq!(
@@ -190,19 +216,19 @@ mod tests {
         let source = FakeSource::with_issues(vec![issue(1)]);
         let store = FakeStore::default();
         let running = match store.start().await.unwrap() {
-            StartedRun::Started(run) => run,
-            StartedRun::AlreadyRunning(_) => panic!("nothing was running"),
+            SyncRunStart::Started(run) => run,
+            SyncRunStart::AlreadyRunning(_) => panic!("nothing was running"),
         };
         let reported = sync_now(&source, &store).await.unwrap();
         assert_eq!(reported, running);
         assert_eq!(reported.state, SyncState::Running);
         // Nothing was read.
         assert!(source.since_asked.lock().unwrap().is_empty());
-        assert_eq!(store.runs.lock().unwrap().len(), 1);
+        assert_eq!(store.sync_runs.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
-    async fn more_issues_than_the_concurrency_are_all_saved() {
+    async fn more_issues_than_are_read_at_once_are_all_saved() {
         let issues: Vec<_> = (1..=30).map(issue).collect();
         let source = FakeSource::with_issues(issues);
         let store = FakeStore::default();

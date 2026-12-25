@@ -12,60 +12,88 @@ pub enum ConfigError {
     Parse(#[from] serde_yaml_ng::Error),
     #[error("the configuration has no line; at least one line is required")]
     NoLines,
-    #[error("line `{line}` has no step; each line needs at least one step")]
-    LineWithoutSteps { line: String },
-    #[error("label `{label}` is used twice: by {first} and by {second}; labels must be unique")]
+    #[error("line `{line_key}` has no step; each line needs at least one step")]
+    LineWithoutSteps { line_key: String },
+    #[error(
+        "label `{label}` is used twice: by {first_use} and by {second_use}; labels must be unique"
+    )]
     DuplicateLabel {
         label: String,
-        first: String,
-        second: String,
+        first_use: String,
+        second_use: String,
     },
-    #[error("step `{step}` of line `{line}` has places = {places}; places must be at least 1")]
+    #[error(
+        "step `{step_name}` of line `{line_key}` has places = {places}; places must be at least 1"
+    )]
     PlacesBelowOne {
-        line: String,
-        step: String,
+        line_key: String,
+        step_name: String,
         places: u32,
     },
     #[error(
-        "step `{step}` of line `{line}` has expected_days = {days}; expected_days must be greater than 0"
+        "step `{step_name}` of line `{line_key}` has expected_days = {expected_days}; expected_days must be greater than 0"
     )]
     ExpectedDaysNotPositive {
-        line: String,
-        step: String,
-        days: f64,
+        line_key: String,
+        step_name: String,
+        expected_days: f64,
     },
     #[error(
-        "step `{step}` of line `{line}` requires `{value}`; allowed values are merge_request, reviewer"
+        "step `{step_name}` of line `{line_key}` requires `{requirement}`; allowed values are merge_request, reviewer"
     )]
     UnknownRequirement {
-        line: String,
-        step: String,
-        value: String,
+        line_key: String,
+        step_name: String,
+        requirement: String,
     },
-    #[error("the storage of line `{line}` has no name; give it one, for example name: Backlog")]
-    StorageWithoutName { line: String },
+    #[error("the storage of line `{line_key}` has no name; give it one, for example name: Backlog")]
+    StorageWithoutName { line_key: String },
     #[error(
-        "storage `{storage}` of line `{line}` has capacity = 0; capacity must be at least 1, or left out for no limit"
+        "storage `{storage_name}` of line `{line_key}` has capacity = 0; capacity must be at least 1, or left out for no limit"
     )]
-    StorageCapacityZero { line: String, storage: String },
+    StorageCapacityZero {
+        line_key: String,
+        storage_name: String,
+    },
     #[error(
-        "storage `{storage}` of line `{line}` has an empty priority_prefix; leave it out for the default \"priority::\""
+        "storage `{storage_name}` of line `{line_key}` has an empty priority_prefix; leave it out for the default \"priority::\""
     )]
-    StoragePriorityPrefixEmpty { line: String, storage: String },
-    #[error("line `{line}` feeds `{target}`, which is not a line in the configuration")]
-    FeedsUnknownLine { line: String, target: String },
-    #[error("line `{line}` feeds itself")]
-    FeedsItself { line: String },
+    StoragePriorityPrefixEmpty {
+        line_key: String,
+        storage_name: String,
+    },
+    #[error(
+        "line `{line_key}` feeds `{target_line_key}`, which is not a line in the configuration"
+    )]
+    FeedsUnknownLine {
+        line_key: String,
+        target_line_key: String,
+    },
+    #[error("line `{line_key}` feeds itself")]
+    FeedsItself { line_key: String },
     #[error("lines feed each other in a cycle: {cycle}")]
     FeedsCycle { cycle: String },
-    #[error("line `{line}` must have exactly one of `feeds` or `ends_at`, but has {found}")]
-    LineDestination { line: String, found: &'static str },
-    #[error("check `{check}` has an invalid pattern: {source}")]
-    InvalidPattern { check: String, source: regex::Error },
-    #[error("check `{check}` applies_to `{value}`, which is neither `all` nor a line")]
-    UnknownCheckScope { check: String, value: String },
-    #[error("features source `{value}` is unknown; allowed values are epic, label_prefix, parent")]
-    UnknownFeatureSource { value: String },
+    #[error(
+        "line `{line_key}` must have exactly one of `feeds` or `ends_at`, but has {keys_given}"
+    )]
+    LineDestination {
+        line_key: String,
+        keys_given: &'static str,
+    },
+    #[error("check `{check_name}` has an invalid pattern: {source}")]
+    InvalidPattern {
+        check_name: String,
+        source: regex::Error,
+    },
+    #[error("check `{check_name}` applies_to `{check_scope}`, which is neither `all` nor a line")]
+    UnknownCheckScope {
+        check_name: String,
+        check_scope: String,
+    },
+    #[error(
+        "features source `{feature_source}` is unknown; allowed values are epic, label_prefix, parent"
+    )]
+    UnknownFeatureSource { feature_source: String },
     #[error(
         "features source `label_prefix` requires a `prefix`, for example prefix: \"feature::\""
     )]
@@ -76,36 +104,44 @@ pub enum ConfigError {
     InvalidGitlabPath { section: &'static str, path: String },
     #[error("gitlab {section}: `{path}` is listed twice")]
     DuplicateGitlabPath { section: &'static str, path: String },
-    #[error("line `{line}` has an empty category; leave it out when the line has none")]
-    CategoryEmpty { line: String },
+    #[error("line `{line_key}` has an empty category; leave it out when the line has none")]
+    CategoryEmpty { line_key: String },
     #[error(
-        "category `{category}` is declared by two lines, `{first}` and `{second}`; a category names one line"
+        "category `{category}` is declared by two lines, `{first_line_key}` and `{second_line_key}`; a category names one line"
     )]
     DuplicateCategory {
         category: String,
-        first: String,
-        second: String,
+        first_line_key: String,
+        second_line_key: String,
     },
     #[error(
-        "line `{line}` is only for the client `{client}`, which the `clients` section does not list"
+        "line `{line_key}` is only for the client `{client_key}`, which the `clients` section does not list"
     )]
-    UnknownClient { line: String, client: String },
-    #[error("client `{client}` has neither a label nor a project; give at least one")]
-    ClientWithoutLabelOrProject { client: String },
-    #[error("line `{line}` ships by `{value}`, which is unknown; allowed values are rocket, train")]
-    UnknownShipping { line: String, value: String },
+    UnknownClient {
+        line_key: String,
+        client_key: String,
+    },
+    #[error("client `{client_key}` has neither a label nor a project; give at least one")]
+    ClientWithoutLabelOrProject { client_key: String },
     #[error(
-        "line `{line}` ships by train and is fed by line `{feeder}`; a line shipping by train is drawn as a column and cannot be fed"
+        "line `{line_key}` ships by `{shipping}`, which is unknown; allowed values are rocket, train"
     )]
-    TrainLineIsFed { line: String, feeder: String },
+    UnknownShipping { line_key: String, shipping: String },
     #[error(
-        "line `{line}` ships by train and has exits; a line shipping by train is drawn as a column and cannot have exits"
+        "line `{line_key}` ships by train and is fed by line `{feeder_line_key}`; a line shipping by train is drawn as a column and cannot be fed"
     )]
-    TrainLineWithExits { line: String },
-    #[error("line `{line}` flows `{value}`, which is unknown; allowed values are down, up")]
-    UnknownFlow { line: String, value: String },
+    TrainLineIsFed {
+        line_key: String,
+        feeder_line_key: String,
+    },
     #[error(
-        "line `{line}` says which way it flows but does not ship by train; only a line shipping by train is a column"
+        "line `{line_key}` ships by train and has exits; a line shipping by train is drawn as a column and cannot have exits"
     )]
-    FlowsWithoutTrain { line: String },
+    TrainLineWithExits { line_key: String },
+    #[error("line `{line_key}` flows `{flow}`, which is unknown; allowed values are down, up")]
+    UnknownFlow { line_key: String, flow: String },
+    #[error(
+        "line `{line_key}` says which way it flows but does not ship by train; only a line shipping by train is a column"
+    )]
+    FlowsWithoutTrain { line_key: String },
 }

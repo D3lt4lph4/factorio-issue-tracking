@@ -7,8 +7,15 @@ pub enum StoreError {
     Connect(sqlx::Error),
     #[error("cannot apply the database migrations: {0}")]
     Migrate(sqlx::migrate::MigrateError),
-    #[error("the database query failed: {0}")]
-    Query(#[from] sqlx::Error),
-    #[error("the database holds `{value}` in {column}, which the program does not know")]
-    UnknownValue { column: &'static str, value: String },
+    /// `action` is what the query was for, for example `loading the merge requests`.
+    #[error("the database query failed while {action}: {source}")]
+    Query { action: String, source: sqlx::Error },
+}
+
+impl StoreError {
+    /// Turns the failure of a query into an error saying what the query was for; given to `map_err`.
+    pub(crate) fn while_doing(action: impl Into<String>) -> impl FnOnce(sqlx::Error) -> Self {
+        let action = action.into();
+        move |source| Self::Query { action, source }
+    }
 }

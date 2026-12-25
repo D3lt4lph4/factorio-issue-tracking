@@ -1,39 +1,38 @@
-use axum::http::StatusCode;
-use factory_domain::sync_run::SyncRun;
-use factory_store::sync_run::StartedRun;
+use factory_store::StoreError;
+use factory_store::sync_run::SyncRunStart;
 use factory_sync::run_sync;
 
-use crate::api_error::ApiError;
 use crate::app_state::AppState;
 
+/// Why no sync could be started.
+#[derive(Debug, thiserror::Error)]
+pub enum SyncStartError {
+    #[error(
+        "GitLab is not configured: set GITLAB_URL and GITLAB_TOKEN in .env and restart the back end"
+    )]
+    GitlabNotConfigured,
+    #[error("{0}")]
+    Store(#[from] StoreError),
+}
+
 /// Records a run and performs it in the background; returns the run (the running one when one already is).
-/// The error says "GitLab is not configured" when GITLAB_URL or GITLAB_TOKEN is not set.
-pub async fn sync_in_background(state: &AppState) -> Result<StartedRun, ApiError> {
-    let Some(source) = state.gitlab.clone() else {
-        return Err(ApiError {
-            status: StatusCode::SERVICE_UNAVAILABLE,
-            message: "GitLab is not configured: set GITLAB_URL and GITLAB_TOKEN in .env and restart the back end".to_string(),
-        });
+pub async fn sync_in_background(app_state: &AppState) -> Result<SyncRunStart, SyncStartError> {
+    let Some(gitlab_issue_source) = app_state.gitlab.clone() else {
+        return Err(SyncStartError::GitlabNotConfigured);
     };
-    let started = factory_store::sync_run::start(&state.database)
-        .await
-        .map_err(ApiError::internal)?;
-    if let StartedRun::Started(run) = &started {
-        let database = state.database.clone();
-        let run_id = run.id;
+    let sync_run_start = factory_store::sync_run::start(&app_state.database).await?;
+    if let SyncRunStart::Started(sync_run) = &sync_run_start {
+        let database = app_state.database.clone();
+        let sync_run_id = sync_run.id;
         tokio::spawn(async move {
-            if let Err(error) = run_sync(source.as_ref(), &database, run_id).await {
-                eprintln!("sync run {run_id} could not be recorded: {error}");
+            if let Err(store_error) =
+                run_sync(gitlab_issue_source.as_ref(), &database, sync_run_id).await
+            {
+                tracing::error!(
+                    "sync run {sync_run_id}: its end could not be recorded: {store_error}"
+                );
             }
         });
     }
-    Ok(started)
-}
-
-/// The run of a `StartedRun`, whichever it is.
-pub fn run_of(started: StartedRun) -> (StatusCode, SyncRun) {
-    match started {
-        StartedRun::Started(run) => (StatusCode::ACCEPTED, run),
-        StartedRun::AlreadyRunning(run) => (StatusCode::OK, run),
-    }
+    Ok(sync_run_start)
 }

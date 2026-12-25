@@ -1,164 +1,181 @@
+mod validate_step;
+mod validate_storage;
+
 use factory_domain::line::{
     ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
 };
-use factory_domain::step::{Step, StepRequirement};
+use factory_domain::step::Step;
 
 use crate::error::ConfigError;
-use crate::factory_file::{LineFile, StepFile};
-use crate::validate_storage::validate_storage;
+use crate::factory_file::LineFile;
+use crate::validate_line::validate_step::validate_step;
+use crate::validate_line::validate_storage::validate_storage;
 
 /// Validates everything about one line that can be checked without looking at the other lines.
-pub fn validate_line(key: &str, file: &LineFile) -> Result<Line, ConfigError> {
-    if file.steps.is_empty() {
-        return Err(ConfigError::LineWithoutSteps {
-            line: key.to_string(),
-        });
-    }
-    let steps = file
-        .steps
-        .iter()
-        .map(|step| validate_step(key, step))
-        .collect::<Result<Vec<_>, _>>()?;
-    let exits = file
-        .exits
-        .iter()
-        .map(|exit| Exit {
-            name: exit.name.clone(),
-            label: exit.label.clone(),
-        })
-        .collect();
-    let storage = file
+/// The first fault found is the one reported.
+pub fn validate_line(line_key: &str, line_file: &LineFile) -> Result<Line, ConfigError> {
+    let steps = validated_steps(line_key, line_file)?;
+    let storage = line_file
         .storage
         .as_ref()
-        .map(|storage| validate_storage(key, storage))
+        .map(|storage_file| validate_storage(line_key, storage_file))
         .transpose()?;
-    let destination = match (&file.feeds, &file.ends_at) {
-        (Some(line), None) => LineDestination::Feeds { line: line.clone() },
-        (None, Some(state)) => LineDestination::EndsAt {
-            state: state.clone(),
-        },
-        (Some(_), Some(_)) => {
-            return Err(ConfigError::LineDestination {
-                line: key.to_string(),
-                found: "both",
-            });
-        }
-        (None, None) => {
-            return Err(ConfigError::LineDestination {
-                line: key.to_string(),
-                found: "neither",
-            });
-        }
-    };
-    if file
-        .category
-        .as_deref()
-        .is_some_and(|category| category.trim().is_empty())
-    {
-        return Err(ConfigError::CategoryEmpty {
-            line: key.to_string(),
-        });
-    }
-    let ships_by = match file.ships_by.as_deref() {
-        None | Some("rocket") => Shipping::Rocket,
-        Some("train") => Shipping::Train,
-        Some(value) => {
-            return Err(ConfigError::UnknownShipping {
-                line: key.to_string(),
-                value: value.to_string(),
-            });
-        }
-    };
-    let flows = match file.flows.as_deref() {
-        None | Some("down") => ColumnFlow::Down,
-        Some("up") => ColumnFlow::Up,
-        Some(value) => {
-            return Err(ConfigError::UnknownFlow {
-                line: key.to_string(),
-                value: value.to_string(),
-            });
-        }
-    };
-    if file.flows.is_some() && ships_by != Shipping::Train {
-        return Err(ConfigError::FlowsWithoutTrain {
-            line: key.to_string(),
-        });
-    }
-    // A line shipping by train is drawn as a column, which has no place for exit chests.
-    if ships_by == Shipping::Train && !file.exits.is_empty() {
-        return Err(ConfigError::TrainLineWithExits {
-            line: key.to_string(),
-        });
-    }
+    let destination = validated_destination(line_key, line_file)?;
+    let category = validated_category(line_key, line_file)?;
+    let ships_by = validated_shipping(line_key, line_file)?;
+    let flows = validated_flow(line_key, line_file, ships_by)?;
+    refuse_train_line_with_exits(line_key, line_file, ships_by)?;
     Ok(Line {
-        key: key.to_string(),
-        name: file.name.clone(),
+        key: line_key.to_string(),
+        name: line_file.name.clone(),
         steps,
-        exits,
+        exits: exits(line_file),
         storage,
-        category: file.category.clone(),
-        only: file.only.as_ref().map(|only| LineOnly {
-            client: only.client.clone(),
-            by_email: only.by_email,
-            no_other_category: only.no_other_category,
-        }),
+        category,
+        only: line_only(line_file),
         ships_by,
-        group: file.group.clone(),
+        group: line_file.group.clone(),
         flows,
-        parked: file
-            .parked
-            .iter()
-            .map(|parked| ParkedTank {
-                name: parked.name.clone(),
-                label: parked.label.clone(),
-            })
-            .collect(),
+        parked: parked_tanks(line_file),
         destination,
     })
 }
 
-fn validate_step(line: &str, file: &StepFile) -> Result<Step, ConfigError> {
-    if file.places < 1 {
-        return Err(ConfigError::PlacesBelowOne {
-            line: line.to_string(),
-            step: file.name.clone(),
-            places: file.places,
+fn validated_steps(line_key: &str, line_file: &LineFile) -> Result<Vec<Step>, ConfigError> {
+    if line_file.steps.is_empty() {
+        return Err(ConfigError::LineWithoutSteps {
+            line_key: line_key.to_string(),
         });
     }
-    // Not `<= 0.0`: NaN must be rejected too.
-    if file.expected_days.is_nan() || file.expected_days <= 0.0 {
-        return Err(ConfigError::ExpectedDaysNotPositive {
-            line: line.to_string(),
-            step: file.name.clone(),
-            days: file.expected_days,
-        });
-    }
-    let requires = file
-        .requires
+    line_file
+        .steps
         .iter()
-        .map(|value| {
-            StepRequirement::from_config_name(value).ok_or_else(|| {
-                ConfigError::UnknownRequirement {
-                    line: line.to_string(),
-                    step: file.name.clone(),
-                    value: value.clone(),
-                }
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(Step {
-        name: file.name.clone(),
-        label: file.label.clone(),
-        places: file.places,
-        expected_days: file.expected_days,
-        requires,
+        .map(|step_file| validate_step(line_key, step_file))
+        .collect()
+}
+
+fn validated_destination(
+    line_key: &str,
+    line_file: &LineFile,
+) -> Result<LineDestination, ConfigError> {
+    let keys_given = match (&line_file.feeds, &line_file.ends_at) {
+        (Some(target_line_key), None) => {
+            return Ok(LineDestination::Feeds {
+                line: target_line_key.clone(),
+            });
+        }
+        (None, Some(state)) => {
+            return Ok(LineDestination::EndsAt {
+                state: state.clone(),
+            });
+        }
+        (Some(_), Some(_)) => "both",
+        (None, None) => "neither",
+    };
+    Err(ConfigError::LineDestination {
+        line_key: line_key.to_string(),
+        keys_given,
     })
+}
+
+fn validated_category(line_key: &str, line_file: &LineFile) -> Result<Option<String>, ConfigError> {
+    let category = line_file.category.clone();
+    if category
+        .as_ref()
+        .is_some_and(|category| category.trim().is_empty())
+    {
+        return Err(ConfigError::CategoryEmpty {
+            line_key: line_key.to_string(),
+        });
+    }
+    Ok(category)
+}
+
+fn validated_shipping(line_key: &str, line_file: &LineFile) -> Result<Shipping, ConfigError> {
+    match line_file.ships_by.as_deref() {
+        None | Some("rocket") => Ok(Shipping::Rocket),
+        Some("train") => Ok(Shipping::Train),
+        Some(unknown_shipping) => Err(ConfigError::UnknownShipping {
+            line_key: line_key.to_string(),
+            shipping: unknown_shipping.to_string(),
+        }),
+    }
+}
+
+/// Only a line shipping by train is a column, so only such a line may say which way it flows.
+fn validated_flow(
+    line_key: &str,
+    line_file: &LineFile,
+    ships_by: Shipping,
+) -> Result<ColumnFlow, ConfigError> {
+    let flows = match line_file.flows.as_deref() {
+        None | Some("down") => ColumnFlow::Down,
+        Some("up") => ColumnFlow::Up,
+        Some(unknown_flow) => {
+            return Err(ConfigError::UnknownFlow {
+                line_key: line_key.to_string(),
+                flow: unknown_flow.to_string(),
+            });
+        }
+    };
+    if line_file.flows.is_some() && ships_by != Shipping::Train {
+        return Err(ConfigError::FlowsWithoutTrain {
+            line_key: line_key.to_string(),
+        });
+    }
+    Ok(flows)
+}
+
+/// A line shipping by train is drawn as a column, which has no place for exit chests.
+fn refuse_train_line_with_exits(
+    line_key: &str,
+    line_file: &LineFile,
+    ships_by: Shipping,
+) -> Result<(), ConfigError> {
+    if ships_by == Shipping::Train && !line_file.exits.is_empty() {
+        return Err(ConfigError::TrainLineWithExits {
+            line_key: line_key.to_string(),
+        });
+    }
+    Ok(())
+}
+
+fn exits(line_file: &LineFile) -> Vec<Exit> {
+    line_file
+        .exits
+        .iter()
+        .map(|exit_file| Exit {
+            name: exit_file.name.clone(),
+            label: exit_file.label.clone(),
+        })
+        .collect()
+}
+
+fn line_only(line_file: &LineFile) -> Option<LineOnly> {
+    line_file.only.as_ref().map(|line_only_file| LineOnly {
+        client: line_only_file.client.clone(),
+        by_email: line_only_file.by_email,
+        no_other_category: line_only_file.no_other_category,
+    })
+}
+
+fn parked_tanks(line_file: &LineFile) -> Vec<ParkedTank> {
+    line_file
+        .parked
+        .iter()
+        .map(|parked_tank_file| ParkedTank {
+            name: parked_tank_file.name.clone(),
+            label: parked_tank_file.label.clone(),
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::factory_file::{ExitFile, StorageFile};
+    use factory_domain::step::StepRequirement;
+
+    use crate::factory_file::{ExitFile, StepFile, StorageFile};
 
     fn step(places: u32, expected_days: f64, requires: &[&str]) -> StepFile {
         StepFile {
@@ -245,20 +262,23 @@ mod tests {
 
     #[test]
     fn a_category_is_kept_and_a_line_without_one_has_none() {
-        let mut file = line(vec![step(1, 1.0, &[])], None, Some("released"));
-        assert_eq!(validate_line("development", &file).unwrap().category, None);
-        file.category = Some("cat::dev".to_string());
+        let mut line_file = line(vec![step(1, 1.0, &[])], None, Some("released"));
         assert_eq!(
-            validate_line("development", &file).unwrap().category,
+            validate_line("development", &line_file).unwrap().category,
+            None
+        );
+        line_file.category = Some("cat::dev".to_string());
+        assert_eq!(
+            validate_line("development", &line_file).unwrap().category,
             Some("cat::dev".to_string())
         );
     }
 
     #[test]
     fn an_empty_category_is_rejected() {
-        let mut file = line(vec![step(1, 1.0, &[])], None, Some("released"));
-        file.category = Some(" ".to_string());
-        let error = validate_line("development", &file).unwrap_err();
+        let mut line_file = line(vec![step(1, 1.0, &[])], None, Some("released"));
+        line_file.category = Some(" ".to_string());
+        let error = validate_line("development", &line_file).unwrap_err();
         assert!(matches!(error, ConfigError::CategoryEmpty { .. }));
         assert!(error.to_string().contains("`development`"));
     }
@@ -364,7 +384,9 @@ mod tests {
                 ConfigError::StorageWithoutName { .. } => Self::StorageWithoutName,
                 ConfigError::StorageCapacityZero { .. } => Self::StorageWithoutCapacity,
                 ConfigError::StoragePriorityPrefixEmpty { .. } => Self::EmptyPriorityPrefix,
-                ConfigError::LineDestination { found: "both", .. } => Self::TwoDestinations,
+                ConfigError::LineDestination {
+                    keys_given: "both", ..
+                } => Self::TwoDestinations,
                 ConfigError::LineDestination { .. } => Self::NoDestination,
                 ConfigError::CategoryEmpty { .. } => Self::EmptyCategory,
                 ConfigError::UnknownShipping { .. } => Self::UnknownShipping,

@@ -1,15 +1,28 @@
+mod features_of_issue;
+
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
+use factory_domain::feature::FeatureAtSource;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::iteration::Iteration;
 use factory_domain::work_item::WorkItem;
 use serde::Deserialize;
 
+use crate::changed_issues::features_of_issue::{
+    EpicJson, ReadableFeatureSource, features_of_issue,
+};
+use crate::encoded_path::encoded_path;
 use crate::error::GitlabError;
-use crate::feature_of_issue::{EpicJson, features_of_issue};
-use crate::fetch_pages::encode_path;
 use crate::gitlab_client::GitlabClient;
-use crate::issue::Issue;
+use crate::references_json::ReferencesJson;
+use crate::user_json::{UserJson, usernames};
+
+/// An issue read from GitLab, with the features it belongs to under the configured feature source.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Issue {
+    pub work_item: WorkItem,
+    pub features: Vec<FeatureAtSource>,
+}
 
 #[derive(Debug, Deserialize)]
 struct IssueJson {
@@ -36,21 +49,18 @@ struct IssueJson {
 }
 
 #[derive(Debug, Deserialize)]
-struct UserJson {
-    username: String,
-}
-
-#[derive(Debug, Deserialize)]
 struct IterationJson {
     title: Option<String>,
     start_date: Option<NaiveDate>,
     due_date: Option<NaiveDate>,
 }
 
-#[derive(Debug, Deserialize)]
-struct ReferencesJson {
-    /// `group/project#12`
-    full: String,
+/// The issues of one configured group or project, as GitLab lists them.
+struct IssueList {
+    /// Below `/api/v4`.
+    url_path: String,
+    /// Which list it is, for messages.
+    resource_read: String,
 }
 
 impl GitlabClient {
@@ -59,13 +69,11 @@ impl GitlabClient {
     /// both a group and a project appears once.
     pub async fn changed_issues(
         &self,
-        scope: &GitlabScope,
+        gitlab_scope: &GitlabScope,
         feature_source: &FeatureSource,
         since: Option<DateTime<Utc>>,
     ) -> Result<Vec<Issue>, GitlabError> {
-        if matches!(feature_source, FeatureSource::Parent) {
-            return Err(GitlabError::ParentFeatureSourceNotSupported);
-        }
+        let feature_source = ReadableFeatureSource::of(feature_source)?;
         let mut query = vec![("scope", "all".to_string()), ("state", "all".to_string())];
         if let Some(since) = since {
             query.push((
@@ -74,68 +82,60 @@ impl GitlabClient {
             ));
         }
         let mut issues: Vec<Issue> = Vec::new();
-        let places = scope
-            .groups
-            .iter()
-            .map(|group| {
-                (
-                    format!("/groups/{}/issues", encode_path(group)),
-                    format!("group `{group}`"),
-                )
-            })
-            .chain(scope.projects.iter().map(|project| {
-                (
-                    format!("/projects/{}/issues", encode_path(project)),
-                    format!("project `{project}`"),
-                )
-            }));
-        for (path, what) in places {
-            for json in self.get_all::<IssueJson>(&path, &query, &what).await? {
-                if issues.iter().any(|known| known.work_item.id == json.id) {
-                    continue;
+        for issue_list in issue_lists(gitlab_scope) {
+            let listed_issues: Vec<IssueJson> = self
+                .get_all(&issue_list.url_path, &query, &issue_list.resource_read)
+                .await?;
+            for issue_json in listed_issues {
+                if issues
+                    .iter()
+                    .all(|issue| issue.work_item.id != issue_json.id)
+                {
+                    issues.push(to_issue(issue_json, &feature_source));
                 }
-                issues.push(to_issue(json, feature_source)?);
             }
         }
         Ok(issues)
     }
 }
 
-fn to_issue(json: IssueJson, feature_source: &FeatureSource) -> Result<Issue, GitlabError> {
-    let features = features_of_issue(feature_source, json.epic.as_ref(), &json.labels)?;
-    let project_path = json
-        .references
-        .full
-        .rsplit_once('#')
-        .map_or(json.references.full.as_str(), |(path, _)| path)
-        .to_string();
-    Ok(Issue {
+fn issue_lists(gitlab_scope: &GitlabScope) -> Vec<IssueList> {
+    let group_lists = gitlab_scope.groups.iter().map(|group_path| IssueList {
+        url_path: format!("/groups/{}/issues", encoded_path(group_path)),
+        resource_read: format!("group `{group_path}`"),
+    });
+    let project_lists = gitlab_scope.projects.iter().map(|project_path| IssueList {
+        url_path: format!("/projects/{}/issues", encoded_path(project_path)),
+        resource_read: format!("project `{project_path}`"),
+    });
+    group_lists.chain(project_lists).collect()
+}
+
+fn to_issue(issue_json: IssueJson, feature_source: &ReadableFeatureSource) -> Issue {
+    let features = features_of_issue(feature_source, issue_json.epic.as_ref(), &issue_json.labels);
+    Issue {
         work_item: WorkItem {
-            id: json.id,
-            iid: json.iid,
-            project_path,
-            title: json.title,
-            description: json.description,
-            state: json.state,
-            web_url: json.web_url,
-            assignees: json
-                .assignees
-                .into_iter()
-                .map(|user| user.username)
-                .collect(),
-            iteration: json.iteration.map(|iteration| Iteration {
+            id: issue_json.id,
+            iid: issue_json.iid,
+            project_path: issue_json.references.project_path().to_string(),
+            title: issue_json.title,
+            description: issue_json.description,
+            state: issue_json.state,
+            web_url: issue_json.web_url,
+            assignees: usernames(issue_json.assignees),
+            iteration: issue_json.iteration.map(|iteration| Iteration {
                 title: iteration.title.unwrap_or_default(),
                 start_date: iteration.start_date,
                 due_date: iteration.due_date,
             }),
-            start_date: json.start_date,
-            due_date: json.due_date,
-            created_at: json.created_at,
-            updated_at: json.updated_at,
-            closed_at: json.closed_at,
-            labels: json.labels,
-            created_by_email: json.issue_type.as_deref() == Some("ticket"),
+            start_date: issue_json.start_date,
+            due_date: issue_json.due_date,
+            created_at: issue_json.created_at,
+            updated_at: issue_json.updated_at,
+            closed_at: issue_json.closed_at,
+            labels: issue_json.labels,
+            created_by_email: issue_json.issue_type.as_deref() == Some("ticket"),
         },
         features,
-    })
+    }
 }

@@ -8,10 +8,11 @@ use crate::validate_categories::validate_categories;
 use crate::validate_checks::validate_checks;
 use crate::validate_clients::{validate_clients, validate_line_clients};
 use crate::validate_feature_source::validate_feature_source;
-use crate::validate_feeds::{validate_feeds, validate_train_lines};
+use crate::validate_feeds::validate_feeds;
 use crate::validate_gitlab_scope::validate_gitlab_scope;
 use crate::validate_labels::validate_labels;
-use crate::validate_lines::validate_line;
+use crate::validate_line::validate_line;
+use crate::validate_train_lines::validate_train_lines;
 
 /// Reads and validates the configuration file at `path`.
 pub fn load_factory(path: &Path) -> Result<Factory, ConfigError> {
@@ -24,30 +25,30 @@ pub fn load_factory(path: &Path) -> Result<Factory, ConfigError> {
 
 /// Parses and validates configuration text.
 pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
-    let file: FactoryFile = serde_yaml_ng::from_str(text)?;
-    let gitlab = validate_gitlab_scope(&file.gitlab)?;
-    let feature_source = validate_feature_source(&file.features)?;
-    if file.lines.is_empty() {
+    let factory_file: FactoryFile = serde_yaml_ng::from_str(text)?;
+    let gitlab = validate_gitlab_scope(&factory_file.gitlab)?;
+    let feature_source = validate_feature_source(&factory_file.features)?;
+    if factory_file.lines.is_empty() {
         return Err(ConfigError::NoLines);
     }
-    let lines = file
+    let lines = factory_file
         .lines
         .iter()
-        .map(|(key, line)| validate_line(key, line))
+        .map(|(line_key, line_file)| validate_line(line_key, line_file))
         .collect::<Result<Vec<_>, _>>()?;
-    let clients = validate_clients(&file.clients)?;
+    let clients = validate_clients(&factory_file.clients)?;
     validate_line_clients(&lines, &clients)?;
     validate_labels(&lines)?;
     validate_categories(&lines)?;
     validate_feeds(&lines)?;
     validate_train_lines(&lines)?;
-    let checks = validate_checks(&file.checks, &lines)?;
+    let checks = validate_checks(&factory_file.checks, &lines)?;
     Ok(Factory {
         gitlab,
         feature_source,
         lines,
         checks,
-        ore: file.ore,
+        ore: factory_file.ore,
         clients,
     })
 }

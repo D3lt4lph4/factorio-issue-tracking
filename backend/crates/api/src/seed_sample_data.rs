@@ -12,9 +12,9 @@ pub async fn seed_sample_data(
     if work_item::count(database).await? > 0 {
         return Ok(0);
     }
-    let items = factory_sample::sample_work_items(factory, now);
-    for item in &items {
-        synced_work_item::save(database, item).await?;
+    let synced_work_items = factory_sample::sample_work_items(factory, now);
+    for synced_work_item in &synced_work_items {
+        synced_work_item::save(database, synced_work_item).await?;
     }
-    Ok(items.len())
+    Ok(synced_work_items.len())
 }

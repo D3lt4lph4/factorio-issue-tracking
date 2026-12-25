@@ -2,16 +2,34 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use factory_domain::sync_run::SyncRun;
+use factory_store::sync_run::SyncRunStart;
 
-use crate::api_error::ApiError;
+use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;
-use crate::sync_in_background::{run_of, sync_in_background};
+use crate::sync_in_background::{SyncStartError, sync_in_background};
 
 /// POST /api/sync: starts a sync run in the background and returns it (202); when one is already
 /// running, returns that one (200) and starts nothing.
 pub async fn start_sync(
-    State(state): State<AppState>,
+    State(app_state): State<AppState>,
 ) -> Result<(StatusCode, Json<SyncRun>), ApiError> {
-    let (status, run) = run_of(sync_in_background(&state).await?);
-    Ok((status, Json(run)))
+    match sync_in_background(&app_state).await {
+        Ok(SyncRunStart::Started(sync_run)) => Ok((StatusCode::ACCEPTED, Json(sync_run))),
+        Ok(SyncRunStart::AlreadyRunning(sync_run)) => Ok((StatusCode::OK, Json(sync_run))),
+        Err(refusal @ SyncStartError::GitlabNotConfigured) => {
+            tracing::warn!("POST /api/sync: no sync started: {refusal}");
+            Err(ApiError {
+                status: StatusCode::SERVICE_UNAVAILABLE,
+                message: refusal.to_string(),
+            })
+        }
+        Err(SyncStartError::Store(store_error)) => Err(ApiError::logged(
+            FailedAction {
+                route: "POST /api/sync",
+                action: "starting a sync run",
+                user_message: "The sync could not be started",
+            },
+            store_error,
+        )),
+    }
 }

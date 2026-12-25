@@ -2,8 +2,8 @@ use factory_domain::feature::{FeatureAtSource, FeatureState};
 use factory_domain::gitlab_scope::GitlabScope;
 use serde::Deserialize;
 
+use crate::encoded_path::encoded_path;
 use crate::error::GitlabError;
-use crate::fetch_pages::encode_path;
 use crate::gitlab_client::GitlabClient;
 
 /// An epic as the epic list of a group shows it.
@@ -19,25 +19,31 @@ impl GitlabClient {
     /// The single projects of the scope have no epics of their own.
     pub async fn open_epics(
         &self,
-        scope: &GitlabScope,
+        gitlab_scope: &GitlabScope,
     ) -> Result<Vec<FeatureAtSource>, GitlabError> {
         let query = [("state", "opened".to_string())];
-        let mut epics: Vec<FeatureAtSource> = Vec::new();
-        for group in &scope.groups {
-            let path = format!("/groups/{}/epics", encode_path(group));
-            let what = format!("the epics of group `{group}`");
-            for json in self.get_all::<OpenEpicJson>(&path, &query, &what).await? {
-                let source_ref = json.id.to_string();
-                if epics.iter().all(|known| known.source_ref != source_ref) {
-                    epics.push(FeatureAtSource {
+        let mut open_epics: Vec<FeatureAtSource> = Vec::new();
+        for group_path in &gitlab_scope.groups {
+            let path = format!("/groups/{}/epics", encoded_path(group_path));
+            let resource_read = format!("the epics of group `{group_path}`");
+            for open_epic_json in self
+                .get_all::<OpenEpicJson>(&path, &query, &resource_read)
+                .await?
+            {
+                let source_ref = open_epic_json.id.to_string();
+                if open_epics
+                    .iter()
+                    .all(|open_epic| open_epic.source_ref != source_ref)
+                {
+                    open_epics.push(FeatureAtSource {
                         source_ref,
-                        title: json.title,
-                        web_url: json.web_url,
+                        title: open_epic_json.title,
+                        web_url: open_epic_json.web_url,
                         state: Some(FeatureState::Opened),
                     });
                 }
             }
         }
-        Ok(epics)
+        Ok(open_epics)
     }
 }

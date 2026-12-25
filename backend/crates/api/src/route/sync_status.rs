@@ -1,20 +1,32 @@
 use axum::Json;
 use axum::extract::State;
 use factory_domain::sync_status::SyncStatus;
+use factory_store::StoreError;
 
-use crate::api_error::ApiError;
+use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;
 
 /// GET /api/sync: the latest sync run and the last succeeded one (either `null` when there is none).
-pub async fn sync_status(State(state): State<AppState>) -> Result<Json<SyncStatus>, ApiError> {
-    let latest = factory_store::sync_run::latest(&state.database)
+pub async fn sync_status(State(app_state): State<AppState>) -> Result<Json<SyncStatus>, ApiError> {
+    let latest_sync_run = factory_store::sync_run::latest(&app_state.database)
         .await
-        .map_err(ApiError::internal)?;
-    let last_succeeded = factory_store::sync_run::last_succeeded(&state.database)
+        .map_err(sync_status_not_loaded)?;
+    let last_succeeded_sync_run = factory_store::sync_run::last_succeeded(&app_state.database)
         .await
-        .map_err(ApiError::internal)?;
+        .map_err(sync_status_not_loaded)?;
     Ok(Json(SyncStatus {
-        latest,
-        last_succeeded,
+        latest: latest_sync_run,
+        last_succeeded: last_succeeded_sync_run,
     }))
+}
+
+fn sync_status_not_loaded(store_error: StoreError) -> ApiError {
+    ApiError::logged(
+        FailedAction {
+            route: "GET /api/sync",
+            action: "loading the sync status",
+            user_message: "The state of the sync could not be loaded",
+        },
+        store_error,
+    )
 }

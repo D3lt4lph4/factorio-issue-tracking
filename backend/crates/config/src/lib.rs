@@ -3,7 +3,7 @@
 
 mod error;
 mod factory_file;
-mod load;
+mod load_factory;
 mod validate_categories;
 mod validate_checks;
 mod validate_clients;
@@ -11,8 +11,8 @@ mod validate_feature_source;
 mod validate_feeds;
 mod validate_gitlab_scope;
 mod validate_labels;
-mod validate_lines;
-mod validate_storage;
+mod validate_line;
+mod validate_train_lines;
 
 pub use error::ConfigError;
-pub use load::{load_factory, parse_factory};
+pub use load_factory::{load_factory, parse_factory};

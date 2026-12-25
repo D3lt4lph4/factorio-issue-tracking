@@ -30,7 +30,7 @@ pub struct ClientFile {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct OnlyFile {
+pub struct LineOnlyFile {
     pub client: Option<String>,
     pub by_email: Option<bool>,
     #[serde(default)]
@@ -58,7 +58,7 @@ pub struct FeaturesFile {
 pub struct LineFile {
     pub name: String,
     pub category: Option<String>,
-    pub only: Option<OnlyFile>,
+    pub only: Option<LineOnlyFile>,
     pub ships_by: Option<String>,
     pub group: Option<String>,
     pub flows: Option<String>,
@@ -68,7 +68,7 @@ pub struct LineFile {
     pub exits: Vec<ExitFile>,
     pub storage: Option<StorageFile>,
     #[serde(default)]
-    pub parked: Vec<ParkedFile>,
+    pub parked: Vec<ParkedTankFile>,
     pub feeds: Option<String>,
     pub ends_at: Option<String>,
 }
@@ -102,7 +102,7 @@ pub struct StorageFile {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ParkedFile {
+pub struct ParkedTankFile {
     pub name: String,
     pub label: String,
 }

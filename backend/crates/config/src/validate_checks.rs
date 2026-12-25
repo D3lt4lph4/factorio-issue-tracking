@@ -5,24 +5,29 @@ use regex::Regex;
 use crate::error::ConfigError;
 use crate::factory_file::CheckFile;
 
-pub fn validate_checks(files: &[CheckFile], lines: &[Line]) -> Result<Vec<Check>, ConfigError> {
-    files
+pub fn validate_checks(
+    check_files: &[CheckFile],
+    lines: &[Line],
+) -> Result<Vec<Check>, ConfigError> {
+    check_files
         .iter()
-        .map(|file| {
-            Regex::new(&file.pattern).map_err(|source| ConfigError::InvalidPattern {
-                check: file.name.clone(),
+        .map(|check_file| {
+            Regex::new(&check_file.pattern).map_err(|source| ConfigError::InvalidPattern {
+                check_name: check_file.name.clone(),
                 source,
             })?;
-            if file.applies_to != "all" && !lines.iter().any(|line| line.key == file.applies_to) {
+            if check_file.applies_to != "all"
+                && !lines.iter().any(|line| line.key == check_file.applies_to)
+            {
                 return Err(ConfigError::UnknownCheckScope {
-                    check: file.name.clone(),
-                    value: file.applies_to.clone(),
+                    check_name: check_file.name.clone(),
+                    check_scope: check_file.applies_to.clone(),
                 });
             }
             Ok(Check {
-                name: file.name.clone(),
-                applies_to: file.applies_to.clone(),
-                pattern: file.pattern.clone(),
+                name: check_file.name.clone(),
+                applies_to: check_file.applies_to.clone(),
+                pattern: check_file.pattern.clone(),
             })
         })
         .collect()

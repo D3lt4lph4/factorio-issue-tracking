@@ -1,13 +1,14 @@
 use factory_domain::merge_request::MergeRequest;
+use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Row};
 
 use crate::error::StoreError;
 
 /// Inserts the merge request or updates it, and replaces its reviewers.
-pub async fn upsert(
+pub(crate) async fn upsert(
     connection: &mut PgConnection,
     merge_request: &MergeRequest,
-) -> Result<(), StoreError> {
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO merge_request (id, iid, repository, work_item_id, title, state, web_url,
              created_at, updated_at, merged_at, synced_at)
@@ -47,31 +48,32 @@ pub async fn upsert(
 }
 
 /// Every stored merge request, oldest id first, with its reviewers.
-pub async fn all(pool: &PgPool) -> Result<Vec<MergeRequest>, StoreError> {
-    let rows = sqlx::query(
+pub async fn all(database: &PgPool) -> Result<Vec<MergeRequest>, StoreError> {
+    sqlx::query(
         "SELECT id, iid, repository, work_item_id, title, state, web_url, created_at, updated_at,
                 merged_at,
                 ARRAY(SELECT username FROM merge_request_reviewer
                       WHERE merge_request_id = merge_request.id ORDER BY username) AS reviewers
          FROM merge_request ORDER BY id",
     )
-    .fetch_all(pool)
-    .await?;
-    rows.iter()
-        .map(|row| {
-            Ok(MergeRequest {
-                id: row.try_get("id")?,
-                iid: row.try_get("iid")?,
-                repository: row.try_get("repository")?,
-                work_item_id: row.try_get("work_item_id")?,
-                title: row.try_get("title")?,
-                state: row.try_get("state")?,
-                web_url: row.try_get("web_url")?,
-                reviewers: row.try_get("reviewers")?,
-                created_at: row.try_get("created_at")?,
-                updated_at: row.try_get("updated_at")?,
-                merged_at: row.try_get("merged_at")?,
-            })
-        })
-        .collect()
+    .try_map(from_row)
+    .fetch_all(database)
+    .await
+    .map_err(StoreError::while_doing("loading the merge requests"))
+}
+
+fn from_row(row: PgRow) -> Result<MergeRequest, sqlx::Error> {
+    Ok(MergeRequest {
+        id: row.try_get("id")?,
+        iid: row.try_get("iid")?,
+        repository: row.try_get("repository")?,
+        work_item_id: row.try_get("work_item_id")?,
+        title: row.try_get("title")?,
+        state: row.try_get("state")?,
+        web_url: row.try_get("web_url")?,
+        reviewers: row.try_get("reviewers")?,
+        created_at: row.try_get("created_at")?,
+        updated_at: row.try_get("updated_at")?,
+        merged_at: row.try_get("merged_at")?,
+    })
 }

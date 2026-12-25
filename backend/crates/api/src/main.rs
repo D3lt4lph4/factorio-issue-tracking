@@ -1,78 +1,108 @@
 //! The binary entry: reads the environment, loads the configuration, connects and migrates the database, seeds sample data and starts a sync when asked for, then serves the API.
 
+mod server_log;
+mod start_up_error;
+
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use factory_api::{AppState, Environment, router, seed_sample_data, sync_in_background};
+use factory_api::{
+    AppState, Environment, SyncStartError, router, seed_sample_data, sync_in_background,
+};
+use factory_domain::factory::Factory;
 use factory_gitlab::GitlabClient;
+use factory_store::PgPool;
 use factory_sync::GitlabIssueSource;
+
+use crate::server_log::start_server_log;
+use crate::start_up_error::StartUpError;
 
 const LISTEN_ADDRESS: &str = "0.0.0.0:8700";
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    start_server_log();
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("factory-api cannot start: {message}");
+        Err(start_up_error) => {
+            tracing::error!("factory-api stopped: {start_up_error}");
             ExitCode::FAILURE
         }
     }
 }
 
-async fn run() -> Result<(), String> {
-    let environment = Environment::from_env().map_err(|error| error.to_string())?;
-    let factory = factory_config::load_factory(&environment.factory_config)
-        .map_err(|error| error.to_string())?;
-    let database = factory_store::connect(&environment.database_url)
-        .await
-        .map_err(|error| error.to_string())?;
-    factory_store::run_migrations(&database)
-        .await
-        .map_err(|error| error.to_string())?;
-
-    factory_store::sync_run::fail_interrupted(&database)
-        .await
-        .map_err(|error| error.to_string())?;
-    let gitlab = match (&environment.gitlab_url, &environment.gitlab_token) {
-        (Some(url), Some(token)) => Some(Arc::new(GitlabIssueSource {
-            client: GitlabClient::new(url, token).map_err(|error| error.to_string())?,
-            scope: factory.gitlab.clone(),
-            feature_source: factory.feature_source.clone(),
-        })),
-        _ => None,
-    };
-    if environment.sample_data {
-        let saved = seed_sample_data(&database, &factory, chrono::Utc::now())
-            .await
-            .map_err(|error| error.to_string())?;
-        if saved > 0 {
-            println!("factory-api seeded {saved} sample work items");
-        }
+async fn run() -> Result<(), StartUpError> {
+    let environment = Environment::from_env()?;
+    let factory = factory_config::load_factory(&environment.factory_config_path)?;
+    let database = prepared_database(&environment.database_url).await?;
+    let gitlab = gitlab_issue_source(&environment, &factory)?;
+    if environment.fills_with_sample_data {
+        fill_with_sample_data(&database, &factory).await?;
     }
-
-    let state = AppState {
+    let app_state = AppState {
         factory: Arc::new(factory),
         database,
-        gitlab,
+        gitlab: gitlab.map(Arc::new),
     };
-    if state.gitlab.is_some() {
-        // In the background: start-up does not wait for GitLab.
-        match sync_in_background(&state).await {
-            Ok(_) => println!("factory-api started a sync"),
-            Err(error) => eprintln!(
-                "factory-api could not start the first sync: {}",
-                error.message
-            ),
-        }
-    } else {
-        println!("factory-api: GitLab is not configured (GITLAB_URL, GITLAB_TOKEN); sync is off");
+    start_first_sync(&app_state).await;
+    serve(app_state).await
+}
+
+/// The database with its schema up to date and no sync run left `running` by a process that stopped.
+async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
+    let database = factory_store::connect(database_url).await?;
+    factory_store::run_migrations(&database).await?;
+    factory_store::sync_run::fail_interrupted(&database).await?;
+    Ok(database)
+}
+
+/// `None` when GITLAB_URL or GITLAB_TOKEN is not set.
+fn gitlab_issue_source(
+    environment: &Environment,
+    factory: &Factory,
+) -> Result<Option<GitlabIssueSource>, StartUpError> {
+    let (Some(url), Some(token)) = (&environment.gitlab_url, &environment.gitlab_token) else {
+        return Ok(None);
+    };
+    Ok(Some(GitlabIssueSource {
+        gitlab_client: GitlabClient::new(url, token)?,
+        gitlab_scope: factory.gitlab.clone(),
+        feature_source: factory.feature_source.clone(),
+    }))
+}
+
+async fn fill_with_sample_data(database: &PgPool, factory: &Factory) -> Result<(), StartUpError> {
+    let saved_work_item_count = seed_sample_data(database, factory, chrono::Utc::now())
+        .await
+        .map_err(StartUpError::SampleData)?;
+    if saved_work_item_count > 0 {
+        tracing::info!("saved {saved_work_item_count} sample work items");
     }
+    Ok(())
+}
+
+/// In the background: start-up does not wait for GitLab, and goes on when the sync cannot start.
+async fn start_first_sync(app_state: &AppState) {
+    match sync_in_background(app_state).await {
+        Ok(_) => {}
+        Err(SyncStartError::GitlabNotConfigured) => {
+            tracing::info!("GitLab is not configured (GITLAB_URL, GITLAB_TOKEN); sync is off");
+        }
+        Err(SyncStartError::Store(store_error)) => {
+            tracing::error!("could not start the first sync: {store_error}");
+        }
+    }
+}
+
+async fn serve(app_state: AppState) -> Result<(), StartUpError> {
     let listener = tokio::net::TcpListener::bind(LISTEN_ADDRESS)
         .await
-        .map_err(|error| format!("cannot listen on {LISTEN_ADDRESS}: {error}"))?;
-    println!("factory-api listening on {LISTEN_ADDRESS}");
-    axum::serve(listener, router(state))
+        .map_err(|source| StartUpError::Listen {
+            address: LISTEN_ADDRESS,
+            source,
+        })?;
+    tracing::info!("factory-api listening on {LISTEN_ADDRESS}");
+    axum::serve(listener, router(app_state))
         .await
-        .map_err(|error| error.to_string())
+        .map_err(StartUpError::Serve)
 }

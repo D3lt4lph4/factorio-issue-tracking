@@ -4,11 +4,11 @@ use std::path::PathBuf;
 #[derive(Debug)]
 pub struct Environment {
     pub database_url: String,
-    pub factory_config: PathBuf,
+    pub factory_config_path: PathBuf,
     pub gitlab_url: Option<String>,
     pub gitlab_token: Option<String>,
     /// `FACTORY_SAMPLE_DATA=1`: fill an empty database with a made-up floor.
-    pub sample_data: bool,
+    pub fills_with_sample_data: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -19,10 +19,10 @@ impl Environment {
     pub fn from_env() -> Result<Self, EnvironmentError> {
         Ok(Self {
             database_url: required("DATABASE_URL")?,
-            factory_config: PathBuf::from(required("FACTORY_CONFIG")?),
+            factory_config_path: PathBuf::from(required("FACTORY_CONFIG")?),
             gitlab_url: optional("GITLAB_URL"),
             gitlab_token: optional("GITLAB_TOKEN"),
-            sample_data: optional("FACTORY_SAMPLE_DATA").as_deref() == Some("1"),
+            fills_with_sample_data: optional("FACTORY_SAMPLE_DATA").as_deref() == Some("1"),
         })
     }
 }

@@ -9,9 +9,9 @@ mod seed_sample_data;
 mod server;
 mod sync_in_background;
 
-pub use api_error::ApiError;
+pub use api_error::{ApiError, FailedAction};
 pub use app_state::AppState;
 pub use environment::{Environment, EnvironmentError};
 pub use seed_sample_data::seed_sample_data;
 pub use server::router;
-pub use sync_in_background::sync_in_background;
+pub use sync_in_background::{SyncStartError, sync_in_background};

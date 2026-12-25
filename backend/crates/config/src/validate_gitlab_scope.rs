@@ -3,12 +3,12 @@ use factory_domain::gitlab_scope::GitlabScope;
 use crate::error::ConfigError;
 use crate::factory_file::GitlabFile;
 
-pub fn validate_gitlab_scope(file: &GitlabFile) -> Result<GitlabScope, ConfigError> {
-    check_paths("groups", &file.groups)?;
-    check_paths("projects", &file.projects)?;
+pub fn validate_gitlab_scope(gitlab_file: &GitlabFile) -> Result<GitlabScope, ConfigError> {
+    check_paths("groups", &gitlab_file.groups)?;
+    check_paths("projects", &gitlab_file.projects)?;
     Ok(GitlabScope {
-        groups: file.groups.clone(),
-        projects: file.projects.clone(),
+        groups: gitlab_file.groups.clone(),
+        projects: gitlab_file.projects.clone(),
     })
 }
 

@@ -18,7 +18,7 @@ use factory_domain::sync_run::{SyncCounts, SyncState};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue};
-use factory_store::sync_run::StartedRun;
+use factory_store::sync_run::SyncRunStart;
 use factory_store::{PgPool, sync_run, synced_factory, synced_work_item, work_item};
 use factory_sync::{IssueSource, sync_now};
 use http_body_util::BodyExt;
@@ -120,7 +120,7 @@ fn work_item_of(id: i64) -> WorkItem {
     }
 }
 
-fn synced_of(id: i64) -> SyncedWorkItem {
+fn synced_work_item_of(id: i64) -> SyncedWorkItem {
     SyncedWorkItem {
         work_item: work_item_of(id),
         features: vec![FeatureAtSource {
@@ -156,19 +156,25 @@ async fn saved_work_items_come_back_unchanged() {
     let Some(database) = TestDatabase::create().await else {
         return;
     };
-    let synced = synced_of(7);
-    synced_work_item::save(&database.pool, &synced)
+    let synced_work_item = synced_work_item_of(7);
+    synced_work_item::save(&database.pool, &synced_work_item)
         .await
         .unwrap();
     // Saving again is an update, not a duplicate.
-    synced_work_item::save(&database.pool, &synced)
+    synced_work_item::save(&database.pool, &synced_work_item)
         .await
         .unwrap();
 
     let synced_factory = synced_factory::load(&database.pool).await.unwrap();
-    assert_eq!(synced_factory.work_items, vec![synced.work_item.clone()]);
-    assert_eq!(synced_factory.label_changes, synced.label_changes);
-    assert_eq!(synced_factory.merge_requests, synced.merge_requests);
+    assert_eq!(
+        synced_factory.work_items,
+        vec![synced_work_item.work_item.clone()]
+    );
+    assert_eq!(synced_factory.label_changes, synced_work_item.label_changes);
+    assert_eq!(
+        synced_factory.merge_requests,
+        synced_work_item.merge_requests
+    );
     assert_eq!(synced_factory.features.len(), 1);
     assert_eq!(synced_factory.features[0].title, "Billing");
     assert_eq!(synced_factory.feature_memberships.len(), 1);
@@ -182,10 +188,10 @@ async fn a_changed_work_item_replaces_its_features_and_keeps_its_history() {
     let Some(database) = TestDatabase::create().await else {
         return;
     };
-    synced_work_item::save(&database.pool, &synced_of(7))
+    synced_work_item::save(&database.pool, &synced_work_item_of(7))
         .await
         .unwrap();
-    let mut changed = synced_of(7);
+    let mut changed = synced_work_item_of(7);
     changed.work_item.title = "TASK-7 Renamed".to_string();
     changed.features = vec![];
     changed.label_changes.push(LabelChange {
@@ -213,11 +219,11 @@ async fn only_one_sync_run_runs_at_a_time() {
     };
     let pool = &database.pool;
     assert_eq!(sync_run::latest(pool).await.unwrap(), None);
-    let StartedRun::Started(first) = sync_run::start(pool).await.unwrap() else {
+    let SyncRunStart::Started(first) = sync_run::start(pool).await.unwrap() else {
         panic!("the first run must start");
     };
     assert_eq!(first.state, SyncState::Running);
-    let StartedRun::AlreadyRunning(reported) = sync_run::start(pool).await.unwrap() else {
+    let SyncRunStart::AlreadyRunning(reported) = sync_run::start(pool).await.unwrap() else {
         panic!("the second run must not start");
     };
     assert_eq!(reported.id, first.id);
@@ -242,7 +248,7 @@ async fn only_one_sync_run_runs_at_a_time() {
         Some(first.started_at)
     );
 
-    let StartedRun::Started(second) = sync_run::start(pool).await.unwrap() else {
+    let SyncRunStart::Started(second) = sync_run::start(pool).await.unwrap() else {
         panic!("a new run starts once none runs");
     };
     let failed = sync_run::finish_failed(pool, second.id, "boom")
@@ -252,7 +258,7 @@ async fn only_one_sync_run_runs_at_a_time() {
     assert_eq!(failed.error_message.as_deref(), Some("boom"));
     assert_eq!(sync_run::latest(pool).await.unwrap().unwrap().id, second.id);
 
-    let StartedRun::Started(third) = sync_run::start(pool).await.unwrap() else {
+    let SyncRunStart::Started(third) = sync_run::start(pool).await.unwrap() else {
         panic!("a new run starts once none runs");
     };
     sync_run::fail_interrupted(pool).await.unwrap();
@@ -273,13 +279,13 @@ async fn get_sync_reports_the_latest_run_and_the_last_succeeded_one() {
     assert_eq!(empty["last_succeeded"], Value::Null);
     assert_eq!(sync_run::last_succeeded(pool).await.unwrap(), None);
 
-    let StartedRun::Started(first) = sync_run::start(pool).await.unwrap() else {
+    let SyncRunStart::Started(first) = sync_run::start(pool).await.unwrap() else {
         panic!("the first run must start");
     };
     sync_run::finish_succeeded(pool, first.id, SyncCounts::default())
         .await
         .unwrap();
-    let StartedRun::Started(second) = sync_run::start(pool).await.unwrap() else {
+    let SyncRunStart::Started(second) = sync_run::start(pool).await.unwrap() else {
         panic!("a new run starts once none runs");
     };
     sync_run::finish_failed(pool, second.id, "boom")
@@ -315,12 +321,12 @@ impl IssueSource for TwoIssues {
             .to_vec())
     }
 
-    async fn label_changes(&self, item: &WorkItem) -> Result<Vec<LabelChange>, GitlabError> {
-        Ok(synced_of(item.id).label_changes)
+    async fn label_changes(&self, work_item: &WorkItem) -> Result<Vec<LabelChange>, GitlabError> {
+        Ok(synced_work_item_of(work_item.id).label_changes)
     }
 
-    async fn merge_requests(&self, item: &WorkItem) -> Result<Vec<MergeRequest>, GitlabError> {
-        Ok(synced_of(item.id).merge_requests)
+    async fn merge_requests(&self, work_item: &WorkItem) -> Result<Vec<MergeRequest>, GitlabError> {
+        Ok(synced_work_item_of(work_item.id).merge_requests)
     }
 }
 
@@ -423,23 +429,23 @@ async fn sample_data_fills_an_empty_database_once_and_shows_on_the_floor() {
 }
 
 /// A work item closed at the end of the development line at `closed_at`, planned in the iteration of those dates.
-fn released_of(
+fn released_work_item_of(
     id: i64,
     closed_at: DateTime<Utc>,
     iteration_start: chrono::NaiveDate,
     iteration_due: chrono::NaiveDate,
 ) -> SyncedWorkItem {
-    let mut synced = synced_of(id);
-    synced.work_item.state = "closed".to_string();
-    synced.work_item.closed_at = Some(closed_at);
-    synced.work_item.labels = vec!["dev::release".to_string()];
-    synced.work_item.iteration = Some(factory_domain::iteration::Iteration {
+    let mut synced_work_item = synced_work_item_of(id);
+    synced_work_item.work_item.state = "closed".to_string();
+    synced_work_item.work_item.closed_at = Some(closed_at);
+    synced_work_item.work_item.labels = vec!["dev::release".to_string()];
+    synced_work_item.work_item.iteration = Some(factory_domain::iteration::Iteration {
         title: String::new(),
         start_date: Some(iteration_start),
         due_date: Some(iteration_due),
     });
-    synced.label_changes[0].label = "dev::release".to_string();
-    synced
+    synced_work_item.label_changes[0].label = "dev::release".to_string();
+    synced_work_item
 }
 
 #[tokio::test]
@@ -453,12 +459,12 @@ async fn the_line_that_ends_shows_its_loading_rocket_and_its_last_launch() {
     let days = chrono::Duration::days;
     let current = (today - days(7), today + days(20));
     let previous = (today - days(35), today - days(8));
-    for synced in [
-        released_of(1, now, current.0, current.1),
-        released_of(2, now, current.0, current.1),
-        released_of(3, now - days(10), previous.0, previous.1),
+    for synced_work_item in [
+        released_work_item_of(1, now, current.0, current.1),
+        released_work_item_of(2, now, current.0, current.1),
+        released_work_item_of(3, now - days(10), previous.0, previous.1),
     ] {
-        synced_work_item::save(&database.pool, &synced)
+        synced_work_item::save(&database.pool, &synced_work_item)
             .await
             .unwrap();
     }
@@ -483,11 +489,11 @@ async fn the_line_that_ends_shows_its_loading_rocket_and_its_last_launch() {
 }
 
 /// An open work item carrying exactly these labels.
-fn labelled(id: i64, labels: &[&str]) -> SyncedWorkItem {
-    let mut synced = synced_of(id);
-    synced.work_item.labels = labels.iter().map(|label| label.to_string()).collect();
-    synced.label_changes.clear();
-    synced
+fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
+    let mut synced_work_item = synced_work_item_of(id);
+    synced_work_item.work_item.labels = labels.iter().map(|label| label.to_string()).collect();
+    synced_work_item.label_changes.clear();
+    synced_work_item
 }
 
 #[tokio::test]
@@ -502,12 +508,12 @@ async fn only_the_features_open_at_their_source_have_a_card() {
         state: None,
     };
     // Two work items, each naming its epic as an issue does: without a state, with a path for address.
-    let mut billing = synced_of(1);
+    let mut billing = synced_work_item_of(1);
     billing.features = vec![epic("41", "Billing")];
-    let mut portal = synced_of(2);
+    let mut portal = synced_work_item_of(2);
     portal.features = vec![epic("52", "Portal")];
-    for synced in [&billing, &portal] {
-        synced_work_item::save(&database.pool, synced)
+    for synced_work_item in [&billing, &portal] {
+        synced_work_item::save(&database.pool, synced_work_item)
             .await
             .unwrap();
     }
@@ -568,14 +574,14 @@ async fn the_floor_shows_the_spilled_items_and_the_ore() {
     let mut factory = repository_factory();
     factory.lines[3].category = Some("cat::dev".to_string());
     factory.ore = true;
-    for synced in [
-        labelled(1, &["dev::doing"]),
-        labelled(2, &["cat::dev", "dev::stale"]),
-        labelled(3, &["cat::support"]),
-        labelled(4, &[]),
-        labelled(5, &["cat::dev", "dev::doing"]),
+    for synced_work_item in [
+        work_item_with_labels(1, &["dev::doing"]),
+        work_item_with_labels(2, &["cat::dev", "dev::stale"]),
+        work_item_with_labels(3, &["cat::support"]),
+        work_item_with_labels(4, &[]),
+        work_item_with_labels(5, &["cat::dev", "dev::doing"]),
     ] {
-        synced_work_item::save(&database.pool, &synced)
+        synced_work_item::save(&database.pool, &synced_work_item)
             .await
             .unwrap();
     }
@@ -609,12 +615,12 @@ async fn whether_a_work_item_was_created_by_email_is_stored_and_kept_by_the_next
     let Some(database) = TestDatabase::create().await else {
         return;
     };
-    let mut by_email = synced_of(1);
+    let mut by_email = synced_work_item_of(1);
     by_email.work_item.created_by_email = true;
-    let by_team = synced_of(2);
+    let by_team = synced_work_item_of(2);
     for _ in 0..2 {
-        for synced in [&by_email, &by_team] {
-            synced_work_item::save(&database.pool, synced)
+        for synced_work_item in [&by_email, &by_team] {
+            synced_work_item::save(&database.pool, synced_work_item)
                 .await
                 .unwrap();
         }
@@ -634,10 +640,10 @@ async fn a_work_item_carrying_only_the_storage_label_is_kept_and_stored_on_the_f
     let Some(database) = TestDatabase::create().await else {
         return;
     };
-    let mut synced = synced_of(9);
-    synced.work_item.labels = vec!["dev::backlog".to_string(), "priority::2".to_string()];
-    synced.label_changes[0].label = "dev::backlog".to_string();
-    synced_work_item::save(&database.pool, &synced)
+    let mut synced_work_item = synced_work_item_of(9);
+    synced_work_item.work_item.labels = vec!["dev::backlog".to_string(), "priority::2".to_string()];
+    synced_work_item.label_changes[0].label = "dev::backlog".to_string();
+    synced_work_item::save(&database.pool, &synced_work_item)
         .await
         .unwrap();
 

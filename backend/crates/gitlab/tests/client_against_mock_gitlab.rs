@@ -1,5 +1,8 @@
 //! The GitLab client against a local mock HTTP server serving the fixtures in `fixtures/`; no network is used.
 
+#[path = "captured_log/captured_log.rs"]
+mod captured_log;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -12,7 +15,10 @@ use chrono::{TimeZone, Utc};
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::label_change::LabelAction;
+use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabClient, GitlabError};
+
+use crate::captured_log::CapturedLog;
 
 const TOKEN: &str = "test-token-not-real";
 const PAGE_1: &str = include_str!("fixtures/issues_page_1.json");
@@ -30,17 +36,26 @@ fn json(body: &'static str) -> Response {
 
 async fn issues(
     State(seen): State<Seen>,
-    Path(place): Path<String>,
+    Path(group_or_project_path): Path<String>,
     Query(query): Query<HashMap<String, String>>,
     headers: HeaderMap,
 ) -> Response {
-    seen.lock().unwrap().push(format!("{place} {query:?}"));
+    seen.lock()
+        .unwrap()
+        .push(format!("{group_or_project_path} {query:?}"));
     if headers.get("private-token").and_then(|v| v.to_str().ok()) != Some(TOKEN) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
-    match place.as_str() {
+    match group_or_project_path.as_str() {
         "missing" => StatusCode::NOT_FOUND.into_response(),
         "secret" => StatusCode::FORBIDDEN.into_response(),
+        "failing" => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            [("content-type", "application/json")],
+            r#"{"message": "500 Internal Server Error", "issue_title": "A private title"}"#,
+        )
+            .into_response(),
+        "behind-a-proxy" => (StatusCode::BAD_GATEWAY, "A private page").into_response(),
         "busy" => {
             // First request is refused with Retry-After: 0, the retry is served.
             let first = seen
@@ -78,13 +93,13 @@ async fn related_merge_requests(Path((_project, _iid)): Path<(String, i64)>) -> 
 
 async fn epics(
     State(seen): State<Seen>,
-    Path(place): Path<String>,
+    Path(group_or_project_path): Path<String>,
     Query(query): Query<HashMap<String, String>>,
 ) -> Response {
     seen.lock()
         .unwrap()
-        .push(format!("epics of {place} {query:?}"));
-    match place.as_str() {
+        .push(format!("epics of {group_or_project_path} {query:?}"));
+    match group_or_project_path.as_str() {
         "secret" => StatusCode::FORBIDDEN.into_response(),
         _ => json(OPEN_EPICS),
     }
@@ -98,9 +113,12 @@ async fn client() -> (GitlabClient, Seen) {
 async fn client_with_token(token: &str) -> (GitlabClient, Seen) {
     let seen: Seen = Arc::default();
     let app = Router::new()
-        .route("/api/v4/groups/{place}/issues", get(issues))
-        .route("/api/v4/projects/{place}/issues", get(issues))
-        .route("/api/v4/groups/{place}/epics", get(epics))
+        .route("/api/v4/groups/{group_or_project_path}/issues", get(issues))
+        .route(
+            "/api/v4/projects/{group_or_project_path}/issues",
+            get(issues),
+        )
+        .route("/api/v4/groups/{group_or_project_path}/epics", get(epics))
         .route(
             "/api/v4/projects/{project}/issues/{iid}/resource_label_events",
             get(label_events),
@@ -293,13 +311,33 @@ async fn a_429_that_never_ends_becomes_an_error() {
     assert!(matches!(error, GitlabError::RateLimited { .. }));
 }
 
+/// The issue whose label events and related merge requests the mock serves.
+fn work_item() -> WorkItem {
+    let created_at = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    WorkItem {
+        id: 76,
+        iid: 6,
+        project_path: "example-group/connectors".to_string(),
+        title: "Billing connector".to_string(),
+        description: None,
+        state: "opened".to_string(),
+        web_url: "https://gitlab.example.com/example-group/connectors/-/issues/6".to_string(),
+        assignees: vec![],
+        iteration: None,
+        start_date: None,
+        due_date: None,
+        created_at,
+        updated_at: created_at,
+        closed_at: None,
+        labels: vec![],
+        created_by_email: false,
+    }
+}
+
 #[tokio::test]
 async fn label_events_become_label_changes_and_deleted_labels_are_skipped() {
     let (client, _) = client().await;
-    let changes = client
-        .label_changes(76, "example-group/connectors", 6)
-        .await
-        .unwrap();
+    let changes = client.label_changes(&work_item()).await.unwrap();
     assert_eq!(changes.len(), 3);
     assert_eq!(changes[0].label, "dev::doing");
     assert_eq!(changes[0].action, LabelAction::Added);
@@ -311,10 +349,7 @@ async fn label_events_become_label_changes_and_deleted_labels_are_skipped() {
 #[tokio::test]
 async fn related_merge_requests_carry_reviewers_and_repository() {
     let (client, _) = client().await;
-    let merge_requests = client
-        .related_merge_requests(76, "example-group/connectors", 6)
-        .await
-        .unwrap();
+    let merge_requests = client.related_merge_requests(&work_item()).await.unwrap();
     assert_eq!(merge_requests.len(), 2);
     assert_eq!(merge_requests[0].repository, "example-group/api");
     assert_eq!(merge_requests[0].reviewers, ["user-b"]);
@@ -322,4 +357,49 @@ async fn related_merge_requests_carry_reviewers_and_repository() {
     assert_eq!(merge_requests[1].state, "merged");
     assert!(merge_requests[1].merged_at.is_some());
     assert!(merge_requests[1].reviewers.is_empty());
+}
+
+/// What the client writes to the log while failing to read the issues of `group_path`.
+async fn log_of_failed_read(token: &str, group_path: &str) -> String {
+    let captured_log = CapturedLog::start();
+    let (client, _) = client_with_token(token).await;
+    client
+        .changed_issues(&group(group_path), &FeatureSource::Epic, None)
+        .await
+        .unwrap_err();
+    captured_log.text()
+}
+
+#[tokio::test]
+async fn a_failed_status_is_logged_with_what_was_read_and_the_message_of_gitlab() {
+    let log = log_of_failed_read(TOKEN, "failing").await;
+    assert!(log.contains("ERROR"), "{log}");
+    assert!(
+        log.contains("group `failing`: 500 Internal Server Error"),
+        "{log}"
+    );
+}
+
+#[tokio::test]
+async fn the_rest_of_the_body_of_a_failed_answer_is_not_logged() {
+    for group_path in ["failing", "behind-a-proxy"] {
+        let log = log_of_failed_read(TOKEN, group_path).await;
+        assert!(log.contains(group_path), "{log}");
+        assert!(!log.contains("private"), "{log}");
+    }
+}
+
+#[tokio::test]
+async fn a_refused_token_is_not_logged() {
+    let log = log_of_failed_read("wrong-token", "example-group").await;
+    assert!(log.contains("401"), "{log}");
+    assert!(!log.contains("wrong-token"), "{log}");
+}
+
+#[tokio::test]
+async fn every_wait_on_a_429_is_logged() {
+    let log = log_of_failed_read(TOKEN, "always-busy").await;
+    for retry in 1..=5 {
+        assert!(log.contains(&format!("retry {retry} of 5 in 0 s")), "{log}");
+    }
 }

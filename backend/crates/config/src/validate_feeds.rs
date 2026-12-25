@@ -1,64 +1,67 @@
-use factory_domain::line::{Line, LineDestination, Shipping};
+use factory_domain::line::{Line, LineDestination};
 
 use crate::error::ConfigError;
 
-/// A line shipping by train is drawn as a column, which no other line can join: nothing feeds it.
-pub fn validate_train_lines(lines: &[Line]) -> Result<(), ConfigError> {
-    for feeder in lines {
-        if let LineDestination::Feeds { line: target } = &feeder.destination
-            && lines
-                .iter()
-                .any(|line| &line.key == target && line.ships_by == Shipping::Train)
+/// Every `feeds` names another existing line, and following `feeds` never loops back.
+pub fn validate_feeds(lines: &[Line]) -> Result<(), ConfigError> {
+    refuse_invalid_targets(lines)?;
+    refuse_cycles(lines)
+}
+
+fn refuse_invalid_targets(lines: &[Line]) -> Result<(), ConfigError> {
+    for line in lines {
+        if let LineDestination::Feeds {
+            line: target_line_key,
+        } = &line.destination
         {
-            return Err(ConfigError::TrainLineIsFed {
-                line: target.clone(),
-                feeder: feeder.key.clone(),
-            });
+            if target_line_key == &line.key {
+                return Err(ConfigError::FeedsItself {
+                    line_key: line.key.clone(),
+                });
+            }
+            if !lines.iter().any(|other| &other.key == target_line_key) {
+                return Err(ConfigError::FeedsUnknownLine {
+                    line_key: line.key.clone(),
+                    target_line_key: target_line_key.clone(),
+                });
+            }
         }
     }
     Ok(())
 }
 
-/// Every `feeds` names another existing line, and following `feeds` never loops back.
-pub fn validate_feeds(lines: &[Line]) -> Result<(), ConfigError> {
-    for line in lines {
-        if let LineDestination::Feeds { line: target } = &line.destination {
-            if target == &line.key {
-                return Err(ConfigError::FeedsItself {
-                    line: line.key.clone(),
-                });
-            }
-            if !lines.iter().any(|other| &other.key == target) {
-                return Err(ConfigError::FeedsUnknownLine {
-                    line: line.key.clone(),
-                    target: target.clone(),
-                });
-            }
-        }
-    }
+/// Follows `feeds` from every line; every target must exist.
+fn refuse_cycles(lines: &[Line]) -> Result<(), ConfigError> {
     for start in lines {
-        let mut path = vec![start.key.as_str()];
-        let mut current = start;
-        while let LineDestination::Feeds { line: target } = &current.destination {
-            if path.contains(&target.as_str()) {
-                path.push(target);
+        let mut line_keys_followed = vec![start.key.as_str()];
+        let mut followed_line = start;
+        while let LineDestination::Feeds {
+            line: target_line_key,
+        } = &followed_line.destination
+        {
+            let loops_back = line_keys_followed.contains(&target_line_key.as_str());
+            line_keys_followed.push(target_line_key);
+            if loops_back {
                 return Err(ConfigError::FeedsCycle {
-                    cycle: path
-                        .iter()
-                        .map(|key| format!("`{key}`"))
-                        .collect::<Vec<_>>()
-                        .join(" -> "),
+                    cycle: cycle_text(&line_keys_followed),
                 });
             }
-            path.push(target);
-            // Existence was checked above.
-            current = lines
+            followed_line = lines
                 .iter()
-                .find(|other| &other.key == target)
+                .find(|other| &other.key == target_line_key)
                 .expect("feeds target exists");
         }
     }
     Ok(())
+}
+
+/// For example "`a` -> `b` -> `a`".
+fn cycle_text(line_keys: &[&str]) -> String {
+    line_keys
+        .iter()
+        .map(|line_key| format!("`{line_key}`"))
+        .collect::<Vec<_>>()
+        .join(" -> ")
 }
 
 #[cfg(test)]

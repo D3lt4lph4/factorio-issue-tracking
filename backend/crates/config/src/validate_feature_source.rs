@@ -3,18 +3,18 @@ use factory_domain::feature_source::FeatureSource;
 use crate::error::ConfigError;
 use crate::factory_file::FeaturesFile;
 
-pub fn validate_feature_source(file: &FeaturesFile) -> Result<FeatureSource, ConfigError> {
-    match file.source.as_str() {
+pub fn validate_feature_source(features_file: &FeaturesFile) -> Result<FeatureSource, ConfigError> {
+    match features_file.source.as_str() {
         "epic" => Ok(FeatureSource::Epic),
         "parent" => Ok(FeatureSource::Parent),
-        "label_prefix" => match &file.prefix {
+        "label_prefix" => match &features_file.prefix {
             Some(prefix) if !prefix.is_empty() => Ok(FeatureSource::LabelPrefix {
                 prefix: prefix.clone(),
             }),
             _ => Err(ConfigError::LabelPrefixWithoutPrefix),
         },
-        other => Err(ConfigError::UnknownFeatureSource {
-            value: other.to_string(),
+        unknown_feature_source => Err(ConfigError::UnknownFeatureSource {
+            feature_source: unknown_feature_source.to_string(),
         }),
     }
 }

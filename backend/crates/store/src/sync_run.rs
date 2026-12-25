@@ -4,140 +4,184 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row};
 
 use crate::error::StoreError;
+use crate::stored_word::StoredWord;
 
-/// The result of asking to start a run: at most one run is running at a time.
+/// What asking for a sync run gave: a run just started, or the one already running, as only one runs at a time.
 #[derive(Debug, Clone, PartialEq)]
-pub enum StartedRun {
+pub enum SyncRunStart {
     Started(SyncRun),
     AlreadyRunning(SyncRun),
 }
 
-const COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_items_synced, label_changes_synced, merge_requests_synced";
+const SYNC_RUN_COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_items_synced, label_changes_synced, merge_requests_synced";
 
 /// Records a run as running, unless one is already running (then that one is returned).
-pub async fn start(pool: &PgPool) -> Result<StartedRun, StoreError> {
-    let inserted = sqlx::query(&format!(
-        "INSERT INTO sync_run DEFAULT VALUES RETURNING {COLUMNS}"
+pub async fn start(database: &PgPool) -> Result<SyncRunStart, StoreError> {
+    let inserted_sync_run = sqlx::query(&format!(
+        "INSERT INTO sync_run DEFAULT VALUES RETURNING {SYNC_RUN_COLUMNS}"
     ))
-    .fetch_one(pool)
+    .try_map(from_row)
+    .fetch_one(database)
     .await;
-    match inserted {
-        Ok(row) => Ok(StartedRun::Started(from_row(&row)?)),
+    match inserted_sync_run {
+        Ok(sync_run) => Ok(SyncRunStart::Started(sync_run)),
         Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-            let row = sqlx::query(&format!(
-                "SELECT {COLUMNS} FROM sync_run WHERE state = 'running'"
+            let running_sync_run = sqlx::query(&format!(
+                "SELECT {SYNC_RUN_COLUMNS} FROM sync_run WHERE state = $1"
             ))
-            .fetch_one(pool)
-            .await?;
-            Ok(StartedRun::AlreadyRunning(from_row(&row)?))
+            .bind(SyncState::Running.stored_word())
+            .try_map(from_row)
+            .fetch_one(database)
+            .await
+            .map_err(StoreError::while_doing("reading the running sync run"))?;
+            Ok(SyncRunStart::AlreadyRunning(running_sync_run))
         }
-        Err(error) => Err(error.into()),
+        Err(error) => Err(StoreError::while_doing("recording a new sync run")(error)),
     }
 }
 
 pub async fn finish_succeeded(
-    pool: &PgPool,
-    id: i64,
-    counts: SyncCounts,
+    database: &PgPool,
+    sync_run_id: i64,
+    sync_counts: SyncCounts,
 ) -> Result<SyncRun, StoreError> {
-    let row = sqlx::query(&format!(
-        "UPDATE sync_run SET state = 'succeeded', finished_at = now(), error_message = NULL,
+    let while_recording =
+        || StoreError::while_doing(format!("recording sync run {sync_run_id} as succeeded"));
+    let work_item_count = count_as_sql_integer(sync_counts.work_items).map_err(while_recording())?;
+    let label_change_count =
+        count_as_sql_integer(sync_counts.label_changes).map_err(while_recording())?;
+    let merge_request_count =
+        count_as_sql_integer(sync_counts.merge_requests).map_err(while_recording())?;
+    sqlx::query(&format!(
+        "UPDATE sync_run SET state = $5, finished_at = now(), error_message = NULL,
              work_items_synced = $2, label_changes_synced = $3, merge_requests_synced = $4
-         WHERE id = $1 RETURNING {COLUMNS}"
+         WHERE id = $1 RETURNING {SYNC_RUN_COLUMNS}"
     ))
-    .bind(id)
-    .bind(to_column(counts.work_items))
-    .bind(to_column(counts.label_changes))
-    .bind(to_column(counts.merge_requests))
-    .fetch_one(pool)
-    .await?;
-    from_row(&row)
+    .bind(sync_run_id)
+    .bind(work_item_count)
+    .bind(label_change_count)
+    .bind(merge_request_count)
+    .bind(SyncState::Succeeded.stored_word())
+    .try_map(from_row)
+    .fetch_one(database)
+    .await
+    .map_err(while_recording())
 }
 
-pub async fn finish_failed(pool: &PgPool, id: i64, message: &str) -> Result<SyncRun, StoreError> {
-    let row = sqlx::query(&format!(
-        "UPDATE sync_run SET state = 'failed', finished_at = now(), error_message = $2
-         WHERE id = $1 RETURNING {COLUMNS}"
+pub async fn finish_failed(
+    database: &PgPool,
+    sync_run_id: i64,
+    error_message: &str,
+) -> Result<SyncRun, StoreError> {
+    sqlx::query(&format!(
+        "UPDATE sync_run SET state = $3, finished_at = now(), error_message = $2
+         WHERE id = $1 RETURNING {SYNC_RUN_COLUMNS}"
     ))
-    .bind(id)
-    .bind(message)
-    .fetch_one(pool)
-    .await?;
-    from_row(&row)
+    .bind(sync_run_id)
+    .bind(error_message)
+    .bind(SyncState::Failed.stored_word())
+    .try_map(from_row)
+    .fetch_one(database)
+    .await
+    .map_err(StoreError::while_doing(format!(
+        "recording sync run {sync_run_id} as failed"
+    )))
 }
 
-/// Marks runs left `running` by a process that stopped as failed; call once at start-up.
-pub async fn fail_interrupted(pool: &PgPool) -> Result<(), StoreError> {
+/// Marks as failed the runs left `running` by a process that stopped.
+pub async fn fail_interrupted(database: &PgPool) -> Result<(), StoreError> {
     sqlx::query(
-        "UPDATE sync_run SET state = 'failed', finished_at = now(),
+        "UPDATE sync_run SET state = $1, finished_at = now(),
              error_message = 'interrupted: the back end stopped while the sync was running'
-         WHERE state = 'running'",
+         WHERE state = $2",
     )
-    .execute(pool)
-    .await?;
+    .bind(SyncState::Failed.stored_word())
+    .bind(SyncState::Running.stored_word())
+    .execute(database)
+    .await
+    .map_err(StoreError::while_doing(
+        "marking the interrupted sync runs as failed",
+    ))?;
     Ok(())
 }
 
-pub async fn latest(pool: &PgPool) -> Result<Option<SyncRun>, StoreError> {
-    let row = sqlx::query(&format!(
-        "SELECT {COLUMNS} FROM sync_run ORDER BY id DESC LIMIT 1"
+pub async fn latest(database: &PgPool) -> Result<Option<SyncRun>, StoreError> {
+    sqlx::query(&format!(
+        "SELECT {SYNC_RUN_COLUMNS} FROM sync_run ORDER BY id DESC LIMIT 1"
     ))
-    .fetch_optional(pool)
-    .await?;
-    row.as_ref().map(from_row).transpose()
+    .try_map(from_row)
+    .fetch_optional(database)
+    .await
+    .map_err(StoreError::while_doing("loading the latest sync run"))
 }
 
-pub async fn last_succeeded(pool: &PgPool) -> Result<Option<SyncRun>, StoreError> {
-    let row = sqlx::query(&format!(
-        "SELECT {COLUMNS} FROM sync_run WHERE state = 'succeeded' ORDER BY id DESC LIMIT 1"
+pub async fn last_succeeded(database: &PgPool) -> Result<Option<SyncRun>, StoreError> {
+    sqlx::query(&format!(
+        "SELECT {SYNC_RUN_COLUMNS} FROM sync_run WHERE state = $1 ORDER BY id DESC LIMIT 1"
     ))
-    .fetch_optional(pool)
-    .await?;
-    row.as_ref().map(from_row).transpose()
+    .bind(SyncState::Succeeded.stored_word())
+    .try_map(from_row)
+    .fetch_optional(database)
+    .await
+    .map_err(StoreError::while_doing(
+        "loading the last succeeded sync run",
+    ))
 }
 
 /// When the last succeeded run started; the next run reads what changed since.
-pub async fn last_succeeded_started_at(pool: &PgPool) -> Result<Option<DateTime<Utc>>, StoreError> {
-    Ok(
-        sqlx::query_scalar("SELECT max(started_at) FROM sync_run WHERE state = 'succeeded'")
-            .fetch_one(pool)
-            .await?,
-    )
+pub async fn last_succeeded_started_at(
+    database: &PgPool,
+) -> Result<Option<DateTime<Utc>>, StoreError> {
+    sqlx::query_scalar("SELECT max(started_at) FROM sync_run WHERE state = $1")
+        .bind(SyncState::Succeeded.stored_word())
+        .fetch_one(database)
+        .await
+        .map_err(StoreError::while_doing(
+            "reading when the last succeeded sync run started",
+        ))
 }
 
-fn to_column(count: u32) -> i32 {
-    i32::try_from(count).unwrap_or(i32::MAX)
+fn count_as_sql_integer(count: u32) -> Result<i32, sqlx::Error> {
+    i32::try_from(count).map_err(|error| sqlx::Error::Encode(error.into()))
 }
 
-fn from_row(row: &PgRow) -> Result<SyncRun, StoreError> {
-    let state: String = row.try_get("state")?;
-    let work_items: Option<i32> = row.try_get("work_items_synced")?;
-    let label_changes: Option<i32> = row.try_get("label_changes_synced")?;
-    let merge_requests: Option<i32> = row.try_get("merge_requests_synced")?;
-    let counts = match (work_items, label_changes, merge_requests) {
-        (Some(work_items), Some(label_changes), Some(merge_requests)) => Some(SyncCounts {
-            work_items: work_items.max(0) as u32,
-            label_changes: label_changes.max(0) as u32,
-            merge_requests: merge_requests.max(0) as u32,
-        }),
-        _ => None,
-    };
+fn from_row(row: PgRow) -> Result<SyncRun, sqlx::Error> {
+    let state_word: String = row.try_get("state")?;
     Ok(SyncRun {
         id: row.try_get("id")?,
-        state: match state.as_str() {
-            "running" => SyncState::Running,
-            "succeeded" => SyncState::Succeeded,
-            "failed" => SyncState::Failed,
-            other => {
-                return Err(StoreError::UnknownValue {
-                    column: "sync_run.state",
-                    value: other.to_string(),
-                });
-            }
-        },
+        state: SyncState::from_stored_word(&state_word, "state")?,
         started_at: row.try_get("started_at")?,
         finished_at: row.try_get("finished_at")?,
         error_message: row.try_get("error_message")?,
-        counts,
+        counts: counts_of_row(&row)?,
     })
+}
+
+/// A run has its three counts once it succeeded, and none before.
+fn counts_of_row(row: &PgRow) -> Result<Option<SyncCounts>, sqlx::Error> {
+    let work_item_count = count_in_column(row, "work_items_synced")?;
+    let label_change_count = count_in_column(row, "label_changes_synced")?;
+    let merge_request_count = count_in_column(row, "merge_requests_synced")?;
+    match (work_item_count, label_change_count, merge_request_count) {
+        (Some(work_items), Some(label_changes), Some(merge_requests)) => Ok(Some(SyncCounts {
+            work_items,
+            label_changes,
+            merge_requests,
+        })),
+        (None, None, None) => Ok(None),
+        _ => Err(sqlx::Error::Decode(
+            "the sync run holds only some of its three counts".into(),
+        )),
+    }
+}
+
+fn count_in_column(row: &PgRow, column: &str) -> Result<Option<u32>, sqlx::Error> {
+    let count: Option<i32> = row.try_get(column)?;
+    count
+        .map(u32::try_from)
+        .transpose()
+        .map_err(|error| sqlx::Error::ColumnDecode {
+            index: column.to_string(),
+            source: error.into(),
+        })
 }

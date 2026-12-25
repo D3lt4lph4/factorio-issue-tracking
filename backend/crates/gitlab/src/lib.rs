@@ -2,16 +2,18 @@
 //! It must not contain database code or configuration parsing, and may depend on `factory-domain` only (plus HTTP libraries).
 
 mod changed_issues;
+mod encoded_path;
 mod error;
-mod feature_of_issue;
+mod error_with_causes;
 mod fetch_pages;
 mod gitlab_client;
-mod issue;
-mod label_events;
+mod label_changes;
 mod open_epics;
+mod references_json;
 mod related_merge_requests;
 mod send_request;
+mod user_json;
 
+pub use changed_issues::Issue;
 pub use error::GitlabError;
 pub use gitlab_client::GitlabClient;
-pub use issue::Issue;

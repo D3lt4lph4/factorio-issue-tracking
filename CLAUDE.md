@@ -32,6 +32,8 @@ A single-user local tool that shows GitLab work items as items travelling factor
 - No speculative placeholder files for later phases; planned parts are listed below, not created.
 - Crate dependency directions are fixed and enforced by each crate's `Cargo.toml`: `flow`, `gitlab`, `store`, `config`, `sample` depend on `domain` only; `sync` on `domain`, `gitlab`, `store`; `simulator` on `domain` and `config` only (its tests also use `gitlab` as a dev-dependency); the tests of `sample` also use `config`; `api` on everything (not `simulator`).
 
+Failures: every failure is written to the server log (tracing, standard error) with the action, the cause and the values involved; the browser gets a message without internal text. Never log a token or a GitLab answer body.
+
 ## Tree (phases 1 to 6 exist now)
 
 ```
@@ -48,7 +50,7 @@ issue-factory/
 │  └─ crates/
 │     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature, feature_source (how features are found in GitLab),
 │     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, client, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), synced_factory (everything last synced: returned by `store`, read by `flow`), factory (the whole validated configuration)
-│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (one validate_*.rs per concern, including validate_gitlab_scope, validate_storage, validate_categories, validate_clients)
+│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (load_factory.rs; one validate_*.rs per concern: validate_gitlab_scope, validate_labels, validate_categories, validate_clients, validate_feeds, validate_train_lines, and validate_line.rs with its parts in validate_line/: validate_step, validate_storage)
 │     ├─ flow/           [phase 2] pure calculations, one concept per file, assembled by floor_snapshot.rs (`floor_snapshot()` and the counts of the whole floor):
 │     │                  the steps of the calculation: snapshot_period (now, and since when releases count), work_item_with_history (a work item joined with its label changes, merge requests, features and client),
 │     │                  positioned_work_item (the same with its position and the line it ended on or fell off), positioned_factory (the factory with all of them: what every part below is derived from);
@@ -60,17 +62,17 @@ issue-factory/
 │     │                  beside the lines: ore_patches, stray_item (an item in no station nor storage, as listed), feature_progress (released, open and not started work item counts, stuck_at);
 │     │                  test_fixtures.rs and floor_snapshot_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted),
 │     │                  tests/recorded_floor_snapshot/ (the whole snapshot of a factory using every feature, compared with tests/recorded/rich_floor_snapshot.json), tests/recorded/ (the recording, and recorded_text.rs which compares, also used by the tests of `sample`)
-│     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues, label_events, open_epics,
-│     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, feature_of_issue;
-│     │                  tests/client_against_mock_gitlab.rs (local axum mock) with tests/fixtures/*.json
+│     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues (with changed_issues/features_of_issue), label_changes, open_epics,
+│     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, encoded_path, references_json, user_json, error_with_causes (an error with the whole chain of its causes, for the log);
+│     │                  tests/client_against_mock_gitlab.rs (local axum mock) with tests/fixtures/*.json, tests/captured_log/ (the log lines a test produced; also used by the tests of api)
 │     ├─ store/          [phase 3] Postgres pool, migrations (crates/store/migrations/*.sql), one query file per table (work_item, label_change,
-│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + synced_factory (load everything synced)
-│     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names);
+│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + synced_factory (load everything synced), stored_word (the one way a state is written to and read from a column)
+│     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names): sample_scenario (what the sample holds), sample_work_items (built from it), working_days_before;
 │     │                  tests/recorded_sample_work_items.rs (the sample of factory.yaml compared with tests/recorded/)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
 │     ├─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
-│     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background;
-│     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL), tests/unreachable_database.rs (what the routes answer without a database)
+│     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background, api_error (a failure logged and answered without internal text), server_log, start_up_error;
+│     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL), tests/unreachable_database.rs (what the routes answer and log without a database)
 │     └─ simulator/      [phase 6] a stand-in for GitLab (binary `factory-simulator`, package `factory-simulator`): a world of issues, label changes, merge requests and features
 │                        built from factory.yaml, advanced by pure rules, served on the GitLab REST v4 paths the `gitlab` crate reads.
 │                        world/ (state: simulated_issue, simulated_label_change, simulated_merge_request, simulated_feature, world_state, simulated_setup,
@@ -135,4 +137,4 @@ Storage (a tank before the first step of a line for items not started, the idle 
 
 ## Windows toolchain note
 
-The local Rust toolchain is `stable-x86_64-pc-windows-gnu` without a complete MinGW (no `as.exe`), so crates that link Windows APIs through `raw-dylib` (windows-sys 0.60+, windows-link) fail with `dlltool ... CreateProcess`. `backend/Cargo.lock` therefore pins older releases of `tokio`, `mio`, `socket2`, `hyper-util`, `chrono`, `parking_lot(_core)`, `home` and `winapi-util`, `native-tls` (0.2.14) and `schannel` (0.1.23), and uses sqlx 0.8 and reqwest with `native-tls` (rustls needs a C compiler through `ring`). The Docker image therefore installs `libssl-dev` (build) and `libssl3`, `ca-certificates` (run). Do not run a blanket `cargo update`; with a real MinGW or the MSVC toolchain installed the pins can be lifted. The Docker build is unaffected. Also put the `self-contained` MinGW folder of the toolchain on PATH for local builds (`.../toolchains/stable-x86_64-pc-windows-gnu/lib/rustlib/x86_64-pc-windows-gnu/bin/self-contained`).
+The local Rust toolchain is `stable-x86_64-pc-windows-gnu` without a complete MinGW (no `as.exe`), so crates that link Windows APIs through `raw-dylib` (windows-sys 0.60+, windows-link) fail with `dlltool ... CreateProcess`. `backend/Cargo.lock` therefore pins older releases of `tokio`, `mio`, `socket2`, `hyper-util`, `chrono`, `parking_lot(_core)`, `home` and `winapi-util`, `native-tls` (0.2.14) and `schannel` (0.1.23), and uses sqlx 0.8 and reqwest with `native-tls` (rustls needs a C compiler through `ring`). The Docker image therefore installs `libssl-dev` (build) and `libssl3`, `ca-certificates` (run). `tracing-subscriber` is taken without its `ansi` feature, which would bring a newer `windows-sys`. Do not run a blanket `cargo update`; with a real MinGW or the MSVC toolchain installed the pins can be lifted. The Docker build is unaffected. Also put the `self-contained` MinGW folder of the toolchain on PATH for local builds (`.../toolchains/stable-x86_64-pc-windows-gnu/lib/rustlib/x86_64-pc-windows-gnu/bin/self-contained`).

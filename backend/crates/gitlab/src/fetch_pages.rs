@@ -1,47 +1,49 @@
 use serde::de::DeserializeOwned;
 
 use crate::error::GitlabError;
+use crate::error_with_causes::error_with_causes;
 use crate::gitlab_client::GitlabClient;
 
+/// The most GitLab gives in one page.
+const ITEMS_PER_PAGE: u32 = 100;
+
 impl GitlabClient {
-    /// GETs every page of a list endpoint (100 per page, following `x-next-page` until it is empty).
+    /// GETs every page of a list endpoint (following `x-next-page` until it is empty).
     pub(crate) async fn get_all<T: DeserializeOwned>(
         &self,
         path: &str,
         query: &[(&str, String)],
-        what: &str,
+        resource_read: &str,
     ) -> Result<Vec<T>, GitlabError> {
-        let mut all = Vec::new();
-        let mut page = "1".to_string();
+        let mut items_of_all_pages = Vec::new();
+        let mut page_number = "1".to_string();
         loop {
             let mut page_query = query.to_vec();
-            page_query.push(("per_page", "100".to_string()));
-            page_query.push(("page", page));
-            let response = self.send(path, &page_query, what).await?;
-            let next = response
+            page_query.push(("per_page", ITEMS_PER_PAGE.to_string()));
+            page_query.push(("page", page_number));
+            let response = self.send(path, &page_query, resource_read).await?;
+            let next_page_number = response
                 .headers()
                 .get("x-next-page")
                 .and_then(|value| value.to_str().ok())
                 .map(str::trim)
                 .unwrap_or("")
                 .to_string();
-            let items: Vec<T> = response
-                .json()
-                .await
-                .map_err(|error| GitlabError::Unexpected {
-                    what: what.to_string(),
+            let items_of_page: Vec<T> = response.json().await.map_err(|error| {
+                tracing::error!(
+                    "GitLab answered something unexpected while reading {resource_read}: {}",
+                    error_with_causes(&error)
+                );
+                GitlabError::Unexpected {
+                    resource_read: resource_read.to_string(),
                     message: error.to_string(),
-                })?;
-            all.extend(items);
-            if next.is_empty() {
-                return Ok(all);
+                }
+            })?;
+            items_of_all_pages.extend(items_of_page);
+            if next_page_number.is_empty() {
+                return Ok(items_of_all_pages);
             }
-            page = next;
+            page_number = next_page_number;
         }
     }
-}
-
-/// A project or group path as one URL segment: slashes become `%2F`.
-pub(crate) fn encode_path(path: &str) -> String {
-    path.replace('/', "%2F")
 }

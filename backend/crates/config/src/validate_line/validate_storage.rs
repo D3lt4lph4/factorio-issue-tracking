@@ -7,30 +7,32 @@ use crate::factory_file::StorageFile;
 const DEFAULT_PRIORITY_PREFIX: &str = "priority::";
 
 /// A storage needs a name, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
-/// Its label's uniqueness is checked with all the others (`validate_labels`).
-pub fn validate_storage(line: &str, file: &StorageFile) -> Result<Storage, ConfigError> {
-    if file.name.trim().is_empty() {
+pub fn validate_storage(
+    line_key: &str,
+    storage_file: &StorageFile,
+) -> Result<Storage, ConfigError> {
+    if storage_file.name.trim().is_empty() {
         return Err(ConfigError::StorageWithoutName {
-            line: line.to_string(),
+            line_key: line_key.to_string(),
         });
     }
-    if file.capacity == Some(0) {
+    if storage_file.capacity == Some(0) {
         return Err(ConfigError::StorageCapacityZero {
-            line: line.to_string(),
-            storage: file.name.clone(),
+            line_key: line_key.to_string(),
+            storage_name: storage_file.name.clone(),
         });
     }
-    if file.priority_prefix.as_deref() == Some("") {
+    if storage_file.priority_prefix.as_deref() == Some("") {
         return Err(ConfigError::StoragePriorityPrefixEmpty {
-            line: line.to_string(),
-            storage: file.name.clone(),
+            line_key: line_key.to_string(),
+            storage_name: storage_file.name.clone(),
         });
     }
     Ok(Storage {
-        name: file.name.clone(),
-        label: file.label.clone(),
-        capacity: file.capacity,
-        priority_prefix: file
+        name: storage_file.name.clone(),
+        label: storage_file.label.clone(),
+        capacity: storage_file.capacity,
+        priority_prefix: storage_file
             .priority_prefix
             .clone()
             .unwrap_or_else(|| DEFAULT_PRIORITY_PREFIX.to_string()),

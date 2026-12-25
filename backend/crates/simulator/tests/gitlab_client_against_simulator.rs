@@ -64,14 +64,10 @@ async fn the_client_lists_the_starting_world_and_then_only_what_an_advance_chang
                 .any(|label| label == "dev::review")
         })
         .unwrap();
-    let project = &in_review.work_item.project_path;
-    let changes = client
-        .label_changes(in_review.work_item.id, project, in_review.work_item.iid)
-        .await
-        .unwrap();
+    let changes = client.label_changes(&in_review.work_item).await.unwrap();
     assert!(changes.iter().any(|change| change.label == "dev::review"));
     client
-        .related_merge_requests(in_review.work_item.id, project, in_review.work_item.iid)
+        .related_merge_requests(&in_review.work_item)
         .await
         .unwrap();
 
@@ -98,14 +94,7 @@ async fn the_client_lists_the_starting_world_and_then_only_what_an_advance_chang
     // Closing an issue is not a label event: a changed issue has a new label change or is closed.
     let mut with_new_label_change = 0;
     for issue in &changed {
-        let changes = client
-            .label_changes(
-                issue.work_item.id,
-                &issue.work_item.project_path,
-                issue.work_item.iid,
-            )
-            .await
-            .unwrap();
+        let changes = client.label_changes(&issue.work_item).await.unwrap();
         let has_new = changes.iter().any(|change| change.changed_at >= since);
         with_new_label_change += usize::from(has_new);
         assert!(

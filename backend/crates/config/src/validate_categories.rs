@@ -7,18 +7,21 @@ use crate::error::ConfigError;
 /// A category label names one line, unless the lines sharing it are told apart: a later line may declare the category
 /// of an earlier one that is only for some work items (it has an `only`).
 pub fn validate_categories(lines: &[Line]) -> Result<(), ConfigError> {
-    let mut seen: HashMap<&str, &Line> = HashMap::new();
+    let mut last_line_of_category: HashMap<&str, &Line> = HashMap::new();
     for line in lines {
-        if let Some(category) = line.category.as_deref()
-            && let Some(first) = seen.insert(category, line)
-            && first.only.is_none()
+        let Some(category) = line.category.as_deref() else {
+            continue;
+        };
+        if let Some(earlier_line) = last_line_of_category.get(category)
+            && earlier_line.only.is_none()
         {
             return Err(ConfigError::DuplicateCategory {
                 category: category.to_string(),
-                first: first.key.clone(),
-                second: line.key.clone(),
+                first_line_key: earlier_line.key.clone(),
+                second_line_key: line.key.clone(),
             });
         }
+        last_line_of_category.insert(category, line);
     }
     Ok(())
 }

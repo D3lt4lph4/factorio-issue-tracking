@@ -1,4 +1,7 @@
-//! What the routes reading the database answer when it cannot be reached.
+//! What the routes reading the database answer when it cannot be reached, and what they write to the server log.
+
+#[path = "../../gitlab/tests/captured_log/captured_log.rs"]
+mod captured_log;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -7,50 +10,87 @@ use std::time::Duration;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use factory_api::{AppState, router};
+use factory_gitlab::GitlabClient;
+use factory_sync::GitlabIssueSource;
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 
+use crate::captured_log::CapturedLog;
+
 /// Nothing listens on port 1.
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
-async fn answer_without_database(route_path: &str) -> (StatusCode, Value) {
+async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
     let factory_file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+    let factory = factory_config::load_factory(&factory_file).unwrap();
     let app = router(AppState {
-        factory: Arc::new(factory_config::load_factory(&factory_file).unwrap()),
+        // Never asked: a sync is recorded in the database before anything is read from GitLab.
+        gitlab: Some(Arc::new(GitlabIssueSource {
+            gitlab_client: GitlabClient::new("http://127.0.0.1:1", "no-token").unwrap(),
+            gitlab_scope: factory.gitlab.clone(),
+            feature_source: factory.feature_source.clone(),
+        })),
+        factory: Arc::new(factory),
         database: PgPoolOptions::new()
             .acquire_timeout(Duration::from_millis(200))
             .connect_lazy(UNREACHABLE_DATABASE_URL)
             .unwrap(),
-        gitlab: None,
     });
-    let response = app
-        .oneshot(Request::get(route_path).body(Body::empty()).unwrap())
-        .await
-        .unwrap();
+    let response = app.oneshot(request).await.unwrap();
     let status = response.status();
     let body = response.into_body().collect().await.unwrap().to_bytes();
     (status, serde_json::from_slice(&body).unwrap())
 }
 
-/// The text itself is not pinned: only that `error` is the one key and holds a message.
-fn assert_holds_only_an_error_message(body: &Value) {
+fn get(route_path: &str) -> Request<Body> {
+    Request::get(route_path).body(Body::empty()).unwrap()
+}
+
+/// The whole answer is compared, but for the time: it holds no text of the database driver.
+fn assert_tells_only(body: &Value, user_message: &str) {
     let keys: Vec<&String> = body.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["error"]);
-    assert!(!body["error"].as_str().unwrap().is_empty());
+    let time_as_zeros = body["error"]
+        .as_str()
+        .unwrap()
+        .replace(|character: char| character.is_ascii_digit(), "0");
+    assert_eq!(
+        time_as_zeros,
+        format!("{user_message} (see the server log at 00:00:00 UTC).")
+    );
 }
 
 #[tokio::test]
 async fn the_floor_answers_an_internal_error_when_the_database_is_unreachable() {
-    let (status, body) = answer_without_database("/api/floor").await;
+    let (status, body) = answer_without_database(get("/api/floor")).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_holds_only_an_error_message(&body);
+    assert_tells_only(&body, "The floor could not be loaded");
 }
 
 #[tokio::test]
 async fn the_sync_status_answers_an_internal_error_when_the_database_is_unreachable() {
-    let (status, body) = answer_without_database("/api/sync").await;
+    let (status, body) = answer_without_database(get("/api/sync")).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_holds_only_an_error_message(&body);
+    assert_tells_only(&body, "The state of the sync could not be loaded");
+}
+
+#[tokio::test]
+async fn starting_a_sync_answers_an_internal_error_when_the_database_is_unreachable() {
+    let request = Request::post("/api/sync").body(Body::empty()).unwrap();
+    let (status, body) = answer_without_database(request).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_tells_only(&body, "The sync could not be started");
+}
+
+#[tokio::test]
+async fn a_failed_request_is_logged_with_its_route_its_action_and_the_cause() {
+    let captured_log = CapturedLog::start();
+    answer_without_database(get("/api/floor")).await;
+    let log = captured_log.text();
+    assert!(
+        log.contains("ERROR") && log.contains("GET /api/floor: loading the synced factory: the database query failed while loading the work items: pool timed out"),
+        "{log}"
+    );
 }

@@ -1,10 +1,13 @@
 use chrono::{DateTime, Utc};
 use factory_domain::merge_request::MergeRequest;
+use factory_domain::work_item::WorkItem;
 use serde::Deserialize;
 
+use crate::encoded_path::encoded_path;
 use crate::error::GitlabError;
-use crate::fetch_pages::encode_path;
 use crate::gitlab_client::GitlabClient;
+use crate::references_json::ReferencesJson;
+use crate::user_json::{UserJson, usernames};
 
 #[derive(Debug, Deserialize)]
 struct MergeRequestJson {
@@ -14,61 +17,44 @@ struct MergeRequestJson {
     state: String,
     web_url: String,
     #[serde(default)]
-    reviewers: Vec<ReviewerJson>,
+    reviewers: Vec<UserJson>,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
     merged_at: Option<DateTime<Utc>>,
     references: ReferencesJson,
 }
 
-#[derive(Debug, Deserialize)]
-struct ReviewerJson {
-    username: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct ReferencesJson {
-    /// `group/project!12`
-    full: String,
-}
-
 impl GitlabClient {
-    /// The merge requests related to one issue (mentioning or closing it), linked to work item `work_item_id`.
+    /// The merge requests related to the issue `work_item` comes from (mentioning or closing it), linked to it.
     pub async fn related_merge_requests(
         &self,
-        work_item_id: i64,
-        project_path: &str,
-        iid: i64,
+        work_item: &WorkItem,
     ) -> Result<Vec<MergeRequest>, GitlabError> {
-        let what = format!("the merge requests related to issue {project_path}#{iid}");
-        let path = format!(
-            "/projects/{}/issues/{iid}/related_merge_requests",
-            encode_path(project_path)
+        let resource_read = format!(
+            "the merge requests related to issue {}#{}",
+            work_item.project_path, work_item.iid
         );
-        let merge_requests: Vec<MergeRequestJson> = self.get_all(&path, &[], &what).await?;
-        Ok(merge_requests
+        let path = format!(
+            "/projects/{}/issues/{}/related_merge_requests",
+            encoded_path(&work_item.project_path),
+            work_item.iid
+        );
+        let merge_requests_json: Vec<MergeRequestJson> =
+            self.get_all(&path, &[], &resource_read).await?;
+        Ok(merge_requests_json
             .into_iter()
-            .map(|json| MergeRequest {
-                id: json.id,
-                iid: json.iid,
-                repository: json
-                    .references
-                    .full
-                    .rsplit_once('!')
-                    .map_or(json.references.full.as_str(), |(path, _)| path)
-                    .to_string(),
-                work_item_id: Some(work_item_id),
-                title: json.title,
-                state: json.state,
-                web_url: json.web_url,
-                reviewers: json
-                    .reviewers
-                    .into_iter()
-                    .map(|user| user.username)
-                    .collect(),
-                created_at: json.created_at,
-                updated_at: json.updated_at,
-                merged_at: json.merged_at,
+            .map(|merge_request_json| MergeRequest {
+                id: merge_request_json.id,
+                iid: merge_request_json.iid,
+                repository: merge_request_json.references.project_path().to_string(),
+                work_item_id: Some(work_item.id),
+                title: merge_request_json.title,
+                state: merge_request_json.state,
+                web_url: merge_request_json.web_url,
+                reviewers: usernames(merge_request_json.reviewers),
+                created_at: merge_request_json.created_at,
+                updated_at: merge_request_json.updated_at,
+                merged_at: merge_request_json.merged_at,
             })
             .collect())
     }
