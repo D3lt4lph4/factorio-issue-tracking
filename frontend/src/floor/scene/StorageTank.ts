@@ -2,13 +2,15 @@
 // (full and pale without a capacity), the count in large figures readable at both detail levels, an outlet pipe onto the belt that runs with fluid
 // while the tank holds work, and an overflowing look (orange fluid spilling over the rim) beyond the capacity. The level eases to a new count.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { StorageLayout } from "../layout/line/lineLayout";
+import type { ColumnLayout, StorageLayout } from "../layout/line/lineLayout";
 import { castTallShadow } from "./castShadow";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
+import { fitName } from "./fitName";
 import { floorText } from "./floorText";
 import { highlightColour, mailColour, shadeColour, tankColour, textColour, TILE } from "./floorPalette";
-import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
+import { GAP_BESIDE_COLUMN_EDGE, GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
 import { outlineBox } from "./outlines";
+import { shrinkToWidth } from "./shrinkToWidth";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Share of the gauge per second while the level moves to a new count. */
@@ -139,9 +141,14 @@ export class StorageTank extends Container {
   private readonly hoverOutline = new Graphics();
   private shownLevel = LEVEL_BEFORE_FIRST_DRAWING;
   private targetLevel = 0;
+  /** On a column, up to the edge of the room the column takes; without a limit on a row. */
+  private nameRoomWidth = Number.POSITIVE_INFINITY;
+  /** The detail level of the floor: 1 detailed, 0 simplified. */
+  private detailLevel = 1;
   layout!: StorageLayout;
 
-  constructor(storageLayout: StorageLayout) {
+  /** `columnLayout` is that of the line of the storage; null when the line is a row. */
+  constructor(storageLayout: StorageLayout, columnLayout: ColumnLayout | null) {
     super();
     this.nameText = nameText();
     this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
@@ -151,10 +158,10 @@ export class StorageTank extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.shell, this.fluid, this.glassFront, this.spill, this.nameText, this.countText, this.capacityText, this.hoverOutline, this.outline);
-    this.update(storageLayout);
+    this.update(storageLayout, columnLayout);
   }
 
-  update(storageLayout: StorageLayout): void {
+  update(storageLayout: StorageLayout, columnLayout: ColumnLayout | null): void {
     this.layout = storageLayout;
     const { rect, storage } = storageLayout;
     const width = rect.w * TILE;
@@ -263,7 +270,8 @@ export class StorageTank extends Container {
     this.capacityText.position.set(textX, height * COUNT_POSITION_SHARE + COUNT_FONT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
     this.writeCount();
 
-    this.nameText.text = storage.name;
+    this.nameRoomWidth = columnLayout ? (columnLayout.right - rect.x) * TILE - NAME_OFFSET_X - GAP_BESIDE_COLUMN_EDGE : Number.POSITIVE_INFINITY;
+    this.writeName();
     this.nameText.position.set(NAME_OFFSET_X, storageLayout.nameBelow ? height + NAME_OFFSET_BELOW_TANK : -GAP_UNDER_NAME);
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
@@ -303,11 +311,7 @@ export class StorageTank extends Container {
   private writeCount(): void {
     const { rect, storage } = this.layout;
     this.countText.text = String(this.matchedCount ?? storage.work_item_count);
-    this.countText.scale.set(1);
-    const roomWidth = rect.w * TILE - GLASS_X - GLASS_WIDTH - COUNT_SIDE_GAPS_WIDTH;
-    if (this.countText.width > roomWidth) {
-      this.countText.scale.set(roomWidth / this.countText.width);
-    }
+    shrinkToWidth(this.countText, rect.w * TILE - GLASS_X - GLASS_WIDTH - COUNT_SIDE_GAPS_WIDTH);
     const ofCount = this.matchedCount !== null ? storage.work_item_count : storage.capacity;
     this.capacityText.visible = ofCount !== null;
     this.capacityText.text = ofCount !== null ? `of ${ofCount}` : "";
@@ -321,11 +325,18 @@ export class StorageTank extends Container {
     this.hoverOutline.visible = hovered;
   }
 
-  /** `level` is the floor's detail level (1 detailed, 0 simplified): zoomed out, the name and the capacity grow to stay readable, like a station block's. */
-  setDetail(level: number): void {
-    const simplifiedShare = 1 - level;
-    this.nameText.scale.set(1 + simplifiedShare * NAME_GROWTH_SHARE);
-    this.capacityText.scale.set(1 + simplifiedShare * CAPACITY_GROWTH_SHARE);
+  /** Zoomed out, the name and the capacity grow to stay readable, like a station block's, as far as the name has room. */
+  setDetail(detailLevel: number): void {
+    if (detailLevel === this.detailLevel) {
+      return;
+    }
+    this.detailLevel = detailLevel;
+    this.writeName();
+    this.capacityText.scale.set(1 + (1 - detailLevel) * CAPACITY_GROWTH_SHARE);
+  }
+
+  private writeName(): void {
+    fitName({ nameText: this.nameText, name: this.layout.storage.name, roomWidth: this.nameRoomWidth, fullScale: 1 + (1 - this.detailLevel) * NAME_GROWTH_SHARE });
   }
 
   /** Eases the level towards the count: the tank fills and drains. */

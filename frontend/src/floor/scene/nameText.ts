@@ -8,6 +8,8 @@ const NAME_FONT_SIZE = 16;
 export const NAME_OFFSET_X = 1;
 /** From the bottom of the name to the top of the thing. */
 export const GAP_UNDER_NAME = 4;
+/** On a column, between the end of the longest name and the edge of the room the column takes. */
+export const GAP_BESIDE_COLUMN_EDGE = 4;
 
 /** Positioned by its bottom left corner. */
 export function nameText(): Text {

@@ -1,15 +1,16 @@
 // The end of a line that ships by train: a concrete platform with a yellow safety edge along its track (under it, or above it
 // for a column that flows up), the count of what
-// the current iteration's train carries in large figures and its name below, the line's end state above and its last departure under.
+// the current iteration's train carries in large figures and its name below, the line's end state beside
+// the end of its belt and its last departure beside the platform.
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
-import type { SiloLayout } from "../layout/line/lineLayout";
-import { capitalised } from "./capitalised";
+import type { ColumnLayout, SiloLayout } from "../layout/line/lineLayout";
 import { castTallShadow } from "./castShadow";
 import { railColour, TILE } from "./floorPalette";
-import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
+import { nameText } from "./nameText";
 import { outlineBox } from "./outlines";
-import { LAST_LAUNCH_GAP_BESIDE_SLAB, LAST_LAUNCH_OFFSET_FROM_TOP, lastLaunchText, NAME_BOTTOM_DISTANCE_UNDER_SLAB, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
+import { shrinkToWidth } from "./shrinkToWidth";
+import { lastLaunchText, placeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 const SLAB_CORNER_RADIUS = 6;
 
@@ -39,7 +40,6 @@ const COUNT_POSITION_SHARE_ABOVE_TRACK = 0.36;
 /** The part of the slab's width that the count, or the caption, leaves free, both sides together. */
 const WIDTH_BESIDE_COUNT = 16;
 const WIDTH_BESIDE_CAPTION = 14;
-const DEPARTURE_OFFSET_FROM_BOTTOM = 18;
 
 const OUTLINE_CORNER_RADIUS = 10;
 
@@ -55,7 +55,8 @@ export class TrainPlatform extends Container {
   private featureCount: number | null = null;
   layout!: SiloLayout;
 
-  constructor(siloLayout: SiloLayout) {
+  /** `columnLayout` is that of the line of the platform. */
+  constructor(siloLayout: SiloLayout, columnLayout: ColumnLayout) {
     super();
     this.nameText = nameText();
     this.countText = siloCountText();
@@ -64,10 +65,10 @@ export class TrainPlatform extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.departureText, this.hoverOutline, this.outline);
-    this.update(siloLayout);
+    this.update(siloLayout, columnLayout);
   }
 
-  update(siloLayout: SiloLayout): void {
+  update(siloLayout: SiloLayout, columnLayout: ColumnLayout): void {
     this.layout = siloLayout;
     const { rect, silo } = siloLayout;
     const width = rect.w * TILE;
@@ -91,8 +92,6 @@ export class TrainPlatform extends Container {
       ]).fill({ color: STRIPE_COLOUR, alpha: STRIPE_OPACITY });
     }
 
-    this.nameText.text = capitalised(siloLayout.label);
-    this.nameText.position.set(NAME_OFFSET_X, siloLayout.trackAbove ? height + NAME_BOTTOM_DISTANCE_UNDER_SLAB : -GAP_UNDER_NAME);
     const textX = width / 2;
     const countY = height * (siloLayout.trackAbove ? COUNT_POSITION_SHARE_UNDER_TRACK : COUNT_POSITION_SHARE_ABOVE_TRACK);
     this.countText.position.set(textX, countY);
@@ -100,8 +99,7 @@ export class TrainPlatform extends Container {
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - WIDTH_BESIDE_CAPTION;
     this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
-    // Under the platform is the track: the last departure is written beside it.
-    this.departureText.position.set(width + LAST_LAUNCH_GAP_BESIDE_SLAB, siloLayout.trackAbove ? LAST_LAUNCH_OFFSET_FROM_TOP : height - DEPARTURE_OFFSET_FROM_BOTTOM);
+    placeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.departureText, siloLayout, columnLayout });
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
@@ -135,11 +133,7 @@ export class TrainPlatform extends Container {
       count = this.matchedCount;
     }
     this.countText.text = String(count);
-    this.countText.scale.set(1);
-    const roomWidth = this.layout.rect.w * TILE - WIDTH_BESIDE_COUNT;
-    if (this.countText.width > roomWidth) {
-      this.countText.scale.set(roomWidth / this.countText.width);
-    }
+    shrinkToWidth(this.countText, this.layout.rect.w * TILE - WIDTH_BESIDE_COUNT);
     this.captionText.text = caption;
   }
 

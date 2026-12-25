@@ -7,7 +7,8 @@ import type { FilteredItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
 import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
-import type { ItemLayout } from "../layout/line/lineLayout";
+import { COLUMN_NAME_AFTER_LEFT_EDGE } from "../layout/floorMeasures";
+import type { ColumnLayout, ItemLayout, SiloLayout } from "../layout/line/lineLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
 import { factoryFrame, initialFrame, wholeFrame } from "../layout/initialFrame";
 import type { Rect, Size } from "../layout/geometry";
@@ -61,7 +62,6 @@ const ITEMS_ANSWER_FROM_DETAIL_LEVEL = 0.5;
 /** Room for the names, in tiles. */
 const ROOM_WIDTH_BESIDE_GROUP_NAME = 0.8;
 const FACTORY_NAME_HEIGHT_ABOVE_WALL = 1;
-const COLUMN_NAME_MAX_WIDTH = 5;
 const ROOM_WIDTH_BESIDE_ROW_NAME = 0.6;
 const NAME_MAX_WIDTH_WITHOUT_ROW = 8;
 
@@ -90,6 +90,15 @@ interface FloorSceneSetup {
 
 /** What the view can be asked to show whole: what it opens on, the floor with its tracks, or one factory. */
 type ShownArea = { kind: "opening" } | { kind: "wholeFloor" } | { kind: "factory"; factoryKey: string };
+
+/** Only a column ships by train. */
+function columnOfPlatform({ lineKey }: SiloLayout, columnLayouts: Map<string, ColumnLayout>): ColumnLayout {
+  const columnLayout = columnLayouts.get(lineKey);
+  if (!columnLayout) {
+    throw new Error(`Drawing the train platform of the line ${lineKey}: the layout holds no column of this line.`);
+  }
+  return columnLayout;
+}
 
 export class FloorScene {
   private readonly world = new Container();
@@ -417,14 +426,20 @@ export class FloorScene {
       create: (chest) => this.chestLayer.addChild(new Chest(chest)),
       update: (drawn, chest) => drawn.update(chest),
     });
-    const columnFlows = new Map(floorLayout.columns.map((column) => [column.lineKey, column.flow]));
-    const columnFlowOf = (lineKey: string) => columnFlows.get(lineKey) ?? null;
+    const columnLayouts = new Map(floorLayout.columns.map((column) => [column.lineKey, column]));
+    const columnLayoutOf = (lineKey: string) => columnLayouts.get(lineKey) ?? null;
     this.silos = reuseByKey({
       existing: this.silos,
       layouts: floorLayout.silos,
       keyOf: (silo) => `${silo.lineKey}|${silo.vehicle}`,
-      create: (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo, columnFlowOf(silo.lineKey))),
-      update: (drawn, silo) => drawn.update(silo, columnFlowOf(silo.lineKey)),
+      create: (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayoutOf(silo.lineKey))),
+      update: (drawn, silo) => {
+        if (drawn instanceof TrainPlatform) {
+          drawn.update(silo, columnOfPlatform(silo, columnLayouts));
+        } else {
+          drawn.update(silo, columnLayoutOf(silo.lineKey));
+        }
+      },
     });
     if (floorLayout.tracks.length === 0) {
       this.railway?.destroy({ children: true });
@@ -459,8 +474,8 @@ export class FloorScene {
       existing: this.storageTanks,
       layouts: floorLayout.storages,
       keyOf: (storage) => storage.lineKey,
-      create: (storage) => this.chestLayer.addChild(new StorageTank(storage)),
-      update: (drawn, storage) => drawn.update(storage),
+      create: (storage) => this.chestLayer.addChild(new StorageTank(storage, columnLayoutOf(storage.lineKey))),
+      update: (drawn, storage) => drawn.update(storage, columnLayoutOf(storage.lineKey)),
     });
     this.machines = reuseByKey({
       existing: this.machines,
@@ -485,7 +500,7 @@ export class FloorScene {
     });
     // A column has no loader arm: its belt comes down onto the station.
     for (const [key, arm] of this.arms) {
-      arm.visible = !columnFlows.has(key.split("|")[0]!);
+      arm.visible = !columnLayouts.has(key.split("|")[0]!);
     }
     this.groupNames = reuseByKey({
       existing: this.groupNames,
@@ -512,9 +527,10 @@ export class FloorScene {
       create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
       update: (drawn, factory) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
     });
-    const rowWidth = (lineKey: string) => {
-      if (columnFlows.has(lineKey)) {
-        return COLUMN_NAME_MAX_WIDTH;
+    const lineNameMaxWidth = (lineKey: string) => {
+      const columnLayout = columnLayoutOf(lineKey);
+      if (columnLayout) {
+        return columnLayout.right - columnLayout.left - 2 * COLUMN_NAME_AFTER_LEFT_EDGE;
       }
       const rowLayout = floorLayout.rows.find((candidate) => candidate.lineKey === lineKey);
       return rowLayout ? rowLayout.endX - rowLayout.startX - ROOM_WIDTH_BESIDE_ROW_NAME : NAME_MAX_WIDTH_WITHOUT_ROW;
@@ -523,15 +539,15 @@ export class FloorScene {
       existing: this.smallLineNames,
       layouts: floorLayout.lineNames,
       keyOf: (name) => name.lineKey,
-      create: (name) => this.nameLayer.addChild(new LineName(name, SMALL_NAME_SIZE, rowWidth(name.lineKey))),
-      update: (drawn, name) => drawn.update(name, rowWidth(name.lineKey)),
+      create: (name) => this.nameLayer.addChild(new LineName(name, SMALL_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
+      update: (drawn, name) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
     });
     this.largeLineNames = reuseByKey({
       existing: this.largeLineNames,
       layouts: floorLayout.lineNames,
       keyOf: (name) => name.lineKey,
-      create: (name) => this.simplifiedLayer.addChild(new LineName(name, LARGE_NAME_SIZE, rowWidth(name.lineKey))),
-      update: (drawn, name) => drawn.update(name, rowWidth(name.lineKey)),
+      create: (name) => this.simplifiedLayer.addChild(new LineName(name, LARGE_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
+      update: (drawn, name) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
     });
     this.beltList = [...this.belts.values()];
     this.beltCornerList = [...this.beltCorners.values()];

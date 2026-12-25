@@ -4,6 +4,7 @@ import type { StationLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
 import { selectionColour, shadowColour, stateBlockColour, stateColour, textColour, TILE } from "./floorPalette";
+import { shrinkToWidth } from "./shrinkToWidth";
 import { StatusLight } from "./StatusLight";
 
 /** The block also covers the room above the machine where the detailed floor writes the step name. */
@@ -78,11 +79,7 @@ export class StationBlock extends Container {
       .stroke({ width: stationState === "running" ? RUNNING_BLOCK_EDGE_THICKNESS : BLOCK_EDGE_THICKNESS, color: stateColour[stationState] });
 
     this.nameText.text = step.name;
-    this.nameText.scale.set(1);
-    const roomWidth = width - 2 * NAME_MARGIN_WIDTH;
-    if (this.nameText.width > roomWidth) {
-      this.nameText.scale.set(roomWidth / this.nameText.width);
-    }
+    shrinkToWidth(this.nameText, width - 2 * NAME_MARGIN_WIDTH);
     this.nameText.position.set(width / 2, NAME_TOP);
     this.writeCount();
     this.statusLight.update(stationState);

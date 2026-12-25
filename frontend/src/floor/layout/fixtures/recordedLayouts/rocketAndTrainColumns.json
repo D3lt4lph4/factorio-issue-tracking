@@ -1,5 +1,5 @@
 {
- "width": 44,
+ "width": 45,
  "height": 117.5,
  "lineNames": [
   {
@@ -46,7 +46,7 @@
    "lineKey": "audits-up",
    "text": "Line audits-up",
    "at": {
-    "x": 38.1,
+    "x": 39.1,
     "y": 25.1
    }
   },
@@ -94,7 +94,7 @@
    "lineKey": "audits-down",
    "text": "Line audits-down",
    "at": {
-    "x": 38.1,
+    "x": 39.1,
     "y": 91.7
    }
   }
@@ -247,7 +247,7 @@
   {
    "lineKey": "audits-up",
    "rect": {
-    "x": 39,
+    "x": 40,
     "y": 22.25,
     "w": 1,
     "h": 2
@@ -260,7 +260,7 @@
   {
    "lineKey": "audits-up",
    "rect": {
-    "x": 39,
+    "x": 40,
     "y": 6.25,
     "w": 1,
     "h": 13
@@ -416,7 +416,7 @@
   {
    "lineKey": "audits-down",
    "rect": {
-    "x": 39,
+    "x": 40,
     "y": 93.25,
     "w": 1,
     "h": 2
@@ -429,7 +429,7 @@
   {
    "lineKey": "audits-down",
    "rect": {
-    "x": 39,
+    "x": 40,
     "y": 98.25,
     "w": 1,
     "h": 13
@@ -1004,14 +1004,14 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 38,
+    "x": 39,
     "y": 19.25,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
-     "x": 39.5,
+     "x": 40.5,
      "y": 21.25
     }
    ]
@@ -1578,14 +1578,14 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 38,
+    "x": 39,
     "y": 95.25,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
-     "x": 39.5,
+     "x": 40.5,
      "y": 97.25
     }
    ]
@@ -2055,7 +2055,7 @@
    "lineKey": "audits-up",
    "stepLabel": "audits-up::0",
    "centre": {
-    "x": 39.5,
+    "x": 40.5,
     "y": 22.75
    },
    "on": "belt"
@@ -2081,7 +2081,7 @@
    "lineKey": "audits-up",
    "stepLabel": "audits-up::0",
    "centre": {
-    "x": 39.5,
+    "x": 40.5,
     "y": 21.25
    },
    "on": "station"
@@ -2549,7 +2549,7 @@
    "lineKey": "audits-down",
    "stepLabel": "audits-down::0",
    "centre": {
-    "x": 39.5,
+    "x": 40.5,
     "y": 94.75
    },
    "on": "belt"
@@ -2575,7 +2575,7 @@
    "lineKey": "audits-down",
    "stepLabel": "audits-down::0",
    "centre": {
-    "x": 39.5,
+    "x": 40.5,
     "y": 97.25
    },
    "on": "station"
@@ -2791,7 +2791,7 @@
   {
    "lineKey": "audits-up",
    "rect": {
-    "x": 38,
+    "x": 39,
     "y": 3.25,
     "w": 3,
     "h": 3
@@ -2978,7 +2978,7 @@
   {
    "lineKey": "audits-down",
    "rect": {
-    "x": 38,
+    "x": 39,
     "y": 111.25,
     "w": 3,
     "h": 3
@@ -3012,6 +3012,8 @@
   {
    "lineKey": "support-up",
    "x": 3.5,
+   "left": 2,
+   "right": 6.5,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
@@ -3020,6 +3022,8 @@
   {
    "lineKey": "urgent-up",
    "x": 9.5,
+   "left": 8,
+   "right": 13.5,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
@@ -3028,6 +3032,8 @@
   {
    "lineKey": "returns-up",
    "x": 18.5,
+   "left": 15.5,
+   "right": 22.1,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
@@ -3036,6 +3042,8 @@
   {
    "lineKey": "security-up",
    "x": 25.5,
+   "left": 24,
+   "right": 28.5,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
@@ -3044,6 +3052,8 @@
   {
    "lineKey": "refunds-up",
    "x": 31.5,
+   "left": 30,
+   "right": 34.5,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
@@ -3051,7 +3061,9 @@
   },
   {
    "lineKey": "audits-up",
-   "x": 39.5,
+   "x": 40.5,
+   "left": 39,
+   "right": 43.5,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
@@ -3060,6 +3072,8 @@
   {
    "lineKey": "support-down",
    "x": 3.5,
+   "left": 2,
+   "right": 6.5,
    "byEmail": false,
    "top": 93.25,
    "bottom": 114.25,
@@ -3068,6 +3082,8 @@
   {
    "lineKey": "urgent-down",
    "x": 9.5,
+   "left": 8,
+   "right": 13.5,
    "byEmail": false,
    "top": 93.25,
    "bottom": 114.25,
@@ -3076,6 +3092,8 @@
   {
    "lineKey": "returns-down",
    "x": 18.5,
+   "left": 15.5,
+   "right": 22.1,
    "byEmail": false,
    "top": 93.25,
    "bottom": 114.25,
@@ -3084,6 +3102,8 @@
   {
    "lineKey": "security-down",
    "x": 25.5,
+   "left": 24,
+   "right": 28.5,
    "byEmail": false,
    "top": 93.25,
    "bottom": 114.25,
@@ -3092,6 +3112,8 @@
   {
    "lineKey": "refunds-down",
    "x": 31.5,
+   "left": 30,
+   "right": 34.5,
    "byEmail": false,
    "top": 93.25,
    "bottom": 114.25,
@@ -3099,7 +3121,9 @@
   },
   {
    "lineKey": "audits-down",
-   "x": 39.5,
+   "x": 40.5,
+   "left": 39,
+   "right": 43.5,
    "byEmail": false,
    "top": 93.25,
    "bottom": 114.25,
@@ -3112,7 +3136,7 @@
    "rect": {
     "x": 1,
     "y": 3.15,
-    "w": 33.5,
+    "w": 34,
     "h": 24.1
    },
    "nameAt": {
@@ -3125,7 +3149,7 @@
    "rect": {
     "x": 1,
     "y": 90.25,
-    "w": 33.5,
+    "w": 34,
     "h": 24.1
    },
    "nameAt": {
@@ -3426,7 +3450,7 @@
    "rect": {
     "x": 0,
     "y": 0,
-    "w": 44,
+    "w": 45,
     "h": 28.5
    },
    "lineKeys": [
@@ -3444,7 +3468,7 @@
    "rect": {
     "x": 0,
     "y": 89,
-    "w": 44,
+    "w": 45,
     "h": 28.5
    },
    "lineKeys": [
@@ -3465,11 +3489,11 @@
    ],
    "corners": [
     {
-     "x": 48,
+     "x": 49,
      "y": 2
     },
     {
-     "x": 48,
+     "x": 49,
      "y": 115.5
     },
     {
@@ -3523,7 +3547,7 @@
  "bounds": {
   "x": -5,
   "y": 0,
-  "w": 54,
+  "w": 55,
   "h": 117.5
  }
 }

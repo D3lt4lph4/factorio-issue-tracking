@@ -31,7 +31,7 @@ export const SLOT_PITCH = 0.75;
 export const BELT_WIDTH = 1;
 export const BELT_MIN_LENGTH = 2;
 export const BELT_MAX_LENGTH = 6;
-/** Shortest belt after a line's last station. */
+/** Shortest belt after the last station of a line flowing east. */
 export const OUT_BELT_MIN_LENGTH = 1;
 /** Between a belt and what stands beside it: exit chests, small silo, spilled items. */
 export const GAP_BESIDE_BELT = 0.5;
@@ -70,9 +70,9 @@ export const EXIT_NAME_ROOM_HEIGHT = 1.5;
 export const GAP_BETWEEN_EXITS_OF_COLUMN = 0.5;
 /** On a column: the height given to each exit chest and its name, and the gap to the next. */
 export const EXIT_SLOT_LENGTH_ON_COLUMN = EXIT_CHEST_SIZE + EXIT_NAME_ROOM_HEIGHT + GAP_BETWEEN_EXITS_OF_COLUMN;
-/** Between the last station of a column and its exit chests: the name of the station is written above it, the requirements its work items lack below. */
+/** Between the last station of a column and its exit chests or, without exits, the room for the name of its platform or silo: the name of the station is written above it, the requirements its work items lack below. */
 export const STATION_TEXT_ROOM_HEIGHT = 1;
-/** Between the exit chests of a column and its platform or silo, whose name is written there. */
+/** Beside the end of the last belt of a column: the name of its platform or silo is written there. */
 export const PLATFORM_NAME_ROOM_HEIGHT = 1;
 
 /** The patch of ground beside a line's first belt where its spilled items lie; no wider than the shortest belt. */
@@ -109,7 +109,7 @@ export const RAIL_GAP = 0.25;
 
 /** The room of a column before its first part for its name and the name of its storage. */
 export const COLUMN_NAME_ROOM_HEIGHT = 1.75;
-/** The name of a column, from the left of the room the column takes. */
+/** The name of a column, from the left of the room the column takes; the longest ends as far from the right of it. */
 export const COLUMN_NAME_AFTER_LEFT_EDGE = 0.1;
 /** The name of a column flowing down, from the top of the room for its name. */
 export const COLUMN_NAME_BELOW_ROOM_TOP = 0.2;
@@ -125,7 +125,7 @@ export const GROUP_NAME_ROOM_HEIGHT = 1.5;
 export const GROUP_NAME_AFTER_FRAME_LEFT = 0.4;
 /** The name of a group flowing down, from the top of the room for its name. */
 export const GROUP_NAME_BELOW_ROOM_TOP = 0.5;
-/** Between the frame of a group and the columns at its two ends. */
+/** Between the frame of a group and the columns at its two ends: the last launch or departure of the last one reaches into it. */
 export const GAP_INSIDE_GROUP_FRAME = 0.5;
 /** How far the frame of a group reaches beyond its platforms and silos. */
 export const GROUP_FRAME_REACH_BEYOND_PLATFORMS = 0.1;

@@ -163,6 +163,9 @@ export interface ColumnLayout {
   x: number;
   top: number;
   bottom: number;
+  /** The sides of the room it takes, its parked tanks, its spilled items and the names of its exits included. */
+  left: number;
+  right: number;
   /** The line takes only work items created by e-mail. */
   byEmail: boolean;
   /** Down: the storage on top and the platform or silo at the bottom. Up: the other way round. */
@@ -405,13 +408,16 @@ function distanceOfLastBelt(lineWithFloor: LineWithFloor, flow: Flow): number {
   return lastStepOnAxis.machineDistance + lengthAlongFlow(flow, lastStepOnAxis.machineSize);
 }
 
-/** The last belt runs along the exit chests and what stands before or after them: the texts beside them on a column, the small silo of a line that feeds another. */
+/**
+ * The last belt runs along the exit chests and what stands before or after them: the texts of the last station and the name of the
+ * platform or silo on a column, the small silo of a line that feeds another on a row.
+ */
 function shortestLastBeltLength(line: Line, flow: Flow): number {
-  if (line.exits.length === 0 && line.destination.kind === "ends_at") {
-    return OUT_BELT_MIN_LENGTH;
-  }
   if (flow !== "east") {
     return STATION_TEXT_ROOM_HEIGHT + line.exits.length * EXIT_SLOT_LENGTH_ON_COLUMN + PLATFORM_NAME_ROOM_HEIGHT;
+  }
+  if (line.exits.length === 0 && line.destination.kind === "ends_at") {
+    return OUT_BELT_MIN_LENGTH;
   }
   const smallSiloCount = line.destination.kind === "feeds" ? 1 : 0;
   return (line.exits.length + smallSiloCount) * EXIT_SLOT_LENGTH;
@@ -578,13 +584,15 @@ function layRow({ line, takesOnlyEmail }: LineWithFloor, lineAxis: LineAxis, sil
   };
 }
 
-function layColumn({ line, takesOnlyEmail }: LineWithFloor, lineAxis: LineAxis, siloDistance: number): ColumnLayout | null {
+function layColumn(lineWithFloor: LineWithFloor, lineAxis: LineAxis, siloDistance: number): ColumnLayout | null {
+  const { line, takesOnlyEmail } = lineWithFloor;
   const { flow, centreLine, startPosition } = lineAxis;
   if (flow === "east") {
     return null;
   }
   const columnLength = siloDistance + SILO_SIZE;
-  const column = { lineKey: line.key, x: centreLine, byEmail: takesOnlyEmail };
+  const reach = columnReach(lineWithFloor);
+  const column = { lineKey: line.key, x: centreLine, left: centreLine - reach.left, right: centreLine + reach.right, byEmail: takesOnlyEmail };
   if (flow === "south") {
     return { ...column, top: startPosition, bottom: startPosition + columnLength, flow: "down" };
   }

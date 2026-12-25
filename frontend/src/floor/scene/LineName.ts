@@ -1,6 +1,7 @@
-// The name of a line, written on the floor above the start of its row: small on the detailed floor, large on the simplified one, never wider than its row.
+// The name of a line, written on the floor above the start of its row: small on the detailed floor, large on the simplified one, never wider than its row or its column.
 import { Container, type Text } from "pixi.js";
 import type { LineNameLayout } from "../layout/line/lineLayout";
+import { fitName } from "./fitName";
 import { floorText } from "./floorText";
 import { textColour, TILE } from "./floorPalette";
 
@@ -29,11 +30,6 @@ export class LineName extends Container {
 
   update(lineNameLayout: LineNameLayout, maxWidth: number): void {
     this.position.set(lineNameLayout.at.x * TILE, lineNameLayout.at.y * TILE - (this.size > LARGEST_SMALL_NAME_SIZE ? LARGE_NAME_RAISED_HEIGHT * TILE : 0));
-    this.text.text = lineNameLayout.text.toUpperCase();
-    this.text.scale.set(1);
-    const roomWidth = maxWidth * TILE;
-    if (this.text.width > roomWidth) {
-      this.text.scale.set(roomWidth / this.text.width);
-    }
+    fitName({ nameText: this.text, name: lineNameLayout.text.toUpperCase(), roomWidth: maxWidth * TILE });
   }
 }

@@ -1,6 +1,6 @@
 {
  "width": 103,
- "height": 115.5,
+ "height": 116.5,
  "lineNames": [
   {
    "lineKey": "development",
@@ -156,7 +156,7 @@
     "x": 91,
     "y": 108.25,
     "w": 1,
-    "h": 1
+    "h": 2
    },
    "flow": "south",
    "state": "moving",
@@ -1049,7 +1049,7 @@
    "lineKey": "support-down",
    "rect": {
     "x": 90,
-    "y": 109.25,
+    "y": 110.25,
     "w": 3,
     "h": 3
    },
@@ -1082,6 +1082,8 @@
   {
    "lineKey": "urgent-up",
    "x": 91.5,
+   "left": 90,
+   "right": 95.5,
    "byEmail": false,
    "top": 8.25,
    "bottom": 29.25,
@@ -1090,6 +1092,8 @@
   {
    "lineKey": "security-up",
    "x": 98.5,
+   "left": 97,
+   "right": 101.5,
    "byEmail": false,
    "top": 8.25,
    "bottom": 29.25,
@@ -1098,9 +1102,11 @@
   {
    "lineKey": "support-down",
    "x": 91.5,
+   "left": 90,
+   "right": 94.5,
    "byEmail": false,
    "top": 103.25,
-   "bottom": 112.25,
+   "bottom": 113.25,
    "flow": "down"
   }
  ],
@@ -1246,7 +1252,7 @@
     "x": 88,
     "y": 99,
     "w": 8,
-    "h": 16.5
+    "h": 17.5
    },
    "lineKeys": [
     "support-down"
@@ -1316,11 +1322,11 @@
     },
     {
      "x": 112,
-     "y": 113.5
+     "y": 114.5
     },
     {
      "x": 84,
-     "y": 113.5
+     "y": 114.5
     },
     {
      "x": 84,
@@ -1340,7 +1346,7 @@
      "factoryKey": "From us",
      "at": {
       "x": 91.5,
-      "y": 113.5
+      "y": 114.5
      },
      "wagonStops": [
       {
@@ -1367,6 +1373,6 @@
   "x": 0,
   "y": -5,
   "w": 113,
-  "h": 120.5
+  "h": 121.5
  }
 }

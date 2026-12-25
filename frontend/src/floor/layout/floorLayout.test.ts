@@ -858,7 +858,7 @@ describe("layoutFloor", () => {
       for (const rect of [firstRect!, secondRect!, platformSiloLayout.rect, ...beltLayouts.map((belt) => belt.rect)]) {
         expect(centreX(rect)).toBe(axisX);
       }
-      expect(floorLayout.columns).toEqual([{ lineKey: "support", x: axisX, top: storageRect.y, bottom: bottom(platformSiloLayout.rect), byEmail: false, flow: "down" }]);
+      expect(floorLayout.columns).toEqual([{ lineKey: "support", x: axisX, top: storageRect.y, bottom: bottom(platformSiloLayout.rect), left: axisX - 1.5, right: axisX + 3, byEmail: false, flow: "down" }]);
     });
 
     it("runs across no row", () => {
@@ -1321,7 +1321,7 @@ describe("layoutFloor", () => {
       for (const rect of [firstRect!, secondRect!, platformSiloLayout.rect, ...beltLayouts.map((belt) => belt.rect)]) {
         expect(centreX(rect)).toBe(axisX);
       }
-      expect(floorLayout.columns).toEqual([{ lineKey: "mail", x: axisX, top: platformSiloLayout.rect.y, bottom: bottom(storageRect), byEmail: false, flow: "up" }]);
+      expect(floorLayout.columns).toEqual([{ lineKey: "mail", x: axisX, top: platformSiloLayout.rect.y, bottom: bottom(storageRect), left: axisX - 1.5, right: axisX + 3, byEmail: false, flow: "up" }]);
     });
 
     it("runs bottom to top, each belt reaching what is above it", () => {

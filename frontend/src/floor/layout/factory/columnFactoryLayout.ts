@@ -113,12 +113,10 @@ function standGroups(columnLinesWithFloor: LineWithFloor[]): StandingGroup[] {
   let frameLeftX = FLOOR_MARGIN;
   for (const linesWithFloorOfGroup of consecutiveLinesByGroup(columnLinesWithFloor)) {
     const standingColumns = standColumns(linesWithFloorOfGroup, frameLeftX + GAP_INSIDE_GROUP_FRAME);
-    const frameRightX = standingColumns.at(-1)!.rightX;
+    const frameRightX = standingColumns.at(-1)!.rightX + GAP_INSIDE_GROUP_FRAME;
     standingGroups.push({ groupName: linesWithFloorOfGroup[0]!.line.group, frameLeftX, frameRightX, standingColumns });
     frameLeftX = frameRightX + GROUP_GAP;
   }
-  // Only the frame of the last group keeps a gap on its right; the others end at the room of their last column.
-  standingGroups.at(-1)!.frameRightX += GAP_INSIDE_GROUP_FRAME;
   return standingGroups;
 }
 

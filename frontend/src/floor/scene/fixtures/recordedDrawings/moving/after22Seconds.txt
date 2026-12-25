@@ -17,29 +17,29 @@
 0/0/3/19/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/20/0 _TilingSprite
-  texture painted 0 size 760 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 800 40 tiles from 16 0 tile scale 1 1
 0/0/3/23/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/24/0 _TilingSprite
-  texture painted 0 size 40 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/26/0 _TilingSprite
-  texture painted 0 size 760 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 800 40 tiles from 16 0 tile scale 1 1
 0/0/3/27/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/28/0 _TilingSprite
-  texture painted 0 size 640 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 680 40 tiles from 16 0 tile scale 1 1
 0/0/3/30/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/31/0 _TilingSprite
-  texture painted 0 size 40 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/33/0 _TilingSprite
-  texture painted 0 size 400 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 440 40 tiles from 16 0 tile scale 1 1
 0/0/3/35/0 _TilingSprite
-  texture painted 0 size 240 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 280 40 tiles from 16 0 tile scale 1 1
 0/0/3/36/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 16 0 tile scale 1 1
 0/0/3/37/0 _TilingSprite
-  texture painted 0 size 280 40 tiles from 16 0 tile scale 1 1
+  texture painted 0 size 320 40 tiles from 16 0 tile scale 1 1
 0/0/5/0/2/1 Graphics rotation 2.217703
   fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
   fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
@@ -319,12 +319,12 @@
 0/0/7/9/1/1 Container at 25 0 rotation -0.557714
 0/0/7/10/1 Container rotation 1.238609
 0/0/7/10/1/1 Container at 25 0 rotation -0.569943
-0/0/7/11/1 Container rotation 1.193081
-0/0/7/11/1/1 Container at 25 0 rotation -0.534559
-0/0/7/12/1 Container rotation 1.193081
-0/0/7/12/1/1 Container at 25 0 rotation -0.534559
-0/0/7/14/1 Container rotation 1.865718
-0/0/7/14/1/1 Container at 25 0 rotation -1.057329
+0/0/7/11/1 Container rotation 1.471257
+0/0/7/11/1/1 Container at 25 0 rotation -0.750756
+0/0/7/12/1 Container rotation 1.471257
+0/0/7/12/1/1 Container at 25 0 rotation -0.750756
+0/0/7/14/1 Container rotation 1.827617
+0/0/7/14/1/1 Container at 25 0 rotation -1.027718
 0/0/7/16/1 Container rotation 1.865718
 0/0/7/16/1/1 Container at 25 0 rotation -1.057329
 0/0/7/18/1 Container rotation 1.201887

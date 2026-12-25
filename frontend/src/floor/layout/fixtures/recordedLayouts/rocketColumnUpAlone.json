@@ -437,6 +437,8 @@
   {
    "lineKey": "urgent-up",
    "x": 3.5,
+   "left": 2,
+   "right": 7.5,
    "byEmail": false,
    "top": 3.25,
    "bottom": 24.25,
