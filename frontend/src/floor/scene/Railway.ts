@@ -294,9 +294,9 @@ export class Railway extends Container {
 
   /** Draws nothing on a floor without tracks. */
   update(floorLayout: FloorLayout): void {
-    const { tracks, stationPlatforms } = floorLayout;
+    const { tracks, yardPlatforms } = floorLayout;
     const railGateSpots = gateSpots(floorLayout);
-    const drawnFor = JSON.stringify([tracks, stationPlatforms, railGateSpots]);
+    const drawnFor = JSON.stringify([tracks, yardPlatforms, railGateSpots]);
     if (drawnFor === this.drawnFor) {
       return;
     }
@@ -331,7 +331,7 @@ export class Railway extends Container {
   /** The platforms built beside the tracks: slabs of the track bed's colour, planked, with a painted edge on the track's side (east). */
   private drawPlatforms(floorLayout: FloorLayout): void {
     const g = this.track;
-    for (const { rect } of floorLayout.stationPlatforms) {
+    for (const { rect } of floorLayout.yardPlatforms) {
       const x = rect.x * TILE;
       const y = rect.y * TILE;
       const width = rect.w * TILE;

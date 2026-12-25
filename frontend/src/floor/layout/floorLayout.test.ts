@@ -772,12 +772,12 @@ describe("layoutFloor", () => {
     });
 
     it("have platforms inside a factory, clear of its lines, clear of the tracks", () => {
-      expect(floorLayout.stationPlatforms.length).toBeGreaterThan(0);
-      for (const stationPlatformLayout of floorLayout.stationPlatforms) {
-        expect(inside(factoryLayoutOf(floorLayout, stationPlatformLayout.factoryKey).rect, stationPlatformLayout.rect)).toBe(true);
-        expect(solids.filter((solid) => overlaps(solid.rect, stationPlatformLayout.rect)).map((solid) => solid.name)).toEqual([]);
+      expect(floorLayout.yardPlatforms.length).toBeGreaterThan(0);
+      for (const yardPlatformLayout of floorLayout.yardPlatforms) {
+        expect(inside(factoryLayoutOf(floorLayout, yardPlatformLayout.factoryKey).rect, yardPlatformLayout.rect)).toBe(true);
+        expect(solids.filter((solid) => overlaps(solid.rect, yardPlatformLayout.rect)).map((solid) => solid.name)).toEqual([]);
         for (const track of floorLayout.tracks) {
-          expect(sidesOf(track).some((side) => overlaps(groundOf(side), stationPlatformLayout.rect))).toBe(false);
+          expect(sidesOf(track).some((side) => overlaps(groundOf(side), yardPlatformLayout.rect))).toBe(false);
         }
       }
     });
@@ -812,7 +812,7 @@ describe("layoutFloor", () => {
 
     it("is laid without any track", () => {
       expect(floorLayout.tracks).toEqual([]);
-      expect(floorLayout.stationPlatforms).toEqual([]);
+      expect(floorLayout.yardPlatforms).toEqual([]);
     });
 
     it("holds everything laid for the lines", () => {

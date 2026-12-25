@@ -10668,7 +10668,7 @@
    ]
   }
  ],
- "stationPlatforms": [
+ "yardPlatforms": [
   {
    "factoryKey": "Main",
    "rect": {

@@ -26,7 +26,7 @@ export interface TrackLayout {
 }
 
 /** The platform built for one track in the yard of a factory of rows. */
-export interface StationPlatformLayout {
+export interface YardPlatformLayout {
   factoryKey: string;
   rect: Rect;
 }
@@ -56,7 +56,7 @@ function layStop({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, trac
   };
 }
 
-export function layStationPlatforms({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, zoneGrid: ZoneGrid): StationPlatformLayout[] {
+export function layYardPlatforms({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, zoneGrid: ZoneGrid): YardPlatformLayout[] {
   const { x: factoryLeft, y: factoryTop } = factoryTopLeftPoint(zone, zoneGrid);
   return tracksInsideFactory.yardPlatformRects.map((yardPlatformRect) => ({
     factoryKey,

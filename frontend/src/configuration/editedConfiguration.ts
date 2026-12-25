@@ -102,9 +102,9 @@ export async function saveEditedConfiguration(): Promise<boolean> {
 }
 
 async function sendConfiguration(sentWrittenFloorConfiguration: WrittenFloorConfiguration): Promise<boolean> {
-  const configurationSave = await saveWrittenFloorConfiguration(sentWrittenFloorConfiguration);
-  if (configurationSave.state === "refused") {
-    showFoundFaults(configurationSave.configurationRefusal.placed_faults);
+  const configurationSaveOutcome = await saveWrittenFloorConfiguration(sentWrittenFloorConfiguration);
+  if (configurationSaveOutcome.state === "refused") {
+    showFoundFaults(configurationSaveOutcome.configurationRefusal.placed_faults);
     return false;
   }
   storedWrittenFloorConfiguration.value = sentWrittenFloorConfiguration;

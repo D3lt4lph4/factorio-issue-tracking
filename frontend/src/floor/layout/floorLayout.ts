@@ -27,7 +27,7 @@ import { linesWithFloor } from "./lineWithFloor";
 import type { OreLayout } from "./oreLayout";
 import { assignLanes, countLanes, lanePositions } from "./track/corridorLanes";
 import { linkedFactoryPairs } from "./track/linkedFactoryPairs";
-import { layStationPlatforms, layTrack, type StationPlatformLayout, type TrackLayout } from "./track/trackLayout";
+import { layYardPlatforms, layTrack, type YardPlatformLayout, type TrackLayout } from "./track/trackLayout";
 import { routeTracks } from "./track/trackRoute";
 import { factoryTopLeftPoint, layZoneGrid } from "./zone/zoneGrid";
 
@@ -57,7 +57,7 @@ export interface FloorLayout {
   /** They link the factories into one chain: one track fewer than there are factories. */
   tracks: TrackLayout[];
   /** The platforms built for the trains in the yards of the factories of rows. */
-  stationPlatforms: StationPlatformLayout[];
+  yardPlatforms: YardPlatformLayout[];
   /** The ground everything stands on, the factories and the tracks; it may start left of or above the factories. */
   bounds: Rect;
 }
@@ -73,7 +73,7 @@ export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapsho
   return joinFactories({
     laidFactories: measuredFactories.map((measuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
     trackLayouts: trackRoutes.map((trackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)),
-    stationPlatformLayouts: measuredFactories.flatMap((measuredFactory) => layStationPlatforms(measuredFactory, zoneGrid)),
+    yardPlatformLayouts: measuredFactories.flatMap((measuredFactory) => layYardPlatforms(measuredFactory, zoneGrid)),
   });
 }
 
@@ -111,10 +111,10 @@ function layFactory(measuredFactory: MeasuredFactory, topLeftPoint: Point): Laid
 interface FloorParts {
   laidFactories: LaidFactory[];
   trackLayouts: TrackLayout[];
-  stationPlatformLayouts: StationPlatformLayout[];
+  yardPlatformLayouts: YardPlatformLayout[];
 }
 
-function joinFactories({ laidFactories, trackLayouts, stationPlatformLayouts }: FloorParts): FloorLayout {
+function joinFactories({ laidFactories, trackLayouts, yardPlatformLayouts }: FloorParts): FloorLayout {
   const factoryLayouts = laidFactories.map(({ factoryLayout }) => factoryLayout);
   const fedLineLayouts: FedLineLayout[] = laidFactories.flatMap((laidFactory) => laidFactory.fedLineLayouts);
   const lineLayouts = fedLineLayouts.map(({ lineLayout }) => lineLayout);
@@ -140,7 +140,7 @@ function joinFactories({ laidFactories, trackLayouts, stationPlatformLayouts }: 
     ores: laidFactories.flatMap(({ oreLayouts }) => oreLayouts),
     factories: factoryLayouts,
     tracks: trackLayouts,
-    stationPlatforms: stationPlatformLayouts,
+    yardPlatforms: yardPlatformLayouts,
     bounds: groundBounds(factoryLayouts, trackLayouts),
   };
 }

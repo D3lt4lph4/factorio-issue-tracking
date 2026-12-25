@@ -9,7 +9,7 @@ const WRITTEN_CONFIGURATION_PATH = "/api/floor-configuration/written";
 const REFUSED_STATUS = 422;
 
 /** What became of a configuration sent to be saved: in force from now on, or refused with its faults and nothing stored. */
-export type ConfigurationSave =
+export type ConfigurationSaveOutcome =
   | { state: "saved"; floorConfiguration: FloorConfiguration }
   | { state: "refused"; configurationRefusal: ConfigurationRefusal };
 
@@ -21,7 +21,7 @@ export function fetchWrittenFloorConfiguration(): Promise<WrittenConfigurationIn
 /** Checks and saves a configuration. Throws when it could not be checked or stored; faults are no error but a refusal. */
 export async function saveWrittenFloorConfiguration(
   writtenFloorConfiguration: WrittenFloorConfiguration,
-): Promise<ConfigurationSave> {
+): Promise<ConfigurationSaveOutcome> {
   try {
     const floorConfiguration = await askBackEnd<FloorConfiguration>(
       "PUT",
