@@ -4,6 +4,18 @@ import type { BeltJunctionLayout } from "../layout/feederLayout";
 import { RAIL_THICKNESS } from "./Belt";
 import { beltColour, TILE } from "./floorPalette";
 
+/** How far the inlet reaches onto the collecting belt, as a share of a tile. */
+const INLET_REACH_SHARE = 0.55;
+const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
+
+/** The chevron: across, from the end of the inlet; down, in shares of a tile. */
+const CHEVRON_BACK_INSET_WIDTH = 12;
+const CHEVRON_TIP_INSET_WIDTH = 4;
+const CHEVRON_TOP_Y_SHARE = 0.36;
+const CHEVRON_TIP_Y_SHARE = 0.5;
+const CHEVRON_BOTTOM_Y_SHARE = 0.64;
+const CHEVRON_THICKNESS = 2.6;
+
 export class BeltTee extends Container {
   private readonly inlet = new Graphics();
 
@@ -16,17 +28,17 @@ export class BeltTee extends Container {
   update(beltJunctionLayout: BeltJunctionLayout): void {
     const colour = beltColour[beltJunctionLayout.state];
     this.position.set(beltJunctionLayout.rect.x * TILE, beltJunctionLayout.rect.y * TILE);
-    const reach = TILE * 0.55;
+    const reach = TILE * INLET_REACH_SHARE;
     const g = this.inlet.clear();
     // The inlet's surface covers the collecting belt's west rail: the opening.
     g.rect(0, RAIL_THICKNESS, reach, TILE - 2 * RAIL_THICKNESS).fill(colour.surface);
     for (const top of [0, TILE - RAIL_THICKNESS]) {
       g.rect(0, top, reach, RAIL_THICKNESS).fill(colour.rail);
-      g.rect(0, top, reach, 1.2).fill(colour.railLight);
+      g.rect(0, top, reach, RAIL_LIGHT_EDGE_THICKNESS).fill(colour.railLight);
     }
-    g.moveTo(reach - 12, TILE * 0.36)
-      .lineTo(reach - 4, TILE * 0.5)
-      .lineTo(reach - 12, TILE * 0.64)
-      .stroke({ width: 2.6, color: colour.chevron, cap: "round", join: "round" });
+    g.moveTo(reach - CHEVRON_BACK_INSET_WIDTH, TILE * CHEVRON_TOP_Y_SHARE)
+      .lineTo(reach - CHEVRON_TIP_INSET_WIDTH, TILE * CHEVRON_TIP_Y_SHARE)
+      .lineTo(reach - CHEVRON_BACK_INSET_WIDTH, TILE * CHEVRON_BOTTOM_Y_SHARE)
+      .stroke({ width: CHEVRON_THICKNESS, color: colour.chevron, cap: "round", join: "round" });
   }
 }

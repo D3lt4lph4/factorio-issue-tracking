@@ -2,8 +2,40 @@
 import { Container, Graphics } from "pixi.js";
 import { machineColour, stateColour } from "./floorPalette";
 
-/** Flashes per second. */
+const HIGHLIGHT_COLOUR = 0xffffff;
+const UNLIT_DOME_COLOUR = 0x6e1e17;
+
+const GLOW_CENTRE_Y = -1;
+/** Laid over each other, so the glow fades outwards. */
+const GLOW_DISCS = [
+  { radius: 20, opacity: 0.12 },
+  { radius: 14, opacity: 0.18 },
+  { radius: 9, opacity: 0.3 },
+];
+
+const BASE_TOP = 1;
+const BASE_WIDTH = 18;
+const BASE_HEIGHT = 6;
+const BASE_CORNER_RADIUS = 2;
+
+/** The flat side of the half circles of the dome and of the lens in it. */
+const DOME_BOTTOM = 2;
+const DOME_RADIUS = 7;
+const DOME_EDGE_THICKNESS = 1.4;
+const LENS_RADIUS = 5.6;
+const LENS_HIGHLIGHT_X = -2;
+const LENS_HIGHLIGHT_Y = -1;
+const LENS_HIGHLIGHT_RADIUS = 1.7;
+const LENS_HIGHLIGHT_OPACITY = 0.75;
+
 const FLASHES_PER_SECOND = 1.1;
+/** A `GAIN` is what the height of a flash adds to the look between two flashes. */
+const GLOW_OPACITY_BETWEEN_FLASHES = 0.15;
+const GLOW_OPACITY_GAIN = 0.85;
+const GLOW_SCALE_BETWEEN_FLASHES = 0.8;
+const GLOW_SCALE_GAIN = 0.35;
+const LENS_OPACITY_BETWEEN_FLASHES = 0.55;
+const LENS_OPACITY_GAIN = 0.45;
 
 export class Beacon extends Container {
   private readonly glow = new Graphics();
@@ -13,26 +45,27 @@ export class Beacon extends Container {
   constructor() {
     super();
     const redColour = stateColour.bottleneck;
-    for (const [radius, alpha] of [
-      [20, 0.12],
-      [14, 0.18],
-      [9, 0.3],
-    ] as const) {
-      this.glow.circle(0, -1, radius).fill({ color: redColour, alpha });
+    for (const { radius, opacity } of GLOW_DISCS) {
+      this.glow.circle(0, GLOW_CENTRE_Y, radius).fill({ color: redColour, alpha: opacity });
     }
-    this.dome.roundRect(-9, 1, 18, 6, 2).fill(machineColour.edge);
-    this.dome.moveTo(-7, 2).arc(0, 2, 7, Math.PI, 0).lineTo(-7, 2).fill(0x6e1e17).stroke({ width: 1.4, color: machineColour.edge });
-    this.lens.moveTo(-5.6, 2).arc(0, 2, 5.6, Math.PI, 0).lineTo(-5.6, 2).fill(redColour);
-    this.lens.circle(-2, -1, 1.7).fill({ color: 0xffffff, alpha: 0.75 });
+    this.dome.roundRect(-BASE_WIDTH / 2, BASE_TOP, BASE_WIDTH, BASE_HEIGHT, BASE_CORNER_RADIUS).fill(machineColour.edge);
+    this.dome
+      .moveTo(-DOME_RADIUS, DOME_BOTTOM)
+      .arc(0, DOME_BOTTOM, DOME_RADIUS, Math.PI, 0)
+      .lineTo(-DOME_RADIUS, DOME_BOTTOM)
+      .fill(UNLIT_DOME_COLOUR)
+      .stroke({ width: DOME_EDGE_THICKNESS, color: machineColour.edge });
+    this.lens.moveTo(-LENS_RADIUS, DOME_BOTTOM).arc(0, DOME_BOTTOM, LENS_RADIUS, Math.PI, 0).lineTo(-LENS_RADIUS, DOME_BOTTOM).fill(redColour);
+    this.lens.circle(LENS_HIGHLIGHT_X, LENS_HIGHLIGHT_Y, LENS_HIGHLIGHT_RADIUS).fill({ color: HIGHLIGHT_COLOUR, alpha: LENS_HIGHLIGHT_OPACITY });
     this.addChild(this.glow, this.dome, this.lens);
   }
 
   animate(seconds: number): void {
     const waveLevel = Math.max(0, Math.sin(seconds * FLASHES_PER_SECOND * Math.PI * 2));
     const flashLevel = waveLevel * waveLevel * waveLevel;
-    this.glow.alpha = 0.15 + 0.85 * flashLevel;
-    this.glow.scale.set(0.8 + 0.35 * flashLevel);
-    this.lens.alpha = 0.55 + 0.45 * flashLevel;
+    this.glow.alpha = GLOW_OPACITY_BETWEEN_FLASHES + GLOW_OPACITY_GAIN * flashLevel;
+    this.glow.scale.set(GLOW_SCALE_BETWEEN_FLASHES + GLOW_SCALE_GAIN * flashLevel);
+    this.lens.alpha = LENS_OPACITY_BETWEEN_FLASHES + LENS_OPACITY_GAIN * flashLevel;
   }
 
   rest(): void {

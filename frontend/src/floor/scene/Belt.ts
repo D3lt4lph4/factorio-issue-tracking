@@ -11,6 +11,38 @@ export const BELT_SPEED = 0.7;
 /** Height of a rail, in pixels of a tile. */
 export const RAIL_THICKNESS = 6;
 const SLATS_PER_TILE = 4;
+const MILLISECONDS_PER_SECOND = 1000;
+
+const TEXTURE_PIXELS_PER_WORLD_PIXEL = 3;
+/** Between the seam behind a slat and the slat. */
+const SLAT_GAP = 1;
+const SEAM_THICKNESS = 1.5;
+
+/** A rail has a light top edge and a dark lip towards the surface; the ends of the rollers show along it. */
+const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
+const RAIL_DARK_LIP_THICKNESS = 1.2;
+const ROLLER_RADIUS = 1.4;
+
+/** The chevron, in shares of a tile. */
+const CHEVRON_BACK_X_SHARE = 0.36;
+const CHEVRON_TIP_X_SHARE = 0.56;
+const CHEVRON_TOP_Y_SHARE = 0.34;
+const CHEVRON_TIP_Y_SHARE = 0.5;
+const CHEVRON_BOTTOM_Y_SHARE = 0.66;
+const CHEVRON_THICKNESS = 3.2;
+
+const EDGE_COLOUR = 0x000000;
+const EDGE_THICKNESS = 1;
+const EDGE_OPACITY = 0.5;
+
+const STOP_BAR_WIDTH = 4;
+const STOP_BAR_GAP_AT_BELT_EDGE = 2;
+const HAZARD_STRIPE_HEIGHT = 3;
+/** From the top of one hazard stripe to the top of the next. */
+const HAZARD_STRIPE_PITCH = 6;
+
+const OVERFLOW_FONT_SIZE = 13;
+const CENTRE_ANCHOR_SHARE = 0.5;
 
 export type BeltTextures = Record<BeltState, Texture>;
 
@@ -23,24 +55,23 @@ export function createBeltTextures(renderer: Renderer): BeltTextures {
     const pitch = TILE / SLATS_PER_TILE;
     for (let slatIndex = 0; slatIndex < SLATS_PER_TILE; slatIndex += 1) {
       const x = slatIndex * pitch;
-      g.rect(x + 1, RAIL_THICKNESS, pitch - 2.5, TILE - 2 * RAIL_THICKNESS).fill(colour.slat);
-      g.rect(x + pitch - 1.5, RAIL_THICKNESS, 1.5, TILE - 2 * RAIL_THICKNESS).fill(colour.seam);
+      g.rect(x + SLAT_GAP, RAIL_THICKNESS, pitch - (SLAT_GAP + SEAM_THICKNESS), TILE - 2 * RAIL_THICKNESS).fill(colour.slat);
+      g.rect(x + pitch - SEAM_THICKNESS, RAIL_THICKNESS, SEAM_THICKNESS, TILE - 2 * RAIL_THICKNESS).fill(colour.seam);
     }
-    // Rails with a light top edge and a dark lip towards the surface; roller ends along them.
     for (const top of [0, TILE - RAIL_THICKNESS]) {
       g.rect(0, top, TILE, RAIL_THICKNESS).fill(colour.rail);
-      g.rect(0, top, TILE, 1.2).fill(colour.railLight);
-      g.rect(0, top === 0 ? RAIL_THICKNESS - 1.2 : top, TILE, 1.2).fill(colour.railDark);
+      g.rect(0, top, TILE, RAIL_LIGHT_EDGE_THICKNESS).fill(colour.railLight);
+      g.rect(0, top === 0 ? RAIL_THICKNESS - RAIL_DARK_LIP_THICKNESS : top, TILE, RAIL_DARK_LIP_THICKNESS).fill(colour.railDark);
       for (let rollerIndex = 0; rollerIndex < SLATS_PER_TILE; rollerIndex += 1) {
-        g.circle(rollerIndex * pitch + pitch / 2, top + RAIL_THICKNESS / 2, 1.4).fill(colour.roller);
+        g.circle(rollerIndex * pitch + pitch / 2, top + RAIL_THICKNESS / 2, ROLLER_RADIUS).fill(colour.roller);
       }
     }
     // The chevron sits on the surface, so it travels with the slats.
-    g.moveTo(TILE * 0.36, TILE * 0.34)
-      .lineTo(TILE * 0.56, TILE * 0.5)
-      .lineTo(TILE * 0.36, TILE * 0.66)
-      .stroke({ width: 3.2, color: colour.chevron, cap: "round", join: "round" });
-    const texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, TILE, TILE), resolution: 3 });
+    g.moveTo(TILE * CHEVRON_BACK_X_SHARE, TILE * CHEVRON_TOP_Y_SHARE)
+      .lineTo(TILE * CHEVRON_TIP_X_SHARE, TILE * CHEVRON_TIP_Y_SHARE)
+      .lineTo(TILE * CHEVRON_BACK_X_SHARE, TILE * CHEVRON_BOTTOM_Y_SHARE)
+      .stroke({ width: CHEVRON_THICKNESS, color: colour.chevron, cap: "round", join: "round" });
+    const texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, TILE, TILE), resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL });
     g.destroy();
     return texture;
   };
@@ -68,7 +99,7 @@ export class Belt extends Container {
     this.surface.texture = this.beltTextures[state];
     this.surface.width = length;
     this.surface.height = TILE;
-    this.edge.clear().rect(0, 0, length, TILE).stroke({ width: 1, color: 0x000000, alpha: 0.5 });
+    this.edge.clear().rect(0, 0, length, TILE).stroke({ width: EDGE_THICKNESS, color: EDGE_COLOUR, alpha: EDGE_OPACITY });
 
     if (flow === "east") {
       this.position.set(rect.x * TILE, rect.y * TILE);
@@ -84,17 +115,17 @@ export class Belt extends Container {
     // A stopped belt into a station: hazard bar across its end, where the pile presses against the station.
     this.stopBar.clear();
     if (!this.moving && beltLayout.stepLabel !== null) {
-      const x = length - 4;
-      this.stopBar.rect(x, 2, 4, TILE - 4).fill(hazardColour.dark);
-      for (let y = 2; y < TILE - 2; y += 6) {
-        this.stopBar.rect(x, y, 4, 3).fill(hazardColour.stripe);
+      const x = length - STOP_BAR_WIDTH;
+      this.stopBar.rect(x, STOP_BAR_GAP_AT_BELT_EDGE, STOP_BAR_WIDTH, TILE - 2 * STOP_BAR_GAP_AT_BELT_EDGE).fill(hazardColour.dark);
+      for (let y = STOP_BAR_GAP_AT_BELT_EDGE; y < TILE - STOP_BAR_GAP_AT_BELT_EDGE; y += HAZARD_STRIPE_PITCH) {
+        this.stopBar.rect(x, y, STOP_BAR_WIDTH, HAZARD_STRIPE_HEIGHT).fill(hazardColour.stripe);
       }
     }
 
     if (beltLayout.overflow) {
       if (!this.overflowText) {
-        this.overflowText = floorText({ size: 13, colour: textColour.strong, weight: "700" });
-        this.overflowText.anchor.set(0.5);
+        this.overflowText = floorText({ size: OVERFLOW_FONT_SIZE, colour: textColour.strong, weight: "700" });
+        this.overflowText.anchor.set(CENTRE_ANCHOR_SHARE);
         this.addChild(this.overflowText);
       }
       this.overflowText.visible = true;
@@ -108,7 +139,7 @@ export class Belt extends Container {
   /** Advances the surface; does nothing on a stopped belt. */
   advance(deltaMs: number): void {
     if (this.moving) {
-      this.surface.tilePosition.x = (this.surface.tilePosition.x + (BELT_SPEED * TILE * deltaMs) / 1000) % TILE;
+      this.surface.tilePosition.x = (this.surface.tilePosition.x + (BELT_SPEED * TILE * deltaMs) / MILLISECONDS_PER_SECOND) % TILE;
     }
   }
 }

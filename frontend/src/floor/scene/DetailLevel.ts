@@ -2,8 +2,17 @@
 import type { Container } from "pixi.js";
 import { detailLevel } from "../layout/detailLevel";
 
+/** No level has been applied yet: any level differs from it. */
+const LEVEL_BEFORE_FIRST_ZOOM = -1;
+/** A smaller change is not worth redrawing. */
+const SMALLEST_APPLIED_LEVEL_CHANGE = 0.002;
+/** Up to this level the detailed layers are too faint to be seen. */
+const DETAILED_HIDDEN_UP_TO_LEVEL = 0.01;
+/** From this level on the simplified layers are too faint to be seen. */
+const SIMPLIFIED_HIDDEN_FROM_LEVEL = 0.99;
+
 export class DetailLevel {
-  private level = -1;
+  private level = LEVEL_BEFORE_FIRST_ZOOM;
 
   constructor(
     private readonly detailed: readonly Container[],
@@ -17,19 +26,19 @@ export class DetailLevel {
 
   apply(pixelsPerTile: number): void {
     const level = detailLevel(pixelsPerTile);
-    if (Math.abs(level - this.level) < 0.002) {
+    if (Math.abs(level - this.level) < SMALLEST_APPLIED_LEVEL_CHANGE) {
       return;
     }
     this.level = level;
     for (let index = 0; index < this.detailed.length; index += 1) {
       const layer = this.detailed[index]!;
       layer.alpha = level;
-      layer.visible = level > 0.01;
+      layer.visible = level > DETAILED_HIDDEN_UP_TO_LEVEL;
     }
     for (let index = 0; index < this.simplified.length; index += 1) {
       const layer = this.simplified[index]!;
       layer.alpha = 1 - level;
-      layer.visible = level < 0.99;
+      layer.visible = level < SIMPLIFIED_HIDDEN_FROM_LEVEL;
     }
   }
 }

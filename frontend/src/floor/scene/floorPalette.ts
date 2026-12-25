@@ -204,7 +204,10 @@ export const textColour = {
   warning: 0xffb35c,
 };
 
+const HEXADECIMAL_BASE_SIZE = 16;
+const COLOUR_DIGIT_COUNT = 6;
+
 /** For CSS: `#rrggbb`. */
 export function cssColour(colour: number): string {
-  return `#${colour.toString(16).padStart(6, "0")}`;
+  return `#${colour.toString(HEXADECIMAL_BASE_SIZE).padStart(COLOUR_DIGIT_COUNT, "0")}`;
 }

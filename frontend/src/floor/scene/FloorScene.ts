@@ -51,6 +51,32 @@ const SMALL_NAME_SIZE = 15;
 const LARGE_NAME_SIZE = 30;
 const GROUP_NAME_SIZE = 22;
 
+/** The farthest a tap reaches around itself, however far out the zoom is. In tiles. */
+const MAX_TAP_REACH = 0.6;
+/** From this level of detail on, the work items answer to taps and to the pointer. */
+const ITEMS_ANSWER_FROM_DETAIL_LEVEL = 0.5;
+
+/** Room for the names, in tiles. */
+const ROOM_WIDTH_BESIDE_GROUP_NAME = 0.8;
+const FACTORY_NAME_HEIGHT_ABOVE_WALL = 1;
+const COLUMN_NAME_MAX_WIDTH = 5;
+const ROOM_WIDTH_BESIDE_ROW_NAME = 0.6;
+const NAME_MAX_WIDTH_WITHOUT_ROW = 8;
+
+const MIN_CANVAS_SIZE = 1;
+/** The user can zoom out until the whole floor takes this share of the view. */
+const WHOLE_FLOOR_MIN_SHARE_OF_VIEW = 0.35;
+/** What is shown above and below a revealed place along with it, in tiles. */
+const REVEALED_HEIGHT_ABOVE = 1;
+const REVEALED_HEIGHT_BELOW = 0.5;
+/** From the top of a station to the point of it that scripted checks aim at, in tiles. */
+const STATION_CHECK_POINT_OFFSET_Y = 0.4;
+
+const MILLISECONDS_PER_SECOND = 1000;
+/** The smoothed work per frame is mostly what it was, plus a little of the last frame's. */
+const PREVIOUS_WORK_SHARE = 0.95;
+const LAST_FRAME_WORK_SHARE = 0.05;
+
 const stationKey = (layout: { lineKey: string; step: { label: string } }) => `${layout.lineKey}|${layout.step.label}`;
 
 export class FloorScene {
@@ -168,8 +194,8 @@ export class FloorScene {
   static async create(host: HTMLElement, onSelect: (hit: FloorHit | null) => void): Promise<FloorScene> {
     const app = new Application();
     await app.init({
-      width: Math.max(1, host.clientWidth),
-      height: Math.max(1, host.clientHeight),
+      width: Math.max(MIN_CANVAS_SIZE, host.clientWidth),
+      height: Math.max(MIN_CANVAS_SIZE, host.clientHeight),
       background: floorColour.ground,
       antialias: true,
       autoDensity: true,
@@ -193,11 +219,11 @@ export class FloorScene {
     for (let index = 0; index < this.storageTankList.length; index += 1) {
       this.storageTankList[index]!.setDetail(this.detailLevel.current);
     }
-    if (this.itemTooltip.visible && this.detailLevel.current < 0.5) {
+    if (this.itemTooltip.visible && this.detailLevel.current < ITEMS_ANSWER_FROM_DETAIL_LEVEL) {
       this.itemTooltip.hide();
     }
     if (this.motion) {
-      this.seconds += deltaMs / 1000;
+      this.seconds += deltaMs / MILLISECONDS_PER_SECOND;
       const seconds = this.seconds;
       for (let index = 0; index < this.beltList.length; index += 1) {
         this.beltList[index]!.advance(deltaMs);
@@ -224,7 +250,7 @@ export class FloorScene {
       this.itemTravel.advance(deltaMs);
       this.defence?.advance(deltaMs);
     }
-    this.workMs = this.workMs * 0.95 + (performance.now() - startedMs) * 0.05;
+    this.workMs = this.workMs * PREVIOUS_WORK_SHARE + (performance.now() - startedMs) * LAST_FRAME_WORK_SHARE;
     this.frameCount += 1;
   }
 
@@ -274,11 +300,16 @@ export class FloorScene {
       return;
     }
     const reach = (pointerType === "mouse" ? MOUSE_REACH : TOUCH_REACH) / this.camera.scale / TILE;
-    this.onSelect(hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: Math.min(reach, 0.6), withItems: this.detailLevel.current >= 0.5 }));
+    this.onSelect(
+      hitTest(this.floorLayout, this.worldPoint(screen), {
+        tolerance: Math.min(reach, MAX_TAP_REACH),
+        withItems: this.detailLevel.current >= ITEMS_ANSWER_FROM_DETAIL_LEVEL,
+      }),
+    );
   }
 
   private hover(screen: { x: number; y: number } | null): void {
-    const detailed = this.detailLevel.current >= 0.5;
+    const detailed = this.detailLevel.current >= ITEMS_ANSWER_FROM_DETAIL_LEVEL;
     const floorHit =
       screen && this.floorLayout
         ? hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withItems: detailed })
@@ -443,13 +474,17 @@ export class FloorScene {
       keyOf: (group) => group.name,
       create: (groupLayout) =>
         this.chestLayer.addChild(
-          new LineName({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, GROUP_NAME_SIZE, groupLayout.rect.w - 0.8),
+          new LineName(
+            { lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt },
+            GROUP_NAME_SIZE,
+            groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME,
+          ),
         ),
       update: (lineName, groupLayout) =>
-        lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - 0.8),
+        lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME),
     });
     // A factory's name is written above its top wall, at its left.
-    const factoryName = ({ kind, name, rect }: FactoryLayout) => ({ lineKey: kind, text: name, at: { x: rect.x, y: rect.y - 1 } });
+    const factoryName = ({ kind, name, rect }: FactoryLayout) => ({ lineKey: kind, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
     this.factoryNames = reuseByKey({
       existing: this.factoryNames,
       layouts: floorLayout.factories,
@@ -459,10 +494,10 @@ export class FloorScene {
     });
     const rowWidth = (lineKey: string) => {
       if (columnKeys.has(lineKey)) {
-        return 5;
+        return COLUMN_NAME_MAX_WIDTH;
       }
       const rowLayout = floorLayout.rows.find((candidate) => candidate.lineKey === lineKey);
-      return rowLayout ? rowLayout.endX - rowLayout.startX - 0.6 : 8;
+      return rowLayout ? rowLayout.endX - rowLayout.startX - ROOM_WIDTH_BESIDE_ROW_NAME : NAME_MAX_WIDTH_WITHOUT_ROW;
     };
     this.smallLineNames = reuseByKey({
       existing: this.smallLineNames,
@@ -644,7 +679,7 @@ export class FloorScene {
     const room = (boxRect: Rect) =>
       Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - 2 * padding) / (boxRect.h * TILE));
     const wholeRect = wholeFrame(floorLayout);
-    this.camera.setMinScale(Math.min(room(wholeRect) * 0.35, 1));
+    this.camera.setMinScale(Math.min(room(wholeRect) * WHOLE_FLOOR_MIN_SHARE_OF_VIEW, 1));
     let framedRect = wholeRect;
     if (to === "initial") {
       framedRect = initialFrame(floorLayout, this.viewSize);
@@ -696,7 +731,15 @@ export class FloorScene {
     const selectedHoverable = this.drawnFor(floorSelection);
     if (selectedHoverable) {
       const { rect } = selectedHoverable.layout;
-      this.camera.reveal({ x: rect.x * TILE, y: (rect.y - 1) * TILE, width: rect.w * TILE, height: (rect.h + 1.5) * TILE }, this.viewSize);
+      this.camera.reveal(
+        {
+          x: rect.x * TILE,
+          y: (rect.y - REVEALED_HEIGHT_ABOVE) * TILE,
+          width: rect.w * TILE,
+          height: (rect.h + (REVEALED_HEIGHT_ABOVE + REVEALED_HEIGHT_BELOW)) * TILE,
+        },
+        this.viewSize,
+      );
     }
   }
 
@@ -707,7 +750,7 @@ export class FloorScene {
       return null;
     }
     const { rect } = machine.layout;
-    return this.camera.worldToScreen({ x: (rect.x + rect.w / 2) * TILE, y: (rect.y + 0.4) * TILE });
+    return this.camera.worldToScreen({ x: (rect.x + rect.w / 2) * TILE, y: (rect.y + STATION_CHECK_POINT_OFFSET_Y) * TILE });
   }
 
   /** Where the line's storage tank is on screen, in CSS pixels from the canvas' top-left; for scripted checks. */

@@ -19,9 +19,15 @@ interface Trip {
 
 /** The share of a leaving trip at its end during which the item sinks into the chest. */
 const SINK_SHARE = 0.18;
+/** How much of its size an item has lost when it is wholly sunk. */
+const SIZE_SHARE_LOST_BY_SINKING = 0.75;
+/** A trip takes some time, so that the share of it that has passed can be told. */
+const MIN_TRIP_DURATION_MS = 1;
+/** An item speeds up until here and slows down after. */
+const HALFWAY_SHARE = 0.5;
 
 function ease(share: number): number {
-  return share < 0.5 ? 2 * share * share : 1 - 2 * (1 - share) * (1 - share);
+  return share < HALFWAY_SHARE ? 2 * share * share : 1 - 2 * (1 - share) * (1 - share);
 }
 
 export class ItemTravel {
@@ -46,7 +52,7 @@ export class ItemTravel {
       pathPoints: travel.pathPoints,
       length: pathLength(travel.pathPoints),
       delayMs: travel.delayMs,
-      durationMs: Math.max(1, travel.durationMs),
+      durationMs: Math.max(MIN_TRIP_DURATION_MS, travel.durationMs),
       elapsedMs: 0,
       leaves: travel.leaves,
     };
@@ -68,7 +74,7 @@ export class ItemTravel {
     trip.drawnItem.position.set(this.currentPoint.x * TILE, this.currentPoint.y * TILE);
     if (trip.leaves) {
       const sinkShare = Math.max(0, (tripShare - (1 - SINK_SHARE)) / SINK_SHARE);
-      trip.drawnItem.scale.set(1 - 0.75 * sinkShare);
+      trip.drawnItem.scale.set(1 - SIZE_SHARE_LOST_BY_SINKING * sinkShare);
     }
   }
 

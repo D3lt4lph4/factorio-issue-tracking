@@ -2,6 +2,10 @@
 import { Text } from "pixi.js";
 import { FONT_FAMILY } from "./floorPalette";
 
+/** Text is drawn this much finer than the floor, to stay sharp when zoomed in. */
+const TEXTURE_PIXELS_PER_WORLD_PIXEL = 3;
+const LINE_HEIGHT_RATIO = 1.2;
+
 export interface FloorTextStyle {
   size: number;
   colour: number;
@@ -13,7 +17,7 @@ export interface FloorTextStyle {
 
 export function floorText(floorTextStyle: FloorTextStyle): Text {
   return new Text({
-    resolution: 3,
+    resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL,
     style: {
       fontFamily: FONT_FAMILY,
       fontSize: floorTextStyle.size,
@@ -23,7 +27,7 @@ export function floorText(floorTextStyle: FloorTextStyle): Text {
       letterSpacing: floorTextStyle.letterSpacing ?? 0,
       wordWrap: floorTextStyle.wrapWidth !== undefined,
       wordWrapWidth: floorTextStyle.wrapWidth ?? 0,
-      lineHeight: Math.round(floorTextStyle.size * 1.2),
+      lineHeight: Math.round(floorTextStyle.size * LINE_HEIGHT_RATIO),
     },
   });
 }

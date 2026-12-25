@@ -5,8 +5,47 @@ import { RAIL_THICKNESS } from "./Belt";
 import { beltColour, machineColour, TILE } from "./floorPalette";
 
 const RIM_WIDTH = 6;
+
+const SHADOW_OFFSET_X = 3;
+const SHADOW_OFFSET_Y = 4;
+const SHADOW_OPACITY = 0.45;
+
+/** How much of each corner is cut off to make an octagon: of the housing, and of the plate on it. */
+const HOUSING_CUT_SIZE = 9;
+const PLATE_INSET_WIDTH = 2;
+const PLATE_CUT_SIZE = 8;
+
+/** How far a mouth reaches past the rim, over the merger's own tile. */
+const MOUTH_REACH_INSIDE_RIM = 4;
+
+/** The round well in the housing where the diverter turns. */
+const WELL_GAP_INSIDE_TILE = 3;
+const WELL_EDGE_THICKNESS = 2;
+
+const BOLT_INSET_WIDTH = 5;
+const BOLT_OFFSET_FROM_MIDDLE_Y = 12;
+const BOLT_RADIUS = 1.5;
+
+/** Three curved vanes sweep the items round to the outlet; each starts near the centre and bends as it goes out. */
+const VANE_COUNT = 3;
+const VANE_START_RADIUS = 4;
+const VANE_BEND_ANGLE = 0.5;
+const VANE_BEND_RADIUS_SHARE = 0.7;
+const VANE_END_ANGLE = 0.9;
+const VANE_GAP_INSIDE_TILE = 5;
+const VANE_THICKNESS = 3;
+
+const CAP_RADIUS = 4.5;
+const CAP_EDGE_THICKNESS = 1.5;
+
+/** The arrow showing the way out, east. */
+const ARROW_BACK_INSET_WIDTH = 9;
+const ARROW_TIP_INSET_WIDTH = 3;
+const ARROW_HALF_HEIGHT = 5;
+
 /** Radians per second. */
 const DIVERTER_SPEED = 1.4;
+const MILLISECONDS_PER_SECOND = 1000;
 
 function octagon(g: Graphics, { left, top, size, cutSize }: { left: number; top: number; size: number; cutSize: number }): Graphics {
   return g.poly([
@@ -41,24 +80,32 @@ export class Merger extends Container {
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g = this.housing.clear();
-    octagon(g, { left: -RIM_WIDTH + 3, top: -RIM_WIDTH + 4, size: size + 2 * RIM_WIDTH, cutSize: 9 }).fill({ color: machineColour.shadow, alpha: 0.45 });
-    octagon(g, { left: -RIM_WIDTH, top: -RIM_WIDTH, size: size + 2 * RIM_WIDTH, cutSize: 9 }).fill(machineColour.edge);
-    octagon(g, { left: -RIM_WIDTH + 2, top: -RIM_WIDTH + 2, size: size + 2 * RIM_WIDTH - 4, cutSize: 8 }).fill(machineColour.bodyDark);
+    octagon(g, { left: -RIM_WIDTH + SHADOW_OFFSET_X, top: -RIM_WIDTH + SHADOW_OFFSET_Y, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill({
+      color: machineColour.shadow,
+      alpha: SHADOW_OPACITY,
+    });
+    octagon(g, { left: -RIM_WIDTH, top: -RIM_WIDTH, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill(machineColour.edge);
+    octagon(g, {
+      left: -RIM_WIDTH + PLATE_INSET_WIDTH,
+      top: -RIM_WIDTH + PLATE_INSET_WIDTH,
+      size: size + 2 * RIM_WIDTH - 2 * PLATE_INSET_WIDTH,
+      cutSize: PLATE_CUT_SIZE,
+    }).fill(machineColour.bodyDark);
     // Mouths: the inlets and, on the east, the outlet onto the fed line.
     const mouth = (side: Side | "east") => {
       const mouthWidth = TILE - 2 * RAIL_THICKNESS;
       switch (side) {
         case "north":
-          g.rect(RAIL_THICKNESS, -RIM_WIDTH, mouthWidth, RIM_WIDTH + 4).fill(colour.surface);
+          g.rect(RAIL_THICKNESS, -RIM_WIDTH, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
           break;
         case "south":
-          g.rect(RAIL_THICKNESS, size - 4, mouthWidth, RIM_WIDTH + 4).fill(colour.surface);
+          g.rect(RAIL_THICKNESS, size - MOUTH_REACH_INSIDE_RIM, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
           break;
         case "west":
-          g.rect(-RIM_WIDTH, RAIL_THICKNESS, RIM_WIDTH + 4, mouthWidth).fill(colour.surface);
+          g.rect(-RIM_WIDTH, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
           break;
         case "east":
-          g.rect(size - 4, RAIL_THICKNESS, RIM_WIDTH + 4, mouthWidth).fill(colour.surface);
+          g.rect(size - MOUTH_REACH_INSIDE_RIM, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
           break;
       }
     };
@@ -66,40 +113,42 @@ export class Merger extends Container {
       mouth(side);
     }
     mouth("east");
-    g.circle(size / 2, size / 2, size / 2 - 3).fill(colour.surface).stroke({ width: 2, color: machineColour.slotEdge });
+    g.circle(size / 2, size / 2, size / 2 - WELL_GAP_INSIDE_TILE).fill(colour.surface).stroke({ width: WELL_EDGE_THICKNESS, color: machineColour.slotEdge });
     for (const [x, y] of [
-      [-RIM_WIDTH + 5, size / 2],
-      [size + RIM_WIDTH - 5, size / 2],
+      [-RIM_WIDTH + BOLT_INSET_WIDTH, size / 2],
+      [size + RIM_WIDTH - BOLT_INSET_WIDTH, size / 2],
     ] as const) {
-      g.circle(x, y - 12, 1.5).fill(machineColour.bolt);
-      g.circle(x, y + 12, 1.5).fill(machineColour.bolt);
+      g.circle(x, y - BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
+      g.circle(x, y + BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
     }
 
-    // Three curved vanes sweeping items round to the outlet.
     const d = this.diverter.clear();
     this.diverter.position.set(size / 2, size / 2);
-    const radius = size / 2 - 5;
-    for (let vaneIndex = 0; vaneIndex < 3; vaneIndex += 1) {
-      const angle = (vaneIndex * Math.PI * 2) / 3;
-      d.moveTo(Math.cos(angle) * 4, Math.sin(angle) * 4)
+    const radius = size / 2 - VANE_GAP_INSIDE_TILE;
+    for (let vaneIndex = 0; vaneIndex < VANE_COUNT; vaneIndex += 1) {
+      const angle = (vaneIndex * Math.PI * 2) / VANE_COUNT;
+      d.moveTo(Math.cos(angle) * VANE_START_RADIUS, Math.sin(angle) * VANE_START_RADIUS)
         .quadraticCurveTo(
-          Math.cos(angle + 0.5) * radius * 0.7,
-          Math.sin(angle + 0.5) * radius * 0.7,
-          Math.cos(angle + 0.9) * radius,
-          Math.sin(angle + 0.9) * radius,
+          Math.cos(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,
+          Math.sin(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,
+          Math.cos(angle + VANE_END_ANGLE) * radius,
+          Math.sin(angle + VANE_END_ANGLE) * radius,
         )
-        .stroke({ width: 3, color: colour.rail, cap: "round" });
+        .stroke({ width: VANE_THICKNESS, color: colour.rail, cap: "round" });
     }
-    this.cap.clear().circle(size / 2, size / 2, 4.5).fill(colour.railLight).stroke({ width: 1.5, color: machineColour.edge });
-    // The way out, east.
+    this.cap.clear().circle(size / 2, size / 2, CAP_RADIUS).fill(colour.railLight).stroke({ width: CAP_EDGE_THICKNESS, color: machineColour.edge });
     this.cap
-      .poly([size - 9, size / 2 - 5, size - 3, size / 2, size - 9, size / 2 + 5])
+      .poly([
+        size - ARROW_BACK_INSET_WIDTH, size / 2 - ARROW_HALF_HEIGHT,
+        size - ARROW_TIP_INSET_WIDTH, size / 2,
+        size - ARROW_BACK_INSET_WIDTH, size / 2 + ARROW_HALF_HEIGHT,
+      ])
       .fill(colour.railLight);
   }
 
   advance(deltaMs: number): void {
     if (this.moving) {
-      this.diverter.rotation = (this.diverter.rotation + (DIVERTER_SPEED * deltaMs) / 1000) % (Math.PI * 2);
+      this.diverter.rotation = (this.diverter.rotation + (DIVERTER_SPEED * deltaMs) / MILLISECONDS_PER_SECOND) % (Math.PI * 2);
     }
   }
 }

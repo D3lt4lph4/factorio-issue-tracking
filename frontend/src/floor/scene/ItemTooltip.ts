@@ -8,9 +8,31 @@ import { machineColour, textColour, toneColour } from "./floorPalette";
 
 const PADDING = 8;
 const MAX_WIDTH = 260;
+/** Kept free on every side between the card and the edge of the view. */
+const VIEW_MARGIN = 4;
+/** From the pointer to the card, across and down. */
+const GAP_BESIDE_POINTER = 14;
+
+const CARD_CORNER_RADIUS = 6;
+const CARD_OPACITY = 0.96;
+const CARD_EDGE_THICKNESS = 1;
+
+/** The stripe down the card's left side, in the colour of the item's age. */
+const TONE_STRIPE_WIDTH = 4;
+const TONE_STRIPE_CORNER_RADIUS = 2;
+const TONE_STRIPE_REACH_INTO_PADDING = 2;
+/** What the texts leave free at their left for the stripe. */
+const TONE_STRIPE_ROOM_WIDTH = 8;
+
+const TITLE_FONT_SIZE = 13;
+const DETAIL_FONT_SIZE = 12;
+const GAP_BELOW_TITLE = 3;
+
+/** From this many days on, a count is written without its decimal. */
+const MIN_DAY_COUNT_WRITTEN_WHOLE = 10;
 
 function days(dayCount: number): string {
-  return dayCount >= 10 ? dayCount.toFixed(0) : dayCount.toFixed(1).replace(/\.0$/, "");
+  return dayCount >= MIN_DAY_COUNT_WRITTEN_WHOLE ? dayCount.toFixed(0) : dayCount.toFixed(1).replace(/\.0$/, "");
 }
 
 export class ItemTooltip extends Container {
@@ -21,8 +43,8 @@ export class ItemTooltip extends Container {
 
   constructor() {
     super();
-    this.title = floorText({ size: 13, colour: textColour.strong, weight: "600", wrapWidth: MAX_WIDTH - 2 * PADDING });
-    this.detail = floorText({ size: 12, colour: textColour.muted });
+    this.title = floorText({ size: TITLE_FONT_SIZE, colour: textColour.strong, weight: "600", wrapWidth: MAX_WIDTH - 2 * PADDING });
+    this.detail = floorText({ size: DETAIL_FONT_SIZE, colour: textColour.muted });
     this.title.resolution = window.devicePixelRatio || 1;
     this.detail.resolution = window.devicePixelRatio || 1;
     this.addChild(this.card, this.title, this.detail);
@@ -36,23 +58,24 @@ export class ItemTooltip extends Container {
       this.shownFloorItem = floorItem;
       this.title.text = `#${floorItem.iid} ${floorItem.title}`;
       this.detail.text = `${days(floorItem.days_in_step)} of ${days(floorItem.expected_days)} days in step`;
-      this.title.position.set(PADDING + 8, PADDING);
-      this.detail.position.set(PADDING + 8, PADDING + this.title.height + 3);
-      const width = Math.min(MAX_WIDTH, Math.max(this.title.width, this.detail.width) + 2 * PADDING + 8);
+      this.title.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING);
+      this.detail.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING + this.title.height + GAP_BELOW_TITLE);
+      const width = Math.min(MAX_WIDTH, Math.max(this.title.width, this.detail.width) + 2 * PADDING + TONE_STRIPE_ROOM_WIDTH);
       const height = this.detail.y + this.detail.height + PADDING;
       this.card
         .clear()
-        .roundRect(0, 0, width, height, 6)
-        .fill({ color: machineColour.edge, alpha: 0.96 })
-        .stroke({ width: 1, color: machineColour.slotEdge })
-        .roundRect(PADDING - 2, PADDING, 4, height - 2 * PADDING, 2)
+        .roundRect(0, 0, width, height, CARD_CORNER_RADIUS)
+        .fill({ color: machineColour.edge, alpha: CARD_OPACITY })
+        .stroke({ width: CARD_EDGE_THICKNESS, color: machineColour.slotEdge })
+        .roundRect(PADDING - TONE_STRIPE_REACH_INTO_PADDING, PADDING, TONE_STRIPE_WIDTH, height - 2 * PADDING, TONE_STRIPE_CORNER_RADIUS)
         .fill(toneColour[floorItem.age_tone]);
     }
     const width = this.card.width;
     const height = this.card.height;
-    const left = pointerPoint.x + 14 + width > viewSize.width ? pointerPoint.x - 14 - width : pointerPoint.x + 14;
-    const top = Math.min(viewSize.height - height - 4, Math.max(4, pointerPoint.y + 14));
-    this.position.set(Math.max(4, left), top);
+    const left =
+      pointerPoint.x + GAP_BESIDE_POINTER + width > viewSize.width ? pointerPoint.x - GAP_BESIDE_POINTER - width : pointerPoint.x + GAP_BESIDE_POINTER;
+    const top = Math.min(viewSize.height - height - VIEW_MARGIN, Math.max(VIEW_MARGIN, pointerPoint.y + GAP_BESIDE_POINTER));
+    this.position.set(Math.max(VIEW_MARGIN, left), top);
     this.visible = true;
   }
 

@@ -13,7 +13,26 @@ export interface Box {
 /** A pointer that moved less than this (in screen pixels) between down and up made a tap. */
 const TAP_SLOP_DISTANCE = 8;
 const MAX_SCALE = 4;
+/** The farthest the user can zoom out until the size of the floor is known. */
+const MIN_SCALE_BEFORE_FIRST_FLOOR = 0.1;
+const PINCH_POINTER_COUNT = 2;
+
+/** The browser's `deltaMode` of a wheel that counts in lines of text, not in pixels. */
+const WHEEL_DELTA_MODE_LINE = 1;
+/** In pixels. */
+const WHEEL_LINE_HEIGHT = 16;
+/** One pixel of wheel multiplies the scale by e to the power of this. */
+const WHEEL_ZOOM_PER_PIXEL = 0.0015;
+
 const GLIDE_MS = 800;
+/** A glide speeds up until here and slows down after. */
+const HALFWAY_SHARE = 0.5;
+/** The easing follows the cube of the time passed; scaled by this, it has covered half the way at half the time. */
+const EASING_POWER = 3;
+const EASING_SCALE = 4;
+
+/** How far a revealed box is kept from the edges of the view, in screen pixels. */
+const REVEAL_MARGIN = 24;
 
 /** What the middle of the view shows: a point of the world, at a scale. */
 interface Sight {
@@ -38,7 +57,7 @@ export class Camera {
   private pressStart: { x: number; y: number } | null = null;
   private dragged = false;
   private pinch: { distance: number; scale: number } | null = null;
-  private minScale = 0.1;
+  private minScale = MIN_SCALE_BEFORE_FIRST_FLOOR;
   private gliding: { fromSight: Sight; toSight: Sight; viewSize: Size; elapsedMs: number } | null = null;
   /** True while the view is as `fit` left it, so it can be fitted again when the view changes size. */
   fitted = false;
@@ -104,7 +123,7 @@ export class Camera {
     if (this.pointers.size === 1) {
       this.pressStart = this.local(event);
       this.dragged = false;
-    } else if (this.pointers.size === 2) {
+    } else if (this.pointers.size === PINCH_POINTER_COUNT) {
       const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
       this.pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: this.scale };
       this.dragged = true;
@@ -121,7 +140,7 @@ export class Camera {
       return;
     }
     const current = this.local(event);
-    if (this.pointers.size >= 2 && this.pinch) {
+    if (this.pointers.size >= PINCH_POINTER_COUNT && this.pinch) {
       const before = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
       const midBefore = { x: (before[0].x + before[1].x) / 2, y: (before[0].y + before[1].y) / 2 };
       this.pointers.set(event.pointerId, current);
@@ -150,7 +169,7 @@ export class Camera {
     }
     const wasOnly = this.pointers.size === 1;
     this.pointers.delete(event.pointerId);
-    if (this.pointers.size < 2) {
+    if (this.pointers.size < PINCH_POINTER_COUNT) {
       this.pinch = null;
     }
     if (wasOnly && completed && !this.dragged) {
@@ -166,8 +185,8 @@ export class Camera {
     this.stop();
     this.onInteract();
     this.fitted = false;
-    const deltaUnitSize = event.deltaMode === 1 ? 16 : 1;
-    this.zoomAt(this.scale * Math.exp(-event.deltaY * deltaUnitSize * 0.0015), this.local(event));
+    const deltaUnitSize = event.deltaMode === WHEEL_DELTA_MODE_LINE ? WHEEL_LINE_HEIGHT : 1;
+    this.zoomAt(this.scale * Math.exp(-event.deltaY * deltaUnitSize * WHEEL_ZOOM_PER_PIXEL), this.local(event));
   }
 
   /**
@@ -203,7 +222,7 @@ export class Camera {
     const { fromSight, toSight, viewSize } = this.gliding;
     this.gliding.elapsedMs += deltaMs;
     const share = Math.min(1, this.gliding.elapsedMs / GLIDE_MS);
-    const easedShare = share < 0.5 ? 4 * share * share * share : 1 - Math.pow(-2 * share + 2, 3) / 2;
+    const easedShare = share < HALFWAY_SHARE ? EASING_SCALE * share * share * share : 1 - Math.pow(-2 * share + 2, EASING_POWER) / 2;
     this.show(
       {
         x: fromSight.x + (toSight.x - fromSight.x) * easedShare,
@@ -245,7 +264,7 @@ export class Camera {
   }
 
   /** Pans (without zooming) so that `box` is in view, when it is not already. */
-  reveal(box: Box, viewSize: Size, margin = 24): void {
+  reveal(box: Box, viewSize: Size, margin = REVEAL_MARGIN): void {
     this.stop();
     const topLeft = this.worldToScreen({ x: box.x, y: box.y });
     const bottomRight = this.worldToScreen({ x: box.x + box.width, y: box.y + box.height });

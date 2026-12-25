@@ -22,6 +22,128 @@ const SHOT_SECONDS = 0.14;
 const TRACER_SECONDS = 0.07;
 const CORPSE_SECONDS = 4;
 const TURN_PER_SECOND = 9;
+/** A turret fires once its gun points this near to its biter, in radians. */
+const AIM_TOLERANCE_ANGLE = 0.3;
+/** From the centre of the gun to the middle of the flash of its shot. */
+const FLASH_DISTANCE = 22;
+/** From the floor's edge to the centre of a turret, in tiles. */
+const TURRET_INSET_DISTANCE = 0.5;
+
+const SHADOW_COLOUR = 0x000000;
+
+const WALL_SHADOW_OFFSET_X = 3;
+const WALL_SHADOW_OFFSET_Y = 4;
+const WALL_SHADOW_OPACITY = 0.4;
+const WALL_HIGHLIGHT_THICKNESS = 3;
+const WALL_JOINT_THICKNESS = 1;
+const WALL_JOINT_COLOUR = 0x000000;
+const WALL_JOINT_OPACITY = 0.3;
+
+const GATE_POST_LENGTH = 8;
+/** A post stands out of the wall by this much on each side. */
+const GATE_POST_OVERHANG_WIDTH = 3;
+const GATE_LEAF_INSET_WIDTH = 2;
+const GATE_LEAF_EDGE_LENGTH = 3;
+/** Of an opening gate, a leaf shorter than this is no longer drawn. */
+const SHORTEST_GATE_LEAF_LENGTH = 1;
+
+const TURRET_RING_RADIUS = 15;
+const TURRET_BASE_RADIUS = 12.5;
+const TURRET_SHADOW_OFFSET_X = 2;
+const TURRET_SHADOW_OFFSET_Y = 3;
+const TURRET_SHADOW_OPACITY = 0.4;
+
+/** The gun is drawn pointing east, around its own centre: offsets along it are x, and its two barrels lie on either side of its axis. */
+const BARREL_OFFSET_X = 4;
+const BARREL_LENGTH = 15;
+const BARREL_THICKNESS = 3;
+const BARREL_GAP_FROM_AXIS = 2;
+const MUZZLE_OFFSET_X = 17;
+const MUZZLE_LENGTH = 3;
+const MUZZLE_THICKNESS = 4;
+const MUZZLE_GAP_FROM_AXIS = 1.5;
+const GUN_BODY_BACK_DISTANCE = 9;
+const GUN_BODY_LENGTH = 16;
+const GUN_BODY_WIDTH = 16;
+const GUN_BODY_CORNER_RADIUS = 4;
+const HATCH_BACK_DISTANCE = 6;
+const HATCH_LENGTH = 8;
+const HATCH_WIDTH = 10;
+const HATCH_CORNER_RADIUS = 2;
+
+const FIRST_WAVE_DELAY_SECONDS = 1;
+const SHORTEST_WAVE_DELAY_SECONDS = 0.2;
+const RANDOM_WAVE_DELAY_SECONDS = 0.7;
+/** No wave is sent while there are this many biters for each turret, the dead ones included. */
+const BITER_COUNT_LIMIT_PER_TURRET = 8;
+/** A wave has at least the smallest count; chance adds up to one less than the random count. */
+const SMALLEST_WAVE_BITER_COUNT = 3;
+const RANDOM_WAVE_BITER_COUNT = 6;
+/** Where a wave starts, in tiles: how far out from its turret, and over what width beside it and around the wave's middle. */
+const SHORTEST_WAVE_DISTANCE = 7;
+const RANDOM_WAVE_DISTANCE = 3;
+const WAVE_START_WIDTH = 8;
+const WAVE_SCATTER_WIDTH = 4;
+
+/** A biter's size is a scale: 1 is the size its radius is given for. */
+const SMALLEST_BITER_SCALE = 0.7;
+const RANDOM_BITER_SCALE = 0.7;
+/** Tiles per second. */
+const SLOWEST_BITER_SPEED = 1.6;
+const RANDOM_BITER_SPEED = 1.6;
+/** The number of shots a biter takes: a fixed part, and what its size adds. */
+const BASE_SHOT_COUNT = 1;
+const SHOT_COUNT_PER_BITER_SCALE = 3;
+/** The biters' legs do not swing in step: each starts at a random angle below this one. */
+const RANDOM_STRIDE_ANGLE = 6;
+const STRIDE_ANGLE_PER_SECOND = 14;
+/** A running biter weaves: how far it turns aside, and how fast compared with its legs. */
+const WEAVE_ANGLE = 0.35;
+const WEAVE_TO_STRIDE_RATIO = 0.35;
+
+/** After a pause of the page, the fight goes on as if no more than this had passed. */
+const LONGEST_FRAME_MILLISECONDS = 100;
+const MILLISECONDS_PER_SECOND = 1000;
+
+const BITER_RADIUS = 9;
+
+/** The parts of a biter, alive or dead, are measured as shares of its radius. */
+const CORPSE_FADE_SECONDS = 1.5;
+const CORPSE_OPACITY = 0.8;
+const CORPSE_RADIUS_SHARE = 0.8;
+/** The blood's opacity, as a share of the corpse's. */
+const BLOOD_OPACITY_SHARE = 0.7;
+const BLOOD_POOL_RADIUS_SHARE = 1.5;
+const BLOOD_SPLASH_OFFSET_X_SHARE = 0.9;
+const BLOOD_SPLASH_OFFSET_Y_SHARE = 0.5;
+const BLOOD_SPLASH_RADIUS_SHARE = 0.6;
+
+const LEG_PAIR_GAP_SHARE = 0.55;
+const LEG_REACH_SHARE = 1.5;
+const LEG_SWING_DISTANCE_SHARE = 0.35;
+/** How far each pair of legs is in its stride ahead of the pair behind it. */
+const LEG_PAIR_STRIDE_ANGLE = 2;
+const LEG_THICKNESS = 1.6;
+const ABDOMEN_DISTANCE_SHARE = 0.9;
+const ABDOMEN_RADIUS_SHARE = 0.75;
+const BODY_RADIUS_SHARE = 0.85;
+const HEAD_DISTANCE_SHARE = 0.95;
+const HEAD_RADIUS_SHARE = 0.55;
+/** A mandible runs from its root on the head to its tip: how far each is ahead of the body's centre, and to the side of its axis. */
+const MANDIBLE_ROOT_DISTANCE_SHARE = 1.3;
+const MANDIBLE_ROOT_SIDE_OFFSET_SHARE = 0.35;
+const MANDIBLE_TIP_DISTANCE_SHARE = 1.85;
+const MANDIBLE_TIP_SIDE_OFFSET_SHARE = 0.12;
+const MANDIBLE_THICKNESS = 1.6;
+
+/** The shots at a biter end anywhere in a square of this width around its centre. */
+const SHOT_SCATTER_WIDTH = 6;
+const TRACER_THICKNESS = 1.5;
+const TRACER_OPACITY = 0.9;
+const IMPACT_RADIUS = 2.5;
+const IMPACT_OPACITY = 0.9;
+const FLASH_RADIUS = 5;
+const FLASH_OPACITY = 0.85;
 
 /** A gate as it is drawn: its centre along its wall and the outer or inner edge it starts from across it, in pixels. */
 interface Gate {
@@ -85,26 +207,25 @@ function turretSpots(width: number, height: number): { x: number; y: number; out
   const spots: { x: number; y: number; outX: number; outY: number }[] = [];
   const acrossCount = Math.max(1, Math.round(width / TURRET_DISTANCE));
   for (let index = 0; index <= acrossCount; index += 1) {
-    const x = 0.5 + (index / acrossCount) * (width - 1);
-    spots.push({ x, y: 0.5, outX: 0, outY: -1 }, { x, y: height - 0.5, outX: 0, outY: 1 });
+    const x = TURRET_INSET_DISTANCE + (index / acrossCount) * (width - 2 * TURRET_INSET_DISTANCE);
+    spots.push({ x, y: TURRET_INSET_DISTANCE, outX: 0, outY: -1 }, { x, y: height - TURRET_INSET_DISTANCE, outX: 0, outY: 1 });
   }
   const downCount = Math.max(1, Math.round(height / TURRET_DISTANCE));
   for (let index = 1; index < downCount; index += 1) {
-    const y = 0.5 + (index / downCount) * (height - 1);
-    spots.push({ x: 0.5, y, outX: -1, outY: 0 }, { x: width - 0.5, y, outX: 1, outY: 0 });
+    const y = TURRET_INSET_DISTANCE + (index / downCount) * (height - 2 * TURRET_INSET_DISTANCE);
+    spots.push({ x: TURRET_INSET_DISTANCE, y, outX: -1, outY: 0 }, { x: width - TURRET_INSET_DISTANCE, y, outX: 1, outY: 0 });
   }
   return spots;
 }
 
 function drawGun(): Graphics {
   const g = new Graphics();
-  // Pointing east: two barrels, the gun's body and its hatch.
-  g.rect(4, -5, 15, 3).fill(defenceColour.barrel);
-  g.rect(4, 2, 15, 3).fill(defenceColour.barrel);
-  g.rect(17, -5.5, 3, 4).fill(defenceColour.ring);
-  g.rect(17, 1.5, 3, 4).fill(defenceColour.ring);
-  g.roundRect(-9, -8, 16, 16, 4).fill(defenceColour.gun);
-  g.roundRect(-6, -5, 8, 10, 2).fill(defenceColour.gunLight);
+  g.rect(BARREL_OFFSET_X, -(BARREL_GAP_FROM_AXIS + BARREL_THICKNESS), BARREL_LENGTH, BARREL_THICKNESS).fill(defenceColour.barrel);
+  g.rect(BARREL_OFFSET_X, BARREL_GAP_FROM_AXIS, BARREL_LENGTH, BARREL_THICKNESS).fill(defenceColour.barrel);
+  g.rect(MUZZLE_OFFSET_X, -(MUZZLE_GAP_FROM_AXIS + MUZZLE_THICKNESS), MUZZLE_LENGTH, MUZZLE_THICKNESS).fill(defenceColour.ring);
+  g.rect(MUZZLE_OFFSET_X, MUZZLE_GAP_FROM_AXIS, MUZZLE_LENGTH, MUZZLE_THICKNESS).fill(defenceColour.ring);
+  g.roundRect(-GUN_BODY_BACK_DISTANCE, -GUN_BODY_WIDTH / 2, GUN_BODY_LENGTH, GUN_BODY_WIDTH, GUN_BODY_CORNER_RADIUS).fill(defenceColour.gun);
+  g.roundRect(-HATCH_BACK_DISTANCE, -HATCH_WIDTH / 2, HATCH_LENGTH, HATCH_WIDTH, HATCH_CORNER_RADIUS).fill(defenceColour.gunLight);
   return g;
 }
 
@@ -121,7 +242,7 @@ export class Defence extends Container {
   private turrets: Turret[] = [];
   private biters: Biter[] = [];
   private tracers: Tracer[] = [];
-  private secondsToNextWave = 1;
+  private secondsToNextWave = FIRST_WAVE_DELAY_SECONDS;
   private turretsFor = "";
 
   constructor(floorLayout: FloorLayout) {
@@ -148,9 +269,9 @@ export class Defence extends Container {
     this.turrets = spots.map((spot) => {
       const x = spot.x * TILE;
       const y = spot.y * TILE;
-      g.circle(x + 2, y + 3, 15).fill({ color: 0x000000, alpha: 0.4 });
-      g.circle(x, y, 15).fill(defenceColour.ring);
-      g.circle(x, y, 12.5).fill(defenceColour.base);
+      g.circle(x + TURRET_SHADOW_OFFSET_X, y + TURRET_SHADOW_OFFSET_Y, TURRET_RING_RADIUS).fill({ color: SHADOW_COLOUR, alpha: TURRET_SHADOW_OPACITY });
+      g.circle(x, y, TURRET_RING_RADIUS).fill(defenceColour.ring);
+      g.circle(x, y, TURRET_BASE_RADIUS).fill(defenceColour.base);
       const gun = drawGun();
       gun.position.set(x, y);
       gun.rotation = Math.atan2(spot.outY, spot.outX);
@@ -170,9 +291,9 @@ export class Defence extends Container {
     this.gates = wallGateSpots.map(gateOf);
     const g = this.walls.clear();
     const block = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }) => {
-      g.rect(left + 3, top + 4, width, height).fill({ color: 0x000000, alpha: 0.4 });
+      g.rect(left + WALL_SHADOW_OFFSET_X, top + WALL_SHADOW_OFFSET_Y, width, height).fill({ color: SHADOW_COLOUR, alpha: WALL_SHADOW_OPACITY });
       g.rect(left, top, width, height).fill(defenceColour.wall);
-      g.rect(left, top, width, Math.min(height, 3)).fill(defenceColour.wallLight);
+      g.rect(left, top, width, Math.min(height, WALL_HIGHLIGHT_THICKNESS)).fill(defenceColour.wallLight);
     };
     for (const factory of floorLayout.factories) {
       const left = factory.rect.x * TILE;
@@ -191,9 +312,8 @@ export class Defence extends Container {
         const openings = wallGateSpots.filter((spot) => spot.factoryLayout === factory && spot.wall === wall).map((spot) => gateOf(spot).along);
         for (const centrePosition of openings.sort((a, b) => a - b)) {
           piece(fromPosition, centrePosition - GATE_LENGTH / 2);
-          // The posts of the gate.
-          for (const postPosition of [centrePosition - GATE_LENGTH / 2 - 8, centrePosition + GATE_LENGTH / 2]) {
-            inWall(g, level, { along: postPosition, across: across - 3, length: 8, thickness: WALL_THICKNESS + 6 }).fill(defenceColour.post);
+          for (const postPosition of [centrePosition - GATE_LENGTH / 2 - GATE_POST_LENGTH, centrePosition + GATE_LENGTH / 2]) {
+            inWall(g, level, { along: postPosition, across: across - GATE_POST_OVERHANG_WIDTH, length: GATE_POST_LENGTH, thickness: WALL_THICKNESS + 2 * GATE_POST_OVERHANG_WIDTH }).fill(defenceColour.post);
           }
           fromPosition = centrePosition + GATE_LENGTH / 2;
         }
@@ -201,8 +321,8 @@ export class Defence extends Container {
         if (level) {
           // The joints between the wall's segments.
           for (let x = left; x < left + width; x += TILE) {
-            if (openings.every((centre) => Math.abs(x - centre) > GATE_LENGTH / 2 + 8)) {
-              g.rect(x, across, 1, WALL_THICKNESS).fill({ color: 0x000000, alpha: 0.3 });
+            if (openings.every((centre) => Math.abs(x - centre) > GATE_LENGTH / 2 + GATE_POST_LENGTH)) {
+              g.rect(x, across, WALL_JOINT_THICKNESS, WALL_THICKNESS).fill({ color: WALL_JOINT_COLOUR, alpha: WALL_JOINT_OPACITY });
             }
           }
         }
@@ -219,14 +339,15 @@ export class Defence extends Container {
     const g = this.gateLeaves.clear();
     this.gates.forEach(({ level, along, across }, index) => {
       const leafLength = (GATE_LENGTH / 2) * (1 - (openings[index] ?? 0));
-      if (leafLength < 1) {
+      if (leafLength < SHORTEST_GATE_LEAF_LENGTH) {
         return;
       }
-      const slab = (fromPosition: number, length: number, colour: number) => inWall(g, level, { along: fromPosition, across: across + 2, length, thickness: WALL_THICKNESS - 4 }).fill(colour);
+      const slab = (fromPosition: number, length: number, colour: number) =>
+        inWall(g, level, { along: fromPosition, across: across + GATE_LEAF_INSET_WIDTH, length, thickness: WALL_THICKNESS - 2 * GATE_LEAF_INSET_WIDTH }).fill(colour);
       slab(along - GATE_LENGTH / 2, leafLength, defenceColour.gate);
       slab(along + GATE_LENGTH / 2 - leafLength, leafLength, defenceColour.gate);
-      slab(along - GATE_LENGTH / 2 + leafLength - 3, 3, defenceColour.gateEdge);
-      slab(along + GATE_LENGTH / 2 - leafLength, 3, defenceColour.gateEdge);
+      slab(along - GATE_LENGTH / 2 + leafLength - GATE_LEAF_EDGE_LENGTH, GATE_LEAF_EDGE_LENGTH, defenceColour.gateEdge);
+      slab(along + GATE_LENGTH / 2 - leafLength, GATE_LEAF_EDGE_LENGTH, defenceColour.gateEdge);
     });
   }
 
@@ -243,32 +364,32 @@ export class Defence extends Container {
     if (!turret) {
       return;
     }
-    const count = 3 + Math.floor(Math.random() * 6);
-    const distance = (7 + Math.random() * 3) * TILE;
-    const along = (Math.random() - 0.5) * 8 * TILE;
+    const count = SMALLEST_WAVE_BITER_COUNT + Math.floor(Math.random() * RANDOM_WAVE_BITER_COUNT);
+    const distance = (SHORTEST_WAVE_DISTANCE + Math.random() * RANDOM_WAVE_DISTANCE) * TILE;
+    const along = (Math.random() - 0.5) * WAVE_START_WIDTH * TILE;
     for (let index = 0; index < count; index += 1) {
-      const size = 0.7 + Math.random() * 0.7;
+      const size = SMALLEST_BITER_SCALE + Math.random() * RANDOM_BITER_SCALE;
       this.biters.push({
-        x: turret.x + turret.outX * distance - turret.outY * along + (Math.random() - 0.5) * 4 * TILE,
-        y: turret.y + turret.outY * distance + turret.outX * along + (Math.random() - 0.5) * 4 * TILE,
+        x: turret.x + turret.outX * distance - turret.outY * along + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
+        y: turret.y + turret.outY * distance + turret.outX * along + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
         headingAngle: 0,
         size,
-        speed: (1.6 + Math.random() * 1.6) * TILE,
-        health: Math.round(1 + size * 3),
+        speed: (SLOWEST_BITER_SPEED + Math.random() * RANDOM_BITER_SPEED) * TILE,
+        health: Math.round(BASE_SHOT_COUNT + size * SHOT_COUNT_PER_BITER_SCALE),
         targetTurret: turret,
         dead: false,
         corpseSeconds: CORPSE_SECONDS,
-        strideAngle: Math.random() * 6,
+        strideAngle: Math.random() * RANDOM_STRIDE_ANGLE,
       });
     }
   }
 
   advance(deltaMs: number): void {
-    const elapsedSeconds = Math.min(deltaMs, 100) / 1000;
+    const elapsedSeconds = Math.min(deltaMs, LONGEST_FRAME_MILLISECONDS) / MILLISECONDS_PER_SECOND;
     this.secondsToNextWave -= elapsedSeconds;
     if (this.secondsToNextWave <= 0) {
-      this.secondsToNextWave = 0.2 + Math.random() * 0.7;
-      if (this.biters.length < this.turrets.length * 8) {
+      this.secondsToNextWave = SHORTEST_WAVE_DELAY_SECONDS + Math.random() * RANDOM_WAVE_DELAY_SECONDS;
+      if (this.biters.length < this.turrets.length * BITER_COUNT_LIMIT_PER_TURRET) {
         this.sendWave();
       }
     }
@@ -282,9 +403,9 @@ export class Defence extends Container {
       const dy = biter.targetTurret.y - biter.y;
       const distance = Math.hypot(dx, dy);
       biter.headingAngle = Math.atan2(dy, dx);
-      biter.strideAngle += elapsedSeconds * 14;
+      biter.strideAngle += elapsedSeconds * STRIDE_ANGLE_PER_SECOND;
       if (distance > REACH_DISTANCE) {
-        const weaveAngle = Math.sin(biter.strideAngle * 0.35) * 0.35;
+        const weaveAngle = Math.sin(biter.strideAngle * WEAVE_TO_STRIDE_RATIO) * WEAVE_ANGLE;
         biter.x += Math.cos(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
         biter.y += Math.sin(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
       }
@@ -312,15 +433,15 @@ export class Defence extends Container {
       const aimAngle = Math.atan2(preyBiter.y - turret.y, preyBiter.x - turret.x);
       const turnAngle = Math.atan2(Math.sin(aimAngle - turret.gun.rotation), Math.cos(aimAngle - turret.gun.rotation));
       turret.gun.rotation += Math.max(-TURN_PER_SECOND * elapsedSeconds, Math.min(TURN_PER_SECOND * elapsedSeconds, turnAngle));
-      if (turret.cooldownSeconds <= 0 && Math.abs(turnAngle) < 0.3) {
+      if (turret.cooldownSeconds <= 0 && Math.abs(turnAngle) < AIM_TOLERANCE_ANGLE) {
         turret.cooldownSeconds = SHOT_SECONDS;
         turret.flashSeconds = TRACER_SECONDS;
         const muzzleDistance = 20;
         this.tracers.push({
           fromX: turret.x + Math.cos(turret.gun.rotation) * muzzleDistance,
           fromY: turret.y + Math.sin(turret.gun.rotation) * muzzleDistance,
-          toX: preyBiter.x + (Math.random() - 0.5) * 6,
-          toY: preyBiter.y + (Math.random() - 0.5) * 6,
+          toX: preyBiter.x + (Math.random() - 0.5) * SHOT_SCATTER_WIDTH,
+          toY: preyBiter.y + (Math.random() - 0.5) * SHOT_SCATTER_WIDTH,
           secondsLeft: TRACER_SECONDS,
         });
         preyBiter.health -= 1;
@@ -340,46 +461,48 @@ export class Defence extends Container {
     const ground = this.ground.clear();
     const air = this.air.clear();
     for (const biter of this.biters) {
-      const radius = 9 * biter.size;
+      const radius = BITER_RADIUS * biter.size;
       if (biter.dead) {
-        const alpha = Math.min(1, biter.corpseSeconds / 1.5) * 0.8;
-        ground.circle(biter.x, biter.y, radius * 1.5).fill({ color: defenceColour.blood, alpha: alpha * 0.7 });
-        ground.circle(biter.x + radius * 0.9, biter.y - radius * 0.5, radius * 0.6).fill({ color: defenceColour.blood, alpha: alpha * 0.7 });
-        ground.circle(biter.x, biter.y, radius * 0.8).fill({ color: defenceColour.biterDark, alpha });
+        const alpha = Math.min(1, biter.corpseSeconds / CORPSE_FADE_SECONDS) * CORPSE_OPACITY;
+        ground.circle(biter.x, biter.y, radius * BLOOD_POOL_RADIUS_SHARE).fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
+        ground
+          .circle(biter.x + radius * BLOOD_SPLASH_OFFSET_X_SHARE, biter.y - radius * BLOOD_SPLASH_OFFSET_Y_SHARE, radius * BLOOD_SPLASH_RADIUS_SHARE)
+          .fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
+        ground.circle(biter.x, biter.y, radius * CORPSE_RADIUS_SHARE).fill({ color: defenceColour.biterDark, alpha });
         continue;
       }
       const cos = Math.cos(biter.headingAngle);
       const sin = Math.sin(biter.headingAngle);
       // Three pairs of legs swinging in turn, then the abdomen, the body and the head with its two mandibles.
       for (let legPairIndex = -1; legPairIndex <= 1; legPairIndex += 1) {
-        const swingDistance = Math.sin(biter.strideAngle + legPairIndex * 2) * radius * 0.35;
-        const rootX = biter.x + cos * legPairIndex * radius * 0.55;
-        const rootY = biter.y + sin * legPairIndex * radius * 0.55;
+        const swingDistance = Math.sin(biter.strideAngle + legPairIndex * LEG_PAIR_STRIDE_ANGLE) * radius * LEG_SWING_DISTANCE_SHARE;
+        const rootX = biter.x + cos * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
+        const rootY = biter.y + sin * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
         air
-          .moveTo(rootX - sin * radius * 1.5 + cos * swingDistance, rootY + cos * radius * 1.5 + sin * swingDistance)
+          .moveTo(rootX - sin * radius * LEG_REACH_SHARE + cos * swingDistance, rootY + cos * radius * LEG_REACH_SHARE + sin * swingDistance)
           .lineTo(rootX, rootY)
-          .lineTo(rootX + sin * radius * 1.5 - cos * swingDistance, rootY - cos * radius * 1.5 - sin * swingDistance);
+          .lineTo(rootX + sin * radius * LEG_REACH_SHARE - cos * swingDistance, rootY - cos * radius * LEG_REACH_SHARE - sin * swingDistance);
       }
-      air.stroke({ width: 1.6 * biter.size, color: defenceColour.biterDark });
-      air.circle(biter.x - cos * radius * 0.9, biter.y - sin * radius * 0.9, radius * 0.75).fill(defenceColour.biterDark);
-      air.circle(biter.x, biter.y, radius * 0.85).fill(defenceColour.biter);
-      air.circle(biter.x + cos * radius * 0.95, biter.y + sin * radius * 0.95, radius * 0.55).fill(defenceColour.biterLight);
+      air.stroke({ width: LEG_THICKNESS * biter.size, color: defenceColour.biterDark });
+      air.circle(biter.x - cos * radius * ABDOMEN_DISTANCE_SHARE, biter.y - sin * radius * ABDOMEN_DISTANCE_SHARE, radius * ABDOMEN_RADIUS_SHARE).fill(defenceColour.biterDark);
+      air.circle(biter.x, biter.y, radius * BODY_RADIUS_SHARE).fill(defenceColour.biter);
+      air.circle(biter.x + cos * radius * HEAD_DISTANCE_SHARE, biter.y + sin * radius * HEAD_DISTANCE_SHARE, radius * HEAD_RADIUS_SHARE).fill(defenceColour.biterLight);
       air
-        .moveTo(biter.x + cos * radius * 1.3 - sin * radius * 0.35, biter.y + sin * radius * 1.3 + cos * radius * 0.35)
-        .lineTo(biter.x + cos * radius * 1.85 - sin * radius * 0.12, biter.y + sin * radius * 1.85 + cos * radius * 0.12)
-        .moveTo(biter.x + cos * radius * 1.3 + sin * radius * 0.35, biter.y + sin * radius * 1.3 - cos * radius * 0.35)
-        .lineTo(biter.x + cos * radius * 1.85 + sin * radius * 0.12, biter.y + sin * radius * 1.85 - cos * radius * 0.12)
-        .stroke({ width: 1.6 * biter.size, color: defenceColour.biterDark });
+        .moveTo(biter.x + cos * radius * MANDIBLE_ROOT_DISTANCE_SHARE - sin * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_ROOT_DISTANCE_SHARE + cos * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE)
+        .lineTo(biter.x + cos * radius * MANDIBLE_TIP_DISTANCE_SHARE - sin * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_TIP_DISTANCE_SHARE + cos * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE)
+        .moveTo(biter.x + cos * radius * MANDIBLE_ROOT_DISTANCE_SHARE + sin * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_ROOT_DISTANCE_SHARE - cos * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE)
+        .lineTo(biter.x + cos * radius * MANDIBLE_TIP_DISTANCE_SHARE + sin * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_TIP_DISTANCE_SHARE - cos * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE)
+        .stroke({ width: MANDIBLE_THICKNESS * biter.size, color: defenceColour.biterDark });
     }
     for (const tracer of this.tracers) {
-      air.moveTo(tracer.fromX, tracer.fromY).lineTo(tracer.toX, tracer.toY).stroke({ width: 1.5, color: defenceColour.tracer, alpha: 0.9 });
-      air.circle(tracer.toX, tracer.toY, 2.5).fill({ color: defenceColour.flash, alpha: 0.9 });
+      air.moveTo(tracer.fromX, tracer.fromY).lineTo(tracer.toX, tracer.toY).stroke({ width: TRACER_THICKNESS, color: defenceColour.tracer, alpha: TRACER_OPACITY });
+      air.circle(tracer.toX, tracer.toY, IMPACT_RADIUS).fill({ color: defenceColour.flash, alpha: IMPACT_OPACITY });
     }
     for (const turret of this.turrets) {
       if (turret.flashSeconds > 0) {
         air
-          .circle(turret.x + Math.cos(turret.gun.rotation) * 22, turret.y + Math.sin(turret.gun.rotation) * 22, 5)
-          .fill({ color: defenceColour.flash, alpha: 0.85 });
+          .circle(turret.x + Math.cos(turret.gun.rotation) * FLASH_DISTANCE, turret.y + Math.sin(turret.gun.rotation) * FLASH_DISTANCE, FLASH_RADIUS)
+          .fill({ color: defenceColour.flash, alpha: FLASH_OPACITY });
       }
     }
   }

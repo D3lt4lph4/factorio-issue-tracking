@@ -10,6 +10,56 @@ import { mixedColour } from "./mixedColour";
 const DIMMED_ALPHA = 0.18;
 const SIZE = ITEM_SIZE * TILE;
 const PADDING = 5;
+const TEXTURE_PIXELS_PER_WORLD_PIXEL = 4;
+const CENTRE_ANCHOR_SHARE = 0.5;
+
+const SHADOW_COLOUR = 0x000000;
+const SHADOW_OPACITY = 0.5;
+const SHADOW_OFFSET_X = 1.2;
+const SHADOW_OFFSET_Y = 2;
+
+const CRATE_CORNER_RADIUS = 3;
+
+const LID_INSET_WIDTH = 1.3;
+const LID_CORNER_RADIUS = 2;
+
+/** The lid's bevel: lit top and left, shaded bottom and right. Each share is how far the lid's colour goes towards the light or the shade. */
+const LIGHT_COLOUR = 0xffffff;
+const SHADE_COLOUR = 0x000000;
+const BEVEL_THICKNESS = 1.6;
+/** From the crate's right or bottom side to the start of the shaded bevel along it: the lid's inset and the bevel's thickness. */
+const SHADED_BEVEL_INSET_WIDTH = 2.9;
+const TOP_BEVEL_LIGHT_SHARE = 0.45;
+const LEFT_BEVEL_LIGHT_SHARE = 0.3;
+const BOTTOM_BEVEL_SHADE_SHARE = 0.35;
+const RIGHT_BEVEL_SHADE_SHARE = 0.25;
+
+const LID_SEAM_INSET_WIDTH = 3;
+const LID_SEAM_THICKNESS = 1.2;
+const LID_SEAM_SHADE_SHARE = 0.4;
+
+const NAIL_INSET_WIDTH = 3.4;
+const NAIL_RADIUS = 0.8;
+const NAIL_SHADE_SHARE = 0.5;
+
+/** The warning mark is drawn around its own centre, at 0, 0. */
+const WARNING_TRIANGLE_TOP_Y = -5.5;
+const WARNING_TRIANGLE_BOTTOM_Y = 4.2;
+const WARNING_TRIANGLE_HALF_WIDTH = 5.5;
+const WARNING_TRIANGLE_EDGE_THICKNESS = 1.2;
+const EXCLAMATION_MARK_WIDTH = 1.4;
+const EXCLAMATION_BAR_TOP_Y = -2.4;
+const EXCLAMATION_BAR_HEIGHT = 3.6;
+const EXCLAMATION_DOT_TOP_Y = 2;
+const EXCLAMATION_DOT_HEIGHT = 1.3;
+const WARNING_TEXTURE_SIZE = 14;
+/** From the crate's top right corner to the centre of the warning mark. */
+const WARNING_INSET_WIDTH = 1;
+
+const RING_GAP_AROUND_CRATE = 4;
+const RING_CORNER_RADIUS = 5;
+const RING_THICKNESS = 2.5;
+const RING_TEXTURE_PADDING = 7;
 
 export interface ItemTextures {
   crate: Record<AgeTone, Texture>;
@@ -18,7 +68,7 @@ export interface ItemTextures {
 }
 
 function render(renderer: Renderer, g: Graphics, size: number): Texture {
-  const texture = renderer.generateTexture({ target: g, frame: new Rectangle(-size / 2, -size / 2, size, size), resolution: 4 });
+  const texture = renderer.generateTexture({ target: g, frame: new Rectangle(-size / 2, -size / 2, size, size), resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL });
   g.destroy();
   return texture;
 }
@@ -28,38 +78,47 @@ export function createItemTextures(renderer: Renderer): ItemTextures {
   const crate = (ageTone: AgeTone): Texture => {
     const colour = toneColour[ageTone];
     const g = new Graphics();
-    g.roundRect(-halfSize + 1.2, -halfSize + 2, SIZE, SIZE, 3).fill({ color: 0x000000, alpha: 0.5 });
-    g.roundRect(-halfSize, -halfSize, SIZE, SIZE, 3).fill(itemColour.edge);
-    g.roundRect(-halfSize + 1.3, -halfSize + 1.3, SIZE - 2.6, SIZE - 2.6, 2).fill(colour);
-    // Bevel: lit top and left, shaded bottom and right.
-    g.rect(-halfSize + 1.3, -halfSize + 1.3, SIZE - 2.6, 1.6).fill(mixedColour(colour, { towards: 0xffffff, share: 0.45 }));
-    g.rect(-halfSize + 1.3, -halfSize + 1.3, 1.6, SIZE - 2.6).fill(mixedColour(colour, { towards: 0xffffff, share: 0.3 }));
-    g.rect(-halfSize + 1.3, halfSize - 2.9, SIZE - 2.6, 1.6).fill(mixedColour(colour, { towards: 0x000000, share: 0.35 }));
-    g.rect(halfSize - 2.9, -halfSize + 1.3, 1.6, SIZE - 2.6).fill(mixedColour(colour, { towards: 0x000000, share: 0.25 }));
-    // Lid seam and corner nails.
-    g.rect(-halfSize + 3, -0.6, SIZE - 6, 1.2).fill(mixedColour(colour, { towards: 0x000000, share: 0.4 }));
+    g.roundRect(-halfSize + SHADOW_OFFSET_X, -halfSize + SHADOW_OFFSET_Y, SIZE, SIZE, CRATE_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: SHADOW_OPACITY });
+    g.roundRect(-halfSize, -halfSize, SIZE, SIZE, CRATE_CORNER_RADIUS).fill(itemColour.edge);
+    g.roundRect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, LID_CORNER_RADIUS).fill(colour);
+    g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
+      .fill(mixedColour(colour, { towards: LIGHT_COLOUR, share: TOP_BEVEL_LIGHT_SHARE }));
+    g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
+      .fill(mixedColour(colour, { towards: LIGHT_COLOUR, share: LEFT_BEVEL_LIGHT_SHARE }));
+    g.rect(-halfSize + LID_INSET_WIDTH, halfSize - SHADED_BEVEL_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
+      .fill(mixedColour(colour, { towards: SHADE_COLOUR, share: BOTTOM_BEVEL_SHADE_SHARE }));
+    g.rect(halfSize - SHADED_BEVEL_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
+      .fill(mixedColour(colour, { towards: SHADE_COLOUR, share: RIGHT_BEVEL_SHADE_SHARE }));
+    g.rect(-halfSize + LID_SEAM_INSET_WIDTH, -LID_SEAM_THICKNESS / 2, SIZE - 2 * LID_SEAM_INSET_WIDTH, LID_SEAM_THICKNESS)
+      .fill(mixedColour(colour, { towards: SHADE_COLOUR, share: LID_SEAM_SHADE_SHARE }));
     for (const [x, y] of [
-      [-halfSize + 3.4, -halfSize + 3.4],
-      [halfSize - 3.4, -halfSize + 3.4],
-      [-halfSize + 3.4, halfSize - 3.4],
-      [halfSize - 3.4, halfSize - 3.4],
+      [-halfSize + NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
+      [halfSize - NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
+      [-halfSize + NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
+      [halfSize - NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
     ] as const) {
-      g.circle(x, y, 0.8).fill(mixedColour(colour, { towards: 0x000000, share: 0.5 }));
+      g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towards: SHADE_COLOUR, share: NAIL_SHADE_SHARE }));
     }
     return render(renderer, g, SIZE + 2 * PADDING);
   };
 
   const warning = new Graphics();
-  warning.poly([0, -5.5, 5.5, 4.2, -5.5, 4.2]).fill(itemColour.warning).stroke({ width: 1.2, color: itemColour.warningEdge, join: "round" });
-  warning.rect(-0.7, -2.4, 1.4, 3.6).fill(itemColour.warningEdge);
-  warning.rect(-0.7, 2, 1.4, 1.3).fill(itemColour.warningEdge);
+  warning
+    .poly([0, WARNING_TRIANGLE_TOP_Y, WARNING_TRIANGLE_HALF_WIDTH, WARNING_TRIANGLE_BOTTOM_Y, -WARNING_TRIANGLE_HALF_WIDTH, WARNING_TRIANGLE_BOTTOM_Y])
+    .fill(itemColour.warning)
+    .stroke({ width: WARNING_TRIANGLE_EDGE_THICKNESS, color: itemColour.warningEdge, join: "round" });
+  warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_BAR_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_BAR_HEIGHT).fill(itemColour.warningEdge);
+  warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(itemColour.warningEdge);
 
-  const ring = new Graphics().roundRect(-halfSize - 4, -halfSize - 4, SIZE + 8, SIZE + 8, 5).stroke({ width: 2.5, color: selectionColour });
+  const ringSize = SIZE + 2 * RING_GAP_AROUND_CRATE;
+  const ring = new Graphics()
+    .roundRect(-halfSize - RING_GAP_AROUND_CRATE, -halfSize - RING_GAP_AROUND_CRATE, ringSize, ringSize, RING_CORNER_RADIUS)
+    .stroke({ width: RING_THICKNESS, color: selectionColour });
 
   return {
     crate: { within: crate("within"), up_to_twice: crate("up_to_twice"), beyond: crate("beyond") },
-    warning: render(renderer, warning, 14),
-    ring: render(renderer, ring, SIZE + 14),
+    warning: render(renderer, warning, WARNING_TEXTURE_SIZE),
+    ring: render(renderer, ring, SIZE + 2 * RING_TEXTURE_PADDING),
   };
 }
 
@@ -77,10 +136,10 @@ export class Item extends Container {
 
   constructor(itemLayout: ItemLayout, private readonly itemTextures: ItemTextures) {
     super();
-    this.crate = new Sprite({ texture: itemTextures.crate.within, anchor: 0.5 });
-    this.warning = new Sprite({ texture: itemTextures.warning, anchor: 0.5 });
-    this.warning.position.set(SIZE / 2 - 1, -SIZE / 2 + 1);
-    this.ring = new Sprite({ texture: itemTextures.ring, anchor: 0.5 });
+    this.crate = new Sprite({ texture: itemTextures.crate.within, anchor: CENTRE_ANCHOR_SHARE });
+    this.warning = new Sprite({ texture: itemTextures.warning, anchor: CENTRE_ANCHOR_SHARE });
+    this.warning.position.set(SIZE / 2 - WARNING_INSET_WIDTH, -SIZE / 2 + WARNING_INSET_WIDTH);
+    this.ring = new Sprite({ texture: itemTextures.ring, anchor: CENTRE_ANCHOR_SHARE });
     this.ring.visible = false;
     this.addChild(this.crate, this.warning, this.ring);
     this.update(itemLayout);

@@ -5,6 +5,22 @@ import { machineColour } from "./floorPalette";
 const RADIUS = 10;
 /** Radians per second: about one turn in three seconds. */
 const SPEED = 2.1;
+const MILLISECONDS_PER_SECOND = 1000;
+
+const HOUSING_RIM_THICKNESS = 2.5;
+
+const BLADE_COUNT = 4;
+/** From the centre of the fan to where a blade starts. */
+const BLADE_ROOT_DISTANCE = 2;
+/** Between the tip of a blade and the housing. */
+const BLADE_TIP_GAP = 1.5;
+/** How far the tip of a blade spreads on the side it turns towards, and on the side it leaves. */
+const BLADE_TIP_LEADING_WIDTH = 3.5;
+const BLADE_TIP_TRAILING_WIDTH = 1;
+const DIM_BLADES_OPACITY = 0.45;
+
+const HUB_RADIUS = 2.6;
+const HUB_EDGE_THICKNESS = 1;
 
 export class MachineRotor extends Container {
   private readonly housing = new Graphics();
@@ -14,30 +30,34 @@ export class MachineRotor extends Container {
   constructor() {
     super();
     this.housing
-      .circle(0, 0, RADIUS + 2.5)
+      .circle(0, 0, RADIUS + HOUSING_RIM_THICKNESS)
       .fill(machineColour.edge)
       .circle(0, 0, RADIUS)
       .fill(machineColour.port);
-    for (let bladeIndex = 0; bladeIndex < 4; bladeIndex += 1) {
+    for (let bladeIndex = 0; bladeIndex < BLADE_COUNT; bladeIndex += 1) {
       const angle = (bladeIndex * Math.PI) / 2;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
       this.blades
-        .poly([cos * 2, sin * 2, cos * (RADIUS - 1.5) - sin * 3.5, sin * (RADIUS - 1.5) + cos * 3.5, cos * (RADIUS - 1.5) + sin * 1, sin * (RADIUS - 1.5) - cos * 1])
+        .poly([
+          cos * BLADE_ROOT_DISTANCE, sin * BLADE_ROOT_DISTANCE,
+          cos * (RADIUS - BLADE_TIP_GAP) - sin * BLADE_TIP_LEADING_WIDTH, sin * (RADIUS - BLADE_TIP_GAP) + cos * BLADE_TIP_LEADING_WIDTH,
+          cos * (RADIUS - BLADE_TIP_GAP) + sin * BLADE_TIP_TRAILING_WIDTH, sin * (RADIUS - BLADE_TIP_GAP) - cos * BLADE_TIP_TRAILING_WIDTH,
+        ])
         .fill(machineColour.rotor);
     }
-    this.blades.circle(0, 0, 2.6).fill(machineColour.rotorHub).stroke({ width: 1, color: machineColour.rotor });
+    this.blades.circle(0, 0, HUB_RADIUS).fill(machineColour.rotorHub).stroke({ width: HUB_EDGE_THICKNESS, color: machineColour.rotor });
     this.addChild(this.housing, this.blades);
   }
 
   setSpinning(spinning: boolean, dim: boolean): void {
     this.spinning = spinning;
-    this.blades.alpha = dim ? 0.45 : 1;
+    this.blades.alpha = dim ? DIM_BLADES_OPACITY : 1;
   }
 
   advance(deltaMs: number): void {
     if (this.spinning) {
-      this.blades.rotation = (this.blades.rotation + (SPEED * deltaMs) / 1000) % (Math.PI * 2);
+      this.blades.rotation = (this.blades.rotation + (SPEED * deltaMs) / MILLISECONDS_PER_SECOND) % (Math.PI * 2);
     }
   }
 }
