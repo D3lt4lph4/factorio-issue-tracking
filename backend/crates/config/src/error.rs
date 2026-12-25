@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-/// Everything that can be wrong with `factory.yaml`; each message names the line, step or check at fault.
+use factory_domain::zone::Zone;
+
+/// Everything that can be wrong with `factory.yaml`; each message names the factory, line, step or check at fault.
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     #[error("cannot read the configuration file {path}: {source}")]
@@ -144,4 +146,82 @@ pub enum ConfigError {
         "line `{line_key}` says which way it flows but does not ship by train; only a line shipping by train is a column"
     )]
     FlowsWithoutTrain { line_key: String },
+    #[error(
+        "the configuration has no factory; list at least one, for example factories: [{{ name: Main, zone: A1 }}]"
+    )]
+    NoFactories,
+    #[error(
+        "the factory in the zone `{zone_name}` has no name; give it one, for example name: Main"
+    )]
+    FactoryWithoutName { zone_name: String },
+    #[error(
+        "two factories have the same name, `{first_factory_name}` and `{second_factory_name}`; capitals and the spaces around a name do not tell factories apart: rename one"
+    )]
+    DuplicateFactoryName {
+        first_factory_name: String,
+        second_factory_name: String,
+    },
+    #[error(
+        "factory `{factory_name}` has the zone `{zone_name}`, which is not a zone; write the letters of a column, then the number of a row, at least 1, for example B2"
+    )]
+    InvalidZone {
+        factory_name: String,
+        zone_name: String,
+    },
+    #[error(
+        "factories `{first_factory_name}` and `{second_factory_name}` are both in the zone `{zone}`; give one of them another zone"
+    )]
+    SharedZone {
+        zone: Zone,
+        first_factory_name: String,
+        second_factory_name: String,
+    },
+    #[error(
+        "line `{line_key}` names no factory; add the one it stands in, for example factory: Main"
+    )]
+    LineWithoutFactory { line_key: String },
+    #[error(
+        "line `{line_key}` is in the factory `{factory_name}`, which the `factories` section does not list; add it there, or write the name of a listed one exactly"
+    )]
+    LineInUnknownFactory {
+        line_key: String,
+        factory_name: String,
+    },
+    #[error(
+        "factory `{factory_name}` has no line, so nothing would be drawn of it; put a line in it, or remove it"
+    )]
+    FactoryWithoutLine { factory_name: String },
+    #[error(
+        "line `{line_key}` of factory `{factory_name}` feeds line `{target_line_key}` of factory `{target_factory_name}`; a line feeds only a line of its own factory: put both in the same one"
+    )]
+    FeedsAnotherFactory {
+        line_key: String,
+        factory_name: String,
+        target_line_key: String,
+        target_factory_name: String,
+    },
+    #[error(
+        "in factory `{factory_name}`, line `{train_line_key}` ships by train and line `{line_key_without_train}` does not; the floor cannot yet draw both in one factory: put them in two"
+    )]
+    FactoryMixesShipping {
+        factory_name: String,
+        train_line_key: String,
+        line_key_without_train: String,
+    },
+    #[error(
+        "in factory `{factory_name}`, lines `{first_line_key}` and `{second_line_key}` flow opposite ways; the floor cannot yet draw both in one factory: give them the same `flows`, or put them in two"
+    )]
+    FactoryMixesFlows {
+        factory_name: String,
+        first_line_key: String,
+        second_line_key: String,
+    },
+    #[error(
+        "the ore is in the factory `{factory_name}`, which the `factories` section does not list; write the name of a listed one exactly"
+    )]
+    OreInUnknownFactory { factory_name: String },
+    #[error(
+        "the ore is in the factory `{factory_name}`, whose lines ship by train; the floor cannot yet draw ore there: name a factory whose lines do not ship by train"
+    )]
+    OreInTrainFactory { factory_name: String },
 }

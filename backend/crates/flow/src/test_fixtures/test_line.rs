@@ -4,11 +4,12 @@ use factory_domain::line::{
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
 
-/// A line named after its key that ends, without any step yet.
+/// A line of the factory `Main`, named after its key, that ends, without any step yet.
 pub fn line(key: &str) -> Line {
     Line {
         key: key.to_string(),
         name: key.to_string(),
+        factory_name: "Main".to_string(),
         steps: vec![],
         exits: vec![],
         storage: None,

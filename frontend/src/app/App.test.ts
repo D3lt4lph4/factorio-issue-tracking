@@ -33,22 +33,25 @@ function strayItem(id: number, { projectPath, assignees = [], labels = [] }: { p
   };
 }
 
-/** The sample configuration with two clients, a parked tank on the development line and a support line that ships by train. */
+/** The sample configuration with two clients, a parked tank on the development line, the ore, and a support line that ships by train from a factory of its own. */
 function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
   const floorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
   const developmentLine = floorConfiguration.lines[3]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.category = "cat::dev";
+  floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 } });
   floorConfiguration.lines.push({
     ...structuredClone(developmentLine),
     key: "support",
     name: "Support",
+    factory_name: "By train",
     steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1, requires: [] }],
     storage: null,
     parked: [],
     ships_by: "train",
   });
   floorConfiguration.ore = true;
+  floorConfiguration.ore_factory_name = "Main";
   floorConfiguration.clients = [
     { key: "north", name: "North", label: "North", projects: [] },
     { key: "south", name: "South", label: "South", projects: [] },

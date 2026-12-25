@@ -807,6 +807,7 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
     let mut floor_configuration = repository_floor_configuration();
     floor_configuration.lines[3].category = Some("cat::dev".to_string());
     floor_configuration.ore = true;
+    floor_configuration.ore_factory_name = Some("Main".to_string());
     save_all(
         test_database,
         &[

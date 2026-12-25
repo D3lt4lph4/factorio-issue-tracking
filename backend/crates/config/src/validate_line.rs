@@ -25,9 +25,11 @@ pub fn validate_line(line_key: &str, line_file: &LineFile) -> Result<Line, Confi
     let ships_by = validated_shipping(line_key, line_file)?;
     let flows = validated_flow(line_key, line_file, ships_by)?;
     refuse_train_line_with_exits(line_key, line_file, ships_by)?;
+    let factory_name = validated_factory_name(line_key, line_file)?;
     Ok(Line {
         key: line_key.to_string(),
         name: line_file.name.clone(),
+        factory_name,
         steps,
         exits: exits(line_file),
         storage,
@@ -140,6 +142,19 @@ fn refuse_train_line_with_exits(
     Ok(())
 }
 
+/// The name as the line writes it, without the spaces around it; whether such a factory exists is not known here.
+fn validated_factory_name(line_key: &str, line_file: &LineFile) -> Result<String, ConfigError> {
+    line_file
+        .factory_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|factory_name| !factory_name.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| ConfigError::LineWithoutFactory {
+            line_key: line_key.to_string(),
+        })
+}
+
 fn exits(line_file: &LineFile) -> Vec<Exit> {
     line_file
         .exits
@@ -187,10 +202,11 @@ mod tests {
         }
     }
 
-    /// A valid line: one step, an end, nothing optional.
+    /// A valid line of the factory `Main`: one step, an end, nothing optional.
     fn development_line_file() -> LineFile {
         LineFile {
             name: "Development".to_string(),
+            factory_name: Some("Main".to_string()),
             category: None,
             only: None,
             group: None,
@@ -314,6 +330,45 @@ mod tests {
     }
 
     #[test]
+    fn a_line_stands_in_the_factory_it_names() {
+        let line_file = LineFile {
+            factory_name: Some(" From us ".to_string()),
+            ..development_line_file()
+        };
+        assert_eq!(
+            validated_development(&line_file).unwrap().factory_name,
+            "From us"
+        );
+    }
+
+    #[test]
+    fn a_line_naming_no_factory_is_rejected_naming_the_line() {
+        let line_file = LineFile {
+            factory_name: None,
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::LineWithoutFactory { .. }
+        ));
+        assert!(config_error.to_string().contains("`development`"));
+    }
+
+    #[test]
+    fn a_line_with_a_blank_factory_is_rejected() {
+        let line_file = LineFile {
+            factory_name: Some(" ".to_string()),
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::LineWithoutFactory { .. }
+        ));
+    }
+
+    #[test]
     fn a_line_that_feeds_another_but_also_ends_is_rejected() {
         let line_file = LineFile {
             feeds: Some("other".to_string()),
@@ -352,9 +407,10 @@ mod tests {
         UnknownFlow,
         FlowWithoutTrain,
         TrainWithExits,
+        NoFactory,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 14] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 15] = [
         LineFault::NoStep,
         LineFault::NoPlace,
         LineFault::NoExpectedDays,
@@ -369,6 +425,7 @@ mod tests {
         LineFault::UnknownFlow,
         LineFault::FlowWithoutTrain,
         LineFault::TrainWithExits,
+        LineFault::NoFactory,
     ];
 
     impl LineFault {
@@ -407,6 +464,7 @@ mod tests {
                         label: "dev::dropped".to_string(),
                     }];
                 }
+                Self::NoFactory => line_file.factory_name = None,
             }
         }
 
@@ -428,6 +486,7 @@ mod tests {
                 ConfigError::UnknownFlow { .. } => Self::UnknownFlow,
                 ConfigError::FlowsWithoutTrain { .. } => Self::FlowWithoutTrain,
                 ConfigError::TrainLineWithExits { .. } => Self::TrainWithExits,
+                ConfigError::LineWithoutFactory { .. } => Self::NoFactory,
                 other => panic!("not a fault of one line: {other}"),
             }
         }

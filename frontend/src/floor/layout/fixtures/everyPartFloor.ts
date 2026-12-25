@@ -1,6 +1,7 @@
-// A made-up floor whose lines, taken together, have every part a floor can show and the sample lacks: columns flowing down and up,
+// A made-up floor whose lines, taken together, have every part a floor can show and the sample lacks: three factories, columns flowing down and up,
 // with and without a storage, groups, parked tanks, spilled items, ore patches, a line fed by four others, an overflowing storage and
 // overflowing belts. Its floor snapshot is what the back end would send: one entry per line, station, exit and parked tank.
+import type { Factory } from "../../../api/generated/Factory";
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { FloorItem } from "../../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
@@ -30,6 +31,13 @@ interface MadeUpLine {
   /** What the rocket or train being loaded carries; none is loading when absent. */
   loadingCount?: number;
 }
+
+const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 } };
+/** Named after what the floor shows today: the group of its first column, or "By train" when it has none. */
+const COLUMN_FACTORIES: Record<"down" | "up", Factory> = {
+  up: { name: "By train", zone: { column_number: 2, row_number: 1 } },
+  down: { name: "From us", zone: { column_number: 2, row_number: 2 } },
+};
 
 const MADE_UP_LINES: MadeUpLine[] = [
   // The main factory: `design` is fed by one line, `development` by four, `support` stands alone.
@@ -112,6 +120,7 @@ function lineOf(madeUpLine: MadeUpLine): Line {
   return {
     key,
     name: `Line ${key}`,
+    factory_name: (column ? COLUMN_FACTORIES[column] : MAIN_FACTORY).name,
     steps: steps.map(({ places }, index) => ({ name: `Step ${index}`, label: `${key}::${index}`, places, expected_days: 2, requires: [] })),
     exits: Array.from({ length: exitCount }, (_, index) => ({ name: `Exit ${index}`, label: `${key}::exit-${index}` })),
     storage: storage ? { name: "Backlog", label: `${key}::backlog`, capacity: storage.capacity, priority_prefix: "priority::" } : null,
@@ -221,7 +230,10 @@ export interface FloorConfigurationWithSnapshot {
   floorSnapshot: FloorSnapshot;
 }
 
-/** The made-up floor with only the lines the arguments keep, and with or without its ore. */
+/**
+ * The made-up floor with only the lines the arguments keep, and with or without its ore. With the ore but without the lines of the main
+ * factory, that factory holds the ore alone: the back end refuses such a configuration today, the layout still draws it.
+ */
 export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean; columnsUp: boolean; ore: boolean }): FloorConfigurationWithSnapshot {
   const keptLines = MADE_UP_LINES.filter(({ column }) => {
     if (column === "down") {
@@ -232,6 +244,16 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
     }
     return kept.mainLines;
   });
+  const factories: Factory[] = [];
+  if (kept.mainLines || kept.ore) {
+    factories.push(MAIN_FACTORY);
+  }
+  if (kept.columnsUp) {
+    factories.push(COLUMN_FACTORIES.up);
+  }
+  if (kept.columnsDown) {
+    factories.push(COLUMN_FACTORIES.down);
+  }
   const orePatches = [
     { name: "mobile", work_item_count: 5000, stray_items: strayItems(1, 2) },
     { name: "support", work_item_count: 120, stray_items: [] },
@@ -242,10 +264,12 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
     floorConfiguration: {
       gitlab: { groups: [], projects: [] },
       feature_source: { kind: "epic" },
+      factories,
       lines: keptLines.map(lineOf),
       checks: [],
       clients: [],
       ore: kept.ore,
+      ore_factory_name: kept.ore ? MAIN_FACTORY.name : null,
     },
     floorSnapshot: {
       line_floors: keptLines.map(madeUpLineFloor),

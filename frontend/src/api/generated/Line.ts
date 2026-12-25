@@ -15,7 +15,11 @@ export type Line = {
 /**
  * The key of the line in the configuration file, for example `development`.
  */
-key: string, name: string, steps: Array<Step>, exits: Array<Exit>, 
+key: string, name: string, 
+/**
+ * The name of the factory the line stands in, for example `From clients`.
+ */
+factory_name: string, steps: Array<Step>, exits: Array<Exit>, 
 /**
  * Where items wait before the first step until they are started; `None` when the line has none.
  */

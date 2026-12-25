@@ -3,6 +3,7 @@
 
 pub mod check;
 pub mod client;
+pub mod factory;
 pub mod feature;
 pub mod feature_membership;
 pub mod feature_source;
@@ -19,3 +20,4 @@ pub mod sync_status;
 pub mod synced_floor;
 pub mod synced_work_item;
 pub mod work_item;
+pub mod zone;

@@ -255,10 +255,12 @@ fn merge_request(
 #[cfg(test)]
 mod tests {
     use chrono::TimeZone;
+    use factory_domain::factory::Factory;
     use factory_domain::feature_source::FeatureSource;
     use factory_domain::gitlab_scope::GitlabScope;
     use factory_domain::line::{ColumnFlow, Line, LineDestination, Shipping};
     use factory_domain::storage::Storage;
+    use factory_domain::zone::Zone;
 
     use super::*;
 
@@ -266,9 +268,17 @@ mod tests {
         FloorConfiguration {
             gitlab: GitlabScope::default(),
             feature_source: FeatureSource::Epic,
+            factories: vec![Factory {
+                name: "Main".to_string(),
+                zone: Zone {
+                    column_number: 1,
+                    row_number: 1,
+                },
+            }],
             lines,
             checks: vec![],
             ore: false,
+            ore_factory_name: None,
             clients: vec![],
         }
     }
@@ -278,6 +288,7 @@ mod tests {
         Line {
             key: "development".to_string(),
             name: "Development".to_string(),
+            factory_name: "Main".to_string(),
             steps: vec![],
             exits: vec![],
             storage,

@@ -11,6 +11,8 @@ pub struct Line {
     /// The key of the line in the configuration file, for example `development`.
     pub key: String,
     pub name: String,
+    /// The name of the factory the line stands in, for example `From clients`.
+    pub factory_name: String,
     pub steps: Vec<Step>,
     pub exits: Vec<Exit>,
     /// Where items wait before the first step until they are started; `None` when the line has none.

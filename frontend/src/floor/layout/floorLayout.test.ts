@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Factory } from "../../api/generated/Factory";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorItem } from "../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
@@ -15,10 +16,17 @@ import type { TrackLayout } from "./trackLayout";
 import { RAIL_WIDTH } from "./floorMeasures";
 import { contains, overlaps, type Point, type Rect } from "./geometry";
 
+const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 } };
+/** Holds the columns flowing up. */
+const CLIENTS_FACTORY: Factory = { name: "From clients", zone: { column_number: 2, row_number: 1 } };
+/** Holds the columns flowing down. */
+const OWN_FACTORY: Factory = { name: "From us", zone: { column_number: 2, row_number: 2 } };
+
 function line(key: string, stepCount: number, lineDestination: Line["destination"]): Line {
   return {
     key,
     name: `Line ${key}`,
+    factory_name: MAIN_FACTORY.name,
     steps: Array.from({ length: stepCount }, (_, index) => ({
       name: `Step ${index}`,
       label: `${key}::${index}`,
@@ -39,11 +47,11 @@ function line(key: string, stepCount: number, lineDestination: Line["destination
 }
 
 function byTrain(line: Line, group: string | null = null): Line {
-  return { ...line, ships_by: "train", group };
+  return { ...line, factory_name: OWN_FACTORY.name, ships_by: "train", group };
 }
 
 function byTrainUp(line: Line, group: string | null = null): Line {
-  return { ...byTrain(line, group), flows: "up" };
+  return { ...byTrain(line, group), factory_name: CLIENTS_FACTORY.name, flows: "up" };
 }
 
 function withExits(line: Line, exitCount: number): Line {
@@ -67,8 +75,9 @@ const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: t
 const endsLineDestination: Line["destination"] = { kind: "ends_at", state: "released" };
 
 function floorConfigurationOf(lines: Line[]): FloorConfiguration {
-  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], clients: [],
-    ore: false };
+  const factories = [MAIN_FACTORY, CLIENTS_FACTORY, OWN_FACTORY].filter((factory) => lines.some((line) => line.factory_name === factory.name));
+  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, factories, lines, checks: [], clients: [],
+    ore: false, ore_factory_name: null };
 }
 
 let nextId = 1;

@@ -15,9 +15,12 @@ gitlab:
   groups: ["example-group"]
 features:
   source: epic
+factories:
+  - { name: Main, zone: A1 }
 lines:
   functional:
     name: Functional requirements
+    factory: Main
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
       - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
@@ -26,17 +29,20 @@ lines:
       - { name: Closed without development, label: "functional::no-dev" }
   bugs:
     name: Client bugs
+    factory: Main
     steps:
       - { name: Triage,   label: "bug::triage",   places: 2, expected_days: 1 }
       - { name: Analysis, label: "bug::analysis", places: 2, expected_days: 2 }
     feeds: development
   technical:
     name: Technical requirements
+    factory: Main
     steps:
       - { name: Drafting, label: "technical::draft", places: 2, expected_days: 4 }
     feeds: development
   development:
     name: Development
+    factory: Main
     storage: { name: Backlog, label: "dev::backlog", capacity: 150 }
     steps:
       - { name: Doing,   label: "dev::doing",   places: 4, expected_days: 4 }

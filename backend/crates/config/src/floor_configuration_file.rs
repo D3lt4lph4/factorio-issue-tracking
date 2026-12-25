@@ -8,15 +8,38 @@ pub struct FloorConfigurationFile {
     #[serde(default)]
     pub gitlab: GitlabFile,
     pub features: FeaturesFile,
+    /// Left out, it is reported as a floor without a factory.
+    #[serde(default, rename = "factories")]
+    pub factory_files: Vec<FactoryFile>,
     /// Order-preserving: lines appear in the order of the file.
     pub lines: IndexMap<String, LineFile>,
     #[serde(default)]
     pub checks: Vec<CheckFile>,
-    #[serde(default)]
-    pub ore: bool,
+    /// The ore is shown only when the file has this key.
+    #[serde(rename = "ore")]
+    pub ore_file: Option<OreFile>,
     /// Order-preserving: the first client in the file wins when a work item could belong to two.
     #[serde(default)]
     pub clients: IndexMap<String, ClientFile>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FactoryFile {
+    pub name: String,
+    /// For example `B2`.
+    pub zone: String,
+}
+
+/// Where the ore is shown.
+#[derive(Debug, Deserialize)]
+#[serde(
+    deny_unknown_fields,
+    expecting = "the factory the ore lies in, for example ore: { factory: Main }, or no `ore` key to show none"
+)]
+pub struct OreFile {
+    #[serde(rename = "factory")]
+    pub factory_name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,6 +80,9 @@ pub struct FeaturesFile {
 #[serde(deny_unknown_fields)]
 pub struct LineFile {
     pub name: String,
+    /// Required; left out, it is reported with the name of the line.
+    #[serde(rename = "factory")]
+    pub factory_name: Option<String>,
     pub category: Option<String>,
     pub only: Option<LineOnlyFile>,
     pub ships_by: Option<String>,

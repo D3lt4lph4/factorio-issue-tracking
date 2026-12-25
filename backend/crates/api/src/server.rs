@@ -38,9 +38,11 @@ mod tests {
         let floor_configuration = factory_config::parse_floor_configuration(
             r#"
 features: { source: epic }
+factories: [{ name: Main, zone: A1 }]
 lines:
   development:
     name: Development
+    factory: Main
     steps:
       - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
     ends_at: released
@@ -94,5 +96,20 @@ lines:
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["lines"][0]["key"], "development");
         assert_eq!(body["lines"][0]["steps"][0]["label"], "dev::doing");
+    }
+
+    #[tokio::test]
+    async fn the_floor_configuration_route_serves_each_factory_with_its_zone() {
+        let (_, body) = answer_to(get("/api/floor-configuration")).await;
+        assert_eq!(
+            body["factories"],
+            serde_json::json!([{ "name": "Main", "zone": { "column_number": 1, "row_number": 1 } }])
+        );
+    }
+
+    #[tokio::test]
+    async fn the_floor_configuration_route_serves_the_factory_of_a_line() {
+        let (_, body) = answer_to(get("/api/floor-configuration")).await;
+        assert_eq!(body["lines"][0]["factory_name"], "Main");
     }
 }

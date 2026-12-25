@@ -71,10 +71,12 @@ export function withLargeSpills(floor: FloorConfigurationWithSnapshot): FloorCon
   return withLineFloors(floor, (lineFloor) => ({ ...lineFloor, spilled_items: lineFloor.spilled_items.flatMap((strayItem) => Array.from({ length: 6 }, () => strayItem)) }));
 }
 
-/** The floor with none of its lines but one. */
+/** The floor with none of its lines but one, and only the factory that line stands in. */
 export function withOnlyLine(lineKey: string, { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
+  const lines = floorConfiguration.lines.filter((line) => line.key === lineKey);
+  const factories = floorConfiguration.factories.filter((factory) => lines.some((line) => line.factory_name === factory.name));
   return {
-    floorConfiguration: { ...floorConfiguration, lines: floorConfiguration.lines.filter((line) => line.key === lineKey) },
+    floorConfiguration: { ...floorConfiguration, factories, lines },
     floorSnapshot: { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter((lineFloor) => lineFloor.key === lineKey) },
   };
 }

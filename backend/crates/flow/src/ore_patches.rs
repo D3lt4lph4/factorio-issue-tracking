@@ -251,6 +251,7 @@ mod tests {
     fn floor_without_ore() -> FloorSnapshot {
         let floor_configuration = FloorConfiguration {
             ore: false,
+            ore_factory_name: None,
             ..floor_configuration_with_categories()
         };
         let work_items = [work_item(1).labelled(&["cat::support"]), work_item(2)];

@@ -11,21 +11,32 @@ features:
 # clients:
 #   acme: { name: Acme, label: "Acme", projects: ["example-group/clients/acme"] }
 
-# Optional: open work items on no line are shown as ore patches left of the floor, one per subgroup or project of the groups above.
-# ore: true
+# The walled factories of the floor. The name of a factory is shown on it and is its key: it is unique, whatever the capitals. Its zone
+# is the cell of the floor it stands in, as in a spreadsheet: letters from left to right (A, B, ... Z, AA), numbers from top to bottom
+# (from 1). No two factories share a zone, and each has at least one line. The floor cannot yet draw everything: in one factory either no
+# line ships by train, or all do and flow the same way. For example, with lines shipping by train:
+#   - { name: From clients, zone: B1 }
+#   - { name: From us,      zone: B2 }
+factories:
+  - { name: Main, zone: A1 }
+
+# Optional: open work items on no line are shown as ore patches left of the lines of a factory, one per subgroup or project of the groups
+# above. The factory is one whose lines do not ship by train.
+# ore: { factory: Main }
 
 lines:
   functional:
     name: Functional requirements
+    factory: Main             # required: the name of a factory of the list above; a line feeds only a line of its own factory
     # Optional: `category: "cat::func"` names the label every item of the line carries: an item is on the line only with it and
     # a label of the line. An open item carrying one without the other is shown spilled beside the line.
     # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
     # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
     # line, in file order, that takes it, so the last of them has no `only`.
-    # Optional, on a line that ends: `ships_by: train` draws it as a column under the other lines, ending at a platform on the
-    # track that crosses the floor; no line may feed it and it has no exits. `group: "From us"` draws the consecutive columns
-    # naming the same group together, under that name. `flows: up` turns the column upside down and puts it above the
-    # other lines, its platform on a track along the top; the columns flowing down are under the other lines.
+    # Optional, on a line that ends: `ships_by: train` draws it as a column, ending at a platform on the track that crosses its
+    # factory; no line may feed it and it has no exits. `group: "From us"` draws the consecutive columns naming the same group
+    # together, under that name. `flows: up` turns the column upside down, its platform on a track along the top of the factory;
+    # without it the column flows down, its platform on a track along the bottom.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
@@ -36,6 +47,7 @@ lines:
 
   technical:
     name: Technical requirements
+    factory: Main
     storage: { name: Backlog, label: "technical::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "technical::draft",      places: 2, expected_days: 4 }
@@ -46,6 +58,7 @@ lines:
 
   bugs:
     name: Client bugs
+    factory: Main
     storage: { name: Backlog, label: "bug::backlog", capacity: 30 }
     steps:
       - { name: Triage,    label: "bug::triage",    places: 2, expected_days: 1 }
@@ -56,6 +69,7 @@ lines:
 
   development:
     name: Development
+    factory: Main
     storage: { name: Backlog, label: "dev::backlog", capacity: 150 }   # not started yet; capacity and priority_prefix (default "priority::") are optional
     parked: [{ name: On hold, label: "dev::on-hold" }]                   # optional: set aside to be handled later, kept open; drawn as a second tank
     steps:

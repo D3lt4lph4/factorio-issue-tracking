@@ -1,16 +1,25 @@
 //! The floor configuration of the mock-up, with its places and expected days.
 
+use factory_domain::factory::Factory;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::{ColumnFlow, Exit, Line, LineDestination, Shipping};
 use factory_domain::step::{Step, StepRequirement};
+use factory_domain::zone::Zone;
 
 /// The four lines of the mock-up.
 pub fn mockup_floor_configuration() -> FloorConfiguration {
     FloorConfiguration {
         gitlab: GitlabScope::default(),
         feature_source: FeatureSource::Epic,
+        factories: vec![Factory {
+            name: "Main".to_string(),
+            zone: Zone {
+                column_number: 1,
+                row_number: 1,
+            },
+        }],
         lines: vec![
             functional_line(),
             technical_line(),
@@ -19,6 +28,7 @@ pub fn mockup_floor_configuration() -> FloorConfiguration {
         ],
         checks: vec![],
         ore: false,
+        ore_factory_name: None,
         clients: vec![],
     }
 }
@@ -142,11 +152,12 @@ fn step(label: &str) -> Step {
     }
 }
 
-/// A line without a key, a name nor a step yet, that feeds the line `development`.
+/// A line of the factory `Main` without a key, a name nor a step yet, that feeds the line `development`.
 fn line_feeding_development() -> Line {
     Line {
         key: String::new(),
         name: String::new(),
+        factory_name: "Main".to_string(),
         steps: vec![],
         exits: vec![],
         storage: None,

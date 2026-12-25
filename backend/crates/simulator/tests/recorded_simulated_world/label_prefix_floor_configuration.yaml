@@ -5,9 +5,12 @@ gitlab:
 features:
   source: label_prefix
   prefix: "feature::"
+factories:
+  - { name: Main, zone: A1 }
 lines:
   functional:
     name: Functional requirements
+    factory: Main
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
       - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
@@ -16,6 +19,7 @@ lines:
       - { name: Closed without development, label: "functional::no-dev" }
   support:
     name: Support
+    factory: Main
     steps:
       - { name: Answering, label: "support::answer", places: 3, expected_days: 0.2 }
       - { name: Checking,  label: "support::check",  places: 2, expected_days: 8 }
@@ -23,6 +27,7 @@ lines:
     ends_at: answered
   development:
     name: Development
+    factory: Main
     storage: { name: Backlog, label: "dev::backlog" }
     steps:
       - { name: Doing,  label: "dev::doing",  places: 4, expected_days: 4 }

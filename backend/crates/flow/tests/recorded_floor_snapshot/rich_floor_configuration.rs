@@ -1,8 +1,9 @@
-//! A configuration using everything a floor can have: a line feeding another, storages, exits, parked tanks, categories,
+//! A configuration using everything a floor can have: several factories, a line feeding another, storages, exits, parked tanks, categories,
 //! clients, lines restricted to some work items, a line shipping by train, checks and ore.
 
 use factory_domain::check::Check;
 use factory_domain::client::Client;
+use factory_domain::factory::Factory;
 use factory_domain::feature::{Feature, FeatureState};
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
@@ -12,6 +13,7 @@ use factory_domain::line::{
 };
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::storage::Storage;
+use factory_domain::zone::Zone;
 
 use crate::work_item_with_history::now;
 
@@ -23,6 +25,13 @@ pub const PORTAL_ID: i64 = 2;
 pub const CLOSED_EPIC_ID: i64 = 3;
 /// An open epic without any work item.
 pub const EMPTY_EPIC_ID: i64 = 4;
+
+/// Holds every line that does not ship by train, and the ore.
+const MAIN_FACTORY_NAME: &str = "Main";
+/// Its column flows up.
+const EMAIL_FACTORY_NAME: &str = "By e-mail";
+/// Its columns flow down.
+const CLIENTS_FACTORY_NAME: &str = "From clients";
 
 pub fn rich_floor_configuration() -> FloorConfiguration {
     FloorConfiguration {
@@ -36,6 +45,11 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
             projects: vec!["tools/scripts".to_string()],
         },
         feature_source: FeatureSource::Epic,
+        factories: vec![
+            factory_in_zone(MAIN_FACTORY_NAME, "A1"),
+            factory_in_zone(EMAIL_FACTORY_NAME, "B1"),
+            factory_in_zone(CLIENTS_FACTORY_NAME, "B2"),
+        ],
         lines: vec![
             specification_line(),
             development_line(),
@@ -72,6 +86,15 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
             },
         ],
         ore: true,
+        ore_factory_name: Some(MAIN_FACTORY_NAME.to_string()),
+    }
+}
+
+/// `zone_name` as the configuration file writes it, for example `B2`.
+fn factory_in_zone(factory_name: &str, zone_name: &str) -> Factory {
+    Factory {
+        name: factory_name.to_string(),
+        zone: Zone::from_name(zone_name).unwrap(),
     }
 }
 
@@ -160,6 +183,7 @@ fn haropa_email_line() -> Line {
     Line {
         key: "haropa_email".to_string(),
         name: "Haropa by e-mail".to_string(),
+        factory_name: EMAIL_FACTORY_NAME.to_string(),
         only: Some(LineOnly {
             client: Some("haropa".to_string()),
             by_email: Some(true),
@@ -198,6 +222,7 @@ fn support_line() -> Line {
             name: "Stale".to_string(),
             label: "support::stale".to_string(),
         }],
+        factory_name: CLIENTS_FACTORY_NAME.to_string(),
         ships_by: Shipping::Train,
         group: Some("From clients".to_string()),
         ..line_with_steps(
@@ -233,11 +258,12 @@ fn operations_line() -> Line {
     }
 }
 
-/// A line that ends, with nothing optional.
+/// A line of the main factory that ends, with nothing optional.
 fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
     Line {
         key: key.to_string(),
         name: format!("The {key} line"),
+        factory_name: MAIN_FACTORY_NAME.to_string(),
         steps,
         exits: vec![],
         storage: None,

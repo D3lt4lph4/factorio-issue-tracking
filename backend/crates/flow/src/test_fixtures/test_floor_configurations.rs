@@ -1,19 +1,29 @@
+use factory_domain::factory::Factory;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::Line;
 use factory_domain::step::StepRequirement;
+use factory_domain::zone::Zone;
 
 use crate::test_fixtures::{ClientBuilder, LineBuilder, StepBuilder, client, line, step};
 
-/// These lines, without checks, clients nor ore.
+/// These lines in the factory `Main`, without checks, clients nor ore.
 pub fn floor_configuration(lines: Vec<Line>) -> FloorConfiguration {
     FloorConfiguration {
         gitlab: GitlabScope::default(),
         feature_source: FeatureSource::Epic,
+        factories: vec![Factory {
+            name: "Main".to_string(),
+            zone: Zone {
+                column_number: 1,
+                row_number: 1,
+            },
+        }],
         lines,
         checks: vec![],
         ore: false,
+        ore_factory_name: None,
         clients: vec![],
     }
 }
@@ -43,6 +53,7 @@ pub fn spec_and_dev_floor_configuration() -> FloorConfiguration {
 pub fn floor_configuration_with_categories() -> FloorConfiguration {
     FloorConfiguration {
         ore: true,
+        ore_factory_name: Some("Main".to_string()),
         ..floor_configuration(vec![
             line("spec")
                 .in_category("cat::spec")
