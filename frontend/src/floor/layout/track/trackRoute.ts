@@ -1,21 +1,11 @@
 // The way of every track through the corridors: the routing rule, and the only place that decides it.
-import { TRACK_CLEARANCE } from "../floorMeasures";
+import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
 import type { Point } from "../geometry";
 import { layZoneGrid, NO_LANES, type ZoneGrid } from "../zone/zoneGrid";
-import { compareColumnThenRow, compareRowThenColumn } from "../zone/zoneOrder";
-import { type Corridor, type CorridorRun, corridorsCrossing, isSameCorridor, spansAlong } from "./corridor";
-import { directRunBetween } from "./directRun";
+import { type Corridor, type CorridorRun, corridorsCrossing, isSameCorridor, type RunEnd, runLength, spansAlong } from "./corridor";
+import { directRunBetween, endAtGate } from "./directRun";
 import { type Gate, gatesOfTrack, type TrackedFactory } from "./gate";
-import { linkedFactoryPairs } from "./linkedFactoryPairs";
-
-/** Two factories linked by a track, and which of the tracks of each it is. */
-export interface FactoryLink {
-  firstTrackedFactory: TrackedFactory;
-  secondTrackedFactory: TrackedFactory;
-  /** Among `centreLinePositions` of the first factory, and of the second. */
-  trackPositionInFirst: number;
-  trackPositionInSecond: number;
-}
+import { type FactoryLink, orderTracks } from "./trackOrder";
 
 /** The way of one closed track, as its trains run it. They pass through the first factory from its first gate (west or north) to its second. */
 export interface TrackRoute {
@@ -34,30 +24,6 @@ export interface GatePair {
   toGate: Gate;
 }
 
-/** One link per pair of factories linked by a track, in the order of the chain they form. */
-function linksBetween(trackedFactories: TrackedFactory[]): FactoryLink[] {
-  const factoryPairs = linkedFactoryPairs(trackedFactories);
-  return factoryPairs.map(([firstTrackedFactory, secondTrackedFactory]) => ({
-    firstTrackedFactory,
-    secondTrackedFactory,
-    trackPositionInFirst: trackPositionTo(secondTrackedFactory, firstTrackedFactory, factoryPairs),
-    trackPositionInSecond: trackPositionTo(firstTrackedFactory, secondTrackedFactory, factoryPairs),
-  }));
-}
-
-/**
- * The tracks of a factory come in the order of the zones they lead to, so that few of them cross on the way out: from top to bottom in a train
- * station, from left to right in a yard.
- */
-function trackPositionTo(linkedTrackedFactory: TrackedFactory, trackedFactory: TrackedFactory, factoryPairs: [TrackedFactory, TrackedFactory][]): number {
-  const compareZones = trackedFactory.tracksInsideFactory.direction === "level" ? compareRowThenColumn : compareColumnThenRow;
-  const linkedTrackedFactories = factoryPairs
-    .filter((factoryPair) => factoryPair.includes(trackedFactory))
-    .map(([factory, nextFactory]) => (factory === trackedFactory ? nextFactory : factory))
-    .sort(({ zone }, { zone: otherZone }) => compareZones(zone, otherZone));
-  return linkedTrackedFactories.indexOf(linkedTrackedFactory);
-}
-
 /**
  * The routing rule. A track leaves a factory by one gate, comes back to it by the opposite one, and between the two runs only in corridors, each
  * time in a lane of its own. From one gate to another it takes the shortest of these ways:
@@ -66,11 +32,17 @@ function trackPositionTo(linkedTrackedFactory: TrackedFactory, trackedFactory: T
  * - on two corridors side by side: along the first, a corridor crossing both, then the second.
  * Two gates facing each other across one corridor may also be joined straight across it (a direct run). Of the two ways round the second factory,
  * the shorter track is kept.
- * Lengths are measured with the corridors at their base width, so that the choice does not depend on the lanes it leads to.
+ * Lengths are measured with the corridors at their base width and every lane where it would lie alone, so that the choice does not depend on the
+ * lanes it leads to.
  */
 export function routeTracks(trackedFactories: TrackedFactory[]): TrackRoute[] {
   const zoneGrid = layZoneGrid(trackedFactories, NO_LANES);
-  return linksBetween(trackedFactories).map((factoryLink) => shortestTrackRoute(factoryLink, zoneGrid));
+  const routeOf = (factoryLink: FactoryLink) => shortestTrackRoute(factoryLink, zoneGrid);
+  return orderTracks(trackedFactories, (factoryLink) => corridorRunsOf(routeOf(factoryLink))).map(routeOf);
+}
+
+export function corridorRunsOf({ corridorRunsOut, corridorRunsBack }: TrackRoute): CorridorRun[] {
+  return [...corridorRunsOut, ...corridorRunsBack];
 }
 
 function shortestTrackRoute(factoryLink: FactoryLink, zoneGrid: ZoneGrid): TrackRoute {
@@ -90,7 +62,7 @@ function shortestTrackRoute(factoryLink: FactoryLink, zoneGrid: ZoneGrid): Track
     passesSecondBackwards: true,
     corridorRunsBack: shortestWayBetween(firstGateOfSecond, firstGateOfFirst),
   };
-  return shortestOf([trackRouteForwards, trackRouteBackwards], ({ corridorRunsOut, corridorRunsBack }) => lengthOfRuns(corridorRunsOut) + lengthOfRuns(corridorRunsBack));
+  return shortestOf([trackRouteForwards, trackRouteBackwards], (trackRoute) => lengthOfRuns(corridorRunsOf(trackRoute)));
 }
 
 /** The first of the shortest ones, so that the same configuration always gives the same tracks. */
@@ -99,8 +71,10 @@ function shortestOf<Way>(ways: Way[], lengthOf: (way: Way) => number): Way {
 }
 
 function lengthOfRuns(corridorRuns: CorridorRun[]): number {
-  return corridorRuns.reduce((totalLength, { runLength }) => totalLength + runLength, 0);
+  return corridorRuns.reduce((totalLength, corridorRun) => totalLength + runLength(corridorRun), 0);
 }
+
+type RunWithoutEnds = Omit<CorridorRun, "runEnds">;
 
 /** Every way the routing rule allows from one gate to another. */
 function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
@@ -121,26 +95,43 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
   return directRun ? [[directRun], ...corridorRunsAround] : corridorRunsAround;
 }
 
-function measuredRuns(gatePair: GatePair, runsWithoutLength: Omit<CorridorRun, "runLength">[], zoneGrid: ZoneGrid): CorridorRun[] {
-  const cornerPoints = cornersBetweenGates(gatePair, runsWithoutLength, ({ corridor }) => middleOfCorridor(corridor, zoneGrid));
-  return runsWithoutLength.map((runWithoutLength, runIndex) => {
-    const startPoint = cornerPoints[runIndex]!;
-    const endPoint = cornerPoints[runIndex + 1]!;
-    // A run is level or upright: one of the two differences is zero.
-    return { ...runWithoutLength, runLength: Math.abs(endPoint.x - startPoint.x) + Math.abs(endPoint.y - startPoint.y) };
+/** Each run ends where the track turns out of its lane: at a gate, or into the lane of the run before or after it. */
+function measuredRuns(gatePair: GatePair, runsWithoutEnds: RunWithoutEnds[], zoneGrid: ZoneGrid): CorridorRun[] {
+  const cornerPoints = cornersBetweenGates(gatePair, runsWithoutEnds, (runWithoutEnds) => expectedLanePosition(runWithoutEnds, zoneGrid));
+  return runsWithoutEnds.map((runWithoutEnds, runIndex) => {
+    const isFirstRun = runIndex === 0;
+    const isLastRun = runIndex === runsWithoutEnds.length - 1;
+    const endCornerIndex = runIndex + 1;
+    const endTowards = (cornerPoint: Point, nextCornerPoint: Point) => endAtCorner(runWithoutEnds.corridor, cornerPoint, nextCornerPoint);
+    return {
+      ...runWithoutEnds,
+      runEnds: [
+        isFirstRun ? endAtGate(gatePair.fromGate) : endTowards(cornerPoints[runIndex]!, cornerPoints[runIndex - 1]!),
+        isLastRun ? endAtGate(gatePair.toGate) : endTowards(cornerPoints[endCornerIndex]!, cornerPoints[endCornerIndex + 1]!),
+      ],
+    };
   });
 }
 
-/** Of a corridor at the edge of the floor, where its first lane is. */
-function middleOfCorridor({ direction, corridorNumber }: Corridor, zoneGrid: ZoneGrid): number {
+/** `nextCornerPoint` lies across the corridor from `cornerPoint`, where the track turns out of it. */
+function endAtCorner({ direction }: Corridor, cornerPoint: Point, nextCornerPoint: Point): RunEnd {
+  if (direction === "upright") {
+    return { positionAlongCorridor: cornerPoint.y, corridorSideTurnedTo: nextCornerPoint.x < cornerPoint.x ? "before" : "after" };
+  }
+  return { positionAlongCorridor: cornerPoint.x, corridorSideTurnedTo: nextCornerPoint.y < cornerPoint.y ? "before" : "after" };
+}
+
+/** Where a lane would lie if no other track ran on its side of the corridor. At the edge of the floor the middle lanes come right after the side one. */
+function expectedLanePosition({ corridor: { direction, corridorNumber }, laneSide }: RunWithoutEnds, zoneGrid: ZoneGrid): number {
   const zoneSpans = spansAlong(direction, zoneGrid);
   const zoneSpanBefore = zoneSpans[corridorNumber - 1];
   const zoneSpanAfter = zoneSpans[corridorNumber];
-  if (!zoneSpanBefore) {
-    return zoneSpanAfter!.startPosition - TRACK_CLEARANCE;
+  const distanceFromZone = laneSide === "middle" ? TRACK_CLEARANCE + TRACK_PITCH : TRACK_CLEARANCE;
+  if (!zoneSpanBefore || laneSide === "after") {
+    return zoneSpanAfter!.startPosition - distanceFromZone;
   }
-  if (!zoneSpanAfter) {
-    return zoneSpanBefore.endPosition + TRACK_CLEARANCE;
+  if (!zoneSpanAfter || laneSide === "before") {
+    return zoneSpanBefore.endPosition + distanceFromZone;
   }
   return (zoneSpanBefore.endPosition + zoneSpanAfter.startPosition) / 2;
 }

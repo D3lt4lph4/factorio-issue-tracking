@@ -39,6 +39,15 @@ function trackFaults({ tracks, factories }: FloorLayout): string[] {
   });
 }
 
+/** The pairs of tracks of one factory that cross each other: in the chain, each track and the next. */
+function crossingTracksOfOneFactory({ tracks }: FloorLayout): string[] {
+  return tracks.slice(1).flatMap((nextTrackLayout, trackIndex) => {
+    const trackLayout = tracks[trackIndex]!;
+    const cross = sidesOf(trackLayout).some((trackSide) => sidesOf(nextTrackLayout).some((nextTrackSide) => meetingOf(trackSide, nextTrackSide) === "crossing"));
+    return cross ? [`${trackLayout.linkedFactoryKeys.join("-")} crosses ${nextTrackLayout.linkedFactoryKeys.join("-")}`] : [];
+  });
+}
+
 const FLOORS: Record<string, FloorOfTracks> = {
   "two factories side by side": {
     linesByZoneName: [
@@ -134,6 +143,61 @@ describe("the tracks between any zones of a grid of three by three", () => {
       }),
     );
     expect(faultsByZones).toEqual([]);
+  });
+});
+
+describe("the two tracks of one factory", () => {
+  it.each<{ floorName: string; linesByZoneName: LinesByZoneName }>([
+    {
+      floorName: "an L around a factory of columns flowing down",
+      linesByZoneName: [
+        ["A1", "rows"],
+        ["B1", "columnsDown"],
+        ["B2", "columnsUp"],
+      ],
+    },
+    {
+      floorName: "an L around a factory of columns flowing up",
+      linesByZoneName: [
+        ["A1", "columnsDown"],
+        ["B1", "columnsUp"],
+        ["B2", "rows"],
+      ],
+    },
+    {
+      floorName: "an L around a factory of rows",
+      linesByZoneName: [
+        ["A1", "columnsUp"],
+        ["B1", "rows"],
+        ["B2", "columnsDown"],
+      ],
+    },
+    { floorName: "a square", linesByZoneName: FLOORS["four factories in a square"]!.linesByZoneName },
+    {
+      floorName: "a square starting with columns",
+      linesByZoneName: [
+        ["A1", "columnsUp"],
+        ["B1", "rows"],
+        ["A2", "columnsDown"],
+        ["B2", "columnsUp"],
+      ],
+    },
+  ])("do not cross each other on $floorName", ({ linesByZoneName }) => {
+    expect(crossingTracksOfOneFactory(floorOf(linesByZoneName))).toEqual([]);
+  });
+
+  it("swap places inside it when they would cross in the order of the zones they lead to", () => {
+    const floorLayout = floorOf([
+      ["B1", "columnsUp"],
+      ["C1", "rows"],
+      ["A2", "columnsDown"],
+    ]);
+    const [stopXFromLeftZone, stopXFromRightZone] = ["A2", "B1"].map((otherFactoryKey) => {
+      const trackLayout = floorLayout.tracks.find(({ linkedFactoryKeys }) => linkedFactoryKeys.includes("C1") && linkedFactoryKeys.includes(otherFactoryKey))!;
+      return trackLayout.stops.find(({ factoryKey }) => factoryKey === "C1")!.at.x;
+    });
+    expect(stopXFromLeftZone).toBeGreaterThan(stopXFromRightZone!);
+    expect(crossingTracksOfOneFactory(floorLayout)).toEqual([]);
   });
 });
 

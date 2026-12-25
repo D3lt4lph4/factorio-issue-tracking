@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRACK_PITCH } from "../floorMeasures";
+import { runLength } from "./corridor";
 import { type DirectRun, directRunBetween, directRunsInLaneOrder } from "./directRun";
 import type { Gate } from "./gate";
 
@@ -14,7 +15,7 @@ describe("directRunBetween", () => {
   });
 
   it("joins two gates exactly face to face", () => {
-    expect(directRunBetween(gateBefore(10), gateAfter(10))!.runLength).toBe(0);
+    expect(runLength(directRunBetween(gateBefore(10), gateAfter(10))!)).toBe(0);
   });
 
   it("does not join two gates too little apart for a track to turn twice", () => {

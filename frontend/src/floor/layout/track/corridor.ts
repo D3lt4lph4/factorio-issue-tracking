@@ -18,8 +18,19 @@ export type CorridorSide = "before" | "after";
 export interface CorridorRun {
   corridor: Corridor;
   laneSide: CorridorSide | "middle";
-  /** Measured before the corridors are widened for their lanes: it only serves to put lanes in order. */
-  runLength: number;
+  /** Measured before the corridors are widened for their lanes: they only serve to choose between ways and to put lanes in order. */
+  runEnds: [RunEnd, RunEnd];
+}
+
+/** Where a track turns out of a corridor: into a gate, or into the lane of a corridor crossing this one. */
+export interface RunEnd {
+  /** A y in an upright corridor, an x in a level one. */
+  positionAlongCorridor: number;
+  corridorSideTurnedTo: CorridorSide;
+}
+
+export function runLength({ runEnds: [runEnd, otherRunEnd] }: Pick<CorridorRun, "runEnds">): number {
+  return Math.abs(runEnd.positionAlongCorridor - otherRunEnd.positionAlongCorridor);
 }
 
 /** Upright corridors cross the level ones, and the other way round. */

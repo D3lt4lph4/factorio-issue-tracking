@@ -1,9 +1,10 @@
 // The lanes of the corridors: which one each run of each track has, and where it lies. No two runs share a lane.
 import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
 import type { CorridorLaneCounts, ZoneGrid } from "../zone/zoneGrid";
-import { type Corridor, type CorridorRun, isSameCorridor, spansAlong } from "./corridor";
+import { type Corridor, type CorridorRun, type CorridorSide, isSameCorridor, runLength, spansAlong } from "./corridor";
 import { directRunsInLaneOrder, isDirectRun } from "./directRun";
-import type { TrackRoute } from "./trackRoute";
+import { crossingCount } from "./runCrossing";
+import { corridorRunsOf, type TrackRoute } from "./trackRoute";
 
 /** The runs of one corridor, each in its own lane. */
 export interface CorridorLanes {
@@ -17,28 +18,52 @@ export interface CorridorLanes {
 }
 
 /**
- * The lanes of every corridor a track runs in. On each side the shortest runs are nearest to the factories, so that a longer one passes around them
- * instead of across. In the middle come the direct runs, in the order that keeps their rails apart, then the others.
+ * The lanes of every corridor a track runs in: on each side from the factories towards the middle, in an order that keeps the runs from crossing where it can.
+ * In the middle come the direct runs, in the order that keeps their rails apart, then the others.
  */
 export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
-  const corridorRuns = trackRoutes.flatMap(({ corridorRunsOut, corridorRunsBack }) => [...corridorRunsOut, ...corridorRunsBack]);
+  const corridorRuns = trackRoutes.flatMap(corridorRunsOf);
   const corridors = corridorRuns
     .map(({ corridor }) => corridor)
     .filter((corridor, position, allCorridors) => allCorridors.findIndex((otherCorridor) => isSameCorridor(corridor, otherCorridor)) === position);
   return corridors.map((corridor) => {
-    const corridorRunsByLength = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => run.runLength - otherRun.runLength);
+    const corridorRunsByLength = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => runLength(run) - runLength(otherRun));
     const runsOnSide = (laneSide: CorridorRun["laneSide"]) => corridorRunsByLength.filter((corridorRun) => corridorRun.laneSide === laneSide);
     const corridorRunsInMiddle = runsOnSide("middle");
     return {
       corridor,
-      corridorRunsBefore: runsOnSide("before"),
+      corridorRunsBefore: runsInLaneOrder(runsOnSide("before"), "before"),
       corridorRunsInMiddle: [
         ...directRunsInLaneOrder(corridorRunsInMiddle.filter(isDirectRun)),
-        ...corridorRunsInMiddle.filter((corridorRun) => !isDirectRun(corridorRun)),
+        ...runsInLaneOrder(corridorRunsInMiddle.filter((corridorRun) => !isDirectRun(corridorRun)), "before"),
       ],
-      corridorRunsAfter: runsOnSide("after"),
+      corridorRunsAfter: runsInLaneOrder(runsOnSide("after"), "after"),
     };
   });
+}
+
+/**
+ * The runs in the order of their lanes, starting from the given side of the corridor. Taken from the shortest to the longest, each gets the lane
+ * where it crosses the runs already placed the least; of several such lanes, the furthest from that side.
+ */
+function runsInLaneOrder(corridorRunsByLength: CorridorRun[], startCorridorSide: CorridorSide): CorridorRun[] {
+  return corridorRunsByLength.reduce<CorridorRun[]>((placedCorridorRuns, corridorRun) => {
+    const crossingCountsByLane = Array.from({ length: placedCorridorRuns.length + 1 }, (_, laneIndex) => crossingCountInLane(corridorRun, laneIndex, { placedCorridorRuns, startCorridorSide }));
+    const chosenLaneIndex = crossingCountsByLane.lastIndexOf(Math.min(...crossingCountsByLane));
+    return [...placedCorridorRuns.slice(0, chosenLaneIndex), corridorRun, ...placedCorridorRuns.slice(chosenLaneIndex)];
+  }, []);
+}
+
+/** How often a run crosses those already placed when it takes the lane at `laneIndex`, moving them one lane on from there. */
+function crossingCountInLane(corridorRun: CorridorRun, laneIndex: number, { placedCorridorRuns, startCorridorSide }: { placedCorridorRuns: CorridorRun[]; startCorridorSide: CorridorSide }): number {
+  return placedCorridorRuns
+    .map((placedCorridorRun, placedLaneIndex) => {
+      const isNearerToStart = laneIndex <= placedLaneIndex;
+      return isNearerToStart === (startCorridorSide === "before")
+        ? crossingCount({ corridorRunInFirstLane: corridorRun, corridorRunInSecondLane: placedCorridorRun })
+        : crossingCount({ corridorRunInFirstLane: placedCorridorRun, corridorRunInSecondLane: corridorRun });
+    })
+    .reduce((totalCount, pairCount) => totalCount + pairCount, 0);
 }
 
 /** How many lanes each corridor needs room for. */

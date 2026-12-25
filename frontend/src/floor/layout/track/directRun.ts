@@ -1,6 +1,6 @@
 // The runs that cross a corridor from a factory on one side to a factory on the other, and the order their lanes must have.
 import { TRACK_PITCH } from "../floorMeasures";
-import type { CorridorRun } from "./corridor";
+import type { CorridorRun, RunEnd } from "./corridor";
 import type { Gate } from "./gate";
 
 /** It comes in level with one gate, follows its lane, and goes out level with the other gate (level or upright, as the corridor has it). */
@@ -18,17 +18,22 @@ export function isDirectRun(corridorRun: CorridorRun): corridorRun is DirectRun 
 /** Null when the two gates are too little apart for a track to turn twice between them, and not exactly face to face. */
 export function directRunBetween(gate: Gate, otherGate: Gate): DirectRun | null {
   const [gateBefore, gateAfter] = gate.corridorSide === "before" ? [gate, otherGate] : [otherGate, gate];
-  const runLength = Math.abs(gateBefore.positionAlongCorridor - gateAfter.positionAlongCorridor);
-  if (runLength > 0 && runLength < TRACK_PITCH) {
+  const distanceBetweenGates = Math.abs(gateBefore.positionAlongCorridor - gateAfter.positionAlongCorridor);
+  if (distanceBetweenGates > 0 && distanceBetweenGates < TRACK_PITCH) {
     return null;
   }
   return {
     corridor: gate.corridor,
     laneSide: "middle",
-    runLength,
+    runEnds: [endAtGate(gateBefore), endAtGate(gateAfter)],
     gatePositionBefore: gateBefore.positionAlongCorridor,
     gatePositionAfter: gateAfter.positionAlongCorridor,
   };
+}
+
+/** A track turns out of a corridor into a gate on the side the factory of the gate stands on. */
+export function endAtGate({ positionAlongCorridor, corridorSide }: Gate): RunEnd {
+  return { positionAlongCorridor, corridorSideTurnedTo: corridorSide };
 }
 
 /**

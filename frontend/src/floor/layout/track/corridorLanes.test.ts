@@ -8,8 +8,16 @@ import type { TrackRoute } from "./trackRoute";
 
 const corridor = { direction: "upright", corridorNumber: 1 } as const;
 
-function corridorRun(laneSide: CorridorSide | "middle", runLength: number): CorridorRun {
-  return { corridor, laneSide, runLength };
+/** It starts at 0 along the corridor, turned to the side of its lane, and ends turned to the same side unless another is given. */
+function corridorRun(laneSide: CorridorSide | "middle", endPosition: number, endCorridorSide: CorridorSide = laneSide === "after" ? "after" : "before"): CorridorRun {
+  return {
+    corridor,
+    laneSide,
+    runEnds: [
+      { positionAlongCorridor: 0, corridorSideTurnedTo: laneSide === "after" ? "after" : "before" },
+      { positionAlongCorridor: endPosition, corridorSideTurnedTo: endCorridorSide },
+    ],
+  };
 }
 
 /** The lanes of runs that all belong to one track; which track a run belongs to changes nothing. */
@@ -25,8 +33,19 @@ const corridorRunInMiddle = corridorRun("middle", 70);
 const allCorridorLanes = lanesOf([longCorridorRun, corridorRunAfter, shortCorridorRun, corridorRunInMiddle]);
 
 describe("assignLanes", () => {
-  it("puts the shortest run of a side nearest to its factories", () => {
+  it("puts the shortest run of a side nearest to its factories when all turn back to them", () => {
     expect(allCorridorLanes[0]!.corridorRunsBefore).toEqual([shortCorridorRun, longCorridorRun]);
+  });
+
+  it("puts a short run that turns away from its factories outside a longer one", () => {
+    const shortCorridorRunTurningAway = corridorRun("before", 20, "after");
+    expect(lanesOf([shortCorridorRunTurningAway, longCorridorRun])[0]!.corridorRunsBefore).toEqual([longCorridorRun, shortCorridorRunTurningAway]);
+  });
+
+  it("orders the lanes of the other side of the corridor alike, from its own factories", () => {
+    const longCorridorRunAfter = corridorRun("after", 90);
+    const shortCorridorRunTurningAway = corridorRun("after", 20, "before");
+    expect(lanesOf([shortCorridorRunTurningAway, longCorridorRunAfter])[0]!.corridorRunsAfter).toEqual([longCorridorRunAfter, shortCorridorRunTurningAway]);
   });
 });
 
