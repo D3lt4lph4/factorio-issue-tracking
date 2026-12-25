@@ -23,8 +23,10 @@ const siloDescription = computed(() => {
     return null;
   }
   const shipsByTrain = line.ships_by === "train";
+  const placeName = shipsByTrain ? "Train platform" : "Rocket silo";
   return {
-    title: `${line.name} · ${shipsByTrain ? "Train platform" : "Rocket silo"}`,
+    placeName,
+    title: `${line.name} · ${placeName}`,
     launchesHeading: shipsByTrain ? "Earlier departures" : "Earlier launches",
     headline: siloHeadline(lineFloor.silo, lineFloor.silo.closed_work_item_count),
     listedWorkItems: lineFloor.silo.loading_rocket_items.map((rocketItem) => ({
@@ -39,7 +41,7 @@ const siloDescription = computed(() => {
 </script>
 
 <template>
-  <aside v-if="siloDescription" class="panel" aria-label="Rocket silo">
+  <aside v-if="siloDescription" class="panel" :aria-label="siloDescription.placeName">
     <header>
       <h2>{{ siloDescription.title }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>

@@ -16,8 +16,8 @@ features:
 # is the cell of the floor it stands in, as in a spreadsheet: letters from left to right (A, B, ... Z, AA), numbers from top to bottom
 # (from 1). The factories stand on the floor as their zones say, linked into one chain by railway tracks: from the first one, at the top
 # left, to the closest, and so on. No two factories share a zone, and each has at least one line.
-# Optional: `flows` is the way all the lines of the factory run. `right`, the default, makes a factory of rows; `down` and `up` make one
-# of columns, whose lines ship by train or by rocket, side by side. For example:
+# Optional: `flows` is the way all the lines of the factory run; no line says it. `right`, the default, makes a factory of rows, whose lines
+# ship by rocket; `down` and `up` make one of columns, whose lines ship by rocket or by train, side by side. For example:
 #   - { name: From clients, zone: B1, flows: up }      # its lines end at the tracks along the top of the factory
 #   - { name: From us,      zone: B2, flows: down }    # its lines end at the tracks along the bottom
 factories:
@@ -36,9 +36,10 @@ lines:
     # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
     # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
     # line, in file order, that takes it, so the last of them has no `only`.
-    # Optional, on a line that ends: `ships_by: rocket` (the default) ends it at a rocket silo; `ships_by: train`, only in a
-    # factory of columns, at a platform on the tracks that cross the factory. No line may feed a column.
-    # Optional, in a factory of columns: `group: "From us"` draws the consecutive lines naming the same group together, under that name.
+    # Optional, only on a line that ends: `ships_by` is its vehicle, and decides nothing else. `rocket`, the default, ends the line at
+    # a rocket silo; `train`, only in a factory of columns, at a platform beside the tracks that cross the factory.
+    # Optional, only in a factory of columns: `group: "From us"` draws the consecutive lines naming the same group together in a
+    # frame, under that name. No line may feed a line of a factory of columns. `exits` are allowed on any line.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }

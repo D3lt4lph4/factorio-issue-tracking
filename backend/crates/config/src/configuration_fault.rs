@@ -165,6 +165,13 @@ pub enum ConfigurationFault {
         target_line_key: String,
     },
     #[error(
+        "line `{line_key}` ships by rocket but feeds line `{target_line_key}`; only a line that ends chooses its vehicle, so this would change nothing: leave `ships_by` out, or let the line end"
+    )]
+    FeedingLineShipsByRocket {
+        line_key: String,
+        target_line_key: String,
+    },
+    #[error(
         "line `{line_key}` says `flows: {flow}`, but a factory says which way all its lines run: write `flows: {flow}` on its factory, beside the name and the zone, and leave it out of the line"
     )]
     FlowsOnLine { line_key: String, flow: String },

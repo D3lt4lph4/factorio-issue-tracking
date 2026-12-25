@@ -62,7 +62,7 @@ function removeLine(): void {
         @rename="renameLine"
       />
       <ChoiceField label="Factory" :model-value="writtenLine.factory?.trim()" :field-choices="factoryFieldChoices" :place="[...linePlace, 'factory']" @update:model-value="moveToFactory" />
-      <LineShippingFields :written-line="writtenLine" :line-place="linePlace" />
+      <LineShippingFields :written-floor-configuration="writtenFloorConfiguration" :written-line="writtenLine" :line-place="linePlace" />
     </div>
     <div class="field-row">
       <TextField

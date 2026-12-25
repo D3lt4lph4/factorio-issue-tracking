@@ -41,7 +41,7 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
             faults_of(&category),
             faults_of(&line_only),
             faults_of(&ships_by),
-            train_on_feeding_line(line_key, written_line),
+            vehicle_of_feeding_line(line_key, written_line),
             flows_on_line(line_key, written_line),
             faults_of(&factory_name),
         ]
@@ -160,20 +160,30 @@ fn flows_on_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault>
         .collect()
 }
 
-/// The train takes work items away at the end of a line, and a line that feeds another has none: its last step leads to
-/// the other line.
-fn train_on_feeding_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault> {
-    let ships_by_train = written_line.ships_by.as_deref() == Some("train");
-    match (&written_line.feeds, &written_line.ends_at) {
-        (Some(target_line_key), None) if ships_by_train => {
-            vec![
-                ConfigurationFault::FeedingLineShipsByTrain {
-                    line_key: line_key.to_string(),
-                    target_line_key: target_line_key.clone(),
-                }
-                .at(ConfigurationPlace::line(line_key).key("ships_by")),
-            ]
-        }
+/// The vehicle takes work items away at the end of a line, and a line that feeds another has none: its last step leads
+/// to the other line.
+fn vehicle_of_feeding_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault> {
+    let (Some(target_line_key), None) = (&written_line.feeds, &written_line.ends_at) else {
+        return vec![];
+    };
+    let line_key = line_key.to_string();
+    let target_line_key = target_line_key.clone();
+    let place = ConfigurationPlace::line(&line_key).key("ships_by");
+    match written_line.ships_by.as_deref() {
+        Some("train") => vec![
+            ConfigurationFault::FeedingLineShipsByTrain {
+                line_key,
+                target_line_key,
+            }
+            .at(place),
+        ],
+        Some("rocket") => vec![
+            ConfigurationFault::FeedingLineShipsByRocket {
+                line_key,
+                target_line_key,
+            }
+            .at(place),
+        ],
         _ => vec![],
     }
 }
@@ -604,6 +614,38 @@ mod tests {
     }
 
     #[test]
+    fn a_line_shipping_by_rocket_that_feeds_another_is_refused_at_its_vehicle() {
+        let mut written_line = written_development_line();
+        LineFault::RocketOnFeedingLine.introduce_in(&mut written_line);
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.ships_by"
+        );
+    }
+
+    #[test]
+    fn the_message_about_a_rocket_on_a_feeding_line_says_to_leave_the_vehicle_out() {
+        let mut written_line = written_development_line();
+        LineFault::RocketOnFeedingLine.introduce_in(&mut written_line);
+        let error_message = validated_development(&written_line)
+            .only_fault()
+            .to_string();
+        assert!(
+            error_message.contains("leave `ships_by` out"),
+            "{error_message}"
+        );
+    }
+
+    #[test]
+    fn a_line_that_ends_may_say_that_it_ships_by_rocket() {
+        let written_line = WrittenLine {
+            ships_by: Some("rocket".to_string()),
+            ..written_development_line()
+        };
+        assert!(validated_development(&written_line).is_ok());
+    }
+
+    #[test]
     fn a_line_saying_which_way_it_flows_is_told_to_write_it_on_its_factory() {
         let written_line = WrittenLine {
             flows: Some("up".to_string()),
@@ -643,11 +685,12 @@ mod tests {
         EmptyOnly,
         UnknownShipping,
         TrainOnFeedingLine,
+        RocketOnFeedingLine,
         FlowsOnLine,
         NoFactory,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 21] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 22] = [
         LineFault::NoStep,
         LineFault::StepWithoutName,
         LineFault::StepWithoutLabel,
@@ -667,6 +710,7 @@ mod tests {
         LineFault::EmptyOnly,
         LineFault::UnknownShipping,
         LineFault::TrainOnFeedingLine,
+        LineFault::RocketOnFeedingLine,
         LineFault::FlowsOnLine,
         LineFault::NoFactory,
     ];
@@ -711,6 +755,11 @@ mod tests {
                     written_line.feeds = Some("other".to_string());
                     written_line.ends_at = None;
                 }
+                Self::RocketOnFeedingLine => {
+                    written_line.ships_by = Some("rocket".to_string());
+                    written_line.feeds = Some("other".to_string());
+                    written_line.ends_at = None;
+                }
                 Self::FlowsOnLine => written_line.flows = Some("up".to_string()),
                 Self::NoFactory => written_line.factory_name = None,
             }
@@ -743,6 +792,7 @@ mod tests {
                 ConfigurationFault::OnlyWithoutRestriction { .. } => Self::EmptyOnly,
                 ConfigurationFault::UnknownShipping { .. } => Self::UnknownShipping,
                 ConfigurationFault::FeedingLineShipsByTrain { .. } => Self::TrainOnFeedingLine,
+                ConfigurationFault::FeedingLineShipsByRocket { .. } => Self::RocketOnFeedingLine,
                 ConfigurationFault::FlowsOnLine { .. } => Self::FlowsOnLine,
                 ConfigurationFault::LineWithoutFactory { .. } => Self::NoFactory,
                 other => panic!("not a fault of one line: {other}"),

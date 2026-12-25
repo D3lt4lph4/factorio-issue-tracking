@@ -64,7 +64,7 @@ const targets = computed(() => [
   ...props.floorLayout.silos.map((silo) => ({
     hit: { kind: "silo", lineKey: silo.lineKey } as FloorHit,
     key: `${silo.lineKey}/silo`,
-    name: `${silo.lineKey} rocket silo`,
+    name: `${silo.lineKey} ${silo.vehicle === "train" ? "train platform" : "rocket silo"}`,
   })),
   ...props.floorLayout.spills.map((spill) => ({
     hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,

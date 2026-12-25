@@ -52,7 +52,7 @@ exports[`the list of what can be selected, for the keyboard > names every storag
 <button type="button" aria-pressed="false">development rocket silo</button>
 </li>
 <li>
-<button type="button" aria-pressed="false">support rocket silo</button>
+<button type="button" aria-pressed="false">support train platform</button>
 </li>
 <li>
 <button type="button" aria-pressed="false">Development spilled items</button>
@@ -792,7 +792,7 @@ exports[`the panel beside the floor > shows the rocket being loaded and the earl
 `;
 
 exports[`the panel beside the floor > speaks of departures for a line that ships by train 1`] = `
-"<aside class="panel" aria-label="Rocket silo">
+"<aside class="panel" aria-label="Train platform">
 <header>
 <h2>Support · Train platform</h2>
 <button type="button" class="close" aria-label="Close">×</button>

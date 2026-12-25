@@ -11,6 +11,7 @@ import { openedLineKeys } from "./line/openedLineKeys";
 import { closeConfiguration, openConfiguration } from "./openedConfiguration";
 
 const SHARED_ZONE_FAULT: PlacedFault = { message: "both in the zone A1", place: ["factories", 1, "zone"] };
+const TRAIN_IN_ROWS_FAULT: PlacedFault = { message: "ships by train but its factory is a factory of rows", place: ["lines", "support", "ships_by"] };
 const PLACES_FAULT: PlacedFault = { message: "places must be at least 1", place: ["lines", "development", "steps", 0, "places"] };
 
 /** The configuration sent by the last save. */
@@ -113,6 +114,20 @@ describe("editing a field", () => {
     expect(JSON.parse(sentDocument!).factories[1]).toEqual({ name: "Clients", zone: "B1", flows: "up" });
   });
 
+  it("tells beside the vehicle that a factory of rows has no train", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    openedLineKeys.value.add("development");
+    expect(await renderedField("place/lines/development/ships_by")).toContain("a limit of the drawing");
+  });
+
+  it("offers no vehicle for a line that feeds another", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    openedLineKeys.value.add("bugs");
+    expect(await renderedPage()).not.toContain('id="place/lines/bugs/ships_by"');
+  });
+
   it("offers to add an exit to a line shipping by train", async () => {
     backEndHolds({});
     await openConfiguration();
@@ -150,6 +165,35 @@ describe("a refused save", () => {
 
   it("keeps what was typed", async () => {
     expect(await renderedField("place/factories/1/zone")).toContain('value="A1"');
+  });
+});
+
+describe("a factory of columns turned into one of rows", () => {
+  beforeEach(async () => {
+    backEndHolds({ saveResponse: refusalOf([TRAIN_IN_ROWS_FAULT]) });
+    await openConfiguration();
+    editedWrittenFloorConfiguration.value!.factories[1]!.flows = undefined;
+  });
+
+  it("sends the train of its line for the back end to judge", async () => {
+    await saveEditedConfiguration();
+    expect(JSON.parse(sentDocument!).lines.support.ships_by).toBe("train");
+  });
+
+  it("shows the refused train beside its field, in its opened line", async () => {
+    await saveEditedConfiguration();
+    const vehicleField = await renderedField("place/lines/support/ships_by");
+    expect(vehicleField).toMatch(/<option[^>]* selected[^>]*>Train<.*ships by train but its factory is a factory of rows/s);
+  });
+});
+
+describe("a line shipping by train moved to a factory of rows", () => {
+  it("still shows its train, with the reason why it cannot stay", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    openedLineKeys.value.add("support");
+    editedWrittenFloorConfiguration.value!.lines.support!.factory = "Main";
+    expect(await renderedField("place/lines/support/ships_by")).toMatch(/<option[^>]* selected[^>]*>Train<.*a limit of the drawing/s);
   });
 });
 

@@ -1,39 +1,31 @@
 <script setup lang="ts">
-// How a line ships what it finished, and what is said only of a line shipping by train: the group it is drawn with.
-import { computed } from "vue";
+// What carries away the finished work items of a line that ends, and the group a column is drawn with.
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import ChoiceField from "../field/ChoiceField.vue";
-import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import type { Place } from "../place/place";
-import { changeLineShipping } from "./lineShipping";
+import { showsGroup, showsVehicle, shownVehicle, vehicleFieldChoices, vehicleHint } from "./lineShipping";
 
-const props = defineProps<{ writtenLine: WrittenLine; linePlace: Place }>();
-
-const SHIPPING_FIELD_CHOICES: FieldChoice[] = [
-  { writtenValue: undefined, label: "Rocket" },
-  { writtenValue: "train", label: "Train" },
-];
-
-const shipsByTrain = computed(() => props.writtenLine.ships_by === "train");
-
+defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; writtenLine: WrittenLine; linePlace: Place }>();
 </script>
 
 <template>
-  <!-- `rocket` is what is meant when nothing is written: shown as that. -->
   <ChoiceField
-    :model-value="writtenLine.ships_by === 'rocket' ? undefined : writtenLine.ships_by"
+    v-if="showsVehicle(writtenLine)"
+    :model-value="shownVehicle(writtenLine)"
     label="Ships by"
-    :field-choices="SHIPPING_FIELD_CHOICES"
+    :hint="vehicleHint(writtenFloorConfiguration, writtenLine)"
+    :field-choices="vehicleFieldChoices(writtenFloorConfiguration, writtenLine)"
     :place="[...linePlace, 'ships_by']"
-    @update:model-value="changeLineShipping(writtenLine, $event)"
+    @update:model-value="writtenLine.ships_by = $event"
   />
   <TextField
-    v-if="shipsByTrain || writtenLine.group"
+    v-if="showsGroup(writtenFloorConfiguration, writtenLine)"
     v-model="writtenLine.group"
     label="Group"
     optional
-    hint="Lines in a row naming the same group are drawn together."
+    hint="Neighbouring lines naming the same group are drawn together in a frame."
     :place="[...linePlace, 'group']"
   />
 </template>
