@@ -1,18 +1,16 @@
-//! The binary entry: reads the environment, loads the configuration, connects and migrates the database, seeds sample data and starts a sync when asked for, then serves the API.
+//! The binary entry: reads the environment, connects and migrates the database, takes the stored configuration or imports the first, seeds sample data and starts a sync when asked for, then serves the API.
 
 mod server_log;
 mod start_up_error;
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
 use factory_api::{
-    AppState, Environment, SyncStartError, router, seed_sample_work_items, sync_in_background,
+    AppState, CheckedConfiguration, ConfigurationInForce, Environment, SyncStartError, router,
+    seed_sample_work_items, stored_or_imported_configuration, sync_in_background,
 };
-use factory_domain::floor_configuration::FloorConfiguration;
 use factory_gitlab::GitlabClient;
 use factory_store::PgPool;
-use factory_sync::GitlabIssueSource;
 
 use crate::server_log::start_server_log;
 use crate::start_up_error::StartUpError;
@@ -33,17 +31,16 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), StartUpError> {
     let environment = Environment::from_env()?;
-    let floor_configuration =
-        factory_config::load_floor_configuration(&environment.floor_configuration_path)?;
     let database = prepared_database(&environment.database_url).await?;
-    let gitlab_issue_source = gitlab_issue_source(&environment, &floor_configuration)?;
+    let checked_configuration =
+        stored_or_imported_configuration(&database, &environment.floor_configuration_path).await?;
     if environment.fills_with_sample_work_items {
-        fill_with_sample_work_items(&database, &floor_configuration).await?;
+        fill_with_sample_work_items(&database, &checked_configuration).await?;
     }
     let app_state = AppState {
-        floor_configuration: Arc::new(floor_configuration),
+        configuration_in_force: ConfigurationInForce::new(checked_configuration),
         database,
-        gitlab_issue_source: gitlab_issue_source.map(Arc::new),
+        gitlab_client: gitlab_client(&environment)?,
     };
     start_first_sync(&app_state).await;
     serve(app_state).await
@@ -58,24 +55,22 @@ async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
 }
 
 /// `None` when GITLAB_URL or GITLAB_TOKEN is not set.
-fn gitlab_issue_source(
-    environment: &Environment,
-    floor_configuration: &FloorConfiguration,
-) -> Result<Option<GitlabIssueSource>, StartUpError> {
+fn gitlab_client(environment: &Environment) -> Result<Option<GitlabClient>, StartUpError> {
     let (Some(url), Some(token)) = (&environment.gitlab_url, &environment.gitlab_token) else {
         return Ok(None);
     };
-    Ok(Some(GitlabIssueSource {
-        gitlab_client: GitlabClient::new(url, token)?,
-        gitlab_scope: floor_configuration.gitlab.clone(),
-        feature_source: floor_configuration.feature_source.clone(),
-    }))
+    Ok(Some(GitlabClient::new(url, token)?))
 }
 
+/// Built from the configuration the program starts with; one saved afterwards leaves the stored work items alone.
 async fn fill_with_sample_work_items(
     database: &PgPool,
-    floor_configuration: &FloorConfiguration,
+    checked_configuration: &CheckedConfiguration,
 ) -> Result<(), StartUpError> {
+    let Ok(floor_configuration) = &checked_configuration.floor_configuration else {
+        tracing::warn!("no sample work item is made up: the stored configuration has faults");
+        return Ok(());
+    };
     let saved_work_item_count =
         seed_sample_work_items(database, floor_configuration, chrono::Utc::now())
             .await
@@ -92,6 +87,9 @@ async fn start_first_sync(app_state: &AppState) {
         Ok(_) => {}
         Err(SyncStartError::GitlabNotConfigured) => {
             tracing::info!("GitLab is not configured (GITLAB_URL, GITLAB_TOKEN); sync is off");
+        }
+        Err(SyncStartError::FaultyConfiguration(error)) => {
+            tracing::warn!("the first sync is not started: {error}");
         }
         Err(SyncStartError::Store(store_error)) => {
             tracing::error!("could not start the first sync: {store_error}");

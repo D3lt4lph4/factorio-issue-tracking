@@ -1,17 +1,10 @@
-use std::path::PathBuf;
-
 use factory_domain::zone::Zone;
 
-/// Everything that can be wrong with `factory.yaml`; each message names the factory, line, step or check at fault.
-#[derive(Debug, thiserror::Error)]
-pub enum ConfigError {
-    #[error("cannot read the configuration file {path}: {source}")]
-    Read {
-        path: PathBuf,
-        source: std::io::Error,
-    },
-    #[error("the configuration is not valid YAML for the floor: {0}")]
-    Parse(#[from] serde_yaml_ng::Error),
+/// Everything the checks can find wrong in a written configuration; each message names the factory, line, step or check at fault.
+#[derive(Debug, Clone, thiserror::Error)]
+pub enum ConfigurationFault {
+    #[error("the configuration does not have the expected shape: {reason}")]
+    UnexpectedShape { reason: String },
     #[error("the configuration has no line; at least one line is required")]
     NoLines,
     #[error("line `{line_key}` has no step; each line needs at least one step")]

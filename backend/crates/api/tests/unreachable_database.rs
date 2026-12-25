@@ -4,14 +4,14 @@
 mod captured_log;
 
 use std::path::Path;
-use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use factory_api::{AppState, router};
+use chrono::Utc;
+use factory_api::{AppState, CheckedConfiguration, ConfigurationInForce, router};
 use factory_gitlab::GitlabClient;
-use factory_sync::GitlabIssueSource;
+use factory_store::floor_configuration::SavedFloorConfiguration;
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;
@@ -23,20 +23,24 @@ use crate::captured_log::CapturedLog;
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
+fn repository_document() -> String {
+    let file_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+    factory_config::document_of(
+        &factory_config::load_written_floor_configuration(&file_path).unwrap(),
+    )
+}
+
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
-    let floor_configuration_file =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    let floor_configuration =
-        factory_config::load_floor_configuration(&floor_configuration_file).unwrap();
+    let checked_configuration = CheckedConfiguration::of(SavedFloorConfiguration {
+        id: 1,
+        saved_at: Utc::now(),
+        document: repository_document(),
+    });
     let token = "no-token";
     let app = router(AppState {
         // Never asked: a sync is recorded in the database before anything is read from GitLab.
-        gitlab_issue_source: Some(Arc::new(GitlabIssueSource {
-            gitlab_client: GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
-            gitlab_scope: floor_configuration.gitlab.clone(),
-            feature_source: floor_configuration.feature_source.clone(),
-        })),
-        floor_configuration: Arc::new(floor_configuration),
+        gitlab_client: Some(GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap()),
+        configuration_in_force: ConfigurationInForce::new(checked_configuration),
         database: PgPoolOptions::new()
             .acquire_timeout(Duration::from_millis(200))
             .connect_lazy(UNREACHABLE_DATABASE_URL)
@@ -97,4 +101,14 @@ async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause()
         log.contains("ERROR") && log.contains("GET /api/floor: loading the synced floor: the database query failed while loading the work items: pool timed out"),
         "{log}"
     );
+}
+
+#[tokio::test]
+async fn saving_a_configuration_answers_an_internal_error_when_the_database_is_unreachable() {
+    let request = Request::put("/api/floor-configuration/written")
+        .body(Body::from(repository_document()))
+        .unwrap();
+    let (status, body) = answer_without_database(request).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_tells_only(&body, "The configuration could not be saved");
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askBackEnd } from "./askBackEnd";
+import { askBackEnd, askBackEndForText } from "./askBackEnd";
 
 function stubFetch(response: Response) {
   const fetchStub = vi.fn(async () => response);
@@ -37,5 +37,12 @@ describe("askBackEnd", () => {
     const networkError = new TypeError("Failed to fetch");
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(networkError)));
     await expect(askBackEnd("GET", "/api/floor")).rejects.toBe(networkError);
+  });
+});
+
+describe("askBackEndForText", () => {
+  it("returns the text the back end answered", async () => {
+    stubFetch(new Response("lines: {}\n"));
+    expect(await askBackEndForText("/api/floor-configuration/factory.yaml")).toBe("lines: {}\n");
   });
 });

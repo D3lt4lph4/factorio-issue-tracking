@@ -1,43 +1,63 @@
 use factory_domain::step::{Step, StepRequirement};
 
-use crate::error::ConfigError;
-use crate::floor_configuration_file::StepFile;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validated::{Validated, all_sound, faults_of, sound_unless};
+use crate::written_floor_configuration::WrittenStep;
 
 /// A step needs at least one place, a positive number of expected days, and known requirements.
-pub fn validate_step(line_key: &str, step_file: &StepFile) -> Result<Step, ConfigError> {
-    if step_file.places < 1 {
-        return Err(ConfigError::PlacesBelowOne {
-            line_key: line_key.to_string(),
-            step_name: step_file.name.clone(),
-            places: step_file.places,
-        });
+pub fn validate_step(
+    line_key: &str,
+    step_index: usize,
+    written_step: &WrittenStep,
+) -> Validated<Step> {
+    let step_place = ConfigurationPlace::line(line_key)
+        .key("steps")
+        .list_position(step_index);
+    let mut placed_faults = vec![];
+    if written_step.places < 1 {
+        placed_faults.push(
+            ConfigurationFault::PlacesBelowOne {
+                line_key: line_key.to_string(),
+                step_name: written_step.name.clone(),
+                places: written_step.places,
+            }
+            .at(step_place.clone().key("places")),
+        );
     }
     // Not `<= 0.0`: NaN must be rejected too.
-    if step_file.expected_days.is_nan() || step_file.expected_days <= 0.0 {
-        return Err(ConfigError::ExpectedDaysNotPositive {
-            line_key: line_key.to_string(),
-            step_name: step_file.name.clone(),
-            expected_days: step_file.expected_days,
-        });
+    if written_step.expected_days.is_nan() || written_step.expected_days <= 0.0 {
+        placed_faults.push(
+            ConfigurationFault::ExpectedDaysNotPositive {
+                line_key: line_key.to_string(),
+                step_name: written_step.name.clone(),
+                expected_days: written_step.expected_days,
+            }
+            .at(step_place.clone().key("expected_days")),
+        );
     }
-    let requires = step_file
-        .requires
-        .iter()
-        .map(|requirement| {
+    let requires = all_sound(written_step.requires.iter().enumerate().map(
+        |(requirement_index, requirement)| {
             StepRequirement::from_config_name(requirement).ok_or_else(|| {
-                ConfigError::UnknownRequirement {
-                    line_key: line_key.to_string(),
-                    step_name: step_file.name.clone(),
-                    requirement: requirement.clone(),
-                }
+                let requires_place = step_place.clone().key("requires");
+                vec![
+                    ConfigurationFault::UnknownRequirement {
+                        line_key: line_key.to_string(),
+                        step_name: written_step.name.clone(),
+                        requirement: requirement.clone(),
+                    }
+                    .at(requires_place.list_position(requirement_index)),
+                ]
             })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+        },
+    ));
+    placed_faults.extend(faults_of(&requires));
+    sound_unless(placed_faults)?;
     Ok(Step {
-        name: step_file.name.clone(),
-        label: step_file.label.clone(),
-        places: step_file.places,
-        expected_days: step_file.expected_days,
-        requires,
+        name: written_step.name.clone(),
+        label: written_step.label.clone(),
+        places: written_step.places,
+        expected_days: written_step.expected_days,
+        requires: requires?,
     })
 }

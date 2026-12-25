@@ -2,7 +2,10 @@ use axum::Router;
 use axum::routing::get;
 
 use crate::app_state::AppState;
-use crate::route::{floor, floor_configuration, health, start_sync, sync_status};
+use crate::route::{
+    export_floor_configuration, floor, floor_configuration, health, save_floor_configuration,
+    start_sync, sync_status, written_floor_configuration,
+};
 
 /// The router with every route of the API.
 pub fn router(app_state: AppState) -> Router {
@@ -11,6 +14,15 @@ pub fn router(app_state: AppState) -> Router {
         .route(
             "/api/floor-configuration",
             get(floor_configuration::floor_configuration),
+        )
+        .route(
+            "/api/floor-configuration/written",
+            get(written_floor_configuration::written_floor_configuration)
+                .put(save_floor_configuration::save_floor_configuration),
+        )
+        .route(
+            "/api/floor-configuration/factory.yaml",
+            get(export_floor_configuration::export_floor_configuration),
         )
         .route("/api/floor", get(floor::floor))
         .route(
@@ -22,40 +34,42 @@ pub fn router(app_state: AppState) -> Router {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
+    use chrono::Utc;
+    use factory_store::floor_configuration::SavedFloorConfiguration;
     use http_body_util::BodyExt;
     use serde_json::Value;
     use tower::ServiceExt;
 
     use super::*;
+    use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 
     /// The router of a floor of one line, without GitLab settings. The pool never connects: no route tested here touches
     /// the database.
     fn test_router() -> Router {
-        let floor_configuration = factory_config::parse_floor_configuration(
-            r#"
-features: { source: epic }
-factories: [{ name: Main, zone: A1 }]
-lines:
-  development:
-    name: Development
-    factory: Main
-    steps:
-      - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
-    ends_at: released
-"#,
-        )
-        .unwrap();
+        let saved_floor_configuration = SavedFloorConfiguration {
+            id: 1,
+            saved_at: Utc::now(),
+            document: r#"{
+                "features": { "source": "epic" },
+                "factories": [{ "name": "Main", "zone": "A1" }],
+                "lines": { "development": {
+                    "name": "Development", "factory": "Main", "ends_at": "released",
+                    "steps": [{ "name": "Doing", "label": "dev::doing", "places": 1, "expected_days": 1 }]
+                } }
+            }"#
+            .to_string(),
+        };
         let database = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody@localhost/none")
             .unwrap();
         router(AppState {
-            floor_configuration: Arc::new(floor_configuration),
+            configuration_in_force: ConfigurationInForce::new(CheckedConfiguration::of(
+                saved_floor_configuration,
+            )),
             database,
-            gitlab_issue_source: None,
+            gitlab_client: None,
         })
     }
 

@@ -1,44 +1,56 @@
 use factory_domain::factory::Factory;
 use factory_domain::line::{Line, LineDestination};
 
-use crate::error::ConfigError;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
+use crate::validated::{Validated, sound_unless};
 
 /// Every line stands in a factory of the list and feeds only a line of the same one, and no factory is left without a
-/// line. Every `feeds` must already name an existing line.
-pub fn validate_line_factories(lines: &[Line], factories: &[Factory]) -> Result<(), ConfigError> {
+/// line.
+pub fn validate_line_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
+    // First on its own: a misspelt factory name would also be reported as a factory without a line.
     refuse_unknown_factories(lines, factories)?;
-    refuse_factories_without_line(lines, factories)?;
-    refuse_feeds_between_factories(lines)
+    let factories_without_line = factories_without_line(lines, factories);
+    sound_unless([factories_without_line, feeds_between_factories(lines)].concat())
 }
 
-fn refuse_unknown_factories(lines: &[Line], factories: &[Factory]) -> Result<(), ConfigError> {
-    for line in lines {
-        if !factories
-            .iter()
-            .any(|factory| factory.name == line.factory_name)
-        {
-            return Err(ConfigError::LineInUnknownFactory {
+fn refuse_unknown_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
+    let placed_faults = lines
+        .iter()
+        .filter(|line| {
+            !factories
+                .iter()
+                .any(|factory| factory.name == line.factory_name)
+        })
+        .map(|line| {
+            ConfigurationFault::LineInUnknownFactory {
                 line_key: line.key.clone(),
                 factory_name: line.factory_name.clone(),
-            });
-        }
-    }
-    Ok(())
+            }
+            .at(ConfigurationPlace::line(&line.key).key("factory"))
+        })
+        .collect();
+    sound_unless(placed_faults)
 }
 
 /// Nothing would be drawn of such a factory.
-fn refuse_factories_without_line(lines: &[Line], factories: &[Factory]) -> Result<(), ConfigError> {
-    for factory in factories {
-        if !lines.iter().any(|line| line.factory_name == factory.name) {
-            return Err(ConfigError::FactoryWithoutLine {
+fn factories_without_line(lines: &[Line], factories: &[Factory]) -> Vec<PlacedFault> {
+    factories
+        .iter()
+        .enumerate()
+        .filter(|(_, factory)| !lines.iter().any(|line| line.factory_name == factory.name))
+        .map(|(factory_index, factory)| {
+            ConfigurationFault::FactoryWithoutLine {
                 factory_name: factory.name.clone(),
-            });
-        }
-    }
-    Ok(())
+            }
+            .at(ConfigurationPlace::section("factories").list_position(factory_index))
+        })
+        .collect()
 }
 
-fn refuse_feeds_between_factories(lines: &[Line]) -> Result<(), ConfigError> {
+fn feeds_between_factories(lines: &[Line]) -> Vec<PlacedFault> {
+    let mut placed_faults = vec![];
     for line in lines {
         if let LineDestination::Feeds {
             line: target_line_key,
@@ -46,15 +58,18 @@ fn refuse_feeds_between_factories(lines: &[Line]) -> Result<(), ConfigError> {
             && let Some(target_line) = lines.iter().find(|other| &other.key == target_line_key)
             && target_line.factory_name != line.factory_name
         {
-            return Err(ConfigError::FeedsAnotherFactory {
-                line_key: line.key.clone(),
-                factory_name: line.factory_name.clone(),
-                target_line_key: target_line.key.clone(),
-                target_factory_name: target_line.factory_name.clone(),
-            });
+            placed_faults.push(
+                ConfigurationFault::FeedsAnotherFactory {
+                    line_key: line.key.clone(),
+                    factory_name: line.factory_name.clone(),
+                    target_line_key: target_line.key.clone(),
+                    target_factory_name: target_line.factory_name.clone(),
+                }
+                .at(ConfigurationPlace::line(&line.key).key("feeds")),
+            );
         }
     }
-    Ok(())
+    placed_faults
 }
 
 #[cfg(test)]
@@ -62,6 +77,7 @@ mod tests {
     use super::*;
     use crate::test_factory::factories_named;
     use crate::test_line::{LineBuilder, line};
+    use crate::test_refused_configuration::RefusedConfiguration;
 
     #[test]
     fn a_line_feeding_a_line_of_its_own_factory_is_accepted() {
@@ -78,26 +94,26 @@ mod tests {
             line("dev").in_factory("Main"),
             line("support").in_factory("Clients"),
         ];
-        let config_error =
-            validate_line_factories(&lines, &factories_named(&["Main"])).unwrap_err();
+        let configuration_fault =
+            validate_line_factories(&lines, &factories_named(&["Main"])).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::LineInUnknownFactory { .. }
+            configuration_fault,
+            ConfigurationFault::LineInUnknownFactory { .. }
         ));
-        let error_message = config_error.to_string();
+        let error_message = configuration_fault.to_string();
         assert!(error_message.contains("`support`") && error_message.contains("`Clients`"));
     }
 
     #[test]
     fn a_factory_without_a_line_is_rejected_naming_it() {
         let lines = [line("dev").in_factory("Main")];
-        let config_error =
-            validate_line_factories(&lines, &factories_named(&["Main", "From us"])).unwrap_err();
+        let configuration_fault =
+            validate_line_factories(&lines, &factories_named(&["Main", "From us"])).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::FactoryWithoutLine { .. }
+            configuration_fault,
+            ConfigurationFault::FactoryWithoutLine { .. }
         ));
-        assert!(config_error.to_string().contains("`From us`"));
+        assert!(configuration_fault.to_string().contains("`From us`"));
     }
 
     #[test]
@@ -106,13 +122,13 @@ mod tests {
             line("spec").in_factory("From us").feeding("dev"),
             line("dev").in_factory("Main"),
         ];
-        let config_error =
-            validate_line_factories(&lines, &factories_named(&["Main", "From us"])).unwrap_err();
+        let configuration_fault =
+            validate_line_factories(&lines, &factories_named(&["Main", "From us"])).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::FeedsAnotherFactory { .. }
+            configuration_fault,
+            ConfigurationFault::FeedsAnotherFactory { .. }
         ));
-        let error_message = config_error.to_string();
+        let error_message = configuration_fault.to_string();
         assert!(error_message.contains("`Main`") && error_message.contains("`From us`"));
     }
 }

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 #[derive(Debug)]
 pub struct Environment {
     pub database_url: String,
+    /// `factory.yaml`: read only when the database holds no configuration yet.
     pub floor_configuration_path: PathBuf,
     pub gitlab_url: Option<String>,
     pub gitlab_token: Option<String>,

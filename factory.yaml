@@ -1,4 +1,5 @@
-# Example configuration of the issue factory. Lines appear on screen in the order of this file.
+# Example configuration of the issue factory. The back end reads this file only when its database holds no configuration yet; from then on
+# the configuration lives in the database, and changing this file changes nothing there. Lines appear on screen in the order of this file.
 gitlab:
   groups: ["example-group"]    # full paths; all their issues are read, subgroups included
   projects: []                    # full paths of extra single projects

@@ -1,38 +1,49 @@
 use factory_domain::storage::Storage;
 
-use crate::error::ConfigError;
-use crate::floor_configuration_file::StorageFile;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validated::{Validated, sound_unless};
+use crate::written_floor_configuration::WrittenStorage;
 
 /// The prefix of the priority label when the configuration names none.
 const DEFAULT_PRIORITY_PREFIX: &str = "priority::";
 
 /// A storage needs a name, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
-pub fn validate_storage(
-    line_key: &str,
-    storage_file: &StorageFile,
-) -> Result<Storage, ConfigError> {
-    if storage_file.name.trim().is_empty() {
-        return Err(ConfigError::StorageWithoutName {
-            line_key: line_key.to_string(),
-        });
+pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Validated<Storage> {
+    let storage_place = ConfigurationPlace::line(line_key).key("storage");
+    let mut placed_faults = vec![];
+    if written_storage.name.trim().is_empty() {
+        placed_faults.push(
+            ConfigurationFault::StorageWithoutName {
+                line_key: line_key.to_string(),
+            }
+            .at(storage_place.clone().key("name")),
+        );
     }
-    if storage_file.capacity == Some(0) {
-        return Err(ConfigError::StorageCapacityZero {
-            line_key: line_key.to_string(),
-            storage_name: storage_file.name.clone(),
-        });
+    if written_storage.capacity == Some(0) {
+        placed_faults.push(
+            ConfigurationFault::StorageCapacityZero {
+                line_key: line_key.to_string(),
+                storage_name: written_storage.name.clone(),
+            }
+            .at(storage_place.clone().key("capacity")),
+        );
     }
-    if storage_file.priority_prefix.as_deref() == Some("") {
-        return Err(ConfigError::StoragePriorityPrefixEmpty {
-            line_key: line_key.to_string(),
-            storage_name: storage_file.name.clone(),
-        });
+    if written_storage.priority_prefix.as_deref() == Some("") {
+        placed_faults.push(
+            ConfigurationFault::StoragePriorityPrefixEmpty {
+                line_key: line_key.to_string(),
+                storage_name: written_storage.name.clone(),
+            }
+            .at(storage_place.key("priority_prefix")),
+        );
     }
+    sound_unless(placed_faults)?;
     Ok(Storage {
-        name: storage_file.name.clone(),
-        label: storage_file.label.clone(),
-        capacity: storage_file.capacity,
-        priority_prefix: storage_file
+        name: written_storage.name.clone(),
+        label: written_storage.label.clone(),
+        capacity: written_storage.capacity,
+        priority_prefix: written_storage
             .priority_prefix
             .clone()
             .unwrap_or_else(|| DEFAULT_PRIORITY_PREFIX.to_string()),
@@ -42,10 +53,11 @@ pub fn validate_storage(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_refused_configuration::RefusedConfiguration;
 
     /// The storage `Backlog` of the line `development`, with nothing optional.
-    fn storage_file() -> StorageFile {
-        StorageFile {
+    fn written_storage() -> WrittenStorage {
+        WrittenStorage {
             name: "Backlog".to_string(),
             label: "dev::backlog".to_string(),
             capacity: None,
@@ -55,12 +67,12 @@ mod tests {
 
     #[test]
     fn a_storage_with_a_capacity_is_accepted_with_the_default_priority_prefix() {
-        let storage_file = StorageFile {
+        let written_storage = WrittenStorage {
             capacity: Some(150),
-            ..storage_file()
+            ..written_storage()
         };
         assert_eq!(
-            validate_storage("development", &storage_file).unwrap(),
+            validate_storage("development", &written_storage).unwrap(),
             Storage {
                 name: "Backlog".to_string(),
                 label: "dev::backlog".to_string(),
@@ -72,42 +84,42 @@ mod tests {
 
     #[test]
     fn a_storage_may_have_a_priority_prefix_but_no_capacity() {
-        let storage_file = StorageFile {
+        let written_storage = WrittenStorage {
             priority_prefix: Some("prio::".to_string()),
-            ..storage_file()
+            ..written_storage()
         };
-        let storage = validate_storage("development", &storage_file).unwrap();
+        let storage = validate_storage("development", &written_storage).unwrap();
         assert_eq!(storage.capacity, None);
         assert_eq!(storage.priority_prefix, "prio::");
     }
 
     #[test]
     fn an_empty_name_is_rejected() {
-        let storage_file = StorageFile {
+        let written_storage = WrittenStorage {
             name: "  ".to_string(),
-            ..storage_file()
+            ..written_storage()
         };
-        let config_error = validate_storage("development", &storage_file).unwrap_err();
+        let configuration_fault = validate_storage("development", &written_storage).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::StorageWithoutName { .. }
+            configuration_fault,
+            ConfigurationFault::StorageWithoutName { .. }
         ));
-        assert!(config_error.to_string().contains("`development`"));
+        assert!(configuration_fault.to_string().contains("`development`"));
     }
 
     #[test]
     fn a_zero_capacity_is_rejected() {
-        let storage_file = StorageFile {
+        let written_storage = WrittenStorage {
             capacity: Some(0),
-            ..storage_file()
+            ..written_storage()
         };
-        let config_error = validate_storage("development", &storage_file).unwrap_err();
+        let configuration_fault = validate_storage("development", &written_storage).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::StorageCapacityZero { .. }
+            configuration_fault,
+            ConfigurationFault::StorageCapacityZero { .. }
         ));
         assert!(
-            config_error
+            configuration_fault
                 .to_string()
                 .contains("`Backlog` of line `development`")
         );
@@ -115,14 +127,14 @@ mod tests {
 
     #[test]
     fn an_empty_priority_prefix_is_rejected() {
-        let storage_file = StorageFile {
+        let written_storage = WrittenStorage {
             priority_prefix: Some(String::new()),
-            ..storage_file()
+            ..written_storage()
         };
-        let config_error = validate_storage("development", &storage_file).unwrap_err();
+        let configuration_fault = validate_storage("development", &written_storage).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::StoragePriorityPrefixEmpty { .. }
+            configuration_fault,
+            ConfigurationFault::StoragePriorityPrefixEmpty { .. }
         ));
     }
 }

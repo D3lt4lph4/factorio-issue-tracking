@@ -2,12 +2,15 @@ use std::collections::HashMap;
 
 use factory_domain::line::Line;
 
-use crate::error::ConfigError;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validated::{Validated, sound_unless};
 
 /// A category label names one line, unless the lines sharing it are told apart: a later line may declare the category
 /// of an earlier one that is only for some work items (it has an `only`).
-pub fn validate_categories(lines: &[Line]) -> Result<(), ConfigError> {
+pub fn validate_categories(lines: &[Line]) -> Validated<()> {
     let mut last_line_of_category: HashMap<&str, &Line> = HashMap::new();
+    let mut placed_faults = vec![];
     for line in lines {
         let Some(category) = line.category.as_deref() else {
             continue;
@@ -15,21 +18,25 @@ pub fn validate_categories(lines: &[Line]) -> Result<(), ConfigError> {
         if let Some(earlier_line) = last_line_of_category.get(category)
             && earlier_line.only.is_none()
         {
-            return Err(ConfigError::DuplicateCategory {
-                category: category.to_string(),
-                first_line_key: earlier_line.key.clone(),
-                second_line_key: line.key.clone(),
-            });
+            placed_faults.push(
+                ConfigurationFault::DuplicateCategory {
+                    category: category.to_string(),
+                    first_line_key: earlier_line.key.clone(),
+                    second_line_key: line.key.clone(),
+                }
+                .at(ConfigurationPlace::line(&line.key).key("category")),
+            );
         }
         last_line_of_category.insert(category, line);
     }
-    Ok(())
+    sound_unless(placed_faults)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_line::{LineBuilder, line};
+    use crate::test_refused_configuration::RefusedConfiguration;
 
     #[test]
     fn lines_of_distinct_categories_or_of_none_are_accepted() {
@@ -48,7 +55,7 @@ mod tests {
             line("spec").in_category("cat::dev"),
             line("dev").in_category("cat::dev"),
         ];
-        let error_message = validate_categories(&lines).unwrap_err().to_string();
+        let error_message = validate_categories(&lines).only_fault().to_string();
         assert!(error_message.contains("`cat::dev`"));
         assert!(error_message.contains("`spec`") && error_message.contains("`dev`"));
     }

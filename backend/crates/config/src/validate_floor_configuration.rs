@@ -1,0 +1,243 @@
+use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::line::Line;
+use indexmap::IndexMap;
+
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validate_categories::validate_categories;
+use crate::validate_checks::{validate_check_scopes, validate_checks};
+use crate::validate_clients::{validate_clients, validate_line_clients};
+use crate::validate_drawable_factories::validate_drawable_factories;
+use crate::validate_factories::validate_factories;
+use crate::validate_feature_source::validate_feature_source;
+use crate::validate_feeds::validate_feeds;
+use crate::validate_gitlab_scope::validate_gitlab_scope;
+use crate::validate_labels::validate_labels;
+use crate::validate_line::validate_line;
+use crate::validate_line_factories::validate_line_factories;
+use crate::validate_ore::validate_ore;
+use crate::validate_train_lines::validate_train_lines;
+use crate::validated::{Validated, all_sound, faults_of, sound_unless};
+use crate::written_floor_configuration::{WrittenFloorConfiguration, WrittenLine, WrittenOre};
+
+/// Runs every check on a written configuration and makes the floor configuration of it. The faults come in two rounds:
+/// first those of each part alone; once every part is sound, those between parts (a label used twice, a line feeding
+/// one that does not exist), which cannot be told from a part that is itself faulty.
+pub fn validate_floor_configuration(
+    written_floor_configuration: &WrittenFloorConfiguration,
+) -> Validated<FloorConfiguration> {
+    let gitlab = validate_gitlab_scope(&written_floor_configuration.gitlab);
+    let feature_source = validate_feature_source(&written_floor_configuration.features);
+    let factories = validate_factories(&written_floor_configuration.written_factories);
+    let lines = validate_lines(&written_floor_configuration.lines);
+    let clients = validate_clients(&written_floor_configuration.clients);
+    let checks = validate_checks(&written_floor_configuration.checks);
+    sound_unless(
+        [
+            faults_of(&gitlab),
+            faults_of(&feature_source),
+            faults_of(&factories),
+            faults_of(&lines),
+            faults_of(&clients),
+            faults_of(&checks),
+        ]
+        .concat(),
+    )?;
+    let floor_configuration_without_ore = FloorConfiguration {
+        gitlab: gitlab?,
+        feature_source: feature_source?,
+        factories: factories?,
+        lines: lines?,
+        checks: checks?,
+        ore: false,
+        ore_factory_name: None,
+        clients: clients?,
+    };
+    let ore_factory_name = validate_between_parts(
+        &floor_configuration_without_ore,
+        written_floor_configuration.written_ore.as_ref(),
+    )?;
+    Ok(FloorConfiguration {
+        ore: ore_factory_name.is_some(),
+        ore_factory_name,
+        ..floor_configuration_without_ore
+    })
+}
+
+/// The lines in the order written, each checked on its own.
+fn validate_lines(written_lines: &IndexMap<String, WrittenLine>) -> Validated<Vec<Line>> {
+    if written_lines.is_empty() {
+        let lines_place = ConfigurationPlace::section("lines");
+        return Err(vec![ConfigurationFault::NoLines.at(lines_place)]);
+    }
+    all_sound(
+        written_lines
+            .iter()
+            .map(|(line_key, written_line)| validate_line(line_key, written_line)),
+    )
+}
+
+/// The checks that compare parts with each other. Returns the name of the factory the ore lies in, `None` without ore.
+fn validate_between_parts(
+    floor_configuration: &FloorConfiguration,
+    written_ore: Option<&WrittenOre>,
+) -> Validated<Option<String>> {
+    let FloorConfiguration {
+        factories,
+        lines,
+        checks,
+        clients,
+        ..
+    } = floor_configuration;
+    let ore_factory_name = validate_ore(written_ore, factories, lines);
+    sound_unless(
+        [
+            faults_of(&validate_line_clients(lines, clients)),
+            faults_of(&validate_labels(lines)),
+            faults_of(&validate_categories(lines)),
+            faults_of(&validate_feeds(lines)),
+            faults_of(&validate_train_lines(lines)),
+            faults_of(&validate_line_factories(lines, factories)),
+            faults_of(&validate_drawable_factories(lines, factories)),
+            faults_of(&ore_factory_name),
+            faults_of(&validate_check_scopes(checks, lines)),
+        ]
+        .concat(),
+    )?;
+    ore_factory_name
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A floor of two factories and two lines, sound in every part.
+    const SOUND: &str = r#"
+gitlab: { groups: [acme] }
+features: { source: epic }
+factories: [{ name: Main, zone: A1 }, { name: Clients, zone: B1 }]
+clients:
+  haropa: { name: Haropa, label: Haropa }
+ore: { factory: Main }
+lines:
+  development:
+    name: Development
+    factory: Main
+    category: "cat::dev"
+    steps: [{ name: Doing, label: "dev::doing", places: 1, expected_days: 1, requires: [reviewer] }]
+    ends_at: released
+  support:
+    name: Support
+    factory: Clients
+    only: { client: haropa }
+    storage: { name: Backlog, label: "support::backlog", capacity: 3 }
+    steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }]
+    ends_at: resolved
+checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
+"#;
+
+    /// The places of the faults of `SOUND` once each text is replaced by the one beside it.
+    fn places_of_faults(replacements: &[(&str, &str)]) -> Vec<String> {
+        let mut text = SOUND.to_string();
+        for (sound_text, faulty_text) in replacements {
+            assert!(text.contains(sound_text), "{sound_text}");
+            text = text.replacen(sound_text, faulty_text, 1);
+        }
+        let written_floor_configuration = serde_yaml_ng::from_str(&text).unwrap();
+        faults_of(&validate_floor_configuration(&written_floor_configuration))
+            .iter()
+            .map(|placed_fault| placed_fault.configuration_place.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn a_sound_configuration_has_no_fault() {
+        assert!(places_of_faults(&[]).is_empty());
+    }
+
+    #[test]
+    fn the_faults_of_every_part_are_returned_together() {
+        assert_eq!(
+            places_of_faults(&[
+                ("groups: [acme]", "groups: [acme, /acme]"),
+                ("source: epic", "source: tarot"),
+                ("zone: B1", "zone: 1B"),
+                ("places: 1, expected_days: 1", "places: 0, expected_days: 0"),
+                ("capacity: 3", "capacity: 0"),
+                ("label: Haropa", "projects: []"),
+                ("pattern: \"TASK\"", "pattern: \"(\""),
+            ]),
+            [
+                "gitlab.groups[1]",
+                "features.source",
+                "factories[1].zone",
+                "lines.development.steps[0].places",
+                "lines.development.steps[0].expected_days",
+                "lines.support.storage.capacity",
+                "clients.haropa",
+                "checks[0].pattern",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_faults_between_parts_are_returned_together() {
+        assert_eq!(
+            places_of_faults(&[
+                ("client: haropa", "client: rouen"),
+                ("support::backlog", "dev::doing"),
+                ("ends_at: resolved", "feeds: nowhere"),
+                ("ore: { factory: Main }", "ore: { factory: Elsewhere }"),
+                ("applies_to: development", "applies_to: nowhere"),
+            ]),
+            [
+                "lines.support.only.client",
+                "lines.support.storage.label",
+                "lines.support.feeds",
+                "ore.factory",
+                "checks[0].applies_to",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_faults_between_parts_wait_until_every_part_is_sound() {
+        assert_eq!(
+            places_of_faults(&[
+                ("requires: [reviewer]", "requires: [reviewer, coffee]"),
+                ("applies_to: development", "applies_to: nowhere"),
+            ]),
+            ["lines.development.steps[0].requires[1]"]
+        );
+    }
+
+    #[test]
+    fn a_fault_of_two_fields_is_at_the_thing_that_has_them() {
+        assert_eq!(
+            places_of_faults(&[("ends_at: resolved", "group: Any")]),
+            ["lines.support"]
+        );
+    }
+
+    #[test]
+    fn a_line_in_an_unknown_factory_does_not_also_leave_a_factory_without_line() {
+        assert_eq!(
+            places_of_faults(&[("factory: Clients", "factory: Client")]),
+            ["lines.support.factory"]
+        );
+    }
+
+    #[test]
+    fn a_cycle_is_reported_once_at_the_line_that_closes_it() {
+        assert_eq!(
+            places_of_faults(&[
+                ("name: Clients, zone: B1", "name: Main 2, zone: B1"),
+                ("factory: Clients", "factory: Main"),
+                ("name: Main 2, zone: B1", "name: Main 2, zone: C1"),
+                ("ends_at: released", "feeds: support"),
+                ("ends_at: resolved", "feeds: development"),
+            ]),
+            ["lines.support.feeds", "factories[1]"]
+        );
+    }
+}

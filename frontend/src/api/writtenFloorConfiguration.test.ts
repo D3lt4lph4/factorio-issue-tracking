@@ -1,0 +1,56 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WrittenFloorConfiguration } from "./generated/WrittenFloorConfiguration";
+import { saveWrittenFloorConfiguration } from "./writtenFloorConfiguration";
+
+const writtenFloorConfiguration: WrittenFloorConfiguration = {
+  gitlab: { groups: [], projects: [] },
+  features: { source: "epic" },
+  factories: [{ name: "Main", zone: "A1" }],
+  lines: {},
+  checks: [],
+  clients: {},
+};
+
+function stubFetch(response: Response) {
+  const fetchStub = vi.fn(async () => response);
+  vi.stubGlobal("fetch", fetchStub);
+  return fetchStub;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("saveWrittenFloorConfiguration", () => {
+  it("sends the configuration as JSON", async () => {
+    const fetchStub = stubFetch(Response.json({}));
+    await saveWrittenFloorConfiguration(writtenFloorConfiguration);
+    expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/floor-configuration/written", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(writtenFloorConfiguration),
+    });
+  });
+
+  it("returns the validated configuration once saved", async () => {
+    stubFetch(Response.json({ lines: [] }));
+    expect(await saveWrittenFloorConfiguration(writtenFloorConfiguration)).toEqual({
+      state: "saved",
+      floorConfiguration: { lines: [] },
+    });
+  });
+
+  it("returns the faults of a refused configuration", async () => {
+    const configurationRefusal = {
+      error: "The configuration was not saved: it has faults.",
+      placed_faults: [{ message: "the configuration has no line", place: ["lines"] }],
+    };
+    stubFetch(Response.json(configurationRefusal, { status: 422 }));
+    expect(await saveWrittenFloorConfiguration(writtenFloorConfiguration)).toEqual({ state: "refused", configurationRefusal });
+  });
+
+  it("throws when the back end could not store the configuration", async () => {
+    stubFetch(Response.json({ error: "The configuration could not be saved" }, { status: 500 }));
+    await expect(saveWrittenFloorConfiguration(writtenFloorConfiguration)).rejects.toThrow("could not be saved");
+  });
+});

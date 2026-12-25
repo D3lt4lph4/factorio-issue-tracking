@@ -1,14 +1,13 @@
-use std::sync::Arc;
-
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_gitlab::GitlabClient;
 use factory_store::PgPool;
-use factory_sync::GitlabIssueSource;
+
+use crate::configuration_in_force::ConfigurationInForce;
 
 /// What every route can reach.
 #[derive(Clone)]
 pub struct AppState {
-    pub floor_configuration: Arc<FloorConfiguration>,
+    pub configuration_in_force: ConfigurationInForce,
     pub database: PgPool,
     /// `None` when GITLAB_URL or GITLAB_TOKEN is not set.
-    pub gitlab_issue_source: Option<Arc<GitlabIssueSource>>,
+    pub gitlab_client: Option<GitlabClient>,
 }

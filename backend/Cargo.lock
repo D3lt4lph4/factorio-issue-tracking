@@ -385,12 +385,14 @@ dependencies = [
  "http-body-util",
  "serde",
  "serde_json",
+ "serde_yaml_ng",
  "sqlx",
  "thiserror",
  "tokio",
  "tower",
  "tracing",
  "tracing-subscriber",
+ "ts-rs",
 ]
 
 [[package]]
@@ -401,8 +403,11 @@ dependencies = [
  "indexmap",
  "regex",
  "serde",
+ "serde_json",
+ "serde_path_to_error",
  "serde_yaml_ng",
  "thiserror",
+ "ts-rs",
 ]
 
 [[package]]

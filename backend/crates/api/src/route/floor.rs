@@ -6,8 +6,13 @@ use factory_flow::{FloorSnapshot, SnapshotPeriod, floor_snapshot};
 use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;
 
-/// GET /api/floor: the floor computed from the stored data at the current time.
+/// GET /api/floor: the floor computed from the stored data at the current time, with the configuration in force; 503
+/// when that one no longer passes the checks.
 pub async fn floor(State(app_state): State<AppState>) -> Result<Json<FloorSnapshot>, ApiError> {
+    let floor_configuration = app_state
+        .configuration_in_force
+        .current_floor_configuration()
+        .map_err(|error| ApiError::faulty_configuration("GET /api/floor", &error))?;
     let synced_floor = factory_store::synced_floor::load(&app_state.database)
         .await
         .map_err(|store_error| {
@@ -21,7 +26,7 @@ pub async fn floor(State(app_state): State<AppState>) -> Result<Json<FloorSnapsh
             )
         })?;
     Ok(Json(floor_snapshot(
-        &app_state.floor_configuration,
+        &floor_configuration,
         &synced_floor,
         &SnapshotPeriod {
             now: Utc::now(),

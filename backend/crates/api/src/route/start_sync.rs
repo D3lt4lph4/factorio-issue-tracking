@@ -23,6 +23,9 @@ pub async fn start_sync(
                 message: refusal.to_string(),
             })
         }
+        Err(SyncStartError::FaultyConfiguration(error)) => {
+            Err(ApiError::faulty_configuration("POST /api/sync", &error))
+        }
         Err(SyncStartError::Store(store_error)) => Err(ApiError::logged(
             FailedAction {
                 route: "POST /api/sync",

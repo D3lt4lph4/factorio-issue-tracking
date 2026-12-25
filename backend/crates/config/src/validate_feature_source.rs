@@ -1,30 +1,41 @@
 use factory_domain::feature_source::FeatureSource;
 
-use crate::error::ConfigError;
-use crate::floor_configuration_file::FeaturesFile;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validated::Validated;
+use crate::written_floor_configuration::WrittenFeatureSource;
 
-pub fn validate_feature_source(features_file: &FeaturesFile) -> Result<FeatureSource, ConfigError> {
-    match features_file.source.as_str() {
+pub fn validate_feature_source(
+    written_feature_source: &WrittenFeatureSource,
+) -> Validated<FeatureSource> {
+    let features_place = ConfigurationPlace::section("features");
+    match written_feature_source.source.as_str() {
         "epic" => Ok(FeatureSource::Epic),
         "parent" => Ok(FeatureSource::Parent),
-        "label_prefix" => match &features_file.prefix {
+        "label_prefix" => match &written_feature_source.prefix {
             Some(prefix) if !prefix.is_empty() => Ok(FeatureSource::LabelPrefix {
                 prefix: prefix.clone(),
             }),
-            _ => Err(ConfigError::LabelPrefixWithoutPrefix),
+            _ => Err(vec![
+                ConfigurationFault::LabelPrefixWithoutPrefix.at(features_place.key("prefix")),
+            ]),
         },
-        unknown_feature_source => Err(ConfigError::UnknownFeatureSource {
-            feature_source: unknown_feature_source.to_string(),
-        }),
+        unknown_feature_source => Err(vec![
+            ConfigurationFault::UnknownFeatureSource {
+                feature_source: unknown_feature_source.to_string(),
+            }
+            .at(features_place.key("source")),
+        ]),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_refused_configuration::RefusedConfiguration;
 
-    fn file(source: &str, prefix: Option<&str>) -> FeaturesFile {
-        FeaturesFile {
+    fn written(source: &str, prefix: Option<&str>) -> WrittenFeatureSource {
+        WrittenFeatureSource {
             source: source.to_string(),
             prefix: prefix.map(str::to_string),
         }
@@ -32,13 +43,17 @@ mod tests {
 
     #[test]
     fn label_prefix_requires_a_prefix() {
-        let error = validate_feature_source(&file("label_prefix", None)).unwrap_err();
-        assert!(matches!(error, ConfigError::LabelPrefixWithoutPrefix));
+        let configuration_fault =
+            validate_feature_source(&written("label_prefix", None)).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::LabelPrefixWithoutPrefix
+        ));
     }
 
     #[test]
     fn label_prefix_with_prefix_is_accepted() {
-        let source = validate_feature_source(&file("label_prefix", Some("feature::"))).unwrap();
+        let source = validate_feature_source(&written("label_prefix", Some("feature::"))).unwrap();
         assert_eq!(
             source,
             FeatureSource::LabelPrefix {
@@ -49,7 +64,7 @@ mod tests {
 
     #[test]
     fn unknown_source_is_rejected() {
-        let error = validate_feature_source(&file("project", None)).unwrap_err();
-        assert!(error.to_string().contains("`project`"));
+        let configuration_fault = validate_feature_source(&written("project", None)).only_fault();
+        assert!(configuration_fault.to_string().contains("`project`"));
     }
 }

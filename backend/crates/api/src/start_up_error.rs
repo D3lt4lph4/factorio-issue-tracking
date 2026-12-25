@@ -1,5 +1,4 @@
-use factory_api::EnvironmentError;
-use factory_config::ConfigError;
+use factory_api::{EnvironmentError, StartUpConfigurationError};
 use factory_gitlab::GitlabError;
 use factory_store::StoreError;
 
@@ -9,7 +8,7 @@ pub enum StartUpError {
     #[error("{0}")]
     Environment(#[from] EnvironmentError),
     #[error("{0}")]
-    Configuration(#[from] ConfigError),
+    Configuration(#[from] StartUpConfigurationError),
     #[error("{0}")]
     Database(#[from] StoreError),
     #[error("cannot fill the empty database with sample work items: {0}")]

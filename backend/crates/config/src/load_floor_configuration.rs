@@ -2,74 +2,38 @@ use std::path::Path;
 
 use factory_domain::floor_configuration::FloorConfiguration;
 
-use crate::error::ConfigError;
-use crate::floor_configuration_file::FloorConfigurationFile;
-use crate::validate_categories::validate_categories;
-use crate::validate_checks::validate_checks;
-use crate::validate_clients::{validate_clients, validate_line_clients};
-use crate::validate_drawable_factories::validate_drawable_factories;
-use crate::validate_factories::validate_factories;
-use crate::validate_feature_source::validate_feature_source;
-use crate::validate_feeds::validate_feeds;
-use crate::validate_gitlab_scope::validate_gitlab_scope;
-use crate::validate_labels::validate_labels;
-use crate::validate_line::validate_line;
-use crate::validate_line_factories::validate_line_factories;
-use crate::validate_ore::validate_ore;
-use crate::validate_train_lines::validate_train_lines;
+use crate::config_error::ConfigError;
+use crate::validate_floor_configuration::validate_floor_configuration;
+use crate::written_floor_configuration::WrittenFloorConfiguration;
 
-/// Reads and validates the configuration file at `path`.
-pub fn load_floor_configuration(path: &Path) -> Result<FloorConfiguration, ConfigError> {
+/// The configuration the file at `path` writes, not checked.
+pub fn load_written_floor_configuration(
+    path: &Path,
+) -> Result<WrittenFloorConfiguration, ConfigError> {
     let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
         path: path.to_path_buf(),
         source,
     })?;
-    parse_floor_configuration(&text)
+    Ok(serde_yaml_ng::from_str(&text)?)
+}
+
+/// Reads and validates the configuration file at `path`.
+pub fn load_floor_configuration(path: &Path) -> Result<FloorConfiguration, ConfigError> {
+    let written_floor_configuration = load_written_floor_configuration(path)?;
+    validate_floor_configuration(&written_floor_configuration).map_err(ConfigError::Faulty)
 }
 
 /// Parses and validates configuration text.
 pub fn parse_floor_configuration(text: &str) -> Result<FloorConfiguration, ConfigError> {
-    let floor_configuration_file: FloorConfigurationFile = serde_yaml_ng::from_str(text)?;
-    let gitlab = validate_gitlab_scope(&floor_configuration_file.gitlab)?;
-    let feature_source = validate_feature_source(&floor_configuration_file.features)?;
-    if floor_configuration_file.lines.is_empty() {
-        return Err(ConfigError::NoLines);
-    }
-    let factories = validate_factories(&floor_configuration_file.factory_files)?;
-    let lines = floor_configuration_file
-        .lines
-        .iter()
-        .map(|(line_key, line_file)| validate_line(line_key, line_file))
-        .collect::<Result<Vec<_>, _>>()?;
-    let clients = validate_clients(&floor_configuration_file.clients)?;
-    validate_line_clients(&lines, &clients)?;
-    validate_labels(&lines)?;
-    validate_categories(&lines)?;
-    validate_feeds(&lines)?;
-    validate_train_lines(&lines)?;
-    validate_line_factories(&lines, &factories)?;
-    validate_drawable_factories(&lines, &factories)?;
-    let ore_factory_name = validate_ore(
-        floor_configuration_file.ore_file.as_ref(),
-        &factories,
-        &lines,
-    )?;
-    let checks = validate_checks(&floor_configuration_file.checks, &lines)?;
-    Ok(FloorConfiguration {
-        gitlab,
-        feature_source,
-        factories,
-        lines,
-        checks,
-        ore: ore_factory_name.is_some(),
-        ore_factory_name,
-        clients,
-    })
+    let written_floor_configuration = serde_yaml_ng::from_str(text)?;
+    validate_floor_configuration(&written_floor_configuration).map_err(ConfigError::Faulty)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::configuration_fault::ConfigurationFault;
+    use crate::test_refused_configuration::RefusedConfiguration;
     use factory_domain::client::Client;
     use factory_domain::factory::Factory;
     use factory_domain::line::{ColumnFlow, LineOnly, ParkedTank, Shipping};
@@ -96,9 +60,11 @@ lines:
 
     #[test]
     fn a_configuration_without_lines_is_rejected() {
-        let config_error =
-            parse_floor_configuration("features:\n  source: epic\nlines: {}\n").unwrap_err();
-        assert!(matches!(config_error, ConfigError::NoLines));
+        let configuration_fault = parse_floor_configuration(
+            "features: { source: epic }\nfactories: [{ name: Main, zone: A1 }]\nlines: {}\n",
+        )
+        .only_fault();
+        assert!(matches!(configuration_fault, ConfigurationFault::NoLines));
     }
 
     #[test]
@@ -194,17 +160,20 @@ lines:
     #[test]
     fn a_file_without_factories_is_rejected() {
         let text = MINIMAL.replace("factories: [{ name: Main, zone: A1 }]\n", "");
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::NoFactories));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::NoFactories
+        ));
     }
 
     #[test]
     fn a_line_in_a_factory_the_file_does_not_list_is_rejected() {
         let text = MINIMAL.replace("    factory: Main", "    factory: Clients");
-        let config_error = parse_floor_configuration(&text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::LineInUnknownFactory { .. }
+            configuration_fault,
+            ConfigurationFault::LineInUnknownFactory { .. }
         ));
     }
 
@@ -214,10 +183,10 @@ lines:
             "{}  support: {{ name: S, factory: Main, steps: [{{ name: S, label: \"s::s\", places: 1, expected_days: 1 }}], ends_at: done }}\n",
             minimal_shipping_by_train()
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::FactoryMixesShipping { .. }
+            configuration_fault,
+            ConfigurationFault::FactoryMixesShipping { .. }
         ));
     }
 
@@ -230,10 +199,10 @@ lines:
   spec: { name: S, factory: Main, category: "cat::dev", steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: dev }
   dev: { name: D, factory: Main, category: "cat::dev", steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done }
 "#;
-        let config_error = parse_floor_configuration(text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(text).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::DuplicateCategory { .. }
+            configuration_fault,
+            ConfigurationFault::DuplicateCategory { .. }
         ));
     }
 
@@ -309,8 +278,11 @@ lines:
             "    storage: { name: Backlog, label: \"dev::doing\" }
     ends_at: released",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
+        ));
     }
 
     #[test]
@@ -355,10 +327,13 @@ lines:
       - { name: Waiting, label: \"dev::later\" }
     ends_at: released",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
+        ));
         assert!(
-            config_error
+            configuration_fault
                 .to_string()
                 .contains("parked tank `Waiting` of line `development`")
         );
@@ -371,10 +346,13 @@ lines:
             "    parked: [{ name: Out of scope, label: \"dev::doing\" }]
     ends_at: released",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
+        ));
         assert!(
-            config_error
+            configuration_fault
                 .to_string()
                 .contains("parked tank `Out of scope` of line `development`")
         );
@@ -393,8 +371,11 @@ lines:
         );
         // The shared belt first: it takes every work item, the two after it could never park one.
         let shared_first = shared.replace("  haropa-email:", "  first: { name: F, factory: Main, category: \"cat::support\", parked: [{ name: Stale, label: \"support::stale\" }], steps: [{ name: Other, label: \"support::other\", places: 1, expected_days: 1 }], ends_at: resolved }\n  haropa-email:");
-        let config_error = parse_floor_configuration(&shared_first).unwrap_err();
-        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+        let configuration_fault = parse_floor_configuration(&shared_first).first_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
+        ));
     }
 
     const STEP: &str = r#"steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }], ends_at: resolved"#;
@@ -492,11 +473,14 @@ lines:
     #[test]
     fn a_line_only_for_a_client_that_is_not_listed_is_rejected() {
         let text = belts().replace("only: { client: haropa },", "only: { client: rouen },");
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::UnknownClient { .. }));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::UnknownClient { .. }
+        ));
         assert!(
-            config_error.to_string().contains("`haropa`")
-                && config_error.to_string().contains("`rouen`")
+            configuration_fault.to_string().contains("`haropa`")
+                && configuration_fault.to_string().contains("`rouen`")
         );
     }
 
@@ -506,20 +490,20 @@ lines:
             r#"{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }"#,
             "{ name: Haropa }",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::ClientWithoutLabelOrProject { .. }
+            configuration_fault,
+            ConfigurationFault::ClientWithoutLabelOrProject { .. }
         ));
     }
 
     #[test]
     fn two_lines_sharing_a_label_are_rejected_when_the_earlier_takes_every_work_item() {
         let text = belts().replace("only: { client: haropa },", "");
-        let config_error = parse_floor_configuration(&text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(&text).first_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::DuplicateLabel { .. } | ConfigError::DuplicateCategory { .. }
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
         ));
     }
 
@@ -548,11 +532,14 @@ lines:
             "    ends_at: released",
             "    ends_at: released\n    ships_by: boat",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::UnknownShipping { .. }));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::UnknownShipping { .. }
+        ));
         assert!(
-            config_error.to_string().contains("`development`")
-                && config_error.to_string().contains("`boat`")
+            configuration_fault.to_string().contains("`development`")
+                && configuration_fault.to_string().contains("`boat`")
         );
     }
 
@@ -583,11 +570,14 @@ lines:
   spec: { name: S, factory: Main, steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: support }
   support: { name: D, factory: Main, steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done, ships_by: train }
 "#;
-        let config_error = parse_floor_configuration(text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::TrainLineIsFed { .. }));
+        let configuration_fault = parse_floor_configuration(text).first_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::TrainLineIsFed { .. }
+        ));
         assert!(
-            config_error.to_string().contains("`support`")
-                && config_error.to_string().contains("`spec`")
+            configuration_fault.to_string().contains("`support`")
+                && configuration_fault.to_string().contains("`spec`")
         );
     }
 
@@ -597,10 +587,10 @@ lines:
             "    ends_at: released",
             "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released\n    ships_by: train",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::TrainLineWithExits { .. }
+            configuration_fault,
+            ConfigurationFault::TrainLineWithExits { .. }
         ));
     }
 
@@ -620,9 +610,12 @@ lines:
     #[test]
     fn an_unknown_flow_is_rejected_naming_it() {
         let text = format!("{}    flows: sideways\n", minimal_shipping_by_train());
-        let config_error = parse_floor_configuration(&text).unwrap_err();
-        assert!(matches!(config_error, ConfigError::UnknownFlow { .. }));
-        assert!(config_error.to_string().contains("`sideways`"));
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::UnknownFlow { .. }
+        ));
+        assert!(configuration_fault.to_string().contains("`sideways`"));
     }
 
     #[test]
@@ -631,10 +624,20 @@ lines:
             "    ends_at: released",
             "    ends_at: released\n    flows: up",
         );
-        let config_error = parse_floor_configuration(&text).unwrap_err();
+        let configuration_fault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::FlowsWithoutTrain { .. }
+            configuration_fault,
+            ConfigurationFault::FlowsWithoutTrain { .. }
         ));
+    }
+
+    #[test]
+    fn the_error_about_several_faults_tells_every_message() {
+        let text = MINIMAL
+            .replace("places: 1", "places: 0")
+            .replace("source: epic", "source: tarot");
+        let error_message = parse_floor_configuration(&text).unwrap_err().to_string();
+        assert!(error_message.starts_with("the configuration has 2 faults:"));
+        assert!(error_message.contains("`tarot`") && error_message.contains("places = 0"));
     }
 }

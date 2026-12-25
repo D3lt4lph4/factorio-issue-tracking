@@ -2,51 +2,78 @@ use std::collections::HashMap;
 
 use factory_domain::line::Line;
 
-use crate::error::ConfigError;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validated::{Validated, sound_unless};
 
 /// One use of a label by a line, for a step, an exit, the storage or a parked tank.
 struct LabelUse<'a> {
     label: &'a str,
     /// For the error message, for example "step `Review` of line `development`".
     description: String,
+    /// The step, exit, storage or parked tank carrying the label.
+    configuration_place: ConfigurationPlace,
     line: &'a Line,
 }
 
 /// A step, exit, storage or parked label belongs to one line, unless the lines sharing it are told apart
 /// (`may_share_label`). Each use of a label is compared with the last one before it.
-pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
+pub fn validate_labels(lines: &[Line]) -> Validated<()> {
+    let mut placed_faults = vec![];
     let mut last_label_uses: HashMap<&str, LabelUse> = HashMap::new();
     for label_use in lines.iter().flat_map(label_uses) {
         if let Some(earlier_use) = last_label_uses.get(label_use.label)
             && !may_share_label(earlier_use.line, label_use.line)
         {
-            return Err(ConfigError::DuplicateLabel {
-                label: label_use.label.to_string(),
-                first_use: earlier_use.description.clone(),
-                second_use: label_use.description,
-            });
+            placed_faults.push(
+                ConfigurationFault::DuplicateLabel {
+                    label: label_use.label.to_string(),
+                    first_use: earlier_use.description.clone(),
+                    second_use: label_use.description.clone(),
+                }
+                .at(label_use.configuration_place.clone().key("label")),
+            );
         }
         last_label_uses.insert(label_use.label, label_use);
     }
-    Ok(())
+    sound_unless(placed_faults)
 }
 
 /// Every use of a label by the line: its steps, then its exits, its storage and its parked tanks.
 fn label_uses(line: &Line) -> Vec<LabelUse<'_>> {
-    let label_use = |label, user: &str, user_name: &str| LabelUse {
-        label,
-        description: format!("{user} `{user_name}` of line `{}`", line.key),
+    let line_place = ConfigurationPlace::line(&line.key);
+    let steps = line.steps.iter().enumerate().map(|(index, step)| LabelUse {
+        label: &step.label,
+        description: format!("step `{}` of line `{}`", step.name, line.key),
+        configuration_place: line_place.clone().key("steps").list_position(index),
         line,
-    };
-    let steps = line.steps.iter();
-    let exits = line.exits.iter();
-    let storages = line.storage.iter();
-    let parked_tanks = line.parked.iter();
+    });
+    let exits = line.exits.iter().enumerate().map(|(index, exit)| LabelUse {
+        label: &exit.label,
+        description: format!("exit `{}` of line `{}`", exit.name, line.key),
+        configuration_place: line_place.clone().key("exits").list_position(index),
+        line,
+    });
+    let storages = line.storage.iter().map(|storage| LabelUse {
+        label: &storage.label,
+        description: format!("storage `{}` of line `{}`", storage.name, line.key),
+        configuration_place: line_place.clone().key("storage"),
+        line,
+    });
+    let parked_tanks = line
+        .parked
+        .iter()
+        .enumerate()
+        .map(|(index, tank)| LabelUse {
+            label: &tank.label,
+            description: format!("parked tank `{}` of line `{}`", tank.name, line.key),
+            configuration_place: line_place.clone().key("parked").list_position(index),
+            line,
+        });
     steps
-        .map(|step| label_use(&step.label, "step", &step.name))
-        .chain(exits.map(|exit| label_use(&exit.label, "exit", &exit.name)))
-        .chain(storages.map(|storage| label_use(&storage.label, "storage", &storage.name)))
-        .chain(parked_tanks.map(|tank| label_use(&tank.label, "parked tank", &tank.name)))
+        .chain(exits)
+        .chain(storages)
+        .chain(parked_tanks)
         .collect()
 }
 
@@ -70,6 +97,8 @@ fn may_share_label(earlier_line: &Line, later_line: &Line) -> bool {
 mod tests {
     use super::*;
     use crate::test_line::{LineBuilder, line};
+    use crate::test_refused_configuration::RefusedConfiguration;
+    use crate::validated::faults_of;
     use factory_domain::line::LineOnly;
 
     #[test]
@@ -89,7 +118,7 @@ mod tests {
 
     #[test]
     fn a_label_on_two_lines_is_rejected_naming_both() {
-        let config_error = validate_labels(&[
+        let configuration_fault = validate_labels(&[
             line("a")
                 .with_step_label("x::one")
                 .with_exit_label("a::out"),
@@ -97,9 +126,9 @@ mod tests {
                 .with_step_label("x::one")
                 .with_exit_label("b::out"),
         ])
-        .unwrap_err();
-        assert!(config_error.to_string().contains("`x::one`"));
-        assert!(config_error.to_string().contains("line `b`"));
+        .only_fault();
+        assert!(configuration_fault.to_string().contains("`x::one`"));
+        assert!(configuration_fault.to_string().contains("line `b`"));
     }
 
     #[test]
@@ -126,8 +155,11 @@ mod tests {
             .with_step_label("dev::go-prod")
             .with_exit_label("any::out");
         for lines in [[dev.clone(), any.clone()], [any, dev]] {
-            let config_error = validate_labels(&lines).unwrap_err();
-            assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+            let configuration_fault = validate_labels(&lines).only_fault();
+            assert!(matches!(
+                configuration_fault,
+                ConfigurationFault::DuplicateLabel { .. }
+            ));
         }
     }
 
@@ -141,29 +173,35 @@ mod tests {
             .with_step_label("dev::go-prod")
             .with_exit_label("b::out")
             .in_category("cat::dev");
-        let config_error = validate_labels(&[first, second]).unwrap_err();
-        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+        let configuration_fault = validate_labels(&[first, second]).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
+        ));
     }
 
     #[test]
     fn a_label_of_a_step_that_is_also_an_exit_is_rejected() {
-        let config_error = validate_labels(&[line("a")
+        let configuration_fault = validate_labels(&[line("a")
             .with_step_label("a::one")
             .with_exit_label("a::one")])
-        .unwrap_err();
-        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
+        .only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::DuplicateLabel { .. }
+        ));
     }
 
     #[test]
     fn a_label_of_a_storage_that_is_also_a_step_is_rejected_naming_both() {
-        let config_error = validate_labels(&[
+        let configuration_fault = validate_labels(&[
             line("a")
                 .with_step_label("a::one")
                 .with_storage_label("b::one"),
             line("b").with_step_label("b::one"),
         ])
-        .unwrap_err();
-        let error_message = config_error.to_string();
+        .only_fault();
+        let error_message = configuration_fault.to_string();
         assert!(error_message.contains("storage `Backlog` of line `a`"));
         assert!(error_message.contains("step `Step` of line `b`"));
     }
@@ -313,15 +351,22 @@ mod tests {
     }
 
     #[test]
-    fn the_first_clash_in_file_order_is_the_one_reported() {
+    fn every_line_clashing_with_the_one_before_it_is_reported_in_file_order() {
         let lines = [
             PLAIN.with_key("a"),
             PLAIN.with_key("b"),
             PLAIN.with_key("c"),
         ];
+        let messages: Vec<String> = faults_of(&validate_labels(&lines))
+            .iter()
+            .map(|placed_fault| placed_fault.configuration_fault.to_string())
+            .collect();
         assert_eq!(
-            validate_labels(&lines).unwrap_err().to_string(),
-            "label `shared::label` is used twice: by step `Step` of line `a` and by step `Step` of line `b`; labels must be unique"
+            messages,
+            [
+                "label `shared::label` is used twice: by step `Step` of line `a` and by step `Step` of line `b`; labels must be unique",
+                "label `shared::label` is used twice: by step `Step` of line `b` and by step `Step` of line `c`; labels must be unique",
+            ]
         );
     }
 }

@@ -6,6 +6,7 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const LONGEST_RETRY_WAIT: Duration = Duration::from_secs(120);
 
 /// A connection to one GitLab instance with one token.
+#[derive(Clone)]
 pub struct GitlabClient {
     pub(crate) http_client: reqwest::Client,
     /// `<GITLAB_URL>/api/v4`, without a trailing slash.

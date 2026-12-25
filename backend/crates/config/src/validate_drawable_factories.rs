@@ -1,57 +1,53 @@
 use factory_domain::factory::Factory;
 use factory_domain::line::{Line, Shipping};
 
-use crate::error::ConfigError;
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::validated::{Validated, sound_unless};
 
 /// What the floor can draw today, not a rule of the process: the lines of one factory all ship by train and flow the
 /// same way, or none ships by train.
-pub fn validate_drawable_factories(
-    lines: &[Line],
-    factories: &[Factory],
-) -> Result<(), ConfigError> {
-    for factory in factories {
+pub fn validate_drawable_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
+    let mut placed_faults = vec![];
+    for (factory_index, factory) in factories.iter().enumerate() {
         let lines_of_factory: Vec<&Line> = lines
             .iter()
             .filter(|line| line.factory_name == factory.name)
             .collect();
-        refuse_mixed_shipping(factory, &lines_of_factory)?;
-        refuse_mixed_flows(factory, &lines_of_factory)?;
+        // Lines shipping differently may also flow differently, which is then no fault of its own.
+        let undrawable_factory = mixed_shipping(factory, &lines_of_factory)
+            .or_else(|| mixed_flows(factory, &lines_of_factory));
+        placed_faults.extend(undrawable_factory.map(|fault| {
+            fault.at(ConfigurationPlace::section("factories").list_position(factory_index))
+        }));
     }
-    Ok(())
+    sound_unless(placed_faults)
 }
 
-fn refuse_mixed_shipping(factory: &Factory, lines_of_factory: &[&Line]) -> Result<(), ConfigError> {
+fn mixed_shipping(factory: &Factory, lines_of_factory: &[&Line]) -> Option<ConfigurationFault> {
     let train_line = lines_of_factory
         .iter()
-        .find(|line| line.ships_by == Shipping::Train);
+        .find(|line| line.ships_by == Shipping::Train)?;
     let line_without_train = lines_of_factory
         .iter()
-        .find(|line| line.ships_by != Shipping::Train);
-    if let (Some(train_line), Some(line_without_train)) = (train_line, line_without_train) {
-        return Err(ConfigError::FactoryMixesShipping {
-            factory_name: factory.name.clone(),
-            train_line_key: train_line.key.clone(),
-            line_key_without_train: line_without_train.key.clone(),
-        });
-    }
-    Ok(())
+        .find(|line| line.ships_by != Shipping::Train)?;
+    Some(ConfigurationFault::FactoryMixesShipping {
+        factory_name: factory.name.clone(),
+        train_line_key: train_line.key.clone(),
+        line_key_without_train: line_without_train.key.clone(),
+    })
 }
 
-fn refuse_mixed_flows(factory: &Factory, lines_of_factory: &[&Line]) -> Result<(), ConfigError> {
-    let Some((first_line, later_lines)) = lines_of_factory.split_first() else {
-        return Ok(());
-    };
-    if let Some(opposite_line) = later_lines
+fn mixed_flows(factory: &Factory, lines_of_factory: &[&Line]) -> Option<ConfigurationFault> {
+    let (first_line, later_lines) = lines_of_factory.split_first()?;
+    let opposite_line = later_lines
         .iter()
-        .find(|line| line.flows != first_line.flows)
-    {
-        return Err(ConfigError::FactoryMixesFlows {
-            factory_name: factory.name.clone(),
-            first_line_key: first_line.key.clone(),
-            second_line_key: opposite_line.key.clone(),
-        });
-    }
-    Ok(())
+        .find(|line| line.flows != first_line.flows)?;
+    Some(ConfigurationFault::FactoryMixesFlows {
+        factory_name: factory.name.clone(),
+        first_line_key: first_line.key.clone(),
+        second_line_key: opposite_line.key.clone(),
+    })
 }
 
 #[cfg(test)]
@@ -61,6 +57,7 @@ mod tests {
     use super::*;
     use crate::test_factory::factories_named;
     use crate::test_line::{LineBuilder, line};
+    use crate::test_refused_configuration::RefusedConfiguration;
 
     #[test]
     fn factories_flowing_opposite_ways_are_accepted() {
@@ -84,13 +81,13 @@ mod tests {
                 .in_factory("Main")
                 .shipping_by_train(ColumnFlow::Down),
         ];
-        let config_error =
-            validate_drawable_factories(&lines, &factories_named(&["Main"])).unwrap_err();
+        let configuration_fault =
+            validate_drawable_factories(&lines, &factories_named(&["Main"])).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::FactoryMixesShipping { .. }
+            configuration_fault,
+            ConfigurationFault::FactoryMixesShipping { .. }
         ));
-        let error_message = config_error.to_string();
+        let error_message = configuration_fault.to_string();
         assert!(error_message.contains("`dev`") && error_message.contains("`support`"));
     }
 
@@ -104,13 +101,13 @@ mod tests {
                 .in_factory("From clients")
                 .shipping_by_train(ColumnFlow::Down),
         ];
-        let config_error =
-            validate_drawable_factories(&lines, &factories_named(&["From clients"])).unwrap_err();
+        let configuration_fault =
+            validate_drawable_factories(&lines, &factories_named(&["From clients"])).only_fault();
         assert!(matches!(
-            config_error,
-            ConfigError::FactoryMixesFlows { .. }
+            configuration_fault,
+            ConfigurationFault::FactoryMixesFlows { .. }
         ));
-        let error_message = config_error.to_string();
+        let error_message = configuration_fault.to_string();
         assert!(error_message.contains("`support`") && error_message.contains("`bugs`"));
     }
 }

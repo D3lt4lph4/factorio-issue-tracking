@@ -2,16 +2,22 @@
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set, for example
 //! `postgres://postgres:test@localhost:5544/postgres`. Every test works in its own schema, dropped at the end.
 
+#[path = "test_database/test_database.rs"]
+mod test_database;
+
 use std::path::Path;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
-use factory_api::{AppState, router, seed_sample_work_items};
+use factory_api::{
+    AppState, CheckedConfiguration, ConfigurationInForce, router, seed_sample_work_items,
+};
+use factory_config::{
+    WrittenFloorConfiguration, WrittenOre, document_of, load_written_floor_configuration,
+    validate_floor_configuration,
+};
 use factory_domain::feature::{FeatureAtSource, FeatureState};
-use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::iteration::Iteration;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
@@ -19,77 +25,19 @@ use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue};
+use factory_store::floor_configuration::SavedFloorConfiguration;
 use factory_store::sync_run::SyncRunStart;
 use factory_store::{PgPool, sync_run, synced_floor, synced_work_item, work_item};
 use factory_sync::{IssueSource, sync_now};
 use http_body_util::BodyExt;
 use serde_json::Value;
-use sqlx::Executor;
-use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 
-static NEXT_SCHEMA: AtomicU32 = AtomicU32::new(0);
+use crate::test_database::TestDatabase;
 
-/// A pool on a fresh schema with the migrations applied.
-struct TestDatabase {
-    pool: PgPool,
-    admin: PgPool,
-    schema: String,
-}
-
-impl TestDatabase {
-    /// `None` when `TEST_DATABASE_URL` is unset.
-    async fn create() -> Option<Self> {
-        let database_url = std::env::var("TEST_DATABASE_URL")
-            .ok()
-            .filter(|database_url| !database_url.is_empty())?;
-        let schema = format!(
-            "test_{}_{}",
-            std::process::id(),
-            NEXT_SCHEMA.fetch_add(1, Ordering::SeqCst)
-        );
-        let admin = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&database_url)
-            .await
-            .unwrap();
-        admin
-            .execute(format!("CREATE SCHEMA {schema}").as_str())
-            .await
-            .unwrap();
-        let search_path = format!("SET search_path TO {schema}");
-        let pool = PgPoolOptions::new()
-            .max_connections(4)
-            .after_connect(move |connection, _| {
-                let search_path = search_path.clone();
-                Box::pin(async move {
-                    connection.execute(search_path.as_str()).await?;
-                    Ok(())
-                })
-            })
-            .connect(&database_url)
-            .await
-            .unwrap();
-        factory_store::run_migrations(&pool).await.unwrap();
-        Some(Self {
-            pool,
-            admin,
-            schema,
-        })
-    }
-
-    async fn drop_schema(self) {
-        self.pool.close().await;
-        let _ = self
-            .admin
-            .execute(format!("DROP SCHEMA {} CASCADE", self.schema).as_str())
-            .await;
-    }
-}
-
-fn repository_floor_configuration() -> FloorConfiguration {
+fn repository_configuration() -> WrittenFloorConfiguration {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    factory_config::load_floor_configuration(&path).unwrap()
+    load_written_floor_configuration(&path).unwrap()
 }
 
 /// 9:00 UTC on that day of December 2026.
@@ -478,18 +426,23 @@ async fn get_floor(test_database: &TestDatabase) -> Value {
 }
 
 async fn get_json(test_database: &TestDatabase, route_path: &str) -> Value {
-    get_json_of(test_database, repository_floor_configuration(), route_path).await
+    get_json_of(test_database, &repository_configuration(), route_path).await
 }
 
 async fn get_json_of(
     test_database: &TestDatabase,
-    floor_configuration: FloorConfiguration,
+    written_floor_configuration: &WrittenFloorConfiguration,
     route_path: &str,
 ) -> Value {
+    let checked_configuration = CheckedConfiguration::of(SavedFloorConfiguration {
+        id: 1,
+        saved_at: Utc::now(),
+        document: document_of(written_floor_configuration),
+    });
     let app = router(AppState {
-        floor_configuration: Arc::new(floor_configuration),
+        configuration_in_force: ConfigurationInForce::new(checked_configuration),
         database: test_database.pool.clone(),
-        gitlab_issue_source: None,
+        gitlab_client: None,
     });
     let response = app
         .oneshot(Request::get(route_path).body(Body::empty()).unwrap())
@@ -515,7 +468,7 @@ async fn an_empty_database_gives_an_empty_floor() {
 async fn seed(test_database: &TestDatabase) -> usize {
     seed_sample_work_items(
         &test_database.pool,
-        &repository_floor_configuration(),
+        &validate_floor_configuration(&repository_configuration()).unwrap(),
         Utc::now(),
     )
     .await
@@ -804,10 +757,11 @@ fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
 /// A floor that shows the ore and whose development line has a category, with one work item at a station,
 /// two spilled beside the line and two of the ore.
 async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
-    let mut floor_configuration = repository_floor_configuration();
-    floor_configuration.lines[3].category = Some("cat::dev".to_string());
-    floor_configuration.ore = true;
-    floor_configuration.ore_factory_name = Some("Main".to_string());
+    let mut written_floor_configuration = repository_configuration();
+    written_floor_configuration.lines["development"].category = Some("cat::dev".to_string());
+    written_floor_configuration.written_ore = Some(WrittenOre {
+        factory_name: "Main".to_string(),
+    });
     save_all(
         test_database,
         &[
@@ -819,7 +773,7 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
         ],
     )
     .await;
-    get_json_of(test_database, floor_configuration, "/api/floor").await
+    get_json_of(test_database, &written_floor_configuration, "/api/floor").await
 }
 
 fn work_item_ids(item_list: &Value) -> Vec<i64> {

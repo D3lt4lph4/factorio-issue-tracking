@@ -1,11 +1,48 @@
 // The one way the page calls the back end.
 
-/** The back end's answer to `method path`. On a failed status, throws the back end's own message when it sent one, else the call and the status. */
-export async function askBackEnd<Answer>(method: "GET" | "POST", path: string): Promise<Answer> {
-  const response = await fetch(path, { method });
+/** The back end answered with a failed status. The message is the back end's own when it sent one, else the call and the status. */
+export class FailedAnswerError extends Error {
+  readonly status: number;
+  /** What the back end answered, read from JSON; null when it was not JSON. */
+  readonly answer: unknown;
+
+  constructor(message: string, status: number, answer: unknown) {
+    super(message);
+    this.name = "FailedAnswerError";
+    this.status = status;
+    this.answer = answer;
+  }
+}
+
+/** The back end's answer to `method path`, with `sentBody` sent as JSON when given. On a failed status, throws a `FailedAnswerError`. */
+export async function askBackEnd<Answer>(
+  method: "GET" | "POST" | "PUT",
+  path: string,
+  sentBody?: object,
+): Promise<Answer> {
+  const response = await succeededResponse(path, requestWith(method, sentBody));
+  return (await response.json()) as Answer;
+}
+
+/** The back end's answer to `GET path` when it is a text, not JSON. On a failed status, throws a `FailedAnswerError`. */
+export async function askBackEndForText(path: string): Promise<string> {
+  const response = await succeededResponse(path, { method: "GET" });
+  return response.text();
+}
+
+function requestWith(method: string, sentBody: object | undefined): RequestInit {
+  if (sentBody === undefined) {
+    return { method };
+  }
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(sentBody) };
+}
+
+async function succeededResponse(path: string, request: RequestInit): Promise<Response> {
+  const response = await fetch(path, request);
   if (!response.ok) {
     const failure = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(failure?.error ?? `${method} ${path} answered ${response.status}`);
+    const message = failure?.error ?? `${request.method} ${path} answered ${response.status}`;
+    throw new FailedAnswerError(message, response.status, failure);
   }
-  return (await response.json()) as Answer;
+  return response;
 }
