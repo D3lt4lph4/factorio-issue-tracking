@@ -1,0 +1,22 @@
+import { expect, it } from "vitest";
+import { withMovedKey } from "./movedKey";
+import { withRenamedKey } from "./renamedKey";
+import { unusedKey } from "./unusedKey";
+
+const nameByKey = { bugs: "Client bugs", support: "Support", development: "Development" };
+
+it("keeps the position of a renamed key", () => {
+  expect(Object.keys(withRenamedKey(nameByKey, { earlierKey: "support", newKey: "help" }))).toEqual(["bugs", "help", "development"]);
+});
+
+it("moves a key down past its neighbour and those between", () => {
+  expect(Object.keys(withMovedKey(nameByKey, { movedKey: "bugs", neighbourKey: "development" }))).toEqual(["support", "development", "bugs"]);
+});
+
+it("moves a key up past its neighbour and those between", () => {
+  expect(Object.keys(withMovedKey(nameByKey, { movedKey: "development", neighbourKey: "bugs" }))).toEqual(["development", "bugs", "support"]);
+});
+
+it("gives a new line the first number not taken", () => {
+  expect(unusedKey("line", ["line-1", "line-3"])).toBe("line-2");
+});

@@ -1,0 +1,150 @@
+// The page of the configuration rendered to HTML without a browser, after what a user does to it is done to its state.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
+import App from "../app/App.vue";
+import type { PlacedFault } from "../api/generated/PlacedFault";
+import { editedWrittenFloorConfiguration, saveEditedConfiguration } from "./editedConfiguration";
+import { twoFactoryConfiguration } from "./fixtures/twoFactoryConfiguration";
+import { refuseKey } from "./key/refusedKeys";
+import { closeConfiguration, openConfiguration } from "./openedConfiguration";
+
+const SHARED_ZONE_FAULT: PlacedFault = { message: "both in the zone A1", place: ["factories", 1, "zone"] };
+const PLACES_FAULT: PlacedFault = { message: "places must be at least 1", place: ["lines", "development", "steps", 0, "places"] };
+
+/** The configuration sent by the last save. */
+let sentDocument: string | null = null;
+
+/** Makes the back end hold the configuration of the tests, with these faults, and answer a save with this response. */
+function backEndHolds({ placedFaults = [], saveResponse = Response.json({}) }: { placedFaults?: PlacedFault[]; saveResponse?: Response }): void {
+  vi.stubGlobal("fetch", async (_path: string, request: RequestInit) => {
+    if (request.method === "PUT") {
+      sentDocument = String(request.body);
+      return saveResponse;
+    }
+    return Response.json({ saved_at: "2026-12-25T08:00:00Z", written_floor_configuration: twoFactoryConfiguration(), placed_faults: placedFaults });
+  });
+}
+
+function refusalOf(placedFaults: PlacedFault[]): Response {
+  return Response.json({ error: "The configuration was not saved: it has faults.", placed_faults: placedFaults }, { status: 422 });
+}
+
+async function renderedPage(): Promise<string> {
+  const pageHtml = await renderToString(createSSRApp(App));
+  return pageHtml.replaceAll(/ data-v-[0-9a-f]+/g, "").replaceAll(/<!--.*?-->/g, "");
+}
+
+/** The HTML of the field at the place, from its label to its faults. */
+async function renderedField(placeId: string): Promise<string> {
+  const pageHtml = await renderedPage();
+  const startIndex = pageHtml.indexOf(`<div id="${placeId}"`);
+  return pageHtml.slice(startIndex, pageHtml.indexOf("</div>", startIndex));
+}
+
+async function saveButtonHtml(): Promise<string | undefined> {
+  return (await renderedPage()).match(/<button[^>]*class="main-action"[^>]*>/)?.[0];
+}
+
+beforeEach(() => {
+  // In development the page installs a function on the window for the screenshot script.
+  vi.stubGlobal("window", {});
+  sentDocument = null;
+});
+
+afterEach(() => {
+  closeConfiguration();
+  vi.unstubAllGlobals();
+});
+
+describe("opening the configuration", () => {
+  it("shows every factory with its zone", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await renderedField("place/factories/1/zone")).toContain('value="B1"');
+  });
+
+  it("offers no save before something changed", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await saveButtonHtml()).toContain("disabled");
+  });
+
+  it("shows a fault the stored configuration already has beside its field, in its opened line", async () => {
+    backEndHolds({ placedFaults: [PLACES_FAULT] });
+    await openConfiguration();
+    expect(await renderedField("place/lines/development/steps/0/places")).toContain(PLACES_FAULT.message);
+  });
+
+  it("tells why the configuration could not be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.stubGlobal("fetch", async () => Response.json({ error: "The configuration could not be loaded" }, { status: 500 }));
+    await openConfiguration();
+    expect(await renderedPage()).toContain("The configuration could not be loaded");
+  });
+});
+
+describe("editing a field", () => {
+  it("offers to save the change", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    editedWrittenFloorConfiguration.value!.factories[1]!.zone = "C2";
+    expect(await saveButtonHtml()).not.toContain("disabled");
+  });
+
+  it("shows a refused key as it was typed, with the reason", async () => {
+    backEndHolds({ placedFaults: [PLACES_FAULT] });
+    await openConfiguration();
+    refuseKey({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
+    expect(await renderedField("place/lines/development/key")).toMatch(/value="10".*a key cannot be a whole number/s);
+  });
+
+  it("sends nothing while a key is refused", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    refuseKey({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
+    await saveEditedConfiguration();
+    expect(sentDocument).toBeNull();
+  });
+});
+
+describe("a refused save", () => {
+  beforeEach(async () => {
+    backEndHolds({ saveResponse: refusalOf([SHARED_ZONE_FAULT]) });
+    await openConfiguration();
+    editedWrittenFloorConfiguration.value!.factories[1]!.zone = "A1";
+    await saveEditedConfiguration();
+  });
+
+  it("shows the fault beside its field", async () => {
+    expect(await renderedField("place/factories/1/zone")).toContain(SHARED_ZONE_FAULT.message);
+  });
+
+  it("keeps what was typed", async () => {
+    expect(await renderedField("place/factories/1/zone")).toContain('value="A1"');
+  });
+});
+
+describe("a successful save", () => {
+  beforeEach(async () => {
+    backEndHolds({});
+    await openConfiguration();
+    editedWrittenFloorConfiguration.value!.lines.development!.name = "Building";
+    await saveEditedConfiguration();
+  });
+
+  it("sends the whole configuration", () => {
+    const expectedWrittenFloorConfiguration = twoFactoryConfiguration();
+    expectedWrittenFloorConfiguration.lines.development!.name = "Building";
+    expect(JSON.parse(sentDocument!)).toEqual(expectedWrittenFloorConfiguration);
+  });
+
+  it("says that the configuration is saved", async () => {
+    expect(await renderedPage()).toContain('role="status">Saved</p>');
+  });
+
+  it("stops saying so at the next change", async () => {
+    editedWrittenFloorConfiguration.value!.lines.development!.name = "Making";
+    expect(await renderedPage()).toContain('role="status"></p>');
+  });
+});

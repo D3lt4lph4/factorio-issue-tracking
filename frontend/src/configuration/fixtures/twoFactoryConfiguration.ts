@@ -1,0 +1,48 @@
+// A written configuration for the tests: two factories, three lines with every kind of part, two clients, a check and the ore.
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
+
+export function twoFactoryConfiguration(): WrittenFloorConfiguration {
+  return {
+    gitlab: { groups: ["acme"], projects: ["acme/tools/deploy"] },
+    features: { source: "epic" },
+    factories: [
+      { name: "Main", zone: "A1" },
+      { name: "Clients", zone: "B1" },
+    ],
+    lines: {
+      bugs: {
+        name: "Client bugs",
+        factory: "Main",
+        steps: [{ name: "Triage", label: "bug::triage", places: 2, expected_days: 1, requires: [] }],
+        exits: [{ name: "Not a bug", label: "bug::not-a-bug" }],
+        parked: [],
+        feeds: "development",
+      },
+      support: {
+        name: "Support",
+        factory: "Clients",
+        only: { client: "north", no_other_category: false },
+        ships_by: "train",
+        steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1.5, requires: [] }],
+        exits: [],
+        parked: [],
+        ends_at: "answered",
+      },
+      development: {
+        name: "Development",
+        factory: "Main",
+        storage: { name: "Backlog", label: "dev::backlog", capacity: 150 },
+        steps: [
+          { name: "Doing", label: "dev::doing", places: 4, expected_days: 4, requires: [] },
+          { name: "Review", label: "dev::review", places: 2, expected_days: 2, requires: ["merge_request", "reviewer"] },
+        ],
+        exits: [],
+        parked: [{ name: "On hold", label: "dev::on-hold" }],
+        ends_at: "released",
+      },
+    },
+    checks: [{ name: "Task identifier", applies_to: "development", pattern: "TASK-\\d+" }],
+    ore: { factory: "Main" },
+    clients: { north: { name: "North", label: "North", projects: [] }, south: { name: "South", projects: ["acme/south"] } },
+  };
+}

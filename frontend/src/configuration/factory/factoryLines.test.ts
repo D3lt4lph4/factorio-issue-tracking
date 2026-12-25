@@ -1,0 +1,13 @@
+import { expect, it } from "vitest";
+import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
+import { factoryLines, linesWithoutFactory } from "./factoryLines";
+
+it("lists the lines of a factory in the order written", () => {
+  expect(factoryLines(twoFactoryConfiguration(), "Main").map(({ lineKey }) => lineKey)).toEqual(["bugs", "development"]);
+});
+
+it("finds the lines left in no factory when theirs is removed", () => {
+  const writtenFloorConfiguration = twoFactoryConfiguration();
+  writtenFloorConfiguration.factories.splice(1, 1);
+  expect(linesWithoutFactory(writtenFloorConfiguration).map(({ lineKey }) => lineKey)).toEqual(["support"]);
+});

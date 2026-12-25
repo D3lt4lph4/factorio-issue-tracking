@@ -195,6 +195,7 @@ exports[`the page above the floor > marks the chosen client and the chosen team 
 <button type="button">Sync</button>
 <!---->
 </div>
+<button type="button" class="configuration-opener">Configuration</button>
 </div>
 </header>"
 `;
@@ -329,6 +330,7 @@ exports[`the page above the floor > shows a card per feature, the client filter 
 <button type="button">Sync</button>
 <!---->
 </div>
+<button type="button" class="configuration-opener">Configuration</button>
 </div>
 </header>"
 `;

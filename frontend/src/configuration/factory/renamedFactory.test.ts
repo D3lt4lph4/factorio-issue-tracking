@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
+import { factoryLines } from "./factoryLines";
+import { withRenamedFactory } from "./renamedFactory";
+
+describe("renaming a factory", () => {
+  const writtenFloorConfiguration = withRenamedFactory(twoFactoryConfiguration(), { factoryIndex: 0, newName: "Workshop" });
+
+  it("keeps its lines in it", () => {
+    expect(factoryLines(writtenFloorConfiguration, "Workshop").map(({ lineKey }) => lineKey)).toEqual(["bugs", "development"]);
+  });
+
+  it("keeps the ore in it", () => {
+    expect(writtenFloorConfiguration.ore).toEqual({ factory: "Workshop" });
+  });
+
+  it("leaves the lines of the other factory where they are", () => {
+    expect(writtenFloorConfiguration.lines.support!.factory).toBe("Clients");
+  });
+});

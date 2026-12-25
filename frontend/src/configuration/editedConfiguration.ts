@@ -1,0 +1,113 @@
+// The written configuration being edited, what is known to be wrong in it, and its saving. The fields of the page change it in place.
+import { computed, ref, shallowRef } from "vue";
+import type { PlacedFault } from "../api/generated/PlacedFault";
+import type { WrittenFloorConfiguration } from "../api/generated/WrittenFloorConfiguration";
+import { fetchWrittenFloorConfiguration, saveWrittenFloorConfiguration } from "../api/writtenFloorConfiguration";
+import { errorMessage } from "../errorMessage";
+import { configurationDocument, copiedConfiguration } from "./configurationDocument";
+import { refusedKeys } from "./key/refusedKeys";
+import { openedLineKeys } from "./line/openedLineKeys";
+import { faultyLineKeys } from "./place/faultsAtPlace";
+import { type FoundFaults, standingFaults } from "./place/standingFaults";
+import { unreadableFieldFaults } from "./place/unreadableFieldFaults";
+
+/** Null until loaded, and when what is stored no longer has the shape of a configuration. */
+export const editedWrittenFloorConfiguration = ref<WrittenFloorConfiguration | null>(null);
+/** As the back end last gave or took it. */
+const storedWrittenFloorConfiguration = shallowRef<WrittenFloorConfiguration | null>(null);
+const foundFaults = shallowRef<FoundFaults | null>(null);
+/** Why what is stored cannot be edited at all. */
+export const placedFaultsOfUnreadableDocument = shallowRef<PlacedFault[]>([]);
+
+export const isSaving = ref(false);
+const wasSaved = ref(false);
+/** Why the configuration could not be loaded or saved, when it is not for its faults. */
+export const configurationProblem = ref<string | null>(null);
+
+export const hasUnsavedChanges = computed(
+  () => refusedKeys.value.length > 0 || configurationDocument(editedWrittenFloorConfiguration.value) !== configurationDocument(storedWrittenFloorConfiguration.value),
+);
+
+/** The last save went well and nothing was changed since. */
+export const isJustSaved = computed(() => wasSaved.value && !hasUnsavedChanges.value);
+
+export const shownPlacedFaults = computed<PlacedFault[]>(() => {
+  const refusedKeyFaults = refusedKeys.value.map(({ placedFault }) => placedFault);
+  if (foundFaults.value === null || editedWrittenFloorConfiguration.value === null) {
+    return refusedKeyFaults;
+  }
+  return [...refusedKeyFaults, ...standingFaults(foundFaults.value, editedWrittenFloorConfiguration.value)];
+});
+
+/** Loads the configuration in force, forgetting every change not saved. */
+export async function loadEditedConfiguration(): Promise<void> {
+  forgetEditing();
+  try {
+    const { written_floor_configuration: writtenFloorConfiguration, placed_faults: placedFaults } = await fetchWrittenFloorConfiguration();
+    if (writtenFloorConfiguration === null) {
+      placedFaultsOfUnreadableDocument.value = placedFaults;
+      return;
+    }
+    storedWrittenFloorConfiguration.value = writtenFloorConfiguration;
+    editedWrittenFloorConfiguration.value = copiedConfiguration(writtenFloorConfiguration);
+    showFoundFaults([...placedFaults, ...unreadableFieldFaults(writtenFloorConfiguration)]);
+  } catch (error) {
+    console.error("Loading the written configuration failed:", error);
+    configurationProblem.value = errorMessage(error);
+  }
+}
+
+function forgetEditing(): void {
+  editedWrittenFloorConfiguration.value = null;
+  storedWrittenFloorConfiguration.value = null;
+  foundFaults.value = null;
+  placedFaultsOfUnreadableDocument.value = [];
+  refusedKeys.value = [];
+  openedLineKeys.value = new Set();
+  wasSaved.value = false;
+  configurationProblem.value = null;
+}
+
+/** Keeps the faults found in the configuration as it is now, and opens the lines that have one. */
+function showFoundFaults(placedFaults: PlacedFault[]): void {
+  if (editedWrittenFloorConfiguration.value === null) {
+    return;
+  }
+  foundFaults.value = { placedFaults, checkedWrittenFloorConfiguration: copiedConfiguration(editedWrittenFloorConfiguration.value) };
+  for (const lineKey of faultyLineKeys(shownPlacedFaults.value)) {
+    openedLineKeys.value.add(lineKey);
+  }
+}
+
+/** Sends the whole configuration. Returns whether it is now in force; when refused, its faults are shown and nothing typed is lost. */
+export async function saveEditedConfiguration(): Promise<boolean> {
+  if (editedWrittenFloorConfiguration.value === null) {
+    return false;
+  }
+  configurationProblem.value = null;
+  showFoundFaults(unreadableFieldFaults(editedWrittenFloorConfiguration.value));
+  if (shownPlacedFaults.value.length > 0) {
+    return false;
+  }
+  isSaving.value = true;
+  try {
+    return await sendConfiguration(copiedConfiguration(editedWrittenFloorConfiguration.value));
+  } catch (error) {
+    console.error("Saving the configuration failed:", error);
+    configurationProblem.value = errorMessage(error);
+    return false;
+  } finally {
+    isSaving.value = false;
+  }
+}
+
+async function sendConfiguration(sentWrittenFloorConfiguration: WrittenFloorConfiguration): Promise<boolean> {
+  const configurationSave = await saveWrittenFloorConfiguration(sentWrittenFloorConfiguration);
+  if (configurationSave.state === "refused") {
+    showFoundFaults(configurationSave.configurationRefusal.placed_faults);
+    return false;
+  }
+  storedWrittenFloorConfiguration.value = sentWrittenFloorConfiguration;
+  wasSaved.value = true;
+  return true;
+}

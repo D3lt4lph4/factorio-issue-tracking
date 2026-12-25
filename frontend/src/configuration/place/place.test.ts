@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
+import { heldAtPlace, placeElementId, placeWithParents } from "./place";
+
+describe("a place in the configuration", () => {
+  it("leads through keys and list positions to what is held there", () => {
+    expect(heldAtPlace(twoFactoryConfiguration(), ["lines", "development", "steps", 1, "places"])).toBe(2);
+  });
+
+  it("holds nothing below something that does not exist", () => {
+    expect(heldAtPlace(twoFactoryConfiguration(), ["lines", "gone", "steps", 1])).toBeUndefined();
+  });
+
+  it("has the whole configuration as its last parent", () => {
+    expect(placeWithParents(["lines", "bugs"])).toEqual([["lines", "bugs"], ["lines"], []]);
+  });
+
+  it("gets an id in the page that no space or slash of a key can break", () => {
+    expect(placeElementId(["lines", "my line/2"])).toBe("place/lines/my%20line%2F2");
+  });
+});

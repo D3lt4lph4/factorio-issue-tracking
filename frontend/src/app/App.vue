@@ -1,9 +1,11 @@
 <script setup lang="ts">
-// The page: the floor, what filters it above, and the panel of what is selected beside it.
+// The page: the floor, what filters it above, and the panel of what is selected beside it; or, in its place, the configuration.
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
 import ClientFilter from "../client/ClientFilter.vue";
 import { selectedClient } from "../client/selectedClient";
+import ConfigurationPage from "../configuration/ConfigurationPage.vue";
+import { closeConfiguration, configurationIsOpened, openConfiguration } from "../configuration/openedConfiguration";
 import FeatureCards from "../feature/FeatureCards.vue";
 import { openWorkItemCountWithoutFeature } from "../feature/featureCounts";
 import { selectedFeature } from "../feature/selectedFeature";
@@ -13,7 +15,7 @@ import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openCounts } from "../floor/filteredCounts";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
+import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -56,7 +58,21 @@ function select(tappedTarget: FloorHit | null): void {
   selectedStray.value = tappedTarget?.kind === "spill" || tappedTarget?.kind === "parked" || tappedTarget?.kind === "ore" ? tappedTarget : null;
 }
 
-onMounted(loadFloor);
+async function loadFloorOrOpenConfiguration(): Promise<void> {
+  await loadFloor();
+  if (configurationIsFaulty.value) {
+    await openConfiguration();
+  }
+}
+
+/** Draws the floor of the configuration just saved; what was selected or filtered by may no longer be on it. */
+async function loadFloorOfSavedConfiguration(): Promise<void> {
+  select(null);
+  selectedClient.value = null;
+  await loadFloor();
+}
+
+onMounted(loadFloorOrOpenConfiguration);
 
 if (import.meta.env.DEV) {
   // For the screenshot script: reload the snapshot as after a sync, to watch items travel.
@@ -65,7 +81,8 @@ if (import.meta.env.DEV) {
 </script>
 
 <template>
-  <div v-if="loadedFloorConfiguration && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
+  <ConfigurationPage v-if="configurationIsOpened" :has-floor-behind="loadedFloorLayout !== null" @close="closeConfiguration" @saved="loadFloorOfSavedConfiguration" />
+  <div v-else-if="loadedFloorConfiguration && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
       <FeatureCards
         class="features"
@@ -77,6 +94,7 @@ if (import.meta.env.DEV) {
         <ClientFilter v-if="loadedFloorConfiguration.clients.length > 0" :clients="loadedFloorConfiguration.clients" />
         <TeamFilter :floor-snapshot="loadedFloorSnapshot" />
         <SyncControl @synced="reloadFloorSnapshot" />
+        <button type="button" class="configuration-opener" @click="openConfiguration">Configuration</button>
       </div>
     </header>
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
@@ -134,7 +152,7 @@ if (import.meta.env.DEV) {
   </div>
   <div v-else-if="loadError" class="notice" role="alert">
     <p>The back end cannot be reached or answered with an error: {{ loadError }}</p>
-    <button type="button" @click="loadFloor">Try again</button>
+    <button type="button" @click="loadFloorOrOpenConfiguration">Try again</button>
   </div>
   <p v-else class="notice">Loading the floor…</p>
 </template>
@@ -165,6 +183,19 @@ if (import.meta.env.DEV) {
   display: flex;
   align-items: flex-end;
   gap: 12px;
+}
+
+.configuration-opener {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .legend-row {
@@ -228,7 +259,8 @@ if (import.meta.env.DEV) {
   }
 
   .tools {
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
 
   .workspace {

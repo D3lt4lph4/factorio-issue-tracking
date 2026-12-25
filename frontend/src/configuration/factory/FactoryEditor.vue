@@ -1,0 +1,86 @@
+<script setup lang="ts">
+// One factory: its name, its zone and its lines.
+import { computed } from "vue";
+import type { WrittenFactory } from "../../api/generated/WrittenFactory";
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
+import { editedWrittenFloorConfiguration } from "../editedConfiguration";
+import TextField from "../field/TextField.vue";
+import KeyField from "../key/KeyField.vue";
+import { factoryNameRefusal } from "../key/keyRefusal";
+import { forgetRefusedKeysOfSection } from "../key/refusedKeys";
+import { unusedKey } from "../key/unusedKey";
+import LineList from "../line/LineList.vue";
+import { newLine } from "../line/newLine";
+import { placeElementId } from "../place/place";
+import PlaceFaults from "../place/PlaceFaults.vue";
+import { showPlace } from "../place/showPlace";
+import { type KeyedLine, factoryLines } from "./factoryLines";
+import { withRenamedFactory } from "./renamedFactory";
+
+const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; factoryIndex: number; writtenFactory: WrittenFactory }>();
+
+const factoryPlace = computed(() => ["factories", props.factoryIndex]);
+const keyedLinesOfFactory = computed<KeyedLine[]>(() => factoryLines(props.writtenFloorConfiguration, props.writtenFactory.name));
+const otherFactoryNames = computed(() => props.writtenFloorConfiguration.factories.filter((_, index) => index !== props.factoryIndex).map(({ name }) => name));
+
+function renameFactory(newName: string): void {
+  editedWrittenFloorConfiguration.value = withRenamedFactory(props.writtenFloorConfiguration, { factoryIndex: props.factoryIndex, newName });
+}
+
+/** Its lines stay, shown as standing in no factory until each is given another. */
+function removeFactory(): void {
+  forgetRefusedKeysOfSection("factories");
+  props.writtenFloorConfiguration.factories.splice(props.factoryIndex, 1);
+}
+
+async function addLine(): Promise<void> {
+  const lineKey = unusedKey("line", Object.keys(props.writtenFloorConfiguration.lines));
+  props.writtenFloorConfiguration.lines[lineKey] = newLine(props.writtenFactory.name);
+  await showPlace(["lines", lineKey]);
+}
+</script>
+
+<template>
+  <section :id="placeElementId(factoryPlace)" class="card">
+    <div class="factory-heading">
+      <KeyField
+        class="factory-name"
+        label="Factory"
+        :current-key="writtenFactory.name"
+        :place="[...factoryPlace, 'name']"
+        :refusal-of="(typedName) => factoryNameRefusal(typedName, otherFactoryNames)"
+        @rename="renameFactory"
+      />
+      <TextField v-model="writtenFactory.zone" class="zone" label="Zone" placeholder="B2" :place="[...factoryPlace, 'zone']" />
+      <button type="button" class="icon" :aria-label="`Remove the factory ${writtenFactory.name}`" @click="removeFactory">×</button>
+    </div>
+    <PlaceFaults :place="factoryPlace" />
+    <LineList :written-floor-configuration="writtenFloorConfiguration" :listed-keyed-lines="keyedLinesOfFactory" />
+    <button type="button" class="add" @click="addLine">+ Add line</button>
+  </section>
+</template>
+
+<style scoped>
+.factory-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 120px) 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.factory-name :deep(input) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.icon {
+  justify-self: end;
+  margin-top: 19px;
+}
+
+@media (max-width: 760px) {
+  .factory-heading {
+    grid-template-columns: minmax(0, 1fr) 76px auto;
+  }
+}
+</style>

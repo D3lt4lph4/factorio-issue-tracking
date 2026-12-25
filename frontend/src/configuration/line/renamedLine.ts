@@ -1,0 +1,16 @@
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
+import { type KeyRenaming, withRenamedKey } from "../key/renamedKey";
+import { withChangedLines } from "./withChangedLines";
+
+/** The line under its new key, at the same place in the order, with the lines that feed it and the checks that apply to it following. */
+export function withRenamedLine(writtenFloorConfiguration: WrittenFloorConfiguration, keyRenaming: KeyRenaming): WrittenFloorConfiguration {
+  const { earlierKey, newKey } = keyRenaming;
+  const writtenFloorConfigurationWithFeedsFollowing = withChangedLines(writtenFloorConfiguration, (writtenLine) =>
+    writtenLine.feeds === earlierKey ? { ...writtenLine, feeds: newKey } : writtenLine,
+  );
+  return {
+    ...writtenFloorConfigurationWithFeedsFollowing,
+    lines: withRenamedKey(writtenFloorConfigurationWithFeedsFollowing.lines, keyRenaming),
+    checks: writtenFloorConfiguration.checks.map((writtenCheck) => (writtenCheck.applies_to === earlierKey ? { ...writtenCheck, applies_to: newKey } : writtenCheck)),
+  };
+}

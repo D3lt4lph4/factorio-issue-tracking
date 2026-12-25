@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { everyPartFloor } from "./layout/fixtures/everyPartFloor";
-import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
+import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
 
 const MISSING_LINE_MESSAGE = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
 
@@ -48,6 +48,18 @@ describe("loading the floor", () => {
     backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
+  });
+
+  it("tells that there is no floor because of the configuration when the back end answers so", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ error: "the stored configuration has faults" }, { status: 503 }));
+    await loadFloor();
+    expect(configurationIsFaulty.value).toBe(true);
+  });
+
+  it("does not blame the configuration for another failure", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ error: "The floor could not be loaded" }, { status: 500 }));
+    await loadFloor();
+    expect(configurationIsFaulty.value).toBe(false);
   });
 
   it("writes to the console that laying out the floor failed", async () => {
