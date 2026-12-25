@@ -114,7 +114,10 @@ issue-factory/
       │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest (an exit chest), RocketSilo (a line's silo, large or small: the rocket being loaded, its count, the last launch), Spill (the items spilled beside a line), ParkedTank (the tank of the items set aside, its count and its pipe), OrePatch, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
       │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
       │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
-      │                  floorText, floorPalette, mixedColour (a colour between two others);
+      │                  floorPalette (every shared colour, the tile size), mixedColour (a colour between two others), timeUnits (milliseconds in a second),
+      │                  what several drawn things share: castShadow (the shadow of what stands on the floor), outlines (around what is selected and what the pointer is over), cubicEasedShare (the slow start and end of a glide or a train run),
+      │                  floorText (makes any text), centreAnchor (a text or sprite centred on its position), nameText (the name above or below a thing), capitalised (a name with its first letter a capital),
+      │                  siloTexts (count, caption and last launch of a RocketSilo or a TrainPlatform), countBesideLine (the count on a ParkedTank or a Spill);
       │                  recordedDrawing.test.ts compares everything drawn with fixtures/recordedDrawings/ (RECORD_DRAWING=1 records them again after a wanted change);
       │                  fixtures/ = sceneWithoutRenderer (a real FloorScene without a browser), writtenDrawing (the display tree as text), changedFloors (floors with the looks the other fixtures lack)
       ├─ feature/        FeatureCards.vue, selectedFeature.ts, featureCounts.ts (the count lines of the cards), featureStateWords.ts (stuck, no work item, not started or moving), featureLink.ts

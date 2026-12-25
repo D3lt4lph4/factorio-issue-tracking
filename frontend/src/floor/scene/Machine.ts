@@ -8,10 +8,13 @@ import { MACHINE_HEADER_HEIGHT } from "../layout/floorMeasures";
 import type { Point, Size } from "../layout/geometry";
 import type { StationLayout } from "../layout/line/lineLayout";
 import { Beacon } from "./Beacon";
+import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
-import { hoverColour, selectionColour, stateColour, textColour, TILE } from "./floorPalette";
+import { stateColour, textColour, TILE } from "./floorPalette";
 import { drawMachineBody, silhouetteIndexOf } from "./MachineBody";
 import { MachineRotor } from "./MachineRotor";
+import { nameText } from "./nameText";
+import { outlineBox } from "./outlines";
 import { OutputGate } from "./OutputGate";
 import { StatusLight } from "./StatusLight";
 
@@ -22,9 +25,6 @@ const STATE_WORD: Record<StationState, string> = {
   starved: "STARVED",
   idle: "IDLE",
 };
-
-/** Of a text anchored by the middle of its height. */
-const CENTRE_ANCHOR_SHARE = 0.5;
 
 const STARVED_BODY_OPACITY = 0.8;
 
@@ -55,7 +55,6 @@ const CAPTION_LEFT = 1;
 const NAME_GAP_ABOVE = 22;
 /** From the baseline of the step name down to the bottom of its text box. */
 const NAME_DESCENT_HEIGHT = 2;
-const NAME_FONT_SIZE = 16;
 
 const LACKING_FONT_SIZE = 12;
 /** Until the first update sets it from the width of the body. */
@@ -63,14 +62,7 @@ const LACKING_INITIAL_WRAP_WIDTH_IN_TILES = 4;
 const LACKING_WRAP_OVERHANG_WIDTH = 8;
 const LACKING_GAP_BELOW_BODY = 6;
 
-const SELECTION_OUTLINE_GAP = 7;
-const SELECTION_OUTLINE_CORNER_RADIUS = 9;
-const SELECTION_OUTLINE_THICKNESS = 3;
-
-const HOVER_OUTLINE_GAP = 6;
-const HOVER_OUTLINE_CORNER_RADIUS = 9;
-const HOVER_OUTLINE_THICKNESS = 2;
-const HOVER_OUTLINE_OPACITY = 0.75;
+const OUTLINE_CORNER_RADIUS = 9;
 
 function dashedRect(graphics: Graphics, { width, height }: Size, colour: number): void {
   const dashLength = 7;
@@ -114,8 +106,7 @@ export class Machine extends Container {
     super();
     this.stateWord = floorText({ size: STATE_WORD_FONT_SIZE, colour: textColour.strong, weight: "700", letterSpacing: STATE_WORD_LETTER_SPACING_WIDTH });
     this.stateWord.anchor.set(0, CENTRE_ANCHOR_SHARE);
-    this.nameText = floorText({ size: NAME_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.nameText.anchor.set(0, 1);
+    this.nameText = nameText();
     this.lacking = floorText({ size: LACKING_FONT_SIZE, colour: textColour.warning, weight: "600", wrapWidth: LACKING_INITIAL_WRAP_WIDTH_IN_TILES * TILE });
     this.outline.visible = false;
     this.hoverOutline.visible = false;
@@ -170,14 +161,7 @@ export class Machine extends Container {
       this.lacking.position.set(CAPTION_LEFT, height + LACKING_GAP_BELOW_BODY);
     }
 
-    this.outline
-      .clear()
-      .roundRect(-SELECTION_OUTLINE_GAP, -SELECTION_OUTLINE_GAP, width + 2 * SELECTION_OUTLINE_GAP, height + 2 * SELECTION_OUTLINE_GAP, SELECTION_OUTLINE_CORNER_RADIUS)
-      .stroke({ width: SELECTION_OUTLINE_THICKNESS, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .roundRect(-HOVER_OUTLINE_GAP, -HOVER_OUTLINE_GAP, width + 2 * HOVER_OUTLINE_GAP, height + 2 * HOVER_OUTLINE_GAP, HOVER_OUTLINE_CORNER_RADIUS)
-      .stroke({ width: HOVER_OUTLINE_THICKNESS, color: hoverColour, alpha: HOVER_OUTLINE_OPACITY });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
   }
 
   setSelected(selected: boolean): void {

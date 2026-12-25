@@ -1,11 +1,11 @@
 // The turning part of a machine: a fan in a round housing straddling its roof. It turns, calmly, only while the station works.
 import { Container, Graphics } from "pixi.js";
 import { machineColour } from "./floorPalette";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 const RADIUS = 10;
 /** Radians per second: about one turn in three seconds. */
 const SPEED = 2.1;
-const MILLISECONDS_PER_SECOND = 1000;
 
 const HOUSING_RIM_THICKNESS = 2.5;
 

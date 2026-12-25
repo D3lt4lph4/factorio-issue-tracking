@@ -36,6 +36,7 @@ import { ParkedTank } from "./ParkedTank";
 import { Spill } from "./Spill";
 import { StationBlock } from "./StationBlock";
 import { StorageTank } from "./StorageTank";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 import { TrainPlatform } from "./TrainPlatform";
 
 /** What is selected on the floor: a station (and maybe one of its items), a storage, a silo, spilled items or an ore patch; the same shape as a tap's hit. */
@@ -72,7 +73,6 @@ const REVEALED_HEIGHT_BELOW = 0.5;
 /** From the top of a station to the point of it that scripted checks aim at, in tiles. */
 const STATION_CHECK_POINT_OFFSET_Y = 0.4;
 
-const MILLISECONDS_PER_SECOND = 1000;
 /** The smoothed work per frame is mostly what it was, plus a little of the last frame's. */
 const PREVIOUS_WORK_SHARE = 0.95;
 const LAST_FRAME_WORK_SHARE = 0.05;

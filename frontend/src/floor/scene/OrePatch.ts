@@ -2,8 +2,12 @@
 // carrying one label, its name above and the count in large figures.
 import { Container, Graphics, type Text } from "pixi.js";
 import type { OreLayout } from "../layout/oreLayout";
+import { capitalised } from "./capitalised";
+import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
-import { hoverColour, oreColour, selectionColour, textColour, TILE } from "./floorPalette";
+import { oreColour, textColour, TILE } from "./floorPalette";
+import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
+import { outlineDisc } from "./outlines";
 
 const SCATTER_COLUMN_FACTOR = 127.1;
 const SCATTER_ROW_FACTOR = 311.7;
@@ -45,12 +49,6 @@ const PLATE_CORNER_RADIUS = 7;
 const PLATE_COLOUR = 0x000000;
 const PLATE_OPACITY = 0.55;
 
-const NAME_FONT_SIZE = 16;
-const NAME_OFFSET_X = 1;
-const NAME_GAP_ABOVE_PATCH = 4;
-
-/** A text anchored here is centred on its position. */
-const CENTRE_ANCHOR_SHARE = 0.5;
 const COUNT_FONT_SIZE = 30;
 /** The room kept free beside the count on its plate, both sides together. */
 const COUNT_SIDE_GAPS_WIDTH = 8;
@@ -58,17 +56,10 @@ const OF_TOTAL_FONT_SIZE = 11;
 /** From the middle of the count to the top of the "of <total>" under it. */
 const OF_TOTAL_OFFSET_Y = 21;
 
-const SELECTION_OUTLINE = { gap: 7, thickness: 3 };
-const HOVER_OUTLINE = { gap: 6, thickness: 2, opacity: 0.75 };
-
 /** A number between 0 and 1 that only depends on its inputs, so a patch keeps its look from one drawing to the next. */
 function scatter(column: number, row: number, seed: number): number {
   const scatteredNumber = Math.sin(column * SCATTER_COLUMN_FACTOR + row * SCATTER_ROW_FACTOR + seed * SCATTER_SEED_FACTOR) * SCATTER_SINE_SCALE;
   return scatteredNumber - Math.floor(scatteredNumber);
-}
-
-function capitalised(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export class OrePatch extends Container {
@@ -84,8 +75,7 @@ export class OrePatch extends Container {
 
   constructor(oreLayout: OreLayout) {
     super();
-    this.nameText = floorText({ size: NAME_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.nameText.anchor.set(0, 1);
+    this.nameText = nameText();
     this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
     this.ofText = floorText({ size: OF_TOTAL_FONT_SIZE, colour: textColour.strong, weight: "600" });
@@ -128,17 +118,13 @@ export class OrePatch extends Container {
     });
 
     this.nameText.text = capitalised(patch.name);
-    this.nameText.position.set(NAME_OFFSET_X, -NAME_GAP_ABOVE_PATCH);
+    this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
     this.plateWidth = plateWidth;
     this.countText.position.set(radius, radius);
     this.ofText.position.set(radius, radius + OF_TOTAL_OFFSET_Y);
     this.writeCount();
 
-    this.outline.clear().circle(radius, radius, radius + SELECTION_OUTLINE.gap).stroke({ width: SELECTION_OUTLINE.thickness, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .circle(radius, radius, radius + HOVER_OUTLINE.gap)
-      .stroke({ width: HOVER_OUTLINE.thickness, color: hoverColour, alpha: HOVER_OUTLINE.opacity });
+    outlineDisc({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, radius);
   }
 
   /** How many of the patch's items match the active filters; null when no filter is on, and the count is the total. */

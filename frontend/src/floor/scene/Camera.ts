@@ -2,6 +2,7 @@
 // It moves and scales the world container; it knows nothing of what the world holds.
 import type { Container } from "pixi.js";
 import type { Size } from "../layout/geometry";
+import { cubicEasedShare } from "./cubicEasedShare";
 
 export interface Box {
   x: number;
@@ -25,11 +26,6 @@ const WHEEL_LINE_HEIGHT = 16;
 const WHEEL_ZOOM_PER_PIXEL = 0.0015;
 
 const GLIDE_MS = 800;
-/** A glide speeds up until here and slows down after. */
-const HALFWAY_SHARE = 0.5;
-/** The easing follows the cube of the time passed; scaled by this, it has covered half the way at half the time. */
-const EASING_POWER = 3;
-const EASING_SCALE = 4;
 
 /** How far a revealed box is kept from the edges of the view, in screen pixels. */
 const REVEAL_MARGIN = 24;
@@ -222,7 +218,7 @@ export class Camera {
     const { fromSight, toSight, viewSize } = this.gliding;
     this.gliding.elapsedMs += deltaMs;
     const share = Math.min(1, this.gliding.elapsedMs / GLIDE_MS);
-    const easedShare = share < HALFWAY_SHARE ? EASING_SCALE * share * share * share : 1 - Math.pow(-2 * share + 2, EASING_POWER) / 2;
+    const easedShare = cubicEasedShare(share);
     this.show(
       {
         x: fromSight.x + (toSight.x - fromSight.x) * easedShare,

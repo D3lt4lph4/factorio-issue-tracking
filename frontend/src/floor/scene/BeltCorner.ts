@@ -1,20 +1,16 @@
 // A belt corner: the quarter turn where a feeder's row turns onto the belt collecting into a merger. Its slats sweep round the turn while the belt moves.
 import { Container, Graphics } from "pixi.js";
 import type { BeltJunctionLayout } from "../layout/feederLayout";
-import { BELT_SPEED, RAIL_THICKNESS } from "./Belt";
-import { beltColour, machineColour, TILE } from "./floorPalette";
+import { BELT_SPEED, RAIL_LIGHT_EDGE_THICKNESS, RAIL_THICKNESS, SLATS_PER_TILE } from "./Belt";
+import { beltColour, machineColour, maskColour, TILE } from "./floorPalette";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
-const MILLISECONDS_PER_SECOND = 1000;
 const QUARTER_TURN_ANGLE = Math.PI / 2;
-/** A mask shows what it covers, whatever its colour. */
-const MASK_COLOUR = 0xffffff;
 
-const SLATS_PER_TILE = 4;
 /** Angle between two slats, measured on the turn's centre line. */
 const SLAT_ANGLE = TILE / SLATS_PER_TILE / (TILE / 2);
 const SLAT_SEAM_THICKNESS = 1.6;
 
-const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
 /** The rail on the inside of the turn is a quarter disc in the corner; this is its radius for a rail 1 thick. */
 const INNER_RAIL_RADIUS_RATIO = 1.6;
 /** The dark pin in the corner the belt turns around. */
@@ -61,7 +57,7 @@ export class BeltCorner extends Container {
     this.frame.rect(0, 0, TILE, TILE).fill(machineColour.edge);
     this.frame.moveTo(0, TILE).arc(0, TILE, TILE, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(colour.surface);
 
-    this.slatMask.clear().moveTo(0, TILE).arc(0, TILE, TILE - RAIL_THICKNESS, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(MASK_COLOUR);
+    this.slatMask.clear().moveTo(0, TILE).arc(0, TILE, TILE - RAIL_THICKNESS, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(maskColour);
     this.slats.clear();
     for (let angle = 0; angle < Math.PI * 2; angle += SLAT_ANGLE) {
       const cos = Math.cos(angle);

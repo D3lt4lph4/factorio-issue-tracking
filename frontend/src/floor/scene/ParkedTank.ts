@@ -3,8 +3,9 @@
 import { Container, Graphics, type Text } from "pixi.js";
 import { PARKED_PIPE_LENGTH } from "../layout/floorMeasures";
 import type { ParkedTankLayout } from "../layout/line/lineLayout";
-import { floorText } from "./floorText";
-import { hoverColour, parkedColour, selectionColour, textColour, TILE } from "./floorPalette";
+import { countBesideLineText, OF_TOTAL_BESIDE_LINE_OFFSET_Y, ofTotalBesideLineText } from "./countBesideLine";
+import { parkedColour, TILE } from "./floorPalette";
+import { CLOSE_OUTLINE_GAPS, outlineBox } from "./outlines";
 
 const PIPE_WIDTH = 8;
 /** How far the pipe reaches under this tank. */
@@ -26,15 +27,7 @@ const BAND_POSITION_SHARES = [0.2, 0.8];
 const BAND_WIDTH = 4;
 const BAND_GAP_TO_SHELL_EDGE = 1;
 
-/** A text anchored here is centred on its position. */
-const CENTRE_ANCHOR_SHARE = 0.5;
-const COUNT_FONT_SIZE = 20;
-const OF_TOTAL_FONT_SIZE = 10;
-/** From the middle of the count to the top of the "of <total>" under it. */
-const OF_TOTAL_OFFSET_Y = 9;
-
-const SELECTION_OUTLINE = { gap: 5, cornerRadius: 12, thickness: 3 };
-const HOVER_OUTLINE = { gap: 4, cornerRadius: 12, thickness: 2, opacity: 0.75 };
+const OUTLINE_CORNER_RADIUS = 12;
 
 export class ParkedTank extends Container {
   private readonly body = new Graphics();
@@ -47,10 +40,8 @@ export class ParkedTank extends Container {
 
   constructor(parkedTankLayout: ParkedTankLayout) {
     super();
-    this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
-    this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
-    this.ofText = floorText({ size: OF_TOTAL_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.ofText.anchor.set(CENTRE_ANCHOR_SHARE, 0);
+    this.countText = countBesideLineText();
+    this.ofText = ofTotalBesideLineText();
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.body, this.countText, this.ofText, this.hoverOutline, this.outline);
@@ -95,20 +86,7 @@ export class ParkedTank extends Container {
     this.countText.position.set(width / 2, height / 2);
     this.writeCount();
 
-    this.outline
-      .clear()
-      .roundRect(
-        -SELECTION_OUTLINE.gap,
-        -SELECTION_OUTLINE.gap,
-        width + 2 * SELECTION_OUTLINE.gap,
-        height + 2 * SELECTION_OUTLINE.gap,
-        SELECTION_OUTLINE.cornerRadius,
-      )
-      .stroke({ width: SELECTION_OUTLINE.thickness, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .roundRect(-HOVER_OUTLINE.gap, -HOVER_OUTLINE.gap, width + 2 * HOVER_OUTLINE.gap, height + 2 * HOVER_OUTLINE.gap, HOVER_OUTLINE.cornerRadius)
-      .stroke({ width: HOVER_OUTLINE.thickness, color: hoverColour, alpha: HOVER_OUTLINE.opacity });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS, outlineGaps: CLOSE_OUTLINE_GAPS });
   }
 
   /** How many of the items match the active filters; null when no filter is on, and the count is the total. */
@@ -121,7 +99,7 @@ export class ParkedTank extends Container {
     const total = this.layout.items.length;
     this.countText.text = String(this.matchedCount ?? total);
     this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
-    this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_OFFSET_Y);
+    this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);
   }
 
   setSelected(selected: boolean): void {

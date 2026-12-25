@@ -2,13 +2,14 @@
 import { Container, Graphics } from "pixi.js";
 import type { MergerLayout, Side } from "../layout/feederLayout";
 import { RAIL_THICKNESS } from "./Belt";
-import { beltColour, machineColour, TILE } from "./floorPalette";
+import { FLOOR_SHADOW_OPACITY } from "./castShadow";
+import { beltColour, machineColour, shadowColour, TILE } from "./floorPalette";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 const RIM_WIDTH = 6;
 
 const SHADOW_OFFSET_X = 3;
 const SHADOW_OFFSET_Y = 4;
-const SHADOW_OPACITY = 0.45;
 
 /** How much of each corner is cut off to make an octagon: of the housing, and of the plate on it. */
 const HOUSING_CUT_SIZE = 9;
@@ -45,7 +46,6 @@ const ARROW_HALF_HEIGHT = 5;
 
 /** Radians per second. */
 const DIVERTER_SPEED = 1.4;
-const MILLISECONDS_PER_SECOND = 1000;
 
 function octagon(g: Graphics, { left, top, size, cutSize }: { left: number; top: number; size: number; cutSize: number }): Graphics {
   return g.poly([
@@ -81,8 +81,8 @@ export class Merger extends Container {
 
     const g = this.housing.clear();
     octagon(g, { left: -RIM_WIDTH + SHADOW_OFFSET_X, top: -RIM_WIDTH + SHADOW_OFFSET_Y, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill({
-      color: machineColour.shadow,
-      alpha: SHADOW_OPACITY,
+      color: shadowColour,
+      alpha: FLOOR_SHADOW_OPACITY,
     });
     octagon(g, { left: -RIM_WIDTH, top: -RIM_WIDTH, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill(machineColour.edge);
     octagon(g, {

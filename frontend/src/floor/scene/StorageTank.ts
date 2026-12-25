@@ -3,12 +3,16 @@
 // while the tank holds work, and an overflowing look (orange fluid spilling over the rim) beyond the capacity. The level eases to a new count.
 import { Container, Graphics, type Text } from "pixi.js";
 import type { StorageLayout } from "../layout/line/lineLayout";
+import { castTallShadow } from "./castShadow";
+import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
-import { hoverColour, mailColour, selectionColour, tankColour, textColour, TILE } from "./floorPalette";
+import { highlightColour, mailColour, shadeColour, tankColour, textColour, TILE } from "./floorPalette";
+import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
+import { outlineBox } from "./outlines";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Share of the gauge per second while the level moves to a new count. */
 const LEVEL_SPEED = 0.6;
-const MILLISECONDS_PER_SECOND = 1000;
 /** Below every real level: the tank has not been drawn yet, so its first level is shown at once instead of eased to. */
 const LEVEL_BEFORE_FIRST_DRAWING = -1;
 
@@ -22,11 +26,6 @@ const PIPE_FLANGE_OFFSET_X = 16;
 const PIPE_FLANGE_THICKNESS = 5;
 const PIPE_FLANGE_WIDTH = 20;
 
-const SHADOW_OFFSET_X = 5;
-const SHADOW_OFFSET_Y = 7;
-const SHADOW_COLOUR = 0x000000;
-const SHADOW_OPACITY = 0.45;
-
 const SHELL_CORNER_RADIUS = 16;
 const SHELL_EDGE_THICKNESS = 3;
 const SHELL_INNER_CORNER_RADIUS = 13;
@@ -38,7 +37,6 @@ const LIGHT_STRIPE_WIDTH = 5;
 const LIGHT_STRIPE_OPACITY = 0.55;
 const SHADE_STRIPE_OFFSET_FROM_RIGHT = 14;
 const SHADE_STRIPE_WIDTH = 8;
-const SHADE_STRIPE_COLOUR = 0x000000;
 const SHADE_STRIPE_OPACITY = 0.18;
 
 const CAP_CENTRE_Y = 10;
@@ -49,7 +47,6 @@ const CAP_EDGE_THICKNESS = 1.5;
 const HOOP_POSITION_SHARES = [0.3, 0.74];
 const HOOP_THICKNESS = 3;
 const HOOP_LIGHT_THICKNESS = 1;
-const HOOP_LIGHT_COLOUR = 0xffffff;
 const HOOP_LIGHT_OPACITY = 0.08;
 
 const ENVELOPE_OFFSET_FROM_RIGHT = 44;
@@ -102,11 +99,9 @@ const OVERFLOW_DRIP_WIDTH = 5;
 const OVERFLOW_DROP_RADIUS = 3.6;
 const OVERFLOW_OUTLINE = { gap: 2, cornerRadius: 17, thickness: 3 };
 
-/** A text anchored here is centred on its position. */
-const CENTRE_ANCHOR_SHARE = 0.5;
 /** Moves the count and the capacity right of the middle of the room beside the glass. */
 const TEXT_OFFSET_X = 2;
-const COUNT_SIZE = 38;
+const COUNT_FONT_SIZE = 38;
 const COUNT_POSITION_SHARE = 0.5;
 /** The room kept free beside the count, both sides together. */
 const COUNT_SIDE_GAPS_WIDTH = 14;
@@ -115,16 +110,12 @@ const CAPACITY_GAP_BELOW_COUNT = 1;
 /** How much the text has grown once fully zoomed out, as a share of its size. */
 const CAPACITY_GROWTH_SHARE = 0.7;
 
-const NAME_FONT_SIZE = 16;
-const NAME_OFFSET_X = 1;
-const NAME_GAP_ABOVE_TANK = 4;
 /** From the bottom of the tank to the bottom of the name, when the name is below. */
 const NAME_OFFSET_BELOW_TANK = 22;
 /** How much the text has grown once fully zoomed out, as a share of its size. */
 const NAME_GROWTH_SHARE = 0.9;
 
-const SELECTION_OUTLINE = { gap: 7, cornerRadius: 18, thickness: 3 };
-const HOVER_OUTLINE = { gap: 6, cornerRadius: 18, thickness: 2, opacity: 0.75 };
+const OUTLINE_CORNER_RADIUS = 18;
 
 /** The fill shown in the gauge, 0 to 1. */
 function levelOf(storageLayout: StorageLayout): number {
@@ -152,9 +143,8 @@ export class StorageTank extends Container {
 
   constructor(storageLayout: StorageLayout) {
     super();
-    this.nameText = floorText({ size: NAME_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.nameText.anchor.set(0, 1);
-    this.countText = floorText({ size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
+    this.nameText = nameText();
+    this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
     this.capacityText = floorText({ size: CAPACITY_FONT_SIZE, colour: textColour.muted, weight: "600" });
     this.capacityText.anchor.set(CENTRE_ANCHOR_SHARE, 0);
@@ -184,7 +174,7 @@ export class StorageTank extends Container {
       stocked ? fluidColour : tankColour.glass,
     );
     g.rect(width + PIPE_FLANGE_OFFSET_X, pipeY - PIPE_FLANGE_WIDTH / 2, PIPE_FLANGE_THICKNESS, PIPE_FLANGE_WIDTH).fill(tankColour.hoop);
-    g.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, SHELL_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: SHADOW_OPACITY });
+    castTallShadow(g, { width, height, cornerRadius: SHELL_CORNER_RADIUS });
     g.roundRect(0, 0, width, height, SHELL_CORNER_RADIUS).fill(body.shellDark);
     g.roundRect(
       SHELL_EDGE_THICKNESS,
@@ -198,7 +188,7 @@ export class StorageTank extends Container {
       alpha: LIGHT_STRIPE_OPACITY,
     });
     g.rect(width - SHADE_STRIPE_OFFSET_FROM_RIGHT, STRIPE_INSET_HEIGHT, SHADE_STRIPE_WIDTH, height - 2 * STRIPE_INSET_HEIGHT).fill({
-      color: SHADE_STRIPE_COLOUR,
+      color: shadeColour,
       alpha: SHADE_STRIPE_OPACITY,
     });
     g.ellipse(width / 2, CAP_CENTRE_Y, width / 2 - CAP_INSET_WIDTH, CAP_RADIUS_Y)
@@ -208,7 +198,7 @@ export class StorageTank extends Container {
       const y = height * positionShare;
       g.rect(SHELL_EDGE_THICKNESS, y, width - 2 * SHELL_EDGE_THICKNESS, HOOP_THICKNESS).fill(tankColour.hoop);
       g.rect(SHELL_EDGE_THICKNESS, y + HOOP_THICKNESS, width - 2 * SHELL_EDGE_THICKNESS, HOOP_LIGHT_THICKNESS).fill({
-        color: HOOP_LIGHT_COLOUR,
+        color: highlightColour,
         alpha: HOOP_LIGHT_OPACITY,
       });
     }
@@ -270,26 +260,13 @@ export class StorageTank extends Container {
     const textX = (GLASS_X + GLASS_WIDTH + width) / 2 + TEXT_OFFSET_X;
     this.countText.style.fill = overflowing ? tankColour.overflowLight : textColour.strong;
     this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
-    this.capacityText.position.set(textX, height * COUNT_POSITION_SHARE + COUNT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
+    this.capacityText.position.set(textX, height * COUNT_POSITION_SHARE + COUNT_FONT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
     this.writeCount();
 
     this.nameText.text = storage.name;
-    this.nameText.position.set(NAME_OFFSET_X, storageLayout.nameBelow ? height + NAME_OFFSET_BELOW_TANK : -NAME_GAP_ABOVE_TANK);
+    this.nameText.position.set(NAME_OFFSET_X, storageLayout.nameBelow ? height + NAME_OFFSET_BELOW_TANK : -GAP_UNDER_NAME);
 
-    this.outline
-      .clear()
-      .roundRect(
-        -SELECTION_OUTLINE.gap,
-        -SELECTION_OUTLINE.gap,
-        width + 2 * SELECTION_OUTLINE.gap,
-        height + 2 * SELECTION_OUTLINE.gap,
-        SELECTION_OUTLINE.cornerRadius,
-      )
-      .stroke({ width: SELECTION_OUTLINE.thickness, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .roundRect(-HOVER_OUTLINE.gap, -HOVER_OUTLINE.gap, width + 2 * HOVER_OUTLINE.gap, height + 2 * HOVER_OUTLINE.gap, HOVER_OUTLINE.cornerRadius)
-      .stroke({ width: HOVER_OUTLINE.thickness, color: hoverColour, alpha: HOVER_OUTLINE.opacity });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
 
     this.targetLevel = levelOf(storageLayout);
     if (this.shownLevel < 0) {

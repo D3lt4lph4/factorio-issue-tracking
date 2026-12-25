@@ -3,9 +3,7 @@
 import { Container, Graphics, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
 import { COLUMN_NAME_ROOM_HEIGHT, ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
 import type { FloorLayout } from "../layout/floorLayout";
-import { floorColour, mailColour, TILE } from "./floorPalette";
-
-const LIGHT_COLOUR = 0xffffff;
+import { floorColour, highlightColour, mailColour, maskColour, TILE } from "./floorPalette";
 
 const PLATE_COUNT_ACROSS_TEXTURE = 2;
 const TEXTURE_PIXELS_PER_WORLD_PIXEL = 2;
@@ -25,9 +23,6 @@ const BOLT_RADIUS = 1.5;
 
 /** In tiles. */
 const GROUND_REACH_BEYOND_FLOOR = 40;
-
-/** A mask shows what it covers, whatever its colour. */
-const MASK_COLOUR = 0xffffff;
 
 const BAY_CORNER_RADIUS = 8;
 const BAY_OPACITY = 0.55;
@@ -70,13 +65,13 @@ function plateTexture(renderer: Renderer): Texture {
       plates.rect(x + PLATE_INSET_WIDTH, y + PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH).fill(colour);
       plates
         .rect(x + PLATE_INSET_WIDTH, y + PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH, PLATE_HIGHLIGHT_THICKNESS)
-        .fill({ color: LIGHT_COLOUR, alpha: PLATE_HIGHLIGHT_OPACITY });
+        .fill({ color: highlightColour, alpha: PLATE_HIGHLIGHT_OPACITY });
       plates
         .moveTo(x + UPPER_LEFT_RIDGE.startX, y + UPPER_LEFT_RIDGE.startY)
         .lineTo(x + UPPER_LEFT_RIDGE.endX, y + UPPER_LEFT_RIDGE.endY)
         .moveTo(x + LOWER_RIGHT_RIDGE.startX, y + LOWER_RIGHT_RIDGE.startY)
         .lineTo(x + LOWER_RIGHT_RIDGE.endX, y + LOWER_RIGHT_RIDGE.endY)
-        .stroke({ width: RIDGE_THICKNESS, color: LIGHT_COLOUR, alpha: RIDGE_OPACITY });
+        .stroke({ width: RIDGE_THICKNESS, color: highlightColour, alpha: RIDGE_OPACITY });
       for (const [dx, dy] of [
         [BOLT_INSET_WIDTH, BOLT_INSET_WIDTH],
         [TILE - BOLT_INSET_WIDTH, BOLT_INSET_WIDTH],
@@ -131,7 +126,7 @@ export class FloorTiles extends Container {
     this.plates.visible = floorLayout.factories.length > 0;
     this.plated.clear();
     for (const { rect } of floorLayout.factories) {
-      this.plated.rect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE).fill(MASK_COLOUR);
+      this.plated.rect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE).fill(maskColour);
     }
     const g = this.bays.clear();
     for (const row of floorLayout.rows) {

@@ -2,7 +2,7 @@
 // blocked a square with a bar, starved an unlit ring, idle a steady ring with a pause mark. A lit lamp breathes gently while motion is allowed.
 import { Container, Graphics } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
-import { stateColour } from "./floorPalette";
+import { highlightColour, stateColour } from "./floorPalette";
 
 const RADIUS = 7;
 const INK_COLOUR = 0x0d0f12;
@@ -22,7 +22,6 @@ const BREATHING_SPEED = 2.2;
 /** The highlight of the round lamp lies this far left of its centre and above it. */
 const HIGHLIGHT_OFFSET = 2.2;
 const HIGHLIGHT_RADIUS = 2;
-const HIGHLIGHT_COLOUR = 0xffffff;
 const HIGHLIGHT_OPACITY = 0.55;
 
 /** How far the tip and the two lower corners of the triangle reach beyond the round lamp. */
@@ -68,7 +67,7 @@ export class StatusLight extends Container {
     switch (stationState) {
       case "running":
         lamp.circle(0, 0, radius).fill(colour).stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
-        lamp.circle(-HIGHLIGHT_OFFSET, -HIGHLIGHT_OFFSET, HIGHLIGHT_RADIUS).fill({ color: HIGHLIGHT_COLOUR, alpha: HIGHLIGHT_OPACITY });
+        lamp.circle(-HIGHLIGHT_OFFSET, -HIGHLIGHT_OFFSET, HIGHLIGHT_RADIUS).fill({ color: highlightColour, alpha: HIGHLIGHT_OPACITY });
         break;
       case "bottleneck":
         lamp

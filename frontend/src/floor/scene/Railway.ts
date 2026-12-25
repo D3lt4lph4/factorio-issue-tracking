@@ -7,7 +7,8 @@
 import { Container, Graphics } from "pixi.js";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { RailLayout, TrackLayout } from "../layout/trackLayout";
-import { railColour, TILE } from "./floorPalette";
+import { cubicEasedShare } from "./cubicEasedShare";
+import { highlightColour, railColour, shadowColour, TILE } from "./floorPalette";
 import { gateSpots } from "./gates";
 import { type TrackPath, trackPath } from "./trackPath";
 
@@ -48,7 +49,6 @@ const PLATFORM_EDGE_THICKNESS = 4;
 const PLATFORM_EDGE_OFFSET_FROM_TRACK_SIDE = 8;
 const PLATFORM_EDGE_END_GAP = 4;
 
-const SHADOW_COLOUR = 0x000000;
 const CAR_SHADOW_OFFSET_X = 4;
 const CAR_SHADOW_OFFSET_Y = 5;
 const CAR_SHADOW_OPACITY = 0.4;
@@ -87,7 +87,6 @@ const TANK_HIGHLIGHT_INSET_LENGTH = 12;
 const TANK_HIGHLIGHT_OFFSET_Y = 10;
 const TANK_HIGHLIGHT_THICKNESS = 4;
 const TANK_HIGHLIGHT_CORNER_RADIUS = 2;
-const TANK_HIGHLIGHT_COLOUR = 0xffffff;
 const TANK_HIGHLIGHT_OPACITY = 0.22;
 const TANK_HATCH_RADIUS = 5;
 
@@ -132,11 +131,6 @@ const LAMP_OFFSET_FROM_CENTRE_LINE = 10;
 const LAMP_FRONT_INSET_LENGTH = 5;
 const LAMP_RADIUS = 3;
 
-/** A run between two stops is eased by a cubic curve, one half of it speeding up and the other slowing down. */
-const EASING_HALF_WAY_SHARE = 0.5;
-const EASING_POWER = 3;
-/** Makes the first half of the curve end where the second one starts. */
-const EASING_SCALE = 4;
 /** The larger, the sooner after a stop a train counts as going at full speed. */
 const SPEED_SCALE = 12;
 
@@ -166,7 +160,7 @@ function wagon(crateRowCount: number): Graphics {
   const left = -WAGON_LENGTH / 2;
   const top = -CAR_WIDTH / 2;
   bogies(g, WAGON_LENGTH);
-  g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, WAGON_LENGTH, CAR_WIDTH, WAGON_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: CAR_SHADOW_OPACITY });
+  g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, WAGON_LENGTH, CAR_WIDTH, WAGON_CORNER_RADIUS).fill({ color: shadowColour, alpha: CAR_SHADOW_OPACITY });
   g.roundRect(left, top, WAGON_LENGTH, CAR_WIDTH, WAGON_CORNER_RADIUS).fill(railColour.wagon);
   g.roundRect(left + WAGON_WALL_THICKNESS, top + WAGON_WALL_THICKNESS, WAGON_LENGTH - 2 * WAGON_WALL_THICKNESS, CAR_WIDTH - 2 * WAGON_WALL_THICKNESS, HOLD_CORNER_RADIUS).fill(
     railColour.hold,
@@ -194,13 +188,13 @@ function tankWagon(length: number): Graphics {
   const left = -length / 2;
   const top = -CAR_WIDTH / 2;
   bogies(g, length);
-  g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, length, CAR_WIDTH, TANK_SHADOW_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: CAR_SHADOW_OPACITY });
+  g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, length, CAR_WIDTH, TANK_SHADOW_CORNER_RADIUS).fill({ color: shadowColour, alpha: CAR_SHADOW_OPACITY });
   g.roundRect(left, top + TANK_FRAME_INSET_WIDTH, length, CAR_WIDTH - 2 * TANK_FRAME_INSET_WIDTH, TANK_FRAME_CORNER_RADIUS).fill(railColour.wagonEdge);
   g.roundRect(left + TANK_INSET_WIDTH, top + TANK_INSET_WIDTH, length - 2 * TANK_INSET_WIDTH, CAR_WIDTH - 2 * TANK_INSET_WIDTH, (CAR_WIDTH - 2 * TANK_INSET_WIDTH) / 2).fill(
     railColour.tank,
   );
   g.roundRect(left + TANK_HIGHLIGHT_INSET_LENGTH, top + TANK_HIGHLIGHT_OFFSET_Y, length - 2 * TANK_HIGHLIGHT_INSET_LENGTH, TANK_HIGHLIGHT_THICKNESS, TANK_HIGHLIGHT_CORNER_RADIUS).fill({
-    color: TANK_HIGHLIGHT_COLOUR,
+    color: highlightColour,
     alpha: TANK_HIGHLIGHT_OPACITY,
   });
   g.circle(0, 0, TANK_HATCH_RADIUS).fill(railColour.wagonEdge);
@@ -218,7 +212,7 @@ function engine(): Graphics {
   const top = -CAR_WIDTH / 2 - ENGINE_OVERHANG_WIDTH;
   const height = CAR_WIDTH + 2 * ENGINE_OVERHANG_WIDTH;
   bogies(g, ENGINE_LENGTH);
-  g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, ENGINE_LENGTH, height, ENGINE_SHADOW_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: CAR_SHADOW_OPACITY });
+  g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, ENGINE_LENGTH, height, ENGINE_SHADOW_CORNER_RADIUS).fill({ color: shadowColour, alpha: CAR_SHADOW_OPACITY });
   g.poly([
     left + OUTLINE_BACK_INSET_LENGTH, top,
     right - OUTLINE_NOSE_LENGTH, top,
@@ -440,7 +434,7 @@ export class Railway extends Container {
         secondsIntoLeg -= standing[legIndex];
         if (secondsIntoLeg < RUNNING_SECONDS) {
           const share = secondsIntoLeg / RUNNING_SECONDS;
-          const easedShare = share < EASING_HALF_WAY_SHARE ? EASING_SCALE * share * share * share : 1 - Math.pow(-2 * share + 2, EASING_POWER) / 2;
+          const easedShare = cubicEasedShare(share);
           train.middle = fromDistance + easedShare * runs[legIndex];
           train.speed = Math.min(1, SPEED_SCALE * share * (1 - share));
           break;

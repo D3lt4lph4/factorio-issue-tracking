@@ -4,7 +4,8 @@ import type { Graphics } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import type { Point } from "../layout/geometry";
 import { MACHINE_HEADER_HEIGHT, SLOT_SIZE } from "../layout/floorMeasures";
-import { machineColour, silhouetteAccent, stateColour, TILE } from "./floorPalette";
+import { FLOOR_SHADOW_OPACITY, TALL_SHADOW_OFFSET_X, TALL_SHADOW_OFFSET_Y } from "./castShadow";
+import { highlightColour, machineColour, shadeColour, shadowColour, silhouetteAccent, stateColour, TILE } from "./floorPalette";
 import { mixedColour } from "./mixedColour";
 
 const SILHOUETTE_COUNT = 4;
@@ -12,9 +13,6 @@ const SILHOUETTE_COUNT = 4;
 const VENTS_SILHOUETTE_INDEX = 0;
 const CHIMNEY_SILHOUETTE_INDEX = 1;
 const TANK_SILHOUETTE_INDEX = 2;
-
-const HIGHLIGHT_COLOUR = 0xffffff;
-const SHADE_COLOUR = 0x000000;
 
 // Every `TOP` is measured from the top of the housing: a negative one stands above it.
 
@@ -98,10 +96,6 @@ const PORT_FRAME_THICKNESS = 3;
 const PORT_TRIM_THICKNESS = 2;
 const LEFT_PORT_X = -3;
 const RIGHT_PORT_OFFSET_FROM_RIGHT = 5;
-
-const SHADOW_OFFSET_X = 5;
-const SHADOW_OFFSET_Y = 7;
-const SHADOW_OPACITY = 0.45;
 
 const BODY_FACE_INSET_WIDTH = 2.5;
 const BODY_TINT_SHARE = 0.16;
@@ -212,7 +206,7 @@ function roof(
         bodyWidth * TANK_LENGTH_SHARE - 2 * TANK_HIGHLIGHT_INSET_WIDTH,
         TANK_HIGHLIGHT_THICKNESS,
         TANK_HIGHLIGHT_CORNER_RADIUS,
-      ).fill({ color: HIGHLIGHT_COLOUR, alpha: TANK_HIGHLIGHT_OPACITY });
+      ).fill({ color: highlightColour, alpha: TANK_HIGHLIGHT_OPACITY });
       for (const positionShare of TANK_STRAP_POSITION_SHARES) {
         g.rect(bodyWidth * positionShare, TANK_STRAP_TOP, TANK_STRAP_WIDTH, TANK_STRAP_HEIGHT).fill(machineColour.edge);
       }
@@ -255,7 +249,7 @@ export function drawMachineBody(
   const accentColour = silhouetteAccent[silhouetteIndex] ?? silhouetteAccent[0]!;
   const headerHeight = MACHINE_HEADER_HEIGHT * TILE;
   g.clear();
-  housing(g, { left: SHADOW_OFFSET_X, top: SHADOW_OFFSET_Y, width, height, silhouetteIndex }).fill({ color: machineColour.shadow, alpha: SHADOW_OPACITY });
+  housing(g, { left: TALL_SHADOW_OFFSET_X, top: TALL_SHADOW_OFFSET_Y, width, height, silhouetteIndex }).fill({ color: shadowColour, alpha: FLOOR_SHADOW_OPACITY });
   roof(g, { width, silhouetteIndex, accentColour: dim ? machineColour.bodyDark : accentColour, dim });
   housing(g, { left: 0, top: 0, width, height, silhouetteIndex }).fill(machineColour.edge);
   // The housing takes a tint of the line's accent, so a line's machines read as one family.
@@ -267,8 +261,8 @@ export function drawMachineBody(
     silhouetteIndex,
   }).fill(mixedColour(dim ? machineColour.bodyDark : machineColour.body, { towards: accentColour, share: dim ? DIM_BODY_TINT_SHARE : BODY_TINT_SHARE }));
   // Light from the top-left: a lit band along the top, a shaded band along the bottom.
-  g.rect(LIGHT_BAND_INSET_WIDTH, LIT_BAND_TOP, width - 2 * LIGHT_BAND_INSET_WIDTH, LIT_BAND_THICKNESS).fill({ color: HIGHLIGHT_COLOUR, alpha: dim ? DIM_LIT_BAND_OPACITY : LIT_BAND_OPACITY });
-  g.rect(LIGHT_BAND_INSET_WIDTH, height - SHADED_BAND_OFFSET_FROM_BOTTOM, width - 2 * LIGHT_BAND_INSET_WIDTH, SHADED_BAND_THICKNESS).fill({ color: SHADE_COLOUR, alpha: SHADED_BAND_OPACITY });
+  g.rect(LIGHT_BAND_INSET_WIDTH, LIT_BAND_TOP, width - 2 * LIGHT_BAND_INSET_WIDTH, LIT_BAND_THICKNESS).fill({ color: highlightColour, alpha: dim ? DIM_LIT_BAND_OPACITY : LIT_BAND_OPACITY });
+  g.rect(LIGHT_BAND_INSET_WIDTH, height - SHADED_BAND_OFFSET_FROM_BOTTOM, width - 2 * LIGHT_BAND_INSET_WIDTH, SHADED_BAND_THICKNESS).fill({ color: shadeColour, alpha: SHADED_BAND_OPACITY });
 
   // Header strip, with the state's colour along its lower edge.
   g.roundRect(
@@ -286,7 +280,7 @@ export function drawMachineBody(
   g.rect(SIDE_PANEL_INSET_WIDTH, bayTop, SIDE_PANEL_WIDTH, bayBottom - bayTop).fill({ color: accentColour, alpha: dim ? DIM_SIDE_PANEL_OPACITY : SIDE_PANEL_OPACITY });
   g.rect(width - (SIDE_PANEL_INSET_WIDTH + SIDE_PANEL_WIDTH), bayTop, SIDE_PANEL_WIDTH, bayBottom - bayTop).fill({ color: accentColour, alpha: dim ? DIM_SIDE_PANEL_OPACITY : SIDE_PANEL_OPACITY });
   g.roundRect(BAY_INSET_WIDTH, bayTop, width - 2 * BAY_INSET_WIDTH, bayBottom - bayTop, BAY_CORNER_RADIUS).fill(machineColour.bay);
-  g.roundRect(BAY_INSET_WIDTH, bayTop, width - 2 * BAY_INSET_WIDTH, BAY_SHADE_THICKNESS, BAY_SHADE_CORNER_RADIUS).fill({ color: SHADE_COLOUR, alpha: BAY_SHADE_OPACITY });
+  g.roundRect(BAY_INSET_WIDTH, bayTop, width - 2 * BAY_INSET_WIDTH, BAY_SHADE_THICKNESS, BAY_SHADE_CORNER_RADIUS).fill({ color: shadeColour, alpha: BAY_SHADE_OPACITY });
   const slotSize = SLOT_SIZE * TILE;
   for (const slotPoint of slotPoints) {
     g.roundRect(slotPoint.x - slotSize / 2, slotPoint.y - slotSize / 2, slotSize, slotSize, SLOT_CORNER_RADIUS).fill(machineColour.slot).stroke({ width: SLOT_EDGE_THICKNESS, color: machineColour.slotEdge });
@@ -295,7 +289,7 @@ export function drawMachineBody(
       slotPoint.y + slotSize / 2 - SLOT_HIGHLIGHT_OFFSET_FROM_BOTTOM,
       slotSize - 2 * SLOT_HIGHLIGHT_INSET_WIDTH,
       SLOT_HIGHLIGHT_THICKNESS,
-    ).fill({ color: HIGHLIGHT_COLOUR, alpha: SLOT_HIGHLIGHT_OPACITY });
+    ).fill({ color: highlightColour, alpha: SLOT_HIGHLIGHT_OPACITY });
   }
 
   // Ports at the belt's height (the middle of the body).

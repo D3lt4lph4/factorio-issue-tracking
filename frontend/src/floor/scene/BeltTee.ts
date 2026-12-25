@@ -1,12 +1,11 @@
 // A side inlet: where a feeder's row in between the outermost ones joins the belt collecting into a merger from the side.
 import { Container, Graphics } from "pixi.js";
 import type { BeltJunctionLayout } from "../layout/feederLayout";
-import { RAIL_THICKNESS } from "./Belt";
+import { RAIL_LIGHT_EDGE_THICKNESS, RAIL_THICKNESS } from "./Belt";
 import { beltColour, TILE } from "./floorPalette";
 
 /** How far the inlet reaches onto the collecting belt, as a share of a tile. */
 const INLET_REACH_SHARE = 0.55;
-const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
 
 /** The chevron: across, from the end of the inlet; down, in shares of a tile. */
 const CHEVRON_BACK_INSET_WIDTH = 12;

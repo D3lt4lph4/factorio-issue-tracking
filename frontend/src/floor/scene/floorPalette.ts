@@ -41,8 +41,16 @@ export const beltColour = {
   },
 };
 
+/** What a thing casts on what lies under it. */
+export const shadowColour = 0x000000;
+/** Light falls from the top left: laid thinly over a thing or mixed into its colour, on the sides turned to the light and on those turned away from it. */
+export const highlightColour = 0xffffff;
+export const shadeColour = 0x000000;
+
+/** A mask shows what it covers, whatever its colour. */
+export const maskColour = 0xffffff;
+
 export const machineColour = {
-  shadow: 0x000000,
   edge: 0x15191e,
   body: 0x3a4350,
   bodyDark: 0x2b323c,
@@ -204,10 +212,10 @@ export const textColour = {
   warning: 0xffb35c,
 };
 
-const HEXADECIMAL_BASE_SIZE = 16;
+const HEXADECIMAL_BASE = 16;
 const COLOUR_DIGIT_COUNT = 6;
 
 /** For CSS: `#rrggbb`. */
 export function cssColour(colour: number): string {
-  return `#${colour.toString(HEXADECIMAL_BASE_SIZE).padStart(COLOUR_DIGIT_COUNT, "0")}`;
+  return `#${colour.toString(HEXADECIMAL_BASE).padStart(COLOUR_DIGIT_COUNT, "0")}`;
 }

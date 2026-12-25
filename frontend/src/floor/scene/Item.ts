@@ -4,16 +4,15 @@ import { Container, Graphics, Rectangle, type Renderer, Sprite, type Texture } f
 import type { AgeTone } from "../../api/generated/AgeTone";
 import { ITEM_SIZE } from "../layout/floorMeasures";
 import type { ItemLayout } from "../layout/line/lineLayout";
-import { itemColour, selectionColour, TILE, toneColour } from "./floorPalette";
+import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
+import { highlightColour, itemColour, selectionColour, shadeColour, shadowColour, TILE, toneColour } from "./floorPalette";
 import { mixedColour } from "./mixedColour";
 
 const DIMMED_ALPHA = 0.18;
 const SIZE = ITEM_SIZE * TILE;
-const PADDING = 5;
+const CRATE_TEXTURE_PADDING = 5;
 const TEXTURE_PIXELS_PER_WORLD_PIXEL = 4;
-const CENTRE_ANCHOR_SHARE = 0.5;
 
-const SHADOW_COLOUR = 0x000000;
 const SHADOW_OPACITY = 0.5;
 const SHADOW_OFFSET_X = 1.2;
 const SHADOW_OFFSET_Y = 2;
@@ -24,8 +23,6 @@ const LID_INSET_WIDTH = 1.3;
 const LID_CORNER_RADIUS = 2;
 
 /** The lid's bevel: lit top and left, shaded bottom and right. Each share is how far the lid's colour goes towards the light or the shade. */
-const LIGHT_COLOUR = 0xffffff;
-const SHADE_COLOUR = 0x000000;
 const BEVEL_THICKNESS = 1.6;
 /** From the crate's right or bottom side to the start of the shaded bevel along it: the lid's inset and the bevel's thickness. */
 const SHADED_BEVEL_INSET_WIDTH = 2.9;
@@ -78,28 +75,28 @@ export function createItemTextures(renderer: Renderer): ItemTextures {
   const crate = (ageTone: AgeTone): Texture => {
     const colour = toneColour[ageTone];
     const g = new Graphics();
-    g.roundRect(-halfSize + SHADOW_OFFSET_X, -halfSize + SHADOW_OFFSET_Y, SIZE, SIZE, CRATE_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: SHADOW_OPACITY });
+    g.roundRect(-halfSize + SHADOW_OFFSET_X, -halfSize + SHADOW_OFFSET_Y, SIZE, SIZE, CRATE_CORNER_RADIUS).fill({ color: shadowColour, alpha: SHADOW_OPACITY });
     g.roundRect(-halfSize, -halfSize, SIZE, SIZE, CRATE_CORNER_RADIUS).fill(itemColour.edge);
     g.roundRect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, LID_CORNER_RADIUS).fill(colour);
     g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
-      .fill(mixedColour(colour, { towards: LIGHT_COLOUR, share: TOP_BEVEL_LIGHT_SHARE }));
+      .fill(mixedColour(colour, { towards: highlightColour, share: TOP_BEVEL_LIGHT_SHARE }));
     g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
-      .fill(mixedColour(colour, { towards: LIGHT_COLOUR, share: LEFT_BEVEL_LIGHT_SHARE }));
+      .fill(mixedColour(colour, { towards: highlightColour, share: LEFT_BEVEL_LIGHT_SHARE }));
     g.rect(-halfSize + LID_INSET_WIDTH, halfSize - SHADED_BEVEL_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
-      .fill(mixedColour(colour, { towards: SHADE_COLOUR, share: BOTTOM_BEVEL_SHADE_SHARE }));
+      .fill(mixedColour(colour, { towards: shadeColour, share: BOTTOM_BEVEL_SHADE_SHARE }));
     g.rect(halfSize - SHADED_BEVEL_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
-      .fill(mixedColour(colour, { towards: SHADE_COLOUR, share: RIGHT_BEVEL_SHADE_SHARE }));
+      .fill(mixedColour(colour, { towards: shadeColour, share: RIGHT_BEVEL_SHADE_SHARE }));
     g.rect(-halfSize + LID_SEAM_INSET_WIDTH, -LID_SEAM_THICKNESS / 2, SIZE - 2 * LID_SEAM_INSET_WIDTH, LID_SEAM_THICKNESS)
-      .fill(mixedColour(colour, { towards: SHADE_COLOUR, share: LID_SEAM_SHADE_SHARE }));
+      .fill(mixedColour(colour, { towards: shadeColour, share: LID_SEAM_SHADE_SHARE }));
     for (const [x, y] of [
       [-halfSize + NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
       [halfSize - NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
       [-halfSize + NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
       [halfSize - NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
     ] as const) {
-      g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towards: SHADE_COLOUR, share: NAIL_SHADE_SHARE }));
+      g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towards: shadeColour, share: NAIL_SHADE_SHARE }));
     }
-    return render(renderer, g, SIZE + 2 * PADDING);
+    return render(renderer, g, SIZE + 2 * CRATE_TEXTURE_PADDING);
   };
 
   const warning = new Graphics();

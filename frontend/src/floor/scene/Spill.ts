@@ -1,8 +1,9 @@
 // The work items that fell off a line, lying on the ground below its first belt: a stain with a few scattered items and their count.
 import { Container, Graphics, type Text } from "pixi.js";
 import type { SpillLayout } from "../layout/line/lineLayout";
-import { floorText } from "./floorText";
-import { hoverColour, selectionColour, spillColour, textColour, TILE } from "./floorPalette";
+import { countBesideLineText, OF_TOTAL_BESIDE_LINE_OFFSET_Y, ofTotalBesideLineText } from "./countBesideLine";
+import { spillColour, TILE } from "./floorPalette";
+import { CLOSE_OUTLINE_GAPS, outlineBox } from "./outlines";
 
 const STAIN_OPACITY = 0.55;
 /** A second stain over the left of the first, where the items lie: its centre and radii are shares of the patch's width and height. */
@@ -19,16 +20,9 @@ const SCATTER = [
 const ITEM_SIZE = 9;
 const ITEM_EDGE_THICKNESS = 1;
 
-/** A text anchored here is centred on its position. */
-const CENTRE_ANCHOR_SHARE = 0.5;
-const COUNT_FONT_SIZE = 20;
 const COUNT_POSITION_SHARE = 0.74;
-const OF_TOTAL_FONT_SIZE = 10;
-/** From the middle of the count to the top of the "of <total>" under it. */
-const OF_TOTAL_OFFSET_Y = 9;
 
-const SELECTION_OUTLINE = { gap: 5, cornerRadius: 12, thickness: 3 };
-const HOVER_OUTLINE = { gap: 4, cornerRadius: 12, thickness: 2, opacity: 0.75 };
+const OUTLINE_CORNER_RADIUS = 12;
 
 export class Spill extends Container {
   private readonly ground = new Graphics();
@@ -41,10 +35,8 @@ export class Spill extends Container {
 
   constructor(spillLayout: SpillLayout) {
     super();
-    this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
-    this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
-    this.ofText = floorText({ size: OF_TOTAL_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.ofText.anchor.set(CENTRE_ANCHOR_SHARE, 0);
+    this.countText = countBesideLineText();
+    this.ofText = ofTotalBesideLineText();
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.ground, this.countText, this.ofText, this.hoverOutline, this.outline);
@@ -78,20 +70,7 @@ export class Spill extends Container {
     this.countText.position.set(width * COUNT_POSITION_SHARE, height / 2);
     this.writeCount();
 
-    this.outline
-      .clear()
-      .roundRect(
-        -SELECTION_OUTLINE.gap,
-        -SELECTION_OUTLINE.gap,
-        width + 2 * SELECTION_OUTLINE.gap,
-        height + 2 * SELECTION_OUTLINE.gap,
-        SELECTION_OUTLINE.cornerRadius,
-      )
-      .stroke({ width: SELECTION_OUTLINE.thickness, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .roundRect(-HOVER_OUTLINE.gap, -HOVER_OUTLINE.gap, width + 2 * HOVER_OUTLINE.gap, height + 2 * HOVER_OUTLINE.gap, HOVER_OUTLINE.cornerRadius)
-      .stroke({ width: HOVER_OUTLINE.thickness, color: hoverColour, alpha: HOVER_OUTLINE.opacity });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS, outlineGaps: CLOSE_OUTLINE_GAPS });
   }
 
   /** How many of the items match the active filters; null when no filter is on, and the count is the total. */
@@ -104,7 +83,7 @@ export class Spill extends Container {
     const total = this.layout.items.length;
     this.countText.text = String(this.matchedCount ?? total);
     this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
-    this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_OFFSET_Y);
+    this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);
   }
 
   setSelected(selected: boolean): void {

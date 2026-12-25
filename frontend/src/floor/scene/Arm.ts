@@ -2,19 +2,20 @@
 // It rests folded when the station is starved, and rests extended over the belt, still, when the station is blocked.
 import { Container, Graphics } from "pixi.js";
 import type { StationLayout } from "../layout/line/lineLayout";
-import { machineColour, silhouetteAccent, TILE } from "./floorPalette";
+import { FLOOR_SHADOW_OPACITY } from "./castShadow";
+import { highlightColour, machineColour, shadowColour, silhouetteAccent, TILE } from "./floorPalette";
 import { silhouetteIndexOf } from "./MachineBody";
 
 const UPPER_LENGTH = 25;
 const FORE_LENGTH = 25;
 /** Seconds per swing: pick, carry, place, return. */
 const CYCLE_SECONDS = 2.8;
-/** The moments of a cycle, as shares of it: the arm waits over the pile, carries, waits in the machine, returns. */
-const PICK_END_SHARE = 0.15;
-const CARRY_END_SHARE = 0.5;
-const PLACE_END_SHARE = 0.65;
-/** How long carrying takes, and returning. */
+/** How long carrying takes, and returning, as a share of the cycle. */
 const SWING_DURATION_SHARE = 0.35;
+/** The moments of a cycle, as shares of it: the arm waits over the pile, carries, waits in the machine, returns until the cycle ends. */
+const PICK_END_SHARE = 0.15;
+const CARRY_END_SHARE = PICK_END_SHARE + SWING_DURATION_SHARE;
+const PLACE_END_SHARE = 1 - SWING_DURATION_SHARE;
 /** How far into its cycle an arm starts, by its line and its place on the floor, so that the arms do not swing in step. */
 const PHASE_SHARE_PER_LINE = 0.37;
 const PHASE_SHARE_PER_TILE = 0.113;
@@ -24,17 +25,14 @@ const MID_SWING_SHARE = 0.5;
 const SHOULDER_DISTANCE_LEFT_OF_STATION = 0.55;
 const SHOULDER_DISTANCE_ABOVE_BELT = 1.05;
 /** In tiles from the shoulder. */
-const PICK_POINT = { x: 0.25, y: 1.05 };
+const PICK_POINT = { x: 0.25, y: SHOULDER_DISTANCE_ABOVE_BELT };
 const PLACE_POINT = { x: 0.75, y: 0.95 };
 /** The arm always stays this much short of fully stretched. */
 const STRETCH_CLEARANCE_LENGTH = 0.5;
 
-const HIGHLIGHT_COLOUR = 0xffffff;
-
 const BASE_RADIUS = 10;
 const SHADOW_OFFSET_X = 2;
 const SHADOW_OFFSET_Y = 3;
-const SHADOW_OPACITY = 0.45;
 const TURNTABLE_RADIUS = 7.5;
 const TURNTABLE_EDGE_THICKNESS = 2;
 const BOLT_COUNT = 4;
@@ -127,7 +125,7 @@ export class Arm extends Container {
     this.phaseShare = (lineIndex * PHASE_SHARE_PER_LINE + rect.x * PHASE_SHARE_PER_TILE) % 1;
 
     this.base.clear();
-    this.base.circle(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, BASE_RADIUS).fill({ color: machineColour.shadow, alpha: SHADOW_OPACITY });
+    this.base.circle(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, BASE_RADIUS).fill({ color: shadowColour, alpha: FLOOR_SHADOW_OPACITY });
     this.base.circle(0, 0, BASE_RADIUS).fill(machineColour.edge);
     this.base.circle(0, 0, TURNTABLE_RADIUS).fill(machineColour.bodyDark).stroke({ width: TURNTABLE_EDGE_THICKNESS, color: accentColour });
     for (let boltIndex = 0; boltIndex < BOLT_COUNT; boltIndex += 1) {
@@ -141,7 +139,7 @@ export class Arm extends Container {
     this.upperBar.roundRect(-UPPER_BAR_RADIUS, -UPPER_BAR_RADIUS, UPPER_LENGTH + 2 * UPPER_BAR_RADIUS, 2 * UPPER_BAR_RADIUS, UPPER_BAR_RADIUS).fill(accentColour);
     this.upperBar
       .rect(UPPER_HIGHLIGHT_INSET_LENGTH, -UPPER_BAR_RADIUS, UPPER_LENGTH - 2 * UPPER_HIGHLIGHT_INSET_LENGTH, UPPER_HIGHLIGHT_THICKNESS)
-      .fill({ color: HIGHLIGHT_COLOUR, alpha: UPPER_HIGHLIGHT_OPACITY });
+      .fill({ color: highlightColour, alpha: UPPER_HIGHLIGHT_OPACITY });
     this.upperBar.circle(0, 0, SHOULDER_JOINT_RADIUS).fill(machineColour.rotor).stroke({ width: SHOULDER_JOINT_EDGE_THICKNESS, color: machineColour.edge });
     this.foreBar.clear();
     this.foreBar

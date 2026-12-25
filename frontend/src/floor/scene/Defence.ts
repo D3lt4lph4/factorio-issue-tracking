@@ -4,8 +4,9 @@
 // it must stay a decoration, and never carry a figure.
 import { Container, Graphics } from "pixi.js";
 import type { FloorLayout } from "../layout/floorLayout";
-import { defenceColour, TILE } from "./floorPalette";
+import { defenceColour, shadowColour, TILE } from "./floorPalette";
 import { type GateSpot, gateSpots } from "./gates";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Tiles between two turrets along an edge. */
 const TURRET_DISTANCE = 9;
@@ -28,8 +29,6 @@ const AIM_TOLERANCE_ANGLE = 0.3;
 const FLASH_DISTANCE = 22;
 /** From the floor's edge to the centre of a turret, in tiles. */
 const TURRET_INSET_DISTANCE = 0.5;
-
-const SHADOW_COLOUR = 0x000000;
 
 const WALL_SHADOW_OFFSET_X = 3;
 const WALL_SHADOW_OFFSET_Y = 4;
@@ -103,7 +102,6 @@ const WEAVE_TO_STRIDE_RATIO = 0.35;
 
 /** After a pause of the page, the fight goes on as if no more than this had passed. */
 const LONGEST_FRAME_MILLISECONDS = 100;
-const MILLISECONDS_PER_SECOND = 1000;
 
 const BITER_RADIUS = 9;
 
@@ -269,7 +267,7 @@ export class Defence extends Container {
     this.turrets = spots.map((spot) => {
       const x = spot.x * TILE;
       const y = spot.y * TILE;
-      g.circle(x + TURRET_SHADOW_OFFSET_X, y + TURRET_SHADOW_OFFSET_Y, TURRET_RING_RADIUS).fill({ color: SHADOW_COLOUR, alpha: TURRET_SHADOW_OPACITY });
+      g.circle(x + TURRET_SHADOW_OFFSET_X, y + TURRET_SHADOW_OFFSET_Y, TURRET_RING_RADIUS).fill({ color: shadowColour, alpha: TURRET_SHADOW_OPACITY });
       g.circle(x, y, TURRET_RING_RADIUS).fill(defenceColour.ring);
       g.circle(x, y, TURRET_BASE_RADIUS).fill(defenceColour.base);
       const gun = drawGun();
@@ -291,7 +289,7 @@ export class Defence extends Container {
     this.gates = wallGateSpots.map(gateOf);
     const g = this.walls.clear();
     const block = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }) => {
-      g.rect(left + WALL_SHADOW_OFFSET_X, top + WALL_SHADOW_OFFSET_Y, width, height).fill({ color: SHADOW_COLOUR, alpha: WALL_SHADOW_OPACITY });
+      g.rect(left + WALL_SHADOW_OFFSET_X, top + WALL_SHADOW_OFFSET_Y, width, height).fill({ color: shadowColour, alpha: WALL_SHADOW_OPACITY });
       g.rect(left, top, width, height).fill(defenceColour.wall);
       g.rect(left, top, width, Math.min(height, WALL_HIGHLIGHT_THICKNESS)).fill(defenceColour.wallLight);
     };

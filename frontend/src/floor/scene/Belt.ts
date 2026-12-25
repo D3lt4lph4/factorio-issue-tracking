@@ -3,15 +3,16 @@
 import { Container, Graphics, Rectangle, type Renderer, type Text, type Texture, TilingSprite } from "pixi.js";
 import type { BeltState } from "../../api/generated/BeltState";
 import type { BeltLayout } from "../layout/line/lineLayout";
+import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
 import { beltColour, hazardColour, TILE, textColour } from "./floorPalette";
+import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Tiles per second. */
 export const BELT_SPEED = 0.7;
 /** Height of a rail, in pixels of a tile. */
 export const RAIL_THICKNESS = 6;
-const SLATS_PER_TILE = 4;
-const MILLISECONDS_PER_SECOND = 1000;
+export const SLATS_PER_TILE = 4;
 
 const TEXTURE_PIXELS_PER_WORLD_PIXEL = 3;
 /** Between the seam behind a slat and the slat. */
@@ -19,7 +20,7 @@ const SLAT_GAP = 1;
 const SEAM_THICKNESS = 1.5;
 
 /** A rail has a light top edge and a dark lip towards the surface; the ends of the rollers show along it. */
-const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
+export const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
 const RAIL_DARK_LIP_THICKNESS = 1.2;
 const ROLLER_RADIUS = 1.4;
 
@@ -42,7 +43,6 @@ const HAZARD_STRIPE_HEIGHT = 3;
 const HAZARD_STRIPE_PITCH = 6;
 
 const OVERFLOW_FONT_SIZE = 13;
-const CENTRE_ANCHOR_SHARE = 0.5;
 
 export type BeltTextures = Record<BeltState, Texture>;
 

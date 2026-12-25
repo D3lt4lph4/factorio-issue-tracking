@@ -5,16 +5,15 @@ import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
 import { SILO_SIZE } from "../layout/floorMeasures";
 import type { SiloLayout } from "../layout/line/lineLayout";
-import { floorText } from "./floorText";
-import { hoverColour, selectionColour, siloColour, textColour, TILE } from "./floorPalette";
+import { capitalised } from "./capitalised";
+import { castTallShadow } from "./castShadow";
+import { shadeColour, siloColour, TILE } from "./floorPalette";
+import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
+import { outlineBox } from "./outlines";
+import { lastLaunchText, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 /** The pad is drawn at the large silo's size, then scaled to the layout's. */
 const SIDE = SILO_SIZE * TILE;
-
-const SHADOW_OFFSET_X = 5;
-const SHADOW_OFFSET_Y = 7;
-const SHADOW_COLOUR = 0x000000;
-const SHADOW_OPACITY = 0.45;
 
 const PAD_CORNER_RADIUS = 8;
 const PAD_TRIM_THICKNESS = 4;
@@ -47,34 +46,19 @@ const BODY_SHADE_OFFSET_X = 3;
 const BODY_SHADE_OFFSET_BELOW_TIP = 14;
 const BODY_SHADE_WIDTH = 2;
 const BODY_SHADE_GAP_ABOVE_BASE = 2;
-const BODY_SHADE_COLOUR = 0x000000;
 const BODY_SHADE_OPACITY = 0.18;
 
-const NAME_FONT_SIZE = 16;
-const NAME_OFFSET_X = 1;
-const NAME_GAP_ABOVE_PAD = 4;
-
-/** A text anchored here is centred on its position. */
-const CENTRE_ANCHOR_SHARE = 0.5;
 /** Moves the count and the caption right of the middle of the room beside the pit. */
 const TEXT_OFFSET_X = 2;
-const COUNT_SIZE = 36;
 const COUNT_POSITION_SHARE = 0.46;
 /** The room kept free beside the text, both sides together. */
 const COUNT_SIDE_GAPS_WIDTH = 14;
 const CAPTION_SIDE_GAPS_WIDTH = 12;
-const CAPTION_FONT_SIZE = 11;
 
-const LAUNCH_FONT_SIZE = 12;
 const LAUNCH_OFFSET_X = 1;
 const LAUNCH_GAP_BELOW_PAD = 10;
 
-const SELECTION_OUTLINE = { gap: 7, cornerRadius: 12, thickness: 3 };
-const HOVER_OUTLINE = { gap: 6, cornerRadius: 12, thickness: 2, opacity: 0.75 };
-
-function capitalised(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+const OUTLINE_CORNER_RADIUS = 12;
 
 export class RocketSilo extends Container {
   private readonly pad = new Graphics();
@@ -90,13 +74,10 @@ export class RocketSilo extends Container {
 
   constructor(siloLayout: SiloLayout) {
     super();
-    this.nameText = floorText({ size: NAME_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.nameText.anchor.set(0, 1);
-    this.countText = floorText({ size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
-    this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
-    this.captionText = floorText({ size: CAPTION_FONT_SIZE, colour: textColour.muted, weight: "600", align: "center" });
-    this.captionText.anchor.set(CENTRE_ANCHOR_SHARE, 0);
-    this.launchText = floorText({ size: LAUNCH_FONT_SIZE, colour: textColour.muted });
+    this.nameText = nameText();
+    this.countText = siloCountText();
+    this.captionText = siloCaptionText();
+    this.launchText = lastLaunchText();
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.launchText, this.hoverOutline, this.outline);
@@ -114,7 +95,7 @@ export class RocketSilo extends Container {
     this.launchText.visible = !siloLayout.small;
 
     const g = this.pad.clear();
-    g.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, PAD_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: SHADOW_OPACITY });
+    castTallShadow(g, { width, height, cornerRadius: PAD_CORNER_RADIUS });
     g.roundRect(0, 0, width, height, PAD_CORNER_RADIUS).fill(siloColour.trim);
     g.roundRect(
       PAD_TRIM_THICKNESS,
@@ -158,33 +139,20 @@ export class RocketSilo extends Container {
         top + BODY_SHADE_OFFSET_BELOW_TIP,
         BODY_SHADE_WIDTH,
         baseY - top - BODY_SHADE_OFFSET_BELOW_TIP - BODY_SHADE_GAP_ABOVE_BASE,
-      ).fill({ color: BODY_SHADE_COLOUR, alpha: BODY_SHADE_OPACITY });
+      ).fill({ color: shadeColour, alpha: BODY_SHADE_OPACITY });
     }
 
     this.nameText.text = capitalised(siloLayout.label);
-    this.nameText.position.set(NAME_OFFSET_X, -NAME_GAP_ABOVE_PAD);
+    this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
     const textX = (PIT_X + PIT_WIDTH + width) / 2 + TEXT_OFFSET_X;
     this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
-    this.captionText.position.set(textX, height * COUNT_POSITION_SHARE + COUNT_SIZE / 2);
+    this.captionText.position.set(textX, height * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
     this.launchText.text = launchLines(silo)[0] ?? "";
     this.launchText.position.set(LAUNCH_OFFSET_X, height + LAUNCH_GAP_BELOW_PAD);
 
-    this.outline
-      .clear()
-      .roundRect(
-        -SELECTION_OUTLINE.gap,
-        -SELECTION_OUTLINE.gap,
-        width + 2 * SELECTION_OUTLINE.gap,
-        height + 2 * SELECTION_OUTLINE.gap,
-        SELECTION_OUTLINE.cornerRadius,
-      )
-      .stroke({ width: SELECTION_OUTLINE.thickness, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .roundRect(-HOVER_OUTLINE.gap, -HOVER_OUTLINE.gap, width + 2 * HOVER_OUTLINE.gap, height + 2 * HOVER_OUTLINE.gap, HOVER_OUTLINE.cornerRadius)
-      .stroke({ width: HOVER_OUTLINE.thickness, color: hoverColour, alpha: HOVER_OUTLINE.opacity });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
   }
 

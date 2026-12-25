@@ -1,8 +1,9 @@
 // A station in the simplified (zoomed-out) floor: a large block in its state's colour with the step name, how many items it holds, and the state's light shape.
 import { Container, Graphics, type Text } from "pixi.js";
 import type { StationLayout } from "../layout/line/lineLayout";
+import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
-import { selectionColour, stateBlockColour, stateColour, textColour, TILE } from "./floorPalette";
+import { selectionColour, shadowColour, stateBlockColour, stateColour, textColour, TILE } from "./floorPalette";
 import { StatusLight } from "./StatusLight";
 
 /** The block also covers the room above the machine where the detailed floor writes the step name. */
@@ -13,13 +14,9 @@ const BLOCK_CORNER_RADIUS = 10;
 const BLOCK_EDGE_THICKNESS = 6;
 const RUNNING_BLOCK_EDGE_THICKNESS = 3;
 
-const SHADOW_COLOUR = 0x000000;
 const SHADOW_OFFSET_X = 6;
 const SHADOW_OFFSET_Y = 8;
 const SHADOW_OPACITY = 0.5;
-
-/** Of a text anchored by its middle. */
-const CENTRE_ANCHOR_SHARE = 0.5;
 
 const NAME_SIZE = 30;
 const NAME_TOP = 10;
@@ -74,7 +71,7 @@ export class StationBlock extends Container {
     this.position.set(rect.x * TILE - BLOCK_OVERHANG_WIDTH, (rect.y - NAME_ROOM_HEIGHT) * TILE);
 
     this.block.clear();
-    this.block.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, BLOCK_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: SHADOW_OPACITY });
+    this.block.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, BLOCK_CORNER_RADIUS).fill({ color: shadowColour, alpha: SHADOW_OPACITY });
     this.block
       .roundRect(0, 0, width, height, BLOCK_CORNER_RADIUS)
       .fill(stateBlockColour[stationState])

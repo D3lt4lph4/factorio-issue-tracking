@@ -4,21 +4,14 @@
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
 import type { SiloLayout } from "../layout/line/lineLayout";
-import { floorText } from "./floorText";
-import { hoverColour, railColour, selectionColour, textColour, TILE } from "./floorPalette";
-
-const NAME_FONT_SIZE = 16;
-const COUNT_SIZE = 36;
-const CAPTION_FONT_SIZE = 11;
-const DEPARTURE_FONT_SIZE = 12;
-/** The share of a text's width or height at which it is anchored: its centre. */
-const CENTRE_ANCHOR_SHARE = 0.5;
+import { capitalised } from "./capitalised";
+import { castTallShadow } from "./castShadow";
+import { railColour, TILE } from "./floorPalette";
+import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
+import { outlineBox } from "./outlines";
+import { lastLaunchText, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 const SLAB_CORNER_RADIUS = 6;
-const SHADOW_OFFSET_X = 5;
-const SHADOW_OFFSET_Y = 7;
-const SHADOW_COLOUR = 0x000000;
-const SHADOW_OPACITY = 0.45;
 
 const PAVING_JOINT_PITCH = 30;
 const PAVING_JOINT_INSET_WIDTH = 4;
@@ -40,8 +33,6 @@ const STRIPE_RIGHT_CLEARANCE = 10;
 const STRIPE_COLOUR = 0x1a1a1a;
 const STRIPE_OPACITY = 0.75;
 
-const NAME_OFFSET_X = 1;
-const NAME_GAP_ABOVE_SLAB = 4;
 /** From the bottom of the slab to the bottom of the name written under it. */
 const NAME_BOTTOM_DISTANCE_UNDER_SLAB = 20;
 /** How far down the slab the middle of the count is, as a share of the slab's height. */
@@ -55,11 +46,6 @@ const DEPARTURE_OFFSET_FROM_TOP = 4;
 const DEPARTURE_OFFSET_FROM_BOTTOM = 18;
 
 const OUTLINE_CORNER_RADIUS = 10;
-const SELECTION_OUTLINE_GAP = 7;
-const SELECTION_OUTLINE_THICKNESS = 3;
-const HOVER_OUTLINE_GAP = 6;
-const HOVER_OUTLINE_THICKNESS = 2;
-const HOVER_OUTLINE_OPACITY = 0.75;
 
 export class TrainPlatform extends Container {
   private readonly pad = new Graphics();
@@ -75,13 +61,10 @@ export class TrainPlatform extends Container {
 
   constructor(siloLayout: SiloLayout) {
     super();
-    this.nameText = floorText({ size: NAME_FONT_SIZE, colour: textColour.strong, weight: "600" });
-    this.nameText.anchor.set(0, 1);
-    this.countText = floorText({ size: COUNT_SIZE, colour: textColour.strong, weight: "700" });
-    this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
-    this.captionText = floorText({ size: CAPTION_FONT_SIZE, colour: textColour.muted, weight: "600", align: "center" });
-    this.captionText.anchor.set(CENTRE_ANCHOR_SHARE, 0);
-    this.departureText = floorText({ size: DEPARTURE_FONT_SIZE, colour: textColour.muted });
+    this.nameText = nameText();
+    this.countText = siloCountText();
+    this.captionText = siloCaptionText();
+    this.departureText = lastLaunchText();
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.departureText, this.hoverOutline, this.outline);
@@ -96,7 +79,7 @@ export class TrainPlatform extends Container {
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g = this.pad.clear();
-    g.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, SLAB_CORNER_RADIUS).fill({ color: SHADOW_COLOUR, alpha: SHADOW_OPACITY });
+    castTallShadow(g, { width, height, cornerRadius: SLAB_CORNER_RADIUS });
     g.roundRect(0, 0, width, height, SLAB_CORNER_RADIUS).fill(railColour.platform);
     for (let y = PAVING_JOINT_PITCH; y < height - PAVING_JOINT_BOTTOM_CLEARANCE; y += PAVING_JOINT_PITCH) {
       g.rect(PAVING_JOINT_INSET_WIDTH, y, width - 2 * PAVING_JOINT_INSET_WIDTH, PAVING_JOINT_THICKNESS).fill({ color: PAVING_JOINT_COLOUR, alpha: PAVING_JOINT_OPACITY });
@@ -112,26 +95,19 @@ export class TrainPlatform extends Container {
       ]).fill({ color: STRIPE_COLOUR, alpha: STRIPE_OPACITY });
     }
 
-    this.nameText.text = `${siloLayout.label.charAt(0).toUpperCase()}${siloLayout.label.slice(1)}`;
-    this.nameText.position.set(NAME_OFFSET_X, siloLayout.trackAbove ? height + NAME_BOTTOM_DISTANCE_UNDER_SLAB : -NAME_GAP_ABOVE_SLAB);
+    this.nameText.text = capitalised(siloLayout.label);
+    this.nameText.position.set(NAME_OFFSET_X, siloLayout.trackAbove ? height + NAME_BOTTOM_DISTANCE_UNDER_SLAB : -GAP_UNDER_NAME);
     const textX = width / 2;
     const countY = height * (siloLayout.trackAbove ? COUNT_POSITION_SHARE_UNDER_TRACK : COUNT_POSITION_SHARE_ABOVE_TRACK);
     this.countText.position.set(textX, countY);
-    this.captionText.position.set(textX, countY + COUNT_SIZE / 2);
+    this.captionText.position.set(textX, countY + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - WIDTH_BESIDE_CAPTION;
     this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
     // Under the platform is the track: the last departure is written beside it.
     this.departureText.position.set(width + DEPARTURE_GAP_BESIDE_SLAB, siloLayout.trackAbove ? DEPARTURE_OFFSET_FROM_TOP : height - DEPARTURE_OFFSET_FROM_BOTTOM);
 
-    this.outline
-      .clear()
-      .roundRect(-SELECTION_OUTLINE_GAP, -SELECTION_OUTLINE_GAP, width + 2 * SELECTION_OUTLINE_GAP, height + 2 * SELECTION_OUTLINE_GAP, OUTLINE_CORNER_RADIUS)
-      .stroke({ width: SELECTION_OUTLINE_THICKNESS, color: selectionColour });
-    this.hoverOutline
-      .clear()
-      .roundRect(-HOVER_OUTLINE_GAP, -HOVER_OUTLINE_GAP, width + 2 * HOVER_OUTLINE_GAP, height + 2 * HOVER_OUTLINE_GAP, OUTLINE_CORNER_RADIUS)
-      .stroke({ width: HOVER_OUTLINE_THICKNESS, color: hoverColour, alpha: HOVER_OUTLINE_OPACITY });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
   }
 
