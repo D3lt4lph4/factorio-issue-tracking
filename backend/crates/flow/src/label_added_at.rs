@@ -23,11 +23,11 @@ pub fn label_added_at(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{added, december, work_item};
+    use crate::test_fixtures::*;
 
     #[test]
-    fn no_history_means_the_creation_time() {
-        let work_item = work_item(1, &["dev::doing"]);
+    fn without_history_the_label_dates_from_the_creation() {
+        let work_item = work_item(1).labelled(&["dev::doing"]);
         assert_eq!(
             label_added_at(&work_item, "dev::doing", &[]),
             work_item.created_at
@@ -35,14 +35,21 @@ mod tests {
     }
 
     #[test]
-    fn the_last_addition_of_the_label_counts() {
-        let work_item = work_item(1, &["dev::doing"]);
-        let first = added(1, "dev::doing", december(8));
-        let other = added(1, "dev::review", december(10));
-        let mut removed = added(1, "dev::doing", december(9));
-        removed.action = LabelAction::Removed;
-        let again = added(1, "dev::doing", december(11));
-        let label_changes = [&again, &first, &other, &removed];
+    fn a_label_added_twice_dates_from_the_last_time() {
+        let work_item = work_item(1).labelled(&["dev::doing"]);
+        let added_first = added(1, "dev::doing", december(8));
+        let removing_label_change = LabelChange {
+            action: LabelAction::Removed,
+            ..added(1, "dev::doing", december(9))
+        };
+        let other_label_added = added(1, "dev::review", december(10));
+        let added_again = added(1, "dev::doing", december(11));
+        let label_changes = [
+            &added_again,
+            &added_first,
+            &other_label_added,
+            &removing_label_change,
+        ];
         assert_eq!(
             label_added_at(&work_item, "dev::doing", &label_changes),
             december(11)
@@ -50,11 +57,11 @@ mod tests {
     }
 
     #[test]
-    fn history_of_other_labels_only_falls_back_to_creation() {
-        let work_item = work_item(1, &["dev::doing"]);
-        let other = added(1, "dev::review", december(10));
+    fn with_a_history_of_other_labels_only_the_label_dates_from_the_creation() {
+        let work_item = work_item(1).labelled(&["dev::doing"]);
+        let other_label_added = added(1, "dev::review", december(10));
         assert_eq!(
-            label_added_at(&work_item, "dev::doing", &[&other]),
+            label_added_at(&work_item, "dev::doing", &[&other_label_added]),
             work_item.created_at
         );
     }

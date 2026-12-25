@@ -53,11 +53,11 @@ pub fn work_items_at_step<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{december_noon, without_history, work_item};
+    use crate::test_fixtures::*;
 
     #[test]
     fn the_days_in_a_step_are_working_days() {
-        let work_item = work_item(1, &["dev::doing"]);
+        let work_item = work_item(1).labelled(&["dev::doing"]);
         let work_item_at_step = WorkItemAtStep {
             work_item_with_history: &without_history(&work_item),
             step_address: StepAddress {

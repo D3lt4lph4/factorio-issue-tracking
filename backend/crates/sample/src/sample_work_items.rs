@@ -47,12 +47,12 @@ fn started_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkIt
             title: started.title,
             label: &step.label,
             label_added_at: working_days_before(now, started.working_days_in_step),
-            feature: started.feature,
+            sample_feature: started.sample_feature,
         }
         .synced(now);
         synced_work_item.work_item.updated_at = now;
         synced_work_item.work_item.assignees = vec![started.assignee.to_string()];
-        for sample_merge_request in started.merge_requests {
+        for sample_merge_request in started.sample_merge_requests {
             last_merge_request_number += 1;
             synced_work_item.merge_requests.push(MergeRequest {
                 work_item_id: Some(synced_work_item.work_item.id),
@@ -77,7 +77,7 @@ fn stored_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkIte
                 title: stored.title,
                 label: &storage.label,
                 label_added_at: working_days_before(now, stored.working_days_stored),
-                feature: stored.feature,
+                sample_feature: stored.sample_feature,
             }
             .synced(now);
             let work_item = &mut synced_work_item.work_item;
@@ -104,7 +104,7 @@ fn released_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkI
                 title: CLOSED_WORK_ITEM_TITLE,
                 label: &last_step.label,
                 label_added_at: working_days_before(now, WORKING_DAYS_SINCE_CLOSING),
-                feature: Some(released.feature),
+                sample_feature: Some(released.sample_feature),
             }
             .synced_and_closed(now)
         })
@@ -124,7 +124,7 @@ fn work_items_closed_through_exit(factory: &Factory, now: DateTime<Utc>) -> Vec<
                 title: CLOSED_WORK_ITEM_TITLE,
                 label: &first_exit.label,
                 label_added_at: working_days_before(now, WORKING_DAYS_SINCE_CLOSING),
-                feature: None,
+                sample_feature: None,
             }
             .synced_and_closed(now)
         })
@@ -141,7 +141,7 @@ struct LabelledWorkItem<'a> {
     title: &'a str,
     label: &'a str,
     label_added_at: DateTime<Utc>,
-    feature: Option<SampleFeature>,
+    sample_feature: Option<SampleFeature>,
 }
 
 impl LabelledWorkItem<'_> {
@@ -168,7 +168,11 @@ impl LabelledWorkItem<'_> {
                 labels: vec![self.label.to_string()],
                 created_by_email: false,
             },
-            features: self.feature.map(feature_at_source).into_iter().collect(),
+            features: self
+                .sample_feature
+                .map(feature_at_source)
+                .into_iter()
+                .collect(),
             label_changes: vec![LabelChange {
                 work_item_id,
                 label: self.label.to_string(),
@@ -230,47 +234,69 @@ fn merge_request(
 #[cfg(test)]
 mod tests {
     use chrono::TimeZone;
+    use factory_domain::feature_source::FeatureSource;
+    use factory_domain::gitlab_scope::GitlabScope;
+    use factory_domain::line::{ColumnFlow, Line, LineDestination, Shipping};
+    use factory_domain::storage::Storage;
 
     use super::*;
 
-    #[test]
-    fn the_development_storage_gets_forty_items_with_and_without_a_priority() {
-        let mut factory = Factory {
-            gitlab: Default::default(),
-            feature_source: factory_domain::feature_source::FeatureSource::Epic,
-            lines: vec![factory_domain::line::Line {
-                key: "development".to_string(),
-                name: "Development".to_string(),
-                steps: vec![],
-                exits: vec![],
-                storage: Some(factory_domain::storage::Storage {
-                    name: "Backlog".to_string(),
-                    label: "dev::backlog".to_string(),
-                    capacity: Some(150),
-                    priority_prefix: "priority::".to_string(),
-                }),
-                category: None,
-                only: None,
-                group: None,
-                flows: factory_domain::line::ColumnFlow::Down,
-                parked: vec![],
-                ships_by: factory_domain::line::Shipping::Rocket,
-                destination: factory_domain::line::LineDestination::EndsAt {
-                    state: "released".to_string(),
-                },
-            }],
+    fn factory(lines: Vec<Line>) -> Factory {
+        Factory {
+            gitlab: GitlabScope::default(),
+            feature_source: FeatureSource::Epic,
+            lines,
             checks: vec![],
             ore: false,
             clients: vec![],
+        }
+    }
+
+    /// The development line without a step: only its storage, if any, can hold work items.
+    fn development_line(storage: Option<Storage>) -> Line {
+        Line {
+            key: "development".to_string(),
+            name: "Development".to_string(),
+            steps: vec![],
+            exits: vec![],
+            storage,
+            category: None,
+            only: None,
+            group: None,
+            flows: ColumnFlow::Down,
+            parked: vec![],
+            ships_by: Shipping::Rocket,
+            destination: LineDestination::EndsAt {
+                state: "released".to_string(),
+            },
+        }
+    }
+
+    fn stored_work_items() -> Vec<SyncedWorkItem> {
+        let storage = Storage {
+            name: "Backlog".to_string(),
+            label: "dev::backlog".to_string(),
+            capacity: Some(150),
+            priority_prefix: "priority::".to_string(),
         };
         let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
-        let stored_work_items = sample_work_items(&factory, now);
+        sample_work_items(&factory(vec![development_line(Some(storage))]), now)
+    }
+
+    #[test]
+    fn the_development_storage_gets_forty_work_items() {
+        let stored_work_items = stored_work_items();
         assert_eq!(stored_work_items.len(), 40);
         assert!(
             stored_work_items
                 .iter()
                 .all(|stored| stored.work_item.labels[0] == "dev::backlog")
         );
+    }
+
+    #[test]
+    fn some_stored_work_items_have_a_priority_but_not_all() {
+        let stored_work_items = stored_work_items();
         assert!(
             stored_work_items
                 .iter()
@@ -281,20 +307,16 @@ mod tests {
                 .iter()
                 .any(|stored| stored.work_item.labels.contains(&"priority::1".to_string()))
         );
-        factory.lines[0].storage = None;
-        assert!(sample_work_items(&factory, now).is_empty());
     }
 
     #[test]
-    fn no_configured_line_places_nothing() {
-        let factory = Factory {
-            gitlab: Default::default(),
-            feature_source: factory_domain::feature_source::FeatureSource::Epic,
-            lines: vec![],
-            checks: vec![],
-            ore: false,
-            clients: vec![],
-        };
+    fn a_line_without_a_storage_stores_nothing() {
+        let factory = factory(vec![development_line(None)]);
         assert!(sample_work_items(&factory, Utc::now()).is_empty());
+    }
+
+    #[test]
+    fn a_factory_without_lines_gets_no_sample_work_item() {
+        assert!(sample_work_items(&factory(vec![]), Utc::now()).is_empty());
     }
 }

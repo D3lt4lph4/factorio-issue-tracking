@@ -43,20 +43,24 @@ pub fn validate_storage(
 mod tests {
     use super::*;
 
-    fn file(name: &str, capacity: Option<u32>, priority_prefix: Option<&str>) -> StorageFile {
+    /// The storage `Backlog` of the line `development`, with nothing optional.
+    fn storage_file() -> StorageFile {
         StorageFile {
-            name: name.to_string(),
+            name: "Backlog".to_string(),
             label: "dev::backlog".to_string(),
-            capacity,
-            priority_prefix: priority_prefix.map(str::to_string),
+            capacity: None,
+            priority_prefix: None,
         }
     }
 
     #[test]
     fn a_storage_with_a_capacity_is_accepted_with_the_default_priority_prefix() {
-        let storage = validate_storage("development", &file("Backlog", Some(150), None)).unwrap();
+        let storage_file = StorageFile {
+            capacity: Some(150),
+            ..storage_file()
+        };
         assert_eq!(
-            storage,
+            validate_storage("development", &storage_file).unwrap(),
             Storage {
                 name: "Backlog".to_string(),
                 label: "dev::backlog".to_string(),
@@ -67,26 +71,43 @@ mod tests {
     }
 
     #[test]
-    fn capacity_and_priority_prefix_are_optional() {
-        let storage =
-            validate_storage("development", &file("Backlog", None, Some("prio::"))).unwrap();
+    fn a_storage_may_have_a_priority_prefix_but_no_capacity() {
+        let storage_file = StorageFile {
+            priority_prefix: Some("prio::".to_string()),
+            ..storage_file()
+        };
+        let storage = validate_storage("development", &storage_file).unwrap();
         assert_eq!(storage.capacity, None);
         assert_eq!(storage.priority_prefix, "prio::");
     }
 
     #[test]
     fn an_empty_name_is_rejected() {
-        let error = validate_storage("development", &file("  ", None, None)).unwrap_err();
-        assert!(matches!(error, ConfigError::StorageWithoutName { .. }));
-        assert!(error.to_string().contains("`development`"));
+        let storage_file = StorageFile {
+            name: "  ".to_string(),
+            ..storage_file()
+        };
+        let config_error = validate_storage("development", &storage_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::StorageWithoutName { .. }
+        ));
+        assert!(config_error.to_string().contains("`development`"));
     }
 
     #[test]
     fn a_zero_capacity_is_rejected() {
-        let error = validate_storage("development", &file("Backlog", Some(0), None)).unwrap_err();
-        assert!(matches!(error, ConfigError::StorageCapacityZero { .. }));
+        let storage_file = StorageFile {
+            capacity: Some(0),
+            ..storage_file()
+        };
+        let config_error = validate_storage("development", &storage_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::StorageCapacityZero { .. }
+        ));
         assert!(
-            error
+            config_error
                 .to_string()
                 .contains("`Backlog` of line `development`")
         );
@@ -94,9 +115,13 @@ mod tests {
 
     #[test]
     fn an_empty_priority_prefix_is_rejected() {
-        let error = validate_storage("development", &file("Backlog", None, Some(""))).unwrap_err();
+        let storage_file = StorageFile {
+            priority_prefix: Some(String::new()),
+            ..storage_file()
+        };
+        let config_error = validate_storage("development", &storage_file).unwrap_err();
         assert!(matches!(
-            error,
+            config_error,
             ConfigError::StoragePriorityPrefixEmpty { .. }
         ));
     }

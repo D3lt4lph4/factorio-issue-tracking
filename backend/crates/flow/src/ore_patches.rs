@@ -37,7 +37,7 @@ pub fn ore_patches(positioned_factory: &PositionedFactory) -> Vec<OrePatch> {
     if !positioned_factory.factory.ore {
         return Vec::new();
     }
-    let ore_with_history = positioned_factory
+    let ore_work_items_with_history = positioned_factory
         .positioned_work_items
         .iter()
         .filter(|positioned_work_item| {
@@ -46,24 +46,28 @@ pub fn ore_patches(positioned_factory: &PositionedFactory) -> Vec<OrePatch> {
         })
         .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
         .collect();
-    patches_of_ore(&positioned_factory.factory.gitlab.groups, ore_with_history)
+    patches_of_ore(
+        &positioned_factory.factory.gitlab.groups,
+        ore_work_items_with_history,
+    )
 }
 
 /// The largest patch first, then by name. `group_paths` are those of the groups the sync reads, for example
-/// `["acme/product"]`; `ore_with_history` holds the open work items on no line that no line spilled.
+/// `["acme/product"]`; `ore_work_items_with_history` holds the open work items on no line that no line spilled.
 fn patches_of_ore(
     group_paths: &[String],
-    ore_with_history: Vec<&WorkItemWithHistory>,
+    ore_work_items_with_history: Vec<&WorkItemWithHistory>,
 ) -> Vec<OrePatch> {
-    let mut work_items_per_patch_name: BTreeMap<&str, Vec<&WorkItemWithHistory>> = BTreeMap::new();
-    for work_item_with_history in ore_with_history {
+    let mut work_items_with_history_per_patch_name: BTreeMap<&str, Vec<&WorkItemWithHistory>> =
+        BTreeMap::new();
+    for work_item_with_history in ore_work_items_with_history {
         let project_path = &work_item_with_history.work_item.project_path;
-        work_items_per_patch_name
+        work_items_with_history_per_patch_name
             .entry(patch_name(group_paths, project_path))
             .or_default()
             .push(work_item_with_history);
     }
-    let mut ore_patches: Vec<OrePatch> = work_items_per_patch_name
+    let mut ore_patches: Vec<OrePatch> = work_items_with_history_per_patch_name
         .into_iter()
         .map(|(patch_name, work_items_with_history)| OrePatch {
             name: patch_name.to_string(),
@@ -80,30 +84,31 @@ fn patches_of_ore(
 mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
-    use crate::floor_snapshot_fixtures::{categorised, closed, snapshot_of};
-    use crate::test_fixtures::{december, without_history, work_item};
+    use crate::test_fixtures::*;
+    use factory_domain::factory::Factory;
     use factory_domain::work_item::WorkItem;
 
-    fn names_and_counts(patches: &[OrePatch]) -> Vec<(&str, u32)> {
-        patches
+    fn names_and_counts(ore_patches: &[OrePatch]) -> Vec<(&str, u32)> {
+        ore_patches
             .iter()
-            .map(|patch| (patch.name.as_str(), patch.work_item_count))
+            .map(|ore_patch| (ore_patch.name.as_str(), ore_patch.work_item_count))
             .collect()
     }
 
-    fn in_project(id: i64, project_path: &str) -> WorkItem {
-        let mut work_item = work_item(id, &["cat::support"]);
-        work_item.project_path = project_path.to_string();
-        work_item
+    fn in_project(work_item_id: i64, project_path: &str) -> WorkItem {
+        work_item(work_item_id)
+            .labelled(&["cat::support"])
+            .in_project(project_path)
     }
 
     fn read_groups() -> Vec<String> {
         vec!["acme/product".to_string()]
     }
 
-    fn patches_of(ore: &[WorkItem]) -> Vec<OrePatch> {
-        let ore_with_history: Vec<WorkItemWithHistory> = ore.iter().map(without_history).collect();
-        patches_of_ore(&read_groups(), ore_with_history.iter().collect())
+    fn patches_of(ore_work_items: &[WorkItem]) -> Vec<OrePatch> {
+        let ore_work_items_with_history: Vec<WorkItemWithHistory> =
+            ore_work_items.iter().map(without_history).collect();
+        patches_of_ore(&read_groups(), ore_work_items_with_history.iter().collect())
     }
 
     #[test]
@@ -112,15 +117,15 @@ mod tests {
             in_project(1, "acme/product/mobile/app"),
             in_project(2, "acme/product/mobile/docker/app-image"),
         ];
-        let patches = patches_of(&work_items);
-        assert_eq!(names_and_counts(&patches), vec![("mobile", 2)]);
+        let ore_patches = patches_of(&work_items);
+        assert_eq!(names_and_counts(&ore_patches), vec![("mobile", 2)]);
     }
 
     #[test]
     fn a_project_directly_in_the_group_is_its_own_patch() {
         let work_item = in_project(1, "acme/product/roadmap");
-        let patches = patches_of(&[work_item]);
-        assert_eq!(names_and_counts(&patches), vec![("roadmap", 1)]);
+        let ore_patches = patches_of(&[work_item]);
+        assert_eq!(names_and_counts(&ore_patches), vec![("roadmap", 1)]);
     }
 
     #[test]
@@ -130,9 +135,9 @@ mod tests {
             // Only whole path segments count: `acme/products` is not inside `acme/product`.
             in_project(2, "acme/products/app"),
         ];
-        let patches = patches_of(&work_items);
+        let ore_patches = patches_of(&work_items);
         assert_eq!(
-            names_and_counts(&patches),
+            names_and_counts(&ore_patches),
             vec![("acme/products/app", 1), ("other/tools/api", 1)]
         );
     }
@@ -145,28 +150,19 @@ mod tests {
             in_project(3, "acme/product/web/api"),
             in_project(4, "acme/product/mobile/app"),
         ];
-        let patches = patches_of(&work_items);
+        let ore_patches = patches_of(&work_items);
         assert_eq!(
-            names_and_counts(&patches),
+            names_and_counts(&ore_patches),
             vec![("web", 2), ("mobile", 1), ("roadmap", 1)]
         );
     }
 
     #[test]
     fn a_group_patch_lists_its_items_the_longest_untouched_first() {
-        let mut recent = in_project(1, "acme/product/web/front");
-        recent.updated_at = december(10);
-        let mut old = in_project(2, "acme/product/web/api");
-        old.updated_at = december(8);
-        let patches = patches_of(&[recent, old]);
-        assert_eq!(
-            patches[0]
-                .stray_items
-                .iter()
-                .map(|stray_item| stray_item.work_item_id)
-                .collect::<Vec<_>>(),
-            vec![2, 1]
-        );
+        let recent = in_project(1, "acme/product/web/front").last_touched_on(december(10));
+        let old = in_project(2, "acme/product/web/api").last_touched_on(december(8));
+        let ore_patches = patches_of(&[recent, old]);
+        assert_eq!(work_item_ids(&ore_patches[0].stray_items), vec![2, 1]);
     }
 
     #[test]
@@ -188,39 +184,36 @@ mod tests {
 
     #[test]
     fn the_ore_is_one_patch_per_subgroup_or_project_of_the_read_group() {
-        let mut factory = categorised();
+        let mut factory = factory_with_categories();
         factory.gitlab.groups = vec!["acme/product".to_string()];
-        let in_project = |id: i64, labels: &[&str], project_path: &str| {
-            let mut work_item = work_item(id, labels);
-            work_item.project_path = project_path.to_string();
-            work_item
-        };
         let work_items = [
-            in_project(1, &["cat::support"], "acme/product/mobile/app"),
-            in_project(2, &[], "acme/product/mobile/proxy"),
-            in_project(3, &["cat::prospection"], "acme/product/roadmap"),
+            work_item(1)
+                .labelled(&["cat::support"])
+                .in_project("acme/product/mobile/app"),
+            work_item(2).in_project("acme/product/mobile/proxy"),
+            work_item(3)
+                .labelled(&["cat::prospection"])
+                .in_project("acme/product/roadmap"),
             // Spilled beside dev: in no patch.
-            in_project(4, &["cat::dev"], "acme/product/mobile/app"),
+            work_item(4)
+                .labelled(&["cat::dev"])
+                .in_project("acme/product/mobile/app"),
         ];
-        let floor = snapshot_of(&factory, &work_items);
+        let floor_snapshot = floor_snapshot_of(&factory, &synced_work_items(&work_items));
         assert_eq!(
-            patches(&floor),
+            work_item_ids_per_patch(&floor_snapshot),
             vec![("mobile", vec![1, 2]), ("roadmap", vec![3])]
         );
     }
 
-    fn patches(floor: &FloorSnapshot) -> Vec<(&str, Vec<i64>)> {
-        floor
+    fn work_item_ids_per_patch(floor_snapshot: &FloorSnapshot) -> Vec<(&str, Vec<i64>)> {
+        floor_snapshot
             .ore_patches
             .iter()
-            .map(|patch| {
+            .map(|ore_patch| {
                 (
-                    patch.name.as_str(),
-                    patch
-                        .stray_items
-                        .iter()
-                        .map(|stray_item| stray_item.work_item_id)
-                        .collect(),
+                    ore_patch.name.as_str(),
+                    work_item_ids(&ore_patch.stray_items),
                 )
             })
             .collect()
@@ -229,29 +222,45 @@ mod tests {
     #[test]
     fn every_other_open_item_on_no_line_is_ore() {
         let work_items = [
-            work_item(1, &["cat::support"]),
-            work_item(2, &["cat::support"]),
-            work_item(3, &[]),
-            work_item(4, &["cat::prospection"]),
+            work_item(1).labelled(&["cat::support"]),
+            work_item(2).labelled(&["cat::support"]),
+            work_item(3),
+            work_item(4).labelled(&["cat::prospection"]),
             // Spilled, on a line, closed: no ore.
-            work_item(5, &["cat::dev"]),
-            work_item(6, &["ops::doing"]),
-            closed(7, &["cat::support"], 8),
+            work_item(5).labelled(&["cat::dev"]),
+            work_item(6).labelled(&["ops::doing"]),
+            work_item(7)
+                .labelled(&["cat::support"])
+                .closed_on(december(8)),
         ];
-        let floor = snapshot_of(&categorised(), &work_items);
-        assert_eq!(patches(&floor), vec![("group/project", vec![1, 2, 3, 4])]);
-        assert_eq!(floor.ore_patches[0].work_item_count, 4);
+        let floor_snapshot =
+            floor_snapshot_of(&factory_with_categories(), &synced_work_items(&work_items));
+        assert_eq!(
+            work_item_ids_per_patch(&floor_snapshot),
+            vec![("group/project", vec![1, 2, 3, 4])]
+        );
+        assert_eq!(floor_snapshot.ore_patches[0].work_item_count, 4);
         // Spilled and ore together.
-        assert_eq!(floor.off_floor_work_item_count, 5);
+        assert_eq!(floor_snapshot.off_floor_work_item_count, 5);
+    }
+
+    /// Two work items on no line, in a factory that does not show the ore.
+    fn floor_without_ore() -> FloorSnapshot {
+        let factory = Factory {
+            ore: false,
+            ..factory_with_categories()
+        };
+        let work_items = [work_item(1).labelled(&["cat::support"]), work_item(2)];
+        floor_snapshot_of(&factory, &synced_work_items(&work_items))
     }
 
     #[test]
-    fn without_the_ore_there_is_no_patch_and_the_off_floor_count_is_unchanged() {
-        let mut factory = categorised();
-        factory.ore = false;
-        let work_items = [work_item(1, &["cat::support"]), work_item(2, &[])];
-        let floor = snapshot_of(&factory, &work_items);
-        assert!(floor.ore_patches.is_empty());
-        assert_eq!(floor.off_floor_work_item_count, 2);
+    fn a_factory_without_the_ore_shows_no_patch() {
+        assert!(floor_without_ore().ore_patches.is_empty());
+    }
+
+    #[test]
+    fn a_factory_without_the_ore_still_counts_the_items_on_no_line() {
+        assert_eq!(floor_without_ore().off_floor_work_item_count, 2);
     }
 }

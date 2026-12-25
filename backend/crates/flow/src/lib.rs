@@ -27,8 +27,6 @@ mod work_item_with_history;
 mod working_days;
 
 #[cfg(test)]
-mod floor_snapshot_fixtures;
-#[cfg(test)]
 mod test_fixtures;
 
 pub use feature_progress::{FeatureProgress, StuckAt};

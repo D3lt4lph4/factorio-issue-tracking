@@ -10,7 +10,7 @@ use crate::stored_word::StoredWord;
 /// of open features tells them.
 pub(crate) async fn upsert(
     connection: &mut PgConnection,
-    feature: &FeatureAtSource,
+    feature_at_source: &FeatureAtSource,
 ) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar(
         "INSERT INTO feature (source_ref, title, web_url, state, synced_at)
@@ -23,10 +23,10 @@ pub(crate) async fn upsert(
              synced_at = now()
          RETURNING id",
     )
-    .bind(&feature.source_ref)
-    .bind(&feature.title)
-    .bind(&feature.web_url)
-    .bind(feature.state.map(FeatureState::stored_word))
+    .bind(&feature_at_source.source_ref)
+    .bind(&feature_at_source.title)
+    .bind(&feature_at_source.web_url)
+    .bind(feature_at_source.state.map(FeatureState::stored_word))
     .fetch_one(connection)
     .await
 }
@@ -34,13 +34,13 @@ pub(crate) async fn upsert(
 /// Records which features are open at their source: each one given (its state is `Opened`) is saved, and every other stored feature becomes closed.
 pub async fn save_open(
     database: &PgPool,
-    open_features: &[FeatureAtSource],
+    open_features_at_source: &[FeatureAtSource],
 ) -> Result<(), StoreError> {
     let mut transaction = database.begin().await.map_err(StoreError::while_doing(
         "starting to save the open features",
     ))?;
     let mut open_source_refs: Vec<&str> = Vec::new();
-    for open_feature in open_features {
+    for open_feature in open_features_at_source {
         upsert(&mut transaction, open_feature)
             .await
             .map_err(StoreError::while_doing(format!(

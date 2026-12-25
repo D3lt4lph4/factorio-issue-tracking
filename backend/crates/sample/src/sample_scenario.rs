@@ -20,8 +20,8 @@ pub(crate) struct StartedSampleWorkItem {
     pub title: &'static str,
     pub assignee: &'static str,
     pub working_days_in_step: u32,
-    pub feature: Option<SampleFeature>,
-    pub merge_requests: &'static [SampleMergeRequest],
+    pub sample_feature: Option<SampleFeature>,
+    pub sample_merge_requests: &'static [SampleMergeRequest],
 }
 
 /// A sample work item not started yet, in the storage of the development line.
@@ -30,14 +30,14 @@ pub(crate) struct StoredSampleWorkItem {
     pub title: &'static str,
     pub assignee: Option<&'static str>,
     pub working_days_stored: u32,
-    pub feature: Option<SampleFeature>,
+    pub sample_feature: Option<SampleFeature>,
     pub priority: Option<u32>,
 }
 
 /// A sample work item closed at the last step of the development line.
 pub(crate) struct ReleasedSampleWorkItem {
     pub issue_number: i64,
-    pub feature: SampleFeature,
+    pub sample_feature: SampleFeature,
 }
 
 /// The scenario of the factory floor mock-up: an overloaded review, a blocked doing, starved release.
@@ -49,8 +49,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Scope of the billing connector",
         assignee: "user-a",
         working_days_in_step: 2,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "functional",
@@ -59,8 +59,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Single sign-on for the client portal",
         assignee: "user-a",
         working_days_in_step: 4,
-        feature: Some(SampleFeature::Portal),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Portal),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "functional",
@@ -69,8 +69,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Stock levels sync, both directions",
         assignee: "user-b",
         working_days_in_step: 2,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "technical",
@@ -79,8 +79,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Order status push to the ERP",
         assignee: "user-c",
         working_days_in_step: 6,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "technical",
@@ -89,8 +89,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Retry policy for failed syncs",
         assignee: "user-c",
         working_days_in_step: 3,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "technical",
@@ -99,8 +99,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Product catalogue import",
         assignee: "user-d",
         working_days_in_step: 7,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "technical",
@@ -109,8 +109,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Audit log export",
         assignee: "user-b",
         working_days_in_step: 5,
-        feature: Some(SampleFeature::Portal),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Portal),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "technical",
@@ -119,8 +119,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Webhook payload format",
         assignee: "user-d",
         working_days_in_step: 4,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "bugs",
@@ -129,8 +129,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Sync stops at midnight",
         assignee: "user-e",
         working_days_in_step: 1,
-        feature: None,
-        merge_requests: &[],
+        sample_feature: None,
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -139,8 +139,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Token refresh for the CRM connector",
         assignee: "user-b",
         working_days_in_step: 3,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -149,8 +149,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Batch import of contacts",
         assignee: "user-d",
         working_days_in_step: 11,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -159,8 +159,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Pagination in the orders API",
         assignee: "user-e",
         working_days_in_step: 1,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -169,8 +169,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Settings screen for connectors",
         assignee: "user-c",
         working_days_in_step: 5,
-        feature: Some(SampleFeature::Portal),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Portal),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -179,8 +179,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "SFTP connector: retry on timeout",
         assignee: "user-e",
         working_days_in_step: 2,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -189,8 +189,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Export mapping for invoices",
         assignee: "user-d",
         working_days_in_step: 9,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -199,8 +199,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Webhook signature check",
         assignee: "user-c",
         working_days_in_step: 6,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[
             SampleMergeRequest {
                 repository: "api",
                 reviewer: Some("user-b"),
@@ -218,8 +218,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Rate limit handling",
         assignee: "user-b",
         working_days_in_step: 1,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[SampleMergeRequest {
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[SampleMergeRequest {
             repository: "api",
             reviewer: Some("user-c"),
         }],
@@ -231,8 +231,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Field mapping editor",
         assignee: "user-a",
         working_days_in_step: 5,
-        feature: Some(SampleFeature::Portal),
-        merge_requests: &[SampleMergeRequest {
+        sample_feature: Some(SampleFeature::Portal),
+        sample_merge_requests: &[SampleMergeRequest {
             repository: "web",
             reviewer: Some("user-e"),
         }],
@@ -244,8 +244,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Import log screen",
         assignee: "user-d",
         working_days_in_step: 4,
-        feature: Some(SampleFeature::Portal),
-        merge_requests: &[SampleMergeRequest {
+        sample_feature: Some(SampleFeature::Portal),
+        sample_merge_requests: &[SampleMergeRequest {
             repository: "web",
             reviewer: None,
         }],
@@ -257,8 +257,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Timezone handling in exports",
         assignee: "user-e",
         working_days_in_step: 3,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[
             SampleMergeRequest {
                 repository: "api",
                 reviewer: Some("user-a"),
@@ -276,8 +276,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Health check endpoint",
         assignee: "user-b",
         working_days_in_step: 2,
-        feature: Some(SampleFeature::Erp),
-        merge_requests: &[SampleMergeRequest {
+        sample_feature: Some(SampleFeature::Erp),
+        sample_merge_requests: &[SampleMergeRequest {
             repository: "api",
             reviewer: Some("user-d"),
         }],
@@ -289,8 +289,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "Paging of sync history",
         assignee: "user-c",
         working_days_in_step: 2,
-        feature: Some(SampleFeature::Portal),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Portal),
+        sample_merge_requests: &[],
     },
     StartedSampleWorkItem {
         line_key: "development",
@@ -299,8 +299,8 @@ pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
         title: "CSV delimiter detection",
         assignee: "user-d",
         working_days_in_step: 2,
-        feature: Some(SampleFeature::Billing),
-        merge_requests: &[],
+        sample_feature: Some(SampleFeature::Billing),
+        sample_merge_requests: &[],
     },
 ];
 
@@ -311,7 +311,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Invoice PDF layout per client",
         assignee: None,
         working_days_stored: 40,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -319,7 +319,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Credit notes in the billing export",
         assignee: Some("user-a"),
         working_days_stored: 12,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -327,7 +327,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Bulk retry from the sync history",
         assignee: None,
         working_days_stored: 22,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -335,7 +335,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Dark mode for the client portal",
         assignee: None,
         working_days_stored: 55,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -343,7 +343,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Warehouse codes mapping",
         assignee: Some("user-c"),
         working_days_stored: 8,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -351,7 +351,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Two-factor login for portal users",
         assignee: None,
         working_days_stored: 30,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -359,7 +359,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Currency rounding rules",
         assignee: None,
         working_days_stored: 18,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -367,7 +367,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Connector health dashboard",
         assignee: None,
         working_days_stored: 70,
-        feature: None,
+        sample_feature: None,
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -375,7 +375,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Partial shipments in order sync",
         assignee: None,
         working_days_stored: 26,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -383,7 +383,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Client logo on invoices",
         assignee: None,
         working_days_stored: 64,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -391,7 +391,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Portal password reset by email",
         assignee: Some("user-b"),
         working_days_stored: 9,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -399,7 +399,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Purchase orders import",
         assignee: None,
         working_days_stored: 44,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -407,7 +407,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Tax codes per country",
         assignee: None,
         working_days_stored: 37,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -415,7 +415,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Search in the import log",
         assignee: None,
         working_days_stored: 15,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -423,7 +423,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Sync pause and resume",
         assignee: None,
         working_days_stored: 50,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -431,7 +431,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Usage report per connector",
         assignee: None,
         working_days_stored: 80,
-        feature: None,
+        sample_feature: None,
         priority: None,
     },
     StoredSampleWorkItem {
@@ -439,7 +439,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Discount lines in invoices",
         assignee: None,
         working_days_stored: 21,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -447,7 +447,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Portal language switch",
         assignee: None,
         working_days_stored: 33,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -455,7 +455,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Serial numbers in stock sync",
         assignee: None,
         working_days_stored: 47,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -463,7 +463,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Webhook replay tool",
         assignee: Some("user-d"),
         working_days_stored: 6,
-        feature: None,
+        sample_feature: None,
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -471,7 +471,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Payment reminders",
         assignee: None,
         working_days_stored: 29,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -479,7 +479,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Portal session timeout setting",
         assignee: None,
         working_days_stored: 58,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -487,7 +487,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Supplier list import",
         assignee: None,
         working_days_stored: 41,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -495,7 +495,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Archive of sent invoices",
         assignee: None,
         working_days_stored: 66,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -503,7 +503,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Field mapping templates",
         assignee: None,
         working_days_stored: 13,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -511,7 +511,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Order cancellation sync",
         assignee: None,
         working_days_stored: 24,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -519,7 +519,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "API keys rotation reminder",
         assignee: None,
         working_days_stored: 75,
-        feature: None,
+        sample_feature: None,
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -527,7 +527,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Pro forma invoices",
         assignee: None,
         working_days_stored: 35,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -535,7 +535,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Portal user roles",
         assignee: None,
         working_days_stored: 19,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -543,7 +543,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Delivery address validation",
         assignee: None,
         working_days_stored: 52,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -551,7 +551,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Billing contacts per site",
         assignee: None,
         working_days_stored: 27,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -559,7 +559,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Accessibility review of the portal",
         assignee: None,
         working_days_stored: 61,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -567,7 +567,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Stock reservations",
         assignee: None,
         working_days_stored: 16,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -575,7 +575,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Sandbox mode for connectors",
         assignee: None,
         working_days_stored: 90,
-        feature: None,
+        sample_feature: None,
         priority: None,
     },
     StoredSampleWorkItem {
@@ -583,7 +583,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Recurring invoices",
         assignee: None,
         working_days_stored: 11,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: Some(1),
     },
     StoredSampleWorkItem {
@@ -591,7 +591,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Notification preferences",
         assignee: None,
         working_days_stored: 43,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -599,7 +599,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Returns in order sync",
         assignee: None,
         working_days_stored: 31,
-        feature: Some(SampleFeature::Erp),
+        sample_feature: Some(SampleFeature::Erp),
         priority: Some(3),
     },
     StoredSampleWorkItem {
@@ -607,7 +607,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Late fee calculation",
         assignee: None,
         working_days_stored: 57,
-        feature: Some(SampleFeature::Billing),
+        sample_feature: Some(SampleFeature::Billing),
         priority: None,
     },
     StoredSampleWorkItem {
@@ -615,7 +615,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Portal audit trail",
         assignee: None,
         working_days_stored: 38,
-        feature: Some(SampleFeature::Portal),
+        sample_feature: Some(SampleFeature::Portal),
         priority: Some(2),
     },
     StoredSampleWorkItem {
@@ -623,7 +623,7 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
         title: "Batch size setting for imports",
         assignee: None,
         working_days_stored: 20,
-        feature: None,
+        sample_feature: None,
         priority: Some(3),
     },
 ];
@@ -631,27 +631,27 @@ pub(crate) const STORED: &[StoredSampleWorkItem] = &[
 pub(crate) const RELEASED: &[ReleasedSampleWorkItem] = &[
     ReleasedSampleWorkItem {
         issue_number: 101,
-        feature: SampleFeature::Billing,
+        sample_feature: SampleFeature::Billing,
     },
     ReleasedSampleWorkItem {
         issue_number: 102,
-        feature: SampleFeature::Billing,
+        sample_feature: SampleFeature::Billing,
     },
     ReleasedSampleWorkItem {
         issue_number: 103,
-        feature: SampleFeature::Billing,
+        sample_feature: SampleFeature::Billing,
     },
     ReleasedSampleWorkItem {
         issue_number: 104,
-        feature: SampleFeature::Portal,
+        sample_feature: SampleFeature::Portal,
     },
     ReleasedSampleWorkItem {
         issue_number: 105,
-        feature: SampleFeature::Erp,
+        sample_feature: SampleFeature::Erp,
     },
     ReleasedSampleWorkItem {
         issue_number: 106,
-        feature: SampleFeature::Erp,
+        sample_feature: SampleFeature::Erp,
     },
 ];
 

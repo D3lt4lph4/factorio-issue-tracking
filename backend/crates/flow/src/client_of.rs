@@ -31,18 +31,21 @@ pub fn client_of<'a>(clients: &'a [Client], work_item: &WorkItem) -> Option<&'a 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{client, work_item};
+    use crate::test_fixtures::*;
 
     fn clients() -> Vec<Client> {
         vec![
-            client("rouen", Some("Rouen"), &["acme/clients/rouen"]),
-            client("haropa", Some("Haropa"), &["acme/clients/haropa"]),
+            client("rouen")
+                .told_by_label("Rouen")
+                .told_by_project("acme/clients/rouen"),
+            client("haropa")
+                .told_by_label("Haropa")
+                .told_by_project("acme/clients/haropa"),
         ]
     }
 
     fn key_of(labels: &[&str], project_path: &str) -> Option<String> {
-        let mut work_item = work_item(1, labels);
-        work_item.project_path = project_path.to_string();
+        let work_item = work_item(1).labelled(labels).in_project(project_path);
         client_of(&clients(), &work_item).map(|client| client.key.clone())
     }
 

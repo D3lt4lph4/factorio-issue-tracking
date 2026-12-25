@@ -31,61 +31,76 @@ fn is_weekend(day: Weekday) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
 
-    fn at(day: u32, hour: u32) -> DateTime<Utc> {
-        // December 2026: the 7th is a Monday, the 12th and 13th a weekend.
-        Utc.with_ymd_and_hms(2026, 12, day, hour, 0, 0).unwrap()
+    /// The instant (UTC) written as in `2026-12-08 06:00`. In December 2026 the 7th is a Monday, the 12th and 13th a weekend.
+    fn utc(iso_instant: &str) -> DateTime<Utc> {
+        format!("{iso_instant}:00Z").parse().unwrap()
     }
 
     #[test]
-    fn same_day() {
-        assert_eq!(working_days_between(at(8, 6), at(8, 18)), 0.5);
+    fn hours_of_one_day_count_as_a_part_of_it() {
+        let morning = utc("2026-12-08 06:00");
+        let evening = utc("2026-12-08 18:00");
+        assert_eq!(working_days_between(morning, evening), 0.5);
     }
 
     #[test]
-    fn whole_working_days() {
-        assert_eq!(working_days_between(at(7, 0), at(10, 0)), 3.0);
+    fn each_whole_working_day_counts_as_one() {
+        let monday = utc("2026-12-07 00:00");
+        let thursday = utc("2026-12-10 00:00");
+        assert_eq!(working_days_between(monday, thursday), 3.0);
     }
 
     #[test]
-    fn fractional_across_days() {
-        assert_eq!(working_days_between(at(7, 12), at(9, 12)), 2.0);
-        assert_eq!(working_days_between(at(7, 0), at(9, 12)), 2.5);
+    fn the_first_day_and_the_last_count_for_the_part_that_passed() {
+        let monday = utc("2026-12-07 00:00");
+        let monday_noon = utc("2026-12-07 12:00");
+        let wednesday_noon = utc("2026-12-09 12:00");
+        assert_eq!(working_days_between(monday_noon, wednesday_noon), 2.0);
+        assert_eq!(working_days_between(monday, wednesday_noon), 2.5);
     }
 
     #[test]
-    fn across_one_weekend() {
-        // Friday noon to Monday noon: half of Friday and half of Monday.
-        assert_eq!(working_days_between(at(11, 12), at(14, 12)), 1.0);
+    fn a_weekend_in_between_does_not_count() {
+        // Half of Friday and half of Monday.
+        let friday_noon = utc("2026-12-11 12:00");
+        let monday_noon = utc("2026-12-14 12:00");
+        assert_eq!(working_days_between(friday_noon, monday_noon), 1.0);
     }
 
     #[test]
-    fn across_several_weekends() {
-        // Monday 7 December to Monday 28 December: three full working weeks.
-        assert_eq!(working_days_between(at(7, 0), at(28, 0)), 15.0);
+    fn none_of_several_weekends_in_between_counts() {
+        // Three full working weeks.
+        let first_monday = utc("2026-12-07 00:00");
+        let fourth_monday = utc("2026-12-28 00:00");
+        assert_eq!(working_days_between(first_monday, fourth_monday), 15.0);
     }
 
     #[test]
-    fn entering_during_a_weekend() {
-        // Saturday evening to Monday noon: only Monday morning counts.
-        assert_eq!(working_days_between(at(12, 20), at(14, 12)), 0.5);
+    fn time_that_starts_during_a_weekend_counts_from_monday() {
+        let saturday_evening = utc("2026-12-12 20:00");
+        let monday_noon = utc("2026-12-14 12:00");
+        assert_eq!(working_days_between(saturday_evening, monday_noon), 0.5);
     }
 
     #[test]
-    fn entirely_inside_a_weekend() {
-        assert_eq!(working_days_between(at(12, 1), at(13, 23)), 0.0);
+    fn time_entirely_inside_a_weekend_counts_for_nothing() {
+        let saturday = utc("2026-12-12 01:00");
+        let sunday = utc("2026-12-13 23:00");
+        assert_eq!(working_days_between(saturday, sunday), 0.0);
     }
 
     #[test]
     fn reversed_or_equal_instants_give_zero() {
-        assert_eq!(working_days_between(at(9, 0), at(8, 0)), 0.0);
-        assert_eq!(working_days_between(at(9, 0), at(9, 0)), 0.0);
+        let tuesday = utc("2026-12-08 00:00");
+        let wednesday = utc("2026-12-09 00:00");
+        assert_eq!(working_days_between(wednesday, tuesday), 0.0);
+        assert_eq!(working_days_between(wednesday, wednesday), 0.0);
     }
 
     #[test]
-    fn start_of_day_is_midnight_utc() {
+    fn a_day_starts_at_midnight_utc() {
         let date = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap();
-        assert_eq!(start_of_day(date), at(9, 0));
+        assert_eq!(start_of_day(date), utc("2026-12-09 00:00"));
     }
 }

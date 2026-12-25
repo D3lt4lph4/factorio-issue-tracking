@@ -15,9 +15,9 @@ struct LabelUse<'a> {
 /// A step, exit, storage or parked label belongs to one line, unless the lines sharing it are told apart
 /// (`may_share_label`). Each use of a label is compared with the last one before it.
 pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
-    let mut last_use_of_label: HashMap<&str, LabelUse> = HashMap::new();
+    let mut last_label_uses: HashMap<&str, LabelUse> = HashMap::new();
     for label_use in lines.iter().flat_map(label_uses) {
-        if let Some(earlier_use) = last_use_of_label.get(label_use.label)
+        if let Some(earlier_use) = last_label_uses.get(label_use.label)
             && !may_share_label(earlier_use.line, label_use.line)
         {
             return Err(ConfigError::DuplicateLabel {
@@ -26,7 +26,7 @@ pub fn validate_labels(lines: &[Line]) -> Result<(), ConfigError> {
                 second_use: label_use.description,
             });
         }
-        last_use_of_label.insert(label_use.label, label_use);
+        last_label_uses.insert(label_use.label, label_use);
     }
     Ok(())
 }
@@ -69,108 +69,103 @@ fn may_share_label(earlier_line: &Line, later_line: &Line) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use factory_domain::line::{Exit, LineDestination, LineOnly};
-    use factory_domain::step::Step;
-    use factory_domain::storage::Storage;
-
-    fn line(key: &str, step_label: &str, exit_label: &str) -> Line {
-        Line {
-            key: key.to_string(),
-            name: key.to_string(),
-            steps: vec![Step {
-                name: "Step".to_string(),
-                label: step_label.to_string(),
-                places: 1,
-                expected_days: 1.0,
-                requires: vec![],
-            }],
-            exits: vec![Exit {
-                name: "Exit".to_string(),
-                label: exit_label.to_string(),
-            }],
-            storage: None,
-            category: None,
-            only: None,
-            group: None,
-            flows: factory_domain::line::ColumnFlow::Down,
-            parked: vec![],
-            ships_by: factory_domain::line::Shipping::Rocket,
-            destination: LineDestination::EndsAt {
-                state: "done".to_string(),
-            },
-        }
-    }
+    use crate::test_line::{LineBuilder, line};
+    use factory_domain::line::LineOnly;
 
     #[test]
-    fn distinct_labels_are_accepted() {
+    fn lines_with_distinct_labels_are_accepted() {
         assert!(
-            validate_labels(&[line("a", "a::one", "a::out"), line("b", "b::one", "b::out")])
-                .is_ok()
+            validate_labels(&[
+                line("a")
+                    .with_step_label("a::one")
+                    .with_exit_label("a::out"),
+                line("b")
+                    .with_step_label("b::one")
+                    .with_exit_label("b::out")
+            ])
+            .is_ok()
         );
     }
 
     #[test]
-    fn duplicate_between_two_lines_is_rejected() {
-        let error =
-            validate_labels(&[line("a", "x::one", "a::out"), line("b", "x::one", "b::out")])
-                .unwrap_err();
-        assert!(error.to_string().contains("`x::one`"));
-        assert!(error.to_string().contains("line `b`"));
-    }
-
-    fn of_category(mut line: Line, category: &str) -> Line {
-        line.category = Some(category.to_string());
-        line
+    fn a_label_on_two_lines_is_rejected_naming_both() {
+        let config_error = validate_labels(&[
+            line("a")
+                .with_step_label("x::one")
+                .with_exit_label("a::out"),
+            line("b")
+                .with_step_label("x::one")
+                .with_exit_label("b::out"),
+        ])
+        .unwrap_err();
+        assert!(config_error.to_string().contains("`x::one`"));
+        assert!(config_error.to_string().contains("line `b`"));
     }
 
     #[test]
     fn a_label_shared_by_lines_naming_different_categories_is_accepted() {
         // A support request waiting for a release carries a step of the development line.
-        let dev = of_category(line("dev", "dev::go-prod", "dev::out"), "cat::dev");
-        let support = of_category(
-            line("support", "dev::go-prod", "support::out"),
-            "cat::support",
-        );
+        let dev = line("dev")
+            .with_step_label("dev::go-prod")
+            .with_exit_label("dev::out")
+            .in_category("cat::dev");
+        let support = line("support")
+            .with_step_label("dev::go-prod")
+            .with_exit_label("support::out")
+            .in_category("cat::support");
         assert!(validate_labels(&[dev, support]).is_ok());
     }
 
     #[test]
     fn a_label_shared_with_a_line_naming_no_category_is_rejected() {
-        let dev = of_category(line("dev", "dev::go-prod", "dev::out"), "cat::dev");
-        let any = line("any", "dev::go-prod", "any::out");
+        let dev = line("dev")
+            .with_step_label("dev::go-prod")
+            .with_exit_label("dev::out")
+            .in_category("cat::dev");
+        let any = line("any")
+            .with_step_label("dev::go-prod")
+            .with_exit_label("any::out");
         for lines in [[dev.clone(), any.clone()], [any, dev]] {
-            let error = validate_labels(&lines).unwrap_err();
-            assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+            let config_error = validate_labels(&lines).unwrap_err();
+            assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
         }
     }
 
     #[test]
-    fn a_label_shared_by_lines_naming_the_same_category_and_taking_everything_is_rejected() {
-        let first = of_category(line("a", "dev::go-prod", "a::out"), "cat::dev");
-        let second = of_category(line("b", "dev::go-prod", "b::out"), "cat::dev");
-        let error = validate_labels(&[first, second]).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+    fn a_label_shared_by_lines_of_one_category_that_both_take_everything_is_rejected() {
+        let first = line("a")
+            .with_step_label("dev::go-prod")
+            .with_exit_label("a::out")
+            .in_category("cat::dev");
+        let second = line("b")
+            .with_step_label("dev::go-prod")
+            .with_exit_label("b::out")
+            .in_category("cat::dev");
+        let config_error = validate_labels(&[first, second]).unwrap_err();
+        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
     }
 
     #[test]
-    fn duplicate_between_step_and_exit_is_rejected() {
-        let error = validate_labels(&[line("a", "a::one", "a::one")]).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+    fn a_label_of_a_step_that_is_also_an_exit_is_rejected() {
+        let config_error = validate_labels(&[line("a")
+            .with_step_label("a::one")
+            .with_exit_label("a::one")])
+        .unwrap_err();
+        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
     }
 
     #[test]
-    fn duplicate_between_storage_and_step_is_rejected() {
-        let mut first = line("a", "a::one", "a::out");
-        let second = line("b", "b::one", "b::out");
-        first.storage = Some(Storage {
-            name: "Backlog".to_string(),
-            label: "b::one".to_string(),
-            capacity: None,
-            priority_prefix: "priority::".to_string(),
-        });
-        let error = validate_labels(&[first, second]).unwrap_err();
-        assert!(error.to_string().contains("storage `Backlog` of line `a`"));
-        assert!(error.to_string().contains("step `Step` of line `b`"));
+    fn a_label_of_a_storage_that_is_also_a_step_is_rejected_naming_both() {
+        let config_error = validate_labels(&[
+            line("a")
+                .with_step_label("a::one")
+                .with_storage_label("b::one"),
+            line("b").with_step_label("b::one"),
+        ])
+        .unwrap_err();
+        let error_message = config_error.to_string();
+        assert!(error_message.contains("storage `Backlog` of line `a`"));
+        assert!(error_message.contains("step `Step` of line `b`"));
     }
 
     const SHARED_LABEL: &str = "shared::label";
@@ -211,7 +206,9 @@ mod tests {
 
     impl LineSharingLabel {
         fn with_key(self, key: &str) -> Line {
-            let mut line = line(key, SHARED_LABEL, &format!("{key}::out"));
+            let mut line = line(key)
+                .with_step_label(SHARED_LABEL)
+                .with_exit_label(&format!("{key}::out"));
             line.category = self.category.map(str::to_string);
             line.only = self.has_only.then_some(LineOnly {
                 client: None,
@@ -222,8 +219,15 @@ mod tests {
         }
     }
 
-    fn two_lines_may_share(earlier: LineSharingLabel, later: LineSharingLabel) -> bool {
-        validate_labels(&[earlier.with_key("a"), later.with_key("b")]).is_ok()
+    fn two_lines_may_share(
+        earlier_line_sharing_label: LineSharingLabel,
+        later_line_sharing_label: LineSharingLabel,
+    ) -> bool {
+        validate_labels(&[
+            earlier_line_sharing_label.with_key("a"),
+            later_line_sharing_label.with_key("b"),
+        ])
+        .is_ok()
     }
 
     #[test]
@@ -250,7 +254,7 @@ mod tests {
 
     // pinned as is; possibly a fault, see audit "Could not judge" 1
     #[test]
-    fn among_three_lines_sharing_a_label_the_first_and_the_third_are_not_compared() {
+    fn among_three_lines_sharing_a_label_the_third_is_not_compared_with_the_first() {
         for first in EVERY_LINE_SHARING_LABEL {
             for second in EVERY_LINE_SHARING_LABEL {
                 for third in EVERY_LINE_SHARING_LABEL {
@@ -287,7 +291,9 @@ mod tests {
             for third in EVERY_LINE_SHARING_LABEL {
                 let lines = [
                     first.with_key("a"),
-                    line("b", "b::one", "b::out"),
+                    line("b")
+                        .with_step_label("b::one")
+                        .with_exit_label("b::out"),
                     third.with_key("c"),
                 ];
                 assert_eq!(

@@ -32,85 +32,62 @@ pub fn next_step(factory: &Factory, step_address: StepAddress) -> Option<StepAdd
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{ends, factory, feeds, line, step};
+    use crate::test_fixtures::*;
 
-    fn two_lines() -> Factory {
+    /// spec (steps a and b) feeds dev (step a).
+    fn factory_with_a_fed_line() -> Factory {
         factory(vec![
-            line(
-                "spec",
-                vec![step("spec::a", 1, 1.0), step("spec::b", 1, 1.0)],
-                feeds("dev"),
-            ),
-            line("dev", vec![step("dev::a", 1, 1.0)], ends()),
+            line("spec")
+                .with_step(step("spec::a"))
+                .with_step(step("spec::b"))
+                .feeding("dev"),
+            line("dev").with_step(step("dev::a")),
         ])
     }
 
+    const FIRST_STEP_OF_SPEC: StepAddress = StepAddress {
+        line_index: 0,
+        step_index: 0,
+    };
+    const LAST_STEP_OF_SPEC: StepAddress = StepAddress {
+        line_index: 0,
+        step_index: 1,
+    };
+    const ONLY_STEP_OF_DEV: StepAddress = StepAddress {
+        line_index: 1,
+        step_index: 0,
+    };
+
     #[test]
-    fn next_in_the_same_line() {
-        let factory = two_lines();
+    fn a_step_leads_to_the_next_of_its_line() {
         assert_eq!(
-            next_step(
-                &factory,
-                StepAddress {
-                    line_index: 0,
-                    step_index: 0
-                }
-            ),
-            Some(StepAddress {
-                line_index: 0,
-                step_index: 1
-            })
+            next_step(&factory_with_a_fed_line(), FIRST_STEP_OF_SPEC),
+            Some(LAST_STEP_OF_SPEC)
         );
     }
 
     #[test]
-    fn last_step_of_a_feeding_line_leads_to_the_first_step_of_the_fed_line() {
-        let factory = two_lines();
+    fn the_last_step_of_a_feeding_line_leads_to_the_first_step_of_the_fed_line() {
         assert_eq!(
-            next_step(
-                &factory,
-                StepAddress {
-                    line_index: 0,
-                    step_index: 1
-                }
-            ),
-            Some(StepAddress {
-                line_index: 1,
-                step_index: 0
-            })
+            next_step(&factory_with_a_fed_line(), LAST_STEP_OF_SPEC),
+            Some(ONLY_STEP_OF_DEV)
         );
     }
 
     #[test]
-    fn last_step_of_an_ending_line_has_no_next() {
-        let factory = two_lines();
+    fn the_last_step_of_an_ending_line_leads_to_none() {
         assert_eq!(
-            next_step(
-                &factory,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 0
-                }
-            ),
+            next_step(&factory_with_a_fed_line(), ONLY_STEP_OF_DEV),
             None
         );
     }
 
     #[test]
-    fn feeding_an_empty_line_has_no_next() {
+    fn the_last_step_of_a_line_feeding_one_without_steps_leads_to_none() {
         let factory = factory(vec![
-            line("spec", vec![step("spec::a", 1, 1.0)], feeds("dev")),
-            line("dev", vec![], ends()),
+            line("spec").with_step(step("spec::a")).feeding("dev"),
+            line("dev"),
         ]);
-        assert_eq!(
-            next_step(
-                &factory,
-                StepAddress {
-                    line_index: 0,
-                    step_index: 0
-                }
-            ),
-            None
-        );
+        assert_eq!(next_step(&factory, FIRST_STEP_OF_SPEC), None);
     }
 }

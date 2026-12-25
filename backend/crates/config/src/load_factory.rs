@@ -56,6 +56,8 @@ pub fn parse_factory(text: &str) -> Result<Factory, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use factory_domain::client::Client;
+    use factory_domain::line::{ColumnFlow, LineOnly, ParkedTank, Shipping};
 
     const MINIMAL: &str = r#"
 features:
@@ -69,29 +71,33 @@ lines:
 "#;
 
     #[test]
-    fn minimal_configuration_loads() {
+    fn a_configuration_of_one_line_with_one_step_loads() {
         let factory = parse_factory(MINIMAL).unwrap();
         assert_eq!(factory.lines.len(), 1);
     }
 
     #[test]
-    fn configuration_without_lines_is_rejected() {
-        let error = parse_factory("features:\n  source: epic\nlines: {}\n").unwrap_err();
-        assert!(matches!(error, ConfigError::NoLines));
+    fn a_configuration_without_lines_is_rejected() {
+        let config_error = parse_factory("features:\n  source: epic\nlines: {}\n").unwrap_err();
+        assert!(matches!(config_error, ConfigError::NoLines));
     }
 
     #[test]
-    fn the_gitlab_section_is_optional_and_read_when_present() {
+    fn a_configuration_without_a_gitlab_section_reads_no_group() {
         assert_eq!(parse_factory(MINIMAL).unwrap().gitlab.groups.len(), 0);
+    }
+
+    #[test]
+    fn the_gitlab_section_tells_what_is_read() {
         let text = format!(
             "gitlab:
   groups: [\"example-group\"]
   projects: [\"a/b\"]
 {MINIMAL}"
         );
-        let gitlab = parse_factory(&text).unwrap().gitlab;
-        assert_eq!(gitlab.groups, ["example-group"]);
-        assert_eq!(gitlab.projects, ["a/b"]);
+        let gitlab_scope = parse_factory(&text).unwrap().gitlab;
+        assert_eq!(gitlab_scope.groups, ["example-group"]);
+        assert_eq!(gitlab_scope.projects, ["a/b"]);
     }
 
     #[test]
@@ -105,19 +111,20 @@ lines:
     }
 
     #[test]
-    fn categories_and_the_ore_are_read() {
-        let text = format!(
-            "ore: true\n{}",
-            MINIMAL.replace(
-                "    name: Development",
-                "    name: Development\n    category: \"cat::dev\""
-            )
+    fn the_category_of_a_line_is_read() {
+        let text = MINIMAL.replace(
+            "    name: Development",
+            "    name: Development\n    category: \"cat::dev\"",
         );
         let factory = parse_factory(&text).unwrap();
         assert_eq!(factory.lines[0].category.as_deref(), Some("cat::dev"));
-        assert!(factory.ore);
-        let plain = parse_factory(MINIMAL).unwrap();
-        assert_eq!((plain.lines[0].category.clone(), plain.ore), (None, false));
+        assert_eq!(parse_factory(MINIMAL).unwrap().lines[0].category, None);
+    }
+
+    #[test]
+    fn the_ore_is_shown_only_when_asked_for() {
+        assert!(parse_factory(&format!("ore: true\n{MINIMAL}")).unwrap().ore);
+        assert!(!parse_factory(MINIMAL).unwrap().ore);
     }
 
     #[test]
@@ -128,39 +135,45 @@ lines:
   spec: { name: S, category: "cat::dev", steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: dev }
   dev: { name: D, category: "cat::dev", steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done }
 "#;
-        let error = parse_factory(text).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateCategory { .. }));
+        let config_error = parse_factory(text).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::DuplicateCategory { .. }
+        ));
     }
 
     #[test]
-    fn line_order_of_the_file_is_kept() {
+    fn the_lines_keep_the_order_of_the_file() {
         let text = r#"
 features: { source: parent }
 lines:
   zeta: { name: Z, steps: [{ name: S, label: "z::s", places: 1, expected_days: 1 }], feeds: alpha }
   alpha: { name: A, steps: [{ name: S, label: "a::s", places: 1, expected_days: 1 }], ends_at: done }
 "#;
-        let keys: Vec<_> = parse_factory(text)
+        let line_keys: Vec<_> = parse_factory(text)
             .unwrap()
             .lines
             .into_iter()
             .map(|line| line.key)
             .collect();
-        assert_eq!(keys, ["zeta", "alpha"]);
+        assert_eq!(line_keys, ["zeta", "alpha"]);
     }
 
     #[test]
     fn a_missing_file_names_its_path() {
-        let error = load_factory(Path::new("does-not-exist.yaml")).unwrap_err();
-        assert!(error.to_string().contains("does-not-exist.yaml"));
+        let config_error = load_factory(Path::new("does-not-exist.yaml")).unwrap_err();
+        assert!(config_error.to_string().contains("does-not-exist.yaml"));
     }
 
     #[test]
     fn the_repository_factory_yaml_loads() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
         let factory = load_factory(&path).unwrap();
-        let keys: Vec<_> = factory.lines.iter().map(|line| line.key.as_str()).collect();
-        assert_eq!(keys, ["functional", "technical", "bugs", "development"]);
+        let line_keys: Vec<_> = factory.lines.iter().map(|line| line.key.as_str()).collect();
+        assert_eq!(
+            line_keys,
+            ["functional", "technical", "bugs", "development"]
+        );
         let storage = factory.lines[3].storage.as_ref().unwrap();
         assert_eq!(
             (storage.label.as_str(), storage.capacity),
@@ -168,20 +181,25 @@ lines:
         );
     }
 
-    #[test]
-    fn a_storage_is_read_and_its_unknown_fields_are_rejected() {
-        let with_storage = MINIMAL.replace(
+    fn minimal_with_storage() -> String {
+        MINIMAL.replace(
             "    ends_at: released",
             "    storage: { name: Backlog, label: \"dev::backlog\" }
     ends_at: released",
-        );
-        let storage = parse_factory(&with_storage).unwrap().lines[0]
-            .storage
-            .clone()
-            .unwrap();
+        )
+    }
+
+    #[test]
+    fn the_storage_of_a_line_is_read() {
+        let factory = parse_factory(&minimal_with_storage()).unwrap();
+        let storage = factory.lines[0].storage.as_ref().unwrap();
         assert_eq!(storage.name, "Backlog");
-        let unknown = with_storage.replace("label:", "size: 3, label:");
-        assert!(parse_factory(&unknown).is_err());
+    }
+
+    #[test]
+    fn an_unknown_storage_field_is_rejected() {
+        let text = minimal_with_storage().replace("label:", "size: 3, label:");
+        assert!(parse_factory(&text).is_err());
     }
 
     #[test]
@@ -191,14 +209,17 @@ lines:
             "    storage: { name: Backlog, label: \"dev::doing\" }
     ends_at: released",
         );
-        let error = parse_factory(&text).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
     }
 
     #[test]
-    fn the_parked_tanks_of_a_line_are_read_in_the_order_of_the_file_and_a_line_without_any_has_none()
-     {
+    fn a_line_naming_no_parked_tank_has_none() {
         assert!(parse_factory(MINIMAL).unwrap().lines[0].parked.is_empty());
+    }
+
+    #[test]
+    fn the_parked_tanks_of_a_line_keep_the_order_of_the_file() {
         let with_parked = MINIMAL.replace(
             "    ends_at: released",
             "    parked:
@@ -206,16 +227,17 @@ lines:
       - { name: Waiting for the client, label: \"waiting::client\" }
     ends_at: released",
         );
-        let parked = parse_factory(&with_parked).unwrap().lines[0].parked.clone();
-        let tank = |name: &str, label: &str| factory_domain::line::ParkedTank {
-            name: name.to_string(),
-            label: label.to_string(),
-        };
         assert_eq!(
-            parked,
+            parse_factory(&with_parked).unwrap().lines[0].parked,
             vec![
-                tank("Out of scope", "dev::out-of-scope"),
-                tank("Waiting for the client", "waiting::client"),
+                ParkedTank {
+                    name: "Out of scope".to_string(),
+                    label: "dev::out-of-scope".to_string(),
+                },
+                ParkedTank {
+                    name: "Waiting for the client".to_string(),
+                    label: "waiting::client".to_string(),
+                },
             ]
         );
     }
@@ -229,10 +251,10 @@ lines:
       - { name: Waiting, label: \"dev::later\" }
     ends_at: released",
         );
-        let error = parse_factory(&text).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
         assert!(
-            error
+            config_error
                 .to_string()
                 .contains("parked tank `Waiting` of line `development`")
         );
@@ -245,10 +267,10 @@ lines:
             "    parked: [{ name: Out of scope, label: \"dev::doing\" }]
     ends_at: released",
         );
-        let error = parse_factory(&text).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
         assert!(
-            error
+            config_error
                 .to_string()
                 .contains("parked tank `Out of scope` of line `development`")
         );
@@ -262,8 +284,8 @@ lines:
         assert!(factory.lines.iter().all(|line| !line.parked.is_empty()));
         // The shared belt first: it takes every work item, the two after it could never park one.
         let shared_first = shared.replace("  haropa-email:", "  first: { name: F, category: \"cat::support\", parked: [{ name: Stale, label: \"support::stale\" }], steps: [{ name: Other, label: \"support::other\", places: 1, expected_days: 1 }], ends_at: resolved }\n  haropa-email:");
-        let error = parse_factory(&shared_first).unwrap_err();
-        assert!(matches!(error, ConfigError::DuplicateLabel { .. }));
+        let config_error = parse_factory(&shared_first).unwrap_err();
+        assert!(matches!(config_error, ConfigError::DuplicateLabel { .. }));
     }
 
     const STEP: &str = r#"steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }], ends_at: resolved"#;
@@ -284,13 +306,9 @@ lines:
     }
 
     #[test]
-    fn the_clients_and_what_a_line_is_only_for_are_read() {
-        use factory_domain::client::Client;
-        use factory_domain::line::LineOnly;
-
-        let factory = parse_factory(&belts()).unwrap();
+    fn the_clients_are_read() {
         assert_eq!(
-            factory.clients,
+            parse_factory(&belts()).unwrap().clients,
             vec![Client {
                 key: "haropa".to_string(),
                 name: "Haropa".to_string(),
@@ -298,10 +316,16 @@ lines:
                 projects: vec!["acme/clients/haropa".to_string()],
             }]
         );
-        let only: Vec<Option<LineOnly>> = factory.lines.into_iter().map(|line| line.only).collect();
+        assert!(parse_factory(MINIMAL).unwrap().clients.is_empty());
+    }
+
+    #[test]
+    fn what_a_line_is_only_for_is_read() {
+        let lines = parse_factory(&belts()).unwrap().lines;
+        let line_onlys: Vec<Option<LineOnly>> = lines.into_iter().map(|line| line.only).collect();
         let haropa = Some("haropa".to_string());
         assert_eq!(
-            only,
+            line_onlys,
             vec![
                 Some(LineOnly {
                     client: haropa.clone(),
@@ -316,7 +340,6 @@ lines:
                 None,
             ]
         );
-        assert!(parse_factory(MINIMAL).unwrap().clients.is_empty());
     }
 
     #[test]
@@ -330,7 +353,7 @@ lines:
         let factory = parse_factory(text).unwrap();
         assert_eq!(
             factory.lines[0].only,
-            Some(factory_domain::line::LineOnly {
+            Some(LineOnly {
                 client: None,
                 by_email: None,
                 no_other_category: true,
@@ -352,9 +375,12 @@ lines:
     #[test]
     fn a_line_only_for_a_client_that_is_not_listed_is_rejected() {
         let text = belts().replace("only: { client: haropa },", "only: { client: rouen },");
-        let error = parse_factory(&text).unwrap_err();
-        assert!(matches!(error, ConfigError::UnknownClient { .. }));
-        assert!(error.to_string().contains("`haropa`") && error.to_string().contains("`rouen`"));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::UnknownClient { .. }));
+        assert!(
+            config_error.to_string().contains("`haropa`")
+                && config_error.to_string().contains("`rouen`")
+        );
     }
 
     #[test]
@@ -363,9 +389,9 @@ lines:
             r#"{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }"#,
             "{ name: Haropa }",
         );
-        let error = parse_factory(&text).unwrap_err();
+        let config_error = parse_factory(&text).unwrap_err();
         assert!(matches!(
-            error,
+            config_error,
             ConfigError::ClientWithoutLabelOrProject { .. }
         ));
     }
@@ -373,29 +399,30 @@ lines:
     #[test]
     fn two_lines_sharing_a_label_are_rejected_when_the_earlier_takes_every_work_item() {
         let text = belts().replace("only: { client: haropa },", "");
-        let error = parse_factory(&text).unwrap_err();
+        let config_error = parse_factory(&text).unwrap_err();
         assert!(matches!(
-            error,
+            config_error,
             ConfigError::DuplicateLabel { .. } | ConfigError::DuplicateCategory { .. }
         ));
     }
 
-    #[test]
-    fn what_a_line_ships_by_is_read_and_is_the_rocket_when_left_out() {
-        use factory_domain::line::Shipping;
-
-        let by_train = MINIMAL.replace(
+    fn minimal_shipping_by_train() -> String {
+        MINIMAL.replace(
             "    ends_at: released",
             "    ends_at: released\n    ships_by: train",
-        );
-        assert_eq!(
-            parse_factory(&by_train).unwrap().lines[0].ships_by,
-            Shipping::Train
-        );
-        assert_eq!(
-            parse_factory(MINIMAL).unwrap().lines[0].ships_by,
-            Shipping::Rocket
-        );
+        )
+    }
+
+    #[test]
+    fn a_line_ships_by_what_it_names() {
+        let factory = parse_factory(&minimal_shipping_by_train()).unwrap();
+        assert_eq!(factory.lines[0].ships_by, Shipping::Train);
+    }
+
+    #[test]
+    fn a_line_naming_no_way_of_shipping_ships_by_rocket() {
+        let factory = parse_factory(MINIMAL).unwrap();
+        assert_eq!(factory.lines[0].ships_by, Shipping::Rocket);
     }
 
     #[test]
@@ -404,10 +431,11 @@ lines:
             "    ends_at: released",
             "    ends_at: released\n    ships_by: boat",
         );
-        let error = parse_factory(&text).unwrap_err();
-        assert!(matches!(error, ConfigError::UnknownShipping { .. }));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::UnknownShipping { .. }));
         assert!(
-            error.to_string().contains("`development`") && error.to_string().contains("`boat`")
+            config_error.to_string().contains("`development`")
+                && config_error.to_string().contains("`boat`")
         );
     }
 
@@ -432,9 +460,12 @@ lines:
   spec: { name: S, steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: support }
   support: { name: D, steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done, ships_by: train }
 "#;
-        let error = parse_factory(text).unwrap_err();
-        assert!(matches!(error, ConfigError::TrainLineIsFed { .. }));
-        assert!(error.to_string().contains("`support`") && error.to_string().contains("`spec`"));
+        let config_error = parse_factory(text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::TrainLineIsFed { .. }));
+        assert!(
+            config_error.to_string().contains("`support`")
+                && config_error.to_string().contains("`spec`")
+        );
     }
 
     #[test]
@@ -443,41 +474,44 @@ lines:
             "    ends_at: released",
             "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released\n    ships_by: train",
         );
-        let error = parse_factory(&text).unwrap_err();
-        assert!(matches!(error, ConfigError::TrainLineWithExits { .. }));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::TrainLineWithExits { .. }
+        ));
     }
 
     #[test]
-    fn which_way_a_column_flows_is_read_and_is_down_when_left_out() {
-        use factory_domain::line::ColumnFlow;
-
-        let by_train = MINIMAL.replace(
-            "    ends_at: released",
-            "    ends_at: released\n    ships_by: train",
-        );
-        assert_eq!(
-            parse_factory(&by_train).unwrap().lines[0].flows,
-            ColumnFlow::Down
-        );
-        let up = format!("{by_train}    flows: up\n");
-        assert_eq!(parse_factory(&up).unwrap().lines[0].flows, ColumnFlow::Up);
+    fn a_column_naming_no_flow_flows_down() {
+        let factory = parse_factory(&minimal_shipping_by_train()).unwrap();
+        assert_eq!(factory.lines[0].flows, ColumnFlow::Down);
     }
 
     #[test]
-    fn an_unknown_flow_and_a_flow_on_a_line_not_shipping_by_train_are_rejected() {
-        let sideways = MINIMAL.replace(
-            "    ends_at: released",
-            "    ends_at: released\n    ships_by: train\n    flows: sideways",
-        );
-        let error = parse_factory(&sideways).unwrap_err();
-        assert!(matches!(error, ConfigError::UnknownFlow { .. }));
-        assert!(error.to_string().contains("`sideways`"));
+    fn a_column_flows_the_way_it_names() {
+        let text = format!("{}    flows: up\n", minimal_shipping_by_train());
+        let factory = parse_factory(&text).unwrap();
+        assert_eq!(factory.lines[0].flows, ColumnFlow::Up);
+    }
 
-        let by_rocket = MINIMAL.replace(
+    #[test]
+    fn an_unknown_flow_is_rejected_naming_it() {
+        let text = format!("{}    flows: sideways\n", minimal_shipping_by_train());
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(config_error, ConfigError::UnknownFlow { .. }));
+        assert!(config_error.to_string().contains("`sideways`"));
+    }
+
+    #[test]
+    fn a_flow_on_a_line_not_shipping_by_train_is_rejected() {
+        let text = MINIMAL.replace(
             "    ends_at: released",
             "    ends_at: released\n    flows: up",
         );
-        let error = parse_factory(&by_rocket).unwrap_err();
-        assert!(matches!(error, ConfigError::FlowsWithoutTrain { .. }));
+        let config_error = parse_factory(&text).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::FlowsWithoutTrain { .. }
+        ));
     }
 }

@@ -50,7 +50,7 @@ issue-factory/
 │  └─ crates/
 │     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature, feature_source (how features are found in GitLab),
 │     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, client, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), synced_factory (everything last synced: returned by `store`, read by `flow`), factory (the whole validated configuration)
-│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (load_factory.rs; one validate_*.rs per concern: validate_gitlab_scope, validate_labels, validate_categories, validate_clients, validate_feeds, validate_train_lines, and validate_line.rs with its parts in validate_line/: validate_step, validate_storage)
+│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (load_factory.rs; one validate_*.rs per concern: validate_gitlab_scope, validate_labels, validate_categories, validate_clients, validate_feeds, validate_train_lines, and validate_line.rs with its parts in validate_line/: validate_step, validate_storage); test_line.rs (builder of the lines its unit tests validate)
 │     ├─ flow/           [phase 2] pure calculations, one concept per file, assembled by floor_snapshot.rs (`floor_snapshot()` and the counts of the whole floor):
 │     │                  the steps of the calculation: snapshot_period (now, and since when releases count), work_item_with_history (a work item joined with its label changes, merge requests, features and client),
 │     │                  positioned_work_item (the same with its position and the line it ended on or fell off), positioned_factory (the factory with all of them: what every part below is derived from);
@@ -60,7 +60,7 @@ issue-factory/
 │     │                  line_floor.rs and line_floor/ (a line and its parts): station_floor, station_load, station_state (incl. idle and the storage/feeds rule), work_item_at_step, floor_item, item_place (in work or waiting),
 │     │                  item_age, item_schedule, item_warnings, storage_floor (a line's storage and its ordered items), item_priority, silo (the rockets of a line: one per iteration), exit_count, parked_tank_floor;
 │     │                  beside the lines: ore_patches, stray_item (an item in no station nor storage, as listed), feature_progress (released, open and not started work item counts, stuck_at);
-│     │                  test_fixtures.rs and floor_snapshot_fixtures.rs (unit-test builders), tests/mockup_floor.rs (the mock-up's data, its states asserted),
+│     │                  test_fixtures.rs and test_fixtures/ (unit-test builders, one file per thing built: `work_item(1).labelled(&["dev::doing"]).closed_on(december(8))`), tests/mockup_floor/ (the mock-up's data, its states asserted),
 │     │                  tests/recorded_floor_snapshot/ (the whole snapshot of a factory using every feature, compared with tests/recorded/rich_floor_snapshot.json), tests/recorded/ (the recording, and recorded_text.rs which compares, also used by the tests of `sample`)
 │     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues (with changed_issues/features_of_issue), label_changes, open_epics,
 │     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, encoded_path, references_json, user_json, error_with_causes (an error with the whole chain of its causes, for the log);
@@ -71,7 +71,7 @@ issue-factory/
 │     │                  tests/recorded_sample_work_items.rs (the sample of factory.yaml compared with tests/recorded/)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
 │     ├─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
-│     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_data, sync_in_background, api_error (a failure logged and answered without internal text), server_log, start_up_error;
+│     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_work_items, sync_in_background, api_error (a failure logged and answered without internal text), server_log, start_up_error;
 │     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL), tests/unreachable_database.rs (what the routes answer and log without a database)
 │     └─ simulator/      [phase 6] a stand-in for GitLab (binary `factory-simulator`, package `factory-simulator`): a world of issues, label changes, merge requests and features
 │                        built from factory.yaml, advanced by pure rules, served on the GitLab REST v4 paths the `gitlab` crate reads.

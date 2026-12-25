@@ -20,15 +20,17 @@ use tower::ServiceExt;
 use crate::captured_log::CapturedLog;
 
 /// Nothing listens on port 1.
+const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
     let factory_file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
     let factory = factory_config::load_factory(&factory_file).unwrap();
+    let token = "no-token";
     let app = router(AppState {
         // Never asked: a sync is recorded in the database before anything is read from GitLab.
-        gitlab: Some(Arc::new(GitlabIssueSource {
-            gitlab_client: GitlabClient::new("http://127.0.0.1:1", "no-token").unwrap(),
+        gitlab_issue_source: Some(Arc::new(GitlabIssueSource {
+            gitlab_client: GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
             gitlab_scope: factory.gitlab.clone(),
             feature_source: factory.feature_source.clone(),
         })),
@@ -85,7 +87,7 @@ async fn starting_a_sync_answers_an_internal_error_when_the_database_is_unreacha
 }
 
 #[tokio::test]
-async fn a_failed_request_is_logged_with_its_route_its_action_and_the_cause() {
+async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause() {
     let captured_log = CapturedLog::start();
     answer_without_database(get("/api/floor")).await;
     let log = captured_log.text();

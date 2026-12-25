@@ -61,86 +61,67 @@ fn stray_item(work_item_with_history: &WorkItemWithHistory) -> StrayItem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::floor_snapshot::floor_snapshot;
-    use crate::floor_snapshot_fixtures::parking;
-    use crate::snapshot_period::SnapshotPeriod;
-    use crate::test_fixtures::{december, without_history, work_item};
-    use factory_domain::feature::Feature;
-    use factory_domain::feature_membership::FeatureMembership;
+    use crate::floor_snapshot::FloorSnapshot;
+    use crate::test_fixtures::*;
     use factory_domain::synced_factory::SyncedFactory;
 
     #[test]
     fn the_longest_untouched_comes_first() {
-        let mut recent = work_item(1, &["cat::dev"]);
-        recent.updated_at = december(10);
-        let mut old = work_item(2, &["cat::dev"]);
-        old.updated_at = december(8);
-        let listed = stray_items(vec![&without_history(&recent), &without_history(&old)]);
-        assert_eq!(
-            listed
-                .iter()
-                .map(|stray_item| stray_item.work_item_id)
-                .collect::<Vec<_>>(),
-            vec![2, 1]
-        );
-        assert_eq!(listed[0].labels, vec!["cat::dev"]);
-        assert_eq!(listed[0].updated_at, december(8));
+        let recent_work_item = work_item(1)
+            .labelled(&["cat::dev"])
+            .last_touched_on(december(10));
+        let old_work_item = work_item(2)
+            .labelled(&["cat::dev"])
+            .last_touched_on(december(8));
+        let stray_items = stray_items(vec![
+            &without_history(&recent_work_item),
+            &without_history(&old_work_item),
+        ]);
+        assert_eq!(work_item_ids(&stray_items), vec![2, 1]);
+        assert_eq!(stray_items[0].labels, vec!["cat::dev"]);
+        assert_eq!(stray_items[0].updated_at, december(8));
+    }
+
+    /// Two parked work items, two spilled ones and two of the ore; the first of each belongs to feature 7.
+    fn floor_with_strays_of_a_feature() -> FloorSnapshot {
+        let feature = feature(7);
+        floor_snapshot_of(
+            &factory_with_parked_tanks(),
+            &SyncedFactory {
+                feature_memberships: feature.memberships_of(&[1, 2, 3]),
+                features: vec![feature],
+                ..synced_work_items(&[
+                    work_item(1).labelled(&["cat::dev", "dev::stale"]),
+                    work_item(2).labelled(&["cat::dev"]),
+                    work_item(3).labelled(&["cat::support"]),
+                    work_item(4).labelled(&["cat::dev", "dev::stale"]),
+                    work_item(5).labelled(&["cat::dev"]),
+                    work_item(6).labelled(&["cat::support"]),
+                ])
+            },
+        )
     }
 
     #[test]
     fn a_parked_spilled_or_ore_item_lists_the_features_it_belongs_to() {
-        let features = [Feature {
-            id: 7,
-            source_ref: "7".to_string(),
-            title: "Billing".to_string(),
-            web_url: None,
-            state: None,
-            synced_at: december(7),
-        }];
-        let work_items = [
-            // Parked, spilled, ore; then one of each in no feature.
-            work_item(1, &["cat::dev", "dev::stale"]),
-            work_item(2, &["cat::dev"]),
-            work_item(3, &["cat::support"]),
-            work_item(4, &["cat::dev", "dev::stale"]),
-            work_item(5, &["cat::dev"]),
-            work_item(6, &["cat::support"]),
-        ];
-        let memberships: Vec<FeatureMembership> = (1..=3)
-            .map(|work_item_id| FeatureMembership {
-                work_item_id,
-                feature_id: 7,
-            })
-            .collect();
-        let floor = floor_snapshot(
-            &parking(),
-            &SyncedFactory {
-                work_items: work_items.to_vec(),
-                features: features.to_vec(),
-                feature_memberships: memberships.to_vec(),
-                ..SyncedFactory::default()
-            },
-            &SnapshotPeriod {
-                now: december(11),
-                released_since: None,
-            },
-        );
-        let features_of = |stray_items: &[StrayItem]| -> Vec<(i64, Vec<i64>)> {
+        let floor_snapshot = floor_with_strays_of_a_feature();
+        let ids_and_feature_ids = |stray_items: &[StrayItem]| -> Vec<(i64, Vec<i64>)> {
             stray_items
                 .iter()
                 .map(|stray_item| (stray_item.work_item_id, stray_item.feature_ids.clone()))
                 .collect()
         };
+        let dev_floor = &floor_snapshot.line_floors[1];
         assert_eq!(
-            features_of(&floor.line_floors[1].parked_tank_floors[0].stray_items),
+            ids_and_feature_ids(&dev_floor.parked_tank_floors[0].stray_items),
             vec![(1, vec![7]), (4, vec![])]
         );
         assert_eq!(
-            features_of(&floor.line_floors[1].spilled_items),
+            ids_and_feature_ids(&dev_floor.spilled_items),
             vec![(2, vec![7]), (5, vec![])]
         );
         assert_eq!(
-            features_of(&floor.ore_patches[0].stray_items),
+            ids_and_feature_ids(&floor_snapshot.ore_patches[0].stray_items),
             vec![(3, vec![7]), (6, vec![])]
         );
     }

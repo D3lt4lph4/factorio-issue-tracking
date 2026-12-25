@@ -37,13 +37,14 @@ impl GitlabClient {
             encoded_path(&work_item.project_path),
             work_item.iid
         );
-        let label_events: Vec<LabelEventJson> = self.get_all(&path, &[], &resource_read).await?;
+        let label_events_json: Vec<LabelEventJson> =
+            self.get_all(&path, &[], &resource_read).await?;
         let mut label_changes = Vec::new();
-        for label_event in label_events {
-            let Some(label) = label_event.label else {
+        for label_event_json in label_events_json {
+            let Some(label_json) = label_event_json.label else {
                 continue;
             };
-            let action = match label_event.action.as_str() {
+            let action = match label_event_json.action.as_str() {
                 "add" => LabelAction::Added,
                 "remove" => LabelAction::Removed,
                 unknown_action => {
@@ -55,9 +56,9 @@ impl GitlabClient {
             };
             label_changes.push(LabelChange {
                 work_item_id: work_item.id,
-                label: label.name,
+                label: label_json.name,
                 action,
-                changed_at: label_event.created_at,
+                changed_at: label_event_json.created_at,
             });
         }
         Ok(label_changes)

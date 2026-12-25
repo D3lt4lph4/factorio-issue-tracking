@@ -10,5 +10,5 @@ pub struct AppState {
     pub factory: Arc<Factory>,
     pub database: PgPool,
     /// `None` when GITLAB_URL or GITLAB_TOKEN is not set.
-    pub gitlab: Option<Arc<GitlabIssueSource>>,
+    pub gitlab_issue_source: Option<Arc<GitlabIssueSource>>,
 }

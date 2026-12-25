@@ -4,7 +4,7 @@ use factory_store::{PgPool, StoreError, synced_work_item, work_item};
 
 /// Fills an empty database with the made-up floor; does nothing when it holds a work item.
 /// Returns how many work items it saved.
-pub async fn seed_sample_data(
+pub async fn seed_sample_work_items(
     database: &PgPool,
     factory: &Factory,
     now: DateTime<Utc>,

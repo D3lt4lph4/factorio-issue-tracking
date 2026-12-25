@@ -73,7 +73,7 @@ impl GitlabClient {
         feature_source: &FeatureSource,
         since: Option<DateTime<Utc>>,
     ) -> Result<Vec<Issue>, GitlabError> {
-        let feature_source = ReadableFeatureSource::of(feature_source)?;
+        let readable_feature_source = ReadableFeatureSource::of(feature_source)?;
         let mut query = vec![("scope", "all".to_string()), ("state", "all".to_string())];
         if let Some(since) = since {
             query.push((
@@ -83,15 +83,15 @@ impl GitlabClient {
         }
         let mut issues: Vec<Issue> = Vec::new();
         for issue_list in issue_lists(gitlab_scope) {
-            let listed_issues: Vec<IssueJson> = self
+            let listed_issues_json: Vec<IssueJson> = self
                 .get_all(&issue_list.url_path, &query, &issue_list.resource_read)
                 .await?;
-            for issue_json in listed_issues {
+            for issue_json in listed_issues_json {
                 if issues
                     .iter()
                     .all(|issue| issue.work_item.id != issue_json.id)
                 {
-                    issues.push(to_issue(issue_json, &feature_source));
+                    issues.push(to_issue(issue_json, &readable_feature_source));
                 }
             }
         }
@@ -111,8 +111,12 @@ fn issue_lists(gitlab_scope: &GitlabScope) -> Vec<IssueList> {
     group_lists.chain(project_lists).collect()
 }
 
-fn to_issue(issue_json: IssueJson, feature_source: &ReadableFeatureSource) -> Issue {
-    let features = features_of_issue(feature_source, issue_json.epic.as_ref(), &issue_json.labels);
+fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSource) -> Issue {
+    let features = features_of_issue(
+        readable_feature_source,
+        issue_json.epic.as_ref(),
+        &issue_json.labels,
+    );
     Issue {
         work_item: WorkItem {
             id: issue_json.id,
@@ -123,10 +127,10 @@ fn to_issue(issue_json: IssueJson, feature_source: &ReadableFeatureSource) -> Is
             state: issue_json.state,
             web_url: issue_json.web_url,
             assignees: usernames(issue_json.assignees),
-            iteration: issue_json.iteration.map(|iteration| Iteration {
-                title: iteration.title.unwrap_or_default(),
-                start_date: iteration.start_date,
-                due_date: iteration.due_date,
+            iteration: issue_json.iteration.map(|iteration_json| Iteration {
+                title: iteration_json.title.unwrap_or_default(),
+                start_date: iteration_json.start_date,
+                due_date: iteration_json.due_date,
             }),
             start_date: issue_json.start_date,
             due_date: issue_json.due_date,

@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use factory_api::{
-    AppState, Environment, SyncStartError, router, seed_sample_data, sync_in_background,
+    AppState, Environment, SyncStartError, router, seed_sample_work_items, sync_in_background,
 };
 use factory_domain::factory::Factory;
 use factory_gitlab::GitlabClient;
@@ -35,14 +35,14 @@ async fn run() -> Result<(), StartUpError> {
     let environment = Environment::from_env()?;
     let factory = factory_config::load_factory(&environment.factory_config_path)?;
     let database = prepared_database(&environment.database_url).await?;
-    let gitlab = gitlab_issue_source(&environment, &factory)?;
-    if environment.fills_with_sample_data {
-        fill_with_sample_data(&database, &factory).await?;
+    let gitlab_issue_source = gitlab_issue_source(&environment, &factory)?;
+    if environment.fills_with_sample_work_items {
+        fill_with_sample_work_items(&database, &factory).await?;
     }
     let app_state = AppState {
         factory: Arc::new(factory),
         database,
-        gitlab: gitlab.map(Arc::new),
+        gitlab_issue_source: gitlab_issue_source.map(Arc::new),
     };
     start_first_sync(&app_state).await;
     serve(app_state).await
@@ -71,10 +71,13 @@ fn gitlab_issue_source(
     }))
 }
 
-async fn fill_with_sample_data(database: &PgPool, factory: &Factory) -> Result<(), StartUpError> {
-    let saved_work_item_count = seed_sample_data(database, factory, chrono::Utc::now())
+async fn fill_with_sample_work_items(
+    database: &PgPool,
+    factory: &Factory,
+) -> Result<(), StartUpError> {
+    let saved_work_item_count = seed_sample_work_items(database, factory, chrono::Utc::now())
         .await
-        .map_err(StartUpError::SampleData)?;
+        .map_err(StartUpError::SampleWorkItems)?;
     if saved_work_item_count > 0 {
         tracing::info!("saved {saved_work_item_count} sample work items");
     }

@@ -34,7 +34,7 @@ pub fn restriction_takes(factory: &Factory, line: &Line, work_item: &WorkItem) -
     };
     let takes_origin = match line_only.by_email {
         None => true,
-        Some(by_email) => by_email == work_item.created_by_email,
+        Some(created_by_email) => created_by_email == work_item.created_by_email,
     };
     let takes_categories =
         !line_only.no_other_category || !carries_another_category(factory, line, work_item);

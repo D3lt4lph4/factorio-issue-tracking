@@ -31,12 +31,12 @@ impl<'a> ReadableFeatureSource<'a> {
 
 /// The features of an issue: its epic, or its labels starting with the prefix (the title is the rest of the label).
 pub(crate) fn features_of_issue(
-    feature_source: &ReadableFeatureSource,
-    epic: Option<&EpicJson>,
+    readable_feature_source: &ReadableFeatureSource,
+    epic_json: Option<&EpicJson>,
     labels: &[String],
 ) -> Vec<FeatureAtSource> {
-    match feature_source {
-        ReadableFeatureSource::Epic => epic.map(feature_of_epic).into_iter().collect(),
+    match readable_feature_source {
+        ReadableFeatureSource::Epic => epic_json.map(feature_of_epic).into_iter().collect(),
         ReadableFeatureSource::LabelPrefix(prefix) => labels
             .iter()
             .filter_map(|label| feature_of_label(label, prefix))
@@ -44,11 +44,11 @@ pub(crate) fn features_of_issue(
     }
 }
 
-fn feature_of_epic(epic: &EpicJson) -> FeatureAtSource {
+fn feature_of_epic(epic_json: &EpicJson) -> FeatureAtSource {
     FeatureAtSource {
-        source_ref: epic.id.to_string(),
-        title: epic.title.clone(),
-        web_url: epic.url.clone(),
+        source_ref: epic_json.id.to_string(),
+        title: epic_json.title.clone(),
+        web_url: epic_json.url.clone(),
         state: None,
     }
 }
@@ -73,12 +73,12 @@ mod tests {
 
     #[test]
     fn the_epic_becomes_the_feature() {
-        let epic = EpicJson {
+        let epic_json = EpicJson {
             id: 7,
             title: "Billing".to_string(),
             url: Some("https://gitlab.example/groups/g/-/epics/1".to_string()),
         };
-        let features = features_of_issue(&ReadableFeatureSource::Epic, Some(&epic), &[]);
+        let features = features_of_issue(&ReadableFeatureSource::Epic, Some(&epic_json), &[]);
         assert_eq!(features[0].source_ref, "7");
         assert_eq!(features[0].title, "Billing");
         assert!(features_of_issue(&ReadableFeatureSource::Epic, None, &[]).is_empty());
@@ -93,15 +93,18 @@ mod tests {
             "feature::Portal",
         ]
         .map(String::from);
-        let source = ReadableFeatureSource::LabelPrefix("feature::");
-        let features = features_of_issue(&source, None, &labels);
-        let titles: Vec<_> = features.iter().map(|f| f.title.as_str()).collect();
+        let readable_feature_source = ReadableFeatureSource::LabelPrefix("feature::");
+        let features = features_of_issue(&readable_feature_source, None, &labels);
+        let titles: Vec<_> = features
+            .iter()
+            .map(|feature| feature.title.as_str())
+            .collect();
         assert_eq!(titles, ["Billing", "Portal"]);
         assert_eq!(features[0].source_ref, "feature::Billing");
     }
 
     #[test]
-    fn parent_is_not_supported_yet() {
+    fn the_parent_of_an_issue_cannot_be_its_feature_yet() {
         let error = ReadableFeatureSource::of(&FeatureSource::Parent).unwrap_err();
         assert!(error.to_string().contains("not supported yet"));
     }

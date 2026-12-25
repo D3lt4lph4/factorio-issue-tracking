@@ -23,10 +23,10 @@ mod tests {
     #[test]
     fn the_project_path_is_what_stands_before_the_mark() {
         for full in ["group/sub/project#12", "group/sub/project!12"] {
-            let references = ReferencesJson {
+            let references_json = ReferencesJson {
                 full: full.to_string(),
             };
-            assert_eq!(references.project_path(), "group/sub/project");
+            assert_eq!(references_json.project_path(), "group/sub/project");
         }
     }
 }

@@ -37,70 +37,65 @@ pub fn last_step(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{
-        added, category_first, december, ends, factory, feeds, line, step, with_exit, with_storage,
-        work_item,
-    };
-
-    fn two_lines() -> Factory {
-        factory(vec![
-            with_exit(
-                line("spec", vec![step("spec::draft", 1, 1.0)], feeds("dev")),
-                "spec::no-dev",
-            ),
-            with_storage(
-                line(
-                    "dev",
-                    vec![step("dev::doing", 1, 1.0), step("dev::review", 1, 1.0)],
-                    ends(),
-                ),
-                "dev::backlog",
-                None,
-            ),
-        ])
-    }
+    use crate::test_fixtures::*;
 
     #[test]
-    fn last_step_uses_history_when_labels_were_removed() {
-        let work_item = work_item(1, &[]);
-        let doing = added(1, "dev::doing", december(8));
-        let review = added(1, "dev::review", december(9));
+    fn a_closed_item_without_labels_was_last_at_the_step_added_last() {
+        let factory = factory(vec![
+            line("spec").with_step(step("spec::draft")).feeding("dev"),
+            line("dev")
+                .with_step(step("dev::doing"))
+                .with_step(step("dev::review")),
+        ]);
+        let work_item = work_item(1);
+        let into_doing = added(1, "dev::doing", december(8));
+        let into_review = added(1, "dev::review", december(9));
         assert_eq!(
-            last_step(&two_lines(), &work_item, &[&review, &doing]),
+            last_step(&factory, &work_item, &[&into_review, &into_doing]),
             Some(StepAddress {
                 line_index: 1,
                 step_index: 1
             })
         );
-        assert_eq!(last_step(&two_lines(), &work_item, &[]), None);
+        assert_eq!(last_step(&factory, &work_item, &[]), None);
     }
 
+    // dev and support share the step label `dev::go-prod`.
+
     #[test]
-    fn the_last_step_of_a_closed_item_is_on_the_line_of_its_category_among_lines_sharing_a_label() {
-        // dev and support share `dev::go-prod`: a closed support request still ended on the support line.
-        let mut resolved = work_item(1, &["cat::support"]);
-        resolved.state = "closed".to_string();
-        let doing = added(1, "support::doing", december(8));
-        let go_prod = added(1, "dev::go-prod", december(9));
+    fn a_closed_support_request_was_last_at_a_step_of_the_support_line() {
+        let factory = bugs_dev_and_support_factory();
+        let support_request = work_item(1)
+            .labelled(&["cat::support"])
+            .closed_on(december(10));
+        let into_doing = added(1, "support::doing", december(8));
+        let into_go_prod = added(1, "dev::go-prod", december(9));
         assert_eq!(
-            last_step(&category_first(), &resolved, &[&doing]),
+            last_step(&factory, &support_request, &[&into_doing]),
             Some(StepAddress {
                 line_index: 2,
                 step_index: 0
             })
         );
         assert_eq!(
-            last_step(&category_first(), &resolved, &[&doing, &go_prod]),
+            last_step(&factory, &support_request, &[&into_doing, &into_go_prod]),
             Some(StepAddress {
                 line_index: 2,
                 step_index: 1
             })
         );
-        let mut released = work_item(2, &["cat::dev"]);
-        released.state = "closed".to_string();
-        let released_go_prod = added(2, "dev::go-prod", december(9));
+    }
+
+    #[test]
+    fn a_closed_development_was_last_at_the_shared_step_of_the_dev_line() {
+        let development = work_item(2).labelled(&["cat::dev"]).closed_on(december(10));
+        let into_go_prod = added(2, "dev::go-prod", december(9));
         assert_eq!(
-            last_step(&category_first(), &released, &[&released_go_prod]),
+            last_step(
+                &bugs_dev_and_support_factory(),
+                &development,
+                &[&into_go_prod]
+            ),
             Some(StepAddress {
                 line_index: 1,
                 step_index: 1

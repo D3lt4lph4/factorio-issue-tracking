@@ -12,21 +12,23 @@ pub fn path_below<'a>(containing_path: &str, project_path: &'a str) -> Option<&'
 mod tests {
     use super::*;
 
+    const GROUP_PATH: &str = "acme/product";
+
     #[test]
     fn a_project_below_a_path_is_told_by_the_rest_of_its_path() {
         assert_eq!(
-            path_below("acme/product", "acme/product/mobile/app"),
+            path_below(GROUP_PATH, "acme/product/mobile/app"),
             Some("mobile/app")
         );
     }
 
     #[test]
     fn a_path_that_only_starts_with_the_same_letters_is_not_below() {
-        assert_eq!(path_below("acme/product", "acme/products/app"), None);
+        assert_eq!(path_below(GROUP_PATH, "acme/products/app"), None);
     }
 
     #[test]
     fn a_path_is_not_below_itself() {
-        assert_eq!(path_below("acme/product", "acme/product"), None);
+        assert_eq!(path_below(GROUP_PATH, GROUP_PATH), None);
     }
 }

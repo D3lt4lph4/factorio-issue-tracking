@@ -38,43 +38,56 @@ fn check_paths(section: &'static str, paths: &[String]) -> Result<(), ConfigErro
 mod tests {
     use super::*;
 
-    fn file(groups: &[&str], projects: &[&str]) -> GitlabFile {
-        GitlabFile {
-            groups: groups.iter().map(|path| path.to_string()).collect(),
-            projects: projects.iter().map(|path| path.to_string()).collect(),
-        }
+    fn paths(paths: &[&str]) -> Vec<String> {
+        paths.iter().map(|path| path.to_string()).collect()
     }
 
     #[test]
     fn full_paths_are_accepted() {
-        let scope = validate_gitlab_scope(&file(&["example-group", "a/b"], &["a/b/c"])).unwrap();
-        assert_eq!(scope.groups, ["example-group", "a/b"]);
-        assert_eq!(scope.projects, ["a/b/c"]);
+        let gitlab_file = GitlabFile {
+            groups: paths(&["example-group", "a/b"]),
+            projects: paths(&["a/b/c"]),
+        };
+        let gitlab_scope = validate_gitlab_scope(&gitlab_file).unwrap();
+        assert_eq!(gitlab_scope.groups, ["example-group", "a/b"]);
+        assert_eq!(gitlab_scope.projects, ["a/b/c"]);
     }
 
     #[test]
-    fn nothing_configured_is_accepted() {
+    fn a_configuration_naming_no_group_or_project_is_accepted() {
+        let gitlab_file = GitlabFile {
+            groups: vec![],
+            projects: vec![],
+        };
         assert_eq!(
-            validate_gitlab_scope(&file(&[], &[])).unwrap(),
+            validate_gitlab_scope(&gitlab_file).unwrap(),
             GitlabScope::default()
         );
     }
 
     #[test]
-    fn slashes_at_the_ends_and_spaces_are_rejected() {
-        for bad in ["/group", "group/", "my group", "", "a//b"] {
-            let error = validate_gitlab_scope(&file(&[bad], &[])).unwrap_err();
+    fn a_path_that_is_not_a_full_path_is_rejected() {
+        for invalid_path in ["/group", "group/", "my group", "", "a//b"] {
+            let gitlab_file = GitlabFile {
+                groups: paths(&[invalid_path]),
+                projects: vec![],
+            };
+            let config_error = validate_gitlab_scope(&gitlab_file).unwrap_err();
             assert!(
-                matches!(error, ConfigError::InvalidGitlabPath { .. }),
-                "{bad}"
+                matches!(config_error, ConfigError::InvalidGitlabPath { .. }),
+                "{invalid_path}"
             );
         }
     }
 
     #[test]
     fn a_path_listed_twice_is_rejected() {
-        let error = validate_gitlab_scope(&file(&[], &["a/b", "a/b"])).unwrap_err();
-        assert!(error.to_string().contains("`a/b`"));
-        assert!(error.to_string().contains("projects"));
+        let gitlab_file = GitlabFile {
+            groups: vec![],
+            projects: paths(&["a/b", "a/b"]),
+        };
+        let error_message = validate_gitlab_scope(&gitlab_file).unwrap_err().to_string();
+        assert!(error_message.contains("`a/b`"));
+        assert!(error_message.contains("projects"));
     }
 }

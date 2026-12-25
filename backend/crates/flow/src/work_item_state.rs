@@ -10,11 +10,11 @@ pub fn is_open(work_item: &WorkItem) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::work_item;
+    use crate::test_fixtures::*;
 
     #[test]
     fn closed_state_is_not_open() {
-        let mut work_item = work_item(1, &[]);
+        let mut work_item = work_item(1);
         assert!(is_open(&work_item));
         work_item.state = "closed".to_string();
         assert!(!is_open(&work_item));

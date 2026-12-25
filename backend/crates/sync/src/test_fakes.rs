@@ -17,7 +17,7 @@ use crate::issue_source::IssueSource;
 use crate::sync_store::SyncStore;
 
 pub fn issue(id: i64) -> Issue {
-    let at = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    let created_at = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
     Issue {
         work_item: WorkItem {
             id,
@@ -31,8 +31,8 @@ pub fn issue(id: i64) -> Issue {
             iteration: None,
             start_date: None,
             due_date: None,
-            created_at: at,
-            updated_at: at,
+            created_at,
+            updated_at: created_at,
             closed_at: None,
             labels: vec![],
             created_by_email: false,
@@ -54,7 +54,7 @@ pub fn open_feature(source_ref: &str) -> FeatureAtSource {
 pub struct FakeSource {
     pub issues: Vec<Issue>,
     /// What the source says is open; `None` for a source that tells no state.
-    pub open_features: Option<Vec<FeatureAtSource>>,
+    pub open_features_at_source: Option<Vec<FeatureAtSource>>,
     pub fail_label_changes: bool,
     pub since_asked: Mutex<Vec<Option<DateTime<Utc>>>>,
 }
@@ -108,7 +108,7 @@ impl IssueSource for FakeSource {
     }
 
     async fn open_features(&self) -> Result<Option<Vec<FeatureAtSource>>, GitlabError> {
-        Ok(self.open_features.clone())
+        Ok(self.open_features_at_source.clone())
     }
 }
 
@@ -116,9 +116,9 @@ impl IssueSource for FakeSource {
 #[derive(Default)]
 pub struct FakeStore {
     pub sync_runs: Mutex<Vec<SyncRun>>,
-    pub saved_work_items: Mutex<Vec<SyncedWorkItem>>,
-    /// One entry per time the open features were saved.
-    pub open_features_saved: Mutex<Vec<Vec<FeatureAtSource>>>,
+    pub saved_synced_work_items: Mutex<Vec<SyncedWorkItem>>,
+    /// One list per time the open features were saved.
+    pub saved_open_features_at_source: Mutex<Vec<Vec<FeatureAtSource>>>,
     /// How many work items were already saved each time the open features were.
     pub work_item_counts_before_open_features: Mutex<Vec<usize>>,
 }
@@ -126,11 +126,11 @@ pub struct FakeStore {
 impl SyncStore for FakeStore {
     async fn start(&self) -> Result<SyncRunStart, StoreError> {
         let mut sync_runs = self.sync_runs.lock().unwrap();
-        if let Some(running) = sync_runs
+        if let Some(running_sync_run) = sync_runs
             .iter()
             .find(|sync_run| sync_run.state == SyncState::Running)
         {
-            return Ok(SyncRunStart::AlreadyRunning(running.clone()));
+            return Ok(SyncRunStart::AlreadyRunning(running_sync_run.clone()));
         }
         let sync_run = SyncRun {
             id: sync_runs.len() as i64 + 1,
@@ -158,7 +158,7 @@ impl SyncStore for FakeStore {
     }
 
     async fn save(&self, synced_work_item: &SyncedWorkItem) -> Result<(), StoreError> {
-        self.saved_work_items
+        self.saved_synced_work_items
             .lock()
             .unwrap()
             .push(synced_work_item.clone());
@@ -167,17 +167,17 @@ impl SyncStore for FakeStore {
 
     async fn save_open_features(
         &self,
-        open_features: &[FeatureAtSource],
+        open_features_at_source: &[FeatureAtSource],
     ) -> Result<(), StoreError> {
-        let saved_work_item_count = self.saved_work_items.lock().unwrap().len();
+        let saved_work_item_count = self.saved_synced_work_items.lock().unwrap().len();
         self.work_item_counts_before_open_features
             .lock()
             .unwrap()
             .push(saved_work_item_count);
-        self.open_features_saved
+        self.saved_open_features_at_source
             .lock()
             .unwrap()
-            .push(open_features.to_vec());
+            .push(open_features_at_source.to_vec());
         Ok(())
     }
 

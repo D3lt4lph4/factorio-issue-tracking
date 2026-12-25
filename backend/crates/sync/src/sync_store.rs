@@ -21,7 +21,7 @@ pub trait SyncStore: Sync {
     /// Records the features open at the source; every other stored feature becomes closed.
     fn save_open_features(
         &self,
-        open_features: &[FeatureAtSource],
+        open_features_at_source: &[FeatureAtSource],
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
     fn finish_succeeded(
         &self,
@@ -50,9 +50,9 @@ impl SyncStore for PgPool {
 
     async fn save_open_features(
         &self,
-        open_features: &[FeatureAtSource],
+        open_features_at_source: &[FeatureAtSource],
     ) -> Result<(), StoreError> {
-        feature::save_open(self, open_features).await
+        feature::save_open(self, open_features_at_source).await
     }
 
     async fn finish_succeeded(

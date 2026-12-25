@@ -67,64 +67,39 @@ fn cycle_text(line_keys: &[&str]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_line::{LineBuilder, line};
 
-    fn line(key: &str, destination: LineDestination) -> Line {
-        Line {
-            key: key.to_string(),
-            name: key.to_string(),
-            steps: vec![],
-            exits: vec![],
-            storage: None,
-            category: None,
-            only: None,
-            group: None,
-            flows: factory_domain::line::ColumnFlow::Down,
-            parked: vec![],
-            ships_by: factory_domain::line::Shipping::Rocket,
-            destination,
-        }
-    }
-
-    fn feeds(key: &str, target: &str) -> Line {
-        line(
-            key,
-            LineDestination::Feeds {
-                line: target.to_string(),
-            },
-        )
-    }
-
-    fn ends(key: &str) -> Line {
-        line(
-            key,
-            LineDestination::EndsAt {
-                state: "done".to_string(),
-            },
-        )
+    #[test]
+    fn a_chain_of_lines_whose_last_ends_is_accepted() {
+        let lines = [line("a").feeding("b"), line("b").feeding("c"), line("c")];
+        assert!(validate_feeds(&lines).is_ok());
     }
 
     #[test]
-    fn chain_ending_in_an_end_is_accepted() {
-        assert!(validate_feeds(&[feeds("a", "b"), feeds("b", "c"), ends("c")]).is_ok());
+    fn a_line_feeding_an_unknown_line_is_rejected_naming_it() {
+        let config_error = validate_feeds(&[line("a").feeding("nowhere")]).unwrap_err();
+        assert!(config_error.to_string().contains("`nowhere`"));
     }
 
     #[test]
-    fn unknown_target_is_rejected() {
-        let error = validate_feeds(&[feeds("a", "nowhere")]).unwrap_err();
-        assert!(error.to_string().contains("`nowhere`"));
+    fn a_line_feeding_itself_is_rejected() {
+        let config_error = validate_feeds(&[line("a").feeding("a")]).unwrap_err();
+        assert!(matches!(config_error, ConfigError::FeedsItself { .. }));
     }
 
     #[test]
-    fn feeding_itself_is_rejected() {
-        let error = validate_feeds(&[feeds("a", "a")]).unwrap_err();
-        assert!(matches!(error, ConfigError::FeedsItself { .. }));
-    }
-
-    #[test]
-    fn cycle_is_rejected() {
-        let error =
-            validate_feeds(&[feeds("a", "b"), feeds("b", "c"), feeds("c", "a")]).unwrap_err();
-        assert!(matches!(error, ConfigError::FeedsCycle { .. }));
-        assert!(error.to_string().contains("`a` -> `b` -> `c` -> `a`"));
+    fn a_cycle_of_lines_is_rejected_naming_every_line() {
+        let lines = [
+            line("a").feeding("b"),
+            line("b").feeding("c"),
+            line("c").feeding("a"),
+        ];
+        let config_error = validate_feeds(&lines).unwrap_err();
+        assert!(matches!(config_error, ConfigError::FeedsCycle { .. }));
+        assert!(
+            config_error
+                .to_string()
+                .contains("`a` -> `b` -> `c` -> `a`")
+        );
     }
 }

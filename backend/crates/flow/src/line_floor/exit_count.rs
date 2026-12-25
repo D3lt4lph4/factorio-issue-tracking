@@ -29,7 +29,7 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
         .iter()
         .enumerate()
         .map(|(exit_index, exit)| {
-            let in_this_exit = ItemPosition::InExit {
+            let item_position_in_exit = ItemPosition::InExit {
                 line_index,
                 exit_index,
             };
@@ -39,7 +39,7 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
                     .positioned_work_items
                     .iter()
                     .filter(|positioned_work_item| {
-                        positioned_work_item.item_position == in_this_exit
+                        positioned_work_item.item_position == item_position_in_exit
                     })
                     .filter(|positioned_work_item| {
                         counts_in_exit(
@@ -56,28 +56,27 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{
-        december, ends, everything_until, factory, line, positioned_factory, step,
-        synced_work_items, with_exit, work_item,
-    };
+    use crate::test_fixtures::*;
+    use factory_domain::factory::Factory;
+
+    /// The line `a` has two exits, `b` has none.
+    fn factory_with_two_exits() -> Factory {
+        factory(vec![
+            line("a").with_exit("a::no").with_exit("a::dup"),
+            line("b"),
+        ])
+    }
 
     #[test]
-    fn counts_per_exit() {
-        let factory = factory(vec![
-            with_exit(
-                with_exit(line("a", vec![step("a::x", 1, 1.0)], ends()), "a::no"),
-                "a::dup",
-            ),
-            line("b", vec![step("b::x", 1, 1.0)], ends()),
+    fn each_exit_of_a_line_counts_its_own_items() {
+        let factory = factory_with_two_exits();
+        let synced_factory = synced_work_items(&[
+            work_item(1).labelled(&["a::dup"]),
+            work_item(2).labelled(&["a::dup"]),
+            work_item(3).labelled(&["a::no"]),
         ]);
-        let work_items = [
-            work_item(1, &["a::dup"]),
-            work_item(2, &["a::dup"]),
-            work_item(3, &["a::no"]),
-        ];
-        let synced_factory = synced_work_items(&work_items);
-        let period = everything_until(december(11));
-        let positioned_factory = positioned_factory(&factory, &synced_factory, &period);
+        let snapshot_period = everything_until(december(11));
+        let positioned_factory = positioned_factory(&factory, &synced_factory, &snapshot_period);
         assert_eq!(
             exit_counts(&positioned_factory, 0),
             vec![
@@ -95,13 +94,15 @@ mod tests {
     }
 
     #[test]
-    fn closed_items_count_within_the_window_only() {
-        let mut work_item = work_item(1, &[]);
-        assert!(counts_in_exit(&work_item, Some(december(20))));
-        work_item.state = "closed".to_string();
-        work_item.closed_at = Some(december(10));
-        assert!(counts_in_exit(&work_item, None));
-        assert!(counts_in_exit(&work_item, Some(december(9))));
-        assert!(!counts_in_exit(&work_item, Some(december(11))));
+    fn an_open_item_counts_in_its_exit_whatever_the_period() {
+        assert!(counts_in_exit(&work_item(1), Some(december(20))));
+    }
+
+    #[test]
+    fn a_closed_item_counts_in_its_exit_only_when_closed_within_the_period() {
+        let closed_work_item = work_item(1).closed_on(december(10));
+        assert!(counts_in_exit(&closed_work_item, None));
+        assert!(counts_in_exit(&closed_work_item, Some(december(9))));
+        assert!(!counts_in_exit(&closed_work_item, Some(december(11))));
     }
 }

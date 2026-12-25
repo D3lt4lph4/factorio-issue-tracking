@@ -79,8 +79,8 @@ impl GitlabClient {
     fn wait_before_retry(&self, response: &Response, resource_read: &str) -> Duration {
         let retry_after = response.headers().get(RETRY_AFTER);
         let seconds_asked = retry_after
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.trim().parse::<u64>().ok());
+            .and_then(|header_value| header_value.to_str().ok())
+            .and_then(|header_text| header_text.trim().parse::<u64>().ok());
         let Some(seconds) = seconds_asked else {
             tracing::warn!(
                 "GitLab's 429 while reading {resource_read} names no readable wait (Retry-After: {retry_after:?})"
@@ -95,15 +95,19 @@ impl GitlabClient {
 /// is not written: it could hold private text.
 async fn log_refusal(response: Response, resource_read: &str) {
     let status = response.status();
-    let refusal: RefusalJson = response.json().await.unwrap_or_default();
-    let explanation: String = [refusal.message, refusal.error, refusal.error_description]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(", ")
-        .chars()
-        .take(MAX_LOGGED_EXPLANATION_CHARS)
-        .collect();
+    let refusal_json: RefusalJson = response.json().await.unwrap_or_default();
+    let explanation: String = [
+        refusal_json.message,
+        refusal_json.error,
+        refusal_json.error_description,
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(", ")
+    .chars()
+    .take(MAX_LOGGED_EXPLANATION_CHARS)
+    .collect();
     if explanation.is_empty() {
         tracing::error!(
             "GitLab answered {status} while reading {resource_read}, without an explanation"

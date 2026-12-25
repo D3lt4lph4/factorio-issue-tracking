@@ -51,14 +51,15 @@ impl ItemAge {
 mod tests {
     use super::*;
 
-    fn after(days_in_step: f64) -> ItemAge {
+    /// At a step expecting two days.
+    fn after_days(days_in_step: f64) -> ItemAge {
         ItemAge {
             days_in_step,
             expected_days: 2.0,
         }
     }
 
-    fn after_with_nothing_expected(days_in_step: f64) -> ItemAge {
+    fn after_days_with_nothing_expected(days_in_step: f64) -> ItemAge {
         ItemAge {
             days_in_step,
             expected_days: 0.0,
@@ -66,27 +67,34 @@ mod tests {
     }
 
     #[test]
-    fn tones_at_their_boundaries() {
-        assert_eq!(after(0.0).age_tone(), AgeTone::Within);
-        assert_eq!(after(2.0).age_tone(), AgeTone::Within);
-        assert_eq!(after(2.1).age_tone(), AgeTone::UpToTwice);
-        assert_eq!(after(4.0).age_tone(), AgeTone::UpToTwice);
-        assert_eq!(after(4.1).age_tone(), AgeTone::Beyond);
+    fn an_item_is_within_its_expected_time_until_that_time_is_over() {
+        assert_eq!(after_days(0.0).age_tone(), AgeTone::Within);
+        assert_eq!(after_days(2.0).age_tone(), AgeTone::Within);
     }
 
     #[test]
-    fn nothing_expected() {
-        assert_eq!(after_with_nothing_expected(0.0).age_tone(), AgeTone::Within);
-        assert_eq!(after_with_nothing_expected(0.5).age_tone(), AgeTone::Beyond);
-        assert_eq!(after_with_nothing_expected(0.0).times_expected(), 0.0);
-        assert_eq!(
-            after_with_nothing_expected(0.5).times_expected(),
-            f64::INFINITY
-        );
+    fn an_item_is_up_to_twice_its_expected_time_until_the_double_is_over() {
+        assert_eq!(after_days(2.1).age_tone(), AgeTone::UpToTwice);
+        assert_eq!(after_days(4.0).age_tone(), AgeTone::UpToTwice);
+        assert_eq!(after_days(4.1).age_tone(), AgeTone::Beyond);
     }
 
     #[test]
-    fn ratio() {
-        assert_eq!(after(3.0).times_expected(), 1.5);
+    fn an_item_that_just_entered_is_within_even_where_nothing_was_expected() {
+        let just_entered = after_days_with_nothing_expected(0.0);
+        assert_eq!(just_entered.age_tone(), AgeTone::Within);
+        assert_eq!(just_entered.times_expected(), 0.0);
+    }
+
+    #[test]
+    fn an_item_is_beyond_as_soon_as_time_passes_where_nothing_was_expected() {
+        let half_a_day_later = after_days_with_nothing_expected(0.5);
+        assert_eq!(half_a_day_later.age_tone(), AgeTone::Beyond);
+        assert_eq!(half_a_day_later.times_expected(), f64::INFINITY);
+    }
+
+    #[test]
+    fn the_days_in_the_step_are_compared_with_those_expected() {
+        assert_eq!(after_days(3.0).times_expected(), 1.5);
     }
 }

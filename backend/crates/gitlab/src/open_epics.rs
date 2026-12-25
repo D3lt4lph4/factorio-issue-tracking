@@ -22,7 +22,7 @@ impl GitlabClient {
         gitlab_scope: &GitlabScope,
     ) -> Result<Vec<FeatureAtSource>, GitlabError> {
         let query = [("state", "opened".to_string())];
-        let mut open_epics: Vec<FeatureAtSource> = Vec::new();
+        let mut open_features_at_source: Vec<FeatureAtSource> = Vec::new();
         for group_path in &gitlab_scope.groups {
             let path = format!("/groups/{}/epics", encoded_path(group_path));
             let resource_read = format!("the epics of group `{group_path}`");
@@ -31,11 +31,11 @@ impl GitlabClient {
                 .await?
             {
                 let source_ref = open_epic_json.id.to_string();
-                if open_epics
+                if open_features_at_source
                     .iter()
-                    .all(|open_epic| open_epic.source_ref != source_ref)
+                    .all(|open_feature| open_feature.source_ref != source_ref)
                 {
-                    open_epics.push(FeatureAtSource {
+                    open_features_at_source.push(FeatureAtSource {
                         source_ref,
                         title: open_epic_json.title,
                         web_url: open_epic_json.web_url,
@@ -44,6 +44,6 @@ impl GitlabClient {
                 }
             }
         }
-        Ok(open_epics)
+        Ok(open_features_at_source)
     }
 }

@@ -13,7 +13,7 @@ pub enum StartUpError {
     #[error("{0}")]
     Database(#[from] StoreError),
     #[error("cannot fill the empty database with sample work items: {0}")]
-    SampleData(StoreError),
+    SampleWorkItems(StoreError),
     #[error("cannot set up the GitLab client: {0}")]
     GitlabClient(#[from] GitlabError),
     #[error("cannot listen on {address}: {source}")]

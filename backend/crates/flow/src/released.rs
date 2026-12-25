@@ -61,140 +61,130 @@ pub fn released_from_line(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{
-        added, by_email, december, ends, factory, feeds, line, step, support_belts, with_exit,
-        without_history, work_item,
-    };
+    use crate::test_fixtures::*;
 
-    fn two_lines() -> Factory {
+    /// spec feeds dev, which ends and has an exit.
+    fn factory_with_a_feeding_line() -> Factory {
         factory(vec![
-            line("spec", vec![step("spec::draft", 1, 1.0)], feeds("dev")),
-            with_exit(
-                line("dev", vec![step("dev::release", 1, 1.0)], ends()),
-                "dev::wont-do",
-            ),
+            line("spec").with_step(step("spec::draft")).feeding("dev"),
+            line("dev")
+                .with_step(step("dev::release"))
+                .with_exit("dev::wont-do"),
         ])
     }
 
-    fn is_released_at(
-        factory: &Factory,
-        work_item: &WorkItem,
-        label_changes: &[&LabelChange],
+    /// Closed on 10 December.
+    fn closed_work_item(labels: &[&str]) -> WorkItem {
+        work_item(1).labelled(labels).closed_on(december(10))
+    }
+
+    /// Whether a work item without history is released, whenever it was closed.
+    fn is_ever_released(work_item: &WorkItem) -> bool {
+        is_released(&without_history(work_item), None)
+    }
+
+    fn is_released(
+        work_item_with_history: &WorkItemWithHistory,
         released_since: Option<DateTime<Utc>>,
     ) -> bool {
-        let work_item_with_history = WorkItemWithHistory {
-            label_changes: label_changes.to_vec(),
-            ..without_history(work_item)
-        };
-        released_from_line(factory, &work_item_with_history, released_since).is_some()
-    }
-
-    fn closed(labels: &[&str]) -> WorkItem {
-        let mut work_item = work_item(1, labels);
-        work_item.state = "closed".to_string();
-        work_item.closed_at = Some(december(10));
-        work_item
+        released_from_line(
+            &factory_with_a_feeding_line(),
+            work_item_with_history,
+            released_since,
+        )
+        .is_some()
     }
 
     #[test]
-    fn closed_at_the_end_of_an_ending_line_is_released_at() {
-        assert!(is_released_at(
-            &two_lines(),
-            &closed(&["dev::release"]),
-            &[],
-            None
-        ));
+    fn an_item_closed_at_the_end_of_an_ending_line_is_released() {
+        assert!(is_ever_released(&closed_work_item(&["dev::release"])));
     }
 
     #[test]
-    fn open_item_is_not_released() {
-        assert!(!is_released_at(
-            &two_lines(),
-            &work_item(1, &["dev::release"]),
-            &[],
-            None
-        ));
+    fn an_open_item_is_not_released() {
+        assert!(!is_ever_released(&work_item(1).labelled(&["dev::release"])));
     }
 
     #[test]
-    fn closed_on_a_feeding_line_is_not_released() {
-        assert!(!is_released_at(
-            &two_lines(),
-            &closed(&["spec::draft"]),
-            &[],
-            None
-        ));
+    fn an_item_closed_on_a_feeding_line_is_not_released() {
+        assert!(!is_ever_released(&closed_work_item(&["spec::draft"])));
     }
 
     #[test]
-    fn closed_through_an_exit_is_not_released() {
-        assert!(!is_released_at(
-            &two_lines(),
-            &closed(&["dev::release", "dev::wont-do"]),
-            &[],
-            None
-        ));
+    fn an_item_closed_through_an_exit_is_not_released() {
+        assert!(!is_ever_released(&closed_work_item(&[
+            "dev::release",
+            "dev::wont-do"
+        ])));
     }
 
     #[test]
-    fn labels_removed_on_close_are_found_in_history() {
+    fn an_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
+        let closed_work_item = closed_work_item(&[]);
         let into_spec = added(1, "spec::draft", december(7));
         let into_release = added(1, "dev::release", december(9));
-        assert!(is_released_at(
-            &two_lines(),
-            &closed(&[]),
-            &[&into_spec, &into_release],
-            None
-        ));
-        assert!(!is_released_at(&two_lines(), &closed(&[]), &[], None));
+        let work_item_with_history = WorkItemWithHistory {
+            label_changes: vec![&into_spec, &into_release],
+            ..without_history(&closed_work_item)
+        };
+        assert!(is_released(&work_item_with_history, None));
+        assert!(!is_ever_released(&closed_work_item));
     }
 
     #[test]
-    fn released_since_counts_only_recent_ones() {
-        let work_item = closed(&["dev::release"]);
-        assert!(is_released_at(
-            &two_lines(),
-            &work_item,
-            &[],
-            Some(december(10))
-        ));
-        assert!(!is_released_at(
-            &two_lines(),
-            &work_item,
-            &[],
-            Some(december(11))
-        ));
+    fn an_item_closed_before_the_period_is_not_released_in_it() {
+        let closed_work_item = closed_work_item(&["dev::release"]);
+        let work_item_with_history = without_history(&closed_work_item);
+        assert!(is_released(&work_item_with_history, Some(december(10))));
+        assert!(!is_released(&work_item_with_history, Some(december(11))));
     }
 
     #[test]
     fn a_closed_item_ended_on_the_line_of_its_last_step_feeding_or_not() {
-        let lines = two_lines();
+        let factory = factory_with_a_feeding_line();
         assert_eq!(
-            closed_on_line(&lines, &closed(&["spec::draft"]), &[]),
+            closed_on_line(&factory, &closed_work_item(&["spec::draft"]), &[]),
             Some(0)
         );
         assert_eq!(
-            closed_on_line(&lines, &closed(&["dev::release"]), &[]),
+            closed_on_line(&factory, &closed_work_item(&["dev::release"]), &[]),
             Some(1)
         );
         let into_spec = added(1, "spec::draft", december(7));
         let into_release = added(1, "dev::release", december(9));
         assert_eq!(
-            closed_on_line(&lines, &closed(&[]), &[&into_spec, &into_release]),
+            closed_on_line(
+                &factory,
+                &closed_work_item(&[]),
+                &[&into_spec, &into_release]
+            ),
             Some(1)
         );
     }
 
     #[test]
-    fn an_open_item_one_never_at_a_step_and_one_in_an_exit_ended_on_no_line() {
-        let lines = two_lines();
+    fn an_open_item_ended_on_no_line() {
+        let open_work_item = work_item(1).labelled(&["spec::draft"]);
         assert_eq!(
-            closed_on_line(&lines, &work_item(1, &["spec::draft"]), &[]),
+            closed_on_line(&factory_with_a_feeding_line(), &open_work_item, &[]),
             None
         );
-        assert_eq!(closed_on_line(&lines, &closed(&["unrelated"]), &[]), None);
+    }
+
+    #[test]
+    fn a_closed_item_that_was_never_at_a_step_ended_on_no_line() {
+        let never_started = closed_work_item(&["unrelated"]);
         assert_eq!(
-            closed_on_line(&lines, &closed(&["dev::release", "dev::wont-do"]), &[]),
+            closed_on_line(&factory_with_a_feeding_line(), &never_started, &[]),
+            None
+        );
+    }
+
+    #[test]
+    fn an_item_closed_through_an_exit_ended_on_no_line() {
+        let left_by_exit = closed_work_item(&["dev::release", "dev::wont-do"]);
+        assert_eq!(
+            closed_on_line(&factory_with_a_feeding_line(), &left_by_exit, &[]),
             None
         );
     }
@@ -202,37 +192,38 @@ mod tests {
     #[test]
     fn each_ending_line_releases_its_own_items() {
         let factory = factory(vec![
-            line("spec", vec![step("spec::draft", 1, 1.0)], feeds("dev")),
-            line("dev", vec![step("dev::release", 1, 1.0)], ends()),
-            line("ops", vec![step("ops::done", 1, 1.0)], ends()),
+            line("spec").with_step(step("spec::draft")).feeding("dev"),
+            line("dev").with_step(step("dev::release")),
+            line("ops").with_step(step("ops::done")),
         ]);
-        assert_eq!(
-            released_from_line(&factory, &without_history(&closed(&["dev::release"])), None),
-            Some(1)
-        );
-        assert_eq!(
-            released_from_line(&factory, &without_history(&closed(&["ops::done"])), None),
-            Some(2)
-        );
-        assert_eq!(
-            released_from_line(&factory, &without_history(&closed(&["spec::draft"])), None),
-            None
-        );
+        let released_from = |step_label: &str| {
+            let closed_work_item = closed_work_item(&[step_label]);
+            released_from_line(&factory, &without_history(&closed_work_item), None)
+        };
+        assert_eq!(released_from("dev::release"), Some(1));
+        assert_eq!(released_from("ops::done"), Some(2));
+        assert_eq!(released_from("spec::draft"), None);
     }
 
     #[test]
     fn among_lines_sharing_a_step_a_closed_item_ended_on_the_first_that_takes_it() {
-        let haropa = closed(&["cat::support", "support::doing", "Haropa"]);
-        assert_eq!(closed_on_line(&support_belts(), &haropa, &[]), Some(1));
+        let factory = support_belts_factory();
+        let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
+        assert_eq!(closed_on_line(&factory, &of_haropa, &[]), Some(1));
         assert_eq!(
-            released_from_line(&support_belts(), &without_history(&haropa), None),
-            Some(1)
-        );
-        assert_eq!(
-            closed_on_line(&support_belts(), &by_email(haropa), &[]),
+            closed_on_line(&factory, &of_haropa.created_by_email(), &[]),
             Some(0)
         );
-        let other = closed(&["cat::support", "support::doing"]);
-        assert_eq!(closed_on_line(&support_belts(), &other, &[]), Some(2));
+        let of_nobody = closed_work_item(&["cat::support", "support::doing"]);
+        assert_eq!(closed_on_line(&factory, &of_nobody, &[]), Some(2));
+    }
+
+    #[test]
+    fn among_lines_sharing_a_step_the_first_that_takes_a_closed_item_releases_it() {
+        let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
+        assert_eq!(
+            released_from_line(&support_belts_factory(), &without_history(&of_haropa), None),
+            Some(1)
+        );
     }
 }

@@ -92,100 +92,153 @@ fn spilled_items(positioned_factory: &PositionedFactory, line_index: usize) -> V
 
 #[cfg(test)]
 mod tests {
-    use crate::floor_snapshot_fixtures::{categorised, closed, ids, snapshot_of, spilled};
-    use crate::test_fixtures::{by_email, december, support_belts, work_item};
+    use crate::floor_snapshot::FloorSnapshot;
+    use crate::test_fixtures::*;
+
+    fn work_item_ids_at_first_station(
+        floor_snapshot: &FloorSnapshot,
+        line_index: usize,
+    ) -> Vec<i64> {
+        work_item_ids(&floor_snapshot.line_floors[line_index].station_floors[0].floor_items)
+    }
+
+    /// Work items 1 and 3 carry a label of the line `dev` without its category, 2 and 4 with it; 5 is on a line without a
+    /// category.
+    fn floor_of_items_with_or_without_category() -> FloorSnapshot {
+        floor_snapshot_of(
+            &factory_with_categories(),
+            &synced_work_items(&[
+                work_item(1).labelled(&["dev::doing"]),
+                work_item(2).labelled(&["dev::doing", "cat::dev"]),
+                work_item(3).labelled(&["dev::backlog"]),
+                work_item(4).labelled(&["dev::backlog", "cat::dev"]),
+                work_item(5).labelled(&["ops::doing"]),
+            ]),
+        )
+    }
 
     #[test]
-    fn an_item_is_on_a_line_with_a_category_only_with_the_category_and_a_label_of_the_line() {
-        let work_items = [
-            work_item(1, &["dev::doing"]),
-            work_item(2, &["dev::doing", "cat::dev"]),
-            work_item(3, &["dev::backlog"]),
-            work_item(4, &["dev::backlog", "cat::dev"]),
-            // A line without a category: the step alone.
-            work_item(5, &["ops::doing"]),
-        ];
-        let floor = snapshot_of(&categorised(), &work_items);
-        assert_eq!(
-            ids(&floor.line_floors[1].station_floors[0].floor_items),
-            vec![2]
-        );
-        let storage = floor.line_floors[1].storage_floor.as_ref().unwrap();
-        assert_eq!(
-            (
-                storage.work_item_count,
-                storage.stored_items[0].work_item_id
-            ),
-            (1, 4)
-        );
-        assert_eq!(
-            ids(&floor.line_floors[2].station_floors[0].floor_items),
-            vec![5]
-        );
-        // Without the category they lie beside the line whose label they carry, and count as on no line.
-        assert_eq!(spilled(&floor, 1), vec![1, 3]);
-        assert!(floor.ore_patches.is_empty());
-        assert_eq!(
-            (floor.open_work_item_count, floor.off_floor_work_item_count),
-            (5, 2)
-        );
+    fn a_line_with_a_category_holds_only_the_items_carrying_it() {
+        let floor_snapshot = floor_of_items_with_or_without_category();
+        assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 1), vec![2]);
+        let storage_floor = floor_snapshot.line_floors[1].storage_floor.as_ref();
+        let storage_floor = storage_floor.unwrap();
+        assert_eq!(storage_floor.work_item_count, 1);
+        assert_eq!(storage_floor.stored_items[0].work_item_id, 4);
+    }
+
+    #[test]
+    fn a_line_without_a_category_holds_an_item_by_its_step_label_alone() {
+        let floor_snapshot = floor_of_items_with_or_without_category();
+        assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 2), vec![5]);
+    }
+
+    #[test]
+    fn an_item_with_a_label_of_a_line_without_its_category_is_spilled_beside_it() {
+        let floor_snapshot = floor_of_items_with_or_without_category();
+        assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![1, 3]);
+        assert!(floor_snapshot.ore_patches.is_empty());
+    }
+
+    #[test]
+    fn the_spilled_items_count_as_on_no_line() {
+        let floor_snapshot = floor_of_items_with_or_without_category();
+        assert_eq!(floor_snapshot.open_work_item_count, 5);
+        assert_eq!(floor_snapshot.off_floor_work_item_count, 2);
+    }
+
+    /// Work items carrying the category `cat::dev`, among them one on its line, one closed and one of two categories.
+    fn floor_of_items_of_the_dev_category() -> FloorSnapshot {
+        floor_snapshot_of(
+            &factory_with_categories(),
+            &synced_work_items(&[
+                work_item(1)
+                    .labelled(&["cat::dev", "dev::stale"])
+                    .last_touched_on(december(10)),
+                work_item(2)
+                    .labelled(&["cat::dev"])
+                    .last_touched_on(december(8)),
+                // On the line: not spilled.
+                work_item(3).labelled(&["cat::dev", "dev::doing"]),
+                // Closed: never spilled.
+                work_item(4).labelled(&["cat::dev"]).closed_on(december(8)),
+                work_item(5).labelled(&["cat::dev", "cat::spec"]),
+            ]),
+        )
     }
 
     #[test]
     fn an_open_item_of_a_line_category_with_none_of_its_labels_is_spilled_beside_it() {
-        let mut recent = work_item(1, &["cat::dev", "dev::stale"]);
-        recent.updated_at = december(10);
-        let mut old = work_item(2, &["cat::dev"]);
-        old.updated_at = december(8);
-        let work_items = [
-            recent,
-            old,
-            // On the line: not spilled.
-            work_item(3, &["cat::dev", "dev::doing"]),
-            // Closed: never spilled.
-            closed(4, &["cat::dev"], 8),
-            // Two categories: the first line in file order.
-            work_item(5, &["cat::dev", "cat::spec"]),
-        ];
-        let floor = snapshot_of(&categorised(), &work_items);
-        assert_eq!(spilled(&floor, 0), vec![5]);
+        let floor_snapshot = floor_of_items_of_the_dev_category();
         // The longest untouched first.
-        assert_eq!(spilled(&floor, 1), vec![2, 1]);
-        assert!(spilled(&floor, 2).is_empty());
-        assert!(floor.ore_patches.is_empty());
-        assert_eq!(floor.off_floor_work_item_count, 3);
+        assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![2, 1]);
+        assert!(floor_snapshot.ore_patches.is_empty());
+        assert_eq!(floor_snapshot.off_floor_work_item_count, 3);
     }
 
     #[test]
-    fn each_belt_of_a_shared_process_shows_only_the_work_items_it_takes() {
-        let work_items = [
-            work_item(1, &["cat::support", "support::doing", "Haropa"]),
-            by_email(work_item(2, &["cat::support", "support::doing", "Haropa"])),
-            work_item(3, &["cat::support", "support::doing"]),
-            // In the storages, then spilled.
-            by_email(work_item(4, &["cat::support", "support::new", "Haropa"])),
-            work_item(5, &["cat::support", "support::new"]),
-            work_item(6, &["cat::support", "Haropa"]),
-            // Closed after its step: in the rocket of its belt.
-            closed(7, &["cat::support", "support::doing", "Haropa"], 8),
-        ];
-        let floor = snapshot_of(&support_belts(), &work_items);
-        let on_step = |line: usize| ids(&floor.line_floors[line].station_floors[0].floor_items);
-        let stored = |line: usize| {
-            floor.line_floors[line]
-                .storage_floor
-                .as_ref()
-                .unwrap()
-                .work_item_count
-        };
-        assert_eq!(
-            (on_step(0), on_step(1), on_step(2)),
-            (vec![2], vec![1], vec![3])
-        );
-        assert_eq!((stored(0), stored(1), stored(2)), (1, 0, 1));
-        assert_eq!(spilled(&floor, 1), vec![6]);
-        assert!(spilled(&floor, 0).is_empty() && spilled(&floor, 2).is_empty());
-        let total = |line: usize| floor.line_floors[line].silo.closed_work_item_count;
-        assert_eq!((total(0), total(1), total(2)), (0, 1, 0));
+    fn an_item_of_two_categories_is_spilled_beside_the_first_line_in_file_order() {
+        let floor_snapshot = floor_of_items_of_the_dev_category();
+        assert_eq!(spilled_work_item_ids(&floor_snapshot, 0), vec![5]);
+        assert!(spilled_work_item_ids(&floor_snapshot, 2).is_empty());
+    }
+
+    /// Work items of Haropa by e-mail, of Haropa and of nobody: at the shared step, in the storage, spilled and closed.
+    fn floor_of_support_belts() -> FloorSnapshot {
+        floor_snapshot_of(
+            &support_belts_factory(),
+            &synced_work_items(&[
+                work_item(1).labelled(&["cat::support", "support::doing", "Haropa"]),
+                work_item(2)
+                    .labelled(&["cat::support", "support::doing", "Haropa"])
+                    .created_by_email(),
+                work_item(3).labelled(&["cat::support", "support::doing"]),
+                work_item(4)
+                    .labelled(&["cat::support", "support::new", "Haropa"])
+                    .created_by_email(),
+                work_item(5).labelled(&["cat::support", "support::new"]),
+                work_item(6).labelled(&["cat::support", "Haropa"]),
+                work_item(7)
+                    .labelled(&["cat::support", "support::doing", "Haropa"])
+                    .closed_on(december(8)),
+            ]),
+        )
+    }
+
+    #[test]
+    fn each_belt_of_a_shared_process_works_only_on_the_items_it_takes() {
+        let floor_snapshot = floor_of_support_belts();
+        assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 0), vec![2]);
+        assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 1), vec![1]);
+        assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 2), vec![3]);
+    }
+
+    #[test]
+    fn each_belt_of_a_shared_process_stores_only_the_items_it_takes() {
+        let floor_snapshot = floor_of_support_belts();
+        let stored_work_item_counts: Vec<u32> = floor_snapshot
+            .line_floors
+            .iter()
+            .map(|line_floor| line_floor.storage_floor.as_ref().unwrap().work_item_count)
+            .collect();
+        assert_eq!(stored_work_item_counts, vec![1, 0, 1]);
+    }
+
+    #[test]
+    fn an_item_is_spilled_beside_the_only_belt_that_takes_it() {
+        let floor_snapshot = floor_of_support_belts();
+        assert!(spilled_work_item_ids(&floor_snapshot, 0).is_empty());
+        assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![6]);
+        assert!(spilled_work_item_ids(&floor_snapshot, 2).is_empty());
+    }
+
+    #[test]
+    fn a_closed_item_is_in_the_silo_of_the_belt_that_takes_it() {
+        let closed_work_item_counts: Vec<u32> = floor_of_support_belts()
+            .line_floors
+            .iter()
+            .map(|line_floor| line_floor.silo.closed_work_item_count)
+            .collect();
+        assert_eq!(closed_work_item_counts, vec![0, 1, 0]);
     }
 }

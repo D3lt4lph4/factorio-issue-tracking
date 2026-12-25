@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 use factory_domain::iteration::Iteration;
 use factory_domain::merge_request::MergeRequest;
 
-use crate::rich_factory::{BILLING, CLOSED_EPIC, PORTAL};
+use crate::rich_factory::{BILLING_ID, CLOSED_EPIC_ID, PORTAL_ID};
 use crate::work_item_with_history::{
     WorkItemWithHistory, december, merge_request, november, work_item,
 };
@@ -94,7 +94,7 @@ fn at_the_steps_of_the_feeding_line() -> Vec<WorkItemWithHistory> {
         )
         .with_labels(&["cat::spec"])
         .label_added("spec::draft", december(15))
-        .of_feature(BILLING)
+        .of_feature(BILLING_ID)
         .planned_in(current_quarter())
         .assigned_to(&["ana", "bob"]),
     ]
@@ -111,13 +111,13 @@ fn at_the_steps_of_development() -> Vec<WorkItemWithHistory> {
             .with_labels(&["cat::dev"])
             .label_added("dev::doing", december(14))
             .due_on(day_of_december(17))
-            .of_feature(CLOSED_EPIC),
+            .of_feature(CLOSED_EPIC_ID),
         work_item(201, "TASK-201 in work far beyond its expected time")
             .with_labels(&["cat::dev"])
             .label_added("dev::doing", december(1))
             .due_on(day_of_december(15))
-            .of_feature(BILLING)
-            .of_feature(PORTAL),
+            .of_feature(BILLING_ID)
+            .of_feature(PORTAL_ID),
         work_item(204, "No identifier, fails both checks, no date")
             .without_description()
             .with_labels(&["cat::dev"])
@@ -148,7 +148,7 @@ fn at_the_steps_of_development() -> Vec<WorkItemWithHistory> {
             .label_removed("dev::review", december(9))
             .label_added("dev::review", december(16))
             .due_on(day_of_december(31))
-            .of_feature(PORTAL)
+            .of_feature(PORTAL_ID)
             .with_merge_request(MergeRequest {
                 state: "merged".to_string(),
                 reviewers: vec!["cleo".to_string()],
@@ -184,7 +184,7 @@ fn in_the_storage_of_development() -> Vec<WorkItemWithHistory> {
         work_item(302, "TASK-302 stored with priority 2")
             .with_labels(&["cat::dev", "priority::2"])
             .label_added("dev::backlog", december(3))
-            .of_feature(BILLING),
+            .of_feature(BILLING_ID),
         work_item(303, "TASK-303 stored with priority 1, recently")
             .with_labels(&["cat::dev", "priority::1"])
             .label_added("dev::backlog", december(11))
@@ -206,7 +206,7 @@ fn in_the_parked_tanks() -> Vec<WorkItemWithHistory> {
             .with_labels(&["cat::dev", "dev::on-hold"])
             .label_added("dev::doing", december(3))
             .last_touched_at(december(9))
-            .of_feature(BILLING),
+            .of_feature(BILLING_ID),
         work_item(312, "TASK-312 parked for longer, from the storage")
             .with_labels(&["cat::dev", "dev::on-hold", "dev::backlog"])
             .last_touched_at(december(3)),
@@ -259,13 +259,13 @@ fn on_the_support_belts() -> Vec<WorkItemWithHistory> {
             .in_project("acme/clients/haropa-test")
             .with_labels(&["cat::support", "urgency::2"])
             .label_added("support::inbox", december(8))
-            .of_feature(PORTAL),
+            .of_feature(PORTAL_ID),
         // Two members equally far beyond their expected time: the feature is stuck at the first, in file order.
         work_item(406, "TASK-406 as late as 201, of the same feature")
             .with_labels(&["cat::support", "Haropa"])
             .created_by_email()
             .label_added("support::answer", december(1))
-            .of_feature(PORTAL),
+            .of_feature(PORTAL_ID),
     ]
 }
 
@@ -294,7 +294,7 @@ fn spilled() -> Vec<WorkItemWithHistory> {
         work_item(601, "TASK-601 a category and no label of its line")
             .with_labels(&["cat::dev"])
             .last_touched_at(december(10))
-            .of_feature(BILLING),
+            .of_feature(BILLING_ID),
         work_item(602, "TASK-602 a step label without the category")
             .with_labels(&["dev::doing"])
             .last_touched_at(december(4)),
@@ -320,7 +320,7 @@ fn ore() -> Vec<WorkItemWithHistory> {
     vec![
         work_item(701, "TASK-701 without label, in the largest patch")
             .in_project("acme/product/api")
-            .of_feature(PORTAL),
+            .of_feature(PORTAL_ID),
         work_item(702, "TASK-702 in the largest patch, untouched for longer")
             .in_project("acme/product/api")
             .with_labels(&["idea"])
@@ -341,7 +341,7 @@ fn through_an_exit() -> Vec<WorkItemWithHistory> {
             .with_labels(&["cat::dev"])
             .label_added("dev::doing", december(9))
             .label_added("dev::dropped", december(15))
-            .of_feature(BILLING)
+            .of_feature(BILLING_ID)
             .closed_at(december(15)),
         work_item(802, "TASK-802 still open in an exit").with_labels(&[
             "cat::dev",
@@ -359,7 +359,7 @@ fn closed_on_a_line() -> Vec<WorkItemWithHistory> {
         work_item(811, "TASK-811 released during the current sprint")
             .with_labels(&["cat::dev"])
             .label_added("dev::release", december(14))
-            .of_feature(BILLING)
+            .of_feature(BILLING_ID)
             .planned_in(ended_sprint())
             .assigned_to(&["bob"])
             .closed_at(december(15)),
@@ -381,7 +381,7 @@ fn closed_on_a_line() -> Vec<WorkItemWithHistory> {
         work_item(814, "TASK-814 released during the iteration without title")
             .with_labels(&["cat::dev", "dev::release"])
             .planned_in(ended_iteration_without_title())
-            .of_feature(PORTAL)
+            .of_feature(PORTAL_ID)
             .closed_at(november(20)),
         work_item(815, "TASK-815 closed on the line feeding another")
             .with_labels(&["cat::spec"])

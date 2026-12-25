@@ -13,7 +13,7 @@ pub(crate) trait StoredWord: Copy + 'static {
         Self::EVERY_VALUE
             .iter()
             .copied()
-            .find(|value| value.stored_word() == word)
+            .find(|known_value| known_value.stored_word() == word)
             .ok_or_else(|| sqlx::Error::ColumnDecode {
                 index: column.to_string(),
                 source: format!("the database holds `{word}`, which the program does not know")
@@ -69,7 +69,7 @@ mod tests {
     }
 
     #[test]
-    fn a_word_the_program_does_not_know_is_an_error_naming_the_column_and_the_word() {
+    fn the_error_about_an_unknown_word_names_it_with_its_column() {
         let message = FeatureState::from_stored_word("paused", "state")
             .unwrap_err()
             .to_string();

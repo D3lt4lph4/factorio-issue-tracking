@@ -90,11 +90,16 @@ impl WorkItemWithHistory {
         self
     }
 
-    fn push_label_change(&mut self, label: &str, action: LabelAction, changed_at: DateTime<Utc>) {
+    fn push_label_change(
+        &mut self,
+        label: &str,
+        label_action: LabelAction,
+        changed_at: DateTime<Utc>,
+    ) {
         self.label_changes.push(LabelChange {
             work_item_id: self.work_item.id,
             label: label.to_string(),
-            action,
+            action: label_action,
             changed_at,
         });
     }

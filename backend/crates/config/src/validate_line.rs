@@ -106,7 +106,7 @@ fn validated_shipping(line_key: &str, line_file: &LineFile) -> Result<Shipping, 
 fn validated_flow(
     line_key: &str,
     line_file: &LineFile,
-    ships_by: Shipping,
+    shipping: Shipping,
 ) -> Result<ColumnFlow, ConfigError> {
     let flows = match line_file.flows.as_deref() {
         None | Some("down") => ColumnFlow::Down,
@@ -118,7 +118,7 @@ fn validated_flow(
             });
         }
     };
-    if line_file.flows.is_some() && ships_by != Shipping::Train {
+    if line_file.flows.is_some() && shipping != Shipping::Train {
         return Err(ConfigError::FlowsWithoutTrain {
             line_key: line_key.to_string(),
         });
@@ -130,9 +130,9 @@ fn validated_flow(
 fn refuse_train_line_with_exits(
     line_key: &str,
     line_file: &LineFile,
-    ships_by: Shipping,
+    shipping: Shipping,
 ) -> Result<(), ConfigError> {
-    if ships_by == Shipping::Train && !line_file.exits.is_empty() {
+    if shipping == Shipping::Train && !line_file.exits.is_empty() {
         return Err(ConfigError::TrainLineWithExits {
             line_key: line_key.to_string(),
         });
@@ -177,17 +177,18 @@ mod tests {
 
     use crate::factory_file::{ExitFile, StepFile, StorageFile};
 
-    fn step(places: u32, expected_days: f64, requires: &[&str]) -> StepFile {
+    fn doing_step_file() -> StepFile {
         StepFile {
             name: "Doing".to_string(),
             label: "dev::doing".to_string(),
-            places,
-            expected_days,
-            requires: requires.iter().map(|value| value.to_string()).collect(),
+            places: 1,
+            expected_days: 1.0,
+            requires: vec![],
         }
     }
 
-    fn line(steps: Vec<StepFile>, feeds: Option<&str>, ends_at: Option<&str>) -> LineFile {
+    /// A valid line: one step, an end, nothing optional.
+    fn development_line_file() -> LineFile {
         LineFile {
             name: "Development".to_string(),
             category: None,
@@ -196,108 +197,142 @@ mod tests {
             flows: None,
             parked: vec![],
             ships_by: None,
-            steps,
+            steps: vec![doing_step_file()],
             exits: vec![],
             storage: None,
-            feeds: feeds.map(str::to_string),
-            ends_at: ends_at.map(str::to_string),
+            feeds: None,
+            ends_at: Some("released".to_string()),
         }
     }
 
-    #[test]
-    fn line_without_steps_is_rejected() {
-        let error =
-            validate_line("development", &line(vec![], None, Some("released"))).unwrap_err();
-        assert!(matches!(error, ConfigError::LineWithoutSteps { .. }));
-        assert!(error.to_string().contains("`development`"));
+    fn development_line_file_with_step(step_file: StepFile) -> LineFile {
+        LineFile {
+            steps: vec![step_file],
+            ..development_line_file()
+        }
+    }
+
+    fn validated_development(line_file: &LineFile) -> Result<Line, ConfigError> {
+        validate_line("development", line_file)
     }
 
     #[test]
-    fn zero_places_is_rejected() {
-        let error = validate_line(
-            "development",
-            &line(vec![step(0, 1.0, &[])], None, Some("released")),
-        )
-        .unwrap_err();
-        assert!(matches!(error, ConfigError::PlacesBelowOne { .. }));
-        assert!(error.to_string().contains("`Doing` of line `development`"));
+    fn a_line_without_steps_is_rejected_naming_it() {
+        let line_file = LineFile {
+            steps: vec![],
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(config_error, ConfigError::LineWithoutSteps { .. }));
+        assert!(config_error.to_string().contains("`development`"));
     }
 
     #[test]
-    fn zero_expected_days_is_rejected() {
-        let error = validate_line(
-            "development",
-            &line(vec![step(1, 0.0, &[])], None, Some("released")),
-        )
-        .unwrap_err();
-        assert!(matches!(error, ConfigError::ExpectedDaysNotPositive { .. }));
+    fn a_step_without_a_place_is_rejected_naming_it() {
+        let line_file = development_line_file_with_step(StepFile {
+            places: 0,
+            ..doing_step_file()
+        });
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(config_error, ConfigError::PlacesBelowOne { .. }));
+        assert!(
+            config_error
+                .to_string()
+                .contains("`Doing` of line `development`")
+        );
     }
 
     #[test]
-    fn unknown_requirement_is_rejected() {
-        let error = validate_line(
-            "development",
-            &line(vec![step(1, 1.0, &["coffee"])], None, Some("released")),
-        )
-        .unwrap_err();
-        assert!(matches!(error, ConfigError::UnknownRequirement { .. }));
+    fn a_step_expecting_no_day_is_rejected() {
+        let line_file = development_line_file_with_step(StepFile {
+            expected_days: 0.0,
+            ..doing_step_file()
+        });
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::ExpectedDaysNotPositive { .. }
+        ));
     }
 
     #[test]
-    fn known_requirements_are_accepted() {
-        let line = validate_line(
-            "development",
-            &line(
-                vec![step(1, 1.0, &["merge_request", "reviewer"])],
-                None,
-                Some("released"),
-            ),
-        )
-        .unwrap();
+    fn a_step_with_an_unknown_requirement_is_rejected() {
+        let line_file = development_line_file_with_step(StepFile {
+            requires: vec!["coffee".to_string()],
+            ..doing_step_file()
+        });
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::UnknownRequirement { .. }
+        ));
+    }
+
+    #[test]
+    fn the_known_requirements_of_a_step_are_accepted() {
+        let line_file = development_line_file_with_step(StepFile {
+            requires: vec!["merge_request".to_string(), "reviewer".to_string()],
+            ..doing_step_file()
+        });
         assert_eq!(
-            line.steps[0].requires,
+            validated_development(&line_file).unwrap().steps[0].requires,
             vec![StepRequirement::MergeRequest, StepRequirement::Reviewer]
         );
     }
 
     #[test]
-    fn a_category_is_kept_and_a_line_without_one_has_none() {
-        let mut line_file = line(vec![step(1, 1.0, &[])], None, Some("released"));
+    fn a_line_keeps_the_category_it_names() {
+        let line_file = LineFile {
+            category: Some("cat::dev".to_string()),
+            ..development_line_file()
+        };
         assert_eq!(
-            validate_line("development", &line_file).unwrap().category,
-            None
-        );
-        line_file.category = Some("cat::dev".to_string());
-        assert_eq!(
-            validate_line("development", &line_file).unwrap().category,
+            validated_development(&line_file).unwrap().category,
             Some("cat::dev".to_string())
         );
     }
 
     #[test]
+    fn a_line_naming_no_category_has_none() {
+        assert_eq!(
+            validated_development(&development_line_file())
+                .unwrap()
+                .category,
+            None
+        );
+    }
+
+    #[test]
     fn an_empty_category_is_rejected() {
-        let mut line_file = line(vec![step(1, 1.0, &[])], None, Some("released"));
-        line_file.category = Some(" ".to_string());
-        let error = validate_line("development", &line_file).unwrap_err();
-        assert!(matches!(error, ConfigError::CategoryEmpty { .. }));
-        assert!(error.to_string().contains("`development`"));
+        let line_file = LineFile {
+            category: Some(" ".to_string()),
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(config_error, ConfigError::CategoryEmpty { .. }));
+        assert!(config_error.to_string().contains("`development`"));
     }
 
     #[test]
-    fn line_with_both_feeds_and_ends_at_is_rejected() {
-        let error = validate_line(
-            "development",
-            &line(vec![step(1, 1.0, &[])], Some("other"), Some("released")),
-        )
-        .unwrap_err();
-        assert!(error.to_string().contains("but has both"));
+    fn a_line_that_feeds_another_but_also_ends_is_rejected() {
+        let line_file = LineFile {
+            feeds: Some("other".to_string()),
+            ends_at: Some("released".to_string()),
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(config_error.to_string().contains("but has both"));
     }
 
     #[test]
-    fn line_with_neither_feeds_nor_ends_at_is_rejected() {
-        let error =
-            validate_line("development", &line(vec![step(1, 1.0, &[])], None, None)).unwrap_err();
-        assert!(error.to_string().contains("but has neither"));
+    fn a_line_that_neither_feeds_another_nor_ends_is_rejected() {
+        let line_file = LineFile {
+            feeds: None,
+            ends_at: None,
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(config_error.to_string().contains("but has neither"));
     }
 
     /// Everything that can be wrong with one line, in the order it is looked for.
@@ -375,8 +410,8 @@ mod tests {
             }
         }
 
-        fn reported_by(error: &ConfigError) -> Self {
-            match error {
+        fn reported_by(config_error: &ConfigError) -> Self {
+            match config_error {
                 ConfigError::LineWithoutSteps { .. } => Self::NoStep,
                 ConfigError::PlacesBelowOne { .. } => Self::NoPlace,
                 ConfigError::ExpectedDaysNotPositive { .. } => Self::NoExpectedDays,
@@ -410,15 +445,15 @@ mod tests {
 
     #[test]
     fn of_two_faults_of_a_line_the_first_looked_for_is_reported() {
-        for (index, earlier_fault) in LINE_FAULTS_IN_ORDER.into_iter().enumerate() {
-            for later_fault in &LINE_FAULTS_IN_ORDER[index + 1..] {
-                let mut line_file = line(vec![step(1, 1.0, &[])], None, Some("released"));
+        for (fault_index, earlier_fault) in LINE_FAULTS_IN_ORDER.into_iter().enumerate() {
+            for later_fault in &LINE_FAULTS_IN_ORDER[fault_index + 1..] {
+                let mut line_file = development_line_file();
                 // The later fault first: when both set the same key, the earlier one stays.
                 later_fault.introduce_in(&mut line_file);
                 earlier_fault.introduce_in(&mut line_file);
-                let error = validate_line("development", &line_file).unwrap_err();
+                let config_error = validated_development(&line_file).unwrap_err();
                 assert_eq!(
-                    LineFault::reported_by(&error),
+                    LineFault::reported_by(&config_error),
                     earlier_fault,
                     "with {later_fault:?} on the same line"
                 );
@@ -428,8 +463,23 @@ mod tests {
 
     #[test]
     fn a_fault_of_the_first_step_is_reported_before_one_of_the_second() {
-        let steps = vec![step(1, 1.0, &["coffee"]), step(0, 1.0, &[])];
-        let error = validate_line("development", &line(steps, None, Some("released"))).unwrap_err();
-        assert!(matches!(error, ConfigError::UnknownRequirement { .. }));
+        let line_file = LineFile {
+            steps: vec![
+                StepFile {
+                    requires: vec!["coffee".to_string()],
+                    ..doing_step_file()
+                },
+                StepFile {
+                    places: 0,
+                    ..doing_step_file()
+                },
+            ],
+            ..development_line_file()
+        };
+        let config_error = validated_development(&line_file).unwrap_err();
+        assert!(matches!(
+            config_error,
+            ConfigError::UnknownRequirement { .. }
+        ));
     }
 }

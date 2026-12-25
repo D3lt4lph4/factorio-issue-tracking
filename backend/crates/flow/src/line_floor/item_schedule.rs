@@ -82,233 +82,162 @@ pub fn item_schedule(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{
-        december, december_noon, ends, everything_until, factory, feeds, line, step,
-        without_history, work_item,
-    };
+    use crate::test_fixtures::*;
     use chrono::{DateTime, Utc};
     use factory_domain::iteration::Iteration;
 
-    fn date(day: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 12, day).unwrap()
+    fn day_of_december(day: u32) -> NaiveDate {
+        december(day).date_naive()
     }
 
     /// spec (2 + 3 days) feeds dev (4 + 1 days), which ends.
-    fn chain() -> Factory {
+    fn chained_factory() -> Factory {
         factory(vec![
-            line(
-                "spec",
-                vec![step("spec::a", 1, 2.0), step("spec::b", 1, 3.0)],
-                feeds("dev"),
-            ),
-            line(
-                "dev",
-                vec![step("dev::a", 1, 4.0), step("dev::b", 1, 1.0)],
-                ends(),
-            ),
-            line("other", vec![step("other::a", 1, 50.0)], ends()),
+            line("spec")
+                .with_step(step("spec::a").expecting_days(2.0))
+                .with_step(step("spec::b").expecting_days(3.0))
+                .feeding("dev"),
+            line("dev")
+                .with_step(step("dev::a").expecting_days(4.0))
+                .with_step(step("dev::b").expecting_days(1.0)),
+            line("other").with_step(step("other::a").expecting_days(50.0)),
         ])
     }
 
-    /// The schedule of a work item at that step of `chain` since `entered_at`.
-    fn schedule_of(
+    /// The address of the step of `chained_factory` with that label.
+    fn step_address(step_label: &str) -> StepAddress {
+        let factory = chained_factory();
+        StepAddress::all(&factory)
+            .find(|step_address| step_address.step_in(&factory).label == step_label)
+            .unwrap()
+    }
+
+    /// The first step of `spec`, the first and the last of `dev`.
+    const FIRST_STEP: &str = "spec::a";
+    const FOUR_DAY_STEP: &str = "dev::a";
+    const LAST_STEP: &str = "dev::b";
+
+    /// The schedule of a work item that has just entered that step.
+    fn schedule_on_entering(
+        step_label: &str,
         work_item: &WorkItem,
-        step_address: StepAddress,
         entered_at: DateTime<Utc>,
-        now: DateTime<Utc>,
     ) -> ItemSchedule {
+        let work_item_at_step = WorkItemAtStep {
+            work_item_with_history: &without_history(work_item),
+            step_address: step_address(step_label),
+            entered_at,
+            several_steps: false,
+        };
+        schedule_at(entered_at, &work_item_at_step)
+    }
+
+    fn schedule_at(now: DateTime<Utc>, work_item_at_step: &WorkItemAtStep) -> ItemSchedule {
         item_schedule(
-            &PositionedFactory::new(&chain(), vec![], &everything_until(now)),
-            &WorkItemAtStep {
-                work_item_with_history: &without_history(work_item),
-                step_address,
-                entered_at,
-                several_steps: false,
-            },
+            &PositionedFactory::new(&chained_factory(), vec![], &everything_until(now)),
+            work_item_at_step,
         )
     }
 
     #[test]
-    fn days_ahead_follow_feeds_to_the_end() {
-        let factory = chain();
+    fn the_days_ahead_follow_the_feeds_to_the_end() {
+        let factory = chained_factory();
         assert_eq!(
-            expected_days_ahead(
-                &factory,
-                StepAddress {
-                    line_index: 0,
-                    step_index: 0
-                },
-                0.5
-            ),
+            expected_days_ahead(&factory, step_address(FIRST_STEP), 0.5),
             1.5 + 3.0 + 4.0 + 1.0
         );
         assert_eq!(
-            expected_days_ahead(
-                &factory,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                0.0
-            ),
+            expected_days_ahead(&factory, step_address(LAST_STEP), 0.0),
             1.0
         );
     }
 
     #[test]
-    fn overdue_step_leaves_nothing_of_itself() {
-        let factory = chain();
+    fn a_step_beyond_its_expected_time_adds_no_day_ahead() {
         assert_eq!(
-            expected_days_ahead(
-                &factory,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 0
-                },
-                9.0
-            ),
+            expected_days_ahead(&chained_factory(), step_address(FOUR_DAY_STEP), 9.0),
             1.0
         );
     }
 
     #[test]
-    fn no_date_is_none() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = None;
+    fn an_item_without_any_date_has_no_schedule() {
+        let work_item = work_item(1).without_due_date();
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                december(8),
-                december(8)
-            ),
+            schedule_on_entering(LAST_STEP, &work_item, december(8)),
             ItemSchedule::None
         );
     }
 
     #[test]
-    fn past_date_is_late() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = Some(date(8));
+    fn an_item_is_late_once_its_date_is_past() {
+        let work_item = work_item(1).due_on(day_of_december(8));
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                december(9),
-                december(9)
-            ),
+            schedule_on_entering(LAST_STEP, &work_item, december(9)),
             ItemSchedule::Late
         );
     }
 
     #[test]
-    fn due_today_with_enough_time_is_on_track() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = Some(date(8));
+    fn an_item_due_today_with_enough_time_is_on_track() {
+        let work_item = work_item(1).due_on(day_of_december(8));
         // Tuesday 00:00, due that Tuesday: one day left and one day expected.
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                december(8),
-                december(8)
-            ),
+            schedule_on_entering(LAST_STEP, &work_item, december(8)),
             ItemSchedule::OnTrack
         );
     }
 
     #[test]
-    fn too_little_time_left_is_at_risk() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = Some(date(10));
+    fn an_item_with_too_little_time_left_is_at_risk() {
+        let work_item = work_item(1).due_on(day_of_december(10));
         // Monday noon: 3.5 working days left; 5 days expected ahead from dev::a.
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 0
-                },
-                december_noon(7),
-                december_noon(7)
-            ),
+            schedule_on_entering(FOUR_DAY_STEP, &work_item, december_noon(7)),
             ItemSchedule::AtRisk
         );
     }
 
     #[test]
-    fn due_date_on_a_weekend_counts_up_to_friday() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = Some(date(13)); // Sunday
-        let now = december(11); // Friday 00:00: one working day left
+    fn a_due_date_on_a_weekend_leaves_the_time_up_to_friday() {
+        let due_on_sunday = work_item(1).due_on(day_of_december(13));
+        // Friday 00:00: one working day left, and one expected at the last step.
+        let friday = december(11);
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                now,
-                now
-            ),
+            schedule_on_entering(LAST_STEP, &due_on_sunday, friday),
             ItemSchedule::OnTrack
         );
+        let work_item_two_days_at_step = WorkItemAtStep {
+            work_item_with_history: &without_history(&due_on_sunday),
+            step_address: step_address(FOUR_DAY_STEP),
+            entered_at: december(9),
+            several_steps: false,
+        };
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 0
-                },
-                december(9),
-                now
-            ),
-            ItemSchedule::AtRisk
-        );
-        // On the Sunday itself no working time is left.
-        assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                december_noon(13),
-                december_noon(13)
-            ),
+            schedule_at(friday, &work_item_two_days_at_step),
             ItemSchedule::AtRisk
         );
     }
 
     #[test]
-    fn iteration_end_stands_in_for_a_missing_due_date() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = None;
-        work_item.iteration = Some(Iteration {
+    fn no_working_time_is_left_on_a_weekend_due_date_itself() {
+        let due_on_sunday = work_item(1).due_on(day_of_december(13));
+        assert_eq!(
+            schedule_on_entering(LAST_STEP, &due_on_sunday, december_noon(13)),
+            ItemSchedule::AtRisk
+        );
+    }
+
+    #[test]
+    fn the_end_of_the_iteration_stands_in_for_a_missing_due_date() {
+        let work_item = work_item(1).without_due_date().planned_in(Iteration {
             title: "Sprint".to_string(),
             start_date: None,
-            due_date: Some(date(8)),
+            due_date: Some(day_of_december(8)),
         });
-        assert_eq!(item_deadline(&work_item), Some(date(8)));
+        assert_eq!(item_deadline(&work_item), Some(day_of_december(8)));
         assert_eq!(
-            schedule_of(
-                &work_item,
-                StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                december(9),
-                december(9)
-            ),
+            schedule_on_entering(LAST_STEP, &work_item, december(9)),
             ItemSchedule::Late
         );
     }

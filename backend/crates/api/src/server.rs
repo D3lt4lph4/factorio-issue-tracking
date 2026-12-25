@@ -29,64 +29,54 @@ mod tests {
 
     use super::*;
 
-    async fn get_json(path: &str) -> (StatusCode, Value) {
+    /// The router of a factory of one line, without GitLab settings. The pool never connects: no route tested here touches
+    /// the database.
+    fn test_router() -> Router {
         let factory = factory_config::parse_factory(
-            "features: { source: epic }\nlines:\n  development:\n    name: Development\n    steps:\n      - { name: Doing, label: \"dev::doing\", places: 1, expected_days: 1 }\n    ends_at: released\n",
+            r#"
+features: { source: epic }
+lines:
+  development:
+    name: Development
+    steps:
+      - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
+    ends_at: released
+"#,
         )
         .unwrap();
-        // The pool never connects: neither route touches the database.
         let database = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody@localhost/none")
             .unwrap();
-        let app = router(AppState {
+        router(AppState {
             factory: Arc::new(factory),
             database,
-            gitlab: None,
-        });
-        let response = app
-            .oneshot(Request::get(path).body(Body::empty()).unwrap())
-            .await
-            .unwrap();
+            gitlab_issue_source: None,
+        })
+    }
+
+    async fn answer_to(request: Request<Body>) -> (StatusCode, Value) {
+        let response = test_router().oneshot(request).await.unwrap();
         let status = response.status();
-        let bytes = response.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap())
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        (status, serde_json::from_slice(&body).unwrap())
+    }
+
+    fn get(route_path: &str) -> Request<Body> {
+        Request::get(route_path).body(Body::empty()).unwrap()
     }
 
     #[tokio::test]
-    async fn health_answers_ok() {
-        let (status, body) = get_json("/api/health").await;
+    async fn the_health_route_answers_ok() {
+        let (status, body) = answer_to(get("/api/health")).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["status"], "ok");
     }
 
     #[tokio::test]
     async fn starting_a_sync_without_gitlab_settings_says_so() {
-        let factory = factory_config::parse_factory(
-            "features: { source: epic }
-lines:
-  development:
-    name: Development
-    steps:
-      - { name: Doing, label: \"dev::doing\", places: 1, expected_days: 1 }
-    ends_at: released
-",
-        )
-        .unwrap();
-        let database = sqlx::postgres::PgPoolOptions::new()
-            .connect_lazy("postgres://nobody@localhost/none")
-            .unwrap();
-        let app = router(AppState {
-            factory: Arc::new(factory),
-            database,
-            gitlab: None,
-        });
-        let response = app
-            .oneshot(Request::post("/api/sync").body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-        let bytes = response.into_body().collect().await.unwrap().to_bytes();
-        let body: Value = serde_json::from_slice(&bytes).unwrap();
+        let request = Request::post("/api/sync").body(Body::empty()).unwrap();
+        let (status, body) = answer_to(request).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert!(
             body["error"]
                 .as_str()
@@ -96,8 +86,8 @@ lines:
     }
 
     #[tokio::test]
-    async fn factory_serves_the_lines_in_order() {
-        let (status, body) = get_json("/api/factory").await;
+    async fn the_factory_route_serves_the_lines_in_order() {
+        let (status, body) = answer_to(get("/api/factory")).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["lines"][0]["key"], "development");
         assert_eq!(body["lines"][0]["steps"][0]["label"], "dev::doing");

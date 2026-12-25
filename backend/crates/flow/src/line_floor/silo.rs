@@ -180,60 +180,72 @@ fn closed_during<'a>(
 mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
-    use crate::floor_snapshot_fixtures::{closed, snapshot};
-    use crate::test_fixtures::{added, december, work_item};
-    use chrono::TimeZone;
+    use crate::line_floor::LineFloor;
+    use crate::test_fixtures::*;
     use factory_domain::iteration::Iteration;
+    use factory_domain::label_change::LabelChange;
+    use factory_domain::synced_factory::SyncedFactory;
 
-    fn day(year: i32, month: u32, day: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(year, month, day).unwrap()
+    /// The day written as in `2026-12-19`.
+    fn date(iso_date: &str) -> NaiveDate {
+        iso_date.parse().unwrap()
     }
 
-    /// Three iterations of four weeks that follow each other, as GitLab makes them: no title.
-    fn october_iteration() -> Iteration {
-        iteration("", day(2026, 10, 25), day(2026, 11, 21))
+    /// The instant (UTC) written as in `2026-12-19 23:00`.
+    fn utc(iso_instant: &str) -> DateTime<Utc> {
+        format!("{iso_instant}:00Z").parse().unwrap()
     }
 
-    fn december_iteration() -> Iteration {
-        iteration("", day(2026, 11, 22), day(2026, 12, 19))
-    }
+    // Four iterations of four weeks that follow each other, as GitLab makes them: no title.
 
-    fn january_iteration() -> Iteration {
-        iteration("", day(2026, 12, 20), day(2027, 1, 16))
-    }
-
-    fn iteration(title: &str, start: NaiveDate, due: NaiveDate) -> Iteration {
+    fn september_iteration() -> Iteration {
         Iteration {
-            title: title.to_string(),
-            start_date: Some(start),
-            due_date: Some(due),
+            title: String::new(),
+            start_date: Some(date("2026-09-27")),
+            due_date: Some(date("2026-10-24")),
         }
     }
 
-    fn planned_in(id: i64, iteration: Iteration) -> WorkItem {
-        let mut work_item = work_item(id, &["dev::doing"]);
-        work_item.iteration = Some(iteration);
-        work_item
+    fn october_iteration() -> Iteration {
+        Iteration {
+            title: String::new(),
+            start_date: Some(date("2026-10-25")),
+            due_date: Some(date("2026-11-21")),
+        }
     }
 
-    /// A work item of no iteration, closed at that hour (UTC) of that day.
-    fn closed_on(id: i64, date: NaiveDate, hour: u32) -> WorkItem {
-        let mut work_item = work_item(id, &["dev::go-prod"]);
-        work_item.state = "closed".to_string();
-        work_item.closed_at = Some(Utc.from_utc_datetime(&date.and_hms_opt(hour, 0, 0).unwrap()));
-        work_item
+    fn december_iteration() -> Iteration {
+        Iteration {
+            title: String::new(),
+            start_date: Some(date("2026-11-22")),
+            due_date: Some(date("2026-12-19")),
+        }
+    }
+
+    fn january_iteration() -> Iteration {
+        Iteration {
+            title: String::new(),
+            start_date: Some(date("2026-12-20")),
+            due_date: Some(date("2027-01-16")),
+        }
+    }
+
+    /// One open work item planned in each of these iterations.
+    fn planned_in_each(iterations: &[Iteration]) -> Vec<WorkItem> {
+        iterations
+            .iter()
+            .zip(1..)
+            .map(|(iteration, work_item_id)| work_item(work_item_id).planned_in(iteration.clone()))
+            .collect()
     }
 
     /// A day of the December iteration.
     fn today() -> NaiveDate {
-        day(2026, 12, 14)
+        date("2026-12-14")
     }
 
-    fn silo_with(
-        work_items: &[WorkItem],
-        closed_work_items: &[&WorkItem],
-        today: NaiveDate,
-    ) -> Silo {
+    /// The silo of a line where `closed_work_items` were closed, the iterations being those `work_items` are planned in.
+    fn silo_on(today: NaiveDate, work_items: &[WorkItem], closed_work_items: &[&WorkItem]) -> Silo {
         silo_of(
             &started_iterations(work_items.iter(), today),
             closed_work_items,
@@ -241,7 +253,7 @@ mod tests {
         )
     }
 
-    fn windows(rockets: &[Rocket]) -> Vec<(NaiveDate, NaiveDate)> {
+    fn rocket_dates(rockets: &[Rocket]) -> Vec<(NaiveDate, NaiveDate)> {
         rockets
             .iter()
             .map(|rocket| (rocket.start_date, rocket.due_date))
@@ -251,74 +263,73 @@ mod tests {
     // A rocket is one iteration.
 
     #[test]
-    fn the_iteration_containing_today_is_loading_and_the_ended_ones_are_launched_most_recent_first()
-    {
-        let september = iteration("", day(2026, 9, 27), day(2026, 10, 24));
-        let work_items = [
-            planned_in(1, september),
-            planned_in(2, december_iteration()),
-            planned_in(3, october_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[], today());
-        let loading = silo.loading_rocket.unwrap();
+    fn the_rocket_of_the_iteration_containing_today_is_loading() {
+        let work_items = planned_in_each(&[
+            september_iteration(),
+            december_iteration(),
+            october_iteration(),
+        ]);
+        let loading_rocket = silo_on(today(), &work_items, &[]).loading_rocket.unwrap();
+        assert_eq!(loading_rocket.start_date, date("2026-11-22"));
+        assert_eq!(loading_rocket.due_date, date("2026-12-19"));
+    }
+
+    #[test]
+    fn the_rockets_of_the_ended_iterations_are_launched_the_most_recent_first() {
+        let work_items = planned_in_each(&[
+            september_iteration(),
+            december_iteration(),
+            october_iteration(),
+        ]);
         assert_eq!(
-            (loading.start_date, loading.due_date),
-            (day(2026, 11, 22), day(2026, 12, 19))
-        );
-        assert_eq!(
-            windows(&silo.launched_rockets),
+            rocket_dates(&silo_on(today(), &work_items, &[]).launched_rockets),
             vec![
-                (day(2026, 10, 25), day(2026, 11, 21)),
-                (day(2026, 9, 27), day(2026, 10, 24))
+                (date("2026-10-25"), date("2026-11-21")),
+                (date("2026-09-27"), date("2026-10-24"))
             ]
         );
     }
 
     #[test]
     fn an_iteration_that_has_not_started_is_no_rocket() {
-        let work_items = [
-            planned_in(1, december_iteration()),
-            planned_in(2, january_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[], today());
-        assert_eq!(silo.loading_rocket.unwrap().due_date, day(2026, 12, 19));
+        let work_items = planned_in_each(&[december_iteration(), january_iteration()]);
+        let silo = silo_on(today(), &work_items, &[]);
+        assert_eq!(silo.loading_rocket.unwrap().due_date, date("2026-12-19"));
         assert!(silo.launched_rockets.is_empty());
     }
 
     #[test]
     fn an_iteration_carried_by_many_work_items_is_one_rocket() {
-        let work_items = [
-            planned_in(1, october_iteration()),
-            planned_in(2, october_iteration()),
-            planned_in(3, october_iteration()),
-            planned_in(4, december_iteration()),
-            planned_in(5, december_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[], today());
+        let work_items = planned_in_each(&[
+            october_iteration(),
+            october_iteration(),
+            october_iteration(),
+            december_iteration(),
+            december_iteration(),
+        ]);
+        let silo = silo_on(today(), &work_items, &[]);
         assert!(silo.loading_rocket.is_some());
         assert_eq!(silo.launched_rockets.len(), 1);
     }
 
     #[test]
-    fn the_title_of_the_iteration_is_the_title_of_the_rocket_and_stays_empty_without_one() {
-        let work_items = [
-            planned_in(
-                1,
-                iteration("Sprint 12", day(2026, 11, 22), day(2026, 12, 19)),
-            ),
-            planned_in(2, october_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[], today());
+    fn a_rocket_has_the_title_of_its_iteration_which_may_be_empty() {
+        let titled_iteration = Iteration {
+            title: "Sprint 12".to_string(),
+            ..december_iteration()
+        };
+        let work_items = planned_in_each(&[titled_iteration, october_iteration()]);
+        let silo = silo_on(today(), &work_items, &[]);
         assert_eq!(silo.loading_rocket.unwrap().title, "Sprint 12");
         assert_eq!(silo.launched_rockets[0].title, "");
     }
 
     #[test]
     fn without_any_iteration_there_is_no_rocket() {
-        let shipped = closed_on(1, day(2026, 12, 2), 10);
-        let silo = silo_with(std::slice::from_ref(&shipped), &[&shipped], today());
+        let closed_work_item = work_item(1).closed_on(utc("2026-12-02 10:00"));
+        let work_items = [closed_work_item.clone()];
         assert_eq!(
-            silo,
+            silo_on(today(), &work_items, &[&closed_work_item]),
             Silo {
                 loading_rocket: None,
                 loading_rocket_items: vec![],
@@ -332,12 +343,9 @@ mod tests {
 
     #[test]
     fn an_item_closed_during_the_current_iteration_is_in_the_loading_rocket() {
-        let shipped = closed_on(7, day(2026, 12, 2), 10);
-        let work_items = [
-            planned_in(1, december_iteration()),
-            planned_in(2, october_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[&shipped], today());
+        let closed_work_item = work_item(7).closed_on(utc("2026-12-02 10:00"));
+        let work_items = planned_in_each(&[december_iteration(), october_iteration()]);
+        let silo = silo_on(today(), &work_items, &[&closed_work_item]);
         assert_eq!(silo.loading_rocket.unwrap().work_item_count, 1);
         assert_eq!(silo.launched_rockets[0].work_item_count, 0);
         assert_eq!(
@@ -349,46 +357,44 @@ mod tests {
                 title: "Item 7".to_string(),
                 web_url: "https://gitlab.example/group/project/-/issues/7".to_string(),
                 assignees: vec![],
-                closed_at: shipped.closed_at.unwrap(),
+                closed_at: utc("2026-12-02 10:00"),
             }]
         );
     }
 
     #[test]
     fn an_item_planned_in_an_earlier_iteration_is_in_the_rocket_of_the_day_it_was_closed() {
-        let mut late = closed_on(7, day(2026, 12, 2), 10);
-        late.iteration = Some(october_iteration());
-        let work_items = [planned_in(1, december_iteration()), late.clone()];
-        let silo = silo_with(&work_items, &[&late], today());
+        let late_work_item = work_item(7)
+            .planned_in(october_iteration())
+            .closed_on(utc("2026-12-02 10:00"));
+        let work_items = [
+            work_item(1).planned_in(december_iteration()),
+            late_work_item.clone(),
+        ];
+        let silo = silo_on(today(), &work_items, &[&late_work_item]);
         assert_eq!(silo.loading_rocket.unwrap().work_item_count, 1);
         assert_eq!(silo.launched_rockets[0].work_item_count, 0);
     }
 
     #[test]
-    fn an_item_closed_during_an_ended_iteration_is_in_that_launched_rocket_and_not_listed() {
-        let shipped = closed_on(7, day(2026, 11, 3), 10);
-        let work_items = [
-            planned_in(1, december_iteration()),
-            planned_in(2, october_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[&shipped], today());
+    fn an_item_closed_during_an_ended_iteration_only_counts_in_that_launched_rocket() {
+        let closed_work_item = work_item(7).closed_on(utc("2026-11-03 10:00"));
+        let work_items = planned_in_each(&[december_iteration(), october_iteration()]);
+        let silo = silo_on(today(), &work_items, &[&closed_work_item]);
         assert_eq!(silo.launched_rockets[0].work_item_count, 1);
         assert_eq!(silo.loading_rocket.unwrap().work_item_count, 0);
         assert!(silo.loading_rocket_items.is_empty());
     }
 
     #[test]
-    fn the_last_day_of_an_iteration_is_in_its_rocket_and_the_next_day_in_the_next() {
-        let last_evening = closed_on(7, day(2026, 12, 19), 23);
-        let next_morning = closed_on(8, day(2026, 12, 20), 0);
-        let work_items = [
-            planned_in(1, december_iteration()),
-            planned_in(2, january_iteration()),
-        ];
-        let silo = silo_with(
+    fn an_iteration_ends_with_its_last_day() {
+        let closed_on_the_last_evening = work_item(7).closed_on(utc("2026-12-19 23:00"));
+        let closed_the_next_morning = work_item(8).closed_on(utc("2026-12-20 00:00"));
+        let work_items = planned_in_each(&[december_iteration(), january_iteration()]);
+        let silo = silo_on(
+            date("2027-01-14"),
             &work_items,
-            &[&last_evening, &next_morning],
-            day(2027, 1, 14),
+            &[&closed_on_the_last_evening, &closed_the_next_morning],
         );
         assert_eq!(silo.launched_rockets[0].work_item_count, 1);
         assert_eq!(silo.loading_rocket.unwrap().work_item_count, 1);
@@ -397,136 +403,165 @@ mod tests {
 
     #[test]
     fn an_item_closed_before_the_oldest_iteration_is_in_no_rocket() {
-        let old = closed_on(7, day(2026, 9, 1), 10);
-        let work_items = [
-            planned_in(1, december_iteration()),
-            planned_in(2, october_iteration()),
-        ];
-        let silo = silo_with(&work_items, &[&old], today());
+        let old_work_item = work_item(7).closed_on(utc("2026-09-01 10:00"));
+        let work_items = planned_in_each(&[december_iteration(), october_iteration()]);
+        let silo = silo_on(today(), &work_items, &[&old_work_item]);
         assert_eq!(silo.loading_rocket.unwrap().work_item_count, 0);
         assert_eq!(silo.launched_rockets[0].work_item_count, 0);
         assert!(silo.loading_rocket_items.is_empty());
     }
 
-    /// The iteration of 22 November to 19 December 2026, which contains the `now` of these tests.
-    fn in_december(mut work_item: WorkItem) -> WorkItem {
-        work_item.iteration = Some(factory_domain::iteration::Iteration {
-            title: String::new(),
-            start_date: chrono::NaiveDate::from_ymd_opt(2026, 11, 22),
-            due_date: chrono::NaiveDate::from_ymd_opt(2026, 12, 19),
-        });
-        work_item
+    // The silos on the whole floor, on 11 December: a day of the December iteration.
+
+    fn floor_with_history(work_items: &[WorkItem], label_changes: &[LabelChange]) -> FloorSnapshot {
+        floor_snapshot_of(
+            &spec_and_dev_factory(),
+            &SyncedFactory {
+                label_changes: label_changes.to_vec(),
+                ..synced_work_items(work_items)
+            },
+        )
     }
 
-    fn loaded(floor: &FloorSnapshot, line: usize) -> Vec<i64> {
-        floor.line_floors[line]
-            .silo
-            .loading_rocket_items
-            .iter()
-            .map(|rocket_item| rocket_item.work_item_id)
-            .collect()
-    }
-
-    #[test]
-    fn every_line_has_a_silo_loaded_with_the_items_closed_on_it() {
-        let work_items = [
-            in_december(closed(1, &["dev::review"], 8)),
-            // Open: in no rocket.
-            in_december(work_item(2, &["dev::doing"])),
-            // Closed on the feeding line: in its rocket, and not released.
-            closed(3, &["spec::draft"], 8),
-        ];
-        let floor = snapshot(&work_items, &[], &[]);
-        assert_eq!(loaded(&floor, 0), vec![3]);
-        assert_eq!(loaded(&floor, 1), vec![1]);
-        assert_eq!(
-            floor.line_floors[1]
-                .silo
-                .loading_rocket
-                .as_ref()
-                .unwrap()
-                .work_item_count,
-            1
-        );
-        assert!(floor.line_floors[1].silo.launched_rockets.is_empty());
-        // A line where nothing was closed has the rocket of the same iteration, empty.
-        assert_eq!(
-            floor.line_floors[2]
-                .silo
-                .loading_rocket
-                .as_ref()
-                .unwrap()
-                .work_item_count,
-            0
-        );
-        assert_eq!(
-            (
-                floor.line_floors[0].released_work_item_count,
-                floor.line_floors[1].released_work_item_count,
-                floor.released_work_item_count
-            ),
-            (0, 1, 1)
-        );
+    /// Work item 1 closed on `dev`, 2 still open on it, 3 closed on `spec`, which feeds it; nothing on the third line.
+    fn floor_with_an_item_closed_on_two_lines() -> FloorSnapshot {
+        floor_snapshot_of(
+            &spec_and_dev_factory(),
+            &synced_work_items(&[
+                work_item(1)
+                    .labelled(&["dev::review"])
+                    .planned_in(december_iteration())
+                    .closed_on(december(8)),
+                work_item(2)
+                    .labelled(&["dev::doing"])
+                    .planned_in(december_iteration()),
+                work_item(3)
+                    .labelled(&["spec::draft"])
+                    .closed_on(december(8)),
+            ]),
+        )
     }
 
     #[test]
-    fn an_item_that_moved_on_to_the_next_line_is_in_no_rocket_until_it_is_closed_there() {
-        let label_changes = [
-            added(1, "spec::draft", december(8)),
-            added(1, "dev::doing", december(9)),
-        ];
-        let open = [in_december(work_item(1, &["dev::doing"]))];
-        let floor = snapshot(&open, &label_changes, &[]);
-        assert_eq!(
-            (
-                floor.line_floors[0].silo.closed_work_item_count,
-                floor.line_floors[1].silo.closed_work_item_count
-            ),
-            (0, 0)
-        );
+    fn the_silo_of_each_line_lists_the_items_closed_on_it() {
+        let floor_snapshot = floor_with_an_item_closed_on_two_lines();
+        let loaded_work_item_ids = |line_index: usize| {
+            work_item_ids(
+                &floor_snapshot.line_floors[line_index]
+                    .silo
+                    .loading_rocket_items,
+            )
+        };
+        assert_eq!(loaded_work_item_ids(0), vec![3]);
+        assert_eq!(loaded_work_item_ids(1), vec![1]);
+    }
 
-        // Closed, its labels removed: the history tells its last step was on `dev`.
-        let done = [in_december(closed(1, &[], 10))];
-        let floor = snapshot(&done, &label_changes, &[]);
-        assert_eq!(
-            (
-                floor.line_floors[0].silo.closed_work_item_count,
-                floor.line_floors[1].silo.closed_work_item_count
-            ),
-            (0, 1)
+    #[test]
+    fn a_line_where_nothing_was_closed_has_an_empty_rocket_of_the_same_iteration() {
+        let floor_snapshot = floor_with_an_item_closed_on_two_lines();
+        let loading_rocket = |line_index: usize| {
+            let silo = &floor_snapshot.line_floors[line_index].silo;
+            silo.loading_rocket.clone().unwrap()
+        };
+        assert_eq!(loading_rocket(1).work_item_count, 1);
+        assert_eq!(loading_rocket(2).work_item_count, 0);
+        assert_eq!(loading_rocket(2).due_date, loading_rocket(1).due_date);
+    }
+
+    #[test]
+    fn no_rocket_is_launched_before_an_iteration_ends() {
+        let floor_snapshot = floor_with_an_item_closed_on_two_lines();
+        assert!(
+            floor_snapshot.line_floors[1]
+                .silo
+                .launched_rockets
+                .is_empty()
         );
-        assert_eq!(loaded(&floor, 1), vec![1]);
+    }
+
+    #[test]
+    fn an_item_in_the_rocket_of_a_feeding_line_is_not_released() {
+        let floor_snapshot = floor_with_an_item_closed_on_two_lines();
+        assert_eq!(floor_snapshot.line_floors[0].released_work_item_count, 0);
+        assert_eq!(floor_snapshot.line_floors[1].released_work_item_count, 1);
+        assert_eq!(floor_snapshot.released_work_item_count, 1);
+    }
+
+    /// The label changes of a work item that went from `spec` to `dev`.
+    fn moved_from_spec_to_dev(work_item_id: i64) -> [LabelChange; 2] {
+        [
+            added(work_item_id, "spec::draft", december(8)),
+            added(work_item_id, "dev::doing", december(9)),
+        ]
+    }
+
+    #[test]
+    fn an_open_item_that_moved_on_to_the_next_line_is_in_no_rocket() {
+        let open_work_item = work_item(1)
+            .labelled(&["dev::doing"])
+            .planned_in(december_iteration());
+        let floor_snapshot = floor_with_history(&[open_work_item], &moved_from_spec_to_dev(1));
+        assert_eq!(floor_snapshot.line_floors[0].silo.closed_work_item_count, 0);
+        assert_eq!(floor_snapshot.line_floors[1].silo.closed_work_item_count, 0);
+    }
+
+    #[test]
+    fn a_closed_item_without_labels_is_in_the_rocket_of_the_line_of_its_last_step() {
+        let closed_work_item = work_item(1)
+            .planned_in(december_iteration())
+            .closed_on(december(10));
+        let floor_snapshot = floor_with_history(&[closed_work_item], &moved_from_spec_to_dev(1));
+        assert_eq!(floor_snapshot.line_floors[0].silo.closed_work_item_count, 0);
+        let dev_silo = &floor_snapshot.line_floors[1].silo;
+        assert_eq!(dev_silo.closed_work_item_count, 1);
+        assert_eq!(work_item_ids(&dev_silo.loading_rocket_items), vec![1]);
     }
 
     #[test]
     fn an_item_closed_through_an_exit_or_never_started_is_in_no_rocket() {
-        let work_items = [
-            in_december(closed(1, &["spec::draft", "spec::no-dev"], 8)),
-            in_december(closed(2, &["dev::backlog"], 8)),
-        ];
-        let floor = snapshot(&work_items, &[], &[]);
+        let floor_snapshot = floor_snapshot_of(
+            &spec_and_dev_factory(),
+            &synced_work_items(&[
+                work_item(1)
+                    .labelled(&["spec::draft", "spec::no-dev"])
+                    .planned_in(december_iteration())
+                    .closed_on(december(8)),
+                work_item(2)
+                    .labelled(&["dev::backlog"])
+                    .planned_in(december_iteration())
+                    .closed_on(december(8)),
+            ]),
+        );
         assert!(
-            floor
+            floor_snapshot
                 .line_floors
                 .iter()
-                .all(|line| line.silo.closed_work_item_count == 0)
+                .all(|line_floor| line_floor.silo.closed_work_item_count == 0)
         );
     }
 
+    /// Work item 1 closed on `dev`, planned in no iteration.
+    fn dev_floor_without_iteration() -> LineFloor {
+        let floor_snapshot = floor_snapshot_of(
+            &spec_and_dev_factory(),
+            &synced_work_items(&[work_item(1)
+                .labelled(&["dev::review"])
+                .closed_on(december(8))]),
+        );
+        floor_snapshot.line_floors[1].clone()
+    }
+
     #[test]
-    fn without_iterations_the_silo_has_no_rocket_and_keeps_the_total() {
-        let floor = snapshot(&[closed(1, &["dev::review"], 8)], &[], &[]);
-        let silo = &floor.line_floors[1].silo;
-        assert_eq!(
-            (silo.loading_rocket.as_ref(), silo.launched_rockets.len()),
-            (None, 0)
-        );
-        assert_eq!(
-            (
-                silo.closed_work_item_count,
-                floor.line_floors[1].released_work_item_count
-            ),
-            (1, 1)
-        );
+    fn the_silo_of_a_line_has_no_rocket_without_an_iteration() {
+        let silo = dev_floor_without_iteration().silo;
+        assert_eq!(silo.loading_rocket, None);
+        assert_eq!(silo.launched_rockets.len(), 0);
+    }
+
+    #[test]
+    fn a_silo_without_rocket_still_counts_the_items_closed_on_its_line() {
+        let dev_floor = dev_floor_without_iteration();
+        assert_eq!(dev_floor.silo.closed_work_item_count, 1);
+        assert_eq!(dev_floor.released_work_item_count, 1);
     }
 }

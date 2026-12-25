@@ -8,7 +8,7 @@ pub struct Environment {
     pub gitlab_url: Option<String>,
     pub gitlab_token: Option<String>,
     /// `FACTORY_SAMPLE_DATA=1`: fill an empty database with a made-up floor.
-    pub fills_with_sample_data: bool,
+    pub fills_with_sample_work_items: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -22,7 +22,7 @@ impl Environment {
             factory_config_path: PathBuf::from(required("FACTORY_CONFIG")?),
             gitlab_url: optional("GITLAB_URL"),
             gitlab_token: optional("GITLAB_TOKEN"),
-            fills_with_sample_data: optional("FACTORY_SAMPLE_DATA").as_deref() == Some("1"),
+            fills_with_sample_work_items: optional("FACTORY_SAMPLE_DATA").as_deref() == Some("1"),
         })
     }
 }
@@ -33,5 +33,7 @@ fn required(name: &'static str) -> Result<String, EnvironmentError> {
 
 /// An empty value counts as not set.
 fn optional(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    std::env::var(name)
+        .ok()
+        .filter(|setting| !setting.is_empty())
 }

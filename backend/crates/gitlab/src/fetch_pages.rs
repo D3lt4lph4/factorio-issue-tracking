@@ -25,7 +25,7 @@ impl GitlabClient {
             let next_page_number = response
                 .headers()
                 .get("x-next-page")
-                .and_then(|value| value.to_str().ok())
+                .and_then(|header_value| header_value.to_str().ok())
                 .map(str::trim)
                 .unwrap_or("")
                 .to_string();

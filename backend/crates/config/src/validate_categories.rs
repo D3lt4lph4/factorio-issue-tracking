@@ -29,47 +29,27 @@ pub fn validate_categories(lines: &[Line]) -> Result<(), ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use factory_domain::line::LineDestination;
-
-    fn line(key: &str, category: Option<&str>) -> Line {
-        Line {
-            key: key.to_string(),
-            name: key.to_string(),
-            steps: vec![],
-            exits: vec![],
-            storage: None,
-            category: category.map(str::to_string),
-            only: None,
-            group: None,
-            flows: factory_domain::line::ColumnFlow::Down,
-            parked: vec![],
-            ships_by: factory_domain::line::Shipping::Rocket,
-            destination: LineDestination::EndsAt {
-                state: "done".to_string(),
-            },
-        }
-    }
+    use crate::test_line::{LineBuilder, line};
 
     #[test]
-    fn distinct_categories_and_lines_without_one_are_accepted() {
+    fn lines_of_distinct_categories_or_of_none_are_accepted() {
         let lines = [
-            line("spec", Some("cat::func")),
-            line("split", None),
-            line("ops", None),
-            line("dev", Some("cat::dev")),
+            line("spec").in_category("cat::func"),
+            line("split"),
+            line("ops"),
+            line("dev").in_category("cat::dev"),
         ];
         assert!(validate_categories(&lines).is_ok());
     }
 
     #[test]
     fn the_same_category_on_two_lines_is_rejected_naming_both() {
-        let error = validate_categories(&[
-            line("spec", Some("cat::dev")),
-            line("dev", Some("cat::dev")),
-        ])
-        .unwrap_err();
-        let message = error.to_string();
-        assert!(message.contains("`cat::dev`"));
-        assert!(message.contains("`spec`") && message.contains("`dev`"));
+        let lines = [
+            line("spec").in_category("cat::dev"),
+            line("dev").in_category("cat::dev"),
+        ];
+        let error_message = validate_categories(&lines).unwrap_err().to_string();
+        assert!(error_message.contains("`cat::dev`"));
+        assert!(error_message.contains("`spec`") && error_message.contains("`dev`"));
     }
 }

@@ -4,6 +4,8 @@
 mod error;
 mod factory_file;
 mod load_factory;
+#[cfg(test)]
+mod test_line;
 mod validate_categories;
 mod validate_checks;
 mod validate_clients;

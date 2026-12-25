@@ -93,10 +93,7 @@ pub fn failed_check_warnings(
 mod tests {
     use super::*;
     use crate::step_address::StepAddress;
-    use crate::test_fixtures::{
-        check, december, ends, everything_until, factory, line, merge_request, review_step, step,
-        without_history, work_item,
-    };
+    use crate::test_fixtures::*;
     use crate::work_item_with_history::WorkItemWithHistory;
     use factory_domain::factory::Factory;
     use factory_domain::iteration::Iteration;
@@ -104,7 +101,16 @@ mod tests {
 
     /// The line `dev`, with that only step.
     fn factory_with_step(step: Step) -> Factory {
-        factory(vec![line("dev", vec![step], ends())])
+        factory(vec![line("dev").with_step(step)])
+    }
+
+    /// The only step requires a merge request and a reviewer.
+    fn factory_with_review() -> Factory {
+        factory_with_step(
+            step("dev::review")
+                .requiring(StepRequirement::MergeRequest)
+                .requiring(StepRequirement::Reviewer),
+        )
     }
 
     /// A work item at the only step of `factory_with_step`, carrying the label of no other.
@@ -127,25 +133,34 @@ mod tests {
         )
     }
 
-    #[test]
-    fn nothing_wrong() {
-        let work_item = work_item(1, &[]);
-        let factory = factory_with_step(step("dev::doing", 1, 1.0));
-        assert!(warnings_of(&factory, &at_the_only_step(&without_history(&work_item))).is_empty());
+    /// The warnings of a work item without history at the only step.
+    fn warnings_of_work_item(factory: &Factory, work_item: &WorkItem) -> Vec<ItemWarning> {
+        warnings_of(factory, &at_the_only_step(&without_history(work_item)))
     }
 
     #[test]
-    fn several_steps_and_failed_checks() {
-        let work_item = work_item(1, &[]);
-        let mut factory = factory_with_step(step("dev::doing", 1, 1.0));
-        factory.checks = vec![check("Task", "all", "TASK"), check("Bug ref", "bugs", "ZD")];
-        let item_without_history = without_history(&work_item);
-        let at_several_steps = WorkItemAtStep {
+    fn an_item_with_nothing_wrong_has_no_warning() {
+        let factory = factory_with_step(step("dev::doing"));
+        assert!(warnings_of_work_item(&factory, &work_item(1)).is_empty());
+    }
+
+    #[test]
+    fn the_warning_about_several_steps_comes_before_those_of_the_failed_checks() {
+        let factory = Factory {
+            checks: vec![
+                check("Task").matching("TASK"),
+                check("Bug ref").matching("ZD").applying_to_line("bugs"),
+            ],
+            ..factory_with_step(step("dev::doing"))
+        };
+        let work_item = work_item(1);
+        let work_item_with_history = without_history(&work_item);
+        let work_item_at_step_and_others = WorkItemAtStep {
             several_steps: true,
-            ..at_the_only_step(&item_without_history)
+            ..at_the_only_step(&work_item_with_history)
         };
         assert_eq!(
-            warnings_of(&factory, &at_several_steps),
+            warnings_of(&factory, &work_item_at_step_and_others),
             vec![
                 ItemWarning::SeveralSteps,
                 ItemWarning::CheckFailed {
@@ -156,35 +171,34 @@ mod tests {
     }
 
     #[test]
-    fn missing_merge_request_only_where_required() {
-        let work_item = work_item(1, &[]);
-        let requiring = factory_with_step(review_step("dev::review", 1, 1.0));
+    fn a_missing_merge_request_is_warned_about_only_where_the_step_requires_one() {
         assert_eq!(
-            warnings_of(&requiring, &at_the_only_step(&without_history(&work_item))),
+            warnings_of_work_item(&factory_with_review(), &work_item(1)),
             vec![ItemWarning::NoMergeRequest]
         );
-        let not_requiring = factory_with_step(step("dev::doing", 1, 1.0));
-        assert!(
-            warnings_of(
-                &not_requiring,
-                &at_the_only_step(&without_history(&work_item))
-            )
-            .is_empty()
-        );
+        let factory_requiring_nothing = factory_with_step(step("dev::doing"));
+        assert!(warnings_of_work_item(&factory_requiring_nothing, &work_item(1)).is_empty());
     }
 
     #[test]
-    fn several_merge_requests_with_one_lacking_a_reviewer() {
-        let work_item = work_item(1, &[]);
-        let api = merge_request(10, 1, "api", &["ak"]);
-        let connectors = merge_request(11, 1, "connectors", &[]);
-        let with_merge_requests = WorkItemWithHistory {
-            merge_requests: vec![&api, &connectors],
+    fn of_several_merge_requests_only_the_one_lacking_a_reviewer_gets_a_warning() {
+        let work_item = work_item(1);
+        let reviewed_merge_request = merge_request(10)
+            .of_work_item(1)
+            .in_repository("api")
+            .reviewed_by("ak");
+        let unreviewed_merge_request = merge_request(11)
+            .of_work_item(1)
+            .in_repository("connectors");
+        let work_item_with_history = WorkItemWithHistory {
+            merge_requests: vec![&reviewed_merge_request, &unreviewed_merge_request],
             ..without_history(&work_item)
         };
-        let factory = factory_with_step(review_step("dev::review", 1, 1.0));
         assert_eq!(
-            warnings_of(&factory, &at_the_only_step(&with_merge_requests)),
+            warnings_of(
+                &factory_with_review(),
+                &at_the_only_step(&work_item_with_history)
+            ),
             vec![ItemWarning::NoReviewer {
                 repository: "connectors".to_string()
             }]
@@ -192,33 +206,29 @@ mod tests {
     }
 
     #[test]
-    fn reviewer_only_requirement_without_merge_request_warns_nothing() {
-        let work_item = work_item(1, &[]);
-        let mut only_reviewer = step("dev::review", 1, 1.0);
-        only_reviewer.requires = vec![StepRequirement::Reviewer];
-        let factory = factory_with_step(only_reviewer);
-        assert!(warnings_of(&factory, &at_the_only_step(&without_history(&work_item))).is_empty());
+    fn a_step_requiring_only_a_reviewer_does_not_warn_about_a_missing_merge_request() {
+        let factory = factory_with_step(step("dev::review").requiring(StepRequirement::Reviewer));
+        assert!(warnings_of_work_item(&factory, &work_item(1)).is_empty());
     }
 
     #[test]
-    fn no_due_date_unless_an_iteration() {
-        let mut work_item = work_item(1, &[]);
-        work_item.due_date = None;
-        let factory = factory_with_step(step("dev::doing", 1, 1.0));
+    fn a_missing_due_date_is_warned_about_unless_the_item_has_an_iteration() {
+        let factory = factory_with_step(step("dev::doing"));
+        let undated_work_item = work_item(1).without_due_date();
         assert_eq!(
-            warnings_of(&factory, &at_the_only_step(&without_history(&work_item))),
+            warnings_of_work_item(&factory, &undated_work_item),
             vec![ItemWarning::NoDueDate]
         );
-        work_item.iteration = Some(Iteration {
+        let planned_work_item = undated_work_item.planned_in(Iteration {
             title: "Sprint 1".to_string(),
             start_date: None,
             due_date: None,
         });
-        assert!(warnings_of(&factory, &at_the_only_step(&without_history(&work_item))).is_empty());
+        assert!(warnings_of_work_item(&factory, &planned_work_item).is_empty());
     }
 
     #[test]
-    fn missing_requirement_kinds() {
+    fn only_a_missing_merge_request_or_reviewer_is_a_missing_requirement() {
         assert!(ItemWarning::NoMergeRequest.is_missing_requirement());
         assert!(
             ItemWarning::NoReviewer {

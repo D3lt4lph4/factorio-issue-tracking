@@ -67,75 +67,113 @@ pub fn belt_state(station_state: StationState) -> BeltState {
 mod tests {
     use super::*;
 
-    fn load(held_work_item_count: usize, places: u32) -> StationLoad {
+    /// A station of two places holding that many work items.
+    fn two_places_holding(held_work_item_count: usize) -> StationLoad {
         StationLoad {
             held_work_item_count,
-            places,
+            places: 2,
         }
     }
 
-    #[test]
-    fn bottleneck_when_as_many_wait_as_there_are_places() {
-        assert_eq!(station_state(load(4, 2), None, 0), StationState::Bottleneck);
-        assert_eq!(station_state(load(7, 2), None, 0), StationState::Bottleneck);
+    /// The state of a station with no station after it nor storage before it.
+    fn state_alone(station_load: StationLoad) -> StationState {
+        station_state(station_load, None, 0)
     }
 
     #[test]
-    fn some_waiting_but_fewer_than_places_is_running() {
-        assert_eq!(station_state(load(5, 4), None, 0), StationState::Running);
+    fn a_station_is_a_bottleneck_when_as_many_items_wait_as_it_has_places() {
+        assert_eq!(state_alone(two_places_holding(4)), StationState::Bottleneck);
+        assert_eq!(state_alone(two_places_holding(7)), StationState::Bottleneck);
     }
 
     #[test]
-    fn full_without_waiting_is_running() {
-        assert_eq!(station_state(load(2, 2), None, 0), StationState::Running);
-    }
-
-    #[test]
-    fn feeding_a_bottleneck_is_blocked() {
+    fn a_station_with_fewer_items_waiting_than_places_is_running() {
+        let station_load_five_on_four = StationLoad {
+            held_work_item_count: 5,
+            places: 4,
+        };
         assert_eq!(
-            station_state(load(1, 2), Some(load(4, 2)), 0),
+            state_alone(station_load_five_on_four),
+            StationState::Running
+        );
+    }
+
+    #[test]
+    fn a_full_station_without_waiting_items_is_running() {
+        assert_eq!(state_alone(two_places_holding(2)), StationState::Running);
+    }
+
+    #[test]
+    fn a_station_feeding_a_bottleneck_is_blocked() {
+        let bottleneck = two_places_holding(4);
+        assert_eq!(
+            station_state(two_places_holding(1), Some(bottleneck), 0),
             StationState::Blocked
         );
     }
 
     #[test]
-    fn bottleneck_wins_over_blocked() {
+    fn a_bottleneck_feeding_a_bottleneck_is_not_blocked() {
+        let bottleneck = two_places_holding(4);
         assert_eq!(
-            station_state(load(4, 2), Some(load(4, 2)), 0),
+            station_state(bottleneck, Some(bottleneck), 0),
             StationState::Bottleneck
         );
     }
 
     #[test]
-    fn empty_station_is_starved_even_before_a_bottleneck() {
+    fn an_empty_station_is_starved_even_before_a_bottleneck() {
+        let bottleneck = two_places_holding(4);
         assert_eq!(
-            station_state(load(0, 2), Some(load(4, 2)), 0),
+            station_state(two_places_holding(0), Some(bottleneck), 0),
             StationState::Starved
         );
-        assert_eq!(station_state(load(0, 2), None, 0), StationState::Starved);
+        assert_eq!(state_alone(two_places_holding(0)), StationState::Starved);
     }
 
     #[test]
-    fn empty_station_with_stored_items_before_it_is_idle() {
-        assert_eq!(station_state(load(0, 2), None, 3), StationState::Idle);
+    fn an_empty_station_with_stored_items_before_it_is_idle() {
+        let stored_work_item_count = 3;
         assert_eq!(
-            station_state(load(0, 2), Some(load(4, 2)), 3),
+            station_state(two_places_holding(0), None, stored_work_item_count),
+            StationState::Idle
+        );
+        let bottleneck = two_places_holding(4);
+        assert_eq!(
+            station_state(
+                two_places_holding(0),
+                Some(bottleneck),
+                stored_work_item_count
+            ),
             StationState::Idle
         );
     }
 
     #[test]
     fn stored_items_never_make_a_station_a_bottleneck() {
-        assert_eq!(station_state(load(1, 2), None, 300), StationState::Running);
-        assert_eq!(station_state(load(2, 2), None, 300), StationState::Running);
+        let stored_work_item_count = 300;
+        for held_work_item_count in [1, 2] {
+            assert_eq!(
+                station_state(
+                    two_places_holding(held_work_item_count),
+                    None,
+                    stored_work_item_count
+                ),
+                StationState::Running
+            );
+        }
     }
 
     #[test]
-    fn belt_stops_before_a_bottleneck_only() {
+    fn the_belt_stops_before_a_bottleneck_only() {
         assert_eq!(belt_state(StationState::Bottleneck), BeltState::Stopped);
-        assert_eq!(belt_state(StationState::Blocked), BeltState::Moving);
-        assert_eq!(belt_state(StationState::Starved), BeltState::Moving);
-        assert_eq!(belt_state(StationState::Idle), BeltState::Moving);
-        assert_eq!(belt_state(StationState::Running), BeltState::Moving);
+        for station_state in [
+            StationState::Blocked,
+            StationState::Starved,
+            StationState::Idle,
+            StationState::Running,
+        ] {
+            assert_eq!(belt_state(station_state), BeltState::Moving);
+        }
     }
 }

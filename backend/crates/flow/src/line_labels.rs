@@ -15,17 +15,15 @@ pub fn line_labels(line: &Line) -> impl Iterator<Item = &String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{
-        ends, line, step, with_category, with_exit, with_parked, with_storage,
-    };
+    use crate::test_fixtures::*;
 
     #[test]
     fn the_labels_of_a_line_are_those_of_its_steps_exits_storage_and_parked_tanks() {
-        let bare_line = line("dev", vec![step("dev::doing", 1, 1.0)], ends());
-        let line_with_exit = with_exit(bare_line, "dev::wont-do");
-        let line_with_storage = with_storage(line_with_exit, "dev::backlog", None);
-        let line_with_parked_tank = with_parked(line_with_storage, "dev::on-hold");
-        let whole_line = with_category(line_with_parked_tank, "cat::dev");
+        let bare_line = line("dev").with_step(step("dev::doing"));
+        let line_with_exit = bare_line.with_exit("dev::wont-do");
+        let line_with_storage = line_with_exit.with_storage("dev::backlog");
+        let line_with_parked_tank = line_with_storage.with_parked_tank("dev::on-hold");
+        let whole_line = line_with_parked_tank.in_category("cat::dev");
         assert_eq!(
             line_labels(&whole_line).collect::<Vec<_>>(),
             vec!["dev::doing", "dev::wont-do", "dev::backlog", "dev::on-hold"]

@@ -25,20 +25,20 @@ fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
     let work_items_with_history = rich_work_items();
     let work_items: Vec<WorkItem> = work_items_with_history
         .iter()
-        .map(|with_history| with_history.work_item.clone())
+        .map(|work_item_with_history| work_item_with_history.work_item.clone())
         .collect();
     let label_changes: Vec<LabelChange> = work_items_with_history
         .iter()
-        .flat_map(|with_history| with_history.label_changes.clone())
+        .flat_map(|work_item_with_history| work_item_with_history.label_changes.clone())
         .collect();
     let mut merge_requests: Vec<MergeRequest> = work_items_with_history
         .iter()
-        .flat_map(|with_history| with_history.merge_requests.clone())
+        .flat_map(|work_item_with_history| work_item_with_history.merge_requests.clone())
         .collect();
     merge_requests.push(merge_request_without_work_item());
     let feature_memberships: Vec<FeatureMembership> = work_items_with_history
         .iter()
-        .flat_map(|with_history| with_history.feature_memberships())
+        .flat_map(|work_item_with_history| work_item_with_history.feature_memberships())
         .collect();
 
     let synced_factory = SyncedFactory {
@@ -53,10 +53,10 @@ fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
         released_since: None,
     };
 
-    let snapshot = floor_snapshot(&rich_factory(), &synced_factory, &snapshot_period);
+    let floor_snapshot = floor_snapshot(&rich_factory(), &synced_factory, &snapshot_period);
 
     let recorded_file =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/recorded/rich_floor_snapshot.json");
-    let snapshot_json = serde_json::to_string_pretty(&snapshot).unwrap() + "\n";
-    assert_matches_recorded_file(&recorded_file, &snapshot_json);
+    let floor_snapshot_json = serde_json::to_string_pretty(&floor_snapshot).unwrap() + "\n";
+    assert_matches_recorded_file(&recorded_file, &floor_snapshot_json);
 }
