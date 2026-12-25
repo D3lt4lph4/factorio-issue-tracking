@@ -2,7 +2,7 @@
 // The selected station: its line and step, scoped label, why it is in its state, and its work items (hiding those that do not match the filters).
 // It must not hold the selection or the filters; it is given them.
 import { computed, nextTick, ref, watch } from "vue";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorItem } from "../api/generated/FloorItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { ItemSchedule } from "../api/generated/ItemSchedule";
@@ -17,7 +17,7 @@ import { stationExplanation } from "./stationExplanation";
 import { warningWords } from "./warningWords";
 
 const props = defineProps<{
-  factory: Factory;
+  floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   stationSelection: StationSelection;
   itemFilters: ItemFilters;
@@ -46,7 +46,7 @@ function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
 }
 
 const stationDescription = computed(() => {
-  const line = configuredLine(props.factory, props.stationSelection.lineKey);
+  const line = configuredLine(props.floorConfiguration, props.stationSelection.lineKey);
   const step = line?.steps.find((candidate) => candidate.label === props.stationSelection.stepLabel);
   const stationFloor = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
     (candidate) => candidate.step_label === props.stationSelection.stepLabel,
@@ -68,7 +68,7 @@ const stationDescription = computed(() => {
   return {
     title: `${line.name} · ${step.name}`,
     label: step.label,
-    explanation: stationExplanation(props.factory, {
+    explanation: stationExplanation(props.floorConfiguration, {
       lineKey: line.key,
       step,
       stationFloor,

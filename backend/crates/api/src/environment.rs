@@ -4,7 +4,7 @@ use std::path::PathBuf;
 #[derive(Debug)]
 pub struct Environment {
     pub database_url: String,
-    pub factory_config_path: PathBuf,
+    pub floor_configuration_path: PathBuf,
     pub gitlab_url: Option<String>,
     pub gitlab_token: Option<String>,
     /// `FACTORY_SAMPLE_DATA=1`: fill an empty database with a made-up floor.
@@ -19,7 +19,7 @@ impl Environment {
     pub fn from_env() -> Result<Self, EnvironmentError> {
         Ok(Self {
             database_url: required("DATABASE_URL")?,
-            factory_config_path: PathBuf::from(required("FACTORY_CONFIG")?),
+            floor_configuration_path: PathBuf::from(required("FACTORY_CONFIG")?),
             gitlab_url: optional("GITLAB_URL"),
             gitlab_token: optional("GITLAB_TOKEN"),
             fills_with_sample_work_items: optional("FACTORY_SAMPLE_DATA").as_deref() == Some("1"),

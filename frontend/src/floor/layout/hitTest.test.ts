@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import sampleFactory from "./fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { layoutFloor } from "./floorLayout";
 import { hitTest } from "./hitTest";
 
-const floorLayout = layoutFloor(sampleFactory as Factory, sampleFloor as FloorSnapshot);
+const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 
 describe("hitTest", () => {
   it("finds the work item under the tap, with its station", () => {
@@ -46,16 +46,16 @@ describe("hitTest", () => {
   });
 
   it("finds a parked tank by the line it belongs to, with its label", () => {
-    const factory = structuredClone(sampleFactory) as Factory;
+    const floorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
     const floorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
     const parked = { work_item_id: 901, iid: 901, project_path: "group/project", title: "Parked", web_url: "https://gitlab.example/901", assignees: [], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
     const tanks = [
       { name: "Stale", label: "dev::stale" },
       { name: "Waiting", label: "waiting::client" },
     ];
-    factory.lines.find((line) => line.key === "development")!.parked = tanks;
+    floorConfiguration.lines.find((line) => line.key === "development")!.parked = tanks;
     floorSnapshot.line_floors.find((line) => line.key === "development")!.parked_tank_floors = tanks.map((tank) => ({ ...tank, stray_items: [parked] }));
-    const floorLayoutWithTanks = layoutFloor(factory, floorSnapshot);
+    const floorLayoutWithTanks = layoutFloor(floorConfiguration, floorSnapshot);
     expect(floorLayoutWithTanks.parkedTanks.map((tank) => tank.label)).toEqual(["dev::stale", "waiting::client"]);
     for (const parkedTankLayout of floorLayoutWithTanks.parkedTanks) {
       const centre = { x: parkedTankLayout.rect.x + parkedTankLayout.rect.w / 2, y: parkedTankLayout.rect.y + parkedTankLayout.rect.h / 2 };
@@ -69,7 +69,7 @@ describe("hitTest", () => {
     const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
     floorSnapshot.line_floors.find((line) => line.key === "development")!.spilled_items = [stray];
     floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_items: [stray] }];
-    const floorLayoutWithStrays = layoutFloor(sampleFactory as Factory, floorSnapshot);
+    const floorLayoutWithStrays = layoutFloor(sampleFloorConfiguration as FloorConfiguration, floorSnapshot);
     const oreLayout = floorLayoutWithStrays.ores[0]!;
     const centre = { x: oreLayout.rect.x + oreLayout.rect.w / 2, y: oreLayout.rect.y + oreLayout.rect.h / 2 };
 

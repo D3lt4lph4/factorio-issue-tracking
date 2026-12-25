@@ -1,4 +1,4 @@
-// The shadow cast on the factory floor by what stands on it, light falling from the top left. The taller the thing, the further its
+// The shadow cast on the floor by what stands on it, light falling from the top left. The taller the thing, the further its
 // shadow reaches: a low thing has offsets of its own, the tall ones share these.
 import type { Graphics } from "pixi.js";
 import { shadowColour } from "./floorPalette";

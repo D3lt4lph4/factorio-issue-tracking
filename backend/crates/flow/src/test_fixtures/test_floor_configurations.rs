@@ -1,5 +1,5 @@
-use factory_domain::factory::Factory;
 use factory_domain::feature_source::FeatureSource;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::Line;
 use factory_domain::step::StepRequirement;
@@ -7,8 +7,8 @@ use factory_domain::step::StepRequirement;
 use crate::test_fixtures::{ClientBuilder, LineBuilder, StepBuilder, client, line, step};
 
 /// These lines, without checks, clients nor ore.
-pub fn factory(lines: Vec<Line>) -> Factory {
-    Factory {
+pub fn floor_configuration(lines: Vec<Line>) -> FloorConfiguration {
+    FloorConfiguration {
         gitlab: GitlabScope::default(),
         feature_source: FeatureSource::Epic,
         lines,
@@ -20,8 +20,8 @@ pub fn factory(lines: Vec<Line>) -> Factory {
 
 /// Lines without a category: `spec` (step `spec::draft`, exit `spec::no-dev`) feeds `dev` (storage `dev::backlog` of
 /// capacity 2, steps `dev::doing` and `dev::review`, which requires a merge request and a reviewer); `empty` has no step.
-pub fn spec_and_dev_factory() -> Factory {
-    factory(vec![
+pub fn spec_and_dev_floor_configuration() -> FloorConfiguration {
+    floor_configuration(vec![
         line("spec")
             .with_step(step("spec::draft").expecting_days(2.0))
             .with_exit("spec::no-dev")
@@ -40,10 +40,10 @@ pub fn spec_and_dev_factory() -> Factory {
 
 /// `spec` (category `cat::spec`) feeds `dev` (category `cat::dev`, storage `dev::backlog`); `ops` has no category. The
 /// ore is shown.
-pub fn factory_with_categories() -> Factory {
-    Factory {
+pub fn floor_configuration_with_categories() -> FloorConfiguration {
+    FloorConfiguration {
         ore: true,
-        ..factory(vec![
+        ..floor_configuration(vec![
             line("spec")
                 .in_category("cat::spec")
                 .with_step(step("spec::draft").expecting_days(2.0))
@@ -57,21 +57,21 @@ pub fn factory_with_categories() -> Factory {
     }
 }
 
-/// `factory_with_categories`, whose line `dev` parks `dev::stale`, then `waiting::client`.
-pub fn factory_with_parked_tanks() -> Factory {
-    let mut factory = factory_with_categories();
-    factory.lines[1] = factory.lines[1]
+/// `floor_configuration_with_categories`, whose line `dev` parks `dev::stale`, then `waiting::client`.
+pub fn floor_configuration_with_parked_tanks() -> FloorConfiguration {
+    let mut floor_configuration = floor_configuration_with_categories();
+    floor_configuration.lines[1] = floor_configuration.lines[1]
         .clone()
         .with_parked_tank("dev::stale")
         .with_parked_tank("waiting::client");
-    factory
+    floor_configuration
 }
 
 /// Three lines where the category decides: `bugs` (category `kind::bug`, only for work items of no other category,
 /// storage `bug::new`, step `bug::analyze`), `dev` (category `cat::dev`, storage `dev::backlog`, steps `dev::doing`
 /// and `dev::go-prod`), `support` (category `cat::support`, steps `support::doing` and `dev::go-prod`).
-pub fn bugs_dev_and_support_factory() -> Factory {
-    factory(vec![
+pub fn bugs_dev_and_support_floor_configuration() -> FloorConfiguration {
+    floor_configuration(vec![
         line("bugs")
             .in_category("kind::bug")
             .only_without_other_category()
@@ -93,20 +93,20 @@ pub fn bugs_dev_and_support_factory() -> Factory {
 /// Three support belts sharing the category `cat::support`, the storage `support::new` and the step `support::doing`:
 /// `haropa-email` (the client Haropa, created by e-mail), `haropa` (the client Haropa), `support` (everything else).
 /// Haropa is told by the label `Haropa` or by the projects under `acme/clients/haropa`.
-pub fn support_belts_factory() -> Factory {
+pub fn support_belts_floor_configuration() -> FloorConfiguration {
     let belt = |key: &str| {
         line(key)
             .in_category("cat::support")
             .with_storage("support::new")
             .with_step(step("support::doing"))
     };
-    Factory {
+    FloorConfiguration {
         clients: vec![
             client("haropa")
                 .told_by_label("Haropa")
                 .told_by_project("acme/clients/haropa"),
         ],
-        ..factory(vec![
+        ..floor_configuration(vec![
             belt("haropa-email")
                 .only_for_client("haropa")
                 .only_for_emails(),

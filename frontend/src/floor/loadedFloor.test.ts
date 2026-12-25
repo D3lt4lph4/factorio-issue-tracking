@@ -1,30 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { everyPartFloor } from "./layout/fixtures/everyPartFloor";
-import { loadedFactory, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
+import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
 
 const MISSING_LINE_MESSAGE = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
 
-function designFactoryAndFloor(): { factory: Factory; floorSnapshot: FloorSnapshot } {
+function designFloorConfigurationAndSnapshot(): { floorConfiguration: FloorConfiguration; floorSnapshot: FloorSnapshot } {
   return everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: false, ore: false });
 }
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {
-  const { floorSnapshot } = designFactoryAndFloor();
+  const { floorSnapshot } = designFloorConfigurationAndSnapshot();
   return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }) => key !== "design") };
 }
 
 /** Makes the back end answer with this configuration and this floor snapshot. */
-function backEndAnswers(factory: Factory, floorSnapshot: FloorSnapshot): void {
-  vi.stubGlobal("fetch", async (path: string) => Response.json(path === "/api/factory" ? factory : floorSnapshot));
+function backEndAnswers(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): void {
+  vi.stubGlobal("fetch", async (path: string) => Response.json(path === "/api/floor-configuration" ? floorConfiguration : floorSnapshot));
 }
 
 const consoleError = vi.spyOn(console, "error");
 
 beforeEach(() => {
   consoleError.mockReset();
-  loadedFactory.value = null;
+  loadedFloorConfiguration.value = null;
   loadedFloorSnapshot.value = null;
   loadedFloorLayout.value = null;
   loadError.value = null;
@@ -36,8 +36,8 @@ afterEach(() => {
 
 describe("loading the floor", () => {
   it("lays out the floor without an error when the snapshot has every configured line", async () => {
-    const { factory, floorSnapshot } = designFactoryAndFloor();
-    backEndAnswers(factory, floorSnapshot);
+    const { floorConfiguration, floorSnapshot } = designFloorConfigurationAndSnapshot();
+    backEndAnswers(floorConfiguration, floorSnapshot);
     await loadFloor();
     expect(loadedFloorLayout.value?.rows.map(({ lineKey }) => lineKey)).toContain("design");
     expect(loadError.value).toBeNull();
@@ -45,13 +45,13 @@ describe("loading the floor", () => {
   });
 
   it("tells the user which configured line the snapshot lacks", async () => {
-    backEndAnswers(designFactoryAndFloor().factory, floorSnapshotWithoutDesignLine());
+    backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
   });
 
   it("writes to the console that laying out the floor failed", async () => {
-    backEndAnswers(designFactoryAndFloor().factory, floorSnapshotWithoutDesignLine());
+    backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
       "Loading the configuration and the floor snapshot, and laying out the floor, failed:",
@@ -62,10 +62,10 @@ describe("loading the floor", () => {
 
 describe("reloading the floor snapshot", () => {
   beforeEach(async () => {
-    const { factory, floorSnapshot } = designFactoryAndFloor();
-    backEndAnswers(factory, floorSnapshot);
+    const { floorConfiguration, floorSnapshot } = designFloorConfigurationAndSnapshot();
+    backEndAnswers(floorConfiguration, floorSnapshot);
     await loadFloor();
-    backEndAnswers(factory, floorSnapshotWithoutDesignLine());
+    backEndAnswers(floorConfiguration, floorSnapshotWithoutDesignLine());
   });
 
   it("tells the user which configured line the snapshot lacks", async () => {

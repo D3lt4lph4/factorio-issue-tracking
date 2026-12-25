@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
-use factory_domain::factory::Factory;
 use factory_domain::feature::FeatureAtSource;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::Line;
 use factory_domain::merge_request::MergeRequest;
@@ -22,23 +22,29 @@ const WORKING_DAYS_SINCE_CLOSING: u32 = 3;
 const CLOSED_WORK_ITEM_TITLE: &str = "Closed earlier";
 const DUE_DATE: Option<NaiveDate> = NaiveDate::from_ymd_opt(2027, 6, 30);
 
-/// The made-up floor, placed on the steps of `factory` (items whose line or step is not configured are left out).
+/// The made-up floor, placed on the steps of `floor_configuration` (items whose line or step is not configured are left out).
 /// Every item entered its step the scenario's number of working days before `now`.
-pub fn sample_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+pub fn sample_work_items(
+    floor_configuration: &FloorConfiguration,
+    now: DateTime<Utc>,
+) -> Vec<SyncedWorkItem> {
     [
-        started_work_items(factory, now),
-        stored_work_items(factory, now),
-        released_work_items(factory, now),
-        work_items_closed_through_exit(factory, now),
+        started_work_items(floor_configuration, now),
+        stored_work_items(floor_configuration, now),
+        released_work_items(floor_configuration, now),
+        work_items_closed_through_exit(floor_configuration, now),
     ]
     .concat()
 }
 
-fn started_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+fn started_work_items(
+    floor_configuration: &FloorConfiguration,
+    now: DateTime<Utc>,
+) -> Vec<SyncedWorkItem> {
     let mut started_work_items = Vec::new();
     let mut last_merge_request_number = 0;
     for started in STARTED {
-        let line = line_with_key(factory, started.line_key);
+        let line = line_with_key(floor_configuration, started.line_key);
         let Some(step) = line.and_then(|line| line.steps.get(started.step_index)) else {
             continue;
         };
@@ -64,8 +70,11 @@ fn started_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkIt
     started_work_items
 }
 
-fn stored_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
-    let line = line_with_key(factory, "development");
+fn stored_work_items(
+    floor_configuration: &FloorConfiguration,
+    now: DateTime<Utc>,
+) -> Vec<SyncedWorkItem> {
+    let line = line_with_key(floor_configuration, "development");
     let Some(storage) = line.and_then(|line| line.storage.as_ref()) else {
         return vec![];
     };
@@ -91,8 +100,11 @@ fn stored_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkIte
         .collect()
 }
 
-fn released_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
-    let line = line_with_key(factory, "development");
+fn released_work_items(
+    floor_configuration: &FloorConfiguration,
+    now: DateTime<Utc>,
+) -> Vec<SyncedWorkItem> {
+    let line = line_with_key(floor_configuration, "development");
     let Some(last_step) = line.and_then(|line| line.steps.last()) else {
         return vec![];
     };
@@ -111,8 +123,11 @@ fn released_work_items(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkI
         .collect()
 }
 
-fn work_items_closed_through_exit(factory: &Factory, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
-    let line = line_with_key(factory, "functional");
+fn work_items_closed_through_exit(
+    floor_configuration: &FloorConfiguration,
+    now: DateTime<Utc>,
+) -> Vec<SyncedWorkItem> {
+    let line = line_with_key(floor_configuration, "functional");
     let Some(first_exit) = line.and_then(|line| line.exits.first()) else {
         return vec![];
     };
@@ -131,8 +146,14 @@ fn work_items_closed_through_exit(factory: &Factory, now: DateTime<Utc>) -> Vec<
         .collect()
 }
 
-fn line_with_key<'a>(factory: &'a Factory, line_key: &str) -> Option<&'a Line> {
-    factory.lines.iter().find(|line| line.key == line_key)
+fn line_with_key<'a>(
+    floor_configuration: &'a FloorConfiguration,
+    line_key: &str,
+) -> Option<&'a Line> {
+    floor_configuration
+        .lines
+        .iter()
+        .find(|line| line.key == line_key)
 }
 
 /// A sample work item carrying one label, that of its step, storage or exit.
@@ -241,8 +262,8 @@ mod tests {
 
     use super::*;
 
-    fn factory(lines: Vec<Line>) -> Factory {
-        Factory {
+    fn floor_configuration(lines: Vec<Line>) -> FloorConfiguration {
+        FloorConfiguration {
             gitlab: GitlabScope::default(),
             feature_source: FeatureSource::Epic,
             lines,
@@ -280,7 +301,10 @@ mod tests {
             priority_prefix: "priority::".to_string(),
         };
         let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
-        sample_work_items(&factory(vec![development_line(Some(storage))]), now)
+        sample_work_items(
+            &floor_configuration(vec![development_line(Some(storage))]),
+            now,
+        )
     }
 
     #[test]
@@ -311,12 +335,12 @@ mod tests {
 
     #[test]
     fn a_line_without_a_storage_stores_nothing() {
-        let factory = factory(vec![development_line(None)]);
-        assert!(sample_work_items(&factory, Utc::now()).is_empty());
+        let floor_configuration = floor_configuration(vec![development_line(None)]);
+        assert!(sample_work_items(&floor_configuration, Utc::now()).is_empty());
     }
 
     #[test]
-    fn a_factory_without_lines_gets_no_sample_work_item() {
-        assert!(sample_work_items(&factory(vec![]), Utc::now()).is_empty());
+    fn a_floor_without_lines_gets_no_sample_work_item() {
+        assert!(sample_work_items(&floor_configuration(vec![]), Utc::now()).is_empty());
     }
 }

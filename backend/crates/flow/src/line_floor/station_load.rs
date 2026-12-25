@@ -1,7 +1,7 @@
 //! How full a station is.
 
 use crate::line_floor::work_item_at_step::work_items_at_step;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::step_address::StepAddress;
 
 /// How many items a station holds (in work and waiting) and how many places it has.
@@ -23,12 +23,11 @@ impl StationLoad {
     }
 }
 
-pub fn station_load(
-    positioned_factory: &PositionedFactory,
-    step_address: StepAddress,
-) -> StationLoad {
+pub fn station_load(positioned_floor: &PositionedFloor, step_address: StepAddress) -> StationLoad {
     StationLoad {
-        held_work_item_count: work_items_at_step(positioned_factory, step_address).count(),
-        places: step_address.step_in(positioned_factory.factory).places,
+        held_work_item_count: work_items_at_step(positioned_floor, step_address).count(),
+        places: step_address
+            .step_in(positioned_floor.floor_configuration)
+            .places,
     }
 }

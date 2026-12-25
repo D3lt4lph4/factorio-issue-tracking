@@ -1,6 +1,6 @@
 // Joins each configured line with what the floor snapshot says of it, once, so that nothing after it looks the snapshot up again.
 import type { Exit } from "../../api/generated/Exit";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
@@ -50,8 +50,8 @@ export interface LineWithFloor {
 }
 
 /** Every configured line with its floor, in the order of the configuration. Throws when the floor snapshot was made from another configuration. */
-export function linesWithFloor(factory: Factory, floorSnapshot: FloorSnapshot): LineWithFloor[] {
-  return factory.lines.map((line, lineIndex) => {
+export function linesWithFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): LineWithFloor[] {
+  return floorConfiguration.lines.map((line, lineIndex) => {
     const lineFloor = sentFor(line, "entry", lineFloorOf(floorSnapshot, line.key));
     return lineWithFloor(line, lineIndex, lineFloor);
   });

@@ -3,7 +3,7 @@ use factory_domain::line::Line;
 use regex::Regex;
 
 use crate::error::ConfigError;
-use crate::factory_file::CheckFile;
+use crate::floor_configuration_file::CheckFile;
 
 pub fn validate_checks(
     check_files: &[CheckFile],

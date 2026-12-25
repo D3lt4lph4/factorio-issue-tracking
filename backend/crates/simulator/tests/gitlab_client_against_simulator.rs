@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use chrono::{DateTime, Duration, Utc};
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
 use factory_gitlab::{GitlabClient, Issue};
 use factory_simulator::gitlab_layout::GitlabLayout;
@@ -13,19 +13,21 @@ use factory_simulator::rules::advance_world::advance_world;
 use factory_simulator::rules::starting_world::starting_size::StartingSize;
 use factory_simulator::rules::starting_world::{WorldStart, starting_world};
 
-/// The simulator of the repository's factory, started an hour ago and served, with a client reading it.
+/// The simulator of the repository's `factory.yaml`, started an hour ago and served, with a client reading it.
 struct ServedSimulator {
     simulator_state: SimulatorState,
     gitlab_client: GitlabClient,
-    factory: Factory,
+    floor_configuration: FloorConfiguration,
     started_at: DateTime<Utc>,
 }
 
 impl ServedSimulator {
     async fn start() -> Self {
-        let factory_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-        let factory = factory_config::load_factory(&factory_path).unwrap();
-        let gitlab_layout = GitlabLayout::new(&factory).unwrap();
+        let floor_configuration_path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+        let floor_configuration =
+            factory_config::load_floor_configuration(&floor_configuration_path).unwrap();
+        let gitlab_layout = GitlabLayout::new(&floor_configuration).unwrap();
         let started_at = Utc::now() - Duration::hours(1);
         let world_start = WorldStart {
             starting_size: StartingSize::default(),
@@ -42,7 +44,7 @@ impl ServedSimulator {
             simulator_state,
             gitlab_client: GitlabClient::new(&format!("http://{simulator_address}"), "any-token")
                 .unwrap(),
-            factory,
+            floor_configuration,
             started_at,
         }
     }
@@ -62,7 +64,11 @@ impl ServedSimulator {
 
     async fn issues_changed_since(&self, since: Option<DateTime<Utc>>) -> Vec<Issue> {
         self.gitlab_client
-            .changed_issues(&self.factory.gitlab, &self.factory.feature_source, since)
+            .changed_issues(
+                &self.floor_configuration.gitlab,
+                &self.floor_configuration.feature_source,
+                since,
+            )
             .await
             .unwrap()
     }
@@ -129,7 +135,7 @@ async fn the_epic_of_every_issue_is_among_the_open_epics() {
     let served_simulator = ServedSimulator::start().await;
     let open_epics = served_simulator
         .gitlab_client
-        .open_epics(&served_simulator.factory.gitlab)
+        .open_epics(&served_simulator.floor_configuration.gitlab)
         .await
         .unwrap();
     let issues = served_simulator.all_issues().await;

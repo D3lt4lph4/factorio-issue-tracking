@@ -5,12 +5,12 @@ import { everyPartFloor } from "./fixtures/everyPartFloor";
 import { lineTree } from "./lineTree";
 import { linesWithFloor } from "./lineWithFloor";
 
-const { factory, floorSnapshot } = everyPartFloor({ mainLines: true, columnsDown: true, columnsUp: true, ore: false });
+const { floorConfiguration, floorSnapshot } = everyPartFloor({ mainLines: true, columnsDown: true, columnsUp: true, ore: false });
 
 /** The factories formed once every configured line is changed by `changedLine`. */
 function formedAfterChange(changedLine: (line: Line) => Line) {
-  const changedFactory = { ...factory, lines: factory.lines.map(changedLine) };
-  return formFactories(changedFactory.lines, lineTree(linesWithFloor(changedFactory, floorSnapshot)));
+  const changedFloorConfiguration = { ...floorConfiguration, lines: floorConfiguration.lines.map(changedLine) };
+  return formFactories(changedFloorConfiguration.lines, lineTree(linesWithFloor(changedFloorConfiguration, floorSnapshot)));
 }
 
 function withGroup(line: Line, group: string | null): Line {
@@ -23,7 +23,7 @@ describe("formFactories", () => {
   it("puts every line in exactly one factory", () => {
     const { formedMainFactory, formedColumnFactories } = formedAfterChange((line) => line);
     const columnLineKeys = formedColumnFactories.flatMap(({ columnLinesWithFloor }) => columnLinesWithFloor.map(({ line }) => line.key));
-    expect([...formedMainFactory.lineKeys, ...columnLineKeys].sort()).toEqual(factory.lines.map((line) => line.key).sort());
+    expect([...formedMainFactory.lineKeys, ...columnLineKeys].sort()).toEqual(floorConfiguration.lines.map((line) => line.key).sort());
   });
 
   it("identifies a column factory by the name it shows", () => {

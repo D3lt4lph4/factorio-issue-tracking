@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The factory floor on a canvas: mounts the drawn scene, feeds it the layout, the selection and the dimming, and reports taps.
+// The floor on a canvas: mounts the drawn scene, feeds it the layout, the selection and the dimming, and reports taps.
 // It decides which items travel when the floor is shown (travel/), from the previous and the new snapshot.
 // It must not fetch data or draw anything itself (drawing is in scene/, positions in layout/).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { errorMessage } from "../errorMessage";
 import { type ItemFilters, matchesFilters } from "./dimming";
@@ -14,7 +14,7 @@ import { FloorScene } from "./scene/FloorScene";
 import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
 
 const props = defineProps<{
-  factory: Factory;
+  floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   /** The layout of `floorSnapshot`. */
   floorLayout: FloorLayout;
@@ -41,7 +41,7 @@ function showLayout(floorLayoutToDraw: FloorLayout): void {
   }
   const floorToDraw = { floorSnapshot: props.floorSnapshot, floorLayout: floorLayoutToDraw };
   const reloadPlan = drawnFloor
-    ? reloadTravels(props.factory, drawnFloor, floorToDraw)
+    ? reloadTravels(props.floorConfiguration, drawnFloor, floorToDraw)
     : { travels: arrivalTravels(floorLayoutToDraw), appear: [], vanish: [] };
   floorScene.show(floorLayoutToDraw, reloadPlan);
   drawnFloor = floorToDraw;

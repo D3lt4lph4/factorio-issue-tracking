@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The page: the factory floor, what filters it above, and the panel of what is selected beside it.
+// The page: the floor, what filters it above, and the panel of what is selected beside it.
 // It wires state to components; it must not hold canvas or drawing code.
 import { computed, onMounted } from "vue";
 import ClientFilter from "../client/ClientFilter.vue";
@@ -13,7 +13,7 @@ import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openCounts } from "../floor/filteredCounts";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { loadedFactory, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -65,16 +65,16 @@ if (import.meta.env.DEV) {
 </script>
 
 <template>
-  <div v-if="loadedFactory && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
+  <div v-if="loadedFloorConfiguration && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
       <FeatureCards
         class="features"
-        :factory="loadedFactory"
+        :floor-configuration="loadedFloorConfiguration"
         :feature-progresses="loadedFloorSnapshot.feature_progresses"
         :open-work-item-count-without-feature="openWorkItemCountWithoutFeature(loadedFloorSnapshot)"
       />
       <div class="tools">
-        <ClientFilter v-if="loadedFactory.clients.length > 0" :clients="loadedFactory.clients" />
+        <ClientFilter v-if="loadedFloorConfiguration.clients.length > 0" :clients="loadedFloorConfiguration.clients" />
         <TeamFilter :floor-snapshot="loadedFloorSnapshot" />
         <SyncControl @synced="reloadFloorSnapshot" />
       </div>
@@ -82,12 +82,12 @@ if (import.meta.env.DEV) {
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(openCounts(loadedFloorSnapshot, itemFilters), filterName(loadedFloorSnapshot, loadedFactory.clients, itemFilters)) }}</p>
+      <p class="open-summary">{{ openSummary(openCounts(loadedFloorSnapshot, itemFilters), filterName(loadedFloorSnapshot, loadedFloorConfiguration.clients, itemFilters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor
         class="floor"
-        :factory="loadedFactory"
+        :floor-configuration="loadedFloorConfiguration"
         :floor-snapshot="loadedFloorSnapshot"
         :floor-layout="loadedFloorLayout"
         :floor-selection="floorSelection"
@@ -98,7 +98,7 @@ if (import.meta.env.DEV) {
       <StationPanel
         v-if="selectedStation"
         class="panel"
-        :factory="loadedFactory"
+        :floor-configuration="loadedFloorConfiguration"
         :floor-snapshot="loadedFloorSnapshot"
         :station-selection="selectedStation"
         :item-filters="itemFilters"
@@ -107,7 +107,7 @@ if (import.meta.env.DEV) {
       <StoragePanel
         v-else-if="selectedStorage"
         class="panel"
-        :factory="loadedFactory"
+        :floor-configuration="loadedFloorConfiguration"
         :floor-snapshot="loadedFloorSnapshot"
         :storage-selection="selectedStorage"
         :item-filters="itemFilters"
@@ -116,7 +116,7 @@ if (import.meta.env.DEV) {
       <SiloPanel
         v-else-if="selectedSilo"
         class="panel"
-        :factory="loadedFactory"
+        :floor-configuration="loadedFloorConfiguration"
         :floor-snapshot="loadedFloorSnapshot"
         :silo-selection="selectedSilo"
         @close="selectedSilo = null"
@@ -124,7 +124,7 @@ if (import.meta.env.DEV) {
       <StrayPanel
         v-else-if="selectedStray"
         class="panel"
-        :factory="loadedFactory"
+        :floor-configuration="loadedFloorConfiguration"
         :item-filters="itemFilters"
         :floor-snapshot="loadedFloorSnapshot"
         :stray-selection="selectedStray"

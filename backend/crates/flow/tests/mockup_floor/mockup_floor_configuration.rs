@@ -1,14 +1,14 @@
-//! The factory of the mock-up, with its places and expected days.
+//! The floor configuration of the mock-up, with its places and expected days.
 
-use factory_domain::factory::Factory;
 use factory_domain::feature_source::FeatureSource;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::{ColumnFlow, Exit, Line, LineDestination, Shipping};
 use factory_domain::step::{Step, StepRequirement};
 
 /// The four lines of the mock-up.
-pub fn mockup_factory() -> Factory {
-    Factory {
+pub fn mockup_floor_configuration() -> FloorConfiguration {
+    FloorConfiguration {
         gitlab: GitlabScope::default(),
         feature_source: FeatureSource::Epic,
         lines: vec![

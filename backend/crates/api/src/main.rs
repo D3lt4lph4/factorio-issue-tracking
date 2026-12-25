@@ -9,7 +9,7 @@ use std::sync::Arc;
 use factory_api::{
     AppState, Environment, SyncStartError, router, seed_sample_work_items, sync_in_background,
 };
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_gitlab::GitlabClient;
 use factory_store::PgPool;
 use factory_sync::GitlabIssueSource;
@@ -33,14 +33,15 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), StartUpError> {
     let environment = Environment::from_env()?;
-    let factory = factory_config::load_factory(&environment.factory_config_path)?;
+    let floor_configuration =
+        factory_config::load_floor_configuration(&environment.floor_configuration_path)?;
     let database = prepared_database(&environment.database_url).await?;
-    let gitlab_issue_source = gitlab_issue_source(&environment, &factory)?;
+    let gitlab_issue_source = gitlab_issue_source(&environment, &floor_configuration)?;
     if environment.fills_with_sample_work_items {
-        fill_with_sample_work_items(&database, &factory).await?;
+        fill_with_sample_work_items(&database, &floor_configuration).await?;
     }
     let app_state = AppState {
-        factory: Arc::new(factory),
+        floor_configuration: Arc::new(floor_configuration),
         database,
         gitlab_issue_source: gitlab_issue_source.map(Arc::new),
     };
@@ -59,25 +60,26 @@ async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
 /// `None` when GITLAB_URL or GITLAB_TOKEN is not set.
 fn gitlab_issue_source(
     environment: &Environment,
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
 ) -> Result<Option<GitlabIssueSource>, StartUpError> {
     let (Some(url), Some(token)) = (&environment.gitlab_url, &environment.gitlab_token) else {
         return Ok(None);
     };
     Ok(Some(GitlabIssueSource {
         gitlab_client: GitlabClient::new(url, token)?,
-        gitlab_scope: factory.gitlab.clone(),
-        feature_source: factory.feature_source.clone(),
+        gitlab_scope: floor_configuration.gitlab.clone(),
+        feature_source: floor_configuration.feature_source.clone(),
     }))
 }
 
 async fn fill_with_sample_work_items(
     database: &PgPool,
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
 ) -> Result<(), StartUpError> {
-    let saved_work_item_count = seed_sample_work_items(database, factory, chrono::Utc::now())
-        .await
-        .map_err(StartUpError::SampleWorkItems)?;
+    let saved_work_item_count =
+        seed_sample_work_items(database, floor_configuration, chrono::Utc::now())
+            .await
+            .map_err(StartUpError::SampleWorkItems)?;
     if saved_work_item_count > 0 {
         tracing::info!("saved {saved_work_item_count} sample work items");
     }

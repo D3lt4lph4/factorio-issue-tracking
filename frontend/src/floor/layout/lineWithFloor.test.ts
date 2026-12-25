@@ -5,37 +5,37 @@ import { layoutFloor } from "./floorLayout";
 describe("layoutFloor with a floor snapshot made from another configuration", () => {
   /** The made-up floor, and the entry of its line `design`, which has two stations, two exits and two parked tanks. */
   function floorWithDesignLine() {
-    const { factory, floorSnapshot } = everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: false, ore: false });
-    return { factory, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }) => key === "design")! };
+    const { floorConfiguration, floorSnapshot } = everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: false, ore: false });
+    return { floorConfiguration, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }) => key === "design")! };
   }
 
   it("names the configured line the snapshot does not have", () => {
-    const { factory, floorSnapshot } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot } = floorWithDesignLine();
     floorSnapshot.line_floors = floorSnapshot.line_floors.filter(({ key }) => key !== "design");
-    expect(() => layoutFloor(factory, floorSnapshot)).toThrow('the floor snapshot has no entry for the line "design"');
+    expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('the floor snapshot has no entry for the line "design"');
   });
 
   it("names the step of a missing station with its line", () => {
-    const { factory, floorSnapshot, designFloor } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot, designFloor } = floorWithDesignLine();
     designFloor.station_floors.pop();
-    expect(() => layoutFloor(factory, floorSnapshot)).toThrow('no station "design::1" for the line "design"');
+    expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no station "design::1" for the line "design"');
   });
 
   it("names the label of a missing exit with its line", () => {
-    const { factory, floorSnapshot, designFloor } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot, designFloor } = floorWithDesignLine();
     designFloor.exit_counts.pop();
-    expect(() => layoutFloor(factory, floorSnapshot)).toThrow('no exit "design::exit-1" for the line "design"');
+    expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no exit "design::exit-1" for the line "design"');
   });
 
   it("names the label of a missing parked tank with its line", () => {
-    const { factory, floorSnapshot, designFloor } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot, designFloor } = floorWithDesignLine();
     designFloor.parked_tank_floors.pop();
-    expect(() => layoutFloor(factory, floorSnapshot)).toThrow('no parked tank "design::parked-1" for the line "design"');
+    expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no parked tank "design::parked-1" for the line "design"');
   });
 
   it("names the label of a missing storage with its line", () => {
-    const { factory, floorSnapshot } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot } = floorWithDesignLine();
     floorSnapshot.line_floors.find(({ key }) => key === "support")!.storage_floor = null;
-    expect(() => layoutFloor(factory, floorSnapshot)).toThrow('no storage "support::backlog" for the line "support"');
+    expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no storage "support::backlog" for the line "support"');
   });
 });

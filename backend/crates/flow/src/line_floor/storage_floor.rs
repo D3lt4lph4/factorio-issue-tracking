@@ -10,7 +10,7 @@ use ts_rs::TS;
 use crate::item_position::ItemPosition;
 use crate::line_floor::item_priority::item_priority;
 use crate::line_floor::item_warnings::{ItemWarning, failed_check_warnings};
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::work_item_with_history::WorkItemWithHistory;
 use crate::working_days::working_days_between;
 
@@ -60,13 +60,13 @@ struct StoredWorkItem<'a> {
 
 /// `None` when the line has no storage.
 pub fn storage_floor(
-    positioned_factory: &PositionedFactory,
+    positioned_floor: &PositionedFloor,
     line_index: usize,
 ) -> Option<StorageFloor> {
-    let storage = positioned_factory.factory.lines[line_index]
+    let storage = positioned_floor.floor_configuration.lines[line_index]
         .storage
         .as_ref()?;
-    let stored_items = stored_items(positioned_factory, line_index, storage);
+    let stored_items = stored_items(positioned_floor, line_index, storage);
     let stored_item_count = stored_items.len() as u32;
     Some(StorageFloor {
         name: storage.name.clone(),
@@ -81,15 +81,15 @@ pub fn storage_floor(
 }
 
 /// How many open work items wait in the storage of the line; 0 when it has none.
-pub fn stored_work_item_count(positioned_factory: &PositionedFactory, line_index: usize) -> usize {
-    stored_work_items(positioned_factory, line_index).count()
+pub fn stored_work_item_count(positioned_floor: &PositionedFloor, line_index: usize) -> usize {
+    stored_work_items(positioned_floor, line_index).count()
 }
 
 fn stored_work_items<'a>(
-    positioned_factory: &'a PositionedFactory,
+    positioned_floor: &'a PositionedFloor,
     line_index: usize,
 ) -> impl Iterator<Item = StoredWorkItem<'a>> {
-    positioned_factory
+    positioned_floor
         .positioned_work_items
         .iter()
         .filter_map(
@@ -108,11 +108,11 @@ fn stored_work_items<'a>(
 
 /// In the order they should be started.
 fn stored_items(
-    positioned_factory: &PositionedFactory,
+    positioned_floor: &PositionedFloor,
     line_index: usize,
     storage: &Storage,
 ) -> Vec<StoredItem> {
-    let line = &positioned_factory.factory.lines[line_index];
+    let line = &positioned_floor.floor_configuration.lines[line_index];
     let priority_of = |stored_work_item: &StoredWorkItem| {
         item_priority(
             stored_work_item.work_item_with_history.work_item,
@@ -120,7 +120,7 @@ fn stored_items(
         )
     };
     let mut stored_work_items: Vec<StoredWorkItem> =
-        stored_work_items(positioned_factory, line_index).collect();
+        stored_work_items(positioned_floor, line_index).collect();
     stored_work_items.sort_by_cached_key(|stored_work_item| {
         let priority = priority_of(stored_work_item);
         (
@@ -149,10 +149,10 @@ fn stored_items(
                 priority: priority_of(&stored_work_item),
                 days_in_storage: working_days_between(
                     stored_work_item.entered_at,
-                    positioned_factory.snapshot_period.now,
+                    positioned_floor.snapshot_period.now,
                 ),
                 item_warnings: failed_check_warnings(
-                    &positioned_factory.compiled_checks,
+                    &positioned_floor.compiled_checks,
                     &line.key,
                     work_item,
                 ),
@@ -166,10 +166,10 @@ mod tests {
     use super::*;
     use crate::line_floor::station_state::StationState;
     use crate::test_fixtures::*;
-    use factory_domain::factory::Factory;
+    use factory_domain::floor_configuration::FloorConfiguration;
     use factory_domain::label_change::LabelChange;
     use factory_domain::line::Line;
-    use factory_domain::synced_factory::SyncedFactory;
+    use factory_domain::synced_floor::SyncedFloor;
 
     /// The line `dev` with one step and, for now, no storage.
     fn dev_line() -> Line {
@@ -177,15 +177,19 @@ mod tests {
     }
 
     /// One line, whose storage `dev::backlog` has no capacity.
-    fn factory_with_storage() -> Factory {
-        factory(vec![dev_line().with_storage("dev::backlog")])
+    fn floor_configuration_with_storage() -> FloorConfiguration {
+        floor_configuration(vec![dev_line().with_storage("dev::backlog")])
     }
 
-    /// The storage of the only line of the factory, on Friday 11 December.
-    fn storage_floor_of(factory: &Factory, synced_factory: &SyncedFactory) -> StorageFloor {
+    /// The storage of the only line of the floor, on Friday 11 December.
+    fn storage_floor_of(
+        floor_configuration: &FloorConfiguration,
+        synced_floor: &SyncedFloor,
+    ) -> StorageFloor {
         let snapshot_period = everything_until(december(11));
-        let positioned_factory = positioned_factory(factory, synced_factory, &snapshot_period);
-        storage_floor(&positioned_factory, 0).unwrap()
+        let positioned_floor =
+            positioned_floor(floor_configuration, synced_floor, &snapshot_period);
+        storage_floor(&positioned_floor, 0).unwrap()
     }
 
     /// Five work items: 3 of priority 1, 2 and 4 of priority 2, 1 and 5 without a priority.
@@ -193,7 +197,7 @@ mod tests {
         let stored_since = |work_item_id: i64, entered_at: DateTime<Utc>| -> LabelChange {
             added(work_item_id, "dev::backlog", entered_at)
         };
-        let synced_factory = SyncedFactory {
+        let synced_floor = SyncedFloor {
             label_changes: vec![
                 stored_since(1, december(9)),
                 stored_since(2, december(10)),
@@ -209,7 +213,7 @@ mod tests {
                 work_item(5).labelled(&["dev::backlog"]),
             ])
         };
-        storage_floor_of(&factory_with_storage(), &synced_factory)
+        storage_floor_of(&floor_configuration_with_storage(), &synced_floor)
     }
 
     #[test]
@@ -246,8 +250,9 @@ mod tests {
             work_item(1).labelled(&["dev::backlog"]),
             work_item(2).labelled(&["dev::backlog"]),
         ]);
-        let overflows =
-            |line: Line| storage_floor_of(&factory(vec![line]), &two_stored_work_items).overflowing;
+        let overflows = |line: Line| {
+            storage_floor_of(&floor_configuration(vec![line]), &two_stored_work_items).overflowing
+        };
         assert!(overflows(
             dev_line().with_storage_of_capacity("dev::backlog", 1)
         ));
@@ -259,12 +264,15 @@ mod tests {
 
     #[test]
     fn a_stored_item_is_warned_about_failed_checks_but_not_about_a_missing_due_date() {
-        let factory = Factory {
+        let floor_configuration = FloorConfiguration {
             checks: vec![check("Task").matching("TASK")],
-            ..factory_with_storage()
+            ..floor_configuration_with_storage()
         };
         let stored_work_item = work_item(1).labelled(&["dev::backlog"]).without_due_date();
-        let storage_floor = storage_floor_of(&factory, &synced_work_items(&[stored_work_item]));
+        let storage_floor = storage_floor_of(
+            &floor_configuration,
+            &synced_work_items(&[stored_work_item]),
+        );
         assert_eq!(
             storage_floor.stored_items[0].item_warnings,
             vec![ItemWarning::CheckFailed {
@@ -276,7 +284,7 @@ mod tests {
     #[test]
     fn a_closed_item_is_not_in_the_storage() {
         let floor_snapshot = floor_snapshot_of(
-            &spec_and_dev_factory(),
+            &spec_and_dev_floor_configuration(),
             &synced_work_items(&[work_item(1)
                 .labelled(&["dev::backlog"])
                 .closed_on(december(8))]),

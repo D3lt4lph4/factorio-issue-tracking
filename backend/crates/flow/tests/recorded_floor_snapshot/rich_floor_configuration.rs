@@ -1,11 +1,11 @@
-//! A configuration using everything a factory can have: a line feeding another, storages, exits, parked tanks, categories,
+//! A configuration using everything a floor can have: a line feeding another, storages, exits, parked tanks, categories,
 //! clients, lines restricted to some work items, a line shipping by train, checks and ore.
 
 use factory_domain::check::Check;
 use factory_domain::client::Client;
-use factory_domain::factory::Factory;
 use factory_domain::feature::{Feature, FeatureState};
 use factory_domain::feature_source::FeatureSource;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::{
     ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
@@ -24,8 +24,8 @@ pub const CLOSED_EPIC_ID: i64 = 3;
 /// An open epic without any work item.
 pub const EMPTY_EPIC_ID: i64 = 4;
 
-pub fn rich_factory() -> Factory {
-    Factory {
+pub fn rich_floor_configuration() -> FloorConfiguration {
+    FloorConfiguration {
         gitlab: GitlabScope {
             // `acme/product/mobile` lies inside `acme/product`: the deepest group names the ore patch.
             groups: vec![

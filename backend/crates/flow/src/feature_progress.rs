@@ -176,15 +176,15 @@ mod tests {
     use crate::floor_snapshot::{FloorSnapshot, floor_snapshot};
     use crate::test_fixtures::*;
     use chrono::{DateTime, Utc};
-    use factory_domain::factory::Factory;
     use factory_domain::feature::FeatureState;
+    use factory_domain::floor_configuration::FloorConfiguration;
     use factory_domain::label_change::LabelChange;
-    use factory_domain::synced_factory::SyncedFactory;
+    use factory_domain::synced_floor::SyncedFloor;
     use factory_domain::work_item::WorkItem;
 
     /// The line `dev`: a storage, then doing (4 days expected), review (2 days) and test (3 days).
-    fn dev_factory() -> Factory {
-        factory(vec![
+    fn dev_floor_configuration() -> FloorConfiguration {
+        floor_configuration(vec![
             line("dev")
                 .with_storage("dev::backlog")
                 .with_step(step("dev::doing").expecting_days(4.0))
@@ -259,22 +259,22 @@ mod tests {
 
     /// The progress of one feature with the members on the floor and these others.
     fn progress_of(feature_id: i64, other_members: Vec<Member>) -> FeatureProgress {
-        let mut synced_factory = SyncedFactory {
+        let mut synced_floor = SyncedFloor {
             features: vec![feature(feature_id)],
-            ..SyncedFactory::default()
+            ..SyncedFloor::default()
         };
         for member in members_on_the_floor().into_iter().chain(other_members) {
             for feature_id in member.feature_ids {
-                synced_factory
+                synced_floor
                     .feature_memberships
                     .extend(feature(feature_id).memberships_of(&[member.work_item.id]));
             }
-            synced_factory.label_changes.extend(member.label_changes);
-            synced_factory.work_items.push(member.work_item);
+            synced_floor.label_changes.extend(member.label_changes);
+            synced_floor.work_items.push(member.work_item);
         }
         let floor_snapshot = floor_snapshot(
-            &dev_factory(),
-            &synced_factory,
+            &dev_floor_configuration(),
+            &synced_floor,
             &everything_until(december(28)),
         );
         floor_snapshot.feature_progresses[0].clone()
@@ -389,15 +389,15 @@ mod tests {
             feature(3),
         ];
         floor_snapshot_of(
-            &spec_and_dev_factory(),
-            &SyncedFactory {
+            &spec_and_dev_floor_configuration(),
+            &SyncedFloor {
                 work_items: vec![work_item(9).labelled(&["dev::doing"])],
                 feature_memberships: features
                     .iter()
                     .flat_map(|feature| feature.memberships_of(&[9]))
                     .collect(),
                 features,
-                ..SyncedFactory::default()
+                ..SyncedFloor::default()
             },
         )
     }
@@ -424,15 +424,18 @@ mod tests {
     }
 
     /// The progress of the only feature, which all the work items belong to.
-    fn progress_with_members(factory: &Factory, member_work_items: &[WorkItem]) -> FeatureProgress {
+    fn progress_with_members(
+        floor_configuration: &FloorConfiguration,
+        member_work_items: &[WorkItem],
+    ) -> FeatureProgress {
         let feature = feature(7);
         let member_ids: Vec<i64> = member_work_items
             .iter()
             .map(|work_item| work_item.id)
             .collect();
         let floor_snapshot = floor_snapshot_of(
-            factory,
-            &SyncedFactory {
+            floor_configuration,
+            &SyncedFloor {
                 feature_memberships: feature.memberships_of(&member_ids),
                 features: vec![feature],
                 ..synced_work_items(member_work_items)
@@ -444,7 +447,7 @@ mod tests {
     #[test]
     fn a_feature_counts_its_open_items_on_no_line_spilled_or_ore_as_not_started() {
         let feature_progress = progress_with_members(
-            &factory_with_categories(),
+            &floor_configuration_with_categories(),
             &[
                 work_item(1).labelled(&["cat::dev", "dev::doing"]),
                 // Spilled beside dev, then ore.
@@ -462,7 +465,7 @@ mod tests {
     #[test]
     fn a_parked_member_counts_as_open_but_not_started() {
         let feature_progress = progress_with_members(
-            &factory_with_parked_tanks(),
+            &floor_configuration_with_parked_tanks(),
             &[
                 work_item(1).labelled(&["cat::dev", "dev::doing"]),
                 work_item(2).labelled(&["cat::dev", "dev::stale"]),

@@ -1,6 +1,6 @@
-//! The address of one step in the factory (line index, step index in file order) and its lookups.
+//! The address of one step on the floor (line index, step index in file order) and its lookups.
 
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::line::Line;
 use factory_domain::step::Step;
 
@@ -11,17 +11,17 @@ pub struct StepAddress {
 }
 
 impl StepAddress {
-    pub fn line_in<'a>(&self, factory: &'a Factory) -> &'a Line {
-        &factory.lines[self.line_index]
+    pub fn line_in<'a>(&self, floor_configuration: &'a FloorConfiguration) -> &'a Line {
+        &floor_configuration.lines[self.line_index]
     }
 
-    pub fn step_in<'a>(&self, factory: &'a Factory) -> &'a Step {
-        &factory.lines[self.line_index].steps[self.step_index]
+    pub fn step_in<'a>(&self, floor_configuration: &'a FloorConfiguration) -> &'a Step {
+        &floor_configuration.lines[self.line_index].steps[self.step_index]
     }
 
-    /// Every step of the factory, line by line, in file order.
-    pub fn all(factory: &Factory) -> impl Iterator<Item = StepAddress> + '_ {
-        factory
+    /// Every step of the floor, line by line, in file order.
+    pub fn all(floor_configuration: &FloorConfiguration) -> impl Iterator<Item = StepAddress> + '_ {
+        floor_configuration
             .lines
             .iter()
             .enumerate()

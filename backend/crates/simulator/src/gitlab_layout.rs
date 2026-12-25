@@ -1,11 +1,11 @@
-//! How the factory of the configuration is laid out in the simulated GitLab.
+//! How the configured floor is laid out in the simulated GitLab.
 
 pub mod simulated_line;
 pub mod step_address;
 pub mod task_identifier_shape;
 
-use factory_domain::factory::Factory;
 use factory_domain::feature_source::FeatureSource;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::Line;
 use factory_domain::step::Step;
@@ -43,20 +43,20 @@ pub enum GitlabLayoutError {
 }
 
 impl GitlabLayout {
-    pub fn new(factory: &Factory) -> Result<Self, GitlabLayoutError> {
-        if matches!(factory.feature_source, FeatureSource::Parent) {
+    pub fn new(floor_configuration: &FloorConfiguration) -> Result<Self, GitlabLayoutError> {
+        if matches!(floor_configuration.feature_source, FeatureSource::Parent) {
             return Err(GitlabLayoutError::ParentFeatureSource);
         }
         let namespace_path =
-            namespace_path(&factory.gitlab).ok_or(GitlabLayoutError::NoGitlabScope)?;
+            namespace_path(&floor_configuration.gitlab).ok_or(GitlabLayoutError::NoGitlabScope)?;
         Ok(Self {
-            simulated_lines: SimulatedLine::all_of(factory),
-            group_paths: factory.gitlab.groups.clone(),
+            simulated_lines: SimulatedLine::all_of(floor_configuration),
+            group_paths: floor_configuration.gitlab.groups.clone(),
             repository_paths: REPOSITORY_NAMES
                 .map(|repository_name| format!("{namespace_path}/{repository_name}"))
                 .to_vec(),
-            feature_source: factory.feature_source.clone(),
-            task_identifier_shape: factory
+            feature_source: floor_configuration.feature_source.clone(),
+            task_identifier_shape: floor_configuration
                 .checks
                 .iter()
                 .find_map(|check| TaskIdentifierShape::from_pattern(&check.pattern)),
@@ -124,7 +124,7 @@ fn namespace_path(gitlab_scope: &GitlabScope) -> Option<&str> {
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, example_factory, example_layout,
+        DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, example_floor_configuration, example_layout,
     };
 
     #[test]
@@ -147,10 +147,10 @@ mod tests {
 
     #[test]
     fn without_a_group_the_lines_share_the_configured_projects() {
-        let mut factory = example_factory();
-        factory.gitlab.groups.clear();
-        factory.gitlab.projects = vec!["acme/app".to_string(), "acme/site".to_string()];
-        let project_paths: Vec<String> = GitlabLayout::new(&factory)
+        let mut floor_configuration = example_floor_configuration();
+        floor_configuration.gitlab.groups.clear();
+        floor_configuration.gitlab.projects = vec!["acme/app".to_string(), "acme/site".to_string()];
+        let project_paths: Vec<String> = GitlabLayout::new(&floor_configuration)
             .unwrap()
             .simulated_lines
             .into_iter()
@@ -192,21 +192,21 @@ mod tests {
 
     #[test]
     fn features_told_by_a_parent_are_refused() {
-        let mut factory = example_factory();
-        factory.feature_source = FeatureSource::Parent;
+        let mut floor_configuration = example_floor_configuration();
+        floor_configuration.feature_source = FeatureSource::Parent;
         assert_eq!(
-            GitlabLayout::new(&factory).unwrap_err(),
+            GitlabLayout::new(&floor_configuration).unwrap_err(),
             GitlabLayoutError::ParentFeatureSource
         );
     }
 
     #[test]
     fn a_configuration_without_group_or_project_is_refused() {
-        let mut factory = example_factory();
-        factory.gitlab.groups.clear();
-        factory.gitlab.projects.clear();
+        let mut floor_configuration = example_floor_configuration();
+        floor_configuration.gitlab.groups.clear();
+        floor_configuration.gitlab.projects.clear();
         assert_eq!(
-            GitlabLayout::new(&factory).unwrap_err(),
+            GitlabLayout::new(&floor_configuration).unwrap_err(),
             GitlabLayoutError::NoGitlabScope
         );
     }

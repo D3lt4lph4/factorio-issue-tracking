@@ -7,7 +7,7 @@ use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
@@ -58,9 +58,9 @@ struct StartedIteration<'a> {
 }
 
 /// The silo of one line.
-pub fn silo(positioned_factory: &PositionedFactory, line_index: usize) -> Silo {
-    let today = positioned_factory.snapshot_period.now.date_naive();
-    let positioned_work_items = &positioned_factory.positioned_work_items;
+pub fn silo(positioned_floor: &PositionedFloor, line_index: usize) -> Silo {
+    let today = positioned_floor.snapshot_period.now.date_naive();
+    let positioned_work_items = &positioned_floor.positioned_work_items;
     let work_items = positioned_work_items
         .iter()
         .map(|positioned_work_item| positioned_work_item.work_item_with_history.work_item);
@@ -184,7 +184,7 @@ mod tests {
     use crate::test_fixtures::*;
     use factory_domain::iteration::Iteration;
     use factory_domain::label_change::LabelChange;
-    use factory_domain::synced_factory::SyncedFactory;
+    use factory_domain::synced_floor::SyncedFloor;
 
     /// The day written as in `2026-12-19`.
     fn date(iso_date: &str) -> NaiveDate {
@@ -415,8 +415,8 @@ mod tests {
 
     fn floor_with_history(work_items: &[WorkItem], label_changes: &[LabelChange]) -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_factory(),
-            &SyncedFactory {
+            &spec_and_dev_floor_configuration(),
+            &SyncedFloor {
                 label_changes: label_changes.to_vec(),
                 ..synced_work_items(work_items)
             },
@@ -426,7 +426,7 @@ mod tests {
     /// Work item 1 closed on `dev`, 2 still open on it, 3 closed on `spec`, which feeds it; nothing on the third line.
     fn floor_with_an_item_closed_on_two_lines() -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_factory(),
+            &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
                 work_item(1)
                     .labelled(&["dev::review"])
@@ -520,7 +520,7 @@ mod tests {
     #[test]
     fn an_item_closed_through_an_exit_or_never_started_is_in_no_rocket() {
         let floor_snapshot = floor_snapshot_of(
-            &spec_and_dev_factory(),
+            &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
                 work_item(1)
                     .labelled(&["spec::draft", "spec::no-dev"])
@@ -543,7 +543,7 @@ mod tests {
     /// Work item 1 closed on `dev`, planned in no iteration.
     fn dev_floor_without_iteration() -> LineFloor {
         let floor_snapshot = floor_snapshot_of(
-            &spec_and_dev_factory(),
+            &spec_and_dev_floor_configuration(),
             &synced_work_items(&[work_item(1)
                 .labelled(&["dev::review"])
                 .closed_on(december(8))]),

@@ -1,12 +1,12 @@
-use factory_domain::factory::Factory;
-use factory_domain::synced_factory::SyncedFactory;
+use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 
 use crate::floor_snapshot::{FloorSnapshot, floor_snapshot};
 use crate::line_floor::floor_item::FloorItem;
 use crate::line_floor::silo::RocketItem;
 use crate::line_floor::storage_floor::StoredItem;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::positioned_work_item::positioned_work_items;
 use crate::snapshot_period::SnapshotPeriod;
 use crate::stray_item::StrayItem;
@@ -14,30 +14,37 @@ use crate::test_fixtures::{december, everything_until};
 use crate::work_item_with_history::work_items_with_history;
 
 /// These work items synced alone: no label change, merge request nor feature.
-pub fn synced_work_items(work_items: &[WorkItem]) -> SyncedFactory {
-    SyncedFactory {
+pub fn synced_work_items(work_items: &[WorkItem]) -> SyncedFloor {
+    SyncedFloor {
         work_items: work_items.to_vec(),
-        ..SyncedFactory::default()
+        ..SyncedFloor::default()
     }
 }
 
 /// The floor on Friday 11 December, counting everything ever released.
-pub fn floor_snapshot_of(factory: &Factory, synced_factory: &SyncedFactory) -> FloorSnapshot {
-    floor_snapshot(factory, synced_factory, &everything_until(december(11)))
+pub fn floor_snapshot_of(
+    floor_configuration: &FloorConfiguration,
+    synced_floor: &SyncedFloor,
+) -> FloorSnapshot {
+    floor_snapshot(
+        floor_configuration,
+        synced_floor,
+        &everything_until(december(11)),
+    )
 }
 
-pub fn positioned_factory<'a>(
-    factory: &'a Factory,
-    synced_factory: &'a SyncedFactory,
+pub fn positioned_floor<'a>(
+    floor_configuration: &'a FloorConfiguration,
+    synced_floor: &'a SyncedFloor,
     snapshot_period: &'a SnapshotPeriod,
-) -> PositionedFactory<'a> {
-    let work_items_with_history = work_items_with_history(factory, synced_factory);
+) -> PositionedFloor<'a> {
+    let work_items_with_history = work_items_with_history(floor_configuration, synced_floor);
     let positioned_work_items = positioned_work_items(
-        factory,
+        floor_configuration,
         work_items_with_history,
         snapshot_period.released_since,
     );
-    PositionedFactory::new(factory, positioned_work_items, snapshot_period)
+    PositionedFloor::new(floor_configuration, positioned_work_items, snapshot_period)
 }
 
 /// A work item as one part of the floor lists it.

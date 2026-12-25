@@ -3,7 +3,7 @@ use factory_domain::line::Line;
 use indexmap::IndexMap;
 
 use crate::error::ConfigError;
-use crate::factory_file::ClientFile;
+use crate::floor_configuration_file::ClientFile;
 
 /// The clients in file order. Each is told by a label, by projects, or both: one with neither could own no work item.
 pub fn validate_clients(

@@ -2,11 +2,11 @@
 
 use std::collections::HashMap;
 
-use factory_domain::factory::Factory;
 use factory_domain::feature::{Feature, FeatureState};
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
-use factory_domain::synced_factory::SyncedFactory;
+use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 
 use crate::client_of::client_of;
@@ -27,17 +27,17 @@ pub struct WorkItemWithHistory<'a> {
 
 /// One per synced work item, in the same order.
 pub fn work_items_with_history<'a>(
-    factory: &'a Factory,
-    synced_factory: &'a SyncedFactory,
+    floor_configuration: &'a FloorConfiguration,
+    synced_floor: &'a SyncedFloor,
 ) -> Vec<WorkItemWithHistory<'a>> {
     let label_changes = grouped_per_work_item(
-        synced_factory
+        synced_floor
             .label_changes
             .iter()
             .map(|label_change| (label_change.work_item_id, label_change)),
     );
     let merge_requests = grouped_per_work_item(
-        synced_factory
+        synced_floor
             .merge_requests
             .iter()
             // A merge request in state `closed` was abandoned: it is as if the work item had none.
@@ -45,11 +45,11 @@ pub fn work_items_with_history<'a>(
             .filter_map(|merge_request| Some((merge_request.work_item_id?, merge_request))),
     );
     let feature_ids = grouped_per_work_item(
-        synced_factory
+        synced_floor
             .feature_memberships
             .iter()
             .filter(|feature_membership| {
-                shown_features(synced_factory)
+                shown_features(synced_floor)
                     .any(|feature| feature.id == feature_membership.feature_id)
             })
             .map(|feature_membership| {
@@ -59,7 +59,7 @@ pub fn work_items_with_history<'a>(
                 )
             }),
     );
-    synced_factory
+    synced_floor
         .work_items
         .iter()
         .map(|work_item| WorkItemWithHistory {
@@ -73,14 +73,15 @@ pub fn work_items_with_history<'a>(
                 .cloned()
                 .unwrap_or_default(),
             feature_ids: feature_ids.get(&work_item.id).cloned().unwrap_or_default(),
-            client_key: client_of(&factory.clients, work_item).map(|client| client.key.as_str()),
+            client_key: client_of(&floor_configuration.clients, work_item)
+                .map(|client| client.key.as_str()),
         })
         .collect()
 }
 
 /// A feature closed at its source has no card, and the work items no longer name it.
-pub fn shown_features(synced_factory: &SyncedFactory) -> impl Iterator<Item = &Feature> {
-    synced_factory
+pub fn shown_features(synced_floor: &SyncedFloor) -> impl Iterator<Item = &Feature> {
+    synced_floor
         .features
         .iter()
         .filter(|feature| feature.state != Some(FeatureState::Closed))

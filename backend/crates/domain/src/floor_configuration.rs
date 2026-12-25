@@ -10,7 +10,7 @@ use crate::line::Line;
 /// The whole validated configuration: what is read from GitLab, how features are found, the lines in file order, the checks, and whether the ore is shown.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
-pub struct Factory {
+pub struct FloorConfiguration {
     pub gitlab: GitlabScope,
     pub feature_source: FeatureSource,
     pub lines: Vec<Line>,

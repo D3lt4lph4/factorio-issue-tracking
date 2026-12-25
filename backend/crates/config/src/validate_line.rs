@@ -7,7 +7,7 @@ use factory_domain::line::{
 use factory_domain::step::Step;
 
 use crate::error::ConfigError;
-use crate::factory_file::LineFile;
+use crate::floor_configuration_file::LineFile;
 use crate::validate_line::validate_step::validate_step;
 use crate::validate_line::validate_storage::validate_storage;
 
@@ -175,7 +175,7 @@ mod tests {
     use super::*;
     use factory_domain::step::StepRequirement;
 
-    use crate::factory_file::{ExitFile, StepFile, StorageFile};
+    use crate::floor_configuration_file::{ExitFile, StepFile, StorageFile};
 
     fn doing_step_file() -> StepFile {
         StepFile {

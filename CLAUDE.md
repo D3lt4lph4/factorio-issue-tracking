@@ -4,6 +4,7 @@ A single-user local tool that shows GitLab work items as items travelling factor
 
 ## Vocabulary (the same word everywhere: code, tables, configuration keys, UI)
 
+- **floor**, **factory**: the floor is everything drawn and configured; a factory is one walled factory of the floor, and the word means nothing else in the code. The **floor configuration** (`FloorConfiguration`, served by `GET /api/floor-configuration`) is the whole validated configuration; the **synced floor** (`SyncedFloor`) is everything last synced from GitLab; the **positioned floor** (`PositionedFloor`) is the configured floor with every work item in its position; the **floor snapshot** (`FloorSnapshot`, `GET /api/floor`) is what the page draws. Names that keep "factory" although they concern the whole, because the user sees them: the file `factory.yaml`, the environment variables `FACTORY_CONFIG` and `FACTORY_SAMPLE_DATA`, the crates and binaries (`factory-api`, `factory-config`, `factory-simulator`, ...), the default database, and the product, the issue factory.
 - **line**: a process pipeline (functional requirements, technical requirements, client bugs, development).
 - **step**: one stage of a line, identified by a GitLab scoped label (e.g. `dev::review`), with `places` (items worked at once) and `expected_days`.
 - **station**: how a step is drawn on screen. **belt**: where items beyond the places wait before a station.
@@ -49,11 +50,11 @@ issue-factory/
 │  ├─ .cargo/config.toml sets TS_RS_EXPORT_DIR for the type export
 │  └─ crates/
 │     ├─ domain/         [phase 1] vocabulary as types only, no I/O: work_item, iteration, line, step, feature, feature_source (how features are found in GitLab),
-│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, client, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), synced_factory (everything last synced: returned by `store`, read by `flow`), factory (the whole validated configuration)
-│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (load_factory.rs; one validate_*.rs per concern: validate_gitlab_scope, validate_labels, validate_categories, validate_clients, validate_feeds, validate_train_lines, and validate_line.rs with its parts in validate_line/: validate_step, validate_storage); test_line.rs (builder of the lines its unit tests validate)
+│     │                  feature_membership, label_change, merge_request, check, storage, gitlab_scope, client, sync_run, sync_status (latest and last succeeded run), synced_work_item (one work item with everything the sync read about it), synced_floor (everything last synced: returned by `store`, read by `flow`), floor_configuration (the whole validated configuration)
+│     ├─ config/         [phase 1] reads factory.yaml, validates it into domain types (floor_configuration_file.rs = the shape of the file, load_floor_configuration.rs; one validate_*.rs per concern: validate_gitlab_scope, validate_labels, validate_categories, validate_clients, validate_feeds, validate_train_lines, and validate_line.rs with its parts in validate_line/: validate_step, validate_storage); test_line.rs (builder of the lines its unit tests validate)
 │     ├─ flow/           [phase 2] pure calculations, one concept per file, assembled by floor_snapshot.rs (`floor_snapshot()` and the counts of the whole floor):
 │     │                  the steps of the calculation: snapshot_period (now, and since when releases count), work_item_with_history (a work item joined with its label changes, merge requests, features and client),
-│     │                  positioned_work_item (the same with its position and the line it ended on or fell off), positioned_factory (the factory with all of them: what every part below is derived from);
+│     │                  positioned_work_item (the same with its position and the line it ended on or fell off), positioned_floor (the floor with all of them: what every part below is derived from);
 │     │                  the rules placing a work item: item_position (step, exit, storage, parked tank or off the floor), line_taking_work_item (category, restriction, belts of one process), last_step,
 │     │                  label_added_at, released (the line a closed work item ended on, and whether it released it), spilled (which line a stray fell off), work_item_state (open or closed),
 │     │                  step_address, next_step, line_labels, path_below, client_of (the client of a work item), compiled_checks, working_days;
@@ -61,16 +62,16 @@ issue-factory/
 │     │                  item_age, item_schedule, item_warnings, storage_floor (a line's storage and its ordered items), item_priority, silo (the rockets of a line: one per iteration), exit_count, parked_tank_floor;
 │     │                  beside the lines: ore_patches, stray_item (an item in no station nor storage, as listed), feature_progress (released, open and not started work item counts, stuck_at);
 │     │                  test_fixtures.rs and test_fixtures/ (unit-test builders, one file per thing built: `work_item(1).labelled(&["dev::doing"]).closed_on(december(8))`), tests/mockup_floor/ (the mock-up's data, its states asserted),
-│     │                  tests/recorded_floor_snapshot/ (the whole snapshot of a factory using every feature, compared with tests/recorded/rich_floor_snapshot.json), tests/recorded/ (the recording, and recorded_text.rs which compares, also used by the tests of `sample`)
+│     │                  tests/recorded_floor_snapshot/ (the whole snapshot of a floor using every feature, compared with tests/recorded/rich_floor_snapshot.json), tests/recorded/ (the recording, and recorded_text.rs which compares, also used by the tests of `sample`)
 │     ├─ gitlab/         [phase 3] GitLab REST v4 client (reqwest + native-tls), one file per thing asked: changed_issues (with changed_issues/features_of_issue), label_changes, open_epics,
 │     │                  related_merge_requests; plus send_request (429/Retry-After, 401/403/404 messages), fetch_pages, encoded_path, references_json, user_json, error_with_causes (an error with the whole chain of its causes, for the log);
 │     │                  tests/client_against_mock_gitlab.rs (local axum mock) with tests/fixtures/*.json, tests/captured_log/ (the log lines a test produced; also used by the tests of api)
 │     ├─ store/          [phase 3] Postgres pool, migrations (crates/store/migrations/*.sql), one query file per table (work_item, label_change,
-│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + synced_factory (load everything synced), stored_word (the one way a state is written to and read from a column)
+│     │                  merge_request, feature, feature_membership, sync_run incl. last succeeded) + synced_work_item (save one unit) + synced_floor (load everything synced), stored_word (the one way a state is written to and read from a column)
 │     ├─ sample/         [phase 3] made-up work items placed on the configured steps and 40 in the development storage, for running without GitLab (domain only, no real names): sample_scenario (what the sample holds), sample_work_items (built from it), working_days_before;
 │     │                  tests/recorded_sample_work_items.rs (the sample of factory.yaml compared with tests/recorded/)
 │     ├─ sync/           [phase 3] one run: IssueSource and SyncStore traits (GitLab / Postgres implementations, fakes in tests), run_sync.rs
-│     ├─ api/            axum server and binary entry; one file per route in src/route/: health, factory, floor (GET /api/floor),
+│     ├─ api/            axum server and binary entry; one file per route in src/route/: health, floor_configuration (GET /api/floor-configuration), floor (GET /api/floor),
 │     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_work_items, sync_in_background, api_error (a failure logged and answered without internal text), server_log, start_up_error;
 │     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL), tests/unreachable_database.rs (what the routes answer and log without a database)
 │     └─ simulator/      [phase 6] a stand-in for GitLab (binary `factory-simulator`, package `factory-simulator`): a world of issues, label changes, merge requests and features
@@ -91,14 +92,14 @@ issue-factory/
    ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core: stills, close-up, simplified level, motion and travel
    │                     sequences, 300-item stress measurement); out/ is git-ignored
    └─ src/
-      ├─ api/            [phase 1] one file per back end route (health.ts, factory.ts, floor.ts, sync.ts), all calling askBackEnd.ts; generated/ = types from Rust
+      ├─ api/            [phase 1] one file per back end route (health.ts, floorConfiguration.ts, floor.ts, sync.ts), all calling askBackEnd.ts; generated/ = types from Rust
       ├─ app/            main.ts, App.vue (the page: wires state to components), App.test.ts (the page rendered to HTML, compared with the recorded __snapshots__/), theme.css
       ├─ errorMessage.ts the text of a caught error, for the user
       ├─ writtenDay.ts   a day as the panels write it (used by silo/ and stray/)
       ├─ client/         ClientFilter.vue, selectedClient.ts, clientOption.ts (the client choice as the value of the select, and back)
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
       │  │               configuredLine.ts and lineFloorOf.ts (a line by its key, in the configuration and in the snapshot), openWorkItems.ts (every open work item of the floor),
-      │  │               loadedFloor.ts (factory + snapshot from the back end, and the layout made from them; a failure of either is shown on the page and written to the console), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
+      │  │               loadedFloor.ts (floor configuration + snapshot from the back end, and the layout made from them; a failure of either is shown on the page and written to the console), dimming.ts (which items match the filters), filteredCounts.ts (under a filter, the count of matching items a station, storage, parked tank, spill, ore patch or rocket shows in place of its total, written "3 of 86", and the counts and name of the sentence beside the legend)
       │  ├─ layout/      pure TS, no Pixi/Vue: floorLayout.ts (configuration + snapshot -> positions in tiles: measures the factories, places them, joins all they hold),
       │  │               factoryFormation (which factories the floor has, their keys and names, and the lines each holds),
       │  │               factoryLayout (the main factory with its lines and ore, the column factories with their groups), trackLayout (tracks, train stops, platforms in the yards, rails under the column platforms),
@@ -108,7 +109,7 @@ issue-factory/
       │  │               lineWithFloor (each configured line joined with its floor, an error naming the line when a part is missing), lineTree (which lines feed which), geometry, floorMeasures (every size, in tiles),
       │  │               hitTest (item, storage, spilled items, parked tank, ore patch, silo, station, belt), detailLevel (zoom -> detailed/simplified blend), initialFrame (what the view opens on; phone: floor height around the most troubled station);
       │  │               recordedLayouts.test.ts compares layouts with fixtures/recordedLayouts/*.json (RECORD_LAYOUT=1 records them again after a wanted change);
-      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items), everyPartFloor.ts (a made-up floor with the parts the sample lacks), recordedFloors.ts (the floors whose layout and drawing are recorded)
+      │  │               fixtures/ = a recorded /api/floor-configuration and /api/floor of the sample data, stressSnapshot.ts (300 items), everyPartFloor.ts (a made-up floor with the parts the sample lacks), recordedFloors.ts (the floors whose layout and drawing are recorded)
       │  ├─ travel/      pure TS: snapshotDiff (which items moved, were taken out of a storage, entered, left and to which chest), travelPath (the way along the
       │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload travels)
       │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
@@ -132,7 +133,7 @@ issue-factory/
 
 Flow conventions: time is never read from a clock (`now` is a parameter); durations are working days (Mon-Fri, UTC); a work item is open unless its state is `closed`; merge requests in state `closed` are ignored.
 
-Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the factory floor, first version (done), 5 the factory floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done), 6 a GitLab simulator (`simulator`, done): a stand-in server so the sync and the travelling items can be tried without a GitLab.
+Phases: 1 skeleton, 2 flow calculations (`flow`, done), 3 GitLab sync (`gitlab`, `sync`, store queries, routes; done), 4 the floor, first version (done), 5 the floor, full version (belts, machines, arms, travelling items, simplified zoomed-out level; done), 6 a GitLab simulator (`simulator`, done): a stand-in server so the sync and the travelling items can be tried without a GitLab.
 Storage (a tank before the first step of a line for items not started, the idle station state, the storage panel; done). Rocket silo (the rockets of every line, the silo panel; done). Line category and its warning, spilled items, ore patches (done).
 
 ## Commands

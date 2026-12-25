@@ -23,7 +23,7 @@ use crate::line_floor::parked_tank_floor::{ParkedFloor, parked_tank_floors};
 use crate::line_floor::silo::{Silo, silo};
 use crate::line_floor::station_floor::{StationFloor, station_floors};
 use crate::line_floor::storage_floor::{StorageFloor, storage_floor};
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::stray_item::{StrayItem, stray_items};
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -48,27 +48,29 @@ pub struct LineFloor {
 }
 
 /// The lines on the floor, in the order of the configuration.
-pub fn line_floors(positioned_factory: &PositionedFactory) -> Vec<LineFloor> {
-    (0..positioned_factory.factory.lines.len())
-        .map(|line_index| line_floor(positioned_factory, line_index))
+pub fn line_floors(positioned_floor: &PositionedFloor) -> Vec<LineFloor> {
+    (0..positioned_floor.floor_configuration.lines.len())
+        .map(|line_index| line_floor(positioned_floor, line_index))
         .collect()
 }
 
-fn line_floor(positioned_factory: &PositionedFactory, line_index: usize) -> LineFloor {
+fn line_floor(positioned_floor: &PositionedFloor, line_index: usize) -> LineFloor {
     LineFloor {
-        key: positioned_factory.factory.lines[line_index].key.clone(),
-        station_floors: station_floors(positioned_factory, line_index),
-        exit_counts: exit_counts(positioned_factory, line_index),
-        released_work_item_count: released_work_item_count(positioned_factory, line_index),
-        silo: silo(positioned_factory, line_index),
-        spilled_items: spilled_items(positioned_factory, line_index),
-        parked_tank_floors: parked_tank_floors(positioned_factory, line_index),
-        storage_floor: storage_floor(positioned_factory, line_index),
+        key: positioned_floor.floor_configuration.lines[line_index]
+            .key
+            .clone(),
+        station_floors: station_floors(positioned_floor, line_index),
+        exit_counts: exit_counts(positioned_floor, line_index),
+        released_work_item_count: released_work_item_count(positioned_floor, line_index),
+        silo: silo(positioned_floor, line_index),
+        spilled_items: spilled_items(positioned_floor, line_index),
+        parked_tank_floors: parked_tank_floors(positioned_floor, line_index),
+        storage_floor: storage_floor(positioned_floor, line_index),
     }
 }
 
-fn released_work_item_count(positioned_factory: &PositionedFactory, line_index: usize) -> u32 {
-    positioned_factory
+fn released_work_item_count(positioned_floor: &PositionedFloor, line_index: usize) -> u32 {
+    positioned_floor
         .positioned_work_items
         .iter()
         .filter(|positioned_work_item| {
@@ -77,9 +79,9 @@ fn released_work_item_count(positioned_factory: &PositionedFactory, line_index: 
         .count() as u32
 }
 
-fn spilled_items(positioned_factory: &PositionedFactory, line_index: usize) -> Vec<StrayItem> {
+fn spilled_items(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<StrayItem> {
     stray_items(
-        positioned_factory
+        positioned_floor
             .positioned_work_items
             .iter()
             .filter(|positioned_work_item| {
@@ -106,7 +108,7 @@ mod tests {
     /// category.
     fn floor_of_items_with_or_without_category() -> FloorSnapshot {
         floor_snapshot_of(
-            &factory_with_categories(),
+            &floor_configuration_with_categories(),
             &synced_work_items(&[
                 work_item(1).labelled(&["dev::doing"]),
                 work_item(2).labelled(&["dev::doing", "cat::dev"]),
@@ -150,7 +152,7 @@ mod tests {
     /// Work items carrying the category `cat::dev`, among them one on its line, one closed and one of two categories.
     fn floor_of_items_of_the_dev_category() -> FloorSnapshot {
         floor_snapshot_of(
-            &factory_with_categories(),
+            &floor_configuration_with_categories(),
             &synced_work_items(&[
                 work_item(1)
                     .labelled(&["cat::dev", "dev::stale"])
@@ -186,7 +188,7 @@ mod tests {
     /// Work items of Haropa by e-mail, of Haropa and of nobody: at the shared step, in the storage, spilled and closed.
     fn floor_of_support_belts() -> FloorSnapshot {
         floor_snapshot_of(
-            &support_belts_factory(),
+            &support_belts_floor_configuration(),
             &synced_work_items(&[
                 work_item(1).labelled(&["cat::support", "support::doing", "Haropa"]),
                 work_item(2)

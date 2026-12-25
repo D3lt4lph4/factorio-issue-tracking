@@ -8,7 +8,7 @@ pub enum ConfigError {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[error("the configuration is not valid YAML for the factory: {0}")]
+    #[error("the configuration is not valid YAML for the floor: {0}")]
     Parse(#[from] serde_yaml_ng::Error),
     #[error("the configuration has no line; at least one line is required")]
     NoLines,

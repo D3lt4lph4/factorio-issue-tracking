@@ -1,7 +1,7 @@
 use factory_domain::gitlab_scope::GitlabScope;
 
 use crate::error::ConfigError;
-use crate::factory_file::GitlabFile;
+use crate::floor_configuration_file::GitlabFile;
 
 pub fn validate_gitlab_scope(gitlab_file: &GitlabFile) -> Result<GitlabScope, ConfigError> {
     check_paths("groups", &gitlab_file.groups)?;

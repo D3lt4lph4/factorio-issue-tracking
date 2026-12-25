@@ -1,7 +1,7 @@
 use factory_domain::step::{Step, StepRequirement};
 
 use crate::error::ConfigError;
-use crate::factory_file::StepFile;
+use crate::floor_configuration_file::StepFile;
 
 /// A step needs at least one place, a positive number of expected days, and known requirements.
 pub fn validate_step(line_key: &str, step_file: &StepFile) -> Result<Step, ConfigError> {

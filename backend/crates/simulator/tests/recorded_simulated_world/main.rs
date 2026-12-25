@@ -22,19 +22,19 @@ use crate::router_answer::{RouterAnswer, serve_on_free_port};
 const ADVANCE_COUNT: i32 = 20;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_world_of_the_repository_factory_is_the_recorded_one() {
+async fn the_world_of_the_repository_floor_configuration_is_the_recorded_one() {
     assert_world_is_recorded(RecordedWorld {
-        factory_path: "../../../factory.yaml",
-        recorded_path: "tests/recorded/repository_factory_world.txt",
+        floor_configuration_path: "../../../factory.yaml",
+        recorded_path: "tests/recorded/repository_floor_world.txt",
     })
     .await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_world_of_a_factory_with_label_prefix_features_is_the_recorded_one() {
+async fn the_world_of_a_floor_configuration_with_label_prefix_features_is_the_recorded_one() {
     assert_world_is_recorded(RecordedWorld {
-        factory_path: "tests/recorded_simulated_world/label_prefix_factory.yaml",
-        recorded_path: "tests/recorded/label_prefix_factory_world.txt",
+        floor_configuration_path: "tests/recorded_simulated_world/label_prefix_floor_configuration.yaml",
+        recorded_path: "tests/recorded/label_prefix_floor_world.txt",
     })
     .await;
 }
@@ -42,9 +42,10 @@ async fn the_world_of_a_factory_with_label_prefix_features_is_the_recorded_one()
 #[tokio::test(flavor = "multi_thread")]
 async fn the_status_with_the_ids_answered_to_each_path_is_the_recorded_one() {
     let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let factory =
-        factory_config::load_factory(&crate_folder.join("../../../factory.yaml")).unwrap();
-    let gitlab_layout = GitlabLayout::new(&factory).unwrap();
+    let floor_configuration =
+        factory_config::load_floor_configuration(&crate_folder.join("../../../factory.yaml"))
+            .unwrap();
+    let gitlab_layout = GitlabLayout::new(&floor_configuration).unwrap();
     let world = starting_world(&gitlab_layout, &small_world_start());
     let simulator_address = serve_on_free_port(SimulatorState::new(world, gitlab_layout)).await;
 
@@ -102,17 +103,19 @@ fn write_answer_in_short(simulator_address: SocketAddr, path: &str) -> String {
     )
 }
 
-/// The file recorded for the world of a factory; both paths are relative to the crate.
+/// The file recorded for the world of a floor configuration; both paths are relative to the crate.
 struct RecordedWorld {
-    factory_path: &'static str,
+    floor_configuration_path: &'static str,
     recorded_path: &'static str,
 }
 
 async fn assert_world_is_recorded(recorded_world: RecordedWorld) {
     let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let factory =
-        factory_config::load_factory(&crate_folder.join(recorded_world.factory_path)).unwrap();
-    let gitlab_layout = GitlabLayout::new(&factory).unwrap();
+    let floor_configuration = factory_config::load_floor_configuration(
+        &crate_folder.join(recorded_world.floor_configuration_path),
+    )
+    .unwrap();
+    let gitlab_layout = GitlabLayout::new(&floor_configuration).unwrap();
     let world = starting_world(&gitlab_layout, &small_world_start());
     let simulator_state = SimulatorState::new(world, gitlab_layout);
     let simulator_address = serve_on_free_port(simulator_state.clone()).await;

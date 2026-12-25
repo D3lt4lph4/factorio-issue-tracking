@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::item_position::ItemPosition;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::step_address::StepAddress;
 use crate::work_item_with_history::WorkItemWithHistory;
 use crate::working_days::working_days_between;
@@ -27,10 +27,10 @@ impl WorkItemAtStep<'_> {
 
 /// In the order of the synced work items.
 pub fn work_items_at_step<'a>(
-    positioned_factory: &'a PositionedFactory,
+    positioned_floor: &'a PositionedFloor,
     step_address: StepAddress,
 ) -> impl Iterator<Item = WorkItemAtStep<'a>> {
-    positioned_factory
+    positioned_floor
         .positioned_work_items
         .iter()
         .filter_map(

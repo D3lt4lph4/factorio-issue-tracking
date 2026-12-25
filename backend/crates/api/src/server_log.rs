@@ -4,7 +4,7 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 /// Starts the server log: one line per event on the standard error, with its time (UTC), level and module.
-/// The crates of the factory write from `INFO` up; the libraries only their warnings and errors.
+/// The crates of the issue factory write from `INFO` up; the libraries only their warnings and errors.
 pub fn start_server_log() {
     let levels = Targets::new()
         .with_default(LevelFilter::WARN)

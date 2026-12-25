@@ -190,7 +190,7 @@ mod tests {
     }
 
     #[test]
-    fn an_issue_without_a_label_of_the_factory_is_off_the_floor() {
+    fn an_issue_without_a_label_of_the_lines_is_off_the_floor() {
         assert_eq!(position_with_labels(&["other"]), IssuePosition::OffFloor);
     }
 }

@@ -6,7 +6,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::item_position::ItemPosition;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::released::closed_since;
 use crate::work_item_state::is_open;
 
@@ -23,8 +23,8 @@ fn counts_in_exit(work_item: &WorkItem, released_since: Option<DateTime<Utc>>) -
 }
 
 /// One per exit of the line, in the order of the configuration.
-pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) -> Vec<ExitCount> {
-    positioned_factory.factory.lines[line_index]
+pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<ExitCount> {
+    positioned_floor.floor_configuration.lines[line_index]
         .exits
         .iter()
         .enumerate()
@@ -35,7 +35,7 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
             };
             ExitCount {
                 label: exit.label.clone(),
-                work_item_count: positioned_factory
+                work_item_count: positioned_floor
                     .positioned_work_items
                     .iter()
                     .filter(|positioned_work_item| {
@@ -44,7 +44,7 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
                     .filter(|positioned_work_item| {
                         counts_in_exit(
                             positioned_work_item.work_item_with_history.work_item,
-                            positioned_factory.snapshot_period.released_since,
+                            positioned_floor.snapshot_period.released_since,
                         )
                     })
                     .count() as u32,
@@ -57,11 +57,11 @@ pub fn exit_counts(positioned_factory: &PositionedFactory, line_index: usize) ->
 mod tests {
     use super::*;
     use crate::test_fixtures::*;
-    use factory_domain::factory::Factory;
+    use factory_domain::floor_configuration::FloorConfiguration;
 
     /// The line `a` has two exits, `b` has none.
-    fn factory_with_two_exits() -> Factory {
-        factory(vec![
+    fn floor_configuration_with_two_exits() -> FloorConfiguration {
+        floor_configuration(vec![
             line("a").with_exit("a::no").with_exit("a::dup"),
             line("b"),
         ])
@@ -69,16 +69,17 @@ mod tests {
 
     #[test]
     fn each_exit_of_a_line_counts_its_own_items() {
-        let factory = factory_with_two_exits();
-        let synced_factory = synced_work_items(&[
+        let floor_configuration = floor_configuration_with_two_exits();
+        let synced_floor = synced_work_items(&[
             work_item(1).labelled(&["a::dup"]),
             work_item(2).labelled(&["a::dup"]),
             work_item(3).labelled(&["a::no"]),
         ]);
         let snapshot_period = everything_until(december(11));
-        let positioned_factory = positioned_factory(&factory, &synced_factory, &snapshot_period);
+        let positioned_floor =
+            positioned_floor(&floor_configuration, &synced_floor, &snapshot_period);
         assert_eq!(
-            exit_counts(&positioned_factory, 0),
+            exit_counts(&positioned_floor, 0),
             vec![
                 ExitCount {
                     label: "a::no".to_string(),
@@ -90,7 +91,7 @@ mod tests {
                 }
             ]
         );
-        assert_eq!(exit_counts(&positioned_factory, 1), vec![]);
+        assert_eq!(exit_counts(&positioned_floor, 1), vec![]);
     }
 
     #[test]

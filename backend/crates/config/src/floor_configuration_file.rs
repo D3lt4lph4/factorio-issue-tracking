@@ -4,7 +4,7 @@ use serde::Deserialize;
 /// The exact shape of `factory.yaml` before validation; nothing here is checked yet.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct FactoryFile {
+pub struct FloorConfigurationFile {
     #[serde(default)]
     pub gitlab: GitlabFile,
     pub features: FeaturesFile,

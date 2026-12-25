@@ -4,7 +4,7 @@ use chrono::{NaiveDate, TimeZone, Utc};
 use factory_domain::feature_membership::FeatureMembership;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
-use factory_domain::synced_factory::SyncedFactory;
+use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 
 use crate::mockup_features::{
@@ -13,39 +13,39 @@ use crate::mockup_features::{
 use crate::mockup_instants::{now, working_days_before};
 use crate::mockup_issues::{MockupIssue, MockupMergeRequest, mockup_issues};
 
-pub fn mockup_synced_factory() -> SyncedFactory {
-    let mut synced_factory = SyncedFactory {
+pub fn mockup_synced_floor() -> SyncedFloor {
+    let mut synced_floor = SyncedFloor {
         features: mockup_features(),
-        ..SyncedFactory::default()
+        ..SyncedFloor::default()
     };
     for mockup_issue in mockup_issues() {
-        add_issue(&mut synced_factory, &mockup_issue);
+        add_issue(&mut synced_floor, &mockup_issue);
     }
-    add_released_work_items(&mut synced_factory);
-    add_work_items_closed_without_development(&mut synced_factory);
-    synced_factory
+    add_released_work_items(&mut synced_floor);
+    add_work_items_closed_without_development(&mut synced_floor);
+    synced_floor
 }
 
-fn add_issue(synced_factory: &mut SyncedFactory, mockup_issue: &MockupIssue) {
-    synced_factory.work_items.push(WorkItem {
+fn add_issue(synced_floor: &mut SyncedFloor, mockup_issue: &MockupIssue) {
+    synced_floor.work_items.push(WorkItem {
         assignees: vec![mockup_issue.assignee.to_string()],
         ..work_item(mockup_issue.id, mockup_issue.title, mockup_issue.step_label)
     });
-    synced_factory.label_changes.push(LabelChange {
+    synced_floor.label_changes.push(LabelChange {
         work_item_id: mockup_issue.id,
         label: mockup_issue.step_label.to_string(),
         action: LabelAction::Added,
         changed_at: working_days_before(mockup_issue.days_in_step),
     });
-    synced_factory
+    synced_floor
         .feature_memberships
         .extend(mockup_issue.feature_id.map(|feature_id| FeatureMembership {
             work_item_id: mockup_issue.id,
             feature_id,
         }));
     for mockup_merge_request in &mockup_issue.mockup_merge_requests {
-        let merge_request_id = 1001 + synced_factory.merge_requests.len() as i64;
-        synced_factory.merge_requests.push(merge_request(
+        let merge_request_id = 1001 + synced_floor.merge_requests.len() as i64;
+        synced_floor.merge_requests.push(merge_request(
             merge_request_id,
             mockup_issue,
             mockup_merge_request,
@@ -54,7 +54,7 @@ fn add_issue(synced_factory: &mut SyncedFactory, mockup_issue: &MockupIssue) {
 }
 
 /// 3 of the billing connector, 1 of the client portal, 2 of the ERP sync.
-fn add_released_work_items(synced_factory: &mut SyncedFactory) {
+fn add_released_work_items(synced_floor: &mut SyncedFloor) {
     for (work_item_id, feature_id) in [
         (101, BILLING_FEATURE_ID),
         (102, BILLING_FEATURE_ID),
@@ -63,19 +63,19 @@ fn add_released_work_items(synced_factory: &mut SyncedFactory) {
         (105, ERP_FEATURE_ID),
         (106, ERP_FEATURE_ID),
     ] {
-        synced_factory
+        synced_floor
             .work_items
             .push(closed_work_item(work_item_id, "dev::to-release"));
-        synced_factory.feature_memberships.push(FeatureMembership {
+        synced_floor.feature_memberships.push(FeatureMembership {
             work_item_id,
             feature_id,
         });
     }
 }
 
-fn add_work_items_closed_without_development(synced_factory: &mut SyncedFactory) {
+fn add_work_items_closed_without_development(synced_floor: &mut SyncedFloor) {
     for work_item_id in [150, 151] {
-        synced_factory
+        synced_floor
             .work_items
             .push(closed_work_item(work_item_id, "functional::no-dev"));
     }

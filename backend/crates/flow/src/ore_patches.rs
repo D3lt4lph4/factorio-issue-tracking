@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::item_position::ItemPosition;
 use crate::path_below::path_below;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::stray_item::{StrayItem, stray_items};
 use crate::work_item_with_history::WorkItemWithHistory;
 
@@ -33,11 +33,11 @@ fn patch_name<'a>(group_paths: &[String], project_path: &'a str) -> &'a str {
 }
 
 /// The patches of the floor; none when the configuration shows no ore.
-pub fn ore_patches(positioned_factory: &PositionedFactory) -> Vec<OrePatch> {
-    if !positioned_factory.factory.ore {
+pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
+    if !positioned_floor.floor_configuration.ore {
         return Vec::new();
     }
-    let ore_work_items_with_history = positioned_factory
+    let ore_work_items_with_history = positioned_floor
         .positioned_work_items
         .iter()
         .filter(|positioned_work_item| {
@@ -47,7 +47,7 @@ pub fn ore_patches(positioned_factory: &PositionedFactory) -> Vec<OrePatch> {
         .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
         .collect();
     patches_of_ore(
-        &positioned_factory.factory.gitlab.groups,
+        &positioned_floor.floor_configuration.gitlab.groups,
         ore_work_items_with_history,
     )
 }
@@ -85,7 +85,7 @@ mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
     use crate::test_fixtures::*;
-    use factory_domain::factory::Factory;
+    use factory_domain::floor_configuration::FloorConfiguration;
     use factory_domain::work_item::WorkItem;
 
     fn names_and_counts(ore_patches: &[OrePatch]) -> Vec<(&str, u32)> {
@@ -184,8 +184,8 @@ mod tests {
 
     #[test]
     fn the_ore_is_one_patch_per_subgroup_or_project_of_the_read_group() {
-        let mut factory = factory_with_categories();
-        factory.gitlab.groups = vec!["acme/product".to_string()];
+        let mut floor_configuration = floor_configuration_with_categories();
+        floor_configuration.gitlab.groups = vec!["acme/product".to_string()];
         let work_items = [
             work_item(1)
                 .labelled(&["cat::support"])
@@ -199,7 +199,8 @@ mod tests {
                 .labelled(&["cat::dev"])
                 .in_project("acme/product/mobile/app"),
         ];
-        let floor_snapshot = floor_snapshot_of(&factory, &synced_work_items(&work_items));
+        let floor_snapshot =
+            floor_snapshot_of(&floor_configuration, &synced_work_items(&work_items));
         assert_eq!(
             work_item_ids_per_patch(&floor_snapshot),
             vec![("mobile", vec![1, 2]), ("roadmap", vec![3])]
@@ -233,8 +234,10 @@ mod tests {
                 .labelled(&["cat::support"])
                 .closed_on(december(8)),
         ];
-        let floor_snapshot =
-            floor_snapshot_of(&factory_with_categories(), &synced_work_items(&work_items));
+        let floor_snapshot = floor_snapshot_of(
+            &floor_configuration_with_categories(),
+            &synced_work_items(&work_items),
+        );
         assert_eq!(
             work_item_ids_per_patch(&floor_snapshot),
             vec![("group/project", vec![1, 2, 3, 4])]
@@ -244,23 +247,23 @@ mod tests {
         assert_eq!(floor_snapshot.off_floor_work_item_count, 5);
     }
 
-    /// Two work items on no line, in a factory that does not show the ore.
+    /// Two work items on no line, on a floor that does not show the ore.
     fn floor_without_ore() -> FloorSnapshot {
-        let factory = Factory {
+        let floor_configuration = FloorConfiguration {
             ore: false,
-            ..factory_with_categories()
+            ..floor_configuration_with_categories()
         };
         let work_items = [work_item(1).labelled(&["cat::support"]), work_item(2)];
-        floor_snapshot_of(&factory, &synced_work_items(&work_items))
+        floor_snapshot_of(&floor_configuration, &synced_work_items(&work_items))
     }
 
     #[test]
-    fn a_factory_without_the_ore_shows_no_patch() {
+    fn a_floor_without_the_ore_shows_no_patch() {
         assert!(floor_without_ore().ore_patches.is_empty());
     }
 
     #[test]
-    fn a_factory_without_the_ore_still_counts_the_items_on_no_line() {
+    fn a_floor_without_the_ore_still_counts_the_items_on_no_line() {
         assert_eq!(floor_without_ore().off_floor_work_item_count, 2);
     }
 }

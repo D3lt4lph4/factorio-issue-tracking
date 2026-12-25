@@ -15,7 +15,7 @@ mod line_taking_work_item;
 mod next_step;
 mod ore_patches;
 mod path_below;
-mod positioned_factory;
+mod positioned_floor;
 mod positioned_work_item;
 mod released;
 mod snapshot_period;

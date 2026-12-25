@@ -1,7 +1,7 @@
 // A floor snapshot crowded with made-up work items, for measuring the layout and the drawn scene under load (300 items by default),
 // with every configured storage holding as many again, which overflows it when its capacity is smaller.
 import type { AgeTone } from "../../../api/generated/AgeTone";
-import type { Factory } from "../../../api/generated/Factory";
+import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { FloorItem } from "../../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { StationState } from "../../../api/generated/StationState";
@@ -17,8 +17,8 @@ function stationState(itemCount: number, waitingItemCount: number, places: numbe
 }
 
 /** Items are dealt to the stations in turn, more to the later lines; each station's state follows from how many it holds. */
-export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
-  const steps = factory.lines.flatMap((line) => line.steps.map((step) => ({ line, step })));
+export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 300): FloorSnapshot {
+  const steps = floorConfiguration.lines.flatMap((line) => line.steps.map((step) => ({ line, step })));
   const held = steps.map(() => [] as FloorItem[]);
   for (let index = 0; index < count; index += 1) {
     const at = (index * 7 + Math.floor(index / steps.length)) % steps.length;
@@ -43,7 +43,7 @@ export function stressSnapshot(factory: Factory, count = 300): FloorSnapshot {
   }
   let cursor = 0;
   return {
-    line_floors: factory.lines.map((line) => ({
+    line_floors: floorConfiguration.lines.map((line) => ({
       key: line.key,
       station_floors: line.steps.map((step) => {
         const floorItems = held[cursor]!;

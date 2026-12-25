@@ -63,7 +63,7 @@ mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
     use crate::test_fixtures::*;
-    use factory_domain::synced_factory::SyncedFactory;
+    use factory_domain::synced_floor::SyncedFloor;
 
     #[test]
     fn the_longest_untouched_comes_first() {
@@ -86,8 +86,8 @@ mod tests {
     fn floor_with_strays_of_a_feature() -> FloorSnapshot {
         let feature = feature(7);
         floor_snapshot_of(
-            &factory_with_parked_tanks(),
-            &SyncedFactory {
+            &floor_configuration_with_parked_tanks(),
+            &SyncedFloor {
                 feature_memberships: feature.memberships_of(&[1, 2, 3]),
                 features: vec![feature],
                 ..synced_work_items(&[

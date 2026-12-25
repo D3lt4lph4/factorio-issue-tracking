@@ -261,8 +261,8 @@ try {
     const probe = await open(browser, { width: 1440, height: 900 }, false);
     const stress = await probe.page.evaluate(async () => {
       const { stressSnapshot } = await import("/src/floor/layout/fixtures/stressSnapshot.ts");
-      const factory = await fetch("/api/factory").then((response) => response.json());
-      return stressSnapshot(factory, 300);
+      const floorConfiguration = await fetch("/api/floor-configuration").then((response) => response.json());
+      return stressSnapshot(floorConfiguration, 300);
     });
     await probe.context.close();
     const { context, page } = await open(browser, { width: 1440, height: 900 }, false, true, (fresh) =>

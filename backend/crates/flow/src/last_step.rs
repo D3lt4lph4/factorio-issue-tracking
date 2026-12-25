@@ -1,6 +1,6 @@
 //! The step a work item was at most recently.
 
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::work_item::WorkItem;
 
@@ -12,15 +12,15 @@ use crate::step_address::StepAddress;
 
 /// The step an item was at most recently, judged from its current labels and from every step label ever added to it.
 pub fn last_step(
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<StepAddress> {
-    let taking_lines = first_taking_lines(factory, |line| {
+    let taking_lines = first_taking_lines(floor_configuration, |line| {
         // The category may have been removed since; an item carrying the category of another line was never on this one.
-        let takes_by_category =
-            category_takes(line, work_item) || !carries_another_category(factory, line, work_item);
-        restriction_takes(factory, line, work_item) && takes_by_category
+        let takes_by_category = category_takes(line, work_item)
+            || !carries_another_category(floor_configuration, line, work_item);
+        restriction_takes(floor_configuration, line, work_item) && takes_by_category
     });
     let was_ever_carried = |label: &String| {
         work_item.labels.contains(label)
@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn a_closed_item_without_labels_was_last_at_the_step_added_last() {
-        let factory = factory(vec![
+        let floor_configuration = floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev")
                 .with_step(step("dev::doing"))
@@ -51,34 +51,42 @@ mod tests {
         let into_doing = added(1, "dev::doing", december(8));
         let into_review = added(1, "dev::review", december(9));
         assert_eq!(
-            last_step(&factory, &work_item, &[&into_review, &into_doing]),
+            last_step(
+                &floor_configuration,
+                &work_item,
+                &[&into_review, &into_doing]
+            ),
             Some(StepAddress {
                 line_index: 1,
                 step_index: 1
             })
         );
-        assert_eq!(last_step(&factory, &work_item, &[]), None);
+        assert_eq!(last_step(&floor_configuration, &work_item, &[]), None);
     }
 
     // dev and support share the step label `dev::go-prod`.
 
     #[test]
     fn a_closed_support_request_was_last_at_a_step_of_the_support_line() {
-        let factory = bugs_dev_and_support_factory();
+        let floor_configuration = bugs_dev_and_support_floor_configuration();
         let support_request = work_item(1)
             .labelled(&["cat::support"])
             .closed_on(december(10));
         let into_doing = added(1, "support::doing", december(8));
         let into_go_prod = added(1, "dev::go-prod", december(9));
         assert_eq!(
-            last_step(&factory, &support_request, &[&into_doing]),
+            last_step(&floor_configuration, &support_request, &[&into_doing]),
             Some(StepAddress {
                 line_index: 2,
                 step_index: 0
             })
         );
         assert_eq!(
-            last_step(&factory, &support_request, &[&into_doing, &into_go_prod]),
+            last_step(
+                &floor_configuration,
+                &support_request,
+                &[&into_doing, &into_go_prod]
+            ),
             Some(StepAddress {
                 line_index: 2,
                 step_index: 1
@@ -92,7 +100,7 @@ mod tests {
         let into_go_prod = added(2, "dev::go-prod", december(9));
         assert_eq!(
             last_step(
-                &bugs_dev_and_support_factory(),
+                &bugs_dev_and_support_floor_configuration(),
                 &development,
                 &[&into_go_prod]
             ),

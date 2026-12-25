@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import sampleFactory from "../layout/fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { layoutFloor } from "../layout/floorLayout";
 import { contains, type Point } from "../layout/geometry";
 import { travelPath } from "./travelPath";
 
-const floorLayout = layoutFloor(sampleFactory as Factory, sampleFloor as FloorSnapshot);
+const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 const station = (label: string) => floorLayout.stations.find((candidate) => candidate.step.label === label)!;
 const row = (lineKey: string) => floorLayout.rows.find((candidate) => candidate.lineKey === lineKey)!;
 

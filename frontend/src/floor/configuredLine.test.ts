@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import { configuredLine } from "./configuredLine";
-import sampleFactory from "./layout/fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "./layout/fixtures/sampleFloorConfiguration.json";
 
-const factory = sampleFactory as Factory;
+const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 
 describe("configuredLine", () => {
   it("is the line of the configuration with the key", () => {
-    expect(configuredLine(factory, "bugs")?.name).toBe("Client bugs");
+    expect(configuredLine(floorConfiguration, "bugs")?.name).toBe("Client bugs");
   });
 
   it("is undefined for a key the configuration does not have", () => {
-    expect(configuredLine(factory, "gone")).toBeUndefined();
+    expect(configuredLine(floorConfiguration, "gone")).toBeUndefined();
   });
 });

@@ -11,7 +11,7 @@ const TWO_ARRIVALS_CHANCE_PERCENT: usize = 5;
 const ONE_ARRIVAL_CHANCE_PERCENT: usize = 15;
 const FEATURE_CHANCE_PERCENT: usize = 70;
 
-/// On the lines that no other line feeds (where work enters the factory) a new issue arrives now and then, once in a while two.
+/// On the lines that no other line feeds (where work enters the floor) a new issue arrives now and then, once in a while two.
 pub fn new_issues_arrive(world: &mut World, gitlab_layout: &GitlabLayout, now: DateTime<Utc>) {
     for line_index in 0..gitlab_layout.simulated_lines.len() {
         if gitlab_layout.is_fed(line_index) {

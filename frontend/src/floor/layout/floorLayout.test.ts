@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorItem } from "../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { ItemPlace } from "../../api/generated/ItemPlace";
@@ -7,7 +7,7 @@ import type { Line } from "../../api/generated/Line";
 import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
 import type { StrayItem } from "../../api/generated/StrayItem";
-import sampleFactory from "./fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
@@ -66,7 +66,7 @@ function withStorage(line: Line, capacity: number | null = 20): Line {
 const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: target });
 const endsLineDestination: Line["destination"] = { kind: "ends_at", state: "released" };
 
-function factoryOf(lines: Line[]): Factory {
+function floorConfigurationOf(lines: Line[]): FloorConfiguration {
   return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, lines, checks: [], clients: [],
     ore: false };
 }
@@ -102,9 +102,9 @@ const silo: Silo = {
 };
 
 /** A snapshot with `held` items at every station (two in work, the rest waiting). */
-function snapshot(factory: Factory, held: (label: string) => number = () => 0): FloorSnapshot {
+function snapshot(floorConfiguration: FloorConfiguration, held: (label: string) => number = () => 0): FloorSnapshot {
   return {
-    line_floors: factory.lines.map((line) => ({
+    line_floors: floorConfiguration.lines.map((line) => ({
       key: line.key,
       station_floors: line.steps.map((step): StationFloor => {
         const count = held(step.label);
@@ -190,8 +190,8 @@ function rowOf(floorLayout: FloorLayout, lineKey: string): number {
 
 describe("layoutFloor", () => {
   describe("a single line that ends", () => {
-    const singleFactory = factoryOf([line("dev", 3, endsLineDestination)]);
-    const floorLayout = layoutFloor(singleFactory, snapshot(singleFactory, () => 3));
+    const singleLineFloorConfiguration = floorConfigurationOf([line("dev", 3, endsLineDestination)]);
+    const floorLayout = layoutFloor(singleLineFloorConfiguration, snapshot(singleLineFloorConfiguration, () => 3));
     const stationLayouts = stationsOf(floorLayout, "dev");
     const endSiloLayout = floorLayout.silos[0]!;
 
@@ -234,14 +234,14 @@ describe("layoutFloor", () => {
 
   describe("three levels of feeders", () => {
     // spec -> design -> dev, ops -> dev, idea -> spec; dev ends.
-    const deepFactory = factoryOf([
+    const deepFloorConfiguration = floorConfigurationOf([
       line("idea", 1, feeds("spec")),
       withExits(line("spec", 2, feeds("design")), 1),
       line("design", 2, feeds("dev")),
       withExits(line("ops", 1, feeds("dev")), 2),
       line("dev", 3, endsLineDestination),
     ]);
-    const floorLayout = layoutFloor(deepFactory, snapshot(deepFactory, () => 4));
+    const floorLayout = layoutFloor(deepFloorConfiguration, snapshot(deepFloorConfiguration, () => 4));
     const leftOf = (lineKey: string) => Math.min(...stationsOf(floorLayout, lineKey).map((station) => station.rect.x));
     const rightOf = (lineKey: string) =>
       Math.max(...stationsOf(floorLayout, lineKey).map((station) => station.rect.x + station.rect.w));
@@ -307,8 +307,8 @@ describe("layoutFloor", () => {
   });
 
   it("puts every line of a factory with two separate flows on the floor", () => {
-    const twoFactory = factoryOf([line("a", 1, feeds("b")), line("b", 1, endsLineDestination), line("c", 2, endsLineDestination)]);
-    const floorLayout = layoutFloor(twoFactory, snapshot(twoFactory, () => 1));
+    const twoFlowsFloorConfiguration = floorConfigurationOf([line("a", 1, feeds("b")), line("b", 1, endsLineDestination), line("c", 2, endsLineDestination)]);
+    const floorLayout = layoutFloor(twoFlowsFloorConfiguration, snapshot(twoFlowsFloorConfiguration, () => 1));
     expect(new Set(floorLayout.stations.map((station) => station.lineKey))).toEqual(new Set(["a", "b", "c"]));
     expect(rowOf(floorLayout, "c")).toBeGreaterThan(rowOf(floorLayout, "b"));
     expectNothingOverlaps(floorLayout);
@@ -316,7 +316,7 @@ describe("layoutFloor", () => {
   });
 
   describe("the sample floor of the example configuration", () => {
-    const floorLayout = layoutFloor(sampleFactory as Factory, sampleFloor as FloorSnapshot);
+    const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 
     it("lays every station of the configuration", () => {
       expect(floorLayout.stations).toHaveLength(10);
@@ -350,8 +350,8 @@ describe("layoutFloor", () => {
   });
 
   describe("the storage of a line with feeders", () => {
-    const fedFactory = factoryOf([line("spec", 1, feeds("dev")), line("ops", 1, feeds("dev")), withStorage(line("dev", 2, endsLineDestination))]);
-    const floorLayout = layoutFloor(fedFactory, snapshot(fedFactory, () => 3));
+    const fedFloorConfiguration = floorConfigurationOf([line("spec", 1, feeds("dev")), line("ops", 1, feeds("dev")), withStorage(line("dev", 2, endsLineDestination))]);
+    const floorLayout = layoutFloor(fedFloorConfiguration, snapshot(fedFloorConfiguration, () => 3));
     const storageLayout = floorLayout.storages[0]!;
 
     it("is laid once, with its count", () => {
@@ -379,12 +379,12 @@ describe("layoutFloor", () => {
   });
 
   it("gives each line that ends its own silo", () => {
-    const twoFactory = factoryOf([line("a", 1, endsLineDestination), line("b", 1, endsLineDestination)]);
-    const floorSnapshot = snapshot(twoFactory, () => 1);
+    const twoLinesFloorConfiguration = floorConfigurationOf([line("a", 1, endsLineDestination), line("b", 1, endsLineDestination)]);
+    const floorSnapshot = snapshot(twoLinesFloorConfiguration, () => 1);
     floorSnapshot.line_floors[0]!.released_work_item_count = 2;
     floorSnapshot.line_floors[1]!.released_work_item_count = 5;
     floorSnapshot.line_floors[1]!.silo = { loading_rocket: null, loading_rocket_items: [], launched_rockets: [], closed_work_item_count: 5 };
-    const floorLayout = layoutFloor(twoFactory, floorSnapshot);
+    const floorLayout = layoutFloor(twoLinesFloorConfiguration, floorSnapshot);
     expect(floorLayout.silos.map((each) => [each.lineKey, each.released, each.silo.loading_rocket?.work_item_count ?? null])).toEqual([
       ["a", 2, 2],
       ["b", 5, null],
@@ -392,10 +392,10 @@ describe("layoutFloor", () => {
   });
 
   describe("the silo of a line that feeds another", () => {
-    const chainFactory = factoryOf([withExits(line("spec", 2, feeds("dev")), 1), line("dev", 1, endsLineDestination)]);
-    const floorSnapshot = snapshot(chainFactory, () => 3);
+    const chainFloorConfiguration = floorConfigurationOf([withExits(line("spec", 2, feeds("dev")), 1), line("dev", 1, endsLineDestination)]);
+    const floorSnapshot = snapshot(chainFloorConfiguration, () => 3);
     floorSnapshot.line_floors[0]!.silo = { ...silo, closed_work_item_count: 4 };
-    const floorLayout = layoutFloor(chainFactory, floorSnapshot);
+    const floorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     const smallSiloLayout = floorLayout.silos[0]!;
 
     it("is small, unlike the silo of a line that ends", () => {
@@ -446,10 +446,10 @@ describe("layoutFloor", () => {
   }
 
   describe("the items spilled by a line", () => {
-    const chainFactory = factoryOf([withExits(line("spec", 1, feeds("dev")), 1), withStorage(line("dev", 2, endsLineDestination))]);
-    const floorSnapshot = snapshot(chainFactory, () => 3);
+    const chainFloorConfiguration = floorConfigurationOf([withExits(line("spec", 1, feeds("dev")), 1), withStorage(line("dev", 2, endsLineDestination))]);
+    const floorSnapshot = snapshot(chainFloorConfiguration, () => 3);
     floorSnapshot.line_floors[1]!.spilled_items = [stray(1), stray(2)];
-    const floorLayout = layoutFloor(chainFactory, floorSnapshot);
+    const floorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     const spillLayout = floorLayout.spills[0]!;
     const firstBeltLayout = floorLayout.belts.find((belt) => belt.stepLabel === "dev::0")!;
 
@@ -470,10 +470,10 @@ describe("layoutFloor", () => {
   });
 
   describe("the parked tank of a line", () => {
-    const factory = factoryOf([withParked(line("spec", 1, feeds("dev"))), withParked(withStorage(line("dev", 2, endsLineDestination)))]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([withParked(line("spec", 1, feeds("dev"))), withParked(withStorage(line("dev", 2, endsLineDestination)))]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[1]!.parked_tank_floors[0]!.stray_items = [stray(1), stray(2), stray(3)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     it("is not laid for a line that parked nothing", () => {
       expect(floorLayout.parkedTanks.map((each) => [each.lineKey, each.name, each.items.length])).toEqual([["dev", "Stale", 3]]);
@@ -494,12 +494,12 @@ describe("layoutFloor", () => {
   });
 
   describe("two parked tanks of a line", () => {
-    const factory = factoryOf([withParked(withStorage(line("dev", 2, endsLineDestination)), 2)]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([withParked(withStorage(line("dev", 2, endsLineDestination)), 2)]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
     floorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(2), stray(3)];
     floorSnapshot.line_floors[0]!.spilled_items = [stray(4)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const [firstRect, secondRect] = floorLayout.parkedTanks.map((each) => each.rect);
     const storageRect = floorLayout.storages[0]!.rect;
 
@@ -528,9 +528,9 @@ describe("layoutFloor", () => {
   });
 
   describe("the ore patches", () => {
-    const chainFactory = factoryOf([line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
-    const floorSnapshot = snapshot(chainFactory, () => 3);
-    const floorLayoutWithout = layoutFloor(chainFactory, floorSnapshot);
+    const chainFloorConfiguration = floorConfigurationOf([line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
+    const floorSnapshot = snapshot(chainFloorConfiguration, () => 3);
+    const floorLayoutWithout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     floorSnapshot.ore_patches = [
       { name: "support", work_item_count: 193, stray_items: [] },
       { name: "No category", work_item_count: 120, stray_items: [] },
@@ -538,7 +538,7 @@ describe("layoutFloor", () => {
       { name: "dag", work_item_count: 1, stray_items: [] },
       { name: "huge", work_item_count: 5000, stray_items: [] },
     ];
-    const floorLayout = layoutFloor(chainFactory, floorSnapshot);
+    const floorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     const sides = floorLayout.ores.map((each) => each.rect.w);
 
     it("come in the order of the snapshot", () => {
@@ -580,14 +580,14 @@ describe("layoutFloor", () => {
   });
 
   it("joins a middle feeder that is not level with the merger through a side inlet", () => {
-    const fourFactory = factoryOf([
+    const fourFeedersFloorConfiguration = floorConfigurationOf([
       line("a", 1, feeds("dev")),
       line("b", 1, feeds("dev")),
       line("c", 1, feeds("dev")),
       line("d", 1, feeds("dev")),
       line("dev", 1, endsLineDestination),
     ]);
-    const floorLayout = layoutFloor(fourFactory, snapshot(fourFactory, () => 1));
+    const floorLayout = layoutFloor(fourFeedersFloorConfiguration, snapshot(fourFeedersFloorConfiguration, () => 1));
     expect(floorLayout.junctions.map((junction) => junction.kind).sort()).toEqual(["corner", "corner", "tee", "tee"]);
     const teeBeltJunctionLayouts = floorLayout.junctions.filter((junction) => junction.kind === "tee");
     for (const teeJunctionLayout of teeBeltJunctionLayouts) {
@@ -598,9 +598,9 @@ describe("layoutFloor", () => {
   });
 
   it("lays out a floor crowded with 300 items quickly, every shown item in place", () => {
-    const crowdedFloorSnapshot = stressSnapshot(sampleFactory as Factory, 300);
+    const crowdedFloorSnapshot = stressSnapshot(sampleFloorConfiguration as FloorConfiguration, 300);
     const startMs = performance.now();
-    const floorLayout = layoutFloor(sampleFactory as Factory, crowdedFloorSnapshot);
+    const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, crowdedFloorSnapshot);
     expect(performance.now() - startMs).toBeLessThan(50);
     const overflowCount = floorLayout.belts.reduce((sum, belt) => sum + (belt.overflow?.count ?? 0), 0);
     const floorItemsInWork = crowdedFloorSnapshot.line_floors.flatMap((each) => each.station_floors).flatMap((station) => station.floor_items);
@@ -611,8 +611,8 @@ describe("layoutFloor", () => {
   });
 
   it("shows a count instead of the items that do not fit on a belt", () => {
-    const singleFactory = factoryOf([line("dev", 1, endsLineDestination)]);
-    const floorLayout = layoutFloor(singleFactory, snapshot(singleFactory, () => 60));
+    const singleLineFloorConfiguration = floorConfigurationOf([line("dev", 1, endsLineDestination)]);
+    const floorLayout = layoutFloor(singleLineFloorConfiguration, snapshot(singleLineFloorConfiguration, () => 60));
     const beltLayout = floorLayout.belts.find((candidate) => candidate.stepLabel === "dev::0")!;
     const itemCountOnBelt = floorLayout.items.filter((placed) => placed.on === "belt").length;
     expect(beltLayout.overflow).not.toBeNull();
@@ -622,9 +622,9 @@ describe("layoutFloor", () => {
   });
 
   it("piles the oldest waiting item nearest the station entrance", () => {
-    const singleFactory = factoryOf([line("dev", 1, endsLineDestination)]);
-    const floorSnapshot = snapshot(singleFactory, () => 6);
-    const floorLayout = layoutFloor(singleFactory, floorSnapshot);
+    const singleLineFloorConfiguration = floorConfigurationOf([line("dev", 1, endsLineDestination)]);
+    const floorSnapshot = snapshot(singleLineFloorConfiguration, () => 6);
+    const floorLayout = layoutFloor(singleLineFloorConfiguration, floorSnapshot);
     const waitingFloorItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
     const xOf = (id: number) => floorLayout.items.find((placed) => placed.item.work_item_id === id)!.centre.x;
     expect(xOf(waitingFloorItems[0]!.work_item_id)).toBeGreaterThan(xOf(waitingFloorItems[3]!.work_item_id));
@@ -644,14 +644,14 @@ describe("layoutFloor", () => {
 
   /** spec feeds dev (rockets); two columns flowing down in the group "From us"; one flowing up in the group "By e-mail"; two ore patches. */
   function threeFactories(): FloorLayout {
-    const factory = factoryOf([
+    const floorConfiguration = floorConfigurationOf([
       line("spec", 1, feeds("dev")),
       withParked(withStorage(line("dev", 3, endsLineDestination))),
       byTrain(withParked(withStorage(line("us", 2, endsLineDestination))), "From us"),
       byTrain(line("them", 1, endsLineDestination), "From us"),
       byTrainUp(withStorage(line("mail", 1, endsLineDestination)), "By e-mail"),
     ]);
-    const floorSnapshot = snapshot(factory);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
       { name: "mobile", work_item_count: 40, stray_items: [] },
       { name: "web", work_item_count: 10, stray_items: [] },
@@ -661,7 +661,7 @@ describe("layoutFloor", () => {
       lineFloor.spilled_items = [stray(900)];
       lineFloor.parked_tank_floors = lineFloor.parked_tank_floors.map((tank) => ({ ...tank, items: [stray(901)] }));
     }
-    return layoutFloor(factory, floorSnapshot);
+    return layoutFloor(floorConfiguration, floorSnapshot);
   }
 
   describe("the three factories", () => {
@@ -814,8 +814,8 @@ describe("layoutFloor", () => {
   });
 
   describe("two factories, when every column flows the same way", () => {
-    const factory = factoryOf([line("dev", 2, endsLineDestination), byTrain(line("us", 1, endsLineDestination), "From us")]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorConfiguration = floorConfigurationOf([line("dev", 2, endsLineDestination), byTrain(line("us", 1, endsLineDestination), "From us")]);
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
 
     it("are the main one, then the columns on its right", () => {
       expect(floorLayout.factories.map((each) => each.factoryKey)).toEqual(["main", "From us"]);
@@ -834,8 +834,8 @@ describe("layoutFloor", () => {
   });
 
   describe("one factory, when no line ships by train", () => {
-    const factory = factoryOf([line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorConfiguration = floorConfigurationOf([line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
 
     it("is the main one with every line", () => {
       expect(floorLayout.factories.map((each) => [each.factoryKey, each.name, each.lineKeys])).toEqual([["main", "Main", ["spec", "dev"]]]);
@@ -854,8 +854,8 @@ describe("layoutFloor", () => {
   });
 
   describe("a line that ships by train", () => {
-    const factory = factoryOf([byTrain(withStorage(line("support", 2, endsLineDestination)))]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorConfiguration = floorConfigurationOf([byTrain(withStorage(line("support", 2, endsLineDestination)))]);
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
     const storageRect = floorLayout.storages[0]!.rect;
     const [firstRect, secondRect] = stationsOf(floorLayout, "support").map((station) => station.rect);
     const platformSiloLayout = floorLayout.silos[0]!;
@@ -905,9 +905,9 @@ describe("layoutFloor", () => {
   });
 
   describe("the waiting items of a column", () => {
-    const factory = factoryOf([byTrain(line("support", 1, endsLineDestination))]);
-    const floorSnapshot = snapshot(factory, () => 5);
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorConfiguration = floorConfigurationOf([byTrain(line("support", 1, endsLineDestination))]);
+    const floorSnapshot = snapshot(floorConfiguration, () => 5);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const stationRect = stationsOf(floorLayout, "support")[0]!.rect;
     const beltRect = floorLayout.belts.find((each) => each.stepLabel === "support::0")!.rect;
     const waitingFloorItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
@@ -935,10 +935,10 @@ describe("layoutFloor", () => {
   });
 
   it("lays the items spilled by a column beside its first belt", () => {
-    const factory = factoryOf([byTrain(withStorage(line("support", 2, endsLineDestination)))]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([byTrain(withStorage(line("support", 2, endsLineDestination)))]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[0]!.spilled_items = [stray(1), stray(2)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     const spillLayout = floorLayout.spills[0]!;
     const firstBeltRect = floorLayout.belts.find((belt) => belt.stepLabel === "support::0")!.rect;
@@ -950,14 +950,14 @@ describe("layoutFloor", () => {
   });
 
   describe("the parked tank of a column", () => {
-    const factory = factoryOf([
+    const floorConfiguration = floorConfigurationOf([
       byTrain(withParked(withStorage(line("support", 2, endsLineDestination)))),
       byTrain(withParked(withStorage(line("other", 2, endsLineDestination)))),
     ]);
-    const floorSnapshot = snapshot(factory);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1), stray(2)];
     floorSnapshot.line_floors[0]!.spilled_items = [stray(3)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const tankRect = floorLayout.parkedTanks[0]!.rect;
     const [storageRect, nextStorageRect] = floorLayout.storages.map((each) => each.rect);
 
@@ -985,12 +985,12 @@ describe("layoutFloor", () => {
     ["down", byTrain],
     ["up", byTrainUp],
   ])("two parked tanks of a column that flows %s", (_flow, column) => {
-    const factory = factoryOf([column(withParked(withStorage(line("support", 2, endsLineDestination)), 2)), column(withStorage(line("other", 2, endsLineDestination)))]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([column(withParked(withStorage(line("support", 2, endsLineDestination)), 2)), column(withStorage(line("other", 2, endsLineDestination)))]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
     floorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(2)];
     floorSnapshot.line_floors[0]!.spilled_items = [stray(3)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const [firstRect, secondRect] = floorLayout.parkedTanks.map((each) => each.rect);
     const [storageRect, nextStorageRect] = floorLayout.storages.map((each) => each.rect);
 
@@ -1023,24 +1023,24 @@ describe("layoutFloor", () => {
   });
 
   it("draws no tank for a parked tank holding nothing, the other standing where a lone tank does", () => {
-    const loneFactory = factoryOf([byTrain(withParked(withStorage(line("support", 2, endsLineDestination))))]);
-    const loneFloorSnapshot = snapshot(loneFactory);
+    const loneTankFloorConfiguration = floorConfigurationOf([byTrain(withParked(withStorage(line("support", 2, endsLineDestination))))]);
+    const loneFloorSnapshot = snapshot(loneTankFloorConfiguration);
     loneFloorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
-    const twoFactory = factoryOf([byTrain(withParked(withStorage(line("support", 2, endsLineDestination)), 2))]);
-    const twoFloorSnapshot = snapshot(twoFactory);
+    const twoTanksFloorConfiguration = floorConfigurationOf([byTrain(withParked(withStorage(line("support", 2, endsLineDestination)), 2))]);
+    const twoFloorSnapshot = snapshot(twoTanksFloorConfiguration);
     twoFloorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(1)];
 
-    const parkedTankLayouts = layoutFloor(twoFactory, twoFloorSnapshot).parkedTanks;
+    const parkedTankLayouts = layoutFloor(twoTanksFloorConfiguration, twoFloorSnapshot).parkedTanks;
     expect(parkedTankLayouts.map((each) => [each.label, each.tone])).toEqual([["support::waiting", 1]]);
-    expect(parkedTankLayouts[0]!.rect).toEqual(layoutFloor(loneFactory, loneFloorSnapshot).parkedTanks[0]!.rect);
+    expect(parkedTankLayouts[0]!.rect).toEqual(layoutFloor(loneTankFloorConfiguration, loneFloorSnapshot).parkedTanks[0]!.rect);
   });
 
   it("stands the parked tank of a column that flows up beside its storage too", () => {
-    const factory = factoryOf([byTrainUp(withParked(withStorage(line("mail", 2, endsLineDestination))))]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([byTrainUp(withParked(withStorage(line("mail", 2, endsLineDestination))))]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
     floorSnapshot.line_floors[0]!.spilled_items = [stray(2)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     const tankRect = floorLayout.parkedTanks[0]!.rect;
     const storageRect = floorLayout.storages[0]!.rect;
@@ -1052,13 +1052,13 @@ describe("layoutFloor", () => {
   });
 
   describe("the columns of two groups", () => {
-    const factory = factoryOf([
+    const floorConfiguration = floorConfigurationOf([
       line("dev", 3, endsLineDestination),
       byTrain(line("a", 1, endsLineDestination), "By e-mail"),
       byTrain(line("b", 2, endsLineDestination), "By e-mail"),
       byTrain(line("c", 1, endsLineDestination), "From us"),
     ]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
     const [mailRect, oursRect] = floorLayout.groups.map((group) => group.rect);
 
     it("stand left to right in the order of the configuration", () => {
@@ -1088,13 +1088,13 @@ describe("layoutFloor", () => {
   });
 
   describe("the platforms of one factory", () => {
-    const factory = factoryOf([
+    const floorConfiguration = floorConfigurationOf([
       line("dev", 3, endsLineDestination),
       byTrain(line("a", 1, endsLineDestination), "By e-mail"),
       byTrain(line("b", 3, endsLineDestination), "By e-mail"),
       byTrain(line("c", 2, endsLineDestination), "From us"),
     ]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
     const platformOf = (key: string) => floorLayout.silos.find((each) => each.lineKey === key)!.rect;
     const platformRects = ["a", "b", "c"].map(platformOf);
     const railLayout = floorLayout.rails[0]!;
@@ -1136,15 +1136,15 @@ describe("layoutFloor", () => {
   });
 
   describe("columns configured before the other lines", () => {
-    const factory = factoryOf([byTrain(line("support", 1, endsLineDestination)), line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([byTrain(line("support", 1, endsLineDestination)), line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
       { name: "mobile", work_item_count: 5000, stray_items: [] },
       { name: "web", work_item_count: 5000, stray_items: [] },
       { name: "ops", work_item_count: 5000, stray_items: [] },
       { name: "docs", work_item_count: 5000, stray_items: [] },
     ];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnLayout = floorLayout.columns[0]!;
     const mainRect = factoryLayoutOf(floorLayout, "main").rect;
 
@@ -1171,8 +1171,8 @@ describe("layoutFloor", () => {
   });
 
   describe("a column that flows up", () => {
-    const factory = factoryOf([byTrainUp(withStorage(line("mail", 2, endsLineDestination)))]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorConfiguration = floorConfigurationOf([byTrainUp(withStorage(line("mail", 2, endsLineDestination)))]);
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
     const storageRect = floorLayout.storages[0]!.rect;
     const [firstRect, secondRect] = stationsOf(floorLayout, "mail").map((station) => station.rect);
     const platformSiloLayout = floorLayout.silos[0]!;
@@ -1212,9 +1212,9 @@ describe("layoutFloor", () => {
   });
 
   describe("the waiting items of a column that flows up", () => {
-    const factory = factoryOf([byTrainUp(line("mail", 1, endsLineDestination))]);
-    const floorSnapshot = snapshot(factory, () => 5);
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorConfiguration = floorConfigurationOf([byTrainUp(line("mail", 1, endsLineDestination))]);
+    const floorSnapshot = snapshot(floorConfiguration, () => 5);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const stationRect = stationsOf(floorLayout, "mail")[0]!.rect;
     const beltRect = floorLayout.belts.find((each) => each.stepLabel === "mail::0")!.rect;
     const waitingFloorItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
@@ -1241,10 +1241,10 @@ describe("layoutFloor", () => {
   });
 
   it("lays the items spilled by a column that flows up beside its first belt", () => {
-    const factory = factoryOf([byTrainUp(withStorage(line("mail", 2, endsLineDestination)))]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([byTrainUp(withStorage(line("mail", 2, endsLineDestination)))]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.line_floors[0]!.spilled_items = [stray(1), stray(2)];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     const spillRect = floorLayout.spills[0]!.rect;
     const firstBeltRect = floorLayout.belts.find((belt) => belt.stepLabel === "mail::0")!.rect;
@@ -1256,13 +1256,13 @@ describe("layoutFloor", () => {
   });
 
   describe("columns that flow up beside columns that flow down", () => {
-    const factory = factoryOf([byTrain(line("us", 2, endsLineDestination), "From us"), line("dev", 3, endsLineDestination), byTrainUp(line("mail", 1, endsLineDestination), "By e-mail")]);
-    const floorSnapshot = snapshot(factory);
+    const floorConfiguration = floorConfigurationOf([byTrain(line("us", 2, endsLineDestination), "From us"), line("dev", 3, endsLineDestination), byTrainUp(line("mail", 1, endsLineDestination), "By e-mail")]);
+    const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
       { name: "mobile", work_item_count: 5000, stray_items: [] },
       { name: "web", work_item_count: 5000, stray_items: [] },
     ];
-    const floorLayout = layoutFloor(factory, floorSnapshot);
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnOf = (key: string) => floorLayout.columns.find((column) => column.lineKey === key)!;
     const platformOf = (key: string) => floorLayout.silos.find((each) => each.lineKey === key)!.rect;
     const aboveRailLayout = floorLayout.rails.find((rail) => rail.side === "top")!;
@@ -1315,8 +1315,8 @@ describe("layoutFloor", () => {
   });
 
   it("has only a top track when every column flows up", () => {
-    const factory = factoryOf([line("dev", 2, endsLineDestination), byTrainUp(line("mail", 1, endsLineDestination))]);
-    const floorLayout = layoutFloor(factory, snapshot(factory));
+    const floorConfiguration = floorConfigurationOf([line("dev", 2, endsLineDestination), byTrainUp(line("mail", 1, endsLineDestination))]);
+    const floorLayout = layoutFloor(floorConfiguration, snapshot(floorConfiguration));
     expect(floorLayout.rails.map((rail) => rail.side)).toEqual(["top"]);
     expectNothingOverlaps(floorLayout);
     expectEverythingInside(floorLayout);

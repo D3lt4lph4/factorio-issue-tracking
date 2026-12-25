@@ -1,8 +1,8 @@
-//! The whole floor snapshot of one factory that uses every feature of the product, compared with a recorded file.
+//! The whole floor snapshot of one floor that uses every feature of the product, compared with a recorded file.
 
 #[path = "../recorded/recorded_text.rs"]
 mod recorded_text;
-mod rich_factory;
+mod rich_floor_configuration;
 mod rich_work_items;
 mod work_item_with_history;
 
@@ -11,17 +11,17 @@ use std::path::Path;
 use factory_domain::feature_membership::FeatureMembership;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
-use factory_domain::synced_factory::SyncedFactory;
+use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 use factory_flow::{SnapshotPeriod, floor_snapshot};
 
 use crate::recorded_text::assert_matches_recorded_file;
-use crate::rich_factory::{rich_factory, rich_features};
+use crate::rich_floor_configuration::{rich_features, rich_floor_configuration};
 use crate::rich_work_items::{merge_request_without_work_item, rich_work_items};
 use crate::work_item_with_history::now;
 
 #[test]
-fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
+fn the_floor_snapshot_of_the_rich_floor_configuration_is_the_recorded_one() {
     let work_items_with_history = rich_work_items();
     let work_items: Vec<WorkItem> = work_items_with_history
         .iter()
@@ -41,7 +41,7 @@ fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
         .flat_map(|work_item_with_history| work_item_with_history.feature_memberships())
         .collect();
 
-    let synced_factory = SyncedFactory {
+    let synced_floor = SyncedFloor {
         work_items,
         label_changes,
         merge_requests,
@@ -53,7 +53,8 @@ fn the_floor_snapshot_of_the_rich_factory_is_the_recorded_one() {
         released_since: None,
     };
 
-    let floor_snapshot = floor_snapshot(&rich_factory(), &synced_factory, &snapshot_period);
+    let floor_snapshot =
+        floor_snapshot(&rich_floor_configuration(), &synced_floor, &snapshot_period);
 
     let recorded_file =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/recorded/rich_floor_snapshot.json");

@@ -1,7 +1,7 @@
 //! Builders for unit tests: a small configuration shaped like the example one (three feeding lines, one development line with a storage), and issues.
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -10,7 +10,7 @@ use crate::rules::starting_world::{WorldStart, starting_world};
 use crate::world::World;
 use crate::world::create_issue::NewIssue;
 
-const FACTORY_YAML: &str = r#"
+const FLOOR_CONFIGURATION_YAML: &str = r#"
 gitlab:
   groups: ["example-group"]
 features:
@@ -66,29 +66,30 @@ const fn development_step_address(step_index: usize) -> StepAddress {
 }
 
 pub fn example_layout() -> GitlabLayout {
-    layout_from_yaml(FACTORY_YAML)
+    layout_from_yaml(FLOOR_CONFIGURATION_YAML)
 }
 
 pub fn example_layout_with_label_prefix_features() -> GitlabLayout {
-    layout_from_yaml(&FACTORY_YAML.replace(
+    layout_from_yaml(&FLOOR_CONFIGURATION_YAML.replace(
         "source: epic",
         "source: label_prefix\n  prefix: \"feature::\"",
     ))
 }
 
 pub fn example_layout_with_functional_storage() -> GitlabLayout {
-    layout_from_yaml(&FACTORY_YAML.replace(
+    layout_from_yaml(&FLOOR_CONFIGURATION_YAML.replace(
         "name: Functional requirements",
         "name: Functional requirements\n    storage: { name: Backlog, label: \"functional::backlog\" }",
     ))
 }
 
-fn layout_from_yaml(factory_yaml: &str) -> GitlabLayout {
-    GitlabLayout::new(&factory_config::parse_factory(factory_yaml).unwrap()).unwrap()
+fn layout_from_yaml(floor_configuration_yaml: &str) -> GitlabLayout {
+    GitlabLayout::new(&factory_config::parse_floor_configuration(floor_configuration_yaml).unwrap())
+        .unwrap()
 }
 
-pub fn example_factory() -> Factory {
-    factory_config::parse_factory(FACTORY_YAML).unwrap()
+pub fn example_floor_configuration() -> FloorConfiguration {
+    factory_config::parse_floor_configuration(FLOOR_CONFIGURATION_YAML).unwrap()
 }
 
 pub fn example_now() -> DateTime<Utc> {

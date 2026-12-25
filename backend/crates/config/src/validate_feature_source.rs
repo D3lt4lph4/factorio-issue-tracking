@@ -1,7 +1,7 @@
 use factory_domain::feature_source::FeatureSource;
 
 use crate::error::ConfigError;
-use crate::factory_file::FeaturesFile;
+use crate::floor_configuration_file::FeaturesFile;
 
 pub fn validate_feature_source(features_file: &FeaturesFile) -> Result<FeatureSource, ConfigError> {
     match features_file.source.as_str() {

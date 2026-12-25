@@ -1,7 +1,7 @@
-// A made-up factory whose lines, taken together, have every part a floor can show and the sample lacks: columns flowing down and up,
+// A made-up floor whose lines, taken together, have every part a floor can show and the sample lacks: columns flowing down and up,
 // with and without a storage, groups, parked tanks, spilled items, ore patches, a line fed by four others, an overflowing storage and
 // overflowing belts. Its floor snapshot is what the back end would send: one entry per line, station, exit and parked tank.
-import type { Factory } from "../../../api/generated/Factory";
+import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { FloorItem } from "../../../api/generated/FloorItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
@@ -11,7 +11,7 @@ import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StoredItem } from "../../../api/generated/StoredItem";
 import type { StrayItem } from "../../../api/generated/StrayItem";
 
-/** A line of the made-up factory, with how many work items stand at each of its parts. */
+/** A line of the made-up floor, with how many work items stand at each of its parts. */
 interface MadeUpLine {
   key: string;
   /** Per step: its places, and how many work items are at it. */
@@ -216,13 +216,13 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
 }
 
 /** A configuration with a floor snapshot made from it. */
-export interface FactoryWithFloor {
-  factory: Factory;
+export interface FloorConfigurationWithSnapshot {
+  floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
 }
 
 /** The made-up floor with only the lines the arguments keep, and with or without its ore. */
-export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean; columnsUp: boolean; ore: boolean }): FactoryWithFloor {
+export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean; columnsUp: boolean; ore: boolean }): FloorConfigurationWithSnapshot {
   const keptLines = MADE_UP_LINES.filter(({ column }) => {
     if (column === "down") {
       return kept.columnsDown;
@@ -239,7 +239,7 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
     { name: "docs", work_item_count: 1, stray_items: strayItems(3, 1) },
   ];
   return {
-    factory: {
+    floorConfiguration: {
       gitlab: { groups: [], projects: [] },
       feature_source: { kind: "epic" },
       lines: keptLines.map(lineOf),

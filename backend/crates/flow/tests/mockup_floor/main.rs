@@ -1,20 +1,20 @@
-//! Rebuilds the data of the factory floor mock-up (`mockup/project/Factory.dc.html`) and checks the snapshot shows what the mock-up shows.
+//! Rebuilds the data of the floor mock-up (`mockup/project/Factory.dc.html`) and checks the snapshot shows what the mock-up shows.
 
-mod mockup_factory;
 mod mockup_features;
+mod mockup_floor_configuration;
 mod mockup_instants;
 mod mockup_issues;
-mod mockup_synced_factory;
+mod mockup_synced_floor;
 
 use factory_flow::{
     FeatureProgress, FloorSnapshot, SnapshotPeriod, StationFloor, StationState, StuckAt,
     floor_snapshot,
 };
 
-use crate::mockup_factory::mockup_factory;
 use crate::mockup_features::{BILLING_FEATURE_ID, ERP_FEATURE_ID, PORTAL_FEATURE_ID};
+use crate::mockup_floor_configuration::mockup_floor_configuration;
 use crate::mockup_instants::now;
-use crate::mockup_synced_factory::mockup_synced_factory;
+use crate::mockup_synced_floor::mockup_synced_floor;
 
 fn mockup_floor_snapshot() -> FloorSnapshot {
     let snapshot_period = SnapshotPeriod {
@@ -22,8 +22,8 @@ fn mockup_floor_snapshot() -> FloorSnapshot {
         released_since: None,
     };
     floor_snapshot(
-        &mockup_factory(),
-        &mockup_synced_factory(),
+        &mockup_floor_configuration(),
+        &mockup_synced_floor(),
         &snapshot_period,
     )
 }

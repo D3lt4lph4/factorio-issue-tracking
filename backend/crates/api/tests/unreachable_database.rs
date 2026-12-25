@@ -24,17 +24,19 @@ const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
-    let factory_file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    let factory = factory_config::load_factory(&factory_file).unwrap();
+    let floor_configuration_file =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+    let floor_configuration =
+        factory_config::load_floor_configuration(&floor_configuration_file).unwrap();
     let token = "no-token";
     let app = router(AppState {
         // Never asked: a sync is recorded in the database before anything is read from GitLab.
         gitlab_issue_source: Some(Arc::new(GitlabIssueSource {
             gitlab_client: GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
-            gitlab_scope: factory.gitlab.clone(),
-            feature_source: factory.feature_source.clone(),
+            gitlab_scope: floor_configuration.gitlab.clone(),
+            feature_source: floor_configuration.feature_source.clone(),
         })),
-        factory: Arc::new(factory),
+        floor_configuration: Arc::new(floor_configuration),
         database: PgPoolOptions::new()
             .acquire_timeout(Duration::from_millis(200))
             .connect_lazy(UNREACHABLE_DATABASE_URL)
@@ -92,7 +94,7 @@ async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause()
     answer_without_database(get("/api/floor")).await;
     let log = captured_log.text();
     assert!(
-        log.contains("ERROR") && log.contains("GET /api/floor: loading the synced factory: the database query failed while loading the work items: pool timed out"),
+        log.contains("ERROR") && log.contains("GET /api/floor: loading the synced floor: the database query failed while loading the work items: pool timed out"),
         "{log}"
     );
 }

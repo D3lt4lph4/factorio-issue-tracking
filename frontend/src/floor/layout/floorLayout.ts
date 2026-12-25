@@ -1,6 +1,6 @@
 // Turns the configuration and a floor snapshot into positions on the tile grid: measures the factories, places them, and joins all they hold.
 // Pure TypeScript: no drawing library, no Vue, no fetching.
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import { formFactories } from "./factoryFormation";
 import {
@@ -72,8 +72,8 @@ export interface FloorLayout {
  * The factories stand far apart, each pair linked by a closed track: the main one on the left, and right of it the column factories,
  * one above the other.
  */
-export function layoutFloor(factory: Factory, floorSnapshot: FloorSnapshot): FloorLayout {
-  const measuredFactories = measureFactories(factory, floorSnapshot);
+export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
+  const measuredFactories = measureFactories(floorConfiguration, floorSnapshot);
   const { mainFactoryContentLayout, columnFactoryContentLayouts } = layFactories(measuredFactories);
   const tracksLayout = layTracks(mainFactoryContentLayout ? mainFactoryContentLayout.factoryLayout : null, columnFactoryContentLayouts);
   return joinFactories({ mainFactoryContentLayout, columnFactoryContentLayouts, tracksLayout });
@@ -89,8 +89,8 @@ interface MeasuredFactories {
   measuredColumnFactories: MeasuredColumnFactory[];
 }
 
-function measureFactories(factory: Factory, floorSnapshot: FloorSnapshot): MeasuredFactories {
-  const { formedMainFactory, formedColumnFactories } = formFactories(factory.lines, lineTree(linesWithFloor(factory, floorSnapshot)));
+function measureFactories(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): MeasuredFactories {
+  const { formedMainFactory, formedColumnFactories } = formFactories(floorConfiguration.lines, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
   const measuredMainFactory = measureMainFactory({
     formedMainFactory,
     orePatches: floorSnapshot.ore_patches,

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import sampleFactory from "../layout/fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { layoutFloor } from "../layout/floorLayout";
 import { arrivalTravels, reloadTravels } from "./travelPlan";
 
-const factory = sampleFactory as Factory;
+const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 const floorSnapshot = sampleFloor as FloorSnapshot;
-const floorLayout = layoutFloor(factory, floorSnapshot);
+const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
 function station(floorSnapshot: FloorSnapshot, label: string) {
   return floorSnapshot.line_floors.flatMap((line) => line.station_floors).find((candidate) => candidate.step_label === label)!;
@@ -48,8 +48,8 @@ describe("reloadTravels", () => {
     const floorItem = station(nextFloorSnapshot, "technical::validation").floor_items.pop()!;
     floorItem.item_place = "waiting";
     station(nextFloorSnapshot, "dev::test").floor_items.push(floorItem);
-    const nextFloorLayout = layoutFloor(factory, nextFloorSnapshot);
-    const reloadPlan = reloadTravels(factory, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
+    const nextFloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
+    const reloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
     const travel = reloadPlan.travels.find((each) => each.workItemId === floorItem.work_item_id)!;
     const previousItemLayout = floorLayout.items.find((each) => each.item.work_item_id === floorItem.work_item_id)!;
     const nextItemLayout = nextFloorLayout.items.find((each) => each.item.work_item_id === floorItem.work_item_id)!;
@@ -78,8 +78,8 @@ describe("reloadTravels", () => {
     station(nextFloorSnapshot, "dev::doing").floor_items.push(returnedFloorItem);
     const releasedFloorItem = station(nextFloorSnapshot, "dev::test").floor_items.pop()!;
     nextFloorSnapshot.line_floors[3]!.released_work_item_count += 1;
-    const nextFloorLayout = layoutFloor(factory, nextFloorSnapshot);
-    const reloadPlan = reloadTravels(factory, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
+    const nextFloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
+    const reloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
 
     it("appear in place when they moved back up their line", () => {
       expect(reloadPlan.appear).toEqual([returnedFloorItem.work_item_id]);

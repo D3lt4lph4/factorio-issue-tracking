@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StationState } from "../../api/generated/StationState";
-import type { FactoryWithFloor } from "../layout/fixtures/everyPartFloor";
+import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/everyPartFloor";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
 import type { Point, Size } from "../layout/geometry";
@@ -31,8 +31,8 @@ const SHOWN_CHARACTER_COUNT = 160;
 
 const { threeFactories, sample } = recordedFloors;
 
-function layoutOf({ factory, floorSnapshot }: FactoryWithFloor): FloorLayout {
-  return layoutFloor(factory, floorSnapshot);
+function layoutOf({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot): FloorLayout {
+  return layoutFloor(floorConfiguration, floorSnapshot);
 }
 
 function planOf(travels: Travel[]): ReloadPlan {

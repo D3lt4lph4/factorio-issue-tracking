@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import sampleFactory from "./fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { layoutFloor } from "./floorLayout";
 import { contains } from "./geometry";
 import { factoryFrame, initialFrame } from "./initialFrame";
 
-const floorLayout = layoutFloor(sampleFactory as Factory, sampleFloor as FloorSnapshot);
+const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 
 const WIDE_VIEW = { width: 1440, height: 780 };
 const PHONE_VIEW = { width: 390, height: 520 };

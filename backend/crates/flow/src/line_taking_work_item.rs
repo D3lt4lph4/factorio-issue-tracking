@@ -1,6 +1,6 @@
 //! Which lines take a work item: by their category, by their restriction, and among the belts of one process the first.
 
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::line::Line;
 use factory_domain::step::Step;
 use factory_domain::work_item::WorkItem;
@@ -10,8 +10,12 @@ use crate::line_labels::line_labels;
 use crate::step_address::StepAddress;
 
 /// Whether the item carries the category of a line other than `line`, naming another category.
-pub fn carries_another_category(factory: &Factory, line: &Line, work_item: &WorkItem) -> bool {
-    factory.lines.iter().any(|other_line| {
+pub fn carries_another_category(
+    floor_configuration: &FloorConfiguration,
+    line: &Line,
+    work_item: &WorkItem,
+) -> bool {
+    floor_configuration.lines.iter().any(|other_line| {
         other_line.category != line.category
             && other_line
                 .category
@@ -22,22 +26,25 @@ pub fn carries_another_category(factory: &Factory, line: &Line, work_item: &Work
 
 /// Whether the restriction of the line takes the work item: its client, whether it was created by e-mail, and whether it
 /// carries the category of another line. A line without a restriction takes them all.
-pub fn restriction_takes(factory: &Factory, line: &Line, work_item: &WorkItem) -> bool {
+pub fn restriction_takes(
+    floor_configuration: &FloorConfiguration,
+    line: &Line,
+    work_item: &WorkItem,
+) -> bool {
     let Some(line_only) = &line.only else {
         return true;
     };
     let takes_client = match &line_only.client {
         None => true,
-        Some(client_key) => {
-            client_of(&factory.clients, work_item).is_some_and(|client| &client.key == client_key)
-        }
+        Some(client_key) => client_of(&floor_configuration.clients, work_item)
+            .is_some_and(|client| &client.key == client_key),
     };
     let takes_origin = match line_only.by_email {
         None => true,
         Some(created_by_email) => created_by_email == work_item.created_by_email,
     };
-    let takes_categories =
-        !line_only.no_other_category || !carries_another_category(factory, line, work_item);
+    let takes_categories = !line_only.no_other_category
+        || !carries_another_category(floor_configuration, line, work_item);
     takes_client && takes_origin && takes_categories
 }
 
@@ -49,8 +56,12 @@ pub fn category_takes(line: &Line, work_item: &WorkItem) -> bool {
 }
 
 /// Whether the line takes the work item, by its category and by its restriction.
-pub fn line_takes(factory: &Factory, line: &Line, work_item: &WorkItem) -> bool {
-    category_takes(line, work_item) && restriction_takes(factory, line, work_item)
+pub fn line_takes(
+    floor_configuration: &FloorConfiguration,
+    line: &Line,
+    work_item: &WorkItem,
+) -> bool {
+    category_takes(line, work_item) && restriction_takes(floor_configuration, line, work_item)
 }
 
 /// Whether two lines are belts of one process: they declare the same category, or share a step, storage, exit or parked label.
@@ -69,8 +80,11 @@ pub struct TakingLine<'a> {
 
 /// The lines for which `takes` holds, without the belts of one process that come after another of them: among those a
 /// work item goes to the first, in file order, that takes it.
-pub fn first_taking_lines(factory: &Factory, takes: impl Fn(&Line) -> bool) -> Vec<TakingLine<'_>> {
-    let all_taking_lines: Vec<TakingLine> = factory
+pub fn first_taking_lines(
+    floor_configuration: &FloorConfiguration,
+    takes: impl Fn(&Line) -> bool,
+) -> Vec<TakingLine<'_>> {
+    let all_taking_lines: Vec<TakingLine> = floor_configuration
         .lines
         .iter()
         .enumerate()
@@ -90,7 +104,7 @@ pub fn first_taking_lines(factory: &Factory, takes: impl Fn(&Line) -> bool) -> V
         .collect()
 }
 
-/// The steps of the lines, in file order, each with its address in the factory.
+/// The steps of the lines, in file order, each with its address on the floor.
 pub fn steps_of<'a>(
     taking_lines: &'a [TakingLine],
 ) -> impl Iterator<Item = (StepAddress, &'a Step)> {

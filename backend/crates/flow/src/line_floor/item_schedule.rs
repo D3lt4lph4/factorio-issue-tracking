@@ -1,14 +1,14 @@
 //! Whether an item will make its due date (or its iteration's end): late, at risk, on track, or no date.
 
 use chrono::{Days, NaiveDate};
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::line_floor::work_item_at_step::WorkItemAtStep;
 use crate::next_step::next_step;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::step_address::StepAddress;
 use crate::working_days::{start_of_day, working_days_between};
 
@@ -36,16 +36,20 @@ pub fn item_deadline(work_item: &WorkItem) -> Option<NaiveDate> {
 }
 
 /// What is left of the current step's expected time, plus every later step along `feeds` until a line that `ends_at`.
-pub fn expected_days_ahead(factory: &Factory, step_address: StepAddress, days_in_step: f64) -> f64 {
+pub fn expected_days_ahead(
+    floor_configuration: &FloorConfiguration,
+    step_address: StepAddress,
+    days_in_step: f64,
+) -> f64 {
     let mut expected_days_ahead =
-        (step_address.step_in(factory).expected_days - days_in_step).max(0.0);
+        (step_address.step_in(floor_configuration).expected_days - days_in_step).max(0.0);
     let mut current_step_address = step_address;
     // A validated configuration never loops; the bound only guards an unvalidated one.
-    let step_count = StepAddress::all(factory).count();
+    let step_count = StepAddress::all(floor_configuration).count();
     for _ in 0..step_count {
-        match next_step(factory, current_step_address) {
+        match next_step(floor_configuration, current_step_address) {
             Some(next_step_address) => {
-                expected_days_ahead += next_step_address.step_in(factory).expected_days;
+                expected_days_ahead += next_step_address.step_in(floor_configuration).expected_days;
                 current_step_address = next_step_address;
             }
             None => break,
@@ -56,19 +60,19 @@ pub fn expected_days_ahead(factory: &Factory, step_address: StepAddress, days_in
 
 /// A date is past once the day after it has started (UTC). A due date on a weekend leaves the working days up to it.
 pub fn item_schedule(
-    positioned_factory: &PositionedFactory,
+    positioned_floor: &PositionedFloor,
     work_item_at_step: &WorkItemAtStep,
 ) -> ItemSchedule {
     let Some(deadline) = item_deadline(work_item_at_step.work_item_with_history.work_item) else {
         return ItemSchedule::None;
     };
-    let now = positioned_factory.snapshot_period.now;
+    let now = positioned_floor.snapshot_period.now;
     let end_of_deadline = start_of_day(deadline + Days::new(1));
     if now >= end_of_deadline {
         return ItemSchedule::Late;
     }
     let expected_days_ahead = expected_days_ahead(
-        positioned_factory.factory,
+        positioned_floor.floor_configuration,
         work_item_at_step.step_address,
         work_item_at_step.days_in_step(now),
     );
@@ -91,8 +95,8 @@ mod tests {
     }
 
     /// spec (2 + 3 days) feeds dev (4 + 1 days), which ends.
-    fn chained_factory() -> Factory {
-        factory(vec![
+    fn chained_floor_configuration() -> FloorConfiguration {
+        floor_configuration(vec![
             line("spec")
                 .with_step(step("spec::a").expecting_days(2.0))
                 .with_step(step("spec::b").expecting_days(3.0))
@@ -104,11 +108,11 @@ mod tests {
         ])
     }
 
-    /// The address of the step of `chained_factory` with that label.
+    /// The address of the step of `chained_floor_configuration` with that label.
     fn step_address(step_label: &str) -> StepAddress {
-        let factory = chained_factory();
-        StepAddress::all(&factory)
-            .find(|step_address| step_address.step_in(&factory).label == step_label)
+        let floor_configuration = chained_floor_configuration();
+        StepAddress::all(&floor_configuration)
+            .find(|step_address| step_address.step_in(&floor_configuration).label == step_label)
             .unwrap()
     }
 
@@ -134,20 +138,24 @@ mod tests {
 
     fn schedule_at(now: DateTime<Utc>, work_item_at_step: &WorkItemAtStep) -> ItemSchedule {
         item_schedule(
-            &PositionedFactory::new(&chained_factory(), vec![], &everything_until(now)),
+            &PositionedFloor::new(
+                &chained_floor_configuration(),
+                vec![],
+                &everything_until(now),
+            ),
             work_item_at_step,
         )
     }
 
     #[test]
     fn the_days_ahead_follow_the_feeds_to_the_end() {
-        let factory = chained_factory();
+        let floor_configuration = chained_floor_configuration();
         assert_eq!(
-            expected_days_ahead(&factory, step_address(FIRST_STEP), 0.5),
+            expected_days_ahead(&floor_configuration, step_address(FIRST_STEP), 0.5),
             1.5 + 3.0 + 4.0 + 1.0
         );
         assert_eq!(
-            expected_days_ahead(&factory, step_address(LAST_STEP), 0.0),
+            expected_days_ahead(&floor_configuration, step_address(LAST_STEP), 0.0),
             1.0
         );
     }
@@ -155,7 +163,11 @@ mod tests {
     #[test]
     fn a_step_beyond_its_expected_time_adds_no_day_ahead() {
         assert_eq!(
-            expected_days_ahead(&chained_factory(), step_address(FOUR_DAY_STEP), 9.0),
+            expected_days_ahead(
+                &chained_floor_configuration(),
+                step_address(FOUR_DAY_STEP),
+                9.0
+            ),
             1.0
         );
     }

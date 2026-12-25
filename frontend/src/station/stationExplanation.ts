@@ -1,5 +1,5 @@
 // One sentence saying why a station is in its state, in the wording of the mock-up.
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { Step } from "../api/generated/Step";
 import type { StorageFloor } from "../api/generated/StorageFloor";
@@ -13,8 +13,8 @@ interface NextStep {
 }
 
 /** The step after a given one: the next of its line, or the first of the line it feeds. */
-export function nextStep(factory: Factory, { lineKey, stepLabel }: { lineKey: string; stepLabel: string }): NextStep | null {
-  const line = configuredLine(factory, lineKey);
+export function nextStep(floorConfiguration: FloorConfiguration, { lineKey, stepLabel }: { lineKey: string; stepLabel: string }): NextStep | null {
+  const line = configuredLine(floorConfiguration, lineKey);
   if (!line) {
     return null;
   }
@@ -26,14 +26,14 @@ export function nextStep(factory: Factory, { lineKey, stepLabel }: { lineKey: st
   if (line.destination.kind !== "feeds") {
     return null;
   }
-  const fedLine = configuredLine(factory, line.destination.line);
+  const fedLine = configuredLine(floorConfiguration, line.destination.line);
   const firstStepOfFedLine = fedLine?.steps[0];
   return fedLine && firstStepOfFedLine ? { lineName: fedLine.name, step: firstStepOfFedLine, sameLine: false } : null;
 }
 
 /** `storageFloor` is the storage before the station (its line's, for the first station), if any. */
 export function stationExplanation(
-  factory: Factory,
+  floorConfiguration: FloorConfiguration,
   { lineKey, step, stationFloor, storageFloor = null }: { lineKey: string; step: Step; stationFloor: StationFloor; storageFloor?: StorageFloor | null },
 ): string {
   const inWorkItemCount = stationFloor.floor_items.filter((floorItem) => floorItem.item_place === "in_work").length;
@@ -42,7 +42,7 @@ export function stationExplanation(
     case "bottleneck":
       return `It takes ${step.places} at a time and ${waitingItemCount} more are waiting. Everything before it backs up.`;
     case "blocked":
-      return `Work finished here has nowhere to go: ${fullStationName(nextStep(factory, { lineKey, stepLabel: step.label }))} is full.`;
+      return `Work finished here has nowhere to go: ${fullStationName(nextStep(floorConfiguration, { lineKey, stepLabel: step.label }))} is full.`;
     case "starved":
       return "Nothing is coming in. Look upstream for what holds the work back.";
     case "idle": {

@@ -40,7 +40,7 @@ pub(crate) struct ReleasedSampleWorkItem {
     pub sample_feature: SampleFeature,
 }
 
-/// The scenario of the factory floor mock-up: an overloaded review, a blocked doing, starved release.
+/// The scenario of the floor mock-up: an overloaded review, a blocked doing, starved release.
 pub(crate) const STARTED: &[StartedSampleWorkItem] = &[
     StartedSampleWorkItem {
         line_key: "functional",

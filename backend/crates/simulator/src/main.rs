@@ -38,14 +38,16 @@ async fn run() -> Result<(), String> {
 
 /// Reads the configuration and builds the starting world from it.
 fn starting_state(simulator_settings: &SimulatorSettings) -> Result<SimulatorState, String> {
-    let factory_config_path = &simulator_settings.factory_config_path;
-    let gitlab_layout = factory_config::load_factory(factory_config_path)
+    let floor_configuration_path = &simulator_settings.floor_configuration_path;
+    let gitlab_layout = factory_config::load_floor_configuration(floor_configuration_path)
         .map_err(|error| error.to_string())
-        .and_then(|factory| GitlabLayout::new(&factory).map_err(|error| error.to_string()))
+        .and_then(|floor_configuration| {
+            GitlabLayout::new(&floor_configuration).map_err(|error| error.to_string())
+        })
         .map_err(|message| {
             format!(
                 "reading the configuration {}: {message}",
-                factory_config_path.display()
+                floor_configuration_path.display()
             )
         })?;
     let world_start = WorldStart {

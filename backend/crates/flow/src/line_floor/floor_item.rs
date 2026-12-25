@@ -8,7 +8,7 @@ use crate::line_floor::item_place::ItemPlace;
 use crate::line_floor::item_schedule::{ItemSchedule, item_schedule};
 use crate::line_floor::item_warnings::{ItemWarning, item_warnings};
 use crate::line_floor::work_item_at_step::WorkItemAtStep;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
@@ -45,7 +45,7 @@ pub struct ItemMergeRequest {
 }
 
 pub fn floor_item(
-    positioned_factory: &PositionedFactory,
+    positioned_floor: &PositionedFloor,
     work_item_at_step: &WorkItemAtStep,
     item_place: ItemPlace,
 ) -> FloorItem {
@@ -53,9 +53,9 @@ pub fn floor_item(
     let work_item = work_item_with_history.work_item;
     let step = work_item_at_step
         .step_address
-        .step_in(positioned_factory.factory);
+        .step_in(positioned_floor.floor_configuration);
     let item_age = ItemAge {
-        days_in_step: work_item_at_step.days_in_step(positioned_factory.snapshot_period.now),
+        days_in_step: work_item_at_step.days_in_step(positioned_floor.snapshot_period.now),
         expected_days: step.expected_days,
     };
     FloorItem {
@@ -70,8 +70,8 @@ pub fn floor_item(
         days_in_step: item_age.days_in_step,
         expected_days: item_age.expected_days,
         age_tone: item_age.age_tone(),
-        item_schedule: item_schedule(positioned_factory, work_item_at_step),
-        item_warnings: item_warnings(positioned_factory, work_item_at_step),
+        item_schedule: item_schedule(positioned_floor, work_item_at_step),
+        item_warnings: item_warnings(positioned_floor, work_item_at_step),
         item_place,
         item_merge_requests: work_item_with_history
             .merge_requests

@@ -2,13 +2,16 @@ use axum::Router;
 use axum::routing::get;
 
 use crate::app_state::AppState;
-use crate::route::{factory, floor, health, start_sync, sync_status};
+use crate::route::{floor, floor_configuration, health, start_sync, sync_status};
 
 /// The router with every route of the API.
 pub fn router(app_state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health::health))
-        .route("/api/factory", get(factory::factory))
+        .route(
+            "/api/floor-configuration",
+            get(floor_configuration::floor_configuration),
+        )
         .route("/api/floor", get(floor::floor))
         .route(
             "/api/sync",
@@ -29,10 +32,10 @@ mod tests {
 
     use super::*;
 
-    /// The router of a factory of one line, without GitLab settings. The pool never connects: no route tested here touches
+    /// The router of a floor of one line, without GitLab settings. The pool never connects: no route tested here touches
     /// the database.
     fn test_router() -> Router {
-        let factory = factory_config::parse_factory(
+        let floor_configuration = factory_config::parse_floor_configuration(
             r#"
 features: { source: epic }
 lines:
@@ -48,7 +51,7 @@ lines:
             .connect_lazy("postgres://nobody@localhost/none")
             .unwrap();
         router(AppState {
-            factory: Arc::new(factory),
+            floor_configuration: Arc::new(floor_configuration),
             database,
             gitlab_issue_source: None,
         })
@@ -86,8 +89,8 @@ lines:
     }
 
     #[tokio::test]
-    async fn the_factory_route_serves_the_lines_in_order() {
-        let (status, body) = answer_to(get("/api/factory")).await;
+    async fn the_floor_configuration_route_serves_the_lines_in_order() {
+        let (status, body) = answer_to(get("/api/floor-configuration")).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["lines"][0]["key"], "development");
         assert_eq!(body["lines"][0]["steps"][0]["label"], "dev::doing");

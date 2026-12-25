@@ -11,7 +11,7 @@ use crate::line_floor::station_state::{BeltState, StationState, belt_state, stat
 use crate::line_floor::storage_floor::stored_work_item_count;
 use crate::line_floor::work_item_at_step::work_items_at_step;
 use crate::next_step::next_step;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::step_address::StepAddress;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -28,14 +28,13 @@ pub struct StationFloor {
 }
 
 /// The stations of a line, one per step, in order.
-pub fn station_floors(
-    positioned_factory: &PositionedFactory,
-    line_index: usize,
-) -> Vec<StationFloor> {
-    (0..positioned_factory.factory.lines[line_index].steps.len())
+pub fn station_floors(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<StationFloor> {
+    (0..positioned_floor.floor_configuration.lines[line_index]
+        .steps
+        .len())
         .map(|step_index| {
             station_floor(
-                positioned_factory,
+                positioned_floor,
                 StepAddress {
                     line_index,
                     step_index,
@@ -45,15 +44,12 @@ pub fn station_floors(
         .collect()
 }
 
-fn station_floor(
-    positioned_factory: &PositionedFactory,
-    step_address: StepAddress,
-) -> StationFloor {
-    let station_state = station_state_at(positioned_factory, step_address);
-    let floor_items = floor_items(positioned_factory, step_address);
+fn station_floor(positioned_floor: &PositionedFloor, step_address: StepAddress) -> StationFloor {
+    let station_state = station_state_at(positioned_floor, step_address);
+    let floor_items = floor_items(positioned_floor, step_address);
     StationFloor {
         step_label: step_address
-            .step_in(positioned_factory.factory)
+            .step_in(positioned_floor.floor_configuration)
             .label
             .clone(),
         station_state,
@@ -63,37 +59,33 @@ fn station_floor(
     }
 }
 
-fn station_state_at(
-    positioned_factory: &PositionedFactory,
-    step_address: StepAddress,
-) -> StationState {
+fn station_state_at(positioned_floor: &PositionedFloor, step_address: StepAddress) -> StationState {
     let is_first_station = step_address.step_index == 0;
     let stored_work_item_count = if is_first_station {
-        stored_work_item_count(positioned_factory, step_address.line_index)
+        stored_work_item_count(positioned_floor, step_address.line_index)
     } else {
         0
     };
-    let next_station_load = next_step(positioned_factory.factory, step_address)
-        .map(|next_step_address| station_load(positioned_factory, next_step_address));
+    let next_station_load = next_step(positioned_floor.floor_configuration, step_address)
+        .map(|next_step_address| station_load(positioned_floor, next_step_address));
     station_state(
-        station_load(positioned_factory, step_address),
+        station_load(positioned_floor, step_address),
         next_station_load,
         stored_work_item_count,
     )
 }
 
 /// The items of a station, the oldest entry first.
-fn floor_items(
-    positioned_factory: &PositionedFactory,
-    step_address: StepAddress,
-) -> Vec<FloorItem> {
+fn floor_items(positioned_floor: &PositionedFloor, step_address: StepAddress) -> Vec<FloorItem> {
     work_items_with_place(
-        work_items_at_step(positioned_factory, step_address).collect(),
-        step_address.step_in(positioned_factory.factory).places,
+        work_items_at_step(positioned_floor, step_address).collect(),
+        step_address
+            .step_in(positioned_floor.floor_configuration)
+            .places,
     )
     .into_iter()
     .map(|(work_item_at_step, item_place)| {
-        floor_item(positioned_factory, &work_item_at_step, item_place)
+        floor_item(positioned_floor, &work_item_at_step, item_place)
     })
     .collect()
 }
@@ -118,13 +110,13 @@ mod tests {
     use crate::line_floor::item_place::ItemPlace;
     use crate::test_fixtures::*;
     use factory_domain::label_change::LabelChange;
-    use factory_domain::synced_factory::SyncedFactory;
+    use factory_domain::synced_floor::SyncedFloor;
     use factory_domain::work_item::WorkItem;
 
     /// One work item at the last step of `spec`, and two at the first of `dev`, which has one place.
     fn floor_with_a_bottleneck() -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_factory(),
+            &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
                 work_item(1).labelled(&["spec::draft"]),
                 work_item(2).labelled(&["dev::doing"]),
@@ -160,7 +152,7 @@ mod tests {
     /// Two work items in the storage of `dev`, and one that carries its label but has started.
     fn floor_with_stored_items() -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_factory(),
+            &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
                 work_item(1).labelled(&["dev::backlog"]),
                 work_item(2).labelled(&["dev::backlog", "priority::1"]),
@@ -213,10 +205,12 @@ mod tests {
         ];
         work_items
             .extend((10..15).map(|stored_id| work_item(stored_id).labelled(&["dev::backlog"])));
-        let floor_snapshot =
-            floor_snapshot_of(&spec_and_dev_factory(), &synced_work_items(&work_items));
+        let floor_snapshot = floor_snapshot_of(
+            &spec_and_dev_floor_configuration(),
+            &synced_work_items(&work_items),
+        );
         let [spec_floor, dev_floor, _] = floor_snapshot.line_floors.as_slice() else {
-            panic!("the factory has three lines");
+            panic!("the floor has three lines");
         };
         assert!(dev_floor.storage_floor.as_ref().unwrap().overflowing);
         assert_eq!(
@@ -234,8 +228,8 @@ mod tests {
         label_changes: &[LabelChange],
     ) -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_factory(),
-            &SyncedFactory {
+            &spec_and_dev_floor_configuration(),
+            &SyncedFloor {
                 label_changes: label_changes.to_vec(),
                 ..synced_work_items(work_items)
             },
@@ -302,8 +296,8 @@ mod tests {
     /// of them without a reviewer; 2 has a reviewed one; 3 has only an abandoned one.
     fn review_station() -> StationFloor {
         let floor_snapshot = floor_snapshot_of(
-            &spec_and_dev_factory(),
-            &SyncedFactory {
+            &spec_and_dev_floor_configuration(),
+            &SyncedFloor {
                 merge_requests: vec![
                     merge_request(10)
                         .of_work_item(1)

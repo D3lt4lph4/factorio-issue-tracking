@@ -1,4 +1,4 @@
-//! The world the simulator starts with: a factory at work for some weeks, its history dated back from now.
+//! The world the simulator starts with: a floor at work for some weeks, its history dated back from now.
 
 mod add_closed_issues;
 mod add_features;

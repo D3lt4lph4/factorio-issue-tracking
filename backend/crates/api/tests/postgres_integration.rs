@@ -10,8 +10,8 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use factory_api::{AppState, router, seed_sample_work_items};
-use factory_domain::factory::Factory;
 use factory_domain::feature::{FeatureAtSource, FeatureState};
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::iteration::Iteration;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
@@ -20,7 +20,7 @@ use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue};
 use factory_store::sync_run::SyncRunStart;
-use factory_store::{PgPool, sync_run, synced_factory, synced_work_item, work_item};
+use factory_store::{PgPool, sync_run, synced_floor, synced_work_item, work_item};
 use factory_sync::{IssueSource, sync_now};
 use http_body_util::BodyExt;
 use serde_json::Value;
@@ -87,9 +87,9 @@ impl TestDatabase {
     }
 }
 
-fn repository_factory() -> Factory {
+fn repository_floor_configuration() -> FloorConfiguration {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    factory_config::load_factory(&path).unwrap()
+    factory_config::load_floor_configuration(&path).unwrap()
 }
 
 /// 9:00 UTC on that day of December 2026.
@@ -172,13 +172,10 @@ async fn a_saved_work_item_comes_back_unchanged() {
         save_all(&test_database, std::slice::from_ref(&synced_work_item)).await;
     }
 
-    let synced_factory = synced_factory::load(&test_database.pool).await.unwrap();
-    assert_eq!(synced_factory.work_items, vec![synced_work_item.work_item]);
-    assert_eq!(synced_factory.label_changes, synced_work_item.label_changes);
-    assert_eq!(
-        synced_factory.merge_requests,
-        synced_work_item.merge_requests
-    );
+    let synced_floor = synced_floor::load(&test_database.pool).await.unwrap();
+    assert_eq!(synced_floor.work_items, vec![synced_work_item.work_item]);
+    assert_eq!(synced_floor.label_changes, synced_work_item.label_changes);
+    assert_eq!(synced_floor.merge_requests, synced_work_item.merge_requests);
     test_database.drop_schema().await;
 }
 
@@ -189,9 +186,9 @@ async fn a_saved_work_item_comes_back_in_its_feature() {
     };
     save_all(&test_database, &[synced_work_item_of(7)]).await;
 
-    let synced_factory = synced_factory::load(&test_database.pool).await.unwrap();
-    assert_eq!(synced_factory.features[0].title, "Billing");
-    assert_eq!(synced_factory.feature_memberships[0].work_item_id, 7);
+    let synced_floor = synced_floor::load(&test_database.pool).await.unwrap();
+    assert_eq!(synced_floor.features[0].title, "Billing");
+    assert_eq!(synced_floor.feature_memberships[0].work_item_id, 7);
     test_database.drop_schema().await;
 }
 
@@ -207,9 +204,9 @@ async fn saving_a_work_item_again_adds_no_duplicate() {
     .await;
 
     assert_eq!(work_item::count(&test_database.pool).await.unwrap(), 1);
-    let synced_factory = synced_factory::load(&test_database.pool).await.unwrap();
-    assert_eq!(synced_factory.features.len(), 1);
-    assert_eq!(synced_factory.feature_memberships.len(), 1);
+    let synced_floor = synced_floor::load(&test_database.pool).await.unwrap();
+    assert_eq!(synced_floor.features.len(), 1);
+    assert_eq!(synced_floor.feature_memberships.len(), 1);
     test_database.drop_schema().await;
 }
 
@@ -238,9 +235,9 @@ async fn saving_a_changed_work_item_replaces_its_title_with_its_features() {
     )
     .await;
 
-    let synced_factory = synced_factory::load(&test_database.pool).await.unwrap();
-    assert_eq!(synced_factory.work_items[0].title, "TASK-7 Renamed");
-    assert!(synced_factory.feature_memberships.is_empty());
+    let synced_floor = synced_floor::load(&test_database.pool).await.unwrap();
+    assert_eq!(synced_floor.work_items[0].title, "TASK-7 Renamed");
+    assert!(synced_floor.feature_memberships.is_empty());
     test_database.drop_schema().await;
 }
 
@@ -255,9 +252,9 @@ async fn saving_a_changed_work_item_keeps_its_history() {
     )
     .await;
 
-    let synced_factory = synced_factory::load(&test_database.pool).await.unwrap();
-    assert_eq!(synced_factory.label_changes.len(), 2);
-    assert_eq!(synced_factory.label_changes[1].action, LabelAction::Removed);
+    let synced_floor = synced_floor::load(&test_database.pool).await.unwrap();
+    assert_eq!(synced_floor.label_changes.len(), 2);
+    assert_eq!(synced_floor.label_changes[1].action, LabelAction::Removed);
     test_database.drop_schema().await;
 }
 
@@ -481,12 +478,16 @@ async fn get_floor(test_database: &TestDatabase) -> Value {
 }
 
 async fn get_json(test_database: &TestDatabase, route_path: &str) -> Value {
-    get_json_of(test_database, repository_factory(), route_path).await
+    get_json_of(test_database, repository_floor_configuration(), route_path).await
 }
 
-async fn get_json_of(test_database: &TestDatabase, factory: Factory, route_path: &str) -> Value {
+async fn get_json_of(
+    test_database: &TestDatabase,
+    floor_configuration: FloorConfiguration,
+    route_path: &str,
+) -> Value {
     let app = router(AppState {
-        factory: Arc::new(factory),
+        floor_configuration: Arc::new(floor_configuration),
         database: test_database.pool.clone(),
         gitlab_issue_source: None,
     });
@@ -512,9 +513,13 @@ async fn an_empty_database_gives_an_empty_floor() {
 
 /// Fills the database with the sample work items as of now, and returns how many were saved.
 async fn seed(test_database: &TestDatabase) -> usize {
-    seed_sample_work_items(&test_database.pool, &repository_factory(), Utc::now())
-        .await
-        .unwrap()
+    seed_sample_work_items(
+        &test_database.pool,
+        &repository_floor_configuration(),
+        Utc::now(),
+    )
+    .await
+    .unwrap()
 }
 
 #[tokio::test]
@@ -796,12 +801,12 @@ fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
     synced_work_item
 }
 
-/// The floor of a factory that shows the ore and whose development line has a category, with one work item at a station,
+/// A floor that shows the ore and whose development line has a category, with one work item at a station,
 /// two spilled beside the line and two of the ore.
 async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
-    let mut factory = repository_factory();
-    factory.lines[3].category = Some("cat::dev".to_string());
-    factory.ore = true;
+    let mut floor_configuration = repository_floor_configuration();
+    floor_configuration.lines[3].category = Some("cat::dev".to_string());
+    floor_configuration.ore = true;
     save_all(
         test_database,
         &[
@@ -813,7 +818,7 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
         ],
     )
     .await;
-    get_json_of(test_database, factory, "/api/floor").await
+    get_json_of(test_database, floor_configuration, "/api/floor").await
 }
 
 fn work_item_ids(item_list: &Value) -> Vec<i64> {
@@ -843,7 +848,7 @@ async fn the_floor_shows_the_spilled_items_beside_their_line() {
 }
 
 #[tokio::test]
-async fn the_floor_shows_the_ore_when_the_factory_asks_for_it() {
+async fn the_floor_shows_the_ore_when_the_configuration_asks_for_it() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };

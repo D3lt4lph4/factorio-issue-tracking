@@ -2,7 +2,7 @@
 // The selected stray work items: the ones spilled beside a line, the ones in its parked tank, or an ore patch
 // (hiding those that do not match the filters). It must not hold the selection; it is given it.
 import { computed } from "vue";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { configuredLine } from "../floor/configuredLine";
@@ -13,7 +13,7 @@ import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
 
 const props = defineProps<{
-  factory: Factory;
+  floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   straySelection: StraySelection;
   itemFilters: ItemFilters;
@@ -26,7 +26,7 @@ function selectedStrayPlace(): { title: string; sentence: string; strayItems: St
     const orePatch = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
     return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayItems: orePatch.stray_items, byProject: true } : null;
   }
-  const line = configuredLine(props.factory, straySelection.lineKey);
+  const line = configuredLine(props.floorConfiguration, straySelection.lineKey);
   if (straySelection.kind === "parked") {
     const parkedFloor = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
     return line && parkedFloor

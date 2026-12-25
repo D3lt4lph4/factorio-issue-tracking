@@ -1,7 +1,7 @@
-//! Each work item with where it is in the factory: every part of the floor snapshot is derived from these.
+//! Each work item with where it is on the floor: every part of the floor snapshot is derived from these.
 
 use chrono::{DateTime, Utc};
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 
 use crate::item_position::{ItemPosition, item_position};
 use crate::released::{closed_on_line, released_from_line};
@@ -34,37 +34,37 @@ impl PositionedWorkItem<'_> {
 /// One per work item, in the same order. Only the work items closed at or after `released_since` are released; all of
 /// them when it is `None`.
 pub fn positioned_work_items<'a>(
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
     work_items_with_history: Vec<WorkItemWithHistory<'a>>,
     released_since: Option<DateTime<Utc>>,
 ) -> Vec<PositionedWorkItem<'a>> {
     work_items_with_history
         .into_iter()
         .map(|work_item_with_history| {
-            positioned_work_item(factory, work_item_with_history, released_since)
+            positioned_work_item(floor_configuration, work_item_with_history, released_since)
         })
         .collect()
 }
 
 fn positioned_work_item<'a>(
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
     work_item_with_history: WorkItemWithHistory<'a>,
     released_since: Option<DateTime<Utc>>,
 ) -> PositionedWorkItem<'a> {
     let work_item = work_item_with_history.work_item;
     let label_changes = &work_item_with_history.label_changes;
-    let item_position = item_position(factory, work_item, label_changes);
+    let item_position = item_position(floor_configuration, work_item, label_changes);
     let is_stray = is_open(work_item) && item_position == ItemPosition::OffFloor;
     let spilled_from_line_index = if is_stray {
-        spilled_from_line(factory, work_item)
+        spilled_from_line(floor_configuration, work_item)
     } else {
         None
     };
     PositionedWorkItem {
         item_position,
-        closed_on_line_index: closed_on_line(factory, work_item, label_changes),
+        closed_on_line_index: closed_on_line(floor_configuration, work_item, label_changes),
         released_from_line_index: released_from_line(
-            factory,
+            floor_configuration,
             &work_item_with_history,
             released_since,
         ),

@@ -13,7 +13,7 @@ const DEFAULT_PORT: u16 = 8710;
 const DEFAULT_SEED: u64 = 1;
 const DEFAULT_ADVANCE_EVERY_SECONDS: u64 = 30;
 /// The configuration of the repository, as seen from `backend`.
-const DEFAULT_FACTORY_CONFIG_PATH: &str = "../factory.yaml";
+const DEFAULT_FLOOR_CONFIGURATION_PATH: &str = "../factory.yaml";
 
 /// What the binary is started with: each setting comes from its flag, else from its environment variable, else from its default.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,7 +22,7 @@ pub struct SimulatorSettings {
     pub seed: u64,
     /// 0 turns the timer off; the world then advances only on `POST /simulator/advance`.
     pub advance_every_seconds: u64,
-    pub factory_config_path: PathBuf,
+    pub floor_configuration_path: PathBuf,
     pub starting_size: StartingSize,
 }
 
@@ -32,9 +32,9 @@ pub fn read_settings(
     environment: impl Fn(&str) -> Option<String>,
 ) -> Result<SimulatorSettings, String> {
     let given_flags = GivenFlags::read(command_line, environment)?;
-    let factory_config_path = given_flags
+    let floor_configuration_path = given_flags
         .text_of(SimulatorFlag::Config)
-        .map_or_else(|| DEFAULT_FACTORY_CONFIG_PATH.into(), PathBuf::from);
+        .map_or_else(|| DEFAULT_FLOOR_CONFIGURATION_PATH.into(), PathBuf::from);
     Ok(SimulatorSettings {
         port: given_flags.number_of(SimulatorFlag::Port, DEFAULT_PORT)?,
         seed: given_flags.number_of(SimulatorFlag::Seed, DEFAULT_SEED)?,
@@ -42,7 +42,7 @@ pub fn read_settings(
             SimulatorFlag::AdvanceEverySeconds,
             DEFAULT_ADVANCE_EVERY_SECONDS,
         )?,
-        factory_config_path,
+        floor_configuration_path,
         starting_size: read_starting_size(&given_flags)?,
     })
 }
@@ -94,7 +94,7 @@ mod tests {
             port: 11,
             seed: 12,
             advance_every_seconds: 13,
-            factory_config_path: PathBuf::from("other.yaml"),
+            floor_configuration_path: PathBuf::from("other.yaml"),
             starting_size: StartingSize {
                 open_issue_count_per_feeding_line: 14,
                 stored_issue_count: 15,
@@ -111,7 +111,7 @@ mod tests {
             port: 8710,
             seed: 1,
             advance_every_seconds: 30,
-            factory_config_path: PathBuf::from("../factory.yaml"),
+            floor_configuration_path: PathBuf::from("../factory.yaml"),
             starting_size: StartingSize::default(),
         };
         assert_eq!(settings_from_flags(&[]), Ok(default_simulator_settings));

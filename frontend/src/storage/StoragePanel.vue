@@ -2,7 +2,7 @@
 // The selected storage: its line and name, scoped label, how full it is, and its work items in the order they should be started
 // (hiding those that do not match the filters). It must not hold the selection or the filters; it is given them.
 import { computed } from "vue";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StorageFloor } from "../api/generated/StorageFloor";
 import { configuredLine } from "../floor/configuredLine";
@@ -12,7 +12,7 @@ import { warningWords } from "../station/warningWords";
 import type { StorageSelection } from "./selectedStorage";
 
 const props = defineProps<{
-  factory: Factory;
+  floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   storageSelection: StorageSelection;
   itemFilters: ItemFilters;
@@ -35,7 +35,7 @@ function storageSentence(storageFloor: StorageFloor): string {
 const featureTitles = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
 
 const storageDescription = computed(() => {
-  const line = configuredLine(props.factory, props.storageSelection.lineKey);
+  const line = configuredLine(props.floorConfiguration, props.storageSelection.lineKey);
   const storageFloor = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage_floor;
   if (!line || !storageFloor) {
     return null;

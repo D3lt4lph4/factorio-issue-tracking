@@ -11,14 +11,15 @@ use factory_sample::sample_work_items;
 use crate::recorded_text::assert_matches_recorded_file;
 
 #[test]
-fn the_sample_work_items_of_the_repository_factory_are_the_recorded_ones() {
+fn the_sample_work_items_of_the_repository_floor_configuration_are_the_recorded_ones() {
     let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let factory =
-        factory_config::load_factory(&crate_folder.join("../../../factory.yaml")).unwrap();
+    let floor_configuration =
+        factory_config::load_floor_configuration(&crate_folder.join("../../../factory.yaml"))
+            .unwrap();
     // Wednesday 16 December 2026: the entry times go back over several weekends.
     let now = Utc.with_ymd_and_hms(2026, 12, 16, 15, 0, 0).unwrap();
 
-    let synced_work_items = sample_work_items(&factory, now);
+    let synced_work_items = sample_work_items(&floor_configuration, now);
 
     assert_matches_recorded_file(
         &crate_folder.join("tests/recorded/sample_work_items.txt"),

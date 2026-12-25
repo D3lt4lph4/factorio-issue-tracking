@@ -2,7 +2,7 @@
 // The selected silo, or the platform of a line that ships by train: its line, the rocket or train being loaded with the work items it carries (the most recently released first),
 // and one line per rocket already launched. It must not hold the selection; it is given it.
 import { computed } from "vue";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { configuredLine } from "../floor/configuredLine";
 import { lineFloorOf } from "../floor/lineFloorOf";
@@ -10,14 +10,14 @@ import { dayAndMonth, launchLines, siloHeadline } from "./rocketWords";
 import type { SiloSelection } from "./selectedSilo";
 
 const props = defineProps<{
-  factory: Factory;
+  floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   siloSelection: SiloSelection;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
 const siloDescription = computed(() => {
-  const line = configuredLine(props.factory, props.siloSelection.lineKey);
+  const line = configuredLine(props.floorConfiguration, props.siloSelection.lineKey);
   const lineFloor = lineFloorOf(props.floorSnapshot, props.siloSelection.lineKey);
   if (!line || !lineFloor) {
     return null;

@@ -1,4 +1,4 @@
-//! The HTTP server of the factory: the router, the shared state, one file per route under `route/`, and the start-up work (sample data, first sync).
+//! The HTTP server of the issue factory: the router, the shared state, one file per route under `route/`, and the start-up work (sample data, first sync).
 //! It must not contain business logic, SQL or GitLab calls; those live in their own crates.
 
 mod api_error;

@@ -1,10 +1,10 @@
-//! The work items of the rich factory. The title of each says why it is there.
+//! The work items of the rich floor. The title of each says why it is there.
 
 use chrono::NaiveDate;
 use factory_domain::iteration::Iteration;
 use factory_domain::merge_request::MergeRequest;
 
-use crate::rich_factory::{BILLING_ID, CLOSED_EPIC_ID, PORTAL_ID};
+use crate::rich_floor_configuration::{BILLING_ID, CLOSED_EPIC_ID, PORTAL_ID};
 use crate::work_item_with_history::{
     WorkItemWithHistory, december, merge_request, november, work_item,
 };

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Factory } from "../../api/generated/Factory";
+import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import sampleFactory from "../layout/fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { snapshotDiff } from "./snapshotDiff";
 
-const factory = sampleFactory as Factory;
+const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 const baseFloorSnapshot = sampleFloor as FloorSnapshot;
 
 function copy(): FloorSnapshot {
@@ -18,14 +18,14 @@ function station(floorSnapshot: FloorSnapshot, label: string) {
 
 describe("snapshotDiff", () => {
   it("finds nothing between two equal snapshots", () => {
-    expect(snapshotDiff(factory, baseFloorSnapshot, copy())).toEqual({ itemMoves: [], vanished: [] });
+    expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, copy())).toEqual({ itemMoves: [], vanished: [] });
   });
 
   it("reports an item now at another station, across lines too", () => {
     const nextFloorSnapshot = copy();
     const floorItem = station(nextFloorSnapshot, "technical::validation").floor_items.pop()!;
     station(nextFloorSnapshot, "dev::doing").floor_items.push(floorItem);
-    expect(snapshotDiff(factory, baseFloorSnapshot, nextFloorSnapshot).itemMoves).toEqual([
+    expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot).itemMoves).toEqual([
       {
         workItemId: floorItem.work_item_id,
         departure: { kind: "station", lineKey: "technical", stepLabel: "technical::validation" },
@@ -38,7 +38,7 @@ describe("snapshotDiff", () => {
     const nextFloorSnapshot = copy();
     const newFloorItem = { ...station(nextFloorSnapshot, "bug::analysis").floor_items[0]!, work_item_id: 1 };
     station(nextFloorSnapshot, "bug::triage").floor_items.push(newFloorItem);
-    expect(snapshotDiff(factory, baseFloorSnapshot, nextFloorSnapshot).itemMoves).toEqual([
+    expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot).itemMoves).toEqual([
       { workItemId: 1, departure: { kind: "line_start", lineKey: "bugs" }, arrival: { kind: "station", lineKey: "bugs", stepLabel: "bug::triage" } },
     ]);
   });
@@ -52,7 +52,7 @@ describe("snapshotDiff", () => {
     doingStationFloor.floor_items.push({ ...doingStationFloor.floor_items[0]!, work_item_id: startedStoredItem.work_item_id });
     const returnedFloorItem = station(nextFloorSnapshot, "dev::test").floor_items.pop()!;
     storageFloor.stored_items.push({ ...startedStoredItem, work_item_id: returnedFloorItem.work_item_id });
-    const snapshotDiffOfReload = snapshotDiff(factory, baseFloorSnapshot, nextFloorSnapshot);
+    const snapshotDiffOfReload = snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot);
 
     it("brings the first one from its storage", () => {
       expect(snapshotDiffOfReload.itemMoves).toEqual([
@@ -69,7 +69,7 @@ describe("snapshotDiff", () => {
     const nextFloorSnapshot = copy();
     const floorItem = station(nextFloorSnapshot, "functional::validation").floor_items.pop()!;
     nextFloorSnapshot.line_floors[0]!.exit_counts[0]!.work_item_count += 1;
-    expect(snapshotDiff(factory, baseFloorSnapshot, nextFloorSnapshot).itemMoves).toEqual([
+    expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot).itemMoves).toEqual([
       {
         workItemId: floorItem.work_item_id,
         departure: { kind: "station", lineKey: "functional", stepLabel: "functional::validation" },
@@ -84,7 +84,7 @@ describe("snapshotDiff", () => {
     const floorItemFromDraft = station(nextFloorSnapshot, "technical::draft").floor_items.pop()!;
     nextFloorSnapshot.line_floors[3]!.released_work_item_count += 1;
     nextFloorSnapshot.released_work_item_count += 1;
-    const snapshotDiffOfReload = snapshotDiff(factory, baseFloorSnapshot, nextFloorSnapshot);
+    const snapshotDiffOfReload = snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot);
     // The item further down the flow is the one released; the other left without any chest counting it.
     expect(snapshotDiffOfReload.itemMoves).toEqual([
       {

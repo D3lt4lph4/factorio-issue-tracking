@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::compiled_checks::CompiledChecks;
 use crate::line_floor::work_item_at_step::WorkItemAtStep;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -36,23 +36,23 @@ impl ItemWarning {
 }
 
 pub fn item_warnings(
-    positioned_factory: &PositionedFactory,
+    positioned_floor: &PositionedFloor,
     work_item_at_step: &WorkItemAtStep,
 ) -> Vec<ItemWarning> {
     let work_item = work_item_at_step.work_item_with_history.work_item;
     let merge_requests = &work_item_at_step.work_item_with_history.merge_requests;
     let line = work_item_at_step
         .step_address
-        .line_in(positioned_factory.factory);
+        .line_in(positioned_floor.floor_configuration);
     let step = work_item_at_step
         .step_address
-        .step_in(positioned_factory.factory);
+        .step_in(positioned_floor.floor_configuration);
     let mut warnings = Vec::new();
     if work_item_at_step.several_steps {
         warnings.push(ItemWarning::SeveralSteps);
     }
     warnings.extend(failed_check_warnings(
-        &positioned_factory.compiled_checks,
+        &positioned_floor.compiled_checks,
         &line.key,
         work_item,
     ));
@@ -95,25 +95,25 @@ mod tests {
     use crate::step_address::StepAddress;
     use crate::test_fixtures::*;
     use crate::work_item_with_history::WorkItemWithHistory;
-    use factory_domain::factory::Factory;
+    use factory_domain::floor_configuration::FloorConfiguration;
     use factory_domain::iteration::Iteration;
     use factory_domain::step::Step;
 
     /// The line `dev`, with that only step.
-    fn factory_with_step(step: Step) -> Factory {
-        factory(vec![line("dev").with_step(step)])
+    fn floor_configuration_with_step(step: Step) -> FloorConfiguration {
+        floor_configuration(vec![line("dev").with_step(step)])
     }
 
     /// The only step requires a merge request and a reviewer.
-    fn factory_with_review() -> Factory {
-        factory_with_step(
+    fn floor_configuration_with_review() -> FloorConfiguration {
+        floor_configuration_with_step(
             step("dev::review")
                 .requiring(StepRequirement::MergeRequest)
                 .requiring(StepRequirement::Reviewer),
         )
     }
 
-    /// A work item at the only step of `factory_with_step`, carrying the label of no other.
+    /// A work item at the only step of `floor_configuration_with_step`, carrying the label of no other.
     fn at_the_only_step<'a>(work_item_with_history: &'a WorkItemWithHistory) -> WorkItemAtStep<'a> {
         WorkItemAtStep {
             work_item_with_history,
@@ -126,32 +126,41 @@ mod tests {
         }
     }
 
-    fn warnings_of(factory: &Factory, work_item_at_step: &WorkItemAtStep) -> Vec<ItemWarning> {
+    fn warnings_of(
+        floor_configuration: &FloorConfiguration,
+        work_item_at_step: &WorkItemAtStep,
+    ) -> Vec<ItemWarning> {
         item_warnings(
-            &PositionedFactory::new(factory, vec![], &everything_until(december(11))),
+            &PositionedFloor::new(floor_configuration, vec![], &everything_until(december(11))),
             work_item_at_step,
         )
     }
 
     /// The warnings of a work item without history at the only step.
-    fn warnings_of_work_item(factory: &Factory, work_item: &WorkItem) -> Vec<ItemWarning> {
-        warnings_of(factory, &at_the_only_step(&without_history(work_item)))
+    fn warnings_of_work_item(
+        floor_configuration: &FloorConfiguration,
+        work_item: &WorkItem,
+    ) -> Vec<ItemWarning> {
+        warnings_of(
+            floor_configuration,
+            &at_the_only_step(&without_history(work_item)),
+        )
     }
 
     #[test]
     fn an_item_with_nothing_wrong_has_no_warning() {
-        let factory = factory_with_step(step("dev::doing"));
-        assert!(warnings_of_work_item(&factory, &work_item(1)).is_empty());
+        let floor_configuration = floor_configuration_with_step(step("dev::doing"));
+        assert!(warnings_of_work_item(&floor_configuration, &work_item(1)).is_empty());
     }
 
     #[test]
     fn the_warning_about_several_steps_comes_before_those_of_the_failed_checks() {
-        let factory = Factory {
+        let floor_configuration = FloorConfiguration {
             checks: vec![
                 check("Task").matching("TASK"),
                 check("Bug ref").matching("ZD").applying_to_line("bugs"),
             ],
-            ..factory_with_step(step("dev::doing"))
+            ..floor_configuration_with_step(step("dev::doing"))
         };
         let work_item = work_item(1);
         let work_item_with_history = without_history(&work_item);
@@ -160,7 +169,7 @@ mod tests {
             ..at_the_only_step(&work_item_with_history)
         };
         assert_eq!(
-            warnings_of(&factory, &work_item_at_step_and_others),
+            warnings_of(&floor_configuration, &work_item_at_step_and_others),
             vec![
                 ItemWarning::SeveralSteps,
                 ItemWarning::CheckFailed {
@@ -173,11 +182,14 @@ mod tests {
     #[test]
     fn a_missing_merge_request_is_warned_about_only_where_the_step_requires_one() {
         assert_eq!(
-            warnings_of_work_item(&factory_with_review(), &work_item(1)),
+            warnings_of_work_item(&floor_configuration_with_review(), &work_item(1)),
             vec![ItemWarning::NoMergeRequest]
         );
-        let factory_requiring_nothing = factory_with_step(step("dev::doing"));
-        assert!(warnings_of_work_item(&factory_requiring_nothing, &work_item(1)).is_empty());
+        let floor_configuration_requiring_nothing =
+            floor_configuration_with_step(step("dev::doing"));
+        assert!(
+            warnings_of_work_item(&floor_configuration_requiring_nothing, &work_item(1)).is_empty()
+        );
     }
 
     #[test]
@@ -196,7 +208,7 @@ mod tests {
         };
         assert_eq!(
             warnings_of(
-                &factory_with_review(),
+                &floor_configuration_with_review(),
                 &at_the_only_step(&work_item_with_history)
             ),
             vec![ItemWarning::NoReviewer {
@@ -207,16 +219,17 @@ mod tests {
 
     #[test]
     fn a_step_requiring_only_a_reviewer_does_not_warn_about_a_missing_merge_request() {
-        let factory = factory_with_step(step("dev::review").requiring(StepRequirement::Reviewer));
-        assert!(warnings_of_work_item(&factory, &work_item(1)).is_empty());
+        let floor_configuration =
+            floor_configuration_with_step(step("dev::review").requiring(StepRequirement::Reviewer));
+        assert!(warnings_of_work_item(&floor_configuration, &work_item(1)).is_empty());
     }
 
     #[test]
     fn a_missing_due_date_is_warned_about_unless_the_item_has_an_iteration() {
-        let factory = factory_with_step(step("dev::doing"));
+        let floor_configuration = floor_configuration_with_step(step("dev::doing"));
         let undated_work_item = work_item(1).without_due_date();
         assert_eq!(
-            warnings_of_work_item(&factory, &undated_work_item),
+            warnings_of_work_item(&floor_configuration, &undated_work_item),
             vec![ItemWarning::NoDueDate]
         );
         let planned_work_item = undated_work_item.planned_in(Iteration {
@@ -224,7 +237,7 @@ mod tests {
             start_date: None,
             due_date: None,
         });
-        assert!(warnings_of_work_item(&factory, &planned_work_item).is_empty());
+        assert!(warnings_of_work_item(&floor_configuration, &planned_work_item).is_empty());
     }
 
     #[test]

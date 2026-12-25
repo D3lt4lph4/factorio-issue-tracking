@@ -8,7 +8,7 @@ import type { Line } from "./Line";
 /**
  * The whole validated configuration: what is read from GitLab, how features are found, the lines in file order, the checks, and whether the ore is shown.
  */
-export type Factory = { gitlab: GitlabScope, feature_source: FeatureSource, lines: Array<Line>, checks: Array<Check>, 
+export type FloorConfiguration = { gitlab: GitlabScope, feature_source: FeatureSource, lines: Array<Line>, checks: Array<Check>, 
 /**
  * The clients the lines may be restricted to, in file order.
  */

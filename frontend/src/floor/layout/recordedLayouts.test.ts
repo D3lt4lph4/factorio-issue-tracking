@@ -8,8 +8,8 @@ import { recordedFloors } from "./fixtures/recordedFloors";
 import { layoutFloor } from "./floorLayout";
 
 describe("layoutFloor against its recorded layouts", () => {
-  it.each(Object.entries(recordedFloors))("lays the floor %s as recorded", (name, { factory, floorSnapshot }) => {
-    const layoutAsJson = JSON.stringify(layoutFloor(factory, floorSnapshot), null, 1);
+  it.each(Object.entries(recordedFloors))("lays the floor %s as recorded", (name, { floorConfiguration, floorSnapshot }) => {
+    const layoutAsJson = JSON.stringify(layoutFloor(floorConfiguration, floorSnapshot), null, 1);
     const recordedFile = fileURLToPath(new URL(`./fixtures/recordedLayouts/${name}.json`, import.meta.url));
     if (process.env.RECORD_LAYOUT === "1" || !existsSync(recordedFile)) {
       mkdirSync(dirname(recordedFile), { recursive: true });

@@ -4,7 +4,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::item_position::ItemPosition;
-use crate::positioned_factory::PositionedFactory;
+use crate::positioned_floor::PositionedFloor;
 use crate::stray_item::{StrayItem, stray_items};
 
 /// A parked tank of a line and the open work items set aside in it.
@@ -19,10 +19,10 @@ pub struct ParkedFloor {
 
 /// One per parked tank of the line, in the order of the configuration.
 pub fn parked_tank_floors(
-    positioned_factory: &PositionedFactory,
+    positioned_floor: &PositionedFloor,
     line_index: usize,
 ) -> Vec<ParkedFloor> {
-    positioned_factory.factory.lines[line_index]
+    positioned_floor.floor_configuration.lines[line_index]
         .parked
         .iter()
         .enumerate()
@@ -35,7 +35,7 @@ pub fn parked_tank_floors(
                 name: parked_tank.name.clone(),
                 label: parked_tank.label.clone(),
                 stray_items: stray_items(
-                    positioned_factory
+                    positioned_floor
                         .positioned_work_items
                         .iter()
                         .filter(|positioned_work_item| {
@@ -66,7 +66,7 @@ mod tests {
     /// Two work items in each of the two tanks of `dev`, one of them carrying the labels of both.
     fn floor_with_two_filled_tanks() -> FloorSnapshot {
         floor_snapshot_of(
-            &factory_with_parked_tanks(),
+            &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
                 work_item(1)
                     .labelled(&["cat::dev", "waiting::client"])
@@ -106,7 +106,7 @@ mod tests {
     /// Work items 1 to 3 are parked on `dev`, 2 and 3 although they carry a step label and a storage label.
     fn floor_with_parked_and_other_items() -> FloorSnapshot {
         floor_snapshot_of(
-            &factory_with_parked_tanks(),
+            &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
                 work_item(1)
                     .labelled(&["cat::dev", "dev::stale"])

@@ -2,8 +2,8 @@
 //! It must not contain database, GitLab or HTTP code, nor any flow calculation.
 
 mod error;
-mod factory_file;
-mod load_factory;
+mod floor_configuration_file;
+mod load_floor_configuration;
 #[cfg(test)]
 mod test_line;
 mod validate_categories;
@@ -17,4 +17,4 @@ mod validate_line;
 mod validate_train_lines;
 
 pub use error::ConfigError;
-pub use load_factory::{load_factory, parse_factory};
+pub use load_floor_configuration::{load_floor_configuration, parse_floor_configuration};

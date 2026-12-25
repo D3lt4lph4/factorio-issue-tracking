@@ -1,7 +1,7 @@
 use factory_domain::storage::Storage;
 
 use crate::error::ConfigError;
-use crate::factory_file::StorageFile;
+use crate::floor_configuration_file::StorageFile;
 
 /// The prefix of the priority label when the configuration names none.
 const DEFAULT_PRIORITY_PREFIX: &str = "priority::";

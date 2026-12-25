@@ -2,15 +2,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
-import type { Factory } from "../api/generated/Factory";
+import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
-import sampleFactory from "../floor/layout/fixtures/sampleFactory.json";
+import sampleFloorConfiguration from "../floor/layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
 import { layoutFloor } from "../floor/layout/floorLayout";
-import { loadedFactory, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import { selectedStation } from "../station/selectedStation";
 import { selectedStorage } from "../storage/selectedStorage";
@@ -34,12 +34,12 @@ function strayItem(id: number, { projectPath, assignees = [], labels = [] }: { p
 }
 
 /** The sample configuration with two clients, a parked tank on the development line and a support line that ships by train. */
-function factoryWithEveryKindOfPlace(): Factory {
-  const factory = structuredClone(sampleFactory) as Factory;
-  const developmentLine = factory.lines[3]!;
+function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
+  const floorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
+  const developmentLine = floorConfiguration.lines[3]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.category = "cat::dev";
-  factory.lines.push({
+  floorConfiguration.lines.push({
     ...structuredClone(developmentLine),
     key: "support",
     name: "Support",
@@ -48,12 +48,12 @@ function factoryWithEveryKindOfPlace(): Factory {
     parked: [],
     ships_by: "train",
   });
-  factory.ore = true;
-  factory.clients = [
+  floorConfiguration.ore = true;
+  floorConfiguration.clients = [
     { key: "north", name: "North", label: "North", projects: [] },
     { key: "south", name: "South", label: "South", projects: [] },
   ];
-  return factory;
+  return floorConfiguration;
 }
 
 /** The sample floor, at most three work items a place, with spilled and parked items, ore, a loading rocket and a loading train. */
@@ -131,9 +131,9 @@ function renderedPanel(): Promise<string | null> {
 beforeEach(() => {
   // In development the page installs a function on the window for the screenshot script.
   vi.stubGlobal("window", {});
-  loadedFactory.value = factoryWithEveryKindOfPlace();
+  loadedFloorConfiguration.value = floorConfigurationWithEveryKindOfPlace();
   loadedFloorSnapshot.value = floorWithEveryKindOfPlace();
-  loadedFloorLayout.value = layoutFloor(loadedFactory.value, loadedFloorSnapshot.value);
+  loadedFloorLayout.value = layoutFloor(loadedFloorConfiguration.value, loadedFloorSnapshot.value);
   selectedStation.value = null;
   selectedStorage.value = null;
   selectedSilo.value = null;

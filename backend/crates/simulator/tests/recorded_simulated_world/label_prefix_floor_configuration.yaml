@@ -1,4 +1,4 @@
-# A factory with the parts the repository's factory.yaml lacks: features told by a label prefix, a feeding line without a
+# A floor configuration with the parts the repository's factory.yaml lacks: features told by a label prefix, a feeding line without a
 # storage, and a line that ends without a storage.
 gitlab:
   groups: ["example-group"]

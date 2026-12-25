@@ -1,7 +1,7 @@
 //! On which line a closed work item ended (the line of its last step), and whether that counts as released: the line `ends_at`.
 
 use chrono::{DateTime, Utc};
-use factory_domain::factory::Factory;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
 use factory_domain::line::LineDestination;
 use factory_domain::work_item::WorkItem;
@@ -23,11 +23,11 @@ pub fn closed_since(work_item: &WorkItem, released_since: Option<DateTime<Utc>>)
 /// The index of the line a closed item was on last: the line of the step it entered most recently.
 /// `None` for an open item, one that never was at a step, and one carrying an exit label (it left its line another way).
 pub fn closed_on_line(
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<usize> {
-    let left_by_exit = factory
+    let left_by_exit = floor_configuration
         .lines
         .iter()
         .flat_map(|line| &line.exits)
@@ -35,20 +35,25 @@ pub fn closed_on_line(
     if is_open(work_item) || left_by_exit {
         return None;
     }
-    last_step(factory, work_item, label_changes).map(|step_address| step_address.line_index)
+    last_step(floor_configuration, work_item, label_changes)
+        .map(|step_address| step_address.line_index)
 }
 
 /// The index of the line whose end released the item: the line it was closed on, when that line `ends_at`.
 /// With `released_since`, only an item closed at or after that instant.
 pub fn released_from_line(
-    factory: &Factory,
+    floor_configuration: &FloorConfiguration,
     work_item_with_history: &WorkItemWithHistory,
     released_since: Option<DateTime<Utc>>,
 ) -> Option<usize> {
     let work_item = work_item_with_history.work_item;
-    let line_index = closed_on_line(factory, work_item, &work_item_with_history.label_changes)?;
+    let line_index = closed_on_line(
+        floor_configuration,
+        work_item,
+        &work_item_with_history.label_changes,
+    )?;
     let line_ends = matches!(
-        factory.lines[line_index].destination,
+        floor_configuration.lines[line_index].destination,
         LineDestination::EndsAt { .. }
     );
     if line_ends && closed_since(work_item, released_since) {
@@ -64,8 +69,8 @@ mod tests {
     use crate::test_fixtures::*;
 
     /// spec feeds dev, which ends and has an exit.
-    fn factory_with_a_feeding_line() -> Factory {
-        factory(vec![
+    fn floor_configuration_with_a_feeding_line() -> FloorConfiguration {
+        floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev")
                 .with_step(step("dev::release"))
@@ -88,7 +93,7 @@ mod tests {
         released_since: Option<DateTime<Utc>>,
     ) -> bool {
         released_from_line(
-            &factory_with_a_feeding_line(),
+            &floor_configuration_with_a_feeding_line(),
             work_item_with_history,
             released_since,
         )
@@ -141,20 +146,28 @@ mod tests {
 
     #[test]
     fn a_closed_item_ended_on_the_line_of_its_last_step_feeding_or_not() {
-        let factory = factory_with_a_feeding_line();
+        let floor_configuration = floor_configuration_with_a_feeding_line();
         assert_eq!(
-            closed_on_line(&factory, &closed_work_item(&["spec::draft"]), &[]),
+            closed_on_line(
+                &floor_configuration,
+                &closed_work_item(&["spec::draft"]),
+                &[]
+            ),
             Some(0)
         );
         assert_eq!(
-            closed_on_line(&factory, &closed_work_item(&["dev::release"]), &[]),
+            closed_on_line(
+                &floor_configuration,
+                &closed_work_item(&["dev::release"]),
+                &[]
+            ),
             Some(1)
         );
         let into_spec = added(1, "spec::draft", december(7));
         let into_release = added(1, "dev::release", december(9));
         assert_eq!(
             closed_on_line(
-                &factory,
+                &floor_configuration,
                 &closed_work_item(&[]),
                 &[&into_spec, &into_release]
             ),
@@ -166,7 +179,11 @@ mod tests {
     fn an_open_item_ended_on_no_line() {
         let open_work_item = work_item(1).labelled(&["spec::draft"]);
         assert_eq!(
-            closed_on_line(&factory_with_a_feeding_line(), &open_work_item, &[]),
+            closed_on_line(
+                &floor_configuration_with_a_feeding_line(),
+                &open_work_item,
+                &[]
+            ),
             None
         );
     }
@@ -175,7 +192,11 @@ mod tests {
     fn a_closed_item_that_was_never_at_a_step_ended_on_no_line() {
         let never_started = closed_work_item(&["unrelated"]);
         assert_eq!(
-            closed_on_line(&factory_with_a_feeding_line(), &never_started, &[]),
+            closed_on_line(
+                &floor_configuration_with_a_feeding_line(),
+                &never_started,
+                &[]
+            ),
             None
         );
     }
@@ -184,21 +205,29 @@ mod tests {
     fn an_item_closed_through_an_exit_ended_on_no_line() {
         let left_by_exit = closed_work_item(&["dev::release", "dev::wont-do"]);
         assert_eq!(
-            closed_on_line(&factory_with_a_feeding_line(), &left_by_exit, &[]),
+            closed_on_line(
+                &floor_configuration_with_a_feeding_line(),
+                &left_by_exit,
+                &[]
+            ),
             None
         );
     }
 
     #[test]
     fn each_ending_line_releases_its_own_items() {
-        let factory = factory(vec![
+        let floor_configuration = floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev").with_step(step("dev::release")),
             line("ops").with_step(step("ops::done")),
         ]);
         let released_from = |step_label: &str| {
             let closed_work_item = closed_work_item(&[step_label]);
-            released_from_line(&factory, &without_history(&closed_work_item), None)
+            released_from_line(
+                &floor_configuration,
+                &without_history(&closed_work_item),
+                None,
+            )
         };
         assert_eq!(released_from("dev::release"), Some(1));
         assert_eq!(released_from("ops::done"), Some(2));
@@ -207,22 +236,32 @@ mod tests {
 
     #[test]
     fn among_lines_sharing_a_step_a_closed_item_ended_on_the_first_that_takes_it() {
-        let factory = support_belts_factory();
+        let floor_configuration = support_belts_floor_configuration();
         let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
-        assert_eq!(closed_on_line(&factory, &of_haropa, &[]), Some(1));
         assert_eq!(
-            closed_on_line(&factory, &of_haropa.created_by_email(), &[]),
+            closed_on_line(&floor_configuration, &of_haropa, &[]),
+            Some(1)
+        );
+        assert_eq!(
+            closed_on_line(&floor_configuration, &of_haropa.created_by_email(), &[]),
             Some(0)
         );
         let of_nobody = closed_work_item(&["cat::support", "support::doing"]);
-        assert_eq!(closed_on_line(&factory, &of_nobody, &[]), Some(2));
+        assert_eq!(
+            closed_on_line(&floor_configuration, &of_nobody, &[]),
+            Some(2)
+        );
     }
 
     #[test]
     fn among_lines_sharing_a_step_the_first_that_takes_a_closed_item_releases_it() {
         let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
         assert_eq!(
-            released_from_line(&support_belts_factory(), &without_history(&of_haropa), None),
+            released_from_line(
+                &support_belts_floor_configuration(),
+                &without_history(&of_haropa),
+                None
+            ),
             Some(1)
         );
     }
