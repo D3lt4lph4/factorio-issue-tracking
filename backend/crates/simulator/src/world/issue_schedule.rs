@@ -1,66 +1,87 @@
-use chrono::{DateTime, Days, NaiveDate, Utc};
+use std::ops::RangeInclusive;
 
-use crate::world::world_state::World;
+use chrono::{DateTime, Duration, Utc};
 
-/// The first day of sprint 0; a sprint lasts two weeks.
-fn first_sprint_start() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 1, 5).expect("a valid date")
-}
+use crate::world::World;
+use crate::world::iteration_dates::iteration_number_on;
 
-/// The first and last day of sprint `number`.
-pub fn sprint_dates(number: i64) -> (NaiveDate, NaiveDate) {
-    let start = first_sprint_start() + chrono::Duration::days(14 * number);
-    (start, start + chrono::Duration::days(13))
-}
+const DUE_DATE_CHANCE_PERCENT: usize = 66;
+const ITERATION_CHANCE_PERCENT: usize = 16;
+
+const DAY_COUNT_FROM_CREATION_TO_DUE_DATE: RangeInclusive<i64> = 7..=50;
+/// How many iterations after the one an issue is created in it is planned.
+const ITERATION_COUNT_AHEAD: RangeInclusive<i64> = 0..=2;
 
 impl World {
-    /// Gives an issue created at `created_at` a due date (about two in three), or a sprint (about one in six), or neither.
+    /// Gives an issue a due date, or an iteration, or neither.
     pub fn schedule_issue(&mut self, issue_id: i64, created_at: DateTime<Utc>) {
-        let roll = self.random.below(100);
+        let percent_drawn = self.random.percent_drawn();
         let created_on = created_at.date_naive();
-        if roll < 66 {
-            let due = created_on + Days::new(self.random.between(7, 50) as u64);
-            self.issue_mut(issue_id).due_date = Some(due);
-        } else if roll < 82 {
-            let current = (created_on - first_sprint_start())
-                .num_days()
-                .div_euclid(14);
-            self.issue_mut(issue_id).sprint = Some(current + self.random.between(0, 2));
+        if percent_drawn < DUE_DATE_CHANCE_PERCENT {
+            let day_count = self
+                .random
+                .whole_number_in(DAY_COUNT_FROM_CREATION_TO_DUE_DATE);
+            self.issue_mut(issue_id).due_date = Some(created_on + Duration::days(day_count));
+        } else if percent_drawn < DUE_DATE_CHANCE_PERCENT + ITERATION_CHANCE_PERCENT {
+            let iteration_count_ahead = self.random.whole_number_in(ITERATION_COUNT_AHEAD);
+            self.issue_mut(issue_id).iteration_number =
+                Some(iteration_number_on(created_on) + iteration_count_ahead);
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
-
     use super::*;
+    use crate::test_fixtures::{example_now, issue_created_at};
 
-    #[test]
-    fn sprints_last_two_weeks_and_follow_each_other() {
-        let (start, end) = sprint_dates(0);
-        assert_eq!(start.to_string(), "2026-01-05");
-        assert_eq!(end.to_string(), "2026-01-18");
-        assert_eq!(sprint_dates(1).0.to_string(), "2026-01-19");
+    const ISSUE_COUNT: usize = 200;
+
+    fn world_of_scheduled_issues() -> World {
+        let mut world = World::new(4);
+        for _ in 0..ISSUE_COUNT {
+            let issue_id = issue_created_at(example_now()).add_to(&mut world);
+            world.schedule_issue(issue_id, example_now());
+        }
+        world
     }
 
     #[test]
-    fn about_three_issues_in_four_get_a_date_or_a_sprint() {
-        let mut world = World::new(4);
-        let at = Utc.with_ymd_and_hms(2026, 12, 1, 9, 0, 0).unwrap();
-        for _ in 0..200 {
-            let id = world.create_issue("g/p", "t".into(), vec![], at);
-            world.schedule_issue(id, at);
-        }
-        let dated = world.issues.iter().filter(|i| i.due_date.is_some()).count();
-        let sprints = world.issues.iter().filter(|i| i.sprint.is_some()).count();
-        assert!((100..160).contains(&dated), "{dated}");
-        assert!((15..55).contains(&sprints), "{sprints}");
+    fn about_two_issues_in_three_get_a_due_date() {
+        let world = world_of_scheduled_issues();
+        let dated_issue_count = world
+            .issues
+            .iter()
+            .filter(|issue| issue.due_date.is_some())
+            .count();
+        assert!(
+            (100..160).contains(&dated_issue_count),
+            "{dated_issue_count}"
+        );
+    }
+
+    #[test]
+    fn about_one_issue_in_six_gets_an_iteration() {
+        let world = world_of_scheduled_issues();
+        let planned_issue_count = world
+            .issues
+            .iter()
+            .filter(|issue| issue.iteration_number.is_some())
+            .count();
+        assert!(
+            (15..55).contains(&planned_issue_count),
+            "{planned_issue_count}"
+        );
+    }
+
+    #[test]
+    fn no_issue_has_both_a_due_date_and_an_iteration() {
+        let world = world_of_scheduled_issues();
         assert!(
             world
                 .issues
                 .iter()
-                .all(|i| i.due_date.is_none() || i.sprint.is_none())
+                .all(|issue| issue.due_date.is_none() || issue.iteration_number.is_none())
         );
     }
 }

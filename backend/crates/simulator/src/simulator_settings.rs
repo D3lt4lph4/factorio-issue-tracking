@@ -1,104 +1,75 @@
+//! What the binary is started with, read from its flags and its environment.
+
+mod given_flags;
+mod simulator_flag;
+
 use std::path::PathBuf;
-use std::str::FromStr;
 
-use crate::rules::starting_world::StartingSize;
+use crate::rules::starting_world::starting_size::StartingSize;
+use crate::simulator_settings::given_flags::GivenFlags;
+use crate::simulator_settings::simulator_flag::SimulatorFlag;
 
-/// What the binary is started with: each value comes from its flag, else from its environment variable, else from its default.
+const DEFAULT_PORT: u16 = 8710;
+const DEFAULT_SEED: u64 = 1;
+const DEFAULT_ADVANCE_EVERY_SECONDS: u64 = 30;
+/// The configuration of the repository, as seen from `backend`.
+const DEFAULT_FACTORY_CONFIG_PATH: &str = "../factory.yaml";
+
+/// What the binary is started with: each setting comes from its flag, else from its environment variable, else from its default.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SimulatorSettings {
     pub port: u16,
     pub seed: u64,
     /// 0 turns the timer off; the world then advances only on `POST /simulator/advance`.
     pub advance_every_seconds: u64,
-    pub factory_config: PathBuf,
-    pub size: StartingSize,
+    pub factory_config_path: PathBuf,
+    pub starting_size: StartingSize,
 }
-
-const FLAGS: [(&str, &str); 9] = [
-    ("--port", "SIMULATOR_PORT"),
-    ("--seed", "SIMULATOR_SEED"),
-    ("--advance-every-seconds", "SIMULATOR_ADVANCE_EVERY_SECONDS"),
-    ("--config", "FACTORY_CONFIG"),
-    (
-        "--open-items-per-feeding-line",
-        "SIMULATOR_OPEN_ITEMS_PER_FEEDING_LINE",
-    ),
-    ("--stored-items", "SIMULATOR_STORED_ITEMS"),
-    ("--closed-items-per-line", "SIMULATOR_CLOSED_ITEMS_PER_LINE"),
-    ("--features", "SIMULATOR_FEATURES"),
-    ("--history-days", "SIMULATOR_HISTORY_DAYS"),
-];
 
 /// Reads the settings from the command-line arguments (`--flag value` or `--flag=value`) and the environment.
 pub fn read_settings(
-    args: &[String],
+    command_line: &[String],
     environment: impl Fn(&str) -> Option<String>,
 ) -> Result<SimulatorSettings, String> {
-    let mut flags: Vec<(String, String)> = Vec::new();
-    let mut remaining = args.iter();
-    while let Some(argument) = remaining.next() {
-        let (flag, inline_value) = match argument.split_once('=') {
-            Some((flag, value)) => (flag, Some(value.to_string())),
-            None => (argument.as_str(), None),
-        };
-        if !FLAGS.iter().any(|(known, _)| *known == flag) {
-            return Err(format!(
-                "unknown argument `{argument}`; flags are {}",
-                FLAGS.map(|(flag, _)| flag).join(", ")
-            ));
-        }
-        let value = match inline_value {
-            Some(value) => value,
-            None => remaining
-                .next()
-                .cloned()
-                .ok_or_else(|| format!("`{flag}` needs a value"))?,
-        };
-        flags.push((flag.to_string(), value));
-    }
-    let text = |flag: &str| -> Option<String> {
-        let environment_name = FLAGS.iter().find(|(known, _)| *known == flag)?.1;
-        flags
-            .iter()
-            .rev()
-            .find(|(given, _)| given == flag)
-            .map(|(_, value)| value.clone())
-            .or_else(|| environment(environment_name).filter(|value| !value.is_empty()))
-    };
-    fn number<T: FromStr>(
-        text: &dyn Fn(&str) -> Option<String>,
-        flag: &str,
-        default: T,
-    ) -> Result<T, String> {
-        match text(flag) {
-            None => Ok(default),
-            Some(value) => value
-                .parse()
-                .map_err(|_| format!("`{flag}` must be a whole number, not `{value}`")),
-        }
-    }
-    let defaults = StartingSize::default();
+    let given_flags = GivenFlags::read(command_line, environment)?;
+    let factory_config_path = given_flags
+        .text_of(SimulatorFlag::Config)
+        .map_or_else(|| DEFAULT_FACTORY_CONFIG_PATH.into(), PathBuf::from);
     Ok(SimulatorSettings {
-        port: number(&text, "--port", 8710)?,
-        seed: number(&text, "--seed", 1)?,
-        advance_every_seconds: number(&text, "--advance-every-seconds", 30)?,
-        factory_config: text("--config")
-            .map_or_else(|| PathBuf::from("../factory.yaml"), PathBuf::from),
-        size: StartingSize {
-            open_items_per_feeding_line: number(
-                &text,
-                "--open-items-per-feeding-line",
-                defaults.open_items_per_feeding_line,
-            )?,
-            stored_items: number(&text, "--stored-items", defaults.stored_items)?,
-            closed_items_per_line: number(
-                &text,
-                "--closed-items-per-line",
-                defaults.closed_items_per_line,
-            )?,
-            features: number(&text, "--features", defaults.features)?,
-            history_days: number(&text, "--history-days", defaults.history_days)?,
-        },
+        port: given_flags.number_of(SimulatorFlag::Port, DEFAULT_PORT)?,
+        seed: given_flags.number_of(SimulatorFlag::Seed, DEFAULT_SEED)?,
+        advance_every_seconds: given_flags.number_of(
+            SimulatorFlag::AdvanceEverySeconds,
+            DEFAULT_ADVANCE_EVERY_SECONDS,
+        )?,
+        factory_config_path,
+        starting_size: read_starting_size(&given_flags)?,
+    })
+}
+
+fn read_starting_size(
+    given_flags: &GivenFlags<impl Fn(&str) -> Option<String>>,
+) -> Result<StartingSize, String> {
+    let default_starting_size = StartingSize::default();
+    Ok(StartingSize {
+        open_issue_count_per_feeding_line: given_flags.number_of(
+            SimulatorFlag::OpenItemsPerFeedingLine,
+            default_starting_size.open_issue_count_per_feeding_line,
+        )?,
+        stored_issue_count: given_flags.number_of(
+            SimulatorFlag::StoredItems,
+            default_starting_size.stored_issue_count,
+        )?,
+        closed_issue_count_per_line: given_flags.number_of(
+            SimulatorFlag::ClosedItemsPerLine,
+            default_starting_size.closed_issue_count_per_line,
+        )?,
+        feature_count: given_flags
+            .number_of(SimulatorFlag::Features, default_starting_size.feature_count)?,
+        history_days: given_flags.number_of(
+            SimulatorFlag::HistoryDays,
+            default_starting_size.history_days,
+        )?,
     })
 }
 
@@ -106,62 +77,117 @@ pub fn read_settings(
 mod tests {
     use super::*;
 
-    fn args(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| s.to_string()).collect()
+    fn settings_from_flags(arguments: &[&str]) -> Result<SimulatorSettings, String> {
+        read_settings(&command_line(arguments), |_| None)
+    }
+
+    fn command_line(arguments: &[&str]) -> Vec<String> {
+        arguments
+            .iter()
+            .map(|argument| argument.to_string())
+            .collect()
+    }
+
+    /// Every setting given a number of its own, 11 to 18 in the order of the flags, and a path.
+    fn settings_all_given() -> SimulatorSettings {
+        SimulatorSettings {
+            port: 11,
+            seed: 12,
+            advance_every_seconds: 13,
+            factory_config_path: PathBuf::from("other.yaml"),
+            starting_size: StartingSize {
+                open_issue_count_per_feeding_line: 14,
+                stored_issue_count: 15,
+                closed_issue_count_per_line: 16,
+                feature_count: 17,
+                history_days: 18,
+            },
+        }
     }
 
     #[test]
     fn defaults_apply_without_flags_or_environment() {
-        let settings = read_settings(&[], |_| None).unwrap();
-        assert_eq!(
-            (settings.port, settings.seed, settings.advance_every_seconds),
-            (8710, 1, 30)
-        );
-        assert_eq!(settings.size, StartingSize::default());
-    }
-
-    #[test]
-    fn a_flag_beats_the_environment_which_beats_the_default() {
-        let environment = |name: &str| match name {
-            "SIMULATOR_PORT" => Some("9000".to_string()),
-            "SIMULATOR_SEED" => Some("5".to_string()),
-            "FACTORY_CONFIG" => Some("x.yaml".to_string()),
-            _ => None,
+        let default_simulator_settings = SimulatorSettings {
+            port: 8710,
+            seed: 1,
+            advance_every_seconds: 30,
+            factory_config_path: PathBuf::from("../factory.yaml"),
+            starting_size: StartingSize::default(),
         };
-        let settings = read_settings(
-            &args(&[
-                "--seed=7",
-                "--advance-every-seconds",
-                "0",
-                "--stored-items",
-                "12",
-            ]),
-            environment,
-        )
-        .unwrap();
-        assert_eq!(settings.port, 9000);
-        assert_eq!(settings.seed, 7);
-        assert_eq!(settings.advance_every_seconds, 0);
-        assert_eq!(settings.size.stored_items, 12);
-        assert_eq!(settings.factory_config, PathBuf::from("x.yaml"));
+        assert_eq!(settings_from_flags(&[]), Ok(default_simulator_settings));
     }
 
     #[test]
-    fn unknown_flags_and_bad_numbers_are_explained() {
-        assert!(
-            read_settings(&args(&["--bogus"]), |_| None)
-                .unwrap_err()
-                .contains("--bogus")
-        );
-        assert!(
-            read_settings(&args(&["--port"]), |_| None)
-                .unwrap_err()
-                .contains("needs a value")
-        );
-        assert!(
-            read_settings(&args(&["--port", "x"]), |_| None)
-                .unwrap_err()
-                .contains("whole number")
-        );
+    fn every_flag_sets_its_setting() {
+        let settings = settings_from_flags(&[
+            "--port=11",
+            "--seed=12",
+            "--advance-every-seconds=13",
+            "--config=other.yaml",
+            "--open-items-per-feeding-line=14",
+            "--stored-items=15",
+            "--closed-items-per-line=16",
+            "--features=17",
+            "--history-days=18",
+        ]);
+        assert_eq!(settings, Ok(settings_all_given()));
+    }
+
+    #[test]
+    fn every_environment_variable_sets_its_setting() {
+        let settings = read_settings(&[], |variable_name| {
+            let given_text = match variable_name {
+                "SIMULATOR_PORT" => "11",
+                "SIMULATOR_SEED" => "12",
+                "SIMULATOR_ADVANCE_EVERY_SECONDS" => "13",
+                "FACTORY_CONFIG" => "other.yaml",
+                "SIMULATOR_OPEN_ITEMS_PER_FEEDING_LINE" => "14",
+                "SIMULATOR_STORED_ITEMS" => "15",
+                "SIMULATOR_CLOSED_ITEMS_PER_LINE" => "16",
+                "SIMULATOR_FEATURES" => "17",
+                "SIMULATOR_HISTORY_DAYS" => "18",
+                _ => return None,
+            };
+            Some(given_text.to_string())
+        });
+        assert_eq!(settings, Ok(settings_all_given()));
+    }
+
+    #[test]
+    fn a_flag_may_be_followed_by_its_value() {
+        let settings = settings_from_flags(&["--advance-every-seconds", "0"]).unwrap();
+        assert_eq!(settings.advance_every_seconds, 0);
+    }
+
+    #[test]
+    fn a_flag_beats_the_environment() {
+        let settings = read_settings(&command_line(&["--seed=7"]), |variable_name| {
+            (variable_name == "SIMULATOR_SEED").then(|| "5".to_string())
+        });
+        assert_eq!(settings.unwrap().seed, 7);
+    }
+
+    #[test]
+    fn an_empty_environment_variable_counts_as_not_given() {
+        let settings = read_settings(&[], |_| Some(String::new()));
+        assert_eq!(settings, settings_from_flags(&[]));
+    }
+
+    #[test]
+    fn an_unknown_flag_is_refused_naming_it() {
+        let error_message = settings_from_flags(&["--bogus"]).unwrap_err();
+        assert!(error_message.contains("--bogus"), "{error_message}");
+    }
+
+    #[test]
+    fn a_flag_without_a_value_is_refused() {
+        let error_message = settings_from_flags(&["--port"]).unwrap_err();
+        assert_eq!(error_message, "`--port` needs a value");
+    }
+
+    #[test]
+    fn a_text_in_place_of_a_number_is_refused() {
+        let error_message = settings_from_flags(&["--port", "x"]).unwrap_err();
+        assert_eq!(error_message, "`--port` must be a whole number, not `x`");
     }
 }

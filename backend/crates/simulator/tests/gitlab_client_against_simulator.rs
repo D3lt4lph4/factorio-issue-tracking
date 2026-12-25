@@ -2,106 +2,221 @@
 
 use std::path::Path;
 
-use chrono::{Duration, Utc};
-use factory_gitlab::GitlabClient;
+use chrono::{DateTime, Duration, Utc};
+use factory_domain::factory::Factory;
+use factory_domain::label_change::LabelChange;
+use factory_gitlab::{GitlabClient, Issue};
+use factory_simulator::gitlab_layout::GitlabLayout;
 use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
-use factory_simulator::rules::advance::advance;
-use factory_simulator::rules::starting_world::{StartingSize, starting_world};
-use factory_simulator::world::simulated_setup::SimulatedSetup;
+use factory_simulator::rules::advance_world::advance_world;
+use factory_simulator::rules::starting_world::starting_size::StartingSize;
+use factory_simulator::rules::starting_world::{WorldStart, starting_world};
+
+/// The simulator of the repository's factory, started an hour ago and served, with a client reading it.
+struct ServedSimulator {
+    simulator_state: SimulatorState,
+    gitlab_client: GitlabClient,
+    factory: Factory,
+    started_at: DateTime<Utc>,
+}
+
+impl ServedSimulator {
+    async fn start() -> Self {
+        let factory_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+        let factory = factory_config::load_factory(&factory_path).unwrap();
+        let gitlab_layout = GitlabLayout::new(&factory).unwrap();
+        let started_at = Utc::now() - Duration::hours(1);
+        let world_start = WorldStart {
+            starting_size: StartingSize::default(),
+            seed: 1,
+            started_at,
+        };
+        let world = starting_world(&gitlab_layout, &world_start);
+        let simulator_state = SimulatorState::new(world, gitlab_layout);
+        let tcp_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let simulator_address = tcp_listener.local_addr().unwrap();
+        let router = simulator_router(simulator_state.clone());
+        tokio::spawn(axum::serve(tcp_listener, router).into_future());
+        Self {
+            simulator_state,
+            gitlab_client: GitlabClient::new(&format!("http://{simulator_address}"), "any-token")
+                .unwrap(),
+            factory,
+            started_at,
+        }
+    }
+
+    fn issue_count(&self) -> usize {
+        self.simulator_state.locked_world().issues.len()
+    }
+
+    async fn all_issues(&self) -> Vec<Issue> {
+        self.issues_changed_since(None).await
+    }
+
+    /// An instant between the start and any advance.
+    fn after_start(&self) -> DateTime<Utc> {
+        self.started_at + Duration::minutes(30)
+    }
+
+    async fn issues_changed_since(&self, since: Option<DateTime<Utc>>) -> Vec<Issue> {
+        self.gitlab_client
+            .changed_issues(&self.factory.gitlab, &self.factory.feature_source, since)
+            .await
+            .unwrap()
+    }
+
+    async fn label_changes_of(&self, issue: &Issue) -> Vec<LabelChange> {
+        self.gitlab_client
+            .label_changes(&issue.work_item)
+            .await
+            .unwrap()
+    }
+
+    fn advance_twice(&self) {
+        for _ in 0..2 {
+            advance_world(
+                &mut self.simulator_state.locked_world(),
+                &self.simulator_state.gitlab_layout,
+                Utc::now(),
+            );
+        }
+    }
+}
+
+fn has_label(issue: &Issue, label: &str) -> bool {
+    issue
+        .work_item
+        .labels
+        .iter()
+        .any(|own_label| own_label == label)
+}
 
 #[tokio::test]
-async fn the_client_lists_the_starting_world_and_then_only_what_an_advance_changed() {
-    let factory_yaml = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    let factory = factory_config::load_factory(&factory_yaml).unwrap();
-    let setup = SimulatedSetup::new(factory.clone()).unwrap();
-    let started_at = Utc::now() - Duration::hours(1);
-    let world = starting_world(&setup, &StartingSize::default(), 1, started_at);
-    let issue_count = world.issues.len();
-    assert!(issue_count > 400);
-    let state = SimulatorState::new(world, setup);
+async fn every_issue_is_listed_once_over_several_pages() {
+    let served_simulator = ServedSimulator::start().await;
+    let mut issue_ids: Vec<i64> = served_simulator
+        .all_issues()
+        .await
+        .iter()
+        .map(|issue| issue.work_item.id)
+        .collect();
+    issue_ids.sort();
+    issue_ids.dedup();
+    assert!(issue_ids.len() > 400);
+    assert_eq!(issue_ids.len(), served_simulator.issue_count());
+}
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    tokio::spawn(axum::serve(listener, simulator_router(state.clone())).into_future());
-    let client = GitlabClient::new(&format!("http://{address}"), "any-token").unwrap();
+#[tokio::test]
+async fn closed_issues_are_listed_too() {
+    let issues = ServedSimulator::start().await.all_issues().await;
+    assert!(issues.iter().any(|issue| issue.work_item.state == "closed"));
+}
 
-    // Several pages of 100: every issue arrives once, closed ones included.
-    let all = client
-        .changed_issues(&factory.gitlab, &factory.feature_source, None)
+#[tokio::test]
+async fn the_issues_in_the_storage_carry_its_label() {
+    let issues = ServedSimulator::start().await.all_issues().await;
+    let stored_issue_count = issues
+        .iter()
+        .filter(|issue| has_label(issue, "dev::backlog"))
+        .count();
+    assert_eq!(stored_issue_count, 300);
+}
+
+#[tokio::test]
+async fn the_epic_of_every_issue_is_among_the_open_epics() {
+    let served_simulator = ServedSimulator::start().await;
+    let open_epics = served_simulator
+        .gitlab_client
+        .open_epics(&served_simulator.factory.gitlab)
         .await
         .unwrap();
-    assert_eq!(all.len(), issue_count);
-    assert!(all.iter().any(|issue| issue.work_item.state == "closed"));
-    assert!(all.iter().any(|issue| !issue.features.is_empty()));
-    // Every feature of the world is an open epic, with the reference the issues name it by.
-    let epics = client.open_epics(&factory.gitlab).await.unwrap();
-    assert!(!epics.is_empty());
-    assert!(all.iter().flat_map(|issue| &issue.features).all(|feature| {
-        epics
+    let issues = served_simulator.all_issues().await;
+    let mut features_of_issues = issues.iter().flat_map(|issue| &issue.features).peekable();
+    assert!(features_of_issues.peek().is_some());
+    assert!(features_of_issues.all(|feature| {
+        open_epics
             .iter()
             .any(|epic| epic.source_ref == feature.source_ref)
     }));
-    let stored = all
+}
+
+#[tokio::test]
+async fn the_label_changes_of_an_issue_in_review_tell_when_it_entered() {
+    let served_simulator = ServedSimulator::start().await;
+    let issues = served_simulator.all_issues().await;
+    let issue_in_review = issues
         .iter()
-        .filter(|issue| {
-            issue
-                .work_item
-                .labels
-                .iter()
-                .any(|label| label == "dev::backlog")
-        })
-        .count();
-    assert_eq!(stored, 300);
-
-    let in_review = all
-        .iter()
-        .find(|issue| {
-            issue
-                .work_item
-                .labels
-                .iter()
-                .any(|label| label == "dev::review")
-        })
+        .find(|issue| has_label(issue, "dev::review"))
         .unwrap();
-    let changes = client.label_changes(&in_review.work_item).await.unwrap();
-    assert!(changes.iter().any(|change| change.label == "dev::review"));
-    client
-        .related_merge_requests(&in_review.work_item)
-        .await
-        .unwrap();
+    let label_changes = served_simulator.label_changes_of(issue_in_review).await;
+    assert!(
+        label_changes
+            .iter()
+            .any(|label_change| label_change.label == "dev::review")
+    );
+}
 
-    // Nothing changed since the world started, so nothing is listed after that instant.
-    let since = started_at + Duration::minutes(30);
-    let unchanged = client
-        .changed_issues(&factory.gitlab, &factory.feature_source, Some(since))
-        .await
-        .unwrap();
-    assert!(unchanged.is_empty());
-
-    let advanced_at = Utc::now();
-    {
-        let mut world = state.world.lock().unwrap();
-        for _ in 0..2 {
-            advance(&mut world, &state.setup, advanced_at);
+#[tokio::test]
+async fn an_issue_past_the_review_has_merge_requests() {
+    let served_simulator = ServedSimulator::start().await;
+    let mut merge_request_count = 0;
+    for issue in served_simulator.all_issues().await {
+        if has_label(&issue, "dev::test") {
+            merge_request_count += served_simulator
+                .gitlab_client
+                .related_merge_requests(&issue.work_item)
+                .await
+                .unwrap()
+                .len();
         }
     }
-    let changed = client
-        .changed_issues(&factory.gitlab, &factory.feature_source, Some(since))
+    assert!(merge_request_count > 0);
+}
+
+#[tokio::test]
+async fn no_issue_is_listed_as_changed_before_an_advance() {
+    let served_simulator = ServedSimulator::start().await;
+    let after_start = served_simulator.after_start();
+    let changed_issues = served_simulator
+        .issues_changed_since(Some(after_start))
+        .await;
+    assert!(changed_issues.is_empty());
+}
+
+#[tokio::test]
+async fn an_advance_changes_only_some_issues() {
+    let served_simulator = ServedSimulator::start().await;
+    served_simulator.advance_twice();
+    let changed_issues = served_simulator
+        .issues_changed_since(Some(served_simulator.after_start()))
+        .await;
+    assert!(!changed_issues.is_empty());
+    assert!(changed_issues.len() < served_simulator.issue_count());
+}
+
+/// Closing an issue is not a label event: an issue may be listed as changed without a new label change.
+#[tokio::test]
+async fn a_changed_issue_has_a_new_label_change_or_is_closed() {
+    let served_simulator = ServedSimulator::start().await;
+    served_simulator.advance_twice();
+    let after_start = served_simulator.after_start();
+    let mut issue_count_with_new_label_change = 0;
+    for issue in served_simulator
+        .issues_changed_since(Some(after_start))
         .await
-        .unwrap();
-    assert!(!changed.is_empty() && changed.len() < issue_count);
-    // Closing an issue is not a label event: a changed issue has a new label change or is closed.
-    let mut with_new_label_change = 0;
-    for issue in &changed {
-        let changes = client.label_changes(&issue.work_item).await.unwrap();
-        let has_new = changes.iter().any(|change| change.changed_at >= since);
-        with_new_label_change += usize::from(has_new);
-        assert!(
-            has_new || issue.work_item.state == "closed",
-            "{}",
-            issue.work_item.title
-        );
+    {
+        let has_new_label_change = served_simulator
+            .label_changes_of(&issue)
+            .await
+            .iter()
+            .any(|label_change| label_change.changed_at >= after_start);
+        if has_new_label_change {
+            issue_count_with_new_label_change += 1;
+        } else {
+            assert_eq!(issue.work_item.state, "closed", "{}", issue.work_item.title);
+        }
     }
-    assert!(with_new_label_change > 0);
+    assert!(issue_count_with_new_label_change > 0);
 }

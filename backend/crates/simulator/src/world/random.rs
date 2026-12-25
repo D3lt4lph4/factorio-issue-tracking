@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 /// A small deterministic generator (SplitMix64): the same seed gives the same sequence on every run.
 #[derive(Debug, Clone)]
 pub struct Random {
@@ -9,6 +11,7 @@ impl Random {
         Self { state: seed }
     }
 
+    /// The shifts and multipliers are those of SplitMix64.
     pub fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut mixed = self.state;
@@ -17,37 +20,40 @@ impl Random {
         mixed ^ (mixed >> 31)
     }
 
-    /// A number from 0 up to but excluding `limit` (0 when `limit` is 0).
+    /// A number from 0 up to but excluding `limit`, which is at least 1.
     pub fn below(&mut self, limit: usize) -> usize {
-        if limit == 0 {
-            0
-        } else {
-            (self.next_u64() % limit as u64) as usize
-        }
+        assert!(limit > 0, "no number is below 0");
+        (self.next_u64() % limit as u64) as usize
     }
 
-    /// A whole number from `low` to `high`, both included.
-    pub fn between(&mut self, low: i64, high: i64) -> i64 {
-        low + self.below((high - low + 1).max(1) as usize) as i64
+    /// A whole number of the range, both ends included.
+    pub fn whole_number_in(&mut self, range: RangeInclusive<i64>) -> i64 {
+        range.start() + self.below((range.end() - range.start() + 1) as usize) as i64
     }
 
-    /// A number from 0 (included) to 1 (excluded).
+    /// A number from 0 (included) to 1 (excluded), made of the 53 bits a floating point number holds exactly.
     pub fn fraction(&mut self) -> f64 {
         (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }
 
-    /// A number from `low` to `high`.
-    pub fn between_fractions(&mut self, low: f64, high: f64) -> f64 {
-        low + self.fraction() * (high - low)
+    /// A number of the range, with decimals.
+    pub fn decimal_number_in(&mut self, range: RangeInclusive<f64>) -> f64 {
+        range.start() + self.fraction() * (range.end() - range.start())
+    }
+
+    /// A whole number from 0 to 99, below a given percentage that many times in a hundred.
+    pub fn percent_drawn(&mut self) -> usize {
+        self.below(100)
     }
 
     /// True `percent` times in a hundred.
-    pub fn chance(&mut self, percent: u32) -> bool {
-        self.below(100) < percent as usize
+    pub fn chance(&mut self, percent: usize) -> bool {
+        self.percent_drawn() < percent
     }
 
-    pub fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
-        &items[self.below(items.len())]
+    /// One of the choices, of which there is at least one.
+    pub fn pick<'a, T>(&mut self, choices: &'a [T]) -> &'a T {
+        &choices[self.below(choices.len())]
     }
 }
 
@@ -55,28 +61,55 @@ impl Random {
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_same_seed_gives_the_same_sequence() {
-        let mut first = Random::new(7);
-        let mut second = Random::new(7);
-        let a: Vec<_> = (0..5).map(|_| first.next_u64()).collect();
-        let b: Vec<_> = (0..5).map(|_| second.next_u64()).collect();
-        assert_eq!(a, b);
-        assert_ne!(a[0], Random::new(8).next_u64());
+    const DRAW_COUNT: usize = 500;
+
+    fn first_draws(seed: u64) -> Vec<u64> {
+        let mut random = Random::new(seed);
+        (0..5).map(|_| random.next_u64()).collect()
     }
 
     #[test]
-    fn numbers_stay_within_their_bounds() {
+    fn the_same_seed_gives_the_same_sequence() {
+        assert_eq!(first_draws(7), first_draws(7));
+    }
+
+    #[test]
+    fn another_seed_gives_another_sequence() {
+        assert_ne!(first_draws(7), first_draws(8));
+    }
+
+    #[test]
+    fn a_number_below_a_limit_never_reaches_it() {
         let mut random = Random::new(1);
-        for _ in 0..500 {
-            assert!(random.below(3) < 3);
-            let between = random.between(-2, 2);
-            assert!((-2..=2).contains(&between));
-            let fraction = random.fraction();
-            assert!((0.0..1.0).contains(&fraction));
-        }
-        assert_eq!(random.below(0), 0);
-        assert!(!random.chance(0));
-        assert!(random.chance(100));
+        assert!((0..DRAW_COUNT).all(|_| random.below(3) < 3));
+    }
+
+    #[test]
+    fn a_whole_number_of_a_range_may_be_either_end() {
+        let mut random = Random::new(1);
+        let mut drawn_numbers: Vec<i64> = (0..DRAW_COUNT)
+            .map(|_| random.whole_number_in(-2..=2))
+            .collect();
+        drawn_numbers.sort();
+        drawn_numbers.dedup();
+        assert_eq!(drawn_numbers, [-2, -1, 0, 1, 2]);
+    }
+
+    #[test]
+    fn a_fraction_is_from_0_to_below_1() {
+        let mut random = Random::new(1);
+        assert!((0..DRAW_COUNT).all(|_| (0.0..1.0).contains(&random.fraction())));
+    }
+
+    #[test]
+    fn a_chance_of_0_percent_never_comes() {
+        let mut random = Random::new(1);
+        assert!((0..DRAW_COUNT).all(|_| !random.chance(0)));
+    }
+
+    #[test]
+    fn a_chance_of_100_percent_always_comes() {
+        let mut random = Random::new(1);
+        assert!((0..DRAW_COUNT).all(|_| random.chance(100)));
     }
 }

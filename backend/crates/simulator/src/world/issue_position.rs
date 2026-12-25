@@ -1,137 +1,196 @@
 use chrono::{DateTime, Utc};
 
-use crate::world::simulated_issue::SimulatedIssue;
-use crate::world::simulated_setup::SimulatedSetup;
-use crate::world::world_state::World;
+use crate::gitlab_layout::GitlabLayout;
+use crate::gitlab_layout::step_address::StepAddress;
+use crate::world::World;
+use crate::world::issue::Issue;
 
-/// Where an issue is, judged from its labels the way the app judges it.
+/// Where an issue is, judged from its labels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IssuePosition {
-    Step { line: usize, step: usize },
-    Storage { line: usize },
-    Exit { line: usize, exit: usize },
-    Nowhere,
+    AtStep(StepAddress),
+    InStorage {
+        line_index: usize,
+    },
+    InExit {
+        line_index: usize,
+        exit_index: usize,
+    },
+    OffFloor,
 }
 
 /// An exit label wins, then a step label (the later step when there are two), then a storage label.
-pub fn position_of(setup: &SimulatedSetup, issue: &SimulatedIssue) -> IssuePosition {
-    let lines = &setup.factory.lines;
-    for (line_index, line) in lines.iter().enumerate() {
-        if let Some(exit) = line
+pub fn position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> IssuePosition {
+    exit_position_of(gitlab_layout, issue)
+        .or_else(|| step_position_of(gitlab_layout, issue))
+        .or_else(|| storage_position_of(gitlab_layout, issue))
+        .unwrap_or(IssuePosition::OffFloor)
+}
+
+fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
+    let mut lines = gitlab_layout.lines().enumerate();
+    lines.find_map(|(line_index, line)| {
+        let exit_index = line
             .exits
             .iter()
-            .position(|exit| issue.labels.contains(&exit.label))
-        {
-            return IssuePosition::Exit {
-                line: line_index,
-                exit,
-            };
-        }
-    }
-    let mut step_found = None;
-    for (line_index, line) in lines.iter().enumerate() {
-        for (step_index, step) in line.steps.iter().enumerate() {
-            if issue.labels.contains(&step.label) {
-                step_found = Some(IssuePosition::Step {
-                    line: line_index,
-                    step: step_index,
-                });
-            }
-        }
-    }
-    if let Some(position) = step_found {
-        return position;
-    }
-    for (line_index, line) in lines.iter().enumerate() {
-        if let Some(storage) = &line.storage
-            && issue.labels.contains(&storage.label)
-        {
-            return IssuePosition::Storage { line: line_index };
-        }
-    }
-    IssuePosition::Nowhere
+            .position(|exit| issue.has_label(&exit.label))?;
+        Some(IssuePosition::InExit {
+            line_index,
+            exit_index,
+        })
+    })
+}
+
+fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
+    let mut lines_from_the_last = gitlab_layout.lines().enumerate().rev();
+    lines_from_the_last.find_map(|(line_index, line)| {
+        let step_index = line
+            .steps
+            .iter()
+            .rposition(|step| issue.has_label(&step.label))?;
+        Some(IssuePosition::AtStep(StepAddress {
+            line_index,
+            step_index,
+        }))
+    })
+}
+
+fn storage_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
+    let line_index = gitlab_layout.lines().position(|line| {
+        line.storage
+            .as_ref()
+            .is_some_and(|storage| issue.has_label(&storage.label))
+    })?;
+    Some(IssuePosition::InStorage { line_index })
+}
+
+/// An open issue with the step it is at.
+#[derive(Debug, Clone, Copy)]
+pub struct IssueAtStep {
+    pub issue_id: i64,
+    pub step_address: StepAddress,
 }
 
 impl World {
-    /// When the issue last received `label`.
-    pub fn label_added_at(&self, issue_id: i64, label: &str) -> DateTime<Utc> {
-        self.label_changes
-            .iter()
-            .rev()
-            .find(|change| change.issue_id == issue_id && change.added && change.label == label)
-            .map_or(self.issue(issue_id).created_at, |change| change.at)
-    }
-
     /// The open issues at a step, the one that has been there longest first.
     pub fn open_issue_ids_at_step(
         &self,
-        setup: &SimulatedSetup,
-        line: usize,
-        step: usize,
+        gitlab_layout: &GitlabLayout,
+        step_address: StepAddress,
     ) -> Vec<i64> {
-        let label = &setup.factory.lines[line].steps[step].label;
-        let mut found: Vec<(DateTime<Utc>, i64)> = self
-            .issues
-            .iter()
-            .filter(|issue| {
-                !issue.closed && position_of(setup, issue) == IssuePosition::Step { line, step }
-            })
-            .map(|issue| (self.label_added_at(issue.id, label), issue.id))
-            .collect();
-        found.sort();
-        found.into_iter().map(|(_, id)| id).collect()
+        let step_label = &gitlab_layout.step_at(step_address).label;
+        let mut issue_ids =
+            self.open_issue_ids_at(gitlab_layout, IssuePosition::AtStep(step_address));
+        issue_ids.sort_by_key(|&issue_id| (self.label_added_at(issue_id, step_label), issue_id));
+        issue_ids
     }
 
-    /// The open issues in the storage of a line, in no particular order.
-    pub fn open_issue_ids_in_storage(&self, setup: &SimulatedSetup, line: usize) -> Vec<i64> {
-        self.issues
-            .iter()
-            .filter(|issue| {
-                !issue.closed && position_of(setup, issue) == IssuePosition::Storage { line }
+    /// The open issues in the storage of a line, in the order they were created.
+    pub fn open_issue_ids_in_storage(
+        &self,
+        gitlab_layout: &GitlabLayout,
+        line_index: usize,
+    ) -> Vec<i64> {
+        self.open_issue_ids_at(gitlab_layout, IssuePosition::InStorage { line_index })
+    }
+
+    /// The open issues at any step, in the order they were created.
+    pub fn open_issues_at_steps(&self, gitlab_layout: &GitlabLayout) -> Vec<IssueAtStep> {
+        self.open_issues()
+            .filter_map(|issue| match position_of(gitlab_layout, issue) {
+                IssuePosition::AtStep(step_address) => Some(IssueAtStep {
+                    issue_id: issue.id,
+                    step_address,
+                }),
+                _ => None,
             })
+            .collect()
+    }
+
+    fn open_issue_ids_at(
+        &self,
+        gitlab_layout: &GitlabLayout,
+        issue_position: IssuePosition,
+    ) -> Vec<i64> {
+        self.open_issues()
+            .filter(|issue| position_of(gitlab_layout, issue) == issue_position)
             .map(|issue| issue.id)
             .collect()
+    }
+
+    fn open_issues(&self) -> impl Iterator<Item = &Issue> {
+        self.issues.iter().filter(|issue| !issue.is_closed())
+    }
+
+    /// When the issue entered the step it is or was at.
+    pub fn entered_step_at(
+        &self,
+        gitlab_layout: &GitlabLayout,
+        issue_at_step: IssueAtStep,
+    ) -> DateTime<Utc> {
+        let IssueAtStep {
+            issue_id,
+            step_address,
+        } = issue_at_step;
+        self.label_added_at(issue_id, &gitlab_layout.step_at(step_address).label)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::example_setup;
+    use crate::test_fixtures::{
+        DEVELOPMENT_LINE_INDEX, DOING_ADDRESS, FUNCTIONAL_LINE_INDEX, REVIEW_ADDRESS,
+        example_layout, example_now, issue_created_at,
+    };
 
-    fn issue_with(labels: &[&str]) -> SimulatedIssue {
+    fn position_with_labels(labels: &[&str]) -> IssuePosition {
         let mut world = World::new(1);
-        let id = world.create_issue("g/p", "t".into(), vec![], Utc::now());
-        let mut issue = world.issue(id).clone();
-        issue.labels = labels.iter().map(|l| l.to_string()).collect();
-        issue
+        let issue_id = issue_created_at(example_now())
+            .labelled(labels)
+            .add_to(&mut world);
+        position_of(&example_layout(), world.issue(issue_id))
     }
 
     #[test]
-    fn exit_beats_step_beats_storage() {
-        let setup = example_setup();
+    fn an_issue_with_a_storage_label_is_in_the_storage() {
         assert_eq!(
-            position_of(&setup, &issue_with(&["dev::backlog", "priority::1"])),
-            IssuePosition::Storage { line: 3 }
+            position_with_labels(&["dev::backlog", "priority::1"]),
+            IssuePosition::InStorage {
+                line_index: DEVELOPMENT_LINE_INDEX
+            }
         );
+    }
+
+    #[test]
+    fn a_step_label_wins_over_a_storage_label() {
         assert_eq!(
-            position_of(&setup, &issue_with(&["dev::backlog", "dev::doing"])),
-            IssuePosition::Step { line: 3, step: 0 }
+            position_with_labels(&["dev::backlog", "dev::doing"]),
+            IssuePosition::AtStep(DOING_ADDRESS)
         );
+    }
+
+    #[test]
+    fn of_two_step_labels_the_later_step_wins() {
         assert_eq!(
-            position_of(&setup, &issue_with(&["dev::doing", "dev::review"])),
-            IssuePosition::Step { line: 3, step: 1 }
+            position_with_labels(&["dev::review", "dev::doing"]),
+            IssuePosition::AtStep(REVIEW_ADDRESS)
         );
+    }
+
+    #[test]
+    fn an_exit_label_wins_over_a_step_label() {
         assert_eq!(
-            position_of(
-                &setup,
-                &issue_with(&["functional::draft", "functional::no-dev"])
-            ),
-            IssuePosition::Exit { line: 0, exit: 0 }
+            position_with_labels(&["functional::draft", "functional::no-dev"]),
+            IssuePosition::InExit {
+                line_index: FUNCTIONAL_LINE_INDEX,
+                exit_index: 0
+            }
         );
-        assert_eq!(
-            position_of(&setup, &issue_with(&[])),
-            IssuePosition::Nowhere
-        );
+    }
+
+    #[test]
+    fn an_issue_without_a_label_of_the_factory_is_off_the_floor() {
+        assert_eq!(position_with_labels(&["other"]), IssuePosition::OffFloor);
     }
 }

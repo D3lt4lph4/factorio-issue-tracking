@@ -74,14 +74,19 @@ issue-factory/
 │     │                  start_sync (POST /api/sync), sync_status (GET /api/sync: latest and last succeeded run); seed_sample_work_items, sync_in_background, api_error (a failure logged and answered without internal text), server_log, start_up_error;
 │     │                  tests/postgres_integration.rs (needs TEST_DATABASE_URL), tests/unreachable_database.rs (what the routes answer and log without a database)
 │     └─ simulator/      [phase 6] a stand-in for GitLab (binary `factory-simulator`, package `factory-simulator`): a world of issues, label changes, merge requests and features
-│                        built from factory.yaml, advanced by pure rules, served on the GitLab REST v4 paths the `gitlab` crate reads.
-│                        world/ (state: simulated_issue, simulated_label_change, simulated_merge_request, simulated_feature, world_state, simulated_setup,
-│                        issue_changes, issue_features, issue_schedule, issue_position, issue_title, task_identifier_shape, random, simulated_users),
-│                        rules/ (starting_world with seed_* files, backdated_journey; advance with finish_last_steps, move_items_forward, move_to_step,
-│                        pull_from_storage, leave_by_exit, new_requirements_arrive, spawn_fed_items, place_new_item, open_merge_request,
-│                        merge_open_merge_requests, move_chance, storage_priority; summarize_world), http_api/ (one file per endpoint: group_issues,
-│                        project_issues, label_events_of_issue, related_merge_requests_of_issue, advance_now, simulator_summary; page_of_list, issue_json,
-│                        simulator_router), simulator_settings.rs (flags and environment), main.rs; tests/gitlab_client_against_simulator.rs (the real gitlab client against the simulator)
+│                        built from factory.yaml, advanced by pure rules, served on the GitLab REST v4 paths the `gitlab` crate reads. A work item is an "issue" here, GitLab's word.
+│                        gitlab_layout.rs and gitlab_layout/ (what never changes while it runs: simulated_line = a line with its project and the line it feeds, step_address, task_identifier_shape),
+│                        world.rs (the state) and world/: issue, label_change, merge_request, feature; the small operations changing it: create_issue, close_issue, issue_labels (add, remove, when added),
+│                        issue_schedule (due date or iteration); issue_position (where an issue is, by its labels), issue_title, iteration_dates, random (the seeded generator), random_username, days,
+│                        rules/starting_world.rs and starting_world/ (the world at start: starting_size, history_window, journey (an issue walked through storage and steps in the past), add_features, add_stored_issues,
+│                        add_started_issues, add_issues_spread_over_steps, add_closed_issues, add_merge_requests, remove_task_identifiers, add_second_step_labels),
+│                        rules/advance_world.rs and advance_world/ (one advance: finish_last_steps, move_issues_forward, pull_from_storages, leave_by_exits, new_issues_arrive; their parts move_to_step, spawn_fed_issues,
+│                        place_new_issue, worked_issue_ids, move_chance_percent), rules/ (used by both: create_issue_of_line, put_in_storage, storage_priority, random_feature_index, open_merge_request,
+│                        merge_open_merge_requests, close_through_exit), http_api/ (simulator_router, simulator_state, simulator_summary, post_advance, world_summary = the JSON of `GET /simulator`),
+│                        http_api/gitlab/ (one file per GitLab endpoint: group_issues, project_issues, group_epics, label_events_of_issue, related_merge_requests_of_issue; and what they answer: issue_listing,
+│                        page_of_list, issue_json, epic_json, iteration_json, user_json, made_up_ids, web_address, refusal), simulator_settings.rs and simulator_settings/ (simulator_flag, given_flags: flags and environment),
+│                        main.rs, test_fixtures.rs; tests/gitlab_client_against_simulator.rs (the real gitlab client against the simulator), tests/recorded_simulated_world/ (what the endpoints answer for seed 1,
+│                        at the start and after 20 advances, compared with tests/recorded/: one draw of the random generator added, removed or moved changes every world built after it)
 └─ frontend/             Vue 3 + TS + Vite, Dockerfile
    ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core: stills, close-up, simplified level, motion and travel
    │                     sequences, 300-item stress measurement); out/ is git-ignored

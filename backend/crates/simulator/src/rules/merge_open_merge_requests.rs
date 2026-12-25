@@ -1,49 +1,72 @@
 use chrono::{DateTime, Utc};
 
-use crate::world::world_state::World;
+use crate::world::World;
 
 /// Merges every open merge request related to the issue.
-pub fn merge_open_merge_requests(world: &mut World, issue_id: i64, at: DateTime<Utc>) {
-    let mut merged_any = false;
-    for merge_request in world
-        .merge_requests
-        .iter_mut()
-        .filter(|merge_request| merge_request.issue_id == issue_id && !merge_request.merged)
-    {
-        merge_request.merged = true;
-        merge_request.merged_at = Some(at);
-        merge_request.updated_at = at;
-        merged_any = true;
+pub fn merge_open_merge_requests(world: &mut World, issue_id: i64, merged_at: DateTime<Utc>) {
+    let mut has_merged = false;
+    for merge_request in &mut world.merge_requests {
+        if merge_request.issue_id == issue_id && !merge_request.is_merged() {
+            merge_request.merged_at = Some(merged_at);
+            merge_request.updated_at = merged_at;
+            has_merged = true;
+        }
     }
-    if merged_any {
-        world.touch_issue(issue_id, at);
+    if has_merged {
+        world.touch_issue(issue_id, merged_at);
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use chrono::Duration;
+
     use super::*;
-    use crate::rules::open_merge_request::open_merge_request;
-    use crate::test_fixtures::{example_now, example_setup};
+    use crate::rules::open_merge_request::{NewMergeRequest, open_merge_request};
+    use crate::test_fixtures::{example_layout, example_now, issue_created_at};
+
+    fn open_merge_request_now(world: &mut World, issue_id: i64) {
+        let new_merge_request = NewMergeRequest {
+            issue_id,
+            has_reviewer: true,
+            opened_at: example_now(),
+        };
+        open_merge_request(world, &example_layout(), &new_merge_request);
+    }
 
     #[test]
-    fn open_merge_requests_become_merged_and_stamp_the_issue() {
-        let setup = example_setup();
+    fn every_open_merge_request_of_the_issue_is_merged() {
         let mut world = World::new(2);
-        let now = example_now();
-        let id = world.create_issue("g/p", "t".into(), vec![], now);
-        open_merge_request(&mut world, &setup, id, true, now);
-        open_merge_request(&mut world, &setup, id, false, now);
-        assert_eq!(world.merge_requests[0].reviewers.len(), 1);
-        assert!(world.merge_requests[1].reviewers.is_empty());
-        let later = now + chrono::Duration::hours(2);
-        merge_open_merge_requests(&mut world, id, later);
+        let issue_id = issue_created_at(example_now()).add_to(&mut world);
+        open_merge_request_now(&mut world, issue_id);
+        open_merge_request_now(&mut world, issue_id);
+        let merged_at = example_now() + Duration::hours(2);
+        merge_open_merge_requests(&mut world, issue_id, merged_at);
         assert!(
             world
                 .merge_requests
                 .iter()
-                .all(|mr| mr.merged && mr.merged_at == Some(later))
+                .all(|merge_request| merge_request.merged_at == Some(merged_at))
         );
-        assert_eq!(world.issue(id).updated_at, later);
+    }
+
+    #[test]
+    fn merging_updates_the_issue() {
+        let mut world = World::new(2);
+        let issue_id = issue_created_at(example_now()).add_to(&mut world);
+        open_merge_request_now(&mut world, issue_id);
+        let merged_at = example_now() + Duration::hours(2);
+        merge_open_merge_requests(&mut world, issue_id, merged_at);
+        assert_eq!(world.issue(issue_id).updated_at, merged_at);
+    }
+
+    #[test]
+    fn the_merge_requests_of_other_issues_stay_open() {
+        let mut world = World::new(2);
+        let merged_issue_id = issue_created_at(example_now()).add_to(&mut world);
+        let other_issue_id = issue_created_at(example_now()).add_to(&mut world);
+        open_merge_request_now(&mut world, other_issue_id);
+        merge_open_merge_requests(&mut world, merged_issue_id, example_now());
+        assert!(!world.merge_requests[0].is_merged());
     }
 }

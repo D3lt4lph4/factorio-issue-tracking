@@ -1,0 +1,12 @@
+use chrono::{DateTime, Utc};
+use factory_domain::label_change::LabelAction;
+
+/// A label added to or removed from an issue, served as a resource label event.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LabelChange {
+    pub id: i64,
+    pub issue_id: i64,
+    pub label: String,
+    pub label_action: LabelAction,
+    pub changed_at: DateTime<Utc>,
+}

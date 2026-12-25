@@ -4,59 +4,84 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use chrono::Utc;
-use factory_simulator::http_api::advance_now::advance_world;
+use factory_simulator::gitlab_layout::GitlabLayout;
 use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
-use factory_simulator::rules::starting_world::starting_world;
-use factory_simulator::simulator_settings::read_settings;
-use factory_simulator::world::simulated_setup::SimulatedSetup;
+use factory_simulator::rules::starting_world::{WorldStart, starting_world};
+use factory_simulator::simulator_settings::{SimulatorSettings, read_settings};
+use tokio::net::TcpListener;
 
 #[tokio::main]
 async fn main() -> ExitCode {
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
-            eprintln!("factory-simulator cannot start: {message}");
+            eprintln!("factory-simulator stopped: {message}");
             ExitCode::FAILURE
         }
     }
 }
 
 async fn run() -> Result<(), String> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let settings = read_settings(&args, |name| std::env::var(name).ok())?;
-    let factory = factory_config::load_factory(&settings.factory_config)
-        .map_err(|error| error.to_string())?;
-    let setup = SimulatedSetup::new(factory).map_err(|error| error.to_string())?;
-    let world = starting_world(&setup, &settings.size, settings.seed, Utc::now());
+    let command_line: Vec<String> = std::env::args().skip(1).collect();
+    let simulator_settings = read_settings(&command_line, |variable_name| {
+        std::env::var(variable_name).ok()
+    })
+    .map_err(|error| format!("reading the settings: {error}"))?;
+    let simulator_state = starting_state(&simulator_settings)?;
+    if simulator_settings.advance_every_seconds > 0 {
+        let advance_interval = Duration::from_secs(simulator_settings.advance_every_seconds);
+        start_advance_timer(simulator_state.clone(), advance_interval);
+    }
+    serve(simulator_state, simulator_settings.port).await
+}
+
+/// Reads the configuration and builds the starting world from it.
+fn starting_state(simulator_settings: &SimulatorSettings) -> Result<SimulatorState, String> {
+    let factory_config_path = &simulator_settings.factory_config_path;
+    let gitlab_layout = factory_config::load_factory(factory_config_path)
+        .map_err(|error| error.to_string())
+        .and_then(|factory| GitlabLayout::new(&factory).map_err(|error| error.to_string()))
+        .map_err(|message| {
+            format!(
+                "reading the configuration {}: {message}",
+                factory_config_path.display()
+            )
+        })?;
+    let world_start = WorldStart {
+        starting_size: simulator_settings.starting_size.clone(),
+        seed: simulator_settings.seed,
+        started_at: Utc::now(),
+    };
+    let world = starting_world(&gitlab_layout, &world_start);
     println!(
-        "factory-simulator: {} issues, {} merge requests, {} label changes; listening on http://127.0.0.1:{}",
+        "factory-simulator: {} issues, {} merge requests, {} label changes",
         world.issues.len(),
         world.merge_requests.len(),
         world.label_changes.len(),
-        settings.port
     );
-    let state = SimulatorState::new(world, setup);
+    Ok(SimulatorState::new(world, gitlab_layout))
+}
 
-    if settings.advance_every_seconds > 0 {
-        let timer_state = state.clone();
-        let every = Duration::from_secs(settings.advance_every_seconds);
-        tokio::spawn(async move {
-            loop {
-                tokio::time::sleep(every).await;
-                let summary = advance_world(&timer_state);
-                println!(
-                    "factory-simulator: advanced ({} so far)",
-                    summary.advance_count
-                );
-            }
-        });
-    }
+fn start_advance_timer(simulator_state: SimulatorState, advance_interval: Duration) {
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(advance_interval).await;
+            let world_summary = simulator_state.advance_to_current_time();
+            println!(
+                "factory-simulator: advanced ({} so far)",
+                world_summary.advance_count
+            );
+        }
+    });
+}
 
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", settings.port))
+async fn serve(simulator_state: SimulatorState, port: u16) -> Result<(), String> {
+    let tcp_listener = TcpListener::bind(("127.0.0.1", port))
         .await
-        .map_err(|error| format!("cannot listen on port {}: {error}", settings.port))?;
-    axum::serve(listener, simulator_router(state))
+        .map_err(|error| format!("listening on port {port}: {error}"))?;
+    println!("factory-simulator: listening on http://127.0.0.1:{port}");
+    axum::serve(tcp_listener, simulator_router(simulator_state))
         .await
-        .map_err(|error| error.to_string())
+        .map_err(|error| format!("serving on port {port}: {error}"))
 }

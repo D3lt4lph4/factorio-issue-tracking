@@ -1,17 +1,17 @@
 use axum::Router;
 use axum::routing::{get, post};
 
-use crate::http_api::advance_now::advance_now;
-use crate::http_api::group_epics::group_epics;
-use crate::http_api::group_issues::group_issues;
-use crate::http_api::label_events_of_issue::label_events_of_issue;
-use crate::http_api::project_issues::project_issues;
-use crate::http_api::related_merge_requests_of_issue::related_merge_requests_of_issue;
+use crate::http_api::gitlab::group_epics::group_epics;
+use crate::http_api::gitlab::group_issues::group_issues;
+use crate::http_api::gitlab::label_events_of_issue::label_events_of_issue;
+use crate::http_api::gitlab::project_issues::project_issues;
+use crate::http_api::gitlab::related_merge_requests_of_issue::related_merge_requests_of_issue;
+use crate::http_api::post_advance::post_advance;
 use crate::http_api::simulator_state::SimulatorState;
 use crate::http_api::simulator_summary::simulator_summary;
 
 /// Every path the simulator answers. The `PRIVATE-TOKEN` header is accepted whatever it holds.
-pub fn simulator_router(state: SimulatorState) -> Router {
+pub fn simulator_router(simulator_state: SimulatorState) -> Router {
     Router::new()
         .route("/api/v4/groups/{group}/issues", get(group_issues))
         .route("/api/v4/groups/{group}/epics", get(group_epics))
@@ -25,6 +25,6 @@ pub fn simulator_router(state: SimulatorState) -> Router {
             get(related_merge_requests_of_issue),
         )
         .route("/simulator", get(simulator_summary))
-        .route("/simulator/advance", post(advance_now))
-        .with_state(state)
+        .route("/simulator/advance", post(post_advance))
+        .with_state(simulator_state)
 }

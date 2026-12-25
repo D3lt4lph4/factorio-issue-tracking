@@ -1,0 +1,31 @@
+use axum::extract::{Path, Query, State};
+use axum::response::Response;
+use factory_domain::feature_source::FeatureSource;
+
+use crate::http_api::gitlab::epic_json::listed_epic_json;
+use crate::http_api::gitlab::page_of_list::{PageQuery, page_of_list};
+use crate::http_api::gitlab::refusal::not_found;
+use crate::http_api::simulator_state::SimulatorState;
+
+/// `GET /api/v4/groups/{group}/epics`: every feature of the world as an open epic when features are epics, none otherwise.
+/// The simulator never closes an epic.
+pub async fn group_epics(
+    State(simulator_state): State<SimulatorState>,
+    Path(group_path): Path<String>,
+    Query(page_query): Query<PageQuery>,
+) -> Response {
+    let gitlab_layout = &simulator_state.gitlab_layout;
+    if !gitlab_layout.knows_group(&group_path) {
+        return not_found(&format!(
+            "listing the epics of the group `{group_path}`: it is not in the configuration"
+        ));
+    }
+    let world = simulator_state.locked_world();
+    let epics_json = match gitlab_layout.feature_source {
+        FeatureSource::Epic => (0..world.features.len())
+            .map(|feature_index| listed_epic_json(&world, gitlab_layout, feature_index))
+            .collect(),
+        FeatureSource::LabelPrefix { .. } | FeatureSource::Parent => Vec::new(),
+    };
+    page_of_list(epics_json, &page_query)
+}

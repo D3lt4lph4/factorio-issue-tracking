@@ -1,0 +1,34 @@
+/api/v4/groups/example-group/issues
+  HTTP/1.1 200 OK, x-total 77, x-next-page "2", ids 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019
+/api/v4/groups/example-group/issues?page=4
+  HTTP/1.1 200 OK, x-total 77, x-next-page "", ids 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076
+/api/v4/groups/example-group/issues?page=5
+  HTTP/1.1 200 OK, x-total 77, x-next-page "", ids 
+/api/v4/groups/example-group/issues?page=abc&per_page=0
+  HTTP/1.1 200 OK, x-total 77, x-next-page "2", ids 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019
+/api/v4/groups/example-group/issues?per_page=1000
+  HTTP/1.1 200 OK, x-total 77, x-next-page "", ids 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 1010 1011 1012 1013 1014 1015 1016 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1046 1047 1048 1049 1050 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073 1074 1075 1076
+/api/v4/groups/example-group/issues?state=opened&per_page=100
+  HTTP/1.1 200 OK, x-total 53, x-next-page "", ids 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 1017 1018 1019 1020 1021 1022 1023 1024 1025 1026 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043 1051 1052 1053 1054 1055 1056 1057 1058 1059 1060 1061 1062 1063 1064 1065 1066 1067 1068 1069 1070 1071 1072 1073
+/api/v4/groups/example-group/issues?state=closed&per_page=100
+  HTTP/1.1 200 OK, x-total 24, x-next-page "", ids 1010 1011 1012 1013 1014 1015 1016 1027 1028 1029 1030 1031 1032 1033 1044 1045 1046 1047 1048 1049 1050 1074 1075 1076
+/api/v4/groups/example-group/issues?state=other&per_page=1
+  HTTP/1.1 200 OK, x-total 77, x-next-page "2", ids 1000
+/api/v4/groups/example-group/issues?updated_after=2026-12-09T00:00:00Z
+  HTTP/1.1 200 OK, x-total 12, x-next-page "", ids 1002 1005 1006 1019 1020 1034 1037 1038 1064 1068 1072 1073
+/api/v4/groups/example-group/issues?updated_after=yesterday
+  HTTP/1.1 400 Bad Request updated_after is not a date
+/api/v4/groups/other/issues
+  HTTP/1.1 404 Not Found 
+/api/v4/groups/other/epics
+  HTTP/1.1 404 Not Found 
+/api/v4/groups/example-group/epics?per_page=3
+  HTTP/1.1 200 OK, x-total 4, x-next-page "2", ids 5000 5001 5002
+/api/v4/projects/example-group%2Fdevelopment/issues?per_page=3
+  HTTP/1.1 200 OK, x-total 26, x-next-page "2", ids 1051 1052 1053
+/api/v4/projects/example-group%2Fother/issues
+  HTTP/1.1 404 Not Found 
+/api/v4/projects/example-group%2Fdevelopment/issues/9999/resource_label_events
+  HTTP/1.1 404 Not Found 
+/api/v4/projects/example-group%2Fdevelopment/issues/9999/related_merge_requests
+  HTTP/1.1 404 Not Found 

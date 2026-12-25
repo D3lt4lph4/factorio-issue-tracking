@@ -1,42 +1,82 @@
 use chrono::{DateTime, Utc};
 
-use crate::world::simulated_merge_request::SimulatedMergeRequest;
-use crate::world::simulated_setup::SimulatedSetup;
-use crate::world::simulated_users::SIMULATED_USERS;
-use crate::world::world_state::{FIRST_MERGE_REQUEST_ID, World};
+use crate::gitlab_layout::GitlabLayout;
+use crate::world::World;
+use crate::world::merge_request::MergeRequest;
+use crate::world::random_username::random_username;
+
+const FIRST_MERGE_REQUEST_ID: i64 = 3000;
+
+/// A merge request about to be opened for an issue.
+#[derive(Clone, Copy)]
+pub struct NewMergeRequest {
+    pub issue_id: i64,
+    pub has_reviewer: bool,
+    pub opened_at: DateTime<Utc>,
+}
 
 /// Opens a merge request related to the issue, in a repository picked at random, with one reviewer or none.
 pub fn open_merge_request(
     world: &mut World,
-    setup: &SimulatedSetup,
-    issue_id: i64,
-    with_reviewer: bool,
-    at: DateTime<Utc>,
+    gitlab_layout: &GitlabLayout,
+    new_merge_request: &NewMergeRequest,
 ) {
-    let repository = world.random.pick(&setup.repositories).clone();
-    let reviewers = if with_reviewer {
-        vec![world.random.pick(&SIMULATED_USERS).to_string()]
+    let &NewMergeRequest {
+        issue_id,
+        has_reviewer,
+        opened_at,
+    } = new_merge_request;
+    let repository_path = world.random.pick(&gitlab_layout.repository_paths).clone();
+    let reviewers = if has_reviewer {
+        vec![random_username(&mut world.random)]
     } else {
         Vec::new()
     };
-    let iid = world
+    let merge_request_count_in_repository = world
         .merge_requests
         .iter()
-        .filter(|merge_request| merge_request.repository == repository)
-        .count() as i64
-        + 1;
+        .filter(|merge_request| merge_request.repository_path == repository_path)
+        .count();
     let title = world.issue(issue_id).title.clone();
-    world.merge_requests.push(SimulatedMergeRequest {
+    world.merge_requests.push(MergeRequest {
         id: FIRST_MERGE_REQUEST_ID + world.merge_requests.len() as i64,
-        iid,
-        repository,
+        iid: merge_request_count_in_repository as i64 + 1,
+        repository_path,
         issue_id,
         title,
-        merged: false,
         reviewers,
-        created_at: at,
-        updated_at: at,
+        created_at: opened_at,
+        updated_at: opened_at,
         merged_at: None,
     });
-    world.touch_issue(issue_id, at);
+    world.touch_issue(issue_id, opened_at);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_fixtures::{example_layout, example_now, issue_created_at};
+
+    fn reviewer_count_of_new_merge_request(has_reviewer: bool) -> usize {
+        let mut world = World::new(2);
+        let new_merge_request = NewMergeRequest {
+            issue_id: issue_created_at(example_now()).add_to(&mut world),
+            has_reviewer,
+            opened_at: example_now(),
+        };
+        open_merge_request(&mut world, &example_layout(), &new_merge_request);
+        world.merge_requests[0].reviewers.len()
+    }
+
+    #[test]
+    fn a_merge_request_to_review_has_one_reviewer() {
+        let has_reviewer = true;
+        assert_eq!(reviewer_count_of_new_merge_request(has_reviewer), 1);
+    }
+
+    #[test]
+    fn a_merge_request_may_have_no_reviewer() {
+        let has_reviewer = false;
+        assert_eq!(reviewer_count_of_new_merge_request(has_reviewer), 0);
+    }
 }

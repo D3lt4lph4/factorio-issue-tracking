@@ -1,5 +1,5 @@
-use crate::world::simulated_setup::SimulatedSetup;
-use crate::world::world_state::World;
+use crate::gitlab_layout::GitlabLayout;
+use crate::world::World;
 
 const SUBJECTS: [&str; 16] = [
     "Export the monthly figures",
@@ -21,20 +21,25 @@ const SUBJECTS: [&str; 16] = [
 ];
 
 /// A new title with the next task identifier when the configuration shows what one looks like.
-pub fn new_title(world: &mut World, setup: &SimulatedSetup) -> String {
-    let number = world.next_task_number;
+pub fn new_title(world: &mut World, gitlab_layout: &GitlabLayout) -> String {
+    let task_number = world.next_task_number;
     world.next_task_number += 1;
     let subject = *world.random.pick(&SUBJECTS);
-    match &setup.task_identifier {
-        Some(shape) => format!("{} {subject}", shape.identifier(number)),
-        None => format!("{subject} ({number})"),
+    match &gitlab_layout.task_identifier_shape {
+        Some(task_identifier_shape) => {
+            format!(
+                "{} {subject}",
+                task_identifier_shape.identifier(task_number)
+            )
+        }
+        None => format!("{subject} ({task_number})"),
     }
 }
 
-/// The title without its task identifier, to make an item fail the identifier check.
+/// The title without its task identifier, to make an issue fail the identifier check.
 pub fn title_without_identifier(title: &str) -> String {
-    title
+    let (_, subject) = title
         .split_once(' ')
-        .map_or(title, |(_, subject)| subject)
-        .to_string()
+        .expect("a title has at least two words");
+    subject.to_string()
 }

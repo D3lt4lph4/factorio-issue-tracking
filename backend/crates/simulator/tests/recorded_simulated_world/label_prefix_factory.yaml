@@ -1,0 +1,32 @@
+# A factory with the parts the repository's factory.yaml lacks: features told by a label prefix, a feeding line without a
+# storage, and a line that ends without a storage.
+gitlab:
+  groups: ["example-group"]
+features:
+  source: label_prefix
+  prefix: "feature::"
+lines:
+  functional:
+    name: Functional requirements
+    steps:
+      - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
+      - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
+    feeds: development
+    exits:
+      - { name: Closed without development, label: "functional::no-dev" }
+  support:
+    name: Support
+    steps:
+      - { name: Answering, label: "support::answer", places: 3, expected_days: 0.2 }
+      - { name: Checking,  label: "support::check",  places: 2, expected_days: 8 }
+      - { name: Closing,   label: "support::close",  places: 2, expected_days: 1 }
+    ends_at: answered
+  development:
+    name: Development
+    storage: { name: Backlog, label: "dev::backlog" }
+    steps:
+      - { name: Doing,  label: "dev::doing",  places: 4, expected_days: 4 }
+      - { name: Review, label: "dev::review", places: 2, expected_days: 2, requires: [merge_request] }
+      - { name: Test,   label: "dev::test",   places: 2, expected_days: 2 }
+    ends_at: released
+checks: []

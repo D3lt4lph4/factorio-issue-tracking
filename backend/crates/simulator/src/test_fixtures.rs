@@ -1,10 +1,14 @@
-//! Builders for unit tests: a small configuration shaped like the example one (two feeding lines, one development line with a storage).
+//! Builders for unit tests: a small configuration shaped like the example one (three feeding lines, one development line with a storage), and issues.
 
 use chrono::{DateTime, TimeZone, Utc};
+use factory_domain::factory::Factory;
 
-use crate::rules::starting_world::{StartingSize, starting_world};
-use crate::world::simulated_setup::SimulatedSetup;
-use crate::world::world_state::World;
+use crate::gitlab_layout::GitlabLayout;
+use crate::gitlab_layout::step_address::StepAddress;
+use crate::rules::starting_world::starting_size::StartingSize;
+use crate::rules::starting_world::{WorldStart, starting_world};
+use crate::world::World;
+use crate::world::create_issue::NewIssue;
 
 const FACTORY_YAML: &str = r#"
 gitlab:
@@ -44,26 +48,105 @@ checks:
   - { name: Task identifier, applies_to: all, pattern: "TASK-\\d+" }
 "#;
 
-/// The index of the development line in the configuration above.
-pub const DEVELOPMENT: usize = 3;
+pub const FUNCTIONAL_LINE_INDEX: usize = 0;
+pub const BUGS_LINE_INDEX: usize = 1;
+pub const TECHNICAL_LINE_INDEX: usize = 2;
+pub const DEVELOPMENT_LINE_INDEX: usize = 3;
 
-pub fn example_setup() -> SimulatedSetup {
-    let factory = factory_config::parse_factory(FACTORY_YAML).unwrap();
-    SimulatedSetup::new(factory).unwrap()
+pub const DOING_ADDRESS: StepAddress = development_step_address(0);
+pub const REVIEW_ADDRESS: StepAddress = development_step_address(1);
+pub const TEST_ADDRESS: StepAddress = development_step_address(2);
+pub const RELEASE_ADDRESS: StepAddress = development_step_address(3);
+
+const fn development_step_address(step_index: usize) -> StepAddress {
+    StepAddress {
+        line_index: DEVELOPMENT_LINE_INDEX,
+        step_index,
+    }
 }
 
-pub fn example_setup_with_label_prefix_features() -> SimulatedSetup {
-    let yaml = FACTORY_YAML.replace(
+pub fn example_layout() -> GitlabLayout {
+    layout_from_yaml(FACTORY_YAML)
+}
+
+pub fn example_layout_with_label_prefix_features() -> GitlabLayout {
+    layout_from_yaml(&FACTORY_YAML.replace(
         "source: epic",
         "source: label_prefix\n  prefix: \"feature::\"",
-    );
-    SimulatedSetup::new(factory_config::parse_factory(&yaml).unwrap()).unwrap()
+    ))
+}
+
+pub fn example_layout_with_functional_storage() -> GitlabLayout {
+    layout_from_yaml(&FACTORY_YAML.replace(
+        "name: Functional requirements",
+        "name: Functional requirements\n    storage: { name: Backlog, label: \"functional::backlog\" }",
+    ))
+}
+
+fn layout_from_yaml(factory_yaml: &str) -> GitlabLayout {
+    GitlabLayout::new(&factory_config::parse_factory(factory_yaml).unwrap()).unwrap()
+}
+
+pub fn example_factory() -> Factory {
+    factory_config::parse_factory(FACTORY_YAML).unwrap()
 }
 
 pub fn example_now() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, 10, 12, 0, 0).unwrap()
 }
 
-pub fn example_world(setup: &SimulatedSetup) -> World {
-    starting_world(setup, &StartingSize::default(), 1, example_now())
+pub fn example_world_start() -> WorldStart {
+    WorldStart {
+        starting_size: StartingSize::default(),
+        seed: 1,
+        started_at: example_now(),
+    }
+}
+
+pub fn example_world(gitlab_layout: &GitlabLayout) -> World {
+    starting_world(gitlab_layout, &example_world_start())
+}
+
+/// An issue to add to a world: `issue_created_at(example_now()).labelled(&["dev::doing"]).add_to(&mut world)`.
+pub struct ExampleIssue {
+    created_at: DateTime<Utc>,
+    project_path: String,
+    labels: Vec<String>,
+}
+
+pub fn issue_created_at(created_at: DateTime<Utc>) -> ExampleIssue {
+    ExampleIssue {
+        created_at,
+        project_path: "example-group/development".to_string(),
+        labels: Vec::new(),
+    }
+}
+
+impl ExampleIssue {
+    pub fn in_project(mut self, project_path: &str) -> Self {
+        self.project_path = project_path.to_string();
+        self
+    }
+
+    /// Adds labels, all received when the issue is created.
+    pub fn labelled(mut self, labels: &[&str]) -> Self {
+        self.labels
+            .extend(labels.iter().map(|label| label.to_string()));
+        self
+    }
+
+    /// Returns the id of the issue.
+    pub fn add_to(self, world: &mut World) -> i64 {
+        let issue_id = world.create_issue(NewIssue {
+            project_path: self.project_path,
+            title: "An example".to_string(),
+            assignees: Vec::new(),
+            feature_index: None,
+            created_at: self.created_at,
+        });
+        for label in &self.labels {
+            world.add_label(issue_id, label, self.created_at);
+        }
+        issue_id
+    }
 }
