@@ -15,7 +15,7 @@ const PHONE_VIEW = { width: 390, height: 520 };
 describe("factoryFrame", () => {
   describe("the frame of one factory", () => {
     it("holds the whole factory", () => {
-      const mainFactoryLayout = floorLayout.factories.find((factory) => factory.kind === "main")!;
+      const mainFactoryLayout = floorLayout.factories.find((factory) => factory.factoryKey === "main")!;
       const frameRect = factoryFrame(floorLayout, "main")!;
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x, y: mainFactoryLayout.rect.y })).toBe(true);
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x + mainFactoryLayout.rect.w, y: mainFactoryLayout.rect.y + mainFactoryLayout.rect.h })).toBe(true);
@@ -23,7 +23,7 @@ describe("factoryFrame", () => {
 
     it("is null for a factory the floor does not have", () => {
       // The sample floor has no line shipping by train.
-      expect(factoryFrame(floorLayout, "up")).toBeNull();
+      expect(factoryFrame(floorLayout, "Clients")).toBeNull();
     });
   });
 });
@@ -35,7 +35,7 @@ describe("initialFrame", () => {
 
   it("opens on the main factory when the floor has several", () => {
     const floorLayoutOfSeveralFactories = structuredClone(floorLayout);
-    floorLayoutOfSeveralFactories.factories.push({ kind: "down", name: "From us", rect: { x: floorLayout.width + 60, y: 0, w: 30, h: 20 }, lineKeys: [] });
+    floorLayoutOfSeveralFactories.factories.push({ factoryKey: "From us", name: "From us", rect: { x: floorLayout.width + 60, y: 0, w: 30, h: 20 }, lineKeys: [] });
     floorLayoutOfSeveralFactories.width = floorLayout.width + 90;
     expect(initialFrame(floorLayoutOfSeveralFactories, WIDE_VIEW)).toEqual(factoryFrame(floorLayoutOfSeveralFactories, "main"));
   });

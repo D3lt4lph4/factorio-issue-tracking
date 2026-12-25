@@ -2870,33 +2870,33 @@
   {
    "lineKey": "contracts",
    "x": 4.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 22.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "renewals",
    "x": 13.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 22.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "surveys",
    "x": 23.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 22.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "invoices",
    "x": 33.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 22.25,
-   "byEmail": false,
    "flow": "down"
   }
  ],
@@ -3305,7 +3305,7 @@
  "ores": [],
  "factories": [
   {
-   "kind": "down",
+   "factoryKey": "From us",
    "name": "From us",
    "rect": {
     "x": 0,

@@ -225,29 +225,29 @@
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 25,
     "y": 5,
     "w": 1,
     "h": 6
    },
-   "flow": "south",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "south"
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 25,
     "y": 12,
     "w": 1,
     "h": 6
    },
-   "flow": "north",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "north"
   },
   {
    "lineKey": "development",
@@ -15842,7 +15842,7 @@
  "ores": [],
  "factories": [
   {
-   "kind": "main",
+   "factoryKey": "main",
    "name": "Main",
    "rect": {
     "x": 0,

@@ -295,29 +295,29 @@
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 32,
     "y": 5,
     "w": 1,
     "h": 10
    },
-   "flow": "south",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "south"
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 32,
     "y": 16,
     "w": 1,
     "h": 9
    },
-   "flow": "north",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "north"
   },
   {
    "lineKey": "development",
@@ -6847,33 +6847,33 @@
   {
    "lineKey": "contracts",
    "x": 132.5,
+   "byEmail": false,
    "top": 10.25,
    "bottom": 28.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "renewals",
    "x": 141.5,
+   "byEmail": false,
    "top": 10.25,
    "bottom": 28.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "surveys",
    "x": 151.5,
+   "byEmail": false,
    "top": 10.25,
    "bottom": 28.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "invoices",
    "x": 161.5,
+   "byEmail": false,
    "top": 10.25,
    "bottom": 28.25,
-   "byEmail": false,
    "flow": "down"
   }
  ],
@@ -7865,7 +7865,7 @@
  "ores": [],
  "factories": [
   {
-   "kind": "main",
+   "factoryKey": "main",
    "name": "Main",
    "rect": {
     "x": 0,
@@ -7884,7 +7884,7 @@
    ]
   },
   {
-   "kind": "down",
+   "factoryKey": "From us",
    "name": "From us",
    "rect": {
     "x": 128,
@@ -7902,9 +7902,9 @@
  ],
  "tracks": [
   {
-   "between": [
+   "linkedFactoryKeys": [
     "main",
-    "down"
+    "From us"
    ],
    "corners": [
     {
@@ -7934,14 +7934,14 @@
    ],
    "stops": [
     {
-     "factory": "main",
+     "factoryKey": "main",
      "at": {
       "x": 66,
       "y": 29
      }
     },
     {
-     "factory": "down",
+     "factoryKey": "From us",
      "at": {
       "x": 147,
       "y": 29.5
@@ -7952,7 +7952,7 @@
  ],
  "stationPlatforms": [
   {
-   "factory": "main",
+   "factoryKey": "main",
    "rect": {
     "x": 61.75,
     "y": 27.5,

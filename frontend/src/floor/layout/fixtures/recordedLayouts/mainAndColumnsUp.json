@@ -295,29 +295,29 @@
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 38,
     "y": 5,
     "w": 1,
     "h": 10
    },
-   "flow": "south",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "south"
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 38,
     "y": 16,
     "w": 1,
     "h": 9
    },
-   "flow": "north",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "north"
   },
   {
    "lineKey": "development",
@@ -6180,33 +6180,33 @@
   {
    "lineKey": "questions",
    "x": 137.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 31.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "mail",
    "x": 145.5,
+   "byEmail": true,
    "top": 4.25,
    "bottom": 31.25,
-   "byEmail": true,
    "flow": "up"
   },
   {
    "lineKey": "calls",
    "x": 154.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 31.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "visits",
    "x": 160.5,
+   "byEmail": false,
    "top": 4.25,
    "bottom": 31.25,
-   "byEmail": false,
    "flow": "up"
   }
  ],
@@ -7265,7 +7265,7 @@
  ],
  "factories": [
   {
-   "kind": "main",
+   "factoryKey": "main",
    "name": "Main",
    "rect": {
     "x": 0,
@@ -7284,7 +7284,7 @@
    ]
   },
   {
-   "kind": "up",
+   "factoryKey": "By train",
    "name": "By train",
    "rect": {
     "x": 134,
@@ -7302,9 +7302,9 @@
  ],
  "tracks": [
   {
-   "between": [
+   "linkedFactoryKeys": [
     "main",
-    "up"
+    "By train"
    ],
    "corners": [
     {
@@ -7334,14 +7334,14 @@
    ],
    "stops": [
     {
-     "factory": "main",
+     "factoryKey": "main",
      "at": {
       "x": 72,
       "y": 8
      }
     },
     {
-     "factory": "up",
+     "factoryKey": "By train",
      "at": {
       "x": 149,
       "y": 3
@@ -7352,7 +7352,7 @@
  ],
  "stationPlatforms": [
   {
-   "factory": "main",
+   "factoryKey": "main",
    "rect": {
     "x": 67.75,
     "y": 6.5,

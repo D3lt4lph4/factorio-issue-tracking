@@ -119,14 +119,14 @@ onMounted(async () => {
   if (import.meta.env.DEV) {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
     const windowForScreenshots = window as unknown as {
-      issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "fitAll" | "fitFactory" | "stats">;
+      issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "glideViewToWholeFloor" | "glideViewToWholeFactory" | "stats">;
     };
     windowForScreenshots.issueFactoryFloor = {
       stationScreenCentre: (lineKey, stepLabel) => floorScene?.stationScreenCentre(lineKey, stepLabel) ?? null,
       storageScreenCentre: (lineKey) => floorScene?.storageScreenCentre(lineKey) ?? null,
       lookAt: (x, y, pixelsPerTile) => floorScene?.lookAt(x, y, pixelsPerTile),
-      fitAll: () => floorScene?.fitAll(),
-      fitFactory: (kind) => floorScene?.fitFactory(kind),
+      glideViewToWholeFloor: () => floorScene?.glideViewToWholeFloor(),
+      glideViewToWholeFactory: (factoryKey) => floorScene?.glideViewToWholeFactory(factoryKey),
       stats: () => floorScene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
     };
   }
@@ -169,11 +169,11 @@ watch(
     <div v-else class="fits" role="group" aria-labelledby="go-to">
       <span id="go-to" class="go-to">Go to</span>
       <template v-if="floorLayout.factories.length > 1">
-        <button v-for="factory in floorLayout.factories" :key="factory.kind" type="button" class="fit" @click="floorScene?.fitFactory(factory.kind)">
-          {{ factory.name }}
+        <button v-for="factoryLayout in floorLayout.factories" :key="factoryLayout.factoryKey" type="button" class="fit" @click="floorScene?.glideViewToWholeFactory(factoryLayout.factoryKey)">
+          {{ factoryLayout.name }}
         </button>
       </template>
-      <button type="button" class="fit" @click="floorScene?.fitAll()">Whole floor</button>
+      <button type="button" class="fit" @click="floorScene?.glideViewToWholeFloor()">Whole floor</button>
     </div>
     <ul class="station-list">
       <li v-for="target in targets" :key="target.key">

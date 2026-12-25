@@ -1,7 +1,8 @@
-// What the walled factories hold: the main one its lines and ore, the two others the columns of the lines shipping by train, standing in groups.
+// What the walled factories hold: the main one its lines and ore, the column factories the columns of the lines shipping by train, standing in groups.
 import type { ColumnFlow } from "../../api/generated/ColumnFlow";
 import type { OrePatch } from "../../api/generated/OrePatch";
 import type { Silo } from "../../api/generated/Silo";
+import type { FormedColumnFactory, FormedMainFactory } from "./factoryFormation";
 import { type FedLineLayout, layLineNode, type MeasuredLineNode, measureLineNode, stackedHeight, widestOf } from "./feederLayout";
 import {
   COLUMN_GAP,
@@ -28,17 +29,14 @@ import {
 import type { Point, Rect, Size } from "./geometry";
 import type { Flow } from "./line/lineFlow";
 import { columnReach, layLine, type LineLayout, shortestSiloDistance } from "./line/lineLayout";
-import type { LineNode } from "./lineTree";
 import type { LineWithFloor } from "./lineWithFloor";
 import { layOrePatches, type OreLayout, orePatchesHeight } from "./oreLayout";
 
-/**
- * One walled factory of the floor. The main one holds every line that does not ship by train, and the ore; the lines shipping by
- * train form two more, one for the columns flowing up and one for those flowing down. A factory without lines is not laid out.
- */
+/** One walled factory of the floor, as formed in factoryFormation.ts. The main one also holds the ore. A factory without lines and ore is not laid out. */
 export interface FactoryLayout {
-  kind: "main" | "up" | "down";
-  /** "Main", or the group named by the first column of the factory. */
+  /** Tells the factory from the others of the floor. */
+  factoryKey: string;
+  /** Shown above its wall and on its "Go to" button. */
   name: string;
   /** The ground inside its wall. */
   rect: Rect;
@@ -56,7 +54,7 @@ export interface GroupLayout {
 
 /** What the main factory holds, with the ground it needs. */
 export interface MeasuredMainFactory {
-  lineKeys: string[];
+  formedMainFactory: FormedMainFactory;
   /** The lines ending the flow, each with its feeders, in the order of the configuration. */
   measuredLineNodes: MeasuredLineNode[];
   orePatches: OrePatch[];
@@ -64,13 +62,12 @@ export interface MeasuredMainFactory {
 }
 
 /** Null when no line and no ore goes into a main factory. */
-export function measureMainFactory({ lineKeys, lineNodes, orePatches, hasTracks }: {
-  /** Of every line of the main factory, feeders included, in the order of the configuration. */
-  lineKeys: string[];
-  lineNodes: LineNode[];
+export function measureMainFactory({ formedMainFactory, orePatches, hasTracks }: {
+  formedMainFactory: FormedMainFactory;
   orePatches: OrePatch[];
   hasTracks: boolean;
 }): MeasuredMainFactory | null {
+  const { lineNodes } = formedMainFactory;
   if (lineNodes.length === 0 && orePatches.length === 0) {
     return null;
   }
@@ -84,7 +81,7 @@ export function measureMainFactory({ lineKeys, lineNodes, orePatches, hasTracks 
     width += YARD_WIDTH;
     height = Math.max(height, MAIN_MIN_HEIGHT);
   }
-  return { lineKeys, measuredLineNodes, orePatches, size: { width, height } };
+  return { formedMainFactory, measuredLineNodes, orePatches, size: { width, height } };
 }
 
 /** The main factory laid out, with all it holds. */
@@ -95,7 +92,8 @@ export interface MainFactoryContentLayout {
 }
 
 /** The lines ending the flow stand one under the other, each with its feeders on its left; the ore lies on a strip left of them all. */
-export function layMainFactory({ lineKeys, measuredLineNodes, orePatches, size }: MeasuredMainFactory, factoryTop: number): MainFactoryContentLayout {
+export function layMainFactory({ formedMainFactory, measuredLineNodes, orePatches, size }: MeasuredMainFactory, factoryTop: number): MainFactoryContentLayout {
+  const { factoryKey, factoryName, lineKeys } = formedMainFactory;
   const contentTop = factoryTop + FLOOR_MARGIN;
   const linesLeft = FLOOR_MARGIN + oreStripWidth(orePatches);
   const fedLineLayouts: FedLineLayout[] = [];
@@ -106,7 +104,7 @@ export function layMainFactory({ lineKeys, measuredLineNodes, orePatches, size }
     lineNodeTop += measuredLineNode.size.height;
   }
   return {
-    factoryLayout: { kind: "main", name: "Main", rect: { x: 0, y: factoryTop, w: size.width, h: size.height }, lineKeys },
+    factoryLayout: { factoryKey, name: factoryName, rect: { x: 0, y: factoryTop, w: size.width, h: size.height }, lineKeys },
     fedLineLayouts,
     oreLayouts: layOrePatches(orePatches, contentTop),
   };
@@ -134,10 +132,9 @@ interface StandingGroup {
   standingColumns: StandingColumn[];
 }
 
-/** The lines shipping by train that flow the same way, standing side by side, with the ground their factory needs. */
+/** A column factory with its columns standing side by side, and the ground it needs. */
 export interface MeasuredColumnFactory {
-  columnFlow: ColumnFlow;
-  columnLinesWithFloor: LineWithFloor[];
+  formedColumnFactory: FormedColumnFactory;
   standingGroups: StandingGroup[];
   /** The width its groups take side by side. */
   groupsWidth: number;
@@ -146,22 +143,15 @@ export interface MeasuredColumnFactory {
   height: number;
 }
 
-/** Null when no line shipping by train flows this way. Its columns stand from `factoryLeft` on. */
-export function measureColumnFactory({ columnFlow, columnLinesWithFloor, factoryLeft }: {
-  columnFlow: ColumnFlow;
-  columnLinesWithFloor: LineWithFloor[];
-  factoryLeft: number;
-}): MeasuredColumnFactory | null {
-  if (columnLinesWithFloor.length === 0) {
-    return null;
-  }
+/** Its columns stand from `factoryLeft` on. */
+export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, factoryLeft: number): MeasuredColumnFactory {
+  const { columnFlow, columnLinesWithFloor } = formedColumnFactory;
   const groupsLeft = factoryLeft + FLOOR_MARGIN;
   const standingGroups = standGroups(columnLinesWithFloor, groupsLeft);
   const flow = lineFlowOf(columnFlow);
   const siloDistance = Math.max(...columnLinesWithFloor.map((columnLine) => shortestSiloDistance(columnLine, flow)));
   return {
-    columnFlow,
-    columnLinesWithFloor,
+    formedColumnFactory,
     standingGroups,
     groupsWidth: standingGroups.at(-1)!.frameRightX - groupsLeft,
     siloDistance,
@@ -276,20 +266,24 @@ export interface PlatformTrack {
 /** A column factory laid out, with all it holds. */
 export interface ColumnFactoryContentLayout {
   factoryLayout: FactoryLayout;
+  /** The way all its columns flow: its platforms and its track are at the end they flow to. */
+  columnFlow: ColumnFlow;
   lineLayouts: LineLayout[];
   groupLayouts: GroupLayout[];
   platformTrack: PlatformTrack;
 }
 
-/** Lays the columns flowing one way on the ground `factoryRect`: their storages level at one end, their platforms level at the other, along the track. */
+/** Lays the columns of a factory on the ground `factoryRect`: their storages level at one end, their platforms level at the other, along the track. */
 export function layColumnFactory(measuredColumnFactory: MeasuredColumnFactory, factoryRect: Rect): ColumnFactoryContentLayout {
-  const { columnFlow, columnLinesWithFloor, standingGroups, siloDistance } = measuredColumnFactory;
+  const { formedColumnFactory, standingGroups, siloDistance } = measuredColumnFactory;
+  const { factoryKey, factoryName, columnFlow, columnLinesWithFloor } = formedColumnFactory;
   const levelsOf = columnFlow === "down" ? levelsFlowingDown : levelsFlowingUp;
   const columnFactoryLevels = levelsOf(factoryRect.y, siloDistance);
   const standingColumns = standingGroups.flatMap((standingGroup) => standingGroup.standingColumns);
   const lineKeys = columnLinesWithFloor.map(({ line }) => line.key);
   return {
-    factoryLayout: { kind: columnFlow, name: columnLinesWithFloor[0]!.line.group ?? "By train", rect: factoryRect, lineKeys },
+    factoryLayout: { factoryKey, name: factoryName, rect: factoryRect, lineKeys },
+    columnFlow,
     lineLayouts: standingColumns.map(({ lineWithFloor, centreX, leftX }) =>
       layLine({
         lineWithFloor,

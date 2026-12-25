@@ -313,19 +313,19 @@ describe("the view onto the floor against its recorded places", () => {
       drag(scene, 2, 260, 140);
     },
     glidingToWholeFloor: (scene) => {
-      scene.floorScene.fitAll();
+      scene.floorScene.glideViewToWholeFloor();
       scene.tick(300);
     },
     slowingDownBeforeWholeFloor: (scene) => {
-      scene.floorScene.fitAll();
+      scene.floorScene.glideViewToWholeFloor();
       scene.tick(600);
     },
     arrivedAtWholeFloor: (scene) => {
-      scene.floorScene.fitAll();
+      scene.floorScene.glideViewToWholeFloor();
       scene.tick(800);
     },
     arrivedAtColumnsDown: (scene) => {
-      scene.floorScene.fitFactory("down");
+      scene.floorScene.glideViewToWholeFactory("From us");
       scene.tick(800);
     },
     siloRevealed: (scene) => scene.floorScene.reveal({ kind: "silo", lineKey: offscreenSilo.lineKey }),

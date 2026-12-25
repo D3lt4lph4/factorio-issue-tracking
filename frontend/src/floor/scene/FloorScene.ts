@@ -79,6 +79,9 @@ const LAST_FRAME_WORK_SHARE = 0.05;
 
 const stationKey = (layout: { lineKey: string; step: { label: string } }) => `${layout.lineKey}|${layout.step.label}`;
 
+/** What the view can be asked to show whole: what it opens on, the floor with its tracks, or one factory. */
+type ShownArea = { kind: "opening" } | { kind: "wholeFloor" } | { kind: "factory"; factoryKey: string };
+
 export class FloorScene {
   private readonly world = new Container();
   private readonly tilesLayer = new Container();
@@ -132,7 +135,7 @@ export class FloorScene {
   private armList: Arm[] = [];
   private storageTankList: StorageTank[] = [];
   private viewSize: Size;
-  private fittedTo: "initial" | "all" | FactoryLayout["kind"] = "initial";
+  private lastShownArea: ShownArea = { kind: "opening" };
   private floorSelection: FloorSelection | null = null;
   private dimmed: (item: FilteredItem) => boolean = () => false;
   private matched: (items: FilteredItem[]) => number | null = () => null;
@@ -284,7 +287,7 @@ export class FloorScene {
     const previousViewSize = this.viewSize;
     this.viewSize = { width, height };
     if (this.camera.fitted) {
-      this.frame(this.fittedTo);
+      this.showWholeArea(this.lastShownArea);
     } else {
       this.camera.resized(previousViewSize, this.viewSize);
     }
@@ -483,12 +486,13 @@ export class FloorScene {
       update: (lineName, groupLayout) =>
         lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME),
     });
-    // A factory's name is written above its top wall, at its left.
-    const factoryName = ({ kind, name, rect }: FactoryLayout) => ({ lineKey: kind, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
+    // A factory's name is written above its top wall, at its left. The drawn names are reused by the place of the factory in the list, not by its
+    // key: the key follows the name, and a factory given another name keeps its drawn one, rewritten.
+    const factoryName = ({ factoryKey, name, rect }: FactoryLayout) => ({ lineKey: factoryKey, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
     this.factoryNames = reuseByKey({
       existing: this.factoryNames,
       layouts: floorLayout.factories,
-      keyOf: (factory) => factory.kind,
+      keyOf: (factoryLayout) => String(floorLayout.factories.indexOf(factoryLayout)),
       create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, factory.rect.w)),
       update: (drawn, factory) => drawn.update(factoryName(factory), factory.rect.w),
     });
@@ -533,7 +537,7 @@ export class FloorScene {
       this.settle();
     }
     if (first) {
-      this.frame("initial");
+      this.showWholeArea({ kind: "opening" });
     }
   }
 
@@ -665,42 +669,41 @@ export class FloorScene {
   }
 
   /**
-   * Fits the view to the whole floor, to one factory, or to the opening frame (the main factory when the floor has several;
-   * on a phone, the floor's height around its most troubled station). Gliding there is for the user's own moves, never with
-   * reduced motion.
+   * Shows an area whole, as large as the view allows. The view opens on the main factory when the floor has several; on a phone, on
+   * the floor's height around its most troubled station. Gliding there is for the user's own moves, never with reduced motion.
    */
-  private frame(to: "initial" | "all" | FactoryLayout["kind"], { glide = false }: { glide?: boolean } = {}): void {
+  private showWholeArea(shownArea: ShownArea, { glide = false }: { glide?: boolean } = {}): void {
     const floorLayout = this.floorLayout;
     if (!floorLayout) {
       return;
     }
-    this.fittedTo = to;
+    this.lastShownArea = shownArea;
     const padding = 12;
     const room = (boxRect: Rect) =>
       Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - 2 * padding) / (boxRect.h * TILE));
     const wholeRect = wholeFrame(floorLayout);
     this.camera.setMinScale(Math.min(room(wholeRect) * WHOLE_FLOOR_MIN_SHARE_OF_VIEW, 1));
     let framedRect = wholeRect;
-    if (to === "initial") {
+    if (shownArea.kind === "opening") {
       framedRect = initialFrame(floorLayout, this.viewSize);
       // A floor opened whole is framed with the ground around it, where the turrets fight.
       if (framedRect.w === floorLayout.width && framedRect.h === floorLayout.height) {
         framedRect = { x: -DEFENCE_APRON_WIDTH, y: -DEFENCE_APRON_WIDTH, w: framedRect.w + 2 * DEFENCE_APRON_WIDTH, h: framedRect.h + 2 * DEFENCE_APRON_WIDTH };
       }
-    } else if (to !== "all") {
-      framedRect = factoryFrame(floorLayout, to) ?? wholeRect;
+    } else if (shownArea.kind === "factory") {
+      framedRect = factoryFrame(floorLayout, shownArea.factoryKey) ?? wholeRect;
     }
     const scale = settledPixelsPerTile(room(framedRect) * TILE) / TILE;
     const worldBox = { x: framedRect.x * TILE, y: framedRect.y * TILE, width: framedRect.w * TILE, height: framedRect.h * TILE };
     this.camera.fit({ box: worldBox, viewSize: this.viewSize, scale, glide: glide && this.motion });
   }
 
-  fitAll(): void {
-    this.frame("all", { glide: true });
+  glideViewToWholeFloor(): void {
+    this.showWholeArea({ kind: "wholeFloor" }, { glide: true });
   }
 
-  fitFactory(kind: FactoryLayout["kind"]): void {
-    this.frame(kind, { glide: true });
+  glideViewToWholeFactory(factoryKey: string): void {
+    this.showWholeArea({ kind: "factory", factoryKey }, { glide: true });
   }
 
   /** The silo or platform drawn for a line. */

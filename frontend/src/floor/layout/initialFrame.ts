@@ -1,6 +1,6 @@
 // The parts of the floor the view frames. It opens on the main factory when the floor has several, on the whole floor of a single one where it
 // fits legibly, and on a narrow (phone) screen where it does not on the floor's full height around its most troubled station.
-import type { FactoryLayout } from "./factoryLayout";
+import { MAIN_FACTORY_KEY } from "./factoryFormation";
 import type { FloorLayout } from "./floorLayout";
 import type { Rect, Size } from "./geometry";
 
@@ -20,8 +20,8 @@ function focusX(floorLayout: FloorLayout): number {
 }
 
 /** The part of the floor that shows one factory whole, its wall included; null when the floor has no such factory. In tiles. */
-export function factoryFrame(floorLayout: FloorLayout, kind: FactoryLayout["kind"]): Rect | null {
-  const rect = floorLayout.factories.find((factory) => factory.kind === kind)?.rect;
+export function factoryFrame(floorLayout: FloorLayout, factoryKey: string): Rect | null {
+  const rect = floorLayout.factories.find((factoryLayout) => factoryLayout.factoryKey === factoryKey)?.rect;
   return rect ? { x: rect.x - WALL_MARGIN, y: rect.y - WALL_MARGIN, w: rect.w + 2 * WALL_MARGIN, h: rect.h + 2 * WALL_MARGIN } : null;
 }
 
@@ -35,7 +35,7 @@ export function wholeFrame(floorLayout: FloorLayout): Rect {
 export function initialFrame(floorLayout: FloorLayout, viewSize: Size): Rect {
   const { width: viewWidth, height: viewHeight } = viewSize;
   if (floorLayout.factories.length > 1 && viewWidth >= NARROW_VIEW_WIDTH) {
-    return (factoryFrame(floorLayout, "main") ?? factoryFrame(floorLayout, floorLayout.factories[0]!.kind))!;
+    return (factoryFrame(floorLayout, MAIN_FACTORY_KEY) ?? factoryFrame(floorLayout, floorLayout.factories[0]!.factoryKey))!;
   }
   const wholeFloor = { x: 0, y: 0, w: floorLayout.width, h: floorLayout.height };
   const pixelsPerTileFittingAll = Math.min(viewWidth / floorLayout.width, viewHeight / floorLayout.height);

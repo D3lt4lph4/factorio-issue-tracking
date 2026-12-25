@@ -633,7 +633,7 @@ describe("layoutFloor", () => {
   const centreX = (rect: Rect) => rect.x + rect.w / 2;
   const bottom = (rect: Rect) => rect.y + rect.h;
   const right = (rect: Rect) => rect.x + rect.w;
-  const factoryLayoutOf = (floorLayout: FloorLayout, kind: "main" | "up" | "down") => floorLayout.factories.find((each) => each.kind === kind)!;
+  const factoryLayoutOf = (floorLayout: FloorLayout, factoryKey: string) => floorLayout.factories.find((each) => each.factoryKey === factoryKey)!;
   const inside = (outer: Rect, inner: Rect) => contains(outer, { x: inner.x, y: inner.y }) && contains(outer, { x: right(inner), y: bottom(inner) });
   /** Everything laid out for one line: its stations, belts, storage, platform or silo, parked tanks and spilled items. */
   const partsOf = (floorLayout: FloorLayout, lineKey: string): Rect[] =>
@@ -668,10 +668,10 @@ describe("layoutFloor", () => {
     const floorLayout = threeFactories();
 
     it("are the main one, the columns flowing up, the columns flowing down", () => {
-      expect(floorLayout.factories.map((each) => [each.kind, each.name, each.lineKeys])).toEqual([
+      expect(floorLayout.factories.map((each) => [each.factoryKey, each.name, each.lineKeys])).toEqual([
         ["main", "Main", ["spec", "dev"]],
-        ["up", "By e-mail", ["mail"]],
-        ["down", "From us", ["us", "them"]],
+        ["By e-mail", "By e-mail", ["mail"]],
+        ["From us", "From us", ["us", "them"]],
       ]);
     });
 
@@ -713,20 +713,20 @@ describe("layoutFloor", () => {
 
   describe("the places of the three factories", () => {
     const floorLayout = threeFactories();
-    const [mainRect, upRect, downRect] = ["main", "up", "down"].map((kind) => factoryLayoutOf(floorLayout, kind as "main" | "up" | "down").rect);
+    const [mainRect, emailFactoryRect, usFactoryRect] = ["main", "By e-mail", "From us"].map((factoryKey) => factoryLayoutOf(floorLayout, factoryKey).rect);
 
     it("put the main factory left of the columns", () => {
-      expect(right(mainRect!)).toBeLessThan(upRect!.x);
-      expect(right(mainRect!)).toBeLessThan(downRect!.x);
+      expect(right(mainRect!)).toBeLessThan(emailFactoryRect!.x);
+      expect(right(mainRect!)).toBeLessThan(usFactoryRect!.x);
     });
 
     it("put the columns flowing up above the columns flowing down", () => {
-      expect(upRect!.x).toBe(downRect!.x);
-      expect(bottom(upRect!)).toBeLessThan(downRect!.y);
+      expect(emailFactoryRect!.x).toBe(usFactoryRect!.x);
+      expect(bottom(emailFactoryRect!)).toBeLessThan(usFactoryRect!.y);
     });
 
     it("are inside the floor", () => {
-      for (const factoryRect of [mainRect!, upRect!, downRect!]) {
+      for (const factoryRect of [mainRect!, emailFactoryRect!, usFactoryRect!]) {
         expect(inside({ x: 0, y: 0, w: floorLayout.width, h: floorLayout.height }, factoryRect)).toBe(true);
       }
     });
@@ -744,7 +744,7 @@ describe("layoutFloor", () => {
   });
   /** The factories a track runs through, in the order of the floor's factories. */
   const enteredBy = (floorLayout: FloorLayout, trackLayout: TrackLayout) =>
-    floorLayout.factories.filter((each) => sidesOf(trackLayout).some((side) => overlaps(groundOf(side), each.rect))).map((each) => each.kind);
+    floorLayout.factories.filter((each) => sidesOf(trackLayout).some((side) => overlaps(groundOf(side), each.rect))).map((each) => each.factoryKey);
   const onTrack = (trackLayout: TrackLayout, stopPoint: Point) =>
     sidesOf(trackLayout).some(
       ({ fromPoint, toPoint }) =>
@@ -766,13 +766,13 @@ describe("layoutFloor", () => {
 
   it("runs each track through the walls of the two factories it links", () => {
     const floorLayout = threeFactories();
-    expect(floorLayout.tracks.map((track) => track.between)).toEqual([
-      ["main", "up"],
-      ["main", "down"],
-      ["up", "down"],
+    expect(floorLayout.tracks.map((track) => track.linkedFactoryKeys)).toEqual([
+      ["main", "By e-mail"],
+      ["main", "From us"],
+      ["By e-mail", "From us"],
     ]);
     for (const track of floorLayout.tracks) {
-      expect(enteredBy(floorLayout, track)).toEqual(track.between);
+      expect(enteredBy(floorLayout, track)).toEqual(track.linkedFactoryKeys);
       // It also runs on the open ground between its two factories.
       expect(track.corners.some((corner) => floorLayout.factories.every((each) => !contains(each.rect, corner)))).toBe(true);
     }
@@ -781,9 +781,9 @@ describe("layoutFloor", () => {
   it("stops the trains of a track once inside each of its two factories", () => {
     const floorLayout = threeFactories();
     for (const track of floorLayout.tracks) {
-      expect(track.stops.map((stop) => stop.factory)).toEqual(track.between);
+      expect(track.stops.map((stop) => stop.factoryKey)).toEqual(track.linkedFactoryKeys);
       for (const stop of track.stops) {
-        expect(contains(factoryLayoutOf(floorLayout, stop.factory).rect, stop.at)).toBe(true);
+        expect(contains(factoryLayoutOf(floorLayout, stop.factoryKey).rect, stop.at)).toBe(true);
         expect(onTrack(track, stop.at)).toBe(true);
       }
     }
@@ -804,7 +804,7 @@ describe("layoutFloor", () => {
     it("have platforms inside a factory, clear of its lines, clear of the tracks", () => {
       expect(floorLayout.stationPlatforms.length).toBeGreaterThan(0);
       for (const stationPlatformLayout of floorLayout.stationPlatforms) {
-        expect(inside(factoryLayoutOf(floorLayout, stationPlatformLayout.factory).rect, stationPlatformLayout.rect)).toBe(true);
+        expect(inside(factoryLayoutOf(floorLayout, stationPlatformLayout.factoryKey).rect, stationPlatformLayout.rect)).toBe(true);
         expect(solids.filter((solid) => overlaps(solid.rect, stationPlatformLayout.rect)).map((solid) => solid.name)).toEqual([]);
         for (const track of floorLayout.tracks) {
           expect(sidesOf(track).some((side) => overlaps(groundOf(side), stationPlatformLayout.rect))).toBe(false);
@@ -818,13 +818,13 @@ describe("layoutFloor", () => {
     const floorLayout = layoutFloor(factory, snapshot(factory));
 
     it("are the main one, then the columns on its right", () => {
-      expect(floorLayout.factories.map((each) => each.kind)).toEqual(["main", "down"]);
-      expect(right(factoryLayoutOf(floorLayout, "main").rect)).toBeLessThan(factoryLayoutOf(floorLayout, "down").rect.x);
+      expect(floorLayout.factories.map((each) => each.factoryKey)).toEqual(["main", "From us"]);
+      expect(right(factoryLayoutOf(floorLayout, "main").rect)).toBeLessThan(factoryLayoutOf(floorLayout, "From us").rect.x);
     });
 
     it("are linked by one track", () => {
-      expect(floorLayout.tracks.map((track) => track.between)).toEqual([["main", "down"]]);
-      expect(enteredBy(floorLayout, floorLayout.tracks[0]!)).toEqual(["main", "down"]);
+      expect(floorLayout.tracks.map((track) => track.linkedFactoryKeys)).toEqual([["main", "From us"]]);
+      expect(enteredBy(floorLayout, floorLayout.tracks[0]!)).toEqual(["main", "From us"]);
     });
 
     it("keep their parts apart", () => {
@@ -838,7 +838,7 @@ describe("layoutFloor", () => {
     const floorLayout = layoutFloor(factory, snapshot(factory));
 
     it("is the main one with every line", () => {
-      expect(floorLayout.factories.map((each) => [each.kind, each.name, each.lineKeys])).toEqual([["main", "Main", ["spec", "dev"]]]);
+      expect(floorLayout.factories.map((each) => [each.factoryKey, each.name, each.lineKeys])).toEqual([["main", "Main", ["spec", "dev"]]]);
     });
 
     it("is laid without any track", () => {
@@ -1120,7 +1120,7 @@ describe("layoutFloor", () => {
     });
 
     it("stand along a rail that crosses the whole factory", () => {
-      const theirsRect = factoryLayoutOf(floorLayout, "down").rect;
+      const theirsRect = factoryLayoutOf(floorLayout, "By e-mail").rect;
       expect(railLayout.rect.x).toBeLessThan(theirsRect.x);
       expect(right(railLayout.rect)).toBeGreaterThan(right(theirsRect));
     });
@@ -1301,7 +1301,7 @@ describe("layoutFloor", () => {
 
     it("stand along a rail that crosses their factory, clear of everything", () => {
       for (const rail of floorLayout.rails) {
-        const theirsRect = factoryLayoutOf(floorLayout, rail.side === "top" ? "up" : "down").rect;
+        const theirsRect = factoryLayoutOf(floorLayout, rail.side === "top" ? "By e-mail" : "From us").rect;
         expect(rail.rect.x).toBeLessThan(theirsRect.x);
         expect(right(rail.rect)).toBeGreaterThan(right(theirsRect));
         expect(solidRects(floorLayout).filter((solid) => overlaps(solid.rect, rail.rect))).toEqual([]);

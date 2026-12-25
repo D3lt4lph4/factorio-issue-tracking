@@ -5052,65 +5052,65 @@
   {
    "lineKey": "questions",
    "x": 3.5,
+   "byEmail": false,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "mail",
    "x": 11.5,
+   "byEmail": true,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": true,
    "flow": "up"
   },
   {
    "lineKey": "calls",
    "x": 20.5,
+   "byEmail": false,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "visits",
    "x": 26.5,
+   "byEmail": false,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "contracts",
    "x": 4.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "renewals",
    "x": 13.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "surveys",
    "x": 23.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "invoices",
    "x": 33.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   }
  ],
@@ -5889,7 +5889,7 @@
  "ores": [],
  "factories": [
   {
-   "kind": "up",
+   "factoryKey": "By train",
    "name": "By train",
    "rect": {
     "x": 0,
@@ -5905,7 +5905,7 @@
    ]
   },
   {
-   "kind": "down",
+   "factoryKey": "From us",
    "name": "From us",
    "rect": {
     "x": 0,
@@ -5923,9 +5923,9 @@
  ],
  "tracks": [
   {
-   "between": [
-    "up",
-    "down"
+   "linkedFactoryKeys": [
+    "By train",
+    "From us"
    ],
    "corners": [
     {
@@ -5947,14 +5947,14 @@
    ],
    "stops": [
     {
-     "factory": "up",
+     "factoryKey": "By train",
      "at": {
       "x": 43,
       "y": 20.25
      }
     },
     {
-     "factory": "down",
+     "factoryKey": "From us",
      "at": {
       "x": 43,
       "y": 104.75
@@ -5965,7 +5965,7 @@
  ],
  "stationPlatforms": [
   {
-   "factory": "up",
+   "factoryKey": "By train",
    "rect": {
     "x": 38.75,
     "y": 18.75,
@@ -5974,7 +5974,7 @@
    }
   },
   {
-   "factory": "down",
+   "factoryKey": "From us",
    "rect": {
     "x": 38.75,
     "y": 103.25,

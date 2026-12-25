@@ -327,29 +327,29 @@
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 38,
     "y": 47,
     "w": 1,
     "h": 10
    },
-   "flow": "south",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "south"
   },
   {
    "lineKey": "development",
+   "state": "stopped",
+   "stepLabel": null,
+   "overflow": null,
    "rect": {
     "x": 38,
     "y": 58,
     "w": 1,
     "h": 9
    },
-   "flow": "north",
-   "state": "stopped",
-   "stepLabel": null,
-   "overflow": null
+   "flow": "north"
   },
   {
    "lineKey": "development",
@@ -9029,65 +9029,65 @@
   {
    "lineKey": "questions",
    "x": 137.5,
+   "byEmail": false,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "mail",
    "x": 145.5,
+   "byEmail": true,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": true,
    "flow": "up"
   },
   {
    "lineKey": "calls",
    "x": 154.5,
+   "byEmail": false,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "visits",
    "x": 160.5,
+   "byEmail": false,
    "top": 3.25,
    "bottom": 30.25,
-   "byEmail": false,
    "flow": "up"
   },
   {
    "lineKey": "contracts",
    "x": 138.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "renewals",
    "x": 147.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "surveys",
    "x": 157.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   },
   {
    "lineKey": "invoices",
    "x": 167.5,
+   "byEmail": false,
    "top": 99.25,
    "bottom": 117.25,
-   "byEmail": false,
    "flow": "down"
   }
  ],
@@ -10540,7 +10540,7 @@
  ],
  "factories": [
   {
-   "kind": "main",
+   "factoryKey": "main",
    "name": "Main",
    "rect": {
     "x": 0,
@@ -10559,7 +10559,7 @@
    ]
   },
   {
-   "kind": "up",
+   "factoryKey": "By train",
    "name": "By train",
    "rect": {
     "x": 134,
@@ -10575,7 +10575,7 @@
    ]
   },
   {
-   "kind": "down",
+   "factoryKey": "From us",
    "name": "From us",
    "rect": {
     "x": 134,
@@ -10593,9 +10593,9 @@
  ],
  "tracks": [
   {
-   "between": [
+   "linkedFactoryKeys": [
     "main",
-    "up"
+    "By train"
    ],
    "corners": [
     {
@@ -10625,14 +10625,14 @@
    ],
    "stops": [
     {
-     "factory": "main",
+     "factoryKey": "main",
      "at": {
       "x": 72,
       "y": 50
      }
     },
     {
-     "factory": "up",
+     "factoryKey": "By train",
      "at": {
       "x": 149,
       "y": 2
@@ -10641,9 +10641,9 @@
    ]
   },
   {
-   "between": [
+   "linkedFactoryKeys": [
     "main",
-    "down"
+    "From us"
    ],
    "corners": [
     {
@@ -10673,14 +10673,14 @@
    ],
    "stops": [
     {
-     "factory": "main",
+     "factoryKey": "main",
      "at": {
       "x": 72,
       "y": 71
      }
     },
     {
-     "factory": "down",
+     "factoryKey": "From us",
      "at": {
       "x": 153,
       "y": 118.5
@@ -10689,9 +10689,9 @@
    ]
   },
   {
-   "between": [
-    "up",
-    "down"
+   "linkedFactoryKeys": [
+    "By train",
+    "From us"
    ],
    "corners": [
     {
@@ -10713,14 +10713,14 @@
    ],
    "stops": [
     {
-     "factory": "up",
+     "factoryKey": "By train",
      "at": {
       "x": 177,
       "y": 20.25
      }
     },
     {
-     "factory": "down",
+     "factoryKey": "From us",
      "at": {
       "x": 177,
       "y": 104.75
@@ -10731,7 +10731,7 @@
  ],
  "stationPlatforms": [
   {
-   "factory": "main",
+   "factoryKey": "main",
    "rect": {
     "x": 67.75,
     "y": 48.5,
@@ -10740,7 +10740,7 @@
    }
   },
   {
-   "factory": "main",
+   "factoryKey": "main",
    "rect": {
     "x": 67.75,
     "y": 69.5,
@@ -10749,7 +10749,7 @@
    }
   },
   {
-   "factory": "up",
+   "factoryKey": "By train",
    "rect": {
     "x": 172.75,
     "y": 18.75,
@@ -10758,7 +10758,7 @@
    }
   },
   {
-   "factory": "down",
+   "factoryKey": "From us",
    "rect": {
     "x": 172.75,
     "y": 103.25,
