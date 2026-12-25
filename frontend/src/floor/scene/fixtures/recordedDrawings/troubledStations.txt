@@ -1,0 +1,645 @@
+0/0/4/57 LineName at 0 1630
+0/0/4/57/0 Text
+  text "MAIN" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/58 LineName at 5360 -50
+0/0/4/58/0 Text
+  text "BY TRAIN" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/59 LineName at 5360 3750
+0/0/4/59/0 Text
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM US" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/60 LineName at 5736 1270
+0/0/4/60/0 Text scale 0.795846 0.795846
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON BY E-MAIL" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/61 LineName at 5416 3850
+0/0/4/61/0 Text scale 0.56786 0.56786
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM US" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/62 LineName at 6536 3850
+0/0/4/62/0 Text scale 0.274155 0.274155
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON ACCOUNTS" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/0/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/0/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/1/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/1/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/2/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/2/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/3/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/3/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 168 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/4/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/4/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/5/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/5/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/6/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/6/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/7/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/7/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/8/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/8/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 168 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/9/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/9/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/10/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/10/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/11/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/11/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/12/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/12/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/13/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/13/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/14/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/14/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/15/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/15/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/16/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/16/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/17/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/17/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 168 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/18/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/18/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/19/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/19/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/20/7 Text at 1 -20 anchor 0 1
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/20/8 Text at 1 126
+  text "⚠ 2 lack a reviewer" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 248 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/6/0/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/0/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/2/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/2/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/3/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/4/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/5/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/6/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/7/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/8/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/9/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/10/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/10/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/11/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/12/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/13/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/13/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/15/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/15/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/16/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/17/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/17/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/19/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/20/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/21/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/21/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/22/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/23/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/24/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/25/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/25/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/27/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/27/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/28/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/29/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/30/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/31/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/31/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/33/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/33/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/34/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/35/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/36/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/37/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/37/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/39/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/39/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/40/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/41/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/42/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/43/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/43/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/45/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/45/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/46/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/47/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/48/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/49/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/49/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/51/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/51/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/52/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/53/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/54/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/54/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/56/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/56/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/57/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/58/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/59/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/60/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/61/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/62/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/62/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/64/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/64/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/65/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/66/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/67/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/68/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/69/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/70/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/71/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/71/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/73/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/73/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/74/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/75/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/76/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/77/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/77/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/79/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/79/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/80/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/81/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/82/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/83/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/83/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/85/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/85/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/86/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/87/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/88/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/89/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/89/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/90/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/91/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/91/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/93/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/93/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/94/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/95/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/96/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/96/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/98/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/98/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/99/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/100/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/101/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/102/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/103/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/104/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/105/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/105/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/107/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/107/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/108/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/109/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/110/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/112/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/112/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/113/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/114/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/115/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/116/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/116/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/118/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/118/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/119/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/120/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/121/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/122/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/122/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/124/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/124/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/125/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/126/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/127/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/128/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/128/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/130/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/130/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/131/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/132/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/133/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/133/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/134/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/135/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/136/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/137/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/137/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/139/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/139/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/140/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/141/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/142/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/143/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/6/143/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/145/0 Sprite anchor 0.5 0.5
+  texture painted 3
+0/0/6/145/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
+  texture painted 5
+0/0/6/146/0 Sprite anchor 0.5 0.5
+  texture painted 4
+0/0/8/0/0 Text scale 0.666667 0.666667
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/1/0 Text
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/2/0 Text scale 0.538462 0.538462
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/3/0 Text scale 0.666667 0.666667
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/4/0 Text scale 0.666667 0.666667
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/5/0 Text
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/6/0 Text scale 0.538462 0.538462
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/7/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/8/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/9/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/10/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/11/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/12/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/13/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/14/0 Text scale 0.320513 0.320513
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/0/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/1/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/2/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/3/1 Text at 84 10 scale 0.140255 0.140255 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/4/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/5/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/6/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/7/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/8/1 Text at 84 10 scale 0.140255 0.140255 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/9/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/10/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/11/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/12/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/13/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/14/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/15/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/16/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/17/1 Text at 84 10 scale 0.140255 0.140255 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/18/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/19/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/20/1 Text at 124 10 scale 0.213115 0.213115 anchor 0.5 0
+  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/21/0 Text scale 0.333333 0.333333
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/22/0 Text scale 0.589744 0.589744
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/23/0 Text scale 0.269231 0.269231
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/24/0 Text scale 0.333333 0.333333
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/25/0 Text scale 0.333333 0.333333
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/26/0 Text scale 0.75 0.75
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/27/0 Text scale 0.269231 0.269231
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/28/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/29/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/30/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/31/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/32/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/33/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/34/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/35/0 Text scale 0.160256 0.160256
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

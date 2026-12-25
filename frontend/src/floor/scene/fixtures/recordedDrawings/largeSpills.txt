@@ -1,0 +1,128 @@
+0/0/4/19/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/19/1 Text at 59.2 30 anchor 0.5 0.5
+  text "12" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/20/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/20/1 Text at 59.2 30 anchor 0.5 0.5
+  text "6" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/21/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/21/1 Text at 59.2 30 anchor 0.5 0.5
+  text "18" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/22/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/22/1 Text at 59.2 30 anchor 0.5 0.5
+  text "6" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/23/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/23/1 Text at 59.2 30 anchor 0.5 0.5
+  text "6" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/24/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/24/1 Text at 59.2 30 anchor 0.5 0.5
+  text "6" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/25/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/25/1 Text at 59.2 30 anchor 0.5 0.5
+  text "6" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/26/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [35.927726 14.077784 41.522216 21.127726 34.472274 26.722216 28.877784 19.672274]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [19.132267 25.660243 21.539757 34.332267 12.867733 36.739757 10.460243 28.067733]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [25.095688 27.683712 33.916288 25.895688 35.704312 34.716288 26.883712 36.504312]
+0/0/4/26/1 Text at 59.2 30 anchor 0.5 0.5
+  text "12" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

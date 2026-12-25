@@ -1,0 +1,13 @@
+0/0/5/1/9 Graphics
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 9
+0/1 ItemTooltip at 1087 746
+0/1/0 Graphics
+  fill #15191e alpha 0.96: roundRect 0 0 168 49 6
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: roundRect 0 0 168 49 6
+  fill #9c2a1e alpha 1: moveTo 0 0, roundRect 6 8 4 33 2
+0/1/1 Text at 16 8
+  text "#20002 Item 20002" resolution 1
+  style size 13 weight 600 fill #eef1f5 align left letter spacing 0 line height 16 wrap 244 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/1/2 Text at 16 27
+  text "12 of 2 days in step" resolution 1
+  style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

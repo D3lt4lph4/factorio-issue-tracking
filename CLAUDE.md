@@ -107,14 +107,16 @@ issue-factory/
       │  │               lineWithFloor (each configured line joined with its floor, an error naming the line when a part is missing), lineTree (which lines feed which), geometry, floorMeasures (every size, in tiles),
       │  │               hitTest (item, storage, spilled items, parked tank, ore patch, silo, station, belt), detailLevel (zoom -> detailed/simplified blend), initialFrame (what the view opens on; phone: floor height around the most troubled station);
       │  │               recordedLayouts.test.ts compares layouts with fixtures/recordedLayouts/*.json (RECORD_LAYOUT=1 records them again after a wanted change);
-      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items), everyPartFloor.ts (a made-up floor with the parts the sample lacks)
+      │  │               fixtures/ = a recorded /api/factory and /api/floor of the sample data, stressSnapshot.ts (300 items), everyPartFloor.ts (a made-up floor with the parts the sample lacks), recordedFloors.ts (the floors whose layout and drawing are recorded)
       │  ├─ travel/      pure TS: snapshotDiff (which items moved, were taken out of a storage, entered, left and to which chest), travelPath (the way along the
       │  │               belts through corners and mergers), pathPoint (point along a path), travelPlan (first-load slide, reload travels)
       │  └─ scene/       Pixi v8 only, one file per thing drawn or animated: FloorScene (assembles them, one ticker, reuses objects
       │                  across reloads via reuseByKey), FloorTiles, Belt, BeltCorner, BeltTee, Merger, Chest (an exit chest), RocketSilo (a line's silo, large or small: the rocket being loaded, its count, the last launch), Spill (the items spilled beside a line), ParkedTank (the tank of the items set aside, its count and its pipe), OrePatch, StorageTank (sight-glass gauge, count, outlet, overflowing look), Machine (a station:
       │                  MachineBody silhouettes, StatusLight, MachineRotor, Beacon, OutputGate), Arm, Item, ItemTravel, ItemTooltip,
       │                  StationBlock and LineName (the simplified level), DetailLevel, Camera (pan, zoom, pinch, fit, taps, hover),
-      │                  floorText, floorPalette, mixedColour (a colour between two others)
+      │                  floorText, floorPalette, mixedColour (a colour between two others);
+      │                  recordedDrawing.test.ts compares everything drawn with fixtures/recordedDrawings/ (RECORD_DRAWING=1 records them again after a wanted change);
+      │                  fixtures/ = sceneWithoutRenderer (a real FloorScene without a browser), writtenDrawing (the display tree as text), changedFloors (floors with the looks the other fixtures lack)
       ├─ feature/        FeatureCards.vue, selectedFeature.ts, featureCounts.ts (the count lines of the cards), featureStateWords.ts (stuck, no work item, not started or moving), featureLink.ts
       ├─ station/        StationPanel.vue, selectedStation.ts, stationExplanation.ts (the state sentence), warningWords.ts (also used by storage/)
       ├─ storage/        StoragePanel.vue (a storage's items in priority order), selectedStorage.ts

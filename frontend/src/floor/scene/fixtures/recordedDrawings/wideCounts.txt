@@ -1,0 +1,327 @@
+0/0/1/0/2/0 Graphics at 5500 80
+  fill #14171b alpha 1: roundRect -61.08 -29 30 58 3
+  fill #14171b alpha 1: moveTo 0 0, roundRect 31.08 -29 30 58 3
+  fill #000000 alpha 0.4: moveTo 0 0, roundRect -68 -20 144 50 5
+  fill #55606e alpha 1: moveTo 0 0, roundRect -72 -25 144 50 5
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect -67 -20 134 40 3
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 -18 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 -18 1 16
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 2 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 2 1 16
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 20 2 5
+0/0/1/0/2/5 Graphics at 6180 80
+  fill #14171b alpha 1: roundRect -61.08 -29 30 58 3
+  fill #14171b alpha 1: moveTo 0 0, roundRect 31.08 -29 30 58 3
+  fill #000000 alpha 0.4: moveTo 0 0, roundRect -68 -20 144 50 5
+  fill #55606e alpha 1: moveTo 0 0, roundRect -72 -25 144 50 5
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect -67 -20 134 40 3
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 -18 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 -18 1 16
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 2 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 2 1 16
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 20 2 5
+0/0/1/0/2/7 Graphics at 6420 80
+  fill #14171b alpha 1: roundRect -61.08 -29 30 58 3
+  fill #14171b alpha 1: moveTo 0 0, roundRect 31.08 -29 30 58 3
+  fill #000000 alpha 0.4: moveTo 0 0, roundRect -68 -20 144 50 5
+  fill #55606e alpha 1: moveTo 0 0, roundRect -72 -25 144 50 5
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect -67 -20 134 40 3
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 -18 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 -18 1 16
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 2 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 2 1 16
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 20 2 5
+0/0/1/0/2/12 Graphics at 5900 4740 rotation 3.141593
+  fill #14171b alpha 1: roundRect -61.08 -29 30 58 3
+  fill #14171b alpha 1: moveTo 0 0, roundRect 31.08 -29 30 58 3
+  fill #000000 alpha 0.4: moveTo 0 0, roundRect -68 -20 144 50 5
+  fill #55606e alpha 1: moveTo 0 0, roundRect -72 -25 144 50 5
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect -67 -20 134 40 3
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 -18 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 -18 1 16
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 2 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 2 1 16
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 20 2 5
+0/0/1/0/2/15 Graphics at 6300 4740 rotation 3.141593
+  fill #14171b alpha 1: roundRect -61.08 -29 30 58 3
+  fill #14171b alpha 1: moveTo 0 0, roundRect 31.08 -29 30 58 3
+  fill #000000 alpha 0.4: moveTo 0 0, roundRect -68 -20 144 50 5
+  fill #55606e alpha 1: moveTo 0 0, roundRect -72 -25 144 50 5
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect -67 -20 134 40 3
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 -18 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 -18 1 16
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 2 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 2 1 16
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 20 2 5
+0/0/1/0/2/18 Graphics at 6700 4740 rotation 3.141593
+  fill #14171b alpha 1: roundRect -61.08 -29 30 58 3
+  fill #14171b alpha 1: moveTo 0 0, roundRect 31.08 -29 30 58 3
+  fill #000000 alpha 0.4: moveTo 0 0, roundRect -68 -20 144 50 5
+  fill #55606e alpha 1: moveTo 0 0, roundRect -72 -25 144 50 5
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect -67 -20 134 40 3
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 -18 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 -18 1 16
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect -63 2 13 16 2
+  fill #000000 alpha 0.25: moveTo 0 0, rect -57 2 1 16
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -37 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect -1 20 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 -25 2 5
+  fill #2b323c alpha 1: moveTo 0 0, rect 35 20 2 5
+0/0/4/4/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 8
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 0 0 120 120 8
+  fill #3b3a33 alpha 1: moveTo 0 0, roundRect 4 4 112 112 5
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 5 11 40 98 6
+  fill #14181d alpha 1: moveTo 0 0, roundRect 8 14 34 92 4
+  fill #c8452f alpha 1: moveTo 0 0, poly [12 98 19 76 19 98]
+  fill #c8452f alpha 1: moveTo 0 0, poly [38 98 31 76 31 98]
+  fill #e6e9ee alpha 1: moveTo 0 0, roundRect 18 36 14 62 3
+  fill #c8452f alpha 1: moveTo 0 0, poly [18 38 25 24 32 38]
+  fill #c8452f alpha 1: moveTo 0 0, rect 18 84 14 3
+  fill #14181d alpha 1: moveTo 0 0, circle 25 48 3
+  fill #000000 alpha 0.18: moveTo 0 0, rect 28 38 2 58
+0/0/4/4/2 Text at 83 55.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/4/3 Text at 83 73.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 66 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/5/2 Text at 83 55.2 scale 0.42328 0.42328 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/6/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 8
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 0 0 120 120 8
+  fill #3b3a33 alpha 1: moveTo 0 0, roundRect 4 4 112 112 5
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 5 11 40 98 6
+  fill #14181d alpha 1: moveTo 0 0, roundRect 8 14 34 92 4
+  fill #c8452f alpha 1: moveTo 0 0, poly [12 98 19 76 19 98]
+  fill #c8452f alpha 1: moveTo 0 0, poly [38 98 31 76 31 98]
+  fill #e6e9ee alpha 1: moveTo 0 0, roundRect 18 36 14 62 3
+  fill #c8452f alpha 1: moveTo 0 0, poly [18 38 25 24 32 38]
+  fill #c8452f alpha 1: moveTo 0 0, rect 18 84 14 3
+  fill #14181d alpha 1: moveTo 0 0, circle 25 48 3
+  fill #000000 alpha 0.18: moveTo 0 0, rect 28 38 2 58
+0/0/4/6/2 Text at 83 55.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/6/3 Text at 83 73.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 66 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/7/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 8
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 0 0 120 120 8
+  fill #3b3a33 alpha 1: moveTo 0 0, roundRect 4 4 112 112 5
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 5 11 40 98 6
+  fill #14181d alpha 1: moveTo 0 0, roundRect 8 14 34 92 4
+  fill #c8452f alpha 1: moveTo 0 0, poly [12 98 19 76 19 98]
+  fill #c8452f alpha 1: moveTo 0 0, poly [38 98 31 76 31 98]
+  fill #e6e9ee alpha 1: moveTo 0 0, roundRect 18 36 14 62 3
+  fill #c8452f alpha 1: moveTo 0 0, poly [18 38 25 24 32 38]
+  fill #c8452f alpha 1: moveTo 0 0, rect 18 84 14 3
+  fill #14181d alpha 1: moveTo 0 0, circle 25 48 3
+  fill #000000 alpha 0.18: moveTo 0 0, rect 28 38 2 58
+0/0/4/7/2 Text at 83 55.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/7/3 Text at 83 73.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 66 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/8/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 8
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 0 0 120 120 8
+  fill #3b3a33 alpha 1: moveTo 0 0, roundRect 4 4 112 112 5
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 5 11 40 98 6
+  fill #14181d alpha 1: moveTo 0 0, roundRect 8 14 34 92 4
+  fill #c8452f alpha 1: moveTo 0 0, poly [12 98 19 76 19 98]
+  fill #c8452f alpha 1: moveTo 0 0, poly [38 98 31 76 31 98]
+  fill #e6e9ee alpha 1: moveTo 0 0, roundRect 18 36 14 62 3
+  fill #c8452f alpha 1: moveTo 0 0, poly [18 38 25 24 32 38]
+  fill #c8452f alpha 1: moveTo 0 0, rect 18 84 14 3
+  fill #14181d alpha 1: moveTo 0 0, circle 25 48 3
+  fill #000000 alpha 0.18: moveTo 0 0, rect 28 38 2 58
+0/0/4/8/2 Text at 83 55.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/8/3 Text at 83 73.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 66 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/9/2 Text at 83 55.2 scale 0.42328 0.42328 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/10/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 8
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 0 0 120 120 8
+  fill #3b3a33 alpha 1: moveTo 0 0, roundRect 4 4 112 112 5
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 9 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 9 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, circle 111 111 2.2
+  fill #c9a54a alpha 1: moveTo 0 0, roundRect 5 11 40 98 6
+  fill #14181d alpha 1: moveTo 0 0, roundRect 8 14 34 92 4
+  fill #c8452f alpha 1: moveTo 0 0, poly [12 98 19 76 19 98]
+  fill #c8452f alpha 1: moveTo 0 0, poly [38 98 31 76 31 98]
+  fill #e6e9ee alpha 1: moveTo 0 0, roundRect 18 36 14 62 3
+  fill #c8452f alpha 1: moveTo 0 0, poly [18 38 25 24 32 38]
+  fill #c8452f alpha 1: moveTo 0 0, rect 18 84 14 3
+  fill #14181d alpha 1: moveTo 0 0, circle 25 48 3
+  fill #000000 alpha 0.18: moveTo 0 0, rect 28 38 2 58
+0/0/4/10/2 Text at 83 55.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/10/3 Text at 83 73.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 66 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/11/2 Text at 60 60 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/11/3 Text at 60 78 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/12/2 Text at 60 60 scale 0.687831 0.687831 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/13/2 Text at 60 60 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/13/3 Text at 60 78 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/14/2 Text at 60 60 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/14/3 Text at 60 78 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/15/2 Text at 60 43.2 scale 0.687831 0.687831 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/16/2 Text at 60 43.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/16/3 Text at 60 61.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/17/2 Text at 60 43.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/17/3 Text at 60 61.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/18/2 Text at 60 43.2 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/18/3 Text at 60 61.2 anchor 0.5 0
+  text "Sprint to 19 Dec" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/50/1 Graphics
+  fill #3fa7b8 alpha 1: roundRect 13 23 22 76 2
+  fill #7fd3df alpha 1: moveTo 0 0, rect 13 23 22 2
+0/0/4/50/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #eef1f5 align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/51/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #ffb08a align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/52/0 Graphics
+  fill #1d4470 alpha 1: rect 114 52 26 16
+  fill #3fa7b8 alpha 1: moveTo 0 0, rect 114 56 24 8
+  fill #272d35 alpha 1: moveTo 0 0, rect 136 50 5 20
+  fill #000000 alpha 0.45: moveTo 0 0, roundRect 5 7 120 120 16
+  fill #1d4470 alpha 1: moveTo 0 0, roundRect 0 0 120 120 16
+  fill #2f6aa8 alpha 1: moveTo 0 0, roundRect 3 3 114 114 13
+  fill #4f8dcc alpha 0.55: moveTo 0 0, rect 42 6 5 108
+  fill #000000 alpha 0.18: moveTo 0 0, rect 106 6 8 108
+  fill #4f8dcc alpha 1: moveTo 0 0, ellipse 60 10 52 5
+  stroke #1d4470 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, ellipse 60 10 52 5
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 36 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 39 114 1
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 88.8 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 91.8 114 1
+  fill #f1f3f6 alpha 1: moveTo 0 0, roundRect 76 20 30 20 2
+  stroke #1d4470 alpha 1 width 1.6 cap butt join miter alignment 0.5 miter 10: moveTo 76 21, lineTo 91 32, lineTo 106 21
+  fill #d64b3a alpha 1: moveTo 106 21, rect 117 14 3 30
+  fill #d64b3a alpha 1: moveTo 0 0, rect 117 14 13 9
+  fill #272d35 alpha 1: moveTo 0 0, roundRect 9 19 30 84 5
+  fill #10161c alpha 1: moveTo 0 0, roundRect 12 22 24 78 3
+0/0/4/52/1 Graphics
+  fill #3fa7b8 alpha 0.45: roundRect 13 23 22 76 2
+  fill #7fd3df alpha 0.45: moveTo 0 0, rect 13 23 22 2
+0/0/4/52/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #eef1f5 align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/53/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #ffb08a align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/54/0 Graphics
+  fill #2c333c alpha 1: rect 114 52 26 16
+  fill #3fa7b8 alpha 1: moveTo 0 0, rect 114 56 24 8
+  fill #272d35 alpha 1: moveTo 0 0, rect 136 50 5 20
+  fill #000000 alpha 0.45: moveTo 0 0, roundRect 5 7 120 120 16
+  fill #2c333c alpha 1: moveTo 0 0, roundRect 0 0 120 120 16
+  fill #46505c alpha 1: moveTo 0 0, roundRect 3 3 114 114 13
+  fill #5d6976 alpha 0.55: moveTo 0 0, rect 42 6 5 108
+  fill #000000 alpha 0.18: moveTo 0 0, rect 106 6 8 108
+  fill #5d6976 alpha 1: moveTo 0 0, ellipse 60 10 52 5
+  stroke #2c333c alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, ellipse 60 10 52 5
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 36 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 39 114 1
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 88.8 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 91.8 114 1
+  fill #272d35 alpha 1: moveTo 0 0, roundRect 9 19 30 84 5
+  fill #10161c alpha 1: moveTo 0 0, roundRect 12 22 24 78 3
+0/0/4/54/1 Graphics
+  fill #3fa7b8 alpha 0.45: roundRect 13 23 22 76 2
+  fill #7fd3df alpha 0.45: moveTo 0 0, rect 13 23 22 2
+0/0/4/54/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #eef1f5 align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/55/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #ffb08a align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/56/5 Text at 80 60 scale 0.438596 0.438596 anchor 0.5 0.5
+  text "1234567" resolution 3
+  style size 38 weight 700 fill #eef1f5 align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

@@ -1,0 +1,1274 @@
+0/0/5/0/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/0/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/0/5/0 Graphics
+0/0/5/0/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/0/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/1/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/1/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/1/3 Beacon at 78 -4 hidden
+0/0/5/1/5/0 Graphics
+0/0/5/1/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/1/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/2/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/2/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/2/5/0 Graphics
+0/0/5/2/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/2/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/3/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 160 120 12
+  fill #15191e alpha 1: moveTo 0 0, roundRect 28.8 -13 73.6 18 9
+  fill #4f9a94 alpha 1: moveTo 0 0, roundRect 30.8 -11 69.6 14 7
+  fill #ffffff alpha 0.22: moveTo 0 0, roundRect 34.8 -9 61.6 3 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 44.8 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, rect 80 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 160 120 12
+  fill #3d515b alpha 1: moveTo 0 0, roundRect 2.5 2.5 155 115 12
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 144 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 144 3
+  fill #475864 alpha 1: moveTo 0 0, roundRect 6 6 148 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 148 3
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 154 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 142 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 142 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 38 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 38 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 40 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 38 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 38 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 40 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 68 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 68 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 70 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 68 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 68 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 70 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 98 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 98 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 100 74 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 153 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 155 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 153 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 153 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 151 115.5 1.6
+0/0/5/3/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 162 122 6
+0/0/5/3/5/0 Graphics
+0/0/5/3/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/3/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/4/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 3
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -11 50.4 14 2
+  fill #a8835a alpha 1: moveTo 0 0, roundRect 26 -9 46.4 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 35.6 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 48.2 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 60.8 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 68.4 -17 2 8
+  fill #a8835a alpha 1: moveTo 0 0, circle 69.4 -17 2
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 3
+  fill #4c4d52 alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 3
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #50565f alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/4/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/4/3 Beacon at 78 -4 hidden
+0/0/5/4/5/0 Graphics
+0/0/5/4/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/4/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/5/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/5/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/5/5/0 Graphics
+0/0/5/5/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/5/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/6/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/6/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/6/3 Beacon at 78 -4 hidden
+0/0/5/6/5/0 Graphics
+0/0/5/6/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/6/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/7/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/7/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/7/5/0 Graphics
+0/0/5/7/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/7/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/8/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 155 7 165 17 165 117 155 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 48 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 50 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 46 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 50 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 150 0 160 10 160 110 150 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 147.5 2.5 157.5 12.5 157.5 107.5 147.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 144 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 144 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 148 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 148 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 154 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 142 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 142 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 23 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 23 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 25 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 23 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 23 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 25 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 53 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 53 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 55 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 53 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 53 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 55 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 83 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 83 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 85 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 83 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 83 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 85 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 113 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 113 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 115 74 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 153 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 155 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 153 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 153 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 151 115.5 1.6
+0/0/5/8/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 162 122 6
+0/0/5/8/5/0 Graphics
+0/0/5/8/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/8/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/9/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 12
+  fill #15191e alpha 1: moveTo 0 0, roundRect 21.6 -13 55.2 18 9
+  fill #4f9a94 alpha 1: moveTo 0 0, roundRect 23.6 -11 51.2 14 7
+  fill #ffffff alpha 0.22: moveTo 0 0, roundRect 27.6 -9 43.2 3 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 33.6 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, rect 60 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 12
+  fill #3d515b alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 12
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #475864 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/9/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/9/3 Beacon at 78 -4 hidden
+0/0/5/9/5/0 Graphics
+0/0/5/9/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/9/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/10/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 3
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -11 50.4 14 2
+  fill #a8835a alpha 1: moveTo 0 0, roundRect 26 -9 46.4 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 35.6 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 48.2 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 60.8 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 68.4 -17 2 8
+  fill #a8835a alpha 1: moveTo 0 0, circle 69.4 -17 2
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 3
+  fill #4c4d52 alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 3
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #50565f alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/10/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/10/5/0 Graphics
+0/0/5/10/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/10/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/11/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/11/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/11/3 Beacon at 78 -4 hidden
+0/0/5/11/5/0 Graphics
+0/0/5/11/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/11/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/12/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/12/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/12/3 Beacon at 78 -4 hidden
+0/0/5/12/5/0 Graphics
+0/0/5/12/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/12/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/13/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/13/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/13/5/0 Graphics
+0/0/5/13/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/13/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/14/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/14/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/14/3 Beacon at 78 -4 hidden
+0/0/5/14/5/0 Graphics
+0/0/5/14/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/14/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/15/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 12
+  fill #15191e alpha 1: moveTo 0 0, roundRect 21.6 -13 55.2 18 9
+  fill #4f9a94 alpha 1: moveTo 0 0, roundRect 23.6 -11 51.2 14 7
+  fill #ffffff alpha 0.22: moveTo 0 0, roundRect 27.6 -9 43.2 3 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 33.6 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, rect 60 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 12
+  fill #3d515b alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 12
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #475864 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/15/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/15/5/0 Graphics
+0/0/5/15/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/15/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/16/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 3
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -11 50.4 14 2
+  fill #a8835a alpha 1: moveTo 0 0, roundRect 26 -9 46.4 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 35.6 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 48.2 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 60.8 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 68.4 -17 2 8
+  fill #a8835a alpha 1: moveTo 0 0, circle 69.4 -17 2
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 3
+  fill #4c4d52 alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 3
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #50565f alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/16/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/16/3 Beacon at 78 -4 hidden
+0/0/5/16/5/0 Graphics
+0/0/5/16/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/16/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/17/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 160 120 3
+  fill #15191e alpha 1: moveTo 0 0, roundRect 32 -11 67.2 14 2
+  fill #a8835a alpha 1: moveTo 0 0, roundRect 34 -9 63.2 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 47.8 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 64.6 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 81.4 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 93.2 -17 2 8
+  fill #a8835a alpha 1: moveTo 0 0, circle 94.2 -17 2
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 160 120 3
+  fill #4c4d52 alpha 1: moveTo 0 0, roundRect 2.5 2.5 155 115 3
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 144 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 144 3
+  fill #50565f alpha 1: moveTo 0 0, roundRect 6 6 148 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 148 3
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 154 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 142 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 142 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 38 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 38 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 40 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 38 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 38 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 40 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 68 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 68 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 70 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 68 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 68 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 70 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 98 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 98 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 100 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 98 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 98 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 100 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 153 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 155 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect 153 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect 153 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 151 115.5 1.6
+0/0/5/17/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 162 122 6
+0/0/5/17/5/0 Graphics
+0/0/5/17/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/17/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/18/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/18/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/18/3 Beacon at 78 -4 hidden
+0/0/5/18/5/0 Graphics
+0/0/5/18/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/18/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/19/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/19/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/19/3 Beacon at 78 -4 hidden
+0/0/5/19/5/0 Graphics
+0/0/5/19/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/19/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/20/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 240 120 12
+  fill #15191e alpha 1: moveTo 0 0, roundRect 43.2 -13 110.4 18 9
+  fill #4f9a94 alpha 1: moveTo 0 0, roundRect 45.2 -11 106.4 14 7
+  fill #ffffff alpha 0.22: moveTo 0 0, roundRect 49.2 -9 98.4 3 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 67.2 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, rect 120 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 240 120 12
+  fill #3d515b alpha 1: moveTo 0 0, roundRect 2.5 2.5 235 115 12
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 224 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 224 3
+  fill #475864 alpha 1: moveTo 0 0, roundRect 6 6 228 31 3
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 6 36 228 3
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 234 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 222 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 222 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 93 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 93 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 95 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 93 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 93 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 95 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 123 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 123 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 125 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 123 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 123 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 125 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 153 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 153 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 155 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 153 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 153 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 155 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 183 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 183 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 185 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 183 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 183 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 185 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 233 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 235 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 233 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 233 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 231 115.5 1.6
+0/0/5/20/1 Graphics
+  stroke #6fa8dc alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 242 122 6
+0/0/5/20/5/0 Graphics
+0/0/5/20/5/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/5/20/6 Text at 30 21 anchor 0 0.5
+  text "IDLE" resolution 3
+  style size 11 weight 700 fill #6fa8dc align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/7/1/1 Container rotation -1.25
+0/0/7/1/1/1 Container at 25 0 rotation 2.35
+0/0/7/2/1 Container rotation -1.25
+0/0/7/2/1/1 Container at 25 0 rotation 2.35
+0/0/7/3/1 Container rotation -1.25
+0/0/7/3/1/1 Container at 25 0 rotation 2.35
+0/0/7/4/1 Container rotation -1.25
+0/0/7/4/1/1 Container at 25 0 rotation 2.35
+0/0/7/5/1 Container rotation -1.25
+0/0/7/5/1/1 Container at 25 0 rotation 2.35
+0/0/7/6/1 Container rotation -1.25
+0/0/7/6/1/1 Container at 25 0 rotation 2.35
+0/0/7/7/1 Container rotation -1.25
+0/0/7/7/1/1 Container at 25 0 rotation 2.35
+0/0/7/8/1 Container rotation -1.25
+0/0/7/8/1/1 Container at 25 0 rotation 2.35
+0/0/7/9/1 Container rotation -1.25
+0/0/7/9/1/1 Container at 25 0 rotation 2.35
+0/0/7/10/1 Container rotation -1.25
+0/0/7/10/1/1 Container at 25 0 rotation 2.35
+0/0/7/11/1 Container rotation -1.25
+0/0/7/11/1/1 Container at 25 0 rotation 2.35
+0/0/7/12/1 Container rotation -1.25
+0/0/7/12/1/1 Container at 25 0 rotation 2.35
+0/0/7/14/1 Container rotation -1.25
+0/0/7/14/1/1 Container at 25 0 rotation 2.35
+0/0/7/16/1 Container rotation -1.25
+0/0/7/16/1/1 Container at 25 0 rotation 2.35
+0/0/7/17/1 Container rotation -1.25
+0/0/7/17/1/1 Container at 25 0 rotation 2.35
+0/0/7/18/1 Container rotation -1.25
+0/0/7/18/1/1 Container at 25 0 rotation 2.35
+0/0/7/19/1 Container rotation -1.25
+0/0/7/19/1/1 Container at 25 0 rotation 2.35
+0/0/7/20/1 Container rotation -1.25
+0/0/7/20/1/1 Container at 25 0 rotation 2.35
+0/0/10/0/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/0/4/0 Graphics
+0/0/10/0/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/1/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/1/4/0 Graphics
+0/0/10/1/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/2/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/2/4/0 Graphics
+0/0/10/2/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/3/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 168 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 168 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 168 148 10
+0/0/10/3/4/0 Graphics
+0/0/10/3/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/4/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/4/4/0 Graphics
+0/0/10/4/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/5/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/5/4/0 Graphics
+0/0/10/5/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/6/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/6/4/0 Graphics
+0/0/10/6/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/7/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/7/4/0 Graphics
+0/0/10/7/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/8/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 168 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 168 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 168 148 10
+0/0/10/8/4/0 Graphics
+0/0/10/8/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/9/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/9/4/0 Graphics
+0/0/10/9/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/10/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/10/4/0 Graphics
+0/0/10/10/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/11/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/11/4/0 Graphics
+0/0/10/11/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/12/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/12/4/0 Graphics
+0/0/10/12/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/13/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/13/4/0 Graphics
+0/0/10/13/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/14/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/14/4/0 Graphics
+0/0/10/14/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/15/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/15/4/0 Graphics
+0/0/10/15/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/16/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/16/4/0 Graphics
+0/0/10/16/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/17/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 168 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 168 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 168 148 10
+0/0/10/17/4/0 Graphics
+0/0/10/17/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/18/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/18/4/0 Graphics
+0/0/10/18/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/19/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/19/4/0 Graphics
+0/0/10/19/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7
+0/0/10/20/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 248 148 10
+  fill #1f3347 alpha 1: moveTo 0 0, roundRect 0 0 248 148 10
+  stroke #6fa8dc alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 248 148 10
+0/0/10/20/4/0 Graphics
+0/0/10/20/4/1 Graphics
+  fill #1a1d22 alpha 1: circle 0 0 7
+  stroke #6fa8dc alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect -3 -3.5 2 7
+  fill #6fa8dc alpha 1: moveTo 0 0, rect 1 -3.5 2 7

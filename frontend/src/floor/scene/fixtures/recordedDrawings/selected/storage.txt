@@ -1,0 +1,2 @@
+0/0/4/50/8 Graphics
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 18

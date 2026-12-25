@@ -1,0 +1,514 @@
+0 Defence
+0/0 Graphics
+  fill #5c2a3a alpha 0.56: circle 374.918867 -21.948706 11.519164
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 381.830366 -25.788428 4.607666
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 374.918867 -21.948706 6.143554
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 405.522458 -59.756045 13.395242
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 413.559604 -64.221126 5.358097
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 405.522458 -59.756045 7.144129
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 380.994926 -18.618446 14.429477
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 389.652612 -23.428272 5.771791
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 380.994926 -18.618446 7.695721
+  fill #5c2a3a alpha 0.5376: moveTo 0 0, circle 395.655093 -95.640184 12.551813
+  fill #5c2a3a alpha 0.5376: moveTo 0 0, circle 403.186181 -99.824121 5.020725
+  fill #5a4326 alpha 0.768: moveTo 0 0, circle 395.655093 -95.640184 6.6943
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1913.506205 621.796684 11.023493
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1920.120301 618.122186 4.409397
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 1913.506205 621.796684 5.879196
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1975.116589 589.597124 14.11808
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1983.587437 584.891097 5.647232
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 1975.116589 589.597124 7.529642
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1931.502516 615.887325 14.181682
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1940.011525 611.160097 5.672673
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 1931.502516 615.887325 7.563564
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1936.865306 609.015007 13.839013
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1945.168713 604.402003 5.535605
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 1936.865306 609.015007 7.380807
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 394.552456 -8.838498 15.399185
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 403.791968 -13.97156 6.159674
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 394.552456 -8.838498 8.212899
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 40.677759 -27.166021 16.521366
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 50.590578 -32.673143 6.608546
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 40.677759 -27.166021 8.811395
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 50.844614 -75.403055 14.172553
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 59.348145 -80.127239 5.669021
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 50.844614 -75.403055 7.558695
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1826.483795 992.131977 15.759567
+  fill #5c2a3a alpha 0.56: moveTo 0 0, circle 1835.939535 986.878788 6.303827
+  fill #5a4326 alpha 0.8: moveTo 0 0, circle 1826.483795 992.131977 8.405102
+0/1 Graphics
+  fill #000000 alpha 0.4: rect -11 -10 1908 14
+  fill #6b6f76 alpha 1: moveTo 0 0, rect -14 -14 1908 14
+  fill #8b9098 alpha 1: moveTo 0 0, rect -14 -14 1908 3
+  fill #000000 alpha 0.3: moveTo 0 0, rect 0 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 40 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 80 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 120 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 160 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 200 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 240 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 280 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 320 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 360 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 400 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 440 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 480 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 520 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 560 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 600 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 640 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 680 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 720 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 760 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 800 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 840 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 880 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 920 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 960 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1000 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1040 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1080 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1120 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1160 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1200 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1240 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1280 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1320 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1360 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1400 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1440 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1480 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1520 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1560 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1600 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1640 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1680 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1720 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1760 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1800 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1840 -14 1 14
+  fill #000000 alpha 0.4: moveTo 0 0, rect -11 924 1908 14
+  fill #6b6f76 alpha 1: moveTo 0 0, rect -14 920 1908 14
+  fill #8b9098 alpha 1: moveTo 0 0, rect -14 920 1908 3
+  fill #000000 alpha 0.3: moveTo 0 0, rect 0 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 40 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 80 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 120 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 160 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 200 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 240 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 280 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 320 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 360 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 400 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 440 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 480 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 520 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 560 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 600 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 640 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 680 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 720 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 760 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 800 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 840 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 880 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 920 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 960 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1000 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1040 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1080 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1120 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1160 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1200 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1240 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1280 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1320 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1360 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1400 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1440 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1480 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1520 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1560 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1600 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1640 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1680 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1720 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1760 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1800 920 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1840 920 1 14
+  fill #000000 alpha 0.4: moveTo 0 0, rect -11 4 14 920
+  fill #6b6f76 alpha 1: moveTo 0 0, rect -14 0 14 920
+  fill #8b9098 alpha 1: moveTo 0 0, rect -14 0 14 3
+  fill #000000 alpha 0.4: moveTo 0 0, rect 1883 4 14 920
+  fill #6b6f76 alpha 1: moveTo 0 0, rect 1880 0 14 920
+  fill #8b9098 alpha 1: moveTo 0 0, rect 1880 0 14 3
+0/2 Graphics
+0/3 Graphics
+  fill #000000 alpha 0.4: circle 22 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 22 903 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 900 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 900 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 390 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 388 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 388 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 390 903 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 388 900 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 388 900 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 758 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 756 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 756 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 758 903 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 756 900 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 756 900 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1126 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1124 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1124 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1126 903 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1124 900 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1124 900 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1494 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1492 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1492 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1494 903 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1492 900 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1492 900 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1862 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1860 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1860 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1862 903 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1860 900 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1860 900 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 22 316.333333 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 313.333333 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 313.333333 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1862 316.333333 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1860 313.333333 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1860 313.333333 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 22 609.666667 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 606.666667 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 606.666667 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1862 609.666667 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1860 606.666667 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1860 606.666667 12.5
+0/4 Container
+0/4/0 Graphics at 20 20 rotation -1.157628
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/1 Graphics at 20 900 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/2 Graphics at 388 20 rotation -1.457494
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/3 Graphics at 388 900 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/4 Graphics at 756 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/5 Graphics at 756 900 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/6 Graphics at 1124 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/7 Graphics at 1124 900 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/8 Graphics at 1492 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/9 Graphics at 1492 900 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/10 Graphics at 1860 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/11 Graphics at 1860 900 rotation 2.047664
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/12 Graphics at 20 313.333333 rotation 3.141593
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/13 Graphics at 1860 313.333333
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/14 Graphics at 20 606.666667 rotation 3.141593
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/4/15 Graphics at 1860 606.666667 rotation 0.099854
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/5 Graphics
+  stroke #5a4326 alpha 1 width 1.549522 cap butt join miter alignment 0.5 miter 10: moveTo 379.19826 -18.287656, lineTo 391.867858 -13.991416, lineTo 404.537456 -9.695176, moveTo 378.317641 -10.548618, lineTo 391.325869 -9.228319, lineTo 404.334097 -7.908019, moveTo 377.487895 -3.256667, lineTo 390.78388 -4.465221, lineTo 404.079864 -5.673775
+  fill #5a4326 alpha 1: moveTo 404.079864 -5.673775, circle 392.212761 -17.022478 6.537047
+  fill #a98a52 alpha 1: moveTo 0 0, circle 391.325869 -9.228319 7.408654
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 390.389705 -1.00115 4.793835
+  stroke #5a4326 alpha 1 width 1.549522 cap butt join miter alignment 0.5 miter 10: moveTo 387.013741 1.68501, lineTo 388.463592 6.674757, moveTo 393.075865 2.374814, lineTo 390.542035 6.911262
+  stroke #5a4326 alpha 1 width 1.713264 cap butt join miter alignment 0.5 miter 10: moveTo 381.775062 -60.070294, lineTo 395.789953 -55.279371, lineTo 409.804845 -50.488447, moveTo 380.791496 -51.153237, lineTo 395.208833 -50.010912, lineTo 409.626171 -48.868587, moveTo 379.946184 -43.489606, lineTo 394.627713 -44.742453, lineTo 409.309243 -45.995301
+  fill #5a4326 alpha 1: moveTo 409.309243 -45.995301, circle 396.159757 -58.632026 7.227833
+  fill #a98a52 alpha 1: moveTo 0 0, circle 395.208833 -50.010912 8.191545
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 394.205081 -40.910847 5.300411
+  stroke #5a4326 alpha 1 width 1.713264 cap butt join miter alignment 0.5 miter 10: moveTo 390.482621 -37.927995, lineTo 392.104675 -32.416522, moveTo 397.187933 -37.188388, lineTo 394.403639 -32.162943
+  stroke #5a4326 alpha 1 width 2.139559 cap butt join miter alignment 0.5 miter 10: moveTo 382.726787 -100.042272, lineTo 401.057099 -101.577257, lineTo 419.387411 -103.112241, moveTo 382.778137 -100.509041, lineTo 400.333267 -94.99769, lineTo 417.888397 -89.486339, moveTo 381.727323 -90.957241, lineTo 399.609435 -88.418124, lineTo 417.491546 -85.879007
+  fill #5a4326 alpha 1: moveTo 417.491546 -85.879007, circle 401.517719 -105.764253 9.026266
+  fill #a98a52 alpha 1: moveTo 0 0, circle 400.333267 -94.99769 10.229768
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 399.083012 -83.632985 6.619262
+  stroke #5a4326 alpha 1 width 2.139559 cap butt join miter alignment 0.5 miter 10: moveTo 394.435394 -79.906609, lineTo 396.463017 -73.024349, moveTo 402.809388 -78.985368, lineTo 399.334101 -72.708495
+  stroke #5a4326 alpha 1 width 1.201408 cap butt join miter alignment 0.5 miter 10: moveTo 1969.286856 629.879561, lineTo 1965.355914 639.270977, lineTo 1961.424973 648.662392, moveTo 1966.342717 628.957943, lineTo 1961.80879 638.160603, lineTo 1957.274863 647.363263, moveTo 1959.134179 626.701419, lineTo 1958.261665 637.050229, lineTo 1957.389151 647.399039
+  fill #5a4326 alpha 1: moveTo 1957.389151 647.399039, circle 1967.613175 639.977578 5.068441
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1961.80879 638.160603 5.744233
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1955.681938 636.242684 3.716857
+  stroke #5a4326 alpha 1 width 1.201408 cap butt join miter alignment 0.5 miter 10: moveTo 1954.131279 633.278821, lineTo 1950.119816 633.65179, moveTo 1952.718076 637.793343, lineTo 1949.635289 635.199626
+  stroke #5a4326 alpha 1 width 1.978474 cap butt join miter alignment 0.5 miter 10: moveTo 1933.293607 594.765251, lineTo 1932.330713 611.432039, lineTo 1931.36782 628.098826, moveTo 1930.999291 594.60504, lineTo 1926.224678 611.005657, lineTo 1921.450065 627.406274, moveTo 1918.475429 593.730504, lineTo 1920.118642 610.579275, lineTo 1921.761856 627.428046
+  fill #5a4326 alpha 1: moveTo 1921.761856 627.428046, circle 1936.216372 611.703372 8.346688
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1926.224678 611.005657 9.45958
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1915.677889 610.269179 6.120904
+  stroke #5a4326 alpha 1 width 1.978474 cap butt join miter alignment 0.5 miter 10: moveTo 1912.063564 606.112186, lineTo 1905.779224 608.239237, moveTo 1911.520897 613.883504, lineTo 1905.593166 610.903689
+  stroke #5a4326 alpha 1 width 2.133211 cap butt join miter alignment 0.5 miter 10: moveTo 1929.544655 595.583995, lineTo 1929.850298 613.723035, lineTo 1930.155941 631.862076, moveTo 1922.986667 594.868748, lineTo 1923.28958 613.007491, lineTo 1923.592493 631.146233, moveTo 1922.813797 594.849894, lineTo 1916.728862 612.291946, lineTo 1910.643928 629.733998
+  fill #5a4326 alpha 1: moveTo 1910.643928 629.733998, circle 1934.025301 614.178382 8.999486
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1923.28958 613.007491 10.199417
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1911.957431 611.77155 6.599623
+  stroke #5a4326 alpha 1 width 2.133211 cap butt join miter alignment 0.5 miter 10: moveTo 1908.237776 607.141201, lineTo 1901.37783 609.16923, moveTo 1907.327082 615.491206, lineTo 1901.065592 612.032088
+  stroke #5a4326 alpha 1 width 1.381178 cap butt join miter alignment 0.5 miter 10: moveTo 400.05357 -61.664575, lineTo 410.683953 -56.478574, lineTo 421.314336 -51.292574, moveTo 397.607304 -53.221897, lineTo 409.494759 -52.374367, lineTo 421.382214 -51.526836, moveTo 397.127108 -51.56462, lineTo 408.305565 -48.270159, lineTo 419.484022 -44.975699
+  fill #5a4326 alpha 1: moveTo 419.484022 -44.975699, circle 411.440713 -59.090343 5.826846
+  fill #a98a52 alpha 1: moveTo 0 0, circle 409.494759 -52.374367 6.603759
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 407.440696 -45.285281 4.27302
+  stroke #5a4326 alpha 1 width 1.381178 cap butt join miter alignment 0.5 miter 10: moveTo 404.072168 -43.430273, lineTo 404.599279 -38.828766, moveTo 409.295705 -41.916753, lineTo 406.390206 -38.309845
+  stroke #5a4326 alpha 1 width 2.067499 cap butt join miter alignment 0.5 miter 10: moveTo 395.743418 -48.05747, lineTo 410.681307 -38.255606, lineTo 425.619197 -28.453742, moveTo 391.948162 -38.06243, lineTo 408.410714 -32.275857, lineTo 424.873266 -26.489285, moveTo 388.589496 -29.217177, lineTo 406.14012 -26.296109, lineTo 423.690744 -23.375041
+  fill #5a4326 alpha 1: moveTo 423.690744 -23.375041, circle 412.126231 -42.0609 8.722263
+  fill #a98a52 alpha 1: moveTo 0 0, circle 408.410714 -32.275857 9.885231
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 404.488779 -21.947201 6.396326
+  stroke #5a4326 alpha 1 width 2.067499 cap butt join miter alignment 0.5 miter 10: moveTo 399.238561 -19.58683, lineTo 399.468589 -12.65756, moveTo 406.84915 -16.696983, lineTo 402.077934 -11.666756
+  stroke #5a4326 alpha 1 width 1.29894 cap butt join miter alignment 0.5 miter 10: moveTo 55.504378 -118.125986, lineTo 65.197293 -112.604945, lineTo 74.890208 -107.083905, moveTo 53.685825 -112.823719, lineTo 63.893559 -108.803711, lineTo 74.101293 -104.783703, moveTo 51.416179 -106.206217, lineTo 62.589826 -105.002477, lineTo 73.763473 -103.798737
+  fill #5a4326 alpha 1: moveTo 73.763473 -103.798737, circle 66.026941 -115.023912 5.479902
+  fill #a98a52 alpha 1: moveTo 0 0, circle 63.893559 -108.803711 6.210555
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 61.641656 -102.237943 4.018594
+  stroke #5a4326 alpha 1 width 1.29894 cap butt join miter alignment 0.5 miter 10: moveTo 58.39304 -100.648625, lineTo 58.678913 -96.302193, moveTo 63.230974 -98.989327, lineTo 60.337634 -95.733291
+  stroke #5a4326 alpha 1 width 1.427539 cap butt join miter alignment 0.5 miter 10: moveTo 41.923419 -172.379192, lineTo 54.274917 -173.009513, lineTo 66.626415 -173.639834, moveTo 41.822193 -171.816383, lineTo 53.493123 -168.662812, lineTo 65.164053 -165.509241, moveTo 41.200649 -168.360655, lineTo 52.711329 -164.316111, lineTo 64.222009 -160.271566
+  fill #5a4326 alpha 1: moveTo 64.222009 -160.271566, circle 54.772423 -175.775595 6.022429
+  fill #a98a52 alpha 1: moveTo 0 0, circle 53.493123 -168.662812 6.82542
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 52.142751 -161.154874 4.416448
+  stroke #5a4326 alpha 1 width 1.427539 cap butt join miter alignment 0.5 miter 10: moveTo 48.879163 -158.886296, lineTo 49.91508 -154.212663, moveTo 54.411328 -157.891286, lineTo 51.811823 -153.871517
+  stroke #5a4326 alpha 1 width 2.170445 cap butt join miter alignment 0.5 miter 10: moveTo 48.822514 -171.995726, lineTo 67.136305 -169.735777, lineTo 85.450096 -167.475829, moveTo 48.770854 -171.789849, lineTo 65.502023 -163.222879, lineTo 82.233192 -154.655908, moveTo 45.7983 -159.943707, lineTo 63.867741 -156.70998, lineTo 81.937181 -153.476253
+  fill #5a4326 alpha 1: moveTo 81.937181 -153.476253, circle 68.176303 -173.880349 9.156565
+  fill #a98a52 alpha 1: moveTo 0 0, circle 65.502023 -163.222879 10.37744
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 62.679172 -151.973326 6.714814
+  stroke #5a4326 alpha 1 width 2.170445 cap butt join miter alignment 0.5 miter 10: moveTo 57.494602 -148.868752, lineTo 58.583896 -141.672426, moveTo 65.783746 -146.788756, lineTo 61.425888 -140.959285
+  stroke #5a4326 alpha 1 width 1.850306 cap butt join miter alignment 0.5 miter 10: moveTo 33.761058 -84.171609, lineTo 48.327145 -78.366652, lineTo 62.893232 -72.561695, moveTo 30.707273 -73.783212, lineTo 46.712708 -72.874643, lineTo 62.718143 -71.966074, moveTo 30.562905 -73.292101, lineTo 45.098271 -67.382635, lineTo 59.633636 -61.473168
+  fill #5a4326 alpha 1: moveTo 59.633636 -61.473168, circle 49.354514 -81.861566 7.805977
+  fill #a98a52 alpha 1: moveTo 0 0, circle 46.712708 -72.874643 8.846774
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 43.924134 -63.388447 5.724383
+  stroke #5a4326 alpha 1 width 1.850306 cap butt join miter alignment 0.5 miter 10: moveTo 39.401851 -60.920902, lineTo 40.084071 -54.753765, moveTo 46.39168 -58.866163, lineTo 42.480584 -54.049283
+  stroke #5a4326 alpha 1 width 2.181185 cap butt join miter alignment 0.5 miter 10: moveTo -72.585759 -161.068023, lineTo -54.683832 -165.873075, lineTo -36.781904 -170.678127, moveTo -67.661964 -148.796198, lineTo -52.171045 -159.61033, lineTo -36.680127 -170.424462, moveTo -67.239517 -147.743311, lineTo -49.658259 -153.347586, lineTo -32.077002 -158.95186
+  fill #5a4326 alpha 1: moveTo -32.077002 -158.95186, circle -56.282878 -169.858458 9.201875
+  fill #a98a52 alpha 1: moveTo 0 0, circle -52.171045 -159.61033 10.428792
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -47.830778 -148.792862 6.748042
+  stroke #5a4326 alpha 1 width 2.181185 cap butt join miter alignment 0.5 miter 10: moveTo -50.217115 -143.208433, lineTo -45.085363 -137.99649, moveTo -42.246349 -146.406525, lineTo -42.352529 -139.092979
+  stroke #5a4326 alpha 1 width 1.301662 cap butt join miter alignment 0.5 miter 10: moveTo -116.374942 -198.970859, lineTo -106.46235 -203.753195, lineTo -96.549758 -208.535531, moveTo -112.79559 -192.636942, lineTo -104.481115 -200.24726, lineTo -96.16664 -207.857577, moveTo -112.748579 -192.553753, lineTo -102.49988 -196.741324, lineTo -92.251181 -200.928896
+  fill #5a4326 alpha 1: moveTo -92.251181 -200.928896, circle -107.723136 -205.984244 5.491388
+  fill #a98a52 alpha 1: moveTo 0 0, circle -104.481115 -200.24726 6.223573
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -101.058982 -194.191553 4.027018
+  stroke #5a4326 alpha 1 width 1.301662 cap butt join miter alignment 0.5 miter 10: moveTo -102.029246 -190.699718, lineTo -98.581892 -188.022299, moveTo -97.567146 -193.22129, lineTo -97.05203 -188.886838
+  stroke #5a4326 alpha 1 width 1.997132 cap butt join miter alignment 0.5 miter 10: moveTo -65.535617 -179.236952, lineTo -48.85652 -182.548523, lineTo -32.177423 -185.860095, moveTo -63.425592 -173.089304, lineTo -46.850719 -176.704537, lineTo -30.275846 -180.319769, moveTo -59.512167 -161.687373, lineTo -44.844918 -170.86055, lineTo -30.177669 -180.033727
+  fill #5a4326 alpha 1: moveTo -30.177669 -180.033727, circle -50.132939 -186.267424 8.425399
+  fill #a98a52 alpha 1: moveTo 0 0, circle -46.850719 -176.704537 9.548785
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -43.386154 -166.610378 6.178626
+  stroke #5a4326 alpha 1 width 1.997132 cap butt join miter alignment 0.5 miter 10: moveTo -45.828636 -161.615059, lineTo -41.378986 -156.609862, moveTo -38.390835 -164.167897, lineTo -38.828882 -157.48512
+  stroke #5a4326 alpha 1 width 2.163475 cap butt join miter alignment 0.5 miter 10: moveTo -42.359656 -175.128185, lineTo -23.673088 -175.278703, lineTo -4.98652 -175.429221, moveTo -39.914419 -164.380605, lineTo -22.188218 -168.752235, lineTo -4.462017 -173.123866, moveTo -37.676667 -154.544982, lineTo -20.703348 -162.225768, lineTo -3.73003 -169.906553
+  fill #5a4326 alpha 1: moveTo -3.73003 -169.906553, circle -24.618005 -179.43191 9.127162
+  fill #a98a52 alpha 1: moveTo 0 0, circle -22.188218 -168.752235 10.344116
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -19.623443 -157.479246 6.693252
+  stroke #5a4326 alpha 1 width 2.163475 cap butt join miter alignment 0.5 miter 10: moveTo -22.831733 -152.381122, lineTo -18.617613 -146.4756, moveTo -14.525319 -154.270956, lineTo -15.7697 -147.123543
+  stroke #5a4326 alpha 1 width 1.400141 cap butt join miter alignment 0.5 miter 10: moveTo -23.494494 -144.056473, lineTo -12.211293 -147.917068, lineTo -0.928092 -151.777663, moveTo -23.493872 -144.053283, lineTo -11.381764 -143.665553, lineTo 0.730344 -143.277823, moveTo -22.028763 -136.544284, lineTo -10.552235 -139.414038, lineTo 0.924293 -142.283792
+  fill #5a4326 alpha 1: moveTo 0.924293 -142.283792, circle -12.739175 -150.622577 5.906843
+  fill #a98a52 alpha 1: moveTo 0 0, circle -11.381764 -143.665553 6.694423
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -9.948942 -136.322027 4.331685
+  stroke #5a4326 alpha 1 width 1.400141 cap butt join miter alignment 0.5 miter 10: moveTo -12.126569 -133.088636, lineTo -9.519134 -129.184015, moveTo -6.71555 -134.1444, lineTo -7.663927 -129.545991
+  stroke #5a4326 alpha 1 width 2.035669 cap butt join miter alignment 0.5 miter 10: moveTo -26.251816 -96.670929, lineTo -10.006999 -102.502523, lineTo 6.237817 -108.334117, moveTo -26.107911 -96.097878, lineTo -8.47311 -96.394323, lineTo 9.161691 -96.690769, moveTo -23.199477 -84.516014, lineTo -6.93922 -90.286124, lineTo 9.321036 -96.056233
+  fill #5a4326 alpha 1: moveTo 9.321036 -96.056233, circle -10.983111 -106.389559 8.587978
+  fill #a98a52 alpha 1: moveTo 0 0, circle -8.47311 -96.394323 9.733042
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -5.823664 -85.843796 6.297851
+  stroke #5a4326 alpha 1 width 2.035669 cap butt join miter alignment 0.5 miter 10: moveTo -8.734589 -80.980649, lineTo -4.646362 -75.513894, moveTo -0.960517 -82.932872, lineTo -1.980965 -76.183227
+  stroke #5a4326 alpha 1 width 1.61205 cap butt join miter alignment 0.5 miter 10: moveTo -12.83753 -95.074199, lineTo 1.101479 -94.272325, lineTo 15.040489 -93.47045, moveTo -11.179029 -85.426085, lineTo 1.946395 -89.357137, lineTo 15.07182 -93.288189, moveTo -10.312534 -80.385363, lineTo 2.791311 -84.441949, lineTo 15.895157 -88.498534
+  fill #5a4326 alpha 1: moveTo 15.895157 -88.498534, circle 0.563806 -97.400172 6.800836
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1.946395 -89.357137 7.707614
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 3.405796 -80.867266 4.98728
+  stroke #5a4326 alpha 1 width 1.61205 cap butt join miter alignment 0.5 miter 10: moveTo 0.815623 -77.201746, lineTo 3.715981 -72.639886, moveTo 7.071317 -78.277093, lineTo 5.86079 -73.008576
+  stroke #5a4326 alpha 1 width 2.188945 cap butt join miter alignment 0.5 miter 10: moveTo -34.428012 -167.991113, lineTo -17.031403 -175.333545, lineTo 0.365206 -182.675977, moveTo -34.503752 -168.385478, lineTo -15.754146 -168.683038, lineTo 2.995459 -168.980597, moveTo -32.846527 -159.756529, lineTo -14.476889 -162.032531, lineTo 3.892748 -164.308532
+  fill #5a4326 alpha 1: moveTo 3.892748 -164.308532, circle -17.844203 -179.565686 9.23461
+  fill #a98a52 alpha 1: moveTo 0 0, circle -15.754146 -168.683038 10.465892
+  fill #c9aa6c alpha 1: moveTo 0 0, circle -13.547975 -157.195798 6.772048
+  stroke #5a4326 alpha 1 width 2.188945 cap butt join miter alignment 0.5 miter 10: moveTo -16.967316 -152.150858, lineTo -12.908939 -146.034476, moveTo -8.503035 -153.776457, lineTo -10.006899 -146.591825
+  stroke #5a4326 alpha 1 width 1.707986 cap butt join miter alignment 0.5 miter 10: moveTo 1828.998015 991.322981, lineTo 1816.153087 984.78648, lineTo 1803.308158 978.249979, moveTo 1829.909308 989.590065, lineTo 1818.612505 980.109646, lineTo 1807.315702 970.629228, moveTo 1834.950649 980.003444, lineTo 1821.071924 975.432812, lineTo 1807.193199 970.86218
+  fill #5a4326 alpha 1: moveTo 1807.193199 970.86218, circle 1814.588002 987.762647 7.205565
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1818.612505 980.109646 8.166308
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1822.860592 972.031478 5.284081
+  stroke #5a4326 alpha 1 width 1.707986 cap butt join miter alignment 0.5 miter 10: moveTo 1827.401844 970.620396, lineTo 1827.905495 964.915078, moveTo 1821.449509 967.490227, lineTo 1825.864695 963.841877
+  stroke #5a4326 alpha 1 width 2.116821 cap butt join miter alignment 0.5 miter 10: moveTo 1822.830284 1020.774955, lineTo 1807.020515 1012.425259, lineTo 1791.210745 1004.075563, moveTo 1827.697432 1010.446207, lineTo 1809.812104 1006.501129, lineTo 1791.926775 1002.556052, moveTo 1827.668648 1010.507292, lineTo 1812.603692 1000.576999, lineTo 1797.538737 990.646706
+  fill #5a4326 alpha 1: moveTo 1797.538737 990.646706, circle 1805.244049 1016.19516 8.930338
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1809.812104 1006.501129 10.12105
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1814.633939 996.268541 6.548915
+  stroke #5a4326 alpha 1 width 2.116821 cap butt join miter alignment 0.5 miter 10: moveTo 1820.180305 994.275106, lineTo 1820.49453 987.183584, moveTo 1812.640503 990.722174, lineTo 1817.909456 985.965436
+  stroke #5a4326 alpha 1 width 1.361396 cap butt join miter alignment 0.5 miter 10: moveTo 1805.686175 1040.794104, lineTo 1796.182551 1034.038585, lineTo 1786.678926 1027.283066, moveTo 1809.42007 1032.972059, lineTo 1797.996961 1030.237621, lineTo 1786.573853 1027.503183, moveTo 1810.160676 1031.420581, lineTo 1799.811371 1026.436657, lineTo 1789.462067 1021.452732
+  fill #5a4326 alpha 1: moveTo 1789.462067 1021.452732, circle 1795.027926 1036.45738 5.743389
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1797.996961 1030.237621 6.509174
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1801.130943 1023.672319 4.211818
+  stroke #5a4326 alpha 1 width 1.361396 cap butt join miter alignment 0.5 miter 10: moveTo 1804.704363 1022.408148, lineTo 1804.929279 1017.848431, moveTo 1799.866772 1020.098899, lineTo 1803.270676 1017.056688
+  stroke #5a4326 alpha 1 width 1.612493 cap butt join miter alignment 0.5 miter 10: moveTo 1792.834798 1120.957216, lineTo 1778.989822 1119.148062, lineTo 1765.144847 1117.338907, moveTo 1793.176658 1120.039647, lineTo 1780.7315 1114.473323, lineTo 1768.286342 1108.907, moveTo 1794.379899 1116.810097, lineTo 1782.473178 1109.798585, lineTo 1770.566458 1102.787073
+  fill #5a4326 alpha 1: moveTo 1770.566458 1102.787073, circle 1777.881482 1122.122895 6.802703
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1780.7315 1114.473323 7.70973
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1783.739853 1106.398775 4.988649
+  stroke #5a4326 alpha 1 width 1.612493 cap butt join miter alignment 0.5 miter 10: moveTo 1787.823027 1104.532283, lineTo 1787.609815 1099.129206, moveTo 1781.87336 1102.315602, lineTo 1785.569929 1098.369201
+  stroke #5a4326 alpha 1 width 2.239011 cap butt join miter alignment 0.5 miter 10: moveTo 1772.211017 1089.194056, lineTo 1755.552816 1080.257831, lineTo 1738.894614 1071.321605, moveTo 1777.215213 1080.617063, lineTo 1759.043594 1074.274775, lineTo 1740.871975 1067.932487, moveTo 1776.967785 1081.041144, lineTo 1762.534372 1068.291719, lineTo 1748.100959 1055.542294
+  fill #5a4326 alpha 1: moveTo 1748.100959 1055.542294, circle 1753.331411 1084.06523 9.445826
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1759.043594 1074.274775 10.70527
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1765.073119 1063.940406 6.926939
+  stroke #5a4326 alpha 1 width 2.239011 cap butt join miter alignment 0.5 miter 10: moveTo 1771.101923 1062.354411, lineTo 1772.090696 1054.911576, moveTo 1763.487124 1057.911603, lineTo 1769.479908 1053.388327
+  stroke #5a4326 alpha 1 width 1.120984 cap butt join miter alignment 0.5 miter 10: moveTo 1823.376907 1105.626513, lineTo 1813.926597 1104.526944, lineTo 1804.476288 1103.427374, moveTo 1823.429365 1105.396414, lineTo 1814.697461 1101.145655, lineTo 1805.965557 1096.894897, moveTo 1824.869056 1099.081404, lineTo 1815.468324 1097.764367, lineTo 1806.067593 1096.44733
+  fill #5a4326 alpha 1: moveTo 1806.067593 1096.44733, circle 1813.436048 1106.678673 4.729153
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1814.697461 1101.145655 5.359707
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1816.028952 1095.305248 3.468046
+  stroke #5a4326 alpha 1 width 1.120984 cap butt join miter alignment 0.5 miter 10: moveTo 1818.67123 1093.644069, lineTo 1818.028101 1089.940419, moveTo 1814.367773 1092.66297, lineTo 1816.552629 1089.604043
+  stroke #5a4326 alpha 1 width 1.408029 cap butt join miter alignment 0.5 miter 10: moveTo 476.390486 -300.029854, lineTo 487.207185 -294.818049, lineTo 498.023884 -289.606245, moveTo 473.764561 -291.650029, lineTo 485.904606 -290.661272, lineTo 498.04465 -289.672514, moveTo 473.414038 -290.531444, lineTo 484.602026 -286.504494, lineTo 495.790015 -282.477544
+  fill #5a4326 alpha 1: moveTo 495.790015 -282.477544, circle 488.036099 -297.463272 5.940122
+  fill #a98a52 alpha 1: moveTo 0 0, circle 485.904606 -290.661272 6.732138
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 483.654696 -283.481382 4.356089
+  stroke #5a4326 alpha 1 width 1.408029 cap butt join miter alignment 0.5 miter 10: moveTo 480.18056 -281.665074, lineTo 480.61627 -276.963581, moveTo 485.471004 -280.007246, lineTo 482.430136 -276.395183
+  stroke #5a4326 alpha 1 width 1.899528 cap butt join miter alignment 0.5 miter 10: moveTo 537.925574 -199.693473, lineTo 549.591319 -188.573954, lineTo 561.257064 -177.454434, moveTo 531.027659 -190.737431, lineTo 546.005428 -183.918142, lineTo 560.983197 -177.098853, moveTo 530.587661 -190.166151, lineTo 542.419537 -179.262331, lineTo 554.251413 -168.35851
+  fill #5a4326 alpha 1: moveTo 554.251413 -168.35851, circle 551.87325 -191.536743 8.013635
+  fill #a98a52 alpha 1: moveTo 0 0, circle 546.005428 -183.918142 9.082119
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 539.811616 -175.876286 5.876665
+  stroke #5a4326 alpha 1 width 1.899528 cap butt join miter alignment 0.5 miter 10: moveTo 534.566896 -175.195428, lineTo 532.927981 -169.040062, moveTo 540.492474 -170.631566, lineTo 534.959607 -167.475309
+  stroke #5a4326 alpha 1 width 1.829441 cap butt join miter alignment 0.5 miter 10: moveTo 439.372014 -223.666612, lineTo 453.744422 -217.712286, lineTo 468.116831 -211.757961, moveTo 437.87839 -218.225687, lineTo 452.246134 -212.254369, lineTo 466.613878 -206.283051, moveTo 434.919097 -207.445671, lineTo 450.747845 -206.796452, lineTo 466.576593 -206.147233
+  fill #5a4326 alpha 1: moveTo 466.576593 -206.147233, circle 454.697878 -221.185506 7.717956
+  fill #a98a52 alpha 1: moveTo 0 0, circle 452.246134 -212.254369 8.747017
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 449.658181 -202.827058 5.659835
+  stroke #5a4326 alpha 1 width 1.829441 cap butt join miter alignment 0.5 miter 10: moveTo 445.231505 -200.307294, lineTo 446.015618 -194.22282, moveTo 452.177945 -198.400381, lineTo 448.397255 -193.569021
+  stroke #5a4326 alpha 1 width 1.903815 cap butt join miter alignment 0.5 miter 10: moveTo 446.850057 -187.6417, lineTo 460.78106 -178.935434, lineTo 474.712063 -170.229169, moveTo 442.723802 -176.251771, lineTo 458.774892 -173.397698, lineTo 474.825982 -170.543625, moveTo 441.283052 -172.274789, lineTo 456.768724 -167.859962, lineTo 472.254396 -163.445135
+  fill #5a4326 alpha 1: moveTo 472.254396 -163.445135, circle 462.057712 -182.459448 8.031718
+  fill #a98a52 alpha 1: moveTo 0 0, circle 458.774892 -173.397698 9.102613
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 455.309693 -163.832517 5.889926
+  stroke #5a4326 alpha 1 width 1.903815 cap butt join miter alignment 0.5 miter 10: moveTo 450.509026 -161.585156, lineTo 450.818639 -155.208477, moveTo 457.557054 -159.031851, lineTo 453.235106 -154.333058
+  stroke #5a4326 alpha 1 width 1.778548 cap butt join miter alignment 0.5 miter 10: moveTo 476.018553 -213.466273, lineTo 490.246486 -208.526362, lineTo 504.47442 -203.586451, moveTo 475.723473 -212.804367, lineTo 488.00606 -203.500758, lineTo 500.288646 -194.19715, moveTo 471.396326 -203.097945, lineTo 485.765633 -198.475155, lineTo 500.13494 -193.852364
+  fill #5a4326 alpha 1: moveTo 500.13494 -193.852364, circle 491.672212 -211.724473 7.503248
+  fill #a98a52 alpha 1: moveTo 0 0, circle 488.00606 -203.500758 8.503681
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 484.136231 -194.82017 5.502382
+  stroke #5a4326 alpha 1 width 1.778548 cap butt join miter alignment 0.5 miter 10: moveTo 479.512394 -193.047785, lineTo 479.373583 -187.085276, moveTo 485.908617 -190.196333, lineTo 481.566574 -186.107635
+  stroke #5a4326 alpha 1 width 1.663564 cap butt join miter alignment 0.5 miter 10: moveTo 552.423013 -186.998852, lineTo 562.844035 -177.594062, lineTo 573.265057 -168.189272, moveTo 546.895877 -180.721963, lineTo 559.442809 -173.731461, lineTo 571.989741 -166.74096, moveTo 547.068918 -180.918477, lineTo 556.041583 -169.86886, lineTo 565.014247 -158.819243
+  fill #5a4326 alpha 1: moveTo 565.014247 -158.819243, circle 565.008451 -180.052081 7.018161
+  fill #a98a52 alpha 1: moveTo 0 0, circle 559.442809 -173.731461 7.953916
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 553.567964 -167.059696 5.146652
+  stroke #5a4326 alpha 1 width 1.663564 cap butt join miter alignment 0.5 miter 10: moveTo 548.945529 -166.766094, lineTo 547.159572 -161.481162, moveTo 553.861566 -162.437261, lineTo 548.845071 -159.996991
+  stroke #5a4326 alpha 1 width 1.473928 cap butt join miter alignment 0.5 miter 10: moveTo 457.620425 -229.492731, lineTo 468.691542 -223.350798, lineTo 479.762659 -217.208865, moveTo 454.669693 -220.526651, lineTo 467.266069 -219.019365, lineTo 479.862446 -217.512079, moveTo 453.937715 -218.302468, lineTo 465.840597 -214.687932, lineTo 477.743478 -211.073396
+  fill #5a4326 alpha 1: moveTo 477.743478 -211.073396, circle 469.598661 -226.107165 6.218135
+  fill #a98a52 alpha 1: moveTo 0 0, circle 467.266069 -219.019365 7.047219
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 464.803889 -211.537799 4.559965
+  stroke #5a4326 alpha 1 width 1.473928 cap butt join miter alignment 0.5 miter 10: moveTo 461.140404 -209.688551, lineTo 461.526258 -204.761011, moveTo 466.653137 -207.874313, lineTo 463.416338 -204.138987
+  stroke #5a4326 alpha 1 width 2.206497 cap butt join miter alignment 0.5 miter 10: moveTo 1726.427281 -302.784674, lineTo 1742.618863 -312.875723, lineTo 1758.810446 -322.966772, moveTo 1726.366045 -302.959475, lineTo 1744.875767 -306.433251, lineTo 1763.385489 -309.907027, moveTo 1728.965307 -295.539719, lineTo 1747.132671 -299.990779, lineTo 1765.300034 -304.441839
+  fill #5a4326 alpha 1: moveTo 1765.300034 -304.441839, circle 1741.182652 -316.975478 9.30866
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1744.875767 -306.433251 10.549814
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1748.774055 -295.305345 6.82635
+  stroke #5a4326 alpha 1 width 2.206497 cap butt join miter alignment 0.5 miter 10: moveTo 1746.110512 -289.769379, lineTo 1751.06154 -284.270703, moveTo 1754.310022 -292.641802, lineTo 1753.872801 -285.255533
+  stroke #5a4326 alpha 1 width 2.035153 cap butt join miter alignment 0.5 miter 10: moveTo 1690.155728 -416.873919, lineTo 1706.678513 -421.634521, lineTo 1723.201298 -426.395124, moveTo 1691.466067 -413.080832, lineTo 1708.734368 -415.683362, lineTo 1726.002669 -418.285891, moveTo 1695.715945 -400.778551, lineTo 1710.790223 -409.732202, lineTo 1725.8645 -418.685853
+  fill #5a4326 alpha 1: moveTo 1725.8645 -418.685853, circle 1705.370241 -425.421623 8.585804
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1708.734368 -415.683362 9.730578
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1712.28539 -405.404086 6.296256
+  stroke #5a4326 alpha 1 width 2.035153 cap butt join miter alignment 0.5 miter 10: moveTo 1709.806559 -400.308713, lineTo 1714.351081 -395.217274, moveTo 1717.380763 -402.925256, lineTo 1716.947951 -396.114375
+  stroke #5a4326 alpha 1 width 1.609035 cap butt join miter alignment 0.5 miter 10: moveTo 1782.470146 -322.733605, lineTo 1795.910375 -324.709933, lineTo 1809.350604 -326.686262, moveTo 1782.977578 -319.967454, lineTo 1796.808559 -319.813682, lineTo 1810.639541 -319.659911, moveTo 1784.837627 -309.82781, lineTo 1797.706744 -314.917431, lineTo 1810.57586 -320.007053
+  fill #5a4326 alpha 1: moveTo 1810.57586 -320.007053, circle 1795.338804 -327.825729 6.788117
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1796.808559 -319.813682 7.693199
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1798.359968 -311.356522 4.977952
+  stroke #5a4326 alpha 1 width 1.609035 cap butt join miter alignment 0.5 miter 10: moveTo 1795.815744 -307.669154, lineTo 1798.761451 -303.148507, moveTo 1802.047336 -308.812297, lineTo 1800.897997 -303.540442
+  stroke #5a4326 alpha 1 width 1.433053 cap butt join miter alignment 0.5 miter 10: moveTo 1812.422563 -418.8006, lineTo 1824.281297 -422.198197, lineTo 1836.14003 -425.595793, moveTo 1812.397966 -419.108893, lineTo 1824.633901 -417.778733, lineTo 1836.869836 -416.448572, moveTo 1812.891256 -412.926109, lineTo 1824.986506 -413.359268, lineTo 1837.081756 -413.792428
+  fill #5a4326 alpha 1: moveTo 1837.081756 -413.792428, circle 1824.056912 -425.010583 6.045693
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1824.633901 -417.778733 6.851785
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1825.242946 -410.145112 4.433508
+  stroke #5a4326 alpha 1 width 1.433053 cap butt join miter alignment 0.5 miter 10: moveTo 1822.654944 -407.108341, lineTo 1824.855688 -402.83633, moveTo 1828.279717 -407.557111, lineTo 1826.784182 -402.990194
+  stroke #5a4326 alpha 1 width 1.209507 cap butt join miter alignment 0.5 miter 10: moveTo 1720.531965 -297.130435, lineTo 1730.392301 -299.964318, lineTo 1740.252636 -302.798201, moveTo 1721.76177 -294.07595, lineTo 1731.789856 -296.493188, lineTo 1741.817942 -298.910425, moveTo 1724.581532 -287.072463, lineTo 1733.187412 -293.022058, lineTo 1741.793291 -298.971653
+  fill #5a4326 alpha 1: moveTo 1741.793291 -298.971653, circle 1729.502947 -302.173219 5.102607
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1731.789856 -296.493188 5.782955
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1734.203816 -290.497599 3.741912
+  stroke #5a4326 alpha 1 width 1.209507 cap butt join miter alignment 0.5 miter 10: moveTo 1732.884268 -287.399345, lineTo 1735.733387 -284.512647, moveTo 1737.30207 -289.178052, lineTo 1737.248062 -285.122489
+  stroke #5a4326 alpha 1 width 1.608797 cap butt join miter alignment 0.5 miter 10: moveTo 1693.307624 -349.867898, lineTo 1706.420832 -353.667038, lineTo 1719.53404 -357.466179, moveTo 1696.949558 -340.985389, lineTo 1708.309002 -349.06188, lineTo 1719.668446 -357.138371, moveTo 1697.192516 -340.392826, lineTo 1710.197171 -344.456722, lineTo 1723.201827 -348.520617
+  fill #5a4326 alpha 1: moveTo 1723.201827 -348.520617, circle 1705.219269 -356.597594 6.787111
+  fill #a98a52 alpha 1: moveTo 0 0, circle 1708.309002 -349.06188 7.692059
+  fill #c9aa6c alpha 1: moveTo 0 0, circle 1711.570386 -341.107516 4.977215
+  stroke #5a4326 alpha 1 width 1.608797 cap butt join miter alignment 0.5 miter 10: moveTo 1709.841393 -336.975398, lineTo 1713.655356 -333.159837, moveTo 1715.702504 -339.378523, lineTo 1715.66488 -333.983766
+  stroke #ffe27a alpha 0.9 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 390.261193 0.128236, lineTo 389.620824 -9.913702
+  fill #fff3b0 alpha 0.9: moveTo 389.620824 -9.913702, circle 389.620824 -9.913702 2.5
+  stroke #ffe27a alpha 0.9 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 1879.86236 609.009026, lineTo 1927.08536 615.442569
+  fill #fff3b0 alpha 0.9: moveTo 1927.08536 615.442569, circle 1927.08536 615.442569 2.5
+  stroke #ffe27a alpha 0.9 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 28.030268 1.682937, lineTo 41.933678 -26.934054
+  fill #fff3b0 alpha 0.9: moveTo 41.933678 -26.934054, circle 41.933678 -26.934054 2.5
+  fill #fff3b0 alpha 0.85: moveTo 0 0, circle 28.833295 -0.148769 5
+  fill #fff3b0 alpha 0.85: moveTo 0 0, circle 390.487313 -1.85894 5
+  fill #fff3b0 alpha 0.85: moveTo 0 0, circle 1849.902038 919.545618 5
+  fill #fff3b0 alpha 0.85: moveTo 0 0, circle 1881.890411 608.859812 5

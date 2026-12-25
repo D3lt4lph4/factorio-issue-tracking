@@ -1,0 +1,2 @@
+0/0/4/46/4 Graphics
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: circle 100 100 106

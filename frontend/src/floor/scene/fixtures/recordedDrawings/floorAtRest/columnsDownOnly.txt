@@ -1,0 +1,1865 @@
+0 Container
+0/0 Container at 298 170.5 scale 0.45 0.45
+0/0/0 Container
+0/0/0/0 FloorTiles
+0/0/0/0/0 Graphics
+  fill #111417 alpha 1: rect -1760 -1600 5040 4220
+0/0/0/0/1 _TilingSprite masked
+  texture painted 7 size 1520 1020 tiles from 0 0 tile scale 1 1
+0/0/0/0/2 Graphics
+  fill #ffffff alpha 1: rect 0 0 1520 1020
+0/0/0/0/3 Graphics
+  fill #1e2329 alpha 0.55: roundRect 90 106 220 788 8
+  fill #1e2329 alpha 0.55: moveTo 0 0, roundRect 450 106 220 788 8
+  fill #1e2329 alpha 0.55: moveTo 0 0, roundRect 850 106 220 788 8
+  fill #1e2329 alpha 0.55: moveTo 0 0, roundRect 1250 106 220 788 8
+  stroke #6f6640 alpha 0.55 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 40 50 620 844 10
+  stroke #6f6640 alpha 0.55 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 1160 50 320 844 10
+0/0/1 Container
+0/0/2 Container
+0/0/2/0 Defence
+0/0/2/0/0 Graphics
+0/0/2/0/1 Graphics
+  fill #000000 alpha 0.4: rect -11 -10 1548 14
+  fill #6b6f76 alpha 1: moveTo 0 0, rect -14 -14 1548 14
+  fill #8b9098 alpha 1: moveTo 0 0, rect -14 -14 1548 3
+  fill #000000 alpha 0.3: moveTo 0 0, rect 0 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 40 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 80 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 120 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 160 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 200 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 240 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 280 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 320 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 360 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 400 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 440 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 480 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 520 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 560 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 600 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 640 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 680 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 720 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 760 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 800 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 840 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 880 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 920 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 960 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1000 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1040 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1080 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1120 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1160 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1200 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1240 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1280 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1320 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1360 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1400 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1440 -14 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1480 -14 1 14
+  fill #000000 alpha 0.4: moveTo 0 0, rect -11 1024 1548 14
+  fill #6b6f76 alpha 1: moveTo 0 0, rect -14 1020 1548 14
+  fill #8b9098 alpha 1: moveTo 0 0, rect -14 1020 1548 3
+  fill #000000 alpha 0.3: moveTo 0 0, rect 0 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 40 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 80 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 120 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 160 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 200 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 240 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 280 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 320 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 360 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 400 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 440 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 480 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 520 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 560 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 600 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 640 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 680 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 720 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 760 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 800 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 840 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 880 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 920 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 960 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1000 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1040 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1080 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1120 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1160 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1200 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1240 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1280 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1320 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1360 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1400 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1440 1020 1 14
+  fill #000000 alpha 0.3: moveTo 0 0, rect 1480 1020 1 14
+  fill #000000 alpha 0.4: moveTo 0 0, rect -11 4 14 1020
+  fill #6b6f76 alpha 1: moveTo 0 0, rect -14 0 14 1020
+  fill #8b9098 alpha 1: moveTo 0 0, rect -14 0 14 3
+  fill #000000 alpha 0.4: moveTo 0 0, rect 1523 4 14 1020
+  fill #6b6f76 alpha 1: moveTo 0 0, rect 1520 0 14 1020
+  fill #8b9098 alpha 1: moveTo 0 0, rect 1520 0 14 3
+0/0/2/0/2 Graphics
+0/0/2/0/3 Graphics
+  fill #000000 alpha 0.4: circle 22 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 22 1003 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 1000 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 1000 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 392 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 390 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 390 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 392 1003 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 390 1000 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 390 1000 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 762 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 760 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 760 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 762 1003 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 760 1000 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 760 1000 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1132 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1130 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1130 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1132 1003 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1130 1000 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1130 1000 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1502 23 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1500 20 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1500 20 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1502 1003 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1500 1000 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1500 1000 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 22 349.666667 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 346.666667 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 346.666667 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1502 349.666667 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1500 346.666667 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1500 346.666667 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 22 676.333333 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 20 673.333333 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 20 673.333333 12.5
+  fill #000000 alpha 0.4: moveTo 0 0, circle 1502 676.333333 15
+  fill #232a32 alpha 1: moveTo 0 0, circle 1500 673.333333 15
+  fill #4a5462 alpha 1: moveTo 0 0, circle 1500 673.333333 12.5
+0/0/2/0/4 Container
+0/0/2/0/4/0 Graphics at 20 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/1 Graphics at 20 1000 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/2 Graphics at 390 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/3 Graphics at 390 1000 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/4 Graphics at 760 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/5 Graphics at 760 1000 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/6 Graphics at 1130 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/7 Graphics at 1130 1000 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/8 Graphics at 1500 20 rotation -1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/9 Graphics at 1500 1000 rotation 1.570796
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/10 Graphics at 20 346.666667 rotation 3.141593
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/11 Graphics at 1500 346.666667
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/12 Graphics at 20 673.333333 rotation 3.141593
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/4/13 Graphics at 1500 673.333333
+  fill #aab3bf alpha 1: rect 4 -5 15 3
+  fill #aab3bf alpha 1: moveTo 0 0, rect 4 2 15 3
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 -5.5 3 4
+  fill #232a32 alpha 1: moveTo 0 0, rect 17 1.5 3 4
+  fill #6f7986 alpha 1: moveTo 0 0, roundRect -9 -8 16 16 4
+  fill #8e98a5 alpha 1: moveTo 0 0, roundRect -6 -5 8 10 2
+0/0/2/0/5 Graphics
+0/0/3 Container
+0/0/3/0 Belt at 200 290 rotation 1.570796
+0/0/3/0/0 _TilingSprite
+  texture painted 1 size 120 40 tiles from 0 0 tile scale 1 1
+0/0/3/0/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 120 40
+0/0/3/0/2 Graphics
+  fill #1a1a1a alpha 1: rect 116 2 4 36
+  fill #f2b134 alpha 1: moveTo 0 0, rect 116 2 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 116 8 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 116 14 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 116 20 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 116 26 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 116 32 4 3
+0/0/3/1 Belt at 200 530 rotation 1.570796
+0/0/3/1/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 0 0 tile scale 1 1
+0/0/3/1/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 80 40
+0/0/3/1/2 Graphics
+0/0/3/2 Belt at 200 730 rotation 1.570796
+0/0/3/2/0 _TilingSprite
+  texture painted 0 size 40 40 tiles from 0 0 tile scale 1 1
+0/0/3/2/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 40 40
+0/0/3/2/2 Graphics
+0/0/3/3 Belt at 560 170 rotation 1.570796
+0/0/3/3/0 _TilingSprite
+  texture painted 1 size 80 40 tiles from 0 0 tile scale 1 1
+0/0/3/3/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 80 40
+0/0/3/3/2 Graphics
+  fill #1a1a1a alpha 1: rect 76 2 4 36
+  fill #f2b134 alpha 1: moveTo 0 0, rect 76 2 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 76 8 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 76 14 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 76 20 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 76 26 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 76 32 4 3
+0/0/3/4 Belt at 560 370 rotation 1.570796
+0/0/3/4/0 _TilingSprite
+  texture painted 0 size 400 40 tiles from 0 0 tile scale 1 1
+0/0/3/4/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 400 40
+0/0/3/4/2 Graphics
+0/0/3/5 Belt at 960 170 rotation 1.570796
+0/0/3/5/0 _TilingSprite
+  texture painted 1 size 240 40 tiles from 0 0 tile scale 1 1
+0/0/3/5/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 240 40
+0/0/3/5/2 Graphics
+  fill #1a1a1a alpha 1: rect 236 2 4 36
+  fill #f2b134 alpha 1: moveTo 0 0, rect 236 2 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 236 8 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 236 14 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 236 20 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 236 26 4 3
+  fill #f2b134 alpha 1: moveTo 0 0, rect 236 32 4 3
+0/0/3/5/3 Text at 20 20 anchor 0.5 0.5
+  text "+7" resolution 3
+  style size 13 weight 700 fill #eef1f5 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/3/6 Belt at 960 530 rotation 1.570796
+0/0/3/6/0 _TilingSprite
+  texture painted 0 size 240 40 tiles from 0 0 tile scale 1 1
+0/0/3/6/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 240 40
+0/0/3/6/2 Graphics
+0/0/3/7 Belt at 1360 290 rotation 1.570796
+0/0/3/7/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 0 0 tile scale 1 1
+0/0/3/7/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 80 40
+0/0/3/7/2 Graphics
+0/0/3/8 Belt at 1360 490 rotation 1.570796
+0/0/3/8/0 _TilingSprite
+  texture painted 0 size 280 40 tiles from 0 0 tile scale 1 1
+0/0/3/8/1 Graphics
+  stroke #000000 alpha 0.5 width 1 cap butt join miter alignment 0.5 miter 10: rect 0 0 280 40
+0/0/3/8/2 Graphics
+0/0/4 Container
+0/0/4/0 TrainPlatform at 120 770
+0/0/4/0/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 6
+  fill #45484d alpha 1: moveTo 0 0, roundRect 0 0 120 120 6
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 30 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 60 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 90 112 1
+  fill #e0b83a alpha 1: moveTo 0 0, rect 3 108 114 9
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [13 108 6 117 11 117 18 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [27 108 20 117 25 117 32 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [41 108 34 117 39 117 46 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [55 108 48 117 53 117 60 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [69 108 62 117 67 117 74 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [83 108 76 117 81 117 88 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [97 108 90 117 95 117 102 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [111 108 104 117 109 117 116 108]
+0/0/4/0/1 Text at 1 -4 anchor 0 1
+  text "Contracts done" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/0/2 Text at 60 43.2 anchor 0.5 0.5
+  text "3" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/0/3 Text at 60 61.2 anchor 0.5 0
+  text "Sprint" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/0/4 Text at 128 102
+  text "Departed 21 Nov: 5" resolution 3
+  style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/0/5 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
+0/0/4/0/6 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 10
+0/0/4/1 TrainPlatform at 480 770
+0/0/4/1/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 6
+  fill #45484d alpha 1: moveTo 0 0, roundRect 0 0 120 120 6
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 30 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 60 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 90 112 1
+  fill #e0b83a alpha 1: moveTo 0 0, rect 3 108 114 9
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [13 108 6 117 11 117 18 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [27 108 20 117 25 117 32 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [41 108 34 117 39 117 46 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [55 108 48 117 53 117 60 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [69 108 62 117 67 117 74 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [83 108 76 117 81 117 88 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [97 108 90 117 95 117 102 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [111 108 104 117 109 117 116 108]
+0/0/4/1/1 Text at 1 -4 anchor 0 1
+  text "Renewals done" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/1/2 Text at 60 43.2 anchor 0.5 0.5
+  text "11" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/1/3 Text at 60 61.2 anchor 0.5 0
+  text "released" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/1/4 Text at 128 102
+  text "Departed 21 Nov: 5" resolution 3
+  style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/1/5 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
+0/0/4/1/6 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 10
+0/0/4/2 TrainPlatform at 880 770
+0/0/4/2/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 6
+  fill #45484d alpha 1: moveTo 0 0, roundRect 0 0 120 120 6
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 30 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 60 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 90 112 1
+  fill #e0b83a alpha 1: moveTo 0 0, rect 3 108 114 9
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [13 108 6 117 11 117 18 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [27 108 20 117 25 117 32 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [41 108 34 117 39 117 46 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [55 108 48 117 53 117 60 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [69 108 62 117 67 117 74 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [83 108 76 117 81 117 88 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [97 108 90 117 95 117 102 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [111 108 104 117 109 117 116 108]
+0/0/4/2/1 Text at 1 -4 anchor 0 1
+  text "Surveys done" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/2/2 Text at 60 43.2 anchor 0.5 0.5
+  text "12" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/2/3 Text at 60 61.2 anchor 0.5 0
+  text "released" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/2/4 Text at 128 102
+  text "Departed 21 Nov: 5" resolution 3
+  style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/2/5 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
+0/0/4/2/6 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 10
+0/0/4/3 TrainPlatform at 1280 770
+0/0/4/3/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 6
+  fill #45484d alpha 1: moveTo 0 0, roundRect 0 0 120 120 6
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 30 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 60 112 1
+  fill #000000 alpha 0.18: moveTo 0 0, rect 4 90 112 1
+  fill #e0b83a alpha 1: moveTo 0 0, rect 3 108 114 9
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [13 108 6 117 11 117 18 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [27 108 20 117 25 117 32 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [41 108 34 117 39 117 46 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [55 108 48 117 53 117 60 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [69 108 62 117 67 117 74 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [83 108 76 117 81 117 88 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [97 108 90 117 95 117 102 108]
+  fill #1a1a1a alpha 0.75: moveTo 0 0, poly [111 108 104 117 109 117 116 108]
+0/0/4/3/1 Text at 1 -4 anchor 0 1
+  text "Invoices done" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/3/2 Text at 60 43.2 anchor 0.5 0.5
+  text "13" resolution 3
+  style size 36 weight 700 fill #eef1f5 align left letter spacing 0 line height 43 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/3/3 Text at 60 61.2 anchor 0.5 0
+  text "released" resolution 3
+  style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/3/4 Text at 128 102
+  text "Departed 21 Nov: 5" resolution 3
+  style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/3/5 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
+0/0/4/3/6 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 10
+0/0/4/4 Spill at 220 290
+0/0/4/4/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+0/0/4/4/1 Text at 59.2 30 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/4/2 Text at 59.2 39 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/4/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 68 12
+0/0/4/4/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 70 12
+0/0/4/5 Spill at 580 170
+0/0/4/5/0 Graphics
+  fill #4a3a2c alpha 0.55: ellipse 40 30 40 30
+  fill #4a3a2c alpha 0.5: moveTo 0 0, ellipse 24 30 24 25.2
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [8.230827 12.371145 16.828855 15.030827 14.169173 23.628855 5.571145 20.969173]
+  fill #c3cad4 alpha 1: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+  stroke #1d2127 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [17.893464 39.008293 25.791707 34.693464 30.106536 42.591707 22.208293 46.906536]
+0/0/4/5/1 Text at 59.2 30 anchor 0.5 0.5
+  text "2" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/5/2 Text at 59.2 39 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/5/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 68 12
+0/0/4/5/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 70 12
+0/0/4/6 ParkedTank at 260 170
+0/0/4/6/0 Graphics
+  fill #6f7a86 alpha 1: rect -24 23.5 28 8
+  stroke #2c333c alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: rect -24 23.5 28 8
+  fill #4f4a40 alpha 1: moveTo 0 0, roundRect 3 3 74 49 24.5
+  stroke #2e2b25 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 3 3 74 49 24.5
+  fill #6a6456 alpha 0.6: moveTo 0 0, roundRect 8 7 64 14.7 12.25
+  fill #d9a441 alpha 1: moveTo 0 0, rect 14 4 4 47
+  fill #d9a441 alpha 1: moveTo 0 0, rect 62 4 4 47
+0/0/4/6/1 Text at 40 27.5 anchor 0.5 0.5
+  text "2" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/6/2 Text at 40 36.5 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/6/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 63 12
+0/0/4/6/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 65 12
+0/0/4/7 ParkedTank at 260 235
+0/0/4/7/0 Graphics
+  fill #6f7a86 alpha 1: rect -24 23.5 28 8
+  stroke #2c333c alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: rect -24 23.5 28 8
+  fill #4f4a40 alpha 1: moveTo 0 0, roundRect 3 3 74 49 24.5
+  stroke #2e2b25 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 3 3 74 49 24.5
+  fill #6a6456 alpha 0.6: moveTo 0 0, roundRect 8 7 64 14.7 12.25
+  fill #5aa9e6 alpha 1: moveTo 0 0, rect 14 4 4 47
+  fill #5aa9e6 alpha 1: moveTo 0 0, rect 62 4 4 47
+0/0/4/7/1 Text at 40 27.5 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/7/2 Text at 40 36.5 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/7/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 63 12
+0/0/4/7/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 65 12
+0/0/4/8 ParkedTank at 420 170
+0/0/4/8/0 Graphics
+  fill #6f7a86 alpha 1: rect 76 8.5 28 8
+  stroke #2c333c alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: rect 76 8.5 28 8
+  fill #4f4a40 alpha 1: moveTo 0 0, roundRect 3 3 74 19 9.5
+  stroke #2e2b25 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 3 3 74 19 9.5
+  fill #6a6456 alpha 0.6: moveTo 0 0, roundRect 8 7 64 5.7 4.75
+  fill #d9a441 alpha 1: moveTo 0 0, rect 14 4 4 17
+  fill #d9a441 alpha 1: moveTo 0 0, rect 62 4 4 17
+0/0/4/8/1 Text at 40 12.5 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/8/2 Text at 40 21.5 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/8/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 33 12
+0/0/4/8/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 35 12
+0/0/4/9 ParkedTank at 420 205
+0/0/4/9/0 Graphics
+  fill #6f7a86 alpha 1: rect 76 8.5 28 8
+  stroke #2c333c alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: rect 76 8.5 28 8
+  fill #4f4a40 alpha 1: moveTo 0 0, roundRect 3 3 74 19 9.5
+  stroke #2e2b25 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 3 3 74 19 9.5
+  fill #6a6456 alpha 0.6: moveTo 0 0, roundRect 8 7 64 5.7 4.75
+  fill #5aa9e6 alpha 1: moveTo 0 0, rect 14 4 4 17
+  fill #5aa9e6 alpha 1: moveTo 0 0, rect 62 4 4 17
+0/0/4/9/1 Text at 40 12.5 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/9/2 Text at 40 21.5 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/9/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 33 12
+0/0/4/9/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 35 12
+0/0/4/10 ParkedTank at 820 170
+0/0/4/10/0 Graphics
+  fill #6f7a86 alpha 1: rect 76 26 28 8
+  stroke #2c333c alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: rect 76 26 28 8
+  fill #4f4a40 alpha 1: moveTo 0 0, roundRect 3 3 74 54 27
+  stroke #2e2b25 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 3 3 74 54 27
+  fill #6a6456 alpha 0.6: moveTo 0 0, roundRect 8 7 64 16.2 13.5
+  fill #5aa9e6 alpha 1: moveTo 0 0, rect 14 4 4 52
+  fill #5aa9e6 alpha 1: moveTo 0 0, rect 62 4 4 52
+0/0/4/10/1 Text at 40 30 anchor 0.5 0.5
+  text "4" resolution 3
+  style size 20 weight 700 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/10/2 Text at 40 39 anchor 0.5 0
+  text "" resolution 3
+  style size 10 weight 600 fill #eef1f5 align left letter spacing 0 line height 12 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/10/3 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -4 -4 88 68 12
+0/0/4/10/4 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -5 -5 90 70 12
+0/0/4/11 StorageTank at 120 170
+0/0/4/11/0 Graphics
+  fill #2c333c alpha 1: rect 114 52 26 16
+  fill #ff7a45 alpha 1: moveTo 0 0, rect 114 56 24 8
+  fill #272d35 alpha 1: moveTo 0 0, rect 136 50 5 20
+  fill #000000 alpha 0.45: moveTo 0 0, roundRect 5 7 120 120 16
+  fill #2c333c alpha 1: moveTo 0 0, roundRect 0 0 120 120 16
+  fill #46505c alpha 1: moveTo 0 0, roundRect 3 3 114 114 13
+  fill #5d6976 alpha 0.55: moveTo 0 0, rect 42 6 5 108
+  fill #000000 alpha 0.18: moveTo 0 0, rect 106 6 8 108
+  fill #5d6976 alpha 1: moveTo 0 0, ellipse 60 10 52 5
+  stroke #2c333c alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, ellipse 60 10 52 5
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 36 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 39 114 1
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 88.8 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 91.8 114 1
+  fill #272d35 alpha 1: moveTo 0 0, roundRect 9 19 30 84 5
+  fill #10161c alpha 1: moveTo 0 0, roundRect 12 22 24 78 3
+0/0/4/11/1 Graphics
+  fill #ff7a45 alpha 1: roundRect 13 23 22 76 2
+  fill #ffb08a alpha 1: moveTo 0 0, rect 13 23 22 2
+0/0/4/11/2 Graphics
+  fill #c9d3df alpha 0.55: rect 12 79.9 10.8 1.2
+  fill #c9d3df alpha 0.55: moveTo 0 0, rect 12 60.4 24 1.2
+  fill #c9d3df alpha 0.55: moveTo 0 0, rect 12 40.9 10.8 1.2
+  fill #ffffff alpha 0.12: moveTo 0 0, rect 15 25 3 72
+0/0/4/11/3 Graphics
+  fill #ff7a45 alpha 1: ellipse 60 10 48 3.5
+  fill #ff7a45 alpha 1: moveTo 0 0, roundRect 33.5 10 5 22 2.5
+  fill #ff7a45 alpha 1: moveTo 0 0, circle 36 32 3.6
+  fill #ff7a45 alpha 1: moveTo 0 0, roundRect 63.5 10 5 34 2.5
+  fill #ff7a45 alpha 1: moveTo 0 0, circle 66 44 3.6
+  fill #ff7a45 alpha 1: moveTo 0 0, roundRect 91.1 10 5 16 2.5
+  fill #ff7a45 alpha 1: moveTo 0 0, circle 93.6 26 3.6
+  stroke #ff7a45 alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect -2 -2 124 124 17
+0/0/4/11/4 Text at 1 -4 scale 1.9 1.9 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/11/5 Text at 80 60 anchor 0.5 0.5
+  text "5" resolution 3
+  style size 38 weight 700 fill #ffb08a align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/11/6 Text at 80 80 scale 1.7 1.7 anchor 0.5 0
+  text "of 2" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/11/7 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 18
+0/0/4/11/8 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 18
+0/0/4/12 StorageTank at 1280 170
+0/0/4/12/0 Graphics
+  fill #2c333c alpha 1: rect 114 52 26 16
+  fill #3fa7b8 alpha 1: moveTo 0 0, rect 114 56 24 8
+  fill #272d35 alpha 1: moveTo 0 0, rect 136 50 5 20
+  fill #000000 alpha 0.45: moveTo 0 0, roundRect 5 7 120 120 16
+  fill #2c333c alpha 1: moveTo 0 0, roundRect 0 0 120 120 16
+  fill #46505c alpha 1: moveTo 0 0, roundRect 3 3 114 114 13
+  fill #5d6976 alpha 0.55: moveTo 0 0, rect 42 6 5 108
+  fill #000000 alpha 0.18: moveTo 0 0, rect 106 6 8 108
+  fill #5d6976 alpha 1: moveTo 0 0, ellipse 60 10 52 5
+  stroke #2c333c alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, ellipse 60 10 52 5
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 36 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 39 114 1
+  fill #272d35 alpha 1: moveTo 0 0, rect 3 88.8 114 3
+  fill #ffffff alpha 0.08: moveTo 0 0, rect 3 91.8 114 1
+  fill #272d35 alpha 1: moveTo 0 0, roundRect 9 19 30 84 5
+  fill #10161c alpha 1: moveTo 0 0, roundRect 12 22 24 78 3
+0/0/4/12/1 Graphics
+  fill #3fa7b8 alpha 0.45: roundRect 13 23 22 76 2
+  fill #7fd3df alpha 0.45: moveTo 0 0, rect 13 23 22 2
+0/0/4/12/2 Graphics
+  fill #ffffff alpha 0.12: rect 15 25 3 72
+0/0/4/12/3 Graphics
+0/0/4/12/4 Text at 1 -4 scale 1.9 1.9 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/12/5 Text at 80 60 anchor 0.5 0.5
+  text "1" resolution 3
+  style size 38 weight 700 fill #eef1f5 align left letter spacing 0 line height 46 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/12/6 Text at 80 80 scale 1.7 1.7 hidden anchor 0.5 0
+  text "" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/12/7 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 18
+0/0/4/12/8 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 18
+0/0/4/13 LineName at 56 50
+0/0/4/13/0 Text
+  text "FROM US" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/14 LineName at 1176 50
+0/0/4/14/0 Text
+  text "ACCOUNTS" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/15 LineName at 0 -50
+0/0/4/15/0 Text
+  text "FROM US" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5 Container alpha 0 hidden
+0/0/5/0 Machine at 120 410
+0/0/5/0/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 26.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 28.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 30.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 52.8 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 54.8 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 56.8 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #ff5b47 alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/0/1 Graphics
+  stroke #ff5b47 alpha 1 width 3.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/0/2 MachineRotor at 104 0
+0/0/5/0/2/0 Graphics
+  fill #15191e alpha 1: circle 0 0 12.5
+  fill #0f1215 alpha 1: moveTo 0 0, circle 0 0 10
+0/0/5/0/2/1 Graphics
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/0/3 Beacon at 78 -4
+0/0/5/0/3/0 Graphics
+  fill #ff5b47 alpha 0.12: circle 0 -1 20
+  fill #ff5b47 alpha 0.18: moveTo 0 0, circle 0 -1 14
+  fill #ff5b47 alpha 0.3: moveTo 0 0, circle 0 -1 9
+0/0/5/0/3/1 Graphics
+  fill #15191e alpha 1: roundRect -9 1 18 6 2
+  fill #6e1e17 alpha 1: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+  stroke #15191e alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+0/0/5/0/3/2 Graphics
+  fill #ff5b47 alpha 1: moveTo -5.6 2, arc 0 2 5.6 3.141593 0, lineTo -5.6 2
+  fill #ffffff alpha 0.75: moveTo -5.6 2, circle -2 -1 1.7
+0/0/5/0/4 OutputGate at 122 60 hidden
+0/0/5/0/4/0 Graphics
+  fill #15191e alpha 1: roundRect -3 -29 12 10 2
+  fill #1a1a1a alpha 1: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -23 6 -19.5 6 -16 0 -19.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -16 6 -12.5 6 -9 0 -12.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -9 6 -5.5 6 -2 0 -5.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -2 6 1.5 6 5 0 1.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 5 6 8.5 6 12 0 8.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 12 6 15.5 6 19 0 15.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 19 6 22.5 6 26 0 22.5]
+  stroke #1a1a1a alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, circle 3 -24 2
+0/0/5/0/5 StatusLight at 17 21
+0/0/5/0/5/0 Graphics
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/0/5/1 Graphics
+  fill #ff5b47 alpha 1: poly [0 -8 8 6 -8 6]
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: poly [0 -8 8 6 -8 6]
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 -3 2 5
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 3 2 2
+0/0/5/0/6 Text at 30 21 anchor 0 0.5
+  text "BOTTLENECK" resolution 3
+  style size 11 weight 700 fill #ff5b47 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/0/7 Text at 1 -20 anchor 0 1
+  text "Step 0" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/0/8 Text hidden
+  text "" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 160 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/0/9 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 9
+0/0/5/0/10 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 9
+0/0/5/1 Machine at 100 610
+0/0/5/1/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 160 120 5
+  fill #15191e alpha 1: moveTo 0 0, roundRect 35.2 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 37.2 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 39.2 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 39.2 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 39.2 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 70.4 -11 20 14 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect 72.4 -9 16 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 74.4 -7 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 74.4 -4 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, rect 74.4 -1 12 1.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 160 120 5
+  fill #3f4d5e alpha 1: moveTo 0 0, roundRect 2.5 2.5 155 115 5
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 144 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 144 3
+  fill #485666 alpha 1: moveTo 0 0, roundRect 6 6 148 31 3
+  fill #4cc985 alpha 1: moveTo 0 0, rect 6 36 148 3
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #5a7fa8 alpha 0.8: moveTo 0 0, rect 154 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 142 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 142 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 38 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 38 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 40 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 38 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 38 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 40 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 68 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 68 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 70 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 68 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 68 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 70 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 98 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 98 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 100 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 98 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 98 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 100 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 153 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 155 46 6 28
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 153 43 10 2
+  fill #5a7fa8 alpha 1: moveTo 0 0, rect 153 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 151 115.5 1.6
+0/0/5/1/1 Graphics
+  stroke #4cc985 alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 162 122 6
+0/0/5/1/2 MachineRotor at 144 0
+0/0/5/1/2/0 Graphics
+  fill #15191e alpha 1: circle 0 0 12.5
+  fill #0f1215 alpha 1: moveTo 0 0, circle 0 0 10
+0/0/5/1/2/1 Graphics
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/1/3 Beacon at 118 -4 hidden
+0/0/5/1/3/0 Graphics
+  fill #ff5b47 alpha 0.12: circle 0 -1 20
+  fill #ff5b47 alpha 0.18: moveTo 0 0, circle 0 -1 14
+  fill #ff5b47 alpha 0.3: moveTo 0 0, circle 0 -1 9
+0/0/5/1/3/1 Graphics
+  fill #15191e alpha 1: roundRect -9 1 18 6 2
+  fill #6e1e17 alpha 1: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+  stroke #15191e alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+0/0/5/1/3/2 Graphics
+  fill #ff5b47 alpha 1: moveTo -5.6 2, arc 0 2 5.6 3.141593 0, lineTo -5.6 2
+  fill #ffffff alpha 0.75: moveTo -5.6 2, circle -2 -1 1.7
+0/0/5/1/4 OutputGate at 162 60 hidden
+0/0/5/1/4/0 Graphics
+  fill #15191e alpha 1: roundRect -3 -29 12 10 2
+  fill #1a1a1a alpha 1: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -23 6 -19.5 6 -16 0 -19.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -16 6 -12.5 6 -9 0 -12.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -9 6 -5.5 6 -2 0 -5.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -2 6 1.5 6 5 0 1.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 5 6 8.5 6 12 0 8.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 12 6 15.5 6 19 0 15.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 19 6 22.5 6 26 0 22.5]
+  stroke #1a1a1a alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, circle 3 -24 2
+0/0/5/1/5 StatusLight at 17 21
+0/0/5/1/5/0 Graphics
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/1/5/1 Graphics
+  fill #4cc985 alpha 1: circle 0 0 7
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #ffffff alpha 0.55: moveTo 0 0, circle -2.2 -2.2 2
+0/0/5/1/6 Text at 30 21 anchor 0 0.5
+  text "RUNNING" resolution 3
+  style size 11 weight 700 fill #4cc985 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/1/7 Text at 1 -20 anchor 0 1
+  text "Step 1" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/1/8 Text hidden
+  text "" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 160 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/1/9 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 172 132 9
+0/0/5/1/10 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 174 134 9
+0/0/5/2 Machine at 480 250
+0/0/5/2/0 Graphics
+  fill #000000 alpha 0.45: poly [15 7 115 7 125 17 125 117 115 127 15 127 5 117 5 17]
+  fill #15191e alpha 1: moveTo 0 0, rect 36 -16 16 20
+  fill #3a4350 alpha 1: moveTo 0 0, rect 38 -14 12 18
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 34 -18 20 5
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 38 -8 12 2
+  fill #15191e alpha 1: moveTo 0 0, poly [10 0 110 0 120 10 120 110 110 120 10 120 0 110 0 10]
+  fill #47495e alpha 1: moveTo 0 0, poly [12.5 2.5 107.5 2.5 117.5 12.5 117.5 107.5 107.5 117.5 12.5 117.5 2.5 107.5 2.5 12.5]
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #4d5466 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #ff5b47 alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #8a6aa6 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 48 68 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 48 68 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 50 89 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #8a6aa6 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/2/1 Graphics
+  stroke #ff5b47 alpha 1 width 3.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/2/2 MachineRotor at 104 0
+0/0/5/2/2/0 Graphics
+  fill #15191e alpha 1: circle 0 0 12.5
+  fill #0f1215 alpha 1: moveTo 0 0, circle 0 0 10
+0/0/5/2/2/1 Graphics
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/2/3 Beacon at 78 -4
+0/0/5/2/3/0 Graphics
+  fill #ff5b47 alpha 0.12: circle 0 -1 20
+  fill #ff5b47 alpha 0.18: moveTo 0 0, circle 0 -1 14
+  fill #ff5b47 alpha 0.3: moveTo 0 0, circle 0 -1 9
+0/0/5/2/3/1 Graphics
+  fill #15191e alpha 1: roundRect -9 1 18 6 2
+  fill #6e1e17 alpha 1: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+  stroke #15191e alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+0/0/5/2/3/2 Graphics
+  fill #ff5b47 alpha 1: moveTo -5.6 2, arc 0 2 5.6 3.141593 0, lineTo -5.6 2
+  fill #ffffff alpha 0.75: moveTo -5.6 2, circle -2 -1 1.7
+0/0/5/2/4 OutputGate at 122 60 hidden
+0/0/5/2/4/0 Graphics
+  fill #15191e alpha 1: roundRect -3 -29 12 10 2
+  fill #1a1a1a alpha 1: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -23 6 -19.5 6 -16 0 -19.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -16 6 -12.5 6 -9 0 -12.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -9 6 -5.5 6 -2 0 -5.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -2 6 1.5 6 5 0 1.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 5 6 8.5 6 12 0 8.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 12 6 15.5 6 19 0 15.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 19 6 22.5 6 26 0 22.5]
+  stroke #1a1a1a alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, circle 3 -24 2
+0/0/5/2/5 StatusLight at 17 21
+0/0/5/2/5/0 Graphics
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/2/5/1 Graphics
+  fill #ff5b47 alpha 1: poly [0 -8 8 6 -8 6]
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: poly [0 -8 8 6 -8 6]
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 -3 2 5
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 3 2 2
+0/0/5/2/6 Text at 30 21 anchor 0 0.5
+  text "BOTTLENECK" resolution 3
+  style size 11 weight 700 fill #ff5b47 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/2/7 Text at 1 -20 anchor 0 1
+  text "Step 0" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/2/8 Text hidden
+  text "" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 160 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/2/9 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 9
+0/0/5/2/10 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 9
+0/0/5/3 Machine at 880 410
+0/0/5/3/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 120 120 12
+  fill #15191e alpha 1: moveTo 0 0, roundRect 21.6 -13 55.2 18 9
+  fill #4f9a94 alpha 1: moveTo 0 0, roundRect 23.6 -11 51.2 14 7
+  fill #ffffff alpha 0.22: moveTo 0 0, roundRect 27.6 -9 43.2 3 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 33.6 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, rect 60 -12 3 16
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 120 120 12
+  fill #3d515b alpha 1: moveTo 0 0, roundRect 2.5 2.5 115 115 12
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 104 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 104 3
+  fill #475864 alpha 1: moveTo 0 0, roundRect 6 6 108 31 3
+  fill #ff5b47 alpha 1: moveTo 0 0, rect 6 36 108 3
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #4f9a94 alpha 0.8: moveTo 0 0, rect 114 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 102 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 102 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 113 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 115 46 6 28
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 113 43 10 2
+  fill #4f9a94 alpha 1: moveTo 0 0, rect 113 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 111 115.5 1.6
+0/0/5/3/1 Graphics
+  stroke #ff5b47 alpha 1 width 3.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 122 122 6
+0/0/5/3/2 MachineRotor at 104 0
+0/0/5/3/2/0 Graphics
+  fill #15191e alpha 1: circle 0 0 12.5
+  fill #0f1215 alpha 1: moveTo 0 0, circle 0 0 10
+0/0/5/3/2/1 Graphics
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/3/3 Beacon at 78 -4
+0/0/5/3/3/0 Graphics
+  fill #ff5b47 alpha 0.12: circle 0 -1 20
+  fill #ff5b47 alpha 0.18: moveTo 0 0, circle 0 -1 14
+  fill #ff5b47 alpha 0.3: moveTo 0 0, circle 0 -1 9
+0/0/5/3/3/1 Graphics
+  fill #15191e alpha 1: roundRect -9 1 18 6 2
+  fill #6e1e17 alpha 1: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+  stroke #15191e alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+0/0/5/3/3/2 Graphics
+  fill #ff5b47 alpha 1: moveTo -5.6 2, arc 0 2 5.6 3.141593 0, lineTo -5.6 2
+  fill #ffffff alpha 0.75: moveTo -5.6 2, circle -2 -1 1.7
+0/0/5/3/4 OutputGate at 122 60 hidden
+0/0/5/3/4/0 Graphics
+  fill #15191e alpha 1: roundRect -3 -29 12 10 2
+  fill #1a1a1a alpha 1: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -23 6 -19.5 6 -16 0 -19.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -16 6 -12.5 6 -9 0 -12.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -9 6 -5.5 6 -2 0 -5.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -2 6 1.5 6 5 0 1.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 5 6 8.5 6 12 0 8.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 12 6 15.5 6 19 0 15.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 19 6 22.5 6 26 0 22.5]
+  stroke #1a1a1a alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, circle 3 -24 2
+0/0/5/3/5 StatusLight at 17 21
+0/0/5/3/5/0 Graphics
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/3/5/1 Graphics
+  fill #ff5b47 alpha 1: poly [0 -8 8 6 -8 6]
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: poly [0 -8 8 6 -8 6]
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 -3 2 5
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 3 2 2
+0/0/5/3/6 Text at 30 21 anchor 0 0.5
+  text "BOTTLENECK" resolution 3
+  style size 11 weight 700 fill #ff5b47 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/3/7 Text at 1 -20 anchor 0 1
+  text "Step 0" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/3/8 Text hidden
+  text "" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 160 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/3/9 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 9
+0/0/5/3/10 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 134 134 9
+0/0/5/4 Machine at 1220 370
+0/0/5/4/0 Graphics
+  fill #000000 alpha 0.45: roundRect 5 7 240 120 3
+  fill #15191e alpha 1: moveTo 0 0, roundRect 48 -11 100.8 14 2
+  fill #a8835a alpha 1: moveTo 0 0, roundRect 50 -9 96.8 11 1.5
+  fill #15191e alpha 1: moveTo 0 0, rect 72.2 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 97.4 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 122.6 -9 2 11
+  fill #15191e alpha 1: moveTo 0 0, rect 142.8 -17 2 8
+  fill #a8835a alpha 1: moveTo 0 0, circle 143.8 -17 2
+  fill #15191e alpha 1: moveTo 0 0, roundRect 0 0 240 120 3
+  fill #4c4d52 alpha 1: moveTo 0 0, roundRect 2.5 2.5 235 115 3
+  fill #ffffff alpha 0.1: moveTo 0 0, rect 8 3 224 2
+  fill #000000 alpha 0.22: moveTo 0 0, rect 8 114 224 3
+  fill #50565f alpha 1: moveTo 0 0, roundRect 6 6 228 31 3
+  fill #4cc985 alpha 1: moveTo 0 0, rect 6 36 228 3
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 3 43 3 69
+  fill #a8835a alpha 0.8: moveTo 0 0, rect 234 43 3 69
+  fill #1d2228 alpha 1: moveTo 0 0, roundRect 9 43 222 69 3
+  fill #000000 alpha 0.35: moveTo 0 0, roundRect 9 43 222 2 1
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 33 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 33 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 35 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 63 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 63 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 65 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 93 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 93 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 95 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 93 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 93 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 95 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 123 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 123 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 125 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 123 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 123 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 125 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 153 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 153 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 155 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 153 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 153 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 155 104 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 183 53 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 183 53 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 185 74 20 1.2
+  fill #262c34 alpha 1: moveTo 0 0, roundRect 183 83 24 24 3
+  stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 183 83 24 24 3
+  fill #ffffff alpha 0.07: moveTo 0 0, rect 185 104 20 1.2
+  fill #15191e alpha 1: moveTo 0 0, rect -5 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect -3 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect -5 75 10 2
+  fill #15191e alpha 1: moveTo 0 0, rect 233 43 10 34
+  fill #0f1215 alpha 1: moveTo 0 0, rect 235 46 6 28
+  fill #a8835a alpha 1: moveTo 0 0, rect 233 43 10 2
+  fill #a8835a alpha 1: moveTo 0 0, rect 233 75 10 2
+  fill #7d8896 alpha 1: moveTo 0 0, circle 9 115.5 1.6
+  fill #7d8896 alpha 1: moveTo 0 0, circle 231 115.5 1.6
+0/0/5/4/1 Graphics
+  stroke #4cc985 alpha 0.6 width 1.5 cap butt join miter alignment 0.5 miter 10: roundRect -1 -1 242 122 6
+0/0/5/4/2 MachineRotor at 224 0
+0/0/5/4/2/0 Graphics
+  fill #15191e alpha 1: circle 0 0 12.5
+  fill #0f1215 alpha 1: moveTo 0 0, circle 0 0 10
+0/0/5/4/2/1 Graphics
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/4/3 Beacon at 198 -4 hidden
+0/0/5/4/3/0 Graphics
+  fill #ff5b47 alpha 0.12: circle 0 -1 20
+  fill #ff5b47 alpha 0.18: moveTo 0 0, circle 0 -1 14
+  fill #ff5b47 alpha 0.3: moveTo 0 0, circle 0 -1 9
+0/0/5/4/3/1 Graphics
+  fill #15191e alpha 1: roundRect -9 1 18 6 2
+  fill #6e1e17 alpha 1: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+  stroke #15191e alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo -7 2, arc 0 2 7 3.141593 0, lineTo -7 2
+0/0/5/4/3/2 Graphics
+  fill #ff5b47 alpha 1: moveTo -5.6 2, arc 0 2 5.6 3.141593 0, lineTo -5.6 2
+  fill #ffffff alpha 0.75: moveTo -5.6 2, circle -2 -1 1.7
+0/0/5/4/4 OutputGate at 242 60 hidden
+0/0/5/4/4/0 Graphics
+  fill #15191e alpha 1: roundRect -3 -29 12 10 2
+  fill #1a1a1a alpha 1: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -23 6 -19.5 6 -16 0 -19.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -16 6 -12.5 6 -9 0 -12.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -9 6 -5.5 6 -2 0 -5.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 -2 6 1.5 6 5 0 1.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 5 6 8.5 6 12 0 8.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 12 6 15.5 6 19 0 15.5]
+  fill #f2b134 alpha 1: moveTo 0 0, poly [0 19 6 22.5 6 26 0 22.5]
+  stroke #1a1a1a alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, rect 0 -23 6 46
+  fill #f2b134 alpha 1: moveTo 0 0, circle 3 -24 2
+0/0/5/4/5 StatusLight at 17 21
+0/0/5/4/5/0 Graphics
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/4/5/1 Graphics
+  fill #4cc985 alpha 1: circle 0 0 7
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #ffffff alpha 0.55: moveTo 0 0, circle -2.2 -2.2 2
+0/0/5/4/6 Text at 30 21 anchor 0 0.5
+  text "RUNNING" resolution 3
+  style size 11 weight 700 fill #4cc985 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/4/7 Text at 1 -20 anchor 0 1
+  text "Step 0" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/4/8 Text hidden
+  text "" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 160 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/4/9 Graphics hidden
+  stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 252 132 9
+0/0/5/4/10 Graphics hidden
+  stroke #5ee3ff alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: roundRect -7 -7 254 134 9
+0/0/6 Container alpha 0 hidden
+0/0/6/0 Item at 171.2 390
+0/0/6/0/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/0/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/0/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/1 Item at 188.8 390
+0/0/6/1/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/1/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/1/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/2 Item at 171.2 370
+0/0/6/2/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/2/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/2/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/3 Item at 188.8 370
+0/0/6/3/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/3/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/3/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/4 Item at 180 350
+0/0/6/4/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/4/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/4/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/5 Item at 180 475
+0/0/6/5/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/5/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/5/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/6 Item at 180 505
+0/0/6/6/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/6/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/6/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/7 Item at 150 675
+0/0/6/7/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/7/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/7/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/8 Item at 150 705
+0/0/6/8/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/8/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/8/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/9 Item at 180 675
+0/0/6/9/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/9/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/9/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/10 Item at 180 705
+0/0/6/10/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/10/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/10/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/11 Item at 210 675
+0/0/6/11/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/11/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/11/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/12 Item at 210 705
+0/0/6/12/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/12/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/12/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/13 Item at 540 230
+0/0/6/13/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/13/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/13/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/14 Item at 540 330
+0/0/6/14/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/14/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/14/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/15 Item at 931.2 390
+0/0/6/15/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/15/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/15/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/16 Item at 948.8 390
+0/0/6/16/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/16/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/16/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/17 Item at 931.2 370
+0/0/6/17/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/17/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/17/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/18 Item at 948.8 370
+0/0/6/18/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/18/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/18/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/19 Item at 931.2 350
+0/0/6/19/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/19/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/19/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/20 Item at 948.8 350
+0/0/6/20/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/20/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/20/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/21 Item at 931.2 330
+0/0/6/21/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/21/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/21/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/22 Item at 948.8 330
+0/0/6/22/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/22/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/22/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/23 Item at 931.2 310
+0/0/6/23/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/23/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/23/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/24 Item at 948.8 310
+0/0/6/24/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/24/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/24/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/25 Item at 931.2 290
+0/0/6/25/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/25/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/25/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/26 Item at 948.8 290
+0/0/6/26/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/26/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/26/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/27 Item at 931.2 270
+0/0/6/27/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/27/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/27/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/28 Item at 948.8 270
+0/0/6/28/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/28/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/28/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/29 Item at 931.2 250
+0/0/6/29/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/29/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/29/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/30 Item at 948.8 250
+0/0/6/30/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/30/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/30/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/31 Item at 931.2 230
+0/0/6/31/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/31/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/31/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/32 Item at 948.8 230
+0/0/6/32/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/32/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/32/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/33 Item at 931.2 210
+0/0/6/33/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/33/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/33/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/34 Item at 948.8 210
+0/0/6/34/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/34/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/34/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/35 Item at 925 475
+0/0/6/35/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/35/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/35/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/36 Item at 925 505
+0/0/6/36/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/36/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/36/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/37 Item at 955 475
+0/0/6/37/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/37/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/37/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/38 Item at 1340 350
+0/0/6/38/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/38/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/38/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/39 Item at 1265 435
+0/0/6/39/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/39/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/39/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/40 Item at 1265 465
+0/0/6/40/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/40/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/40/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/41 Item at 1295 435
+0/0/6/41/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/41/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/41/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/42 Item at 1295 465
+0/0/6/42/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/42/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/42/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/43 Item at 1325 435
+0/0/6/43/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/43/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/43/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/44 Item at 1325 465
+0/0/6/44/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/44/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/44/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/45 Item at 1355 435
+0/0/6/45/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/45/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/45/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/46 Item at 1355 465
+0/0/6/46/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/46/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/46/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/47 Item at 1385 435
+0/0/6/47/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/47/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/47/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/48 Item at 1385 465
+0/0/6/48/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/48/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/48/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/49 Item at 1415 435
+0/0/6/49/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/49/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/49/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/6/50 Item at 1415 465
+0/0/6/50/0 Sprite anchor 0.5 0.5
+  texture painted 2
+0/0/6/50/1 Sprite at 6.6 -6.6 hidden anchor 0.5 0.5
+  texture painted 5
+0/0/6/50/2 Sprite hidden anchor 0.5 0.5
+  texture painted 6
+0/0/7 Container alpha 0 hidden
+0/0/7/0 Arm at 98 428 hidden
+0/0/7/0/0 Graphics
+  fill #000000 alpha 0.45: circle 2 3 10
+  fill #15191e alpha 1: moveTo 0 0, circle 0 0 10
+  fill #2b323c alpha 1: moveTo 0 0, circle 0 0 7.5
+  stroke #5a7fa8 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 7.5
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 -6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 -6.081118 1
+0/0/7/0/1 Container rotation 1.510349
+0/0/7/0/1/0 Graphics
+  fill #15191e alpha 1: roundRect -4.5 -4.5 34 9 4.5
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect -3 -3 31 6 3
+  fill #ffffff alpha 0.25: moveTo 0 0, rect 2 -3 21 1.4
+  fill #9aa4b1 alpha 1: moveTo 0 0, circle 0 0 3.6
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.6
+0/0/7/0/1/1 Container at 25 0 rotation -0.781138
+0/0/7/0/1/1/0 Graphics
+  fill #15191e alpha 1: roundRect -3.5 -3.5 31 7 3.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, roundRect -2 -2.2 28 4.4 2.2
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 3.4
+  stroke #9aa4b1 alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -5.5 4 11 1.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+0/0/7/1 Arm at 78 628 hidden
+0/0/7/1/0 Graphics
+  fill #000000 alpha 0.45: circle 2 3 10
+  fill #15191e alpha 1: moveTo 0 0, circle 0 0 10
+  fill #2b323c alpha 1: moveTo 0 0, circle 0 0 7.5
+  stroke #5a7fa8 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 7.5
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 -6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 -6.081118 1
+0/0/7/1/1 Container rotation 1.510349
+0/0/7/1/1/0 Graphics
+  fill #15191e alpha 1: roundRect -4.5 -4.5 34 9 4.5
+  fill #5a7fa8 alpha 1: moveTo 0 0, roundRect -3 -3 31 6 3
+  fill #ffffff alpha 0.25: moveTo 0 0, rect 2 -3 21 1.4
+  fill #9aa4b1 alpha 1: moveTo 0 0, circle 0 0 3.6
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.6
+0/0/7/1/1/1 Container at 25 0 rotation -0.781138
+0/0/7/1/1/1/0 Graphics
+  fill #15191e alpha 1: roundRect -3.5 -3.5 31 7 3.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, roundRect -2 -2.2 28 4.4 2.2
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 3.4
+  stroke #9aa4b1 alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -5.5 4 11 1.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+0/0/7/2 Arm at 458 268 hidden
+0/0/7/2/0 Graphics
+  fill #000000 alpha 0.45: circle 2 3 10
+  fill #15191e alpha 1: moveTo 0 0, circle 0 0 10
+  fill #2b323c alpha 1: moveTo 0 0, circle 0 0 7.5
+  stroke #8a6aa6 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 7.5
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 -6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 -6.081118 1
+0/0/7/2/1 Container rotation 1.510349
+0/0/7/2/1/0 Graphics
+  fill #15191e alpha 1: roundRect -4.5 -4.5 34 9 4.5
+  fill #8a6aa6 alpha 1: moveTo 0 0, roundRect -3 -3 31 6 3
+  fill #ffffff alpha 0.25: moveTo 0 0, rect 2 -3 21 1.4
+  fill #9aa4b1 alpha 1: moveTo 0 0, circle 0 0 3.6
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.6
+0/0/7/2/1/1 Container at 25 0 rotation -0.781138
+0/0/7/2/1/1/0 Graphics
+  fill #15191e alpha 1: roundRect -3.5 -3.5 31 7 3.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, roundRect -2 -2.2 28 4.4 2.2
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 3.4
+  stroke #9aa4b1 alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -5.5 4 11 1.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+0/0/7/3 Arm at 858 428 hidden
+0/0/7/3/0 Graphics
+  fill #000000 alpha 0.45: circle 2 3 10
+  fill #15191e alpha 1: moveTo 0 0, circle 0 0 10
+  fill #2b323c alpha 1: moveTo 0 0, circle 0 0 7.5
+  stroke #4f9a94 alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 7.5
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 -6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 -6.081118 1
+0/0/7/3/1 Container rotation 1.510349
+0/0/7/3/1/0 Graphics
+  fill #15191e alpha 1: roundRect -4.5 -4.5 34 9 4.5
+  fill #4f9a94 alpha 1: moveTo 0 0, roundRect -3 -3 31 6 3
+  fill #ffffff alpha 0.25: moveTo 0 0, rect 2 -3 21 1.4
+  fill #9aa4b1 alpha 1: moveTo 0 0, circle 0 0 3.6
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.6
+0/0/7/3/1/1 Container at 25 0 rotation -0.781138
+0/0/7/3/1/1/0 Graphics
+  fill #15191e alpha 1: roundRect -3.5 -3.5 31 7 3.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, roundRect -2 -2.2 28 4.4 2.2
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 3.4
+  stroke #9aa4b1 alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -5.5 4 11 1.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+0/0/7/4 Arm at 1198 388 hidden
+0/0/7/4/0 Graphics
+  fill #000000 alpha 0.45: circle 2 3 10
+  fill #15191e alpha 1: moveTo 0 0, circle 0 0 10
+  fill #2b323c alpha 1: moveTo 0 0, circle 0 0 7.5
+  stroke #a8835a alpha 1 width 2 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 7.5
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle -6.081118 -6.081118 1
+  fill #7d8896 alpha 1: moveTo 0 0, circle 6.081118 -6.081118 1
+0/0/7/4/1 Container rotation 1.510349
+0/0/7/4/1/0 Graphics
+  fill #15191e alpha 1: roundRect -4.5 -4.5 34 9 4.5
+  fill #a8835a alpha 1: moveTo 0 0, roundRect -3 -3 31 6 3
+  fill #ffffff alpha 0.25: moveTo 0 0, rect 2 -3 21 1.4
+  fill #9aa4b1 alpha 1: moveTo 0 0, circle 0 0 3.6
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.6
+0/0/7/4/1/1 Container at 25 0 rotation -0.781138
+0/0/7/4/1/1/0 Graphics
+  fill #15191e alpha 1: roundRect -3.5 -3.5 31 7 3.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, roundRect -2 -2.2 28 4.4 2.2
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 3.4
+  stroke #9aa4b1 alpha 1 width 1.4 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 3.4
+  fill #15191e alpha 1: moveTo 0 0, roundRect 24 -5.5 4 11 1.5
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 -5.5 34 -4 34 -1.6 28 -2]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+  stroke #15191e alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, poly [27 5.5 34 4 34 1.6 28 2]
+0/0/8 Container alpha 0 hidden
+0/0/8/0 LineName at 104 108
+0/0/8/0/0 Text
+  text "LINE CONTRACTS" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/1 LineName at 424 108
+0/0/8/1/0 Text
+  text "LINE RENEWALS" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/2 LineName at 824 108
+0/0/8/2/0 Text
+  text "LINE SURVEYS" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/8/3 LineName at 1224 108
+0/0/8/3/0 Text
+  text "LINE INVOICES" resolution 3
+  style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/9 Container alpha 0 hidden
+0/0/10 Container
+0/0/10/0 StationBlock at 116 382
+0/0/10/0/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #5c1f19 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #ff5b47 alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/0/1 Text at 64 10 anchor 0.5 0
+  text "Step 0" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/0/2 Text at 64 82.88 anchor 0.5 0.5
+  text "7" resolution 3
+  style size 64 weight 700 fill #eef1f5 align left letter spacing 0 line height 77 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/0/3 Text at 83.2 96.88 anchor 0 0.5
+  text "" resolution 3
+  style size 20 weight 600 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/0/4 StatusLight at 64 124 scale 2.2 2.2
+0/0/10/0/4/0 Graphics
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/10/0/4/1 Graphics
+  fill #ff5b47 alpha 1: poly [0 -8 8 6 -8 6]
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: poly [0 -8 8 6 -8 6]
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 -3 2 5
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 3 2 2
+0/0/10/0/5 Graphics hidden
+  stroke #5ee3ff alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: roundRect -8 -8 144 164 14
+0/0/10/1 StationBlock at 96 582
+0/0/10/1/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 168 148 10
+  fill #1d4a33 alpha 1: moveTo 0 0, roundRect 0 0 168 148 10
+  stroke #4cc985 alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 168 148 10
+0/0/10/1/1 Text at 84 10 anchor 0.5 0
+  text "Step 1" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/1/2 Text at 84 82.88 anchor 0.5 0.5
+  text "6" resolution 3
+  style size 64 weight 700 fill #eef1f5 align left letter spacing 0 line height 77 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/1/3 Text at 103.2 96.88 anchor 0 0.5
+  text "" resolution 3
+  style size 20 weight 600 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/1/4 StatusLight at 84 124 scale 2.2 2.2
+0/0/10/1/4/0 Graphics
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/10/1/4/1 Graphics
+  fill #4cc985 alpha 1: circle 0 0 7
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #ffffff alpha 0.55: moveTo 0 0, circle -2.2 -2.2 2
+0/0/10/1/5 Graphics hidden
+  stroke #5ee3ff alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: roundRect -8 -8 184 164 14
+0/0/10/2 StationBlock at 476 222
+0/0/10/2/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #5c1f19 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #ff5b47 alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/2/1 Text at 64 10 anchor 0.5 0
+  text "Step 0" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/2/2 Text at 64 82.88 anchor 0.5 0.5
+  text "2" resolution 3
+  style size 64 weight 700 fill #eef1f5 align left letter spacing 0 line height 77 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/2/3 Text at 83.2 96.88 anchor 0 0.5
+  text "" resolution 3
+  style size 20 weight 600 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/2/4 StatusLight at 64 124 scale 2.2 2.2
+0/0/10/2/4/0 Graphics
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/10/2/4/1 Graphics
+  fill #ff5b47 alpha 1: poly [0 -8 8 6 -8 6]
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: poly [0 -8 8 6 -8 6]
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 -3 2 5
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 3 2 2
+0/0/10/2/5 Graphics hidden
+  stroke #5ee3ff alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: roundRect -8 -8 144 164 14
+0/0/10/3 StationBlock at 876 382
+0/0/10/3/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 128 148 10
+  fill #5c1f19 alpha 1: moveTo 0 0, roundRect 0 0 128 148 10
+  stroke #ff5b47 alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 128 148 10
+0/0/10/3/1 Text at 64 10 anchor 0.5 0
+  text "Step 0" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/3/2 Text at 64 82.88 anchor 0.5 0.5
+  text "30" resolution 3
+  style size 64 weight 700 fill #eef1f5 align left letter spacing 0 line height 77 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/3/3 Text at 102.4 96.88 anchor 0 0.5
+  text "" resolution 3
+  style size 20 weight 600 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/3/4 StatusLight at 64 124 scale 2.2 2.2
+0/0/10/3/4/0 Graphics
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/10/3/4/1 Graphics
+  fill #ff5b47 alpha 1: poly [0 -8 8 6 -8 6]
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: poly [0 -8 8 6 -8 6]
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 -3 2 5
+  fill #0d0f12 alpha 1: moveTo 0 0, rect -1 3 2 2
+0/0/10/3/5 Graphics hidden
+  stroke #5ee3ff alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: roundRect -8 -8 144 164 14
+0/0/10/4 StationBlock at 1216 342
+0/0/10/4/0 Graphics
+  fill #000000 alpha 0.5: roundRect 6 8 248 148 10
+  fill #1d4a33 alpha 1: moveTo 0 0, roundRect 0 0 248 148 10
+  stroke #4cc985 alpha 1 width 3 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, roundRect 0 0 248 148 10
+0/0/10/4/1 Text at 124 10 anchor 0.5 0
+  text "Step 0" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 0 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/4/2 Text at 124 82.88 anchor 0.5 0.5
+  text "13" resolution 3
+  style size 64 weight 700 fill #eef1f5 align left letter spacing 0 line height 77 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/4/3 Text at 162.4 96.88 anchor 0 0.5
+  text "" resolution 3
+  style size 20 weight 600 fill #eef1f5 align left letter spacing 0 line height 24 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/4/4 StatusLight at 124 124 scale 2.2 2.2
+0/0/10/4/4/0 Graphics
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/10/4/4/1 Graphics
+  fill #4cc985 alpha 1: circle 0 0 7
+  stroke #0d0f12 alpha 1 width 1.5 cap butt join miter alignment 0.5 miter 10: circle 0 0 7
+  fill #ffffff alpha 0.55: moveTo 0 0, circle -2.2 -2.2 2
+0/0/10/4/5 Graphics hidden
+  stroke #5ee3ff alpha 1 width 6 cap butt join miter alignment 0.5 miter 10: roundRect -8 -8 264 164 14
+0/0/10/5 LineName at 104 98
+0/0/10/5/0 Text scale 0.702988 0.702988
+  text "LINE CONTRACTS" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/6 LineName at 424 98
+0/0/10/6/0 Text scale 0.757576 0.757576
+  text "LINE RENEWALS" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/7 LineName at 824 98
+0/0/10/7/0 Text scale 0.821355 0.821355
+  text "LINE SURVEYS" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/10/8 LineName at 1224 98
+0/0/10/8/0 Text scale 0.757576 0.757576
+  text "LINE INVOICES" resolution 3
+  style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/1 ItemTooltip hidden
+0/1/0 Graphics
+0/1/1 Text
+  text "" resolution 1
+  style size 13 weight 600 fill #eef1f5 align left letter spacing 0 line height 16 wrap 244 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/1/2 Text
+  text "" resolution 1
+  style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

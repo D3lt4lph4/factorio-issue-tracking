@@ -1,0 +1,49 @@
+0/0 Container at 640 400 scale 0.525 0.525
+0/0/4/50/4 Text at 1 -4 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/50/6 Text at 80 80 scale 1.35 1.35 anchor 0.5 0
+  text "of 10" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/51/4 Text at 1 -4 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/51/6 Text at 80 80 scale 1.35 1.35 anchor 0.5 0
+  text "of 4" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/52/4 Text at 1 -4 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/52/6 Text at 80 80 scale 1.35 1.35 hidden anchor 0.5 0
+  text "" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/53/4 Text at 1 142 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/53/6 Text at 80 80 scale 1.35 1.35 anchor 0.5 0
+  text "of 3" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/54/4 Text at 1 142 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/54/6 Text at 80 80 scale 1.35 1.35 hidden anchor 0.5 0
+  text "" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/55/4 Text at 1 -4 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/55/6 Text at 80 80 scale 1.35 1.35 anchor 0.5 0
+  text "of 2" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/56/4 Text at 1 -4 scale 1.45 1.45 anchor 0 1
+  text "Backlog" resolution 3
+  style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/56/6 Text at 80 80 scale 1.35 1.35 hidden anchor 0.5 0
+  text "" resolution 3
+  style size 13 weight 600 fill #a3acb8 align left letter spacing 0 line height 16 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5 Container alpha 0.5
+0/0/6 Container alpha 0.5
+0/0/7 Container alpha 0.5
+0/0/8 Container alpha 0.5
+0/0/9 Container alpha 0.5
+0/0/10 Container alpha 0.5

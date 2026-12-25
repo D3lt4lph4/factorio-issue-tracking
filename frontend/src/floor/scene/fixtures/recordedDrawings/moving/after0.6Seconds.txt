@@ -1,0 +1,267 @@
+0/0/3/0/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/3/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/5/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/9/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/14/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/15/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/16/0 _TilingSprite
+  texture painted 0 size 40 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/18/0 _TilingSprite
+  texture painted 0 size 40 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/19/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/20/0 _TilingSprite
+  texture painted 0 size 760 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/23/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/24/0 _TilingSprite
+  texture painted 0 size 40 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/26/0 _TilingSprite
+  texture painted 0 size 760 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/27/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/28/0 _TilingSprite
+  texture painted 0 size 640 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/30/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/31/0 _TilingSprite
+  texture painted 0 size 40 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/33/0 _TilingSprite
+  texture painted 0 size 400 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/35/0 _TilingSprite
+  texture painted 0 size 240 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/36/0 _TilingSprite
+  texture painted 0 size 80 40 tiles from 16.8 0 tile scale 1 1
+0/0/3/37/0 _TilingSprite
+  texture painted 0 size 280 40 tiles from 16.8 0 tile scale 1 1
+0/0/5/0/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/0/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/1/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/1/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/2/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/2/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/3/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/3/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/4/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/4/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/5/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/5/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/6/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/6/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/7/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/7/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/8/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/8/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/9/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/9/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/10/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/10/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/11/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/11/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/12/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/12/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/13/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/13/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/14/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/14/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/15/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/15/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/16/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/16/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/17/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/17/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/5/18/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/18/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/19/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/19/5/0 Graphics alpha 0.98905
+  fill #ff5b47 alpha 0.28: circle 0 0 13
+0/0/5/20/2/1 Graphics rotation 1.26
+  fill #9aa4b1 alpha 1: poly [2 0 8.5 3.5 8.5 -1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 2 -3.5 8.5 1 8.5]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [-2 0 -8.5 -3.5 -8.5 1]
+  fill #9aa4b1 alpha 1: moveTo 0 0, poly [0 -2 3.5 -8.5 -1 -8.5]
+  fill #2a3038 alpha 1: moveTo 0 0, circle 0 0 2.6
+  stroke #9aa4b1 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: moveTo 0 0, circle 0 0 2.6
+0/0/5/20/5/0 Graphics alpha 0.98905
+  fill #4cc985 alpha 0.28: circle 0 0 13
+0/0/7/1/1 Container rotation 1.836545
+0/0/7/1/1/1 Container at 25 0 rotation -1.034656
+0/0/7/2/1 Container rotation 1.154981
+0/0/7/2/1/1 Container at 25 0 rotation -0.504947
+0/0/7/3/1 Container rotation 1.184154
+0/0/7/3/1/1 Container at 25 0 rotation -0.527621
+0/0/7/4/1 Container rotation 1.810712
+0/0/7/4/1/1 Container at 25 0 rotation -1.014579
+0/0/7/5/1 Container rotation 1.852152
+0/0/7/5/1/1 Container at 25 0 rotation -1.046786
+0/0/7/6/1 Container rotation 1.157316
+0/0/7/6/1/1 Container at 25 0 rotation -0.506762
+0/0/7/7/1 Container rotation 1.865718
+0/0/7/7/1/1 Container at 25 0 rotation -1.057329
+0/0/7/8/1 Container rotation 1.154981
+0/0/7/8/1/1 Container at 25 0 rotation -0.504947
+0/0/7/9/1 Container rotation 1.405996
+0/0/7/9/1/1 Container at 25 0 rotation -0.700035
+0/0/7/10/1 Container rotation 1.155071
+0/0/7/10/1/1 Container at 25 0 rotation -0.505018
+0/0/7/11/1 Container rotation 1.784418
+0/0/7/11/1/1 Container at 25 0 rotation -0.994144
+0/0/7/12/1 Container rotation 1.784418
+0/0/7/12/1/1 Container at 25 0 rotation -0.994144
+0/0/7/14/1 Container rotation 1.545978
+0/0/7/14/1/1 Container at 25 0 rotation -0.808829
+0/0/7/16/1 Container rotation 1.629243
+0/0/7/16/1/1 Container at 25 0 rotation -0.873542
+0/0/7/17/1 Container rotation 1.77389
+0/0/7/17/1/1 Container at 25 0 rotation -0.985961
+0/0/7/18/1 Container rotation 1.163258
+0/0/7/18/1/1 Container at 25 0 rotation -0.511381
+0/0/7/19/1 Container rotation 1.85744
+0/0/7/19/1/1 Container at 25 0 rotation -1.050896
+0/0/7/20/1 Container rotation 1.154981
+0/0/7/20/1/1 Container at 25 0 rotation -0.504947
