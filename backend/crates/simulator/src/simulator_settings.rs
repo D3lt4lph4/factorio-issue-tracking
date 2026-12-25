@@ -22,6 +22,9 @@ pub struct SimulatorSettings {
     pub seed: u64,
     /// 0 turns the timer off; the world then advances only on `POST /simulator/advance`.
     pub advance_every_seconds: u64,
+    /// The database of the back end, whose stored configuration is simulated; `None` simulates the file.
+    pub database_url: Option<String>,
+    /// Read only without a database, or when the stored configuration cannot be used.
     pub floor_configuration_path: PathBuf,
     pub starting_size: StartingSize,
 }
@@ -42,6 +45,7 @@ pub fn read_settings(
             SimulatorFlag::AdvanceEverySeconds,
             DEFAULT_ADVANCE_EVERY_SECONDS,
         )?,
+        database_url: given_flags.text_of(SimulatorFlag::DatabaseUrl),
         floor_configuration_path,
         starting_size: read_starting_size(&given_flags)?,
     })
@@ -88,12 +92,13 @@ mod tests {
             .collect()
     }
 
-    /// Every setting given a number of its own, 11 to 18 in the order of the flags, and a path.
+    /// Every setting given a number of its own, 11 to 18 in the order of the flags, a database and a path.
     fn settings_all_given() -> SimulatorSettings {
         SimulatorSettings {
             port: 11,
             seed: 12,
             advance_every_seconds: 13,
+            database_url: Some("postgres://other".to_string()),
             floor_configuration_path: PathBuf::from("other.yaml"),
             starting_size: StartingSize {
                 open_issue_count_per_feeding_line: 14,
@@ -111,6 +116,7 @@ mod tests {
             port: 8710,
             seed: 1,
             advance_every_seconds: 30,
+            database_url: None,
             floor_configuration_path: PathBuf::from("../factory.yaml"),
             starting_size: StartingSize::default(),
         };
@@ -124,6 +130,7 @@ mod tests {
             "--seed=12",
             "--advance-every-seconds=13",
             "--config=other.yaml",
+            "--database-url=postgres://other",
             "--open-items-per-feeding-line=14",
             "--stored-items=15",
             "--closed-items-per-line=16",
@@ -141,6 +148,7 @@ mod tests {
                 "SIMULATOR_SEED" => "12",
                 "SIMULATOR_ADVANCE_EVERY_SECONDS" => "13",
                 "FACTORY_CONFIG" => "other.yaml",
+                "DATABASE_URL" => "postgres://other",
                 "SIMULATOR_OPEN_ITEMS_PER_FEEDING_LINE" => "14",
                 "SIMULATOR_STORED_ITEMS" => "15",
                 "SIMULATOR_CLOSED_ITEMS_PER_LINE" => "16",

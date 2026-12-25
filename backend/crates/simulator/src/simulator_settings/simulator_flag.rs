@@ -5,6 +5,7 @@ pub enum SimulatorFlag {
     Seed,
     AdvanceEverySeconds,
     Config,
+    DatabaseUrl,
     OpenItemsPerFeedingLine,
     StoredItems,
     ClosedItemsPerLine,
@@ -13,11 +14,12 @@ pub enum SimulatorFlag {
 }
 
 impl SimulatorFlag {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Port,
         Self::Seed,
         Self::AdvanceEverySeconds,
         Self::Config,
+        Self::DatabaseUrl,
         Self::OpenItemsPerFeedingLine,
         Self::StoredItems,
         Self::ClosedItemsPerLine,
@@ -32,6 +34,7 @@ impl SimulatorFlag {
             Self::Seed => "--seed",
             Self::AdvanceEverySeconds => "--advance-every-seconds",
             Self::Config => "--config",
+            Self::DatabaseUrl => "--database-url",
             Self::OpenItemsPerFeedingLine => "--open-items-per-feeding-line",
             Self::StoredItems => "--stored-items",
             Self::ClosedItemsPerLine => "--closed-items-per-line",
@@ -46,6 +49,7 @@ impl SimulatorFlag {
             Self::Seed => "SIMULATOR_SEED",
             Self::AdvanceEverySeconds => "SIMULATOR_ADVANCE_EVERY_SECONDS",
             Self::Config => "FACTORY_CONFIG",
+            Self::DatabaseUrl => "DATABASE_URL",
             Self::OpenItemsPerFeedingLine => "SIMULATOR_OPEN_ITEMS_PER_FEEDING_LINE",
             Self::StoredItems => "SIMULATOR_STORED_ITEMS",
             Self::ClosedItemsPerLine => "SIMULATOR_CLOSED_ITEMS_PER_LINE",

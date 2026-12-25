@@ -465,8 +465,10 @@ dependencies = [
  "factory-config",
  "factory-domain",
  "factory-gitlab",
+ "factory-store",
  "serde",
  "serde_json",
+ "sqlx",
  "thiserror",
  "tokio",
 ]

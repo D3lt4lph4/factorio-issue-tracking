@@ -4,11 +4,12 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use chrono::Utc;
-use factory_simulator::gitlab_layout::GitlabLayout;
+use factory_simulator::configured_gitlab_layout::configured_gitlab_layout;
 use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
 use factory_simulator::rules::starting_world::{WorldStart, starting_world};
 use factory_simulator::simulator_settings::{SimulatorSettings, read_settings};
+use factory_store::{PgPool, StoreError};
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -28,7 +29,7 @@ async fn run() -> Result<(), String> {
         std::env::var(variable_name).ok()
     })
     .map_err(|error| format!("reading the settings: {error}"))?;
-    let simulator_state = starting_state(&simulator_settings)?;
+    let simulator_state = starting_state(&simulator_settings).await?;
     if simulator_settings.advance_every_seconds > 0 {
         let advance_interval = Duration::from_secs(simulator_settings.advance_every_seconds);
         start_advance_timer(simulator_state.clone(), advance_interval);
@@ -36,20 +37,29 @@ async fn run() -> Result<(), String> {
     serve(simulator_state, simulator_settings.port).await
 }
 
+/// The database of the back end. The simulator may be the first to open it, so its tables may still have to be made.
+async fn prepared_database(database_url: &str) -> Result<PgPool, StoreError> {
+    let database = factory_store::connect(database_url).await?;
+    factory_store::run_migrations(&database).await?;
+    Ok(database)
+}
+
 /// Reads the configuration and builds the starting world from it.
-fn starting_state(simulator_settings: &SimulatorSettings) -> Result<SimulatorState, String> {
-    let floor_configuration_path = &simulator_settings.floor_configuration_path;
-    let gitlab_layout = factory_config::load_floor_configuration(floor_configuration_path)
-        .map_err(|error| error.to_string())
-        .and_then(|floor_configuration| {
-            GitlabLayout::new(&floor_configuration).map_err(|error| error.to_string())
-        })
-        .map_err(|message| {
-            format!(
-                "reading the configuration {}: {message}",
-                floor_configuration_path.display()
-            )
-        })?;
+async fn starting_state(simulator_settings: &SimulatorSettings) -> Result<SimulatorState, String> {
+    let database = match &simulator_settings.database_url {
+        Some(database_url) => Some(
+            prepared_database(database_url)
+                .await
+                .map_err(|error| error.to_string())?,
+        ),
+        None => None,
+    };
+    let gitlab_layout = configured_gitlab_layout(
+        database.as_ref(),
+        &simulator_settings.floor_configuration_path,
+    )
+    .await
+    .map_err(|error| error.to_string())?;
     let world_start = WorldStart {
         starting_size: simulator_settings.starting_size.clone(),
         seed: simulator_settings.seed,

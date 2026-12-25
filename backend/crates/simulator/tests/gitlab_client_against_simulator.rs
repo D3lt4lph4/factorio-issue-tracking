@@ -5,7 +5,7 @@ use std::path::Path;
 use chrono::{DateTime, Duration, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
-use factory_gitlab::{GitlabClient, Issue};
+use factory_gitlab::{GitlabClient, Issue, IssuesToRead};
 use factory_simulator::gitlab_layout::GitlabLayout;
 use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
@@ -63,12 +63,18 @@ impl ServedSimulator {
     }
 
     async fn issues_changed_since(&self, since: Option<DateTime<Utc>>) -> Vec<Issue> {
+        let issues_to_read: Vec<IssuesToRead> = self
+            .floor_configuration
+            .gitlab
+            .parts()
+            .into_iter()
+            .map(|gitlab_scope_part| IssuesToRead {
+                gitlab_scope_part,
+                updated_since: since,
+            })
+            .collect();
         self.gitlab_client
-            .changed_issues(
-                &self.floor_configuration.gitlab,
-                &self.floor_configuration.feature_source,
-                since,
-            )
+            .changed_issues(&issues_to_read, &self.floor_configuration.feature_source)
             .await
             .unwrap()
     }
