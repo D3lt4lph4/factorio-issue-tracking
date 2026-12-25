@@ -1,11 +1,11 @@
-use chrono::{DateTime, Utc};
 use factory_domain::feature::FeatureAtSource;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::work_item::WorkItem;
-use factory_gitlab::{GitlabClient, GitlabError, Issue};
+use factory_gitlab::{GitlabClient, GitlabError, Issue, IssuesToRead};
 
 use crate::issue_source::IssueSource;
 
@@ -17,12 +17,16 @@ pub struct GitlabIssueSource {
 }
 
 impl IssueSource for GitlabIssueSource {
+    fn gitlab_scope_parts(&self) -> Vec<GitlabScopePart> {
+        self.gitlab_scope.parts()
+    }
+
     async fn changed_issues(
         &self,
-        since: Option<DateTime<Utc>>,
+        issues_to_read: &[IssuesToRead],
     ) -> Result<Vec<Issue>, GitlabError> {
         self.gitlab_client
-            .changed_issues(&self.gitlab_scope, &self.feature_source, since)
+            .changed_issues(issues_to_read, &self.feature_source)
             .await
     }
 

@@ -3,7 +3,7 @@ mod features_of_issue;
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
 use factory_domain::feature::FeatureAtSource;
 use factory_domain::feature_source::FeatureSource;
-use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::iteration::Iteration;
 use factory_domain::work_item::WorkItem;
 use serde::Deserialize;
@@ -14,6 +14,7 @@ use crate::changed_issues::features_of_issue::{
 use crate::encoded_path::encoded_path;
 use crate::error::GitlabError;
 use crate::gitlab_client::GitlabClient;
+use crate::issues_to_read::IssuesToRead;
 use crate::references_json::ReferencesJson;
 use crate::user_json::{UserJson, usernames};
 
@@ -55,7 +56,7 @@ struct IterationJson {
     due_date: Option<NaiveDate>,
 }
 
-/// The issues of one configured group or project, as GitLab lists them.
+/// Where GitLab lists the issues of one group or project.
 struct IssueList {
     /// Below `/api/v4`.
     url_path: String,
@@ -64,25 +65,18 @@ struct IssueList {
 }
 
 impl GitlabClient {
-    /// Every issue (open and closed) of the configured groups (subgroups included) and projects
-    /// updated at or after `since`, or all of them when `since` is `None`. An issue found through
+    /// The issues, open and closed, of each group (subgroups included) or project. An issue found through
     /// both a group and a project appears once.
     pub async fn changed_issues(
         &self,
-        gitlab_scope: &GitlabScope,
+        issues_to_read: &[IssuesToRead],
         feature_source: &FeatureSource,
-        since: Option<DateTime<Utc>>,
     ) -> Result<Vec<Issue>, GitlabError> {
         let readable_feature_source = ReadableFeatureSource::of(feature_source)?;
-        let mut query = vec![("scope", "all".to_string()), ("state", "all".to_string())];
-        if let Some(since) = since {
-            query.push((
-                "updated_after",
-                since.to_rfc3339_opts(SecondsFormat::Secs, true),
-            ));
-        }
         let mut issues: Vec<Issue> = Vec::new();
-        for issue_list in issue_lists(gitlab_scope) {
+        for issues_of_part in issues_to_read {
+            let issue_list = issue_list_of(&issues_of_part.gitlab_scope_part);
+            let query = query_for_issues_updated_since(issues_of_part.updated_since);
             let listed_issues_json: Vec<IssueJson> = self
                 .get_all(&issue_list.url_path, &query, &issue_list.resource_read)
                 .await?;
@@ -99,16 +93,30 @@ impl GitlabClient {
     }
 }
 
-fn issue_lists(gitlab_scope: &GitlabScope) -> Vec<IssueList> {
-    let group_lists = gitlab_scope.groups.iter().map(|group_path| IssueList {
-        url_path: format!("/groups/{}/issues", encoded_path(group_path)),
-        resource_read: format!("group `{group_path}`"),
-    });
-    let project_lists = gitlab_scope.projects.iter().map(|project_path| IssueList {
-        url_path: format!("/projects/{}/issues", encoded_path(project_path)),
-        resource_read: format!("project `{project_path}`"),
-    });
-    group_lists.chain(project_lists).collect()
+fn issue_list_of(gitlab_scope_part: &GitlabScopePart) -> IssueList {
+    match gitlab_scope_part {
+        GitlabScopePart::Group { path } => IssueList {
+            url_path: format!("/groups/{}/issues", encoded_path(path)),
+            resource_read: format!("group `{path}`"),
+        },
+        GitlabScopePart::Project { path } => IssueList {
+            url_path: format!("/projects/{}/issues", encoded_path(path)),
+            resource_read: format!("project `{path}`"),
+        },
+    }
+}
+
+fn query_for_issues_updated_since(
+    updated_since: Option<DateTime<Utc>>,
+) -> Vec<(&'static str, String)> {
+    let mut query = vec![("scope", "all".to_string()), ("state", "all".to_string())];
+    if let Some(updated_since) = updated_since {
+        query.push((
+            "updated_after",
+            updated_since.to_rfc3339_opts(SecondsFormat::Secs, true),
+        ));
+    }
+    query
 }
 
 fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSource) -> Issue {

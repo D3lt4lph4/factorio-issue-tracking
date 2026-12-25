@@ -1,6 +1,8 @@
+mod named_label;
 mod validate_step;
 mod validate_storage;
 
+use factory_domain::check::ALL_LINES;
 use factory_domain::line::{
     ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
 };
@@ -9,6 +11,7 @@ use factory_domain::step::Step;
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
 use crate::placed_fault::PlacedFault;
+use crate::validate_line::named_label::NamedLabel;
 use crate::validate_line::validate_step::validate_step;
 use crate::validate_line::validate_storage::validate_storage;
 use crate::validated::{Validated, all_sound, faults_of, sound_unless};
@@ -17,13 +20,16 @@ use crate::written_floor_configuration::WrittenLine;
 /// Validates everything about one line that can be checked without looking at the other lines.
 pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Line> {
     let steps = validated_steps(line_key, written_line);
+    let exits = validated_exits(line_key, written_line);
     let storage = written_line
         .storage
         .as_ref()
         .map(|written_storage| validate_storage(line_key, written_storage))
         .transpose();
+    let parked_tanks = validated_parked_tanks(line_key, written_line);
     let destination = validated_destination(line_key, written_line);
     let category = validated_category(line_key, written_line);
+    let line_only = validated_only(line_key, written_line);
     let ships_by = validated_shipping(line_key, written_line);
     let flows = validated_flow(line_key, written_line);
     let factory_name = validated_factory_name(line_key, written_line);
@@ -33,10 +39,14 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
     };
     sound_unless(
         [
+            line_key_faults(line_key),
             faults_of(&steps),
+            faults_of(&exits),
             faults_of(&storage),
+            faults_of(&parked_tanks),
             faults_of(&destination),
             faults_of(&category),
+            faults_of(&line_only),
             faults_of(&ships_by),
             faults_of(&flows),
             shipping_mismatches,
@@ -49,16 +59,25 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
         name: written_line.name.clone(),
         factory_name: factory_name?,
         steps: steps?,
-        exits: exits(written_line),
+        exits: exits?,
         storage: storage?,
         category: category?,
-        only: line_only(written_line),
+        only: line_only?,
         ships_by: ships_by?,
         group: written_line.group.clone(),
         flows: flows?,
-        parked: parked_tanks(written_line),
+        parked: parked_tanks?,
         destination: destination?,
     })
+}
+
+/// A check could not name a line keyed `all`: it would apply to every line instead.
+fn line_key_faults(line_key: &str) -> Vec<PlacedFault> {
+    if line_key == ALL_LINES {
+        vec![ConfigurationFault::LineKeyedAll.at(ConfigurationPlace::line(line_key))]
+    } else {
+        vec![]
+    }
 }
 
 fn validated_steps(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<Step>> {
@@ -195,37 +214,74 @@ fn validated_factory_name(line_key: &str, written_line: &WrittenLine) -> Validat
         })
 }
 
-fn exits(written_line: &WrittenLine) -> Vec<Exit> {
-    written_line
-        .exits
-        .iter()
-        .map(|written_exit| Exit {
-            name: written_exit.name.clone(),
-            label: written_exit.label.clone(),
-        })
-        .collect()
+fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<Exit>> {
+    let exits_place = ConfigurationPlace::line(line_key).key("exits");
+    all_sound(
+        written_line
+            .exits
+            .iter()
+            .enumerate()
+            .map(|(exit_index, written_exit)| {
+                let named_label = NamedLabel {
+                    line_key,
+                    line_part: "exit",
+                    list_position: exit_index,
+                    name: &written_exit.name,
+                    label: &written_exit.label,
+                    configuration_place: exits_place.clone().list_position(exit_index),
+                };
+                sound_unless(named_label.faults())?;
+                Ok(Exit {
+                    name: written_exit.name.clone(),
+                    label: written_exit.label.clone(),
+                })
+            }),
+    )
 }
 
-fn line_only(written_line: &WrittenLine) -> Option<LineOnly> {
-    written_line
-        .only
-        .as_ref()
-        .map(|written_line_only| LineOnly {
-            client: written_line_only.client.clone(),
-            by_email: written_line_only.by_email,
-            no_other_category: written_line_only.no_other_category,
-        })
+/// The labels checks take any `only` for a restriction, so one that restricts nothing would let two lines share a label.
+fn validated_only(line_key: &str, written_line: &WrittenLine) -> Validated<Option<LineOnly>> {
+    let Some(written_line_only) = &written_line.only else {
+        return Ok(None);
+    };
+    let line_only = LineOnly {
+        client: written_line_only.client.clone(),
+        by_email: written_line_only.by_email,
+        no_other_category: written_line_only.no_other_category,
+    };
+    if line_only.client.is_none() && line_only.by_email.is_none() && !line_only.no_other_category {
+        return Err(vec![
+            ConfigurationFault::OnlyWithoutRestriction {
+                line_key: line_key.to_string(),
+            }
+            .at(ConfigurationPlace::line(line_key).key("only")),
+        ]);
+    }
+    Ok(Some(line_only))
 }
 
-fn parked_tanks(written_line: &WrittenLine) -> Vec<ParkedTank> {
-    written_line
-        .parked
-        .iter()
-        .map(|written_parked_tank| ParkedTank {
-            name: written_parked_tank.name.clone(),
-            label: written_parked_tank.label.clone(),
-        })
-        .collect()
+fn validated_parked_tanks(
+    line_key: &str,
+    written_line: &WrittenLine,
+) -> Validated<Vec<ParkedTank>> {
+    let parked_place = ConfigurationPlace::line(line_key).key("parked");
+    all_sound(written_line.parked.iter().enumerate().map(
+        |(parked_tank_index, written_parked_tank)| {
+            let named_label = NamedLabel {
+                line_key,
+                line_part: "parked tank",
+                list_position: parked_tank_index,
+                name: &written_parked_tank.name,
+                label: &written_parked_tank.label,
+                configuration_place: parked_place.clone().list_position(parked_tank_index),
+            };
+            sound_unless(named_label.faults())?;
+            Ok(ParkedTank {
+                name: written_parked_tank.name.clone(),
+                label: written_parked_tank.label.clone(),
+            })
+        },
+    ))
 }
 
 #[cfg(test)]
@@ -234,7 +290,9 @@ mod tests {
     use crate::test_refused_configuration::RefusedConfiguration;
     use factory_domain::step::StepRequirement;
 
-    use crate::written_floor_configuration::{WrittenExit, WrittenStep, WrittenStorage};
+    use crate::written_floor_configuration::{
+        WrittenExit, WrittenLineOnly, WrittenParkedTank, WrittenStep, WrittenStorage,
+    };
 
     fn written_doing_step() -> WrittenStep {
         WrittenStep {
@@ -288,6 +346,116 @@ mod tests {
             ConfigurationFault::LineWithoutSteps { .. }
         ));
         assert!(configuration_fault.to_string().contains("`development`"));
+    }
+
+    fn place_of_only_fault(written_line: &WrittenLine) -> String {
+        let placed_fault = validated_development(written_line).only_placed_fault();
+        placed_fault.configuration_place.to_string()
+    }
+
+    #[test]
+    fn a_blank_step_name_is_refused_at_the_name() {
+        let mut written_line = written_development_line();
+        written_line.steps[0].name = " ".to_string();
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.steps[0].name"
+        );
+    }
+
+    #[test]
+    fn a_blank_step_label_is_refused_at_the_label() {
+        let mut written_line = written_development_line();
+        written_line.steps[0].label = String::new();
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.steps[0].label"
+        );
+    }
+
+    #[test]
+    fn a_blank_exit_name_is_refused_at_the_name() {
+        let mut written_line = written_development_line();
+        exit_of(&mut written_line).name = String::new();
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.exits[0].name"
+        );
+    }
+
+    #[test]
+    fn a_blank_exit_label_is_refused_at_the_label() {
+        let mut written_line = written_development_line();
+        exit_of(&mut written_line).label = " ".to_string();
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.exits[0].label"
+        );
+    }
+
+    #[test]
+    fn a_blank_parked_tank_name_is_refused_at_the_name() {
+        let mut written_line = written_development_line();
+        parked_tank_of(&mut written_line).name = " ".to_string();
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.parked[0].name"
+        );
+    }
+
+    #[test]
+    fn a_blank_parked_tank_label_is_refused_at_the_label() {
+        let mut written_line = written_development_line();
+        parked_tank_of(&mut written_line).label = String::new();
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.parked[0].label"
+        );
+    }
+
+    const NO_RESTRICTION: WrittenLineOnly = WrittenLineOnly {
+        client: None,
+        by_email: None,
+        no_other_category: false,
+    };
+
+    #[test]
+    fn an_only_that_restricts_nothing_is_refused() {
+        let written_line = WrittenLine {
+            only: Some(NO_RESTRICTION),
+            ..written_development_line()
+        };
+        let placed_fault = validated_development(&written_line).only_placed_fault();
+        assert!(matches!(
+            placed_fault.configuration_fault,
+            ConfigurationFault::OnlyWithoutRestriction { .. }
+        ));
+        assert_eq!(
+            placed_fault.configuration_place.to_string(),
+            "lines.development.only"
+        );
+    }
+
+    #[test]
+    fn a_line_only_for_work_items_not_created_by_email_is_accepted() {
+        let written_line = WrittenLine {
+            only: Some(WrittenLineOnly {
+                by_email: Some(false),
+                ..NO_RESTRICTION
+            }),
+            ..written_development_line()
+        };
+        assert!(validated_development(&written_line).is_ok());
+    }
+
+    #[test]
+    fn a_line_keyed_as_every_line_in_a_check_is_refused() {
+        let placed_fault = validate_line("all", &written_development_line()).only_placed_fault();
+        assert!(matches!(
+            placed_fault.configuration_fault,
+            ConfigurationFault::LineKeyedAll
+        ));
+        assert_eq!(placed_fault.configuration_place.to_string(), "lines.all");
     }
 
     #[test]
@@ -447,15 +615,22 @@ mod tests {
     #[derive(Debug, Clone, Copy, PartialEq)]
     enum LineFault {
         NoStep,
+        StepWithoutName,
+        StepWithoutLabel,
         NoPlace,
         NoExpectedDays,
         UnknownRequirement,
+        ExitWithoutName,
+        ExitWithoutLabel,
         StorageWithoutName,
         StorageWithoutCapacity,
         EmptyPriorityPrefix,
+        ParkedTankWithoutName,
+        ParkedTankWithoutLabel,
         TwoDestinations,
         NoDestination,
         EmptyCategory,
+        EmptyOnly,
         UnknownShipping,
         UnknownFlow,
         FlowWithoutTrain,
@@ -463,17 +638,24 @@ mod tests {
         NoFactory,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 15] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 22] = [
         LineFault::NoStep,
+        LineFault::StepWithoutName,
+        LineFault::StepWithoutLabel,
         LineFault::NoPlace,
         LineFault::NoExpectedDays,
         LineFault::UnknownRequirement,
+        LineFault::ExitWithoutName,
+        LineFault::ExitWithoutLabel,
         LineFault::StorageWithoutName,
         LineFault::StorageWithoutCapacity,
         LineFault::EmptyPriorityPrefix,
+        LineFault::ParkedTankWithoutName,
+        LineFault::ParkedTankWithoutLabel,
         LineFault::TwoDestinations,
         LineFault::NoDestination,
         LineFault::EmptyCategory,
+        LineFault::EmptyOnly,
         LineFault::UnknownShipping,
         LineFault::UnknownFlow,
         LineFault::FlowWithoutTrain,
@@ -485,15 +667,25 @@ mod tests {
         fn introduce_in(self, written_line: &mut WrittenLine) {
             match self {
                 Self::NoStep => written_line.steps.clear(),
+                Self::StepWithoutName => written_line.steps[0].name = String::new(),
+                Self::StepWithoutLabel => written_line.steps[0].label = String::new(),
                 Self::NoPlace => written_line.steps[0].places = 0,
                 Self::NoExpectedDays => written_line.steps[0].expected_days = 0.0,
                 Self::UnknownRequirement => {
                     written_line.steps[0].requires = vec!["coffee".to_string()];
                 }
+                Self::ExitWithoutName => exit_of(written_line).name = String::new(),
+                Self::ExitWithoutLabel => exit_of(written_line).label = String::new(),
                 Self::StorageWithoutName => storage_of(written_line).name = String::new(),
                 Self::StorageWithoutCapacity => storage_of(written_line).capacity = Some(0),
                 Self::EmptyPriorityPrefix => {
                     storage_of(written_line).priority_prefix = Some(String::new());
+                }
+                Self::ParkedTankWithoutName => {
+                    parked_tank_of(written_line).name = String::new();
+                }
+                Self::ParkedTankWithoutLabel => {
+                    parked_tank_of(written_line).label = String::new();
                 }
                 Self::TwoDestinations => {
                     written_line.feeds = Some("other".to_string());
@@ -504,6 +696,7 @@ mod tests {
                     written_line.ends_at = None;
                 }
                 Self::EmptyCategory => written_line.category = Some(String::new()),
+                Self::EmptyOnly => written_line.only = Some(NO_RESTRICTION),
                 Self::UnknownShipping => written_line.ships_by = Some("boat".to_string()),
                 Self::UnknownFlow => written_line.flows = Some("sideways".to_string()),
                 Self::FlowWithoutTrain => {
@@ -512,10 +705,7 @@ mod tests {
                 }
                 Self::TrainWithExits => {
                     written_line.ships_by = Some("train".to_string());
-                    written_line.exits = vec![WrittenExit {
-                        name: "Dropped".to_string(),
-                        label: "dev::dropped".to_string(),
-                    }];
+                    exit_of(written_line);
                 }
                 Self::NoFactory => written_line.factory_name = None,
             }
@@ -524,6 +714,16 @@ mod tests {
         fn reported_by(configuration_fault: &ConfigurationFault) -> Self {
             match configuration_fault {
                 ConfigurationFault::LineWithoutSteps { .. } => Self::NoStep,
+                ConfigurationFault::LinePartWithoutName { line_part, .. } => match *line_part {
+                    "step" => Self::StepWithoutName,
+                    "exit" => Self::ExitWithoutName,
+                    _ => Self::ParkedTankWithoutName,
+                },
+                ConfigurationFault::LinePartWithoutLabel { line_part, .. } => match *line_part {
+                    "step" => Self::StepWithoutLabel,
+                    "exit" => Self::ExitWithoutLabel,
+                    _ => Self::ParkedTankWithoutLabel,
+                },
                 ConfigurationFault::PlacesBelowOne { .. } => Self::NoPlace,
                 ConfigurationFault::ExpectedDaysNotPositive { .. } => Self::NoExpectedDays,
                 ConfigurationFault::UnknownRequirement { .. } => Self::UnknownRequirement,
@@ -535,6 +735,7 @@ mod tests {
                 } => Self::TwoDestinations,
                 ConfigurationFault::LineDestination { .. } => Self::NoDestination,
                 ConfigurationFault::CategoryEmpty { .. } => Self::EmptyCategory,
+                ConfigurationFault::OnlyWithoutRestriction { .. } => Self::EmptyOnly,
                 ConfigurationFault::UnknownShipping { .. } => Self::UnknownShipping,
                 ConfigurationFault::UnknownFlow { .. } => Self::UnknownFlow,
                 ConfigurationFault::FlowsWithoutTrain { .. } => Self::FlowWithoutTrain,
@@ -553,6 +754,28 @@ mod tests {
             capacity: None,
             priority_prefix: None,
         })
+    }
+
+    /// The first exit of the line, a valid one being added when it has none.
+    fn exit_of(written_line: &mut WrittenLine) -> &mut WrittenExit {
+        if written_line.exits.is_empty() {
+            written_line.exits.push(WrittenExit {
+                name: "Dropped".to_string(),
+                label: "dev::dropped".to_string(),
+            });
+        }
+        &mut written_line.exits[0]
+    }
+
+    /// The first parked tank of the line, a valid one being added when it has none.
+    fn parked_tank_of(written_line: &mut WrittenLine) -> &mut WrittenParkedTank {
+        if written_line.parked.is_empty() {
+            written_line.parked.push(WrittenParkedTank {
+                name: "On hold".to_string(),
+                label: "dev::on-hold".to_string(),
+            });
+        }
+        &mut written_line.parked[0]
     }
 
     #[test]

@@ -41,6 +41,24 @@ pub enum ConfigurationFault {
         step_name: String,
         requirement: String,
     },
+    #[error("{line_part} {line_part_number} of line `{line_key}` has no name; give it one")]
+    LinePartWithoutName {
+        line_key: String,
+        /// `step`, `exit` or `parked tank`.
+        line_part: &'static str,
+        /// From 1.
+        line_part_number: usize,
+    },
+    #[error(
+        "{line_part} {line_part_number} of line `{line_key}` has no label; write the GitLab label that puts a work item in it"
+    )]
+    LinePartWithoutLabel {
+        line_key: String,
+        /// `step`, `exit` or `parked tank`.
+        line_part: &'static str,
+        /// From 1.
+        line_part_number: usize,
+    },
     #[error("the storage of line `{line_key}` has no name; give it one, for example name: Backlog")]
     StorageWithoutName { line_key: String },
     #[error(
@@ -74,6 +92,15 @@ pub enum ConfigurationFault {
     LineDestination {
         line_key: String,
         keys_given: &'static str,
+    },
+    #[error(
+        "a line has the key `all`, which in a check stands for every line; give the line another key"
+    )]
+    LineKeyedAll,
+    #[error("check {check_number} has no name; give it one, for example name: Task identifier")]
+    CheckWithoutName {
+        /// From 1.
+        check_number: usize,
     },
     #[error("check `{check_name}` has an invalid pattern: {source}")]
     InvalidPattern {
@@ -116,6 +143,14 @@ pub enum ConfigurationFault {
         line_key: String,
         client_key: String,
     },
+    #[error(
+        "line `{line_key}` has an `only` that restricts nothing; name a client, by_email or no_other_category: true in it, or leave it out"
+    )]
+    OnlyWithoutRestriction { line_key: String },
+    #[error(
+        "client `{client_key}`: the project `{path}` is not a full path; use names separated by single slashes, for example example-group/sub-group"
+    )]
+    InvalidClientProject { client_key: String, path: String },
     #[error("client `{client_key}` has neither a label nor a project; give at least one")]
     ClientWithoutLabelOrProject { client_key: String },
     #[error(

@@ -1,15 +1,17 @@
 //! A fake GitLab side and an in-memory store for the orchestration tests.
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::feature::{FeatureAtSource, FeatureState};
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
-use factory_gitlab::{GitlabError, Issue};
+use factory_gitlab::{GitlabError, Issue, IssuesToRead};
 use factory_store::StoreError;
 use factory_store::sync_run::SyncRunStart;
 
@@ -50,18 +52,28 @@ pub fn open_feature(source_ref: &str) -> FeatureAtSource {
     }
 }
 
+pub fn group(path: &str) -> GitlabScopePart {
+    GitlabScopePart::Group {
+        path: path.to_string(),
+    }
+}
+
 #[derive(Default)]
 pub struct FakeSource {
+    pub gitlab_scope_parts: Vec<GitlabScopePart>,
     pub issues: Vec<Issue>,
     /// What the source says is open; `None` for a source that tells no state.
     pub open_features_at_source: Option<Vec<FeatureAtSource>>,
     pub fail_label_changes: bool,
-    pub since_asked: Mutex<Vec<Option<DateTime<Utc>>>>,
+    /// What each run asked for.
+    pub issues_to_read_by_run: Mutex<Vec<Vec<IssuesToRead>>>,
 }
 
 impl FakeSource {
+    /// A source of the one group `example-group`.
     pub fn with_issues(issues: Vec<Issue>) -> Self {
         Self {
+            gitlab_scope_parts: vec![group("example-group")],
             issues,
             ..Self::default()
         }
@@ -69,11 +81,18 @@ impl FakeSource {
 }
 
 impl IssueSource for FakeSource {
+    fn gitlab_scope_parts(&self) -> Vec<GitlabScopePart> {
+        self.gitlab_scope_parts.clone()
+    }
+
     async fn changed_issues(
         &self,
-        since: Option<DateTime<Utc>>,
+        issues_to_read: &[IssuesToRead],
     ) -> Result<Vec<Issue>, GitlabError> {
-        self.since_asked.lock().unwrap().push(since);
+        self.issues_to_read_by_run
+            .lock()
+            .unwrap()
+            .push(issues_to_read.to_vec());
         Ok(self.issues.clone())
     }
 
@@ -115,6 +134,7 @@ impl IssueSource for FakeSource {
 /// Keeps sync runs and saved work items in memory, with the same "one running at a time" rule as the database.
 #[derive(Default)]
 pub struct FakeStore {
+    pub last_read_at_by_scope_part: Mutex<HashMap<GitlabScopePart, DateTime<Utc>>>,
     pub sync_runs: Mutex<Vec<SyncRun>>,
     pub saved_synced_work_items: Mutex<Vec<SyncedWorkItem>>,
     /// One list per time the open features were saved.
@@ -146,15 +166,24 @@ impl SyncStore for FakeStore {
         Ok(SyncRunStart::Started(sync_run))
     }
 
-    async fn last_succeeded_started_at(&self) -> Result<Option<DateTime<Utc>>, StoreError> {
-        Ok(self
-            .sync_runs
+    async fn last_read_at(
+        &self,
+        gitlab_scope_part: &GitlabScopePart,
+    ) -> Result<Option<DateTime<Utc>>, StoreError> {
+        let last_read_at_by_scope_part = self.last_read_at_by_scope_part.lock().unwrap();
+        Ok(last_read_at_by_scope_part.get(gitlab_scope_part).copied())
+    }
+
+    async fn save_last_read_at(
+        &self,
+        gitlab_scope_part: &GitlabScopePart,
+        last_read_at: DateTime<Utc>,
+    ) -> Result<(), StoreError> {
+        self.last_read_at_by_scope_part
             .lock()
             .unwrap()
-            .iter()
-            .filter(|sync_run| sync_run.state == SyncState::Succeeded)
-            .map(|sync_run| sync_run.started_at)
-            .max())
+            .insert(gitlab_scope_part.clone(), last_read_at);
+        Ok(())
     }
 
     async fn save(&self, synced_work_item: &SyncedWorkItem) -> Result<(), StoreError> {

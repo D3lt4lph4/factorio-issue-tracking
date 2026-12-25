@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
 use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row};
@@ -126,19 +125,6 @@ pub async fn last_succeeded(database: &PgPool) -> Result<Option<SyncRun>, StoreE
     .map_err(StoreError::while_doing(
         "loading the last succeeded sync run",
     ))
-}
-
-/// When the last succeeded run started; the next run reads what changed since.
-pub async fn last_succeeded_started_at(
-    database: &PgPool,
-) -> Result<Option<DateTime<Utc>>, StoreError> {
-    sqlx::query_scalar("SELECT max(started_at) FROM sync_run WHERE state = $1")
-        .bind(SyncState::Succeeded.stored_word())
-        .fetch_one(database)
-        .await
-        .map_err(StoreError::while_doing(
-            "reading when the last succeeded sync run started",
-        ))
 }
 
 fn count_as_sql_integer(count: u32) -> Result<i32, sqlx::Error> {

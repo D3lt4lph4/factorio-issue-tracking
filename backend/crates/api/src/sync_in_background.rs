@@ -35,11 +35,12 @@ pub async fn sync_in_background(app_state: &AppState) -> Result<SyncRunStart, Sy
     let sync_run_start = factory_store::sync_run::start(&app_state.database).await?;
     if let SyncRunStart::Started(sync_run) = &sync_run_start {
         let database = app_state.database.clone();
-        let sync_run_id = sync_run.id;
+        let sync_run = sync_run.clone();
         tokio::spawn(async move {
-            if let Err(store_error) = run_sync(&gitlab_issue_source, &database, sync_run_id).await {
+            if let Err(store_error) = run_sync(&gitlab_issue_source, &database, &sync_run).await {
                 tracing::error!(
-                    "sync run {sync_run_id}: its end could not be recorded: {store_error}"
+                    "sync run {}: its end could not be recorded: {store_error}",
+                    sync_run.id
                 );
             }
         });

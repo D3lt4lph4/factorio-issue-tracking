@@ -15,10 +15,11 @@ use chrono::{TimeZone, Utc};
 use factory_domain::feature::{FeatureAtSource, FeatureState};
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::work_item::WorkItem;
-use factory_gitlab::{GitlabClient, GitlabError, Issue};
+use factory_gitlab::{GitlabClient, GitlabError, Issue, IssuesToRead};
 
 use crate::captured_log::CapturedLog;
 
@@ -154,11 +155,21 @@ fn group(path: &str) -> GitlabScope {
     }
 }
 
+/// Every issue of the group, whenever it changed.
+fn whole_group(path: &str) -> IssuesToRead {
+    IssuesToRead {
+        gitlab_scope_part: GitlabScopePart::Group {
+            path: path.to_string(),
+        },
+        updated_since: None,
+    }
+}
+
 /// The two issues of the mock, one per page: one open with everything set, one closed that a customer sent by e-mail.
 async fn two_issues() -> [Issue; 2] {
     let (client, _) = client().await;
     let issues = client
-        .changed_issues(&group("example-group"), &FeatureSource::Epic, None)
+        .changed_issues(&[whole_group("example-group")], &FeatureSource::Epic)
         .await
         .unwrap();
     issues.try_into().expect("the mock serves two issues")
@@ -169,7 +180,13 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
     let (client, received_requests) = client().await;
     let since = Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap();
     let issues = client
-        .changed_issues(&group("example-group"), &FeatureSource::Epic, Some(since))
+        .changed_issues(
+            &[IssuesToRead {
+                updated_since: Some(since),
+                ..whole_group("example-group")
+            }],
+            &FeatureSource::Epic,
+        )
         .await
         .unwrap();
     assert_eq!(issues.len(), 2);
@@ -222,7 +239,7 @@ async fn only_an_issue_of_the_type_ticket_was_created_by_email() {
 async fn without_a_since_instant_no_updated_after_is_sent() {
     let (client, received_requests) = client().await;
     client
-        .changed_issues(&group("example-group"), &FeatureSource::Epic, None)
+        .changed_issues(&[whole_group("example-group")], &FeatureSource::Epic)
         .await
         .unwrap();
     assert!(
@@ -235,14 +252,42 @@ async fn without_a_since_instant_no_updated_after_is_sent() {
 }
 
 #[tokio::test]
+async fn each_group_is_asked_only_for_what_changed_since_its_own_instant() {
+    let (client, received_requests) = client().await;
+    let recent_issues_to_read = IssuesToRead {
+        updated_since: Some(Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap()),
+        ..whole_group("read-group")
+    };
+    client
+        .changed_issues(
+            &[recent_issues_to_read, whole_group("new-group")],
+            &FeatureSource::Epic,
+        )
+        .await
+        .unwrap();
+    for request in received_requests.lock().unwrap().iter() {
+        assert_eq!(
+            request.contains("updated_after"),
+            request.starts_with("read-group"),
+            "{request}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
     let (client, _) = client().await;
-    let gitlab_scope = GitlabScope {
-        groups: vec!["example-group".to_string()],
-        projects: vec!["example-group/connectors".to_string()],
+    let project_issues_to_read = IssuesToRead {
+        gitlab_scope_part: GitlabScopePart::Project {
+            path: "example-group/connectors".to_string(),
+        },
+        updated_since: None,
     };
     let issues = client
-        .changed_issues(&gitlab_scope, &FeatureSource::Epic, None)
+        .changed_issues(
+            &[whole_group("example-group"), project_issues_to_read],
+            &FeatureSource::Epic,
+        )
         .await
         .unwrap();
     // The project returns the same two issues again.
@@ -256,7 +301,7 @@ async fn a_label_with_the_configured_prefix_becomes_the_feature() {
         prefix: "feature::".to_string(),
     };
     let issues = client
-        .changed_issues(&group("example-group"), &feature_source, None)
+        .changed_issues(&[whole_group("example-group")], &feature_source)
         .await
         .unwrap();
     assert_eq!(issues[0].features[0].title, "Billing");
@@ -321,7 +366,7 @@ async fn a_group_whose_epics_cannot_be_read_says_so() {
 async fn the_parent_feature_source_is_refused_clearly() {
     let (client, _) = client().await;
     let error = client
-        .changed_issues(&group("example-group"), &FeatureSource::Parent, None)
+        .changed_issues(&[whole_group("example-group")], &FeatureSource::Parent)
         .await
         .unwrap_err();
     assert!(matches!(
@@ -334,7 +379,7 @@ async fn the_parent_feature_source_is_refused_clearly() {
 async fn error_of_failed_read(token: &str, group_path: &str) -> GitlabError {
     let (client, _) = client_with_token(token).await;
     client
-        .changed_issues(&group(group_path), &FeatureSource::Epic, None)
+        .changed_issues(&[whole_group(group_path)], &FeatureSource::Epic)
         .await
         .unwrap_err()
 }
@@ -362,7 +407,7 @@ async fn the_error_about_a_refused_token_names_its_setting() {
 async fn a_429_is_retried_after_the_wait_it_names() {
     let (client, received_requests) = client().await;
     let issues = client
-        .changed_issues(&group("busy"), &FeatureSource::Epic, None)
+        .changed_issues(&[whole_group("busy")], &FeatureSource::Epic)
         .await
         .unwrap();
     assert_eq!(issues.len(), 1);
@@ -381,7 +426,7 @@ async fn a_429_is_retried_after_the_wait_it_names() {
 async fn a_429_that_never_ends_becomes_an_error() {
     let (client, _) = client().await;
     let error = client
-        .changed_issues(&group("always-busy"), &FeatureSource::Epic, None)
+        .changed_issues(&[whole_group("always-busy")], &FeatureSource::Epic)
         .await
         .unwrap_err();
     assert!(matches!(error, GitlabError::RateLimited { .. }));

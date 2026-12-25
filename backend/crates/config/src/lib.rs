@@ -5,6 +5,7 @@
 mod config_error;
 mod configuration_fault;
 mod configuration_place;
+mod gitlab_path;
 mod load_floor_configuration;
 mod placed_fault;
 mod stored_document;

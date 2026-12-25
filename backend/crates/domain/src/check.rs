@@ -1,6 +1,9 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+/// What a check applies to when it is for every line, in place of the key of one.
+pub const ALL_LINES: &str = "all";
+
 /// A requirement on work items, for example that the title holds a task identifier.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]

@@ -1,7 +1,7 @@
-use chrono::{DateTime, Utc};
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::sync_run::{SyncCounts, SyncRun};
 use factory_domain::synced_work_item::SyncedWorkItem;
-use factory_gitlab::Issue;
+use factory_gitlab::{Issue, IssuesToRead};
 use factory_store::StoreError;
 use factory_store::sync_run::SyncRunStart;
 use futures::{StreamExt, TryStreamExt};
@@ -13,8 +13,9 @@ use crate::sync_store::SyncStore;
 /// How many issues have their label events and merge requests fetched at once.
 const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
 
-/// How far before the start of the last succeeded run a run reads again. The source can serve a change a few seconds late:
-/// a run that read just after it gets the old state, and without this overlap no later run would ask for it again.
+/// How far before the start of the last run that read a group or project a run reads it again. The source can serve a
+/// change a few seconds late: a run that read just after it gets the old state, and without this overlap no later run
+/// would ask for it again.
 // lean: a fixed overlap, a change served more than ten minutes late is still lost; compare each issue's stored state if that happens.
 const OVERLAP_MINUTES: i64 = 10;
 
@@ -24,20 +25,21 @@ pub async fn sync_now<S: IssueSource, T: SyncStore>(
     sync_store: &T,
 ) -> Result<SyncRun, StoreError> {
     match sync_store.start().await? {
-        SyncRunStart::Started(sync_run) => run_sync(issue_source, sync_store, sync_run.id).await,
+        SyncRunStart::Started(sync_run) => run_sync(issue_source, sync_store, &sync_run).await,
         SyncRunStart::AlreadyRunning(sync_run) => Ok(sync_run),
     }
 }
 
-/// Performs the run `sync_run_id` (already recorded as running): reads what changed since shortly before the last
-/// succeeded run and which features are open, saves it, and records the run as succeeded with counts or failed with the error message.
+/// Performs the run `sync_run` (already recorded as running): reads what changed and which features are open, saves it,
+/// and records the run as succeeded with counts or failed with the error message.
 pub async fn run_sync<S: IssueSource, T: SyncStore>(
     issue_source: &S,
     sync_store: &T,
-    sync_run_id: i64,
+    sync_run: &SyncRun,
 ) -> Result<SyncRun, StoreError> {
+    let sync_run_id = sync_run.id;
     tracing::info!("sync run {sync_run_id} started");
-    match read_and_save(issue_source, sync_store).await {
+    match read_and_save(issue_source, sync_store, sync_run).await {
         Ok(sync_counts) => {
             tracing::info!(
                 "sync run {sync_run_id} saved {} work items, {} label changes, {} merge requests",
@@ -60,12 +62,11 @@ pub async fn run_sync<S: IssueSource, T: SyncStore>(
 async fn read_and_save<S: IssueSource, T: SyncStore>(
     issue_source: &S,
     sync_store: &T,
+    sync_run: &SyncRun,
 ) -> Result<SyncCounts, SyncError> {
-    let since: Option<DateTime<Utc>> = sync_store
-        .last_succeeded_started_at()
-        .await?
-        .map(|started_at| started_at - chrono::Duration::minutes(OVERLAP_MINUTES));
-    let issues = issue_source.changed_issues(since).await?;
+    let gitlab_scope_parts = issue_source.gitlab_scope_parts();
+    let issues_to_read = issues_to_read(&gitlab_scope_parts, sync_store).await?;
+    let issues = issue_source.changed_issues(&issues_to_read).await?;
     let mut sync_counts = SyncCounts::default();
     let mut synced_work_items = futures::stream::iter(issues)
         .map(|issue| read_synced_work_item(issue_source, issue))
@@ -78,7 +79,31 @@ async fn read_and_save<S: IssueSource, T: SyncStore>(
     if let Some(open_features) = issue_source.open_features().await? {
         sync_store.save_open_features(&open_features).await?;
     }
+    // Last: a run that fails before leaves every group and project to be read again from where it was.
+    for gitlab_scope_part in &gitlab_scope_parts {
+        sync_store
+            .save_last_read_at(gitlab_scope_part, sync_run.started_at)
+            .await?;
+    }
     Ok(sync_counts)
+}
+
+/// Of each group or project what changed since shortly before it was last read. One never read, for example because the
+/// configuration has just gained it, is read whole.
+async fn issues_to_read<T: SyncStore>(
+    gitlab_scope_parts: &[GitlabScopePart],
+    sync_store: &T,
+) -> Result<Vec<IssuesToRead>, StoreError> {
+    let mut issues_to_read = vec![];
+    for gitlab_scope_part in gitlab_scope_parts {
+        let last_read_at = sync_store.last_read_at(gitlab_scope_part).await?;
+        issues_to_read.push(IssuesToRead {
+            gitlab_scope_part: gitlab_scope_part.clone(),
+            updated_since: last_read_at
+                .map(|last_read_at| last_read_at - chrono::Duration::minutes(OVERLAP_MINUTES)),
+        });
+    }
+    Ok(issues_to_read)
 }
 
 fn add_to_counts(sync_counts: &mut SyncCounts, synced_work_item: &SyncedWorkItem) {
@@ -107,16 +132,38 @@ async fn read_synced_work_item<S: IssueSource>(
 mod tests {
     use factory_domain::sync_run::SyncState;
 
-    use crate::test_fakes::{FakeSource, FakeStore, issue, open_feature};
+    use chrono::{DateTime, Utc};
+
+    use crate::test_fakes::{FakeSource, FakeStore, group, issue, open_feature};
 
     use super::*;
+
+    /// Per run, since when it read each group or project; `None` for one read whole.
+    fn updated_since_by_run(fake_source: &FakeSource) -> Vec<Vec<Option<DateTime<Utc>>>> {
+        let issues_to_read_by_run = fake_source.issues_to_read_by_run.lock().unwrap();
+        issues_to_read_by_run
+            .iter()
+            .map(|issues_to_read| {
+                issues_to_read
+                    .iter()
+                    .map(|issues_of_part| issues_of_part.updated_since)
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Shortly before the start of the run at this position among those of the store.
+    fn overlap_before_run(fake_store: &FakeStore, run_index: usize) -> Option<DateTime<Utc>> {
+        let started_at = fake_store.sync_runs.lock().unwrap()[run_index].started_at;
+        Some(started_at - chrono::Duration::minutes(10))
+    }
 
     #[tokio::test]
     async fn a_first_run_reads_everything() {
         let fake_source = FakeSource::with_issues(vec![issue(1), issue(2), issue(3)]);
         let fake_store = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
-        assert_eq!(fake_source.since_asked.lock().unwrap().as_slice(), [None]);
+        assert_eq!(updated_since_by_run(&fake_source), [[None]]);
         let saved_synced_work_items = fake_store.saved_synced_work_items.lock().unwrap();
         assert_eq!(saved_synced_work_items.len(), 3);
     }
@@ -202,16 +249,43 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_next_run_reads_since_ten_minutes_before_the_start_of_the_last_succeeded_run() {
+    async fn the_next_run_reads_a_group_since_ten_minutes_before_the_start_of_the_last_one() {
         let fake_source = FakeSource::with_issues(vec![issue(1)]);
         let fake_store = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
-        let first_start = fake_store.sync_runs.lock().unwrap()[0].started_at;
         sync_now(&fake_source, &fake_store).await.unwrap();
         // A change the source served late to the first run is read again by the second.
         assert_eq!(
-            fake_source.since_asked.lock().unwrap().as_slice(),
-            [None, Some(first_start - chrono::Duration::minutes(10))]
+            updated_since_by_run(&fake_source),
+            [[None], [overlap_before_run(&fake_store, 0)]]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_group_the_configuration_gains_is_read_whole_beside_one_already_read() {
+        let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
+        let fake_store = FakeStore::default();
+        sync_now(&fake_source, &fake_store).await.unwrap();
+        fake_source.gitlab_scope_parts.push(group("new-group"));
+        sync_now(&fake_source, &fake_store).await.unwrap();
+        assert_eq!(
+            updated_since_by_run(&fake_source)[1],
+            [overlap_before_run(&fake_store, 0), None]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_group_that_comes_back_is_read_since_the_last_run_that_read_it() {
+        let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
+        let fake_store = FakeStore::default();
+        sync_now(&fake_source, &fake_store).await.unwrap();
+        fake_source.gitlab_scope_parts = vec![group("other-group")];
+        sync_now(&fake_source, &fake_store).await.unwrap();
+        fake_source.gitlab_scope_parts = vec![group("example-group")];
+        sync_now(&fake_source, &fake_store).await.unwrap();
+        assert_eq!(
+            updated_since_by_run(&fake_source)[2],
+            [overlap_before_run(&fake_store, 0)]
         );
     }
 
@@ -227,16 +301,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_failed_run_does_not_move_the_since_instant() {
+    async fn a_group_only_a_failed_run_read_is_read_whole_again() {
         let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
         fake_source.fail_label_changes = true;
         let fake_store = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         sync_now(&fake_source, &fake_store).await.unwrap();
-        assert_eq!(
-            fake_source.since_asked.lock().unwrap().as_slice(),
-            [None, None]
-        );
+        assert_eq!(updated_since_by_run(&fake_source), [[None], [None]]);
     }
 
     /// A store where a run is already running, and that run.
@@ -262,7 +333,7 @@ mod tests {
         let fake_source = FakeSource::with_issues(vec![issue(1)]);
         let (fake_store, _) = store_with_running_sync_run().await;
         sync_now(&fake_source, &fake_store).await.unwrap();
-        assert!(fake_source.since_asked.lock().unwrap().is_empty());
+        assert!(updated_since_by_run(&fake_source).is_empty());
         assert_eq!(fake_store.sync_runs.lock().unwrap().len(), 1);
     }
 

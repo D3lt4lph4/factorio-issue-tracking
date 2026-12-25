@@ -9,6 +9,7 @@ pub mod feature_membership;
 pub mod feature_source;
 pub mod floor_configuration;
 pub mod gitlab_scope;
+pub mod gitlab_scope_part;
 pub mod iteration;
 pub mod label_change;
 pub mod line;

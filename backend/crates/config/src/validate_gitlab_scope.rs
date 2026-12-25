@@ -2,6 +2,7 @@ use factory_domain::gitlab_scope::GitlabScope;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::gitlab_path::is_full_gitlab_path;
 use crate::placed_fault::PlacedFault;
 use crate::validated::{Validated, sound_unless};
 use crate::written_floor_configuration::WrittenGitlabScope;
@@ -16,17 +17,14 @@ pub fn validate_gitlab_scope(written_gitlab_scope: &WrittenGitlabScope) -> Valid
     })
 }
 
-/// A full path is `name/name/...`: no spaces, no empty part, no leading or trailing slash, no duplicate.
+/// Each path is a full one, written once.
 fn path_faults(section: &'static str, paths: &[String]) -> Vec<PlacedFault> {
     let mut placed_faults = vec![];
     for (index, path) in paths.iter().enumerate() {
         let path_place = ConfigurationPlace::section("gitlab")
             .key(section)
             .list_position(index);
-        let invalid = path.is_empty()
-            || path.chars().any(char::is_whitespace)
-            || path.split('/').any(str::is_empty);
-        if invalid {
+        if !is_full_gitlab_path(path) {
             placed_faults.push(
                 ConfigurationFault::InvalidGitlabPath {
                     section,

@@ -1,18 +1,21 @@
 use std::future::Future;
 
-use chrono::{DateTime, Utc};
 use factory_domain::feature::FeatureAtSource;
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::label_change::LabelChange;
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::work_item::WorkItem;
-use factory_gitlab::{GitlabError, Issue};
+use factory_gitlab::{GitlabError, Issue, IssuesToRead};
 
 /// Where a sync reads from.
 pub trait IssueSource: Sync {
-    /// The issues changed at or after `since`; all of them when `None`.
+    /// The groups and projects a sync reads.
+    fn gitlab_scope_parts(&self) -> Vec<GitlabScopePart>;
+
+    /// Each issue once, even when it is found through several groups or projects.
     fn changed_issues(
         &self,
-        since: Option<DateTime<Utc>>,
+        issues_to_read: &[IssuesToRead],
     ) -> impl Future<Output = Result<Vec<Issue>, GitlabError>> + Send;
 
     fn label_changes(

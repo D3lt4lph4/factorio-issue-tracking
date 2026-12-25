@@ -2,10 +2,11 @@ use factory_domain::step::{Step, StepRequirement};
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::validate_line::named_label::NamedLabel;
 use crate::validated::{Validated, all_sound, faults_of, sound_unless};
 use crate::written_floor_configuration::WrittenStep;
 
-/// A step needs at least one place, a positive number of expected days, and known requirements.
+/// A step needs a name, a label, at least one place, a positive number of expected days, and known requirements.
 pub fn validate_step(
     line_key: &str,
     step_index: usize,
@@ -14,7 +15,15 @@ pub fn validate_step(
     let step_place = ConfigurationPlace::line(line_key)
         .key("steps")
         .list_position(step_index);
-    let mut placed_faults = vec![];
+    let mut placed_faults = NamedLabel {
+        line_key,
+        line_part: "step",
+        list_position: step_index,
+        name: &written_step.name,
+        label: &written_step.label,
+        configuration_place: step_place.clone(),
+    }
+    .faults();
     if written_step.places < 1 {
         placed_faults.push(
             ConfigurationFault::PlacesBelowOne {

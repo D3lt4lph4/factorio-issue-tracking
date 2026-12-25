@@ -18,16 +18,19 @@ use factory_config::{
     validate_floor_configuration,
 };
 use factory_domain::feature::{FeatureAtSource, FeatureState};
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::iteration::Iteration;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
-use factory_gitlab::{GitlabError, Issue};
+use factory_gitlab::{GitlabError, Issue, IssuesToRead};
 use factory_store::floor_configuration::SavedFloorConfiguration;
 use factory_store::sync_run::SyncRunStart;
-use factory_store::{PgPool, sync_run, synced_floor, synced_work_item, work_item};
+use factory_store::{
+    PgPool, gitlab_scope_part, sync_run, synced_floor, synced_work_item, work_item,
+};
 use factory_sync::{IssueSource, sync_now};
 use http_body_util::BodyExt;
 use serde_json::Value;
@@ -238,10 +241,6 @@ async fn only_one_sync_run_runs_at_a_time() {
         panic!("the second run must not start");
     };
     assert_eq!(reported_sync_run.id, running_sync_run.id);
-    assert_eq!(
-        sync_run::last_succeeded_started_at(pool).await.unwrap(),
-        None
-    );
     test_database.drop_schema().await;
 }
 
@@ -263,23 +262,6 @@ async fn a_sync_run_that_succeeds_is_finished_with_its_counts() {
     assert_eq!(succeeded_sync_run.state, SyncState::Succeeded);
     assert_eq!(succeeded_sync_run.counts, Some(sync_counts));
     assert!(succeeded_sync_run.finished_at.is_some());
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn the_last_success_dates_from_the_start_of_its_run() {
-    let Some(test_database) = TestDatabase::create().await else {
-        return;
-    };
-    let pool = &test_database.pool;
-    let started_sync_run = started_sync_run(pool).await;
-    sync_run::finish_succeeded(pool, started_sync_run.id, SyncCounts::default())
-        .await
-        .unwrap();
-    assert_eq!(
-        sync_run::last_succeeded_started_at(pool).await.unwrap(),
-        Some(started_sync_run.started_at)
-    );
     test_database.drop_schema().await;
 }
 
@@ -377,13 +359,23 @@ async fn the_sync_status_tells_the_last_run_that_succeeded() {
     test_database.drop_schema().await;
 }
 
+fn example_group() -> GitlabScopePart {
+    GitlabScopePart::Group {
+        path: "example-group".to_string(),
+    }
+}
+
 /// A source with two fixed issues, to run the real `sync_now` against the Postgres store.
 struct TwoIssues;
 
 impl IssueSource for TwoIssues {
+    fn gitlab_scope_parts(&self) -> Vec<GitlabScopePart> {
+        vec![example_group()]
+    }
+
     async fn changed_issues(
         &self,
-        _since: Option<DateTime<Utc>>,
+        _issues_to_read: &[IssuesToRead],
     ) -> Result<Vec<Issue>, GitlabError> {
         Ok([1, 2]
             .map(|id| Issue {
@@ -418,6 +410,38 @@ async fn a_sync_saves_in_postgres_as_many_work_items_as_it_counts() {
         })
     );
     assert_eq!(work_item::count(&test_database.pool).await.unwrap(), 2);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_sync_that_succeeds_dates_the_reading_of_its_group_from_its_start() {
+    let Some(test_database) = TestDatabase::create().await else {
+        return;
+    };
+    let pool = &test_database.pool;
+    let first_sync_run = sync_now(&TwoIssues, pool).await.unwrap();
+    let last_read_at = gitlab_scope_part::last_read_at(pool, &example_group()).await;
+    assert_eq!(last_read_at.unwrap(), Some(first_sync_run.started_at));
+    let second_sync_run = sync_now(&TwoIssues, pool).await.unwrap();
+    let last_read_at = gitlab_scope_part::last_read_at(pool, &example_group()).await;
+    assert_eq!(last_read_at.unwrap(), Some(second_sync_run.started_at));
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_group_was_not_read_because_a_project_of_the_same_path_was() {
+    let Some(test_database) = TestDatabase::create().await else {
+        return;
+    };
+    let pool = &test_database.pool;
+    let project_scope_part = GitlabScopePart::Project {
+        path: "example-group".to_string(),
+    };
+    gitlab_scope_part::save_last_read_at(pool, &project_scope_part, december(1))
+        .await
+        .unwrap();
+    let last_read_at = gitlab_scope_part::last_read_at(pool, &example_group()).await;
+    assert_eq!(last_read_at.unwrap(), None);
     test_database.drop_schema().await;
 }
 

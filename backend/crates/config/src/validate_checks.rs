@@ -1,4 +1,4 @@
-use factory_domain::check::Check;
+use factory_domain::check::{ALL_LINES, Check};
 use factory_domain::line::Line;
 use regex::Regex;
 
@@ -13,20 +13,31 @@ pub fn validate_checks(written_checks: &[WrittenCheck]) -> Validated<Vec<Check>>
         written_checks
             .iter()
             .enumerate()
-            .map(|(check_index, written_check)| validate_pattern(check_index, written_check)),
+            .map(|(check_index, written_check)| validate_check(check_index, written_check)),
     )
 }
 
-fn validate_pattern(check_index: usize, written_check: &WrittenCheck) -> Validated<Check> {
-    Regex::new(&written_check.pattern).map_err(|source| {
-        vec![
+/// A check needs a name and a pattern that is a regular expression.
+fn validate_check(check_index: usize, written_check: &WrittenCheck) -> Validated<Check> {
+    let mut placed_faults = vec![];
+    if written_check.name.trim().is_empty() {
+        placed_faults.push(
+            ConfigurationFault::CheckWithoutName {
+                check_number: check_index + 1,
+            }
+            .at(check_place(check_index).key("name")),
+        );
+    }
+    if let Err(source) = Regex::new(&written_check.pattern) {
+        placed_faults.push(
             ConfigurationFault::InvalidPattern {
                 check_name: written_check.name.clone(),
                 source,
             }
             .at(check_place(check_index).key("pattern")),
-        ]
-    })?;
+        );
+    }
+    sound_unless(placed_faults)?;
     Ok(Check {
         name: written_check.name.clone(),
         applies_to: written_check.applies_to.clone(),
@@ -40,7 +51,7 @@ pub fn validate_check_scopes(checks: &[Check], lines: &[Line]) -> Validated<()> 
         .iter()
         .enumerate()
         .filter(|(_, check)| {
-            check.applies_to != "all" && !lines.iter().any(|line| line.key == check.applies_to)
+            check.applies_to != ALL_LINES && !lines.iter().any(|line| line.key == check.applies_to)
         })
         .map(|(check_index, check)| {
             ConfigurationFault::UnknownCheckScope {
@@ -83,6 +94,25 @@ mod tests {
     fn a_check_applying_to_every_line_is_accepted() {
         assert_eq!(validate_checks(&[task_check()]).unwrap().len(), 1);
         assert!(validate_check_scopes(&[check_applying_to("all")], &[]).is_ok());
+    }
+
+    #[test]
+    fn a_check_with_a_blank_name_is_refused_at_its_name() {
+        for blank_name in ["", "  "] {
+            let written_check = WrittenCheck {
+                name: blank_name.to_string(),
+                ..task_check()
+            };
+            let placed_fault = validate_checks(&[task_check(), written_check]).only_placed_fault();
+            assert!(matches!(
+                placed_fault.configuration_fault,
+                ConfigurationFault::CheckWithoutName { check_number: 2 }
+            ));
+            assert_eq!(
+                placed_fault.configuration_place.to_string(),
+                "checks[1].name"
+            );
+        }
     }
 
     #[test]

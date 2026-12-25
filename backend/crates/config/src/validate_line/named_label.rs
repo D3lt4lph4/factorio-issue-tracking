@@ -1,0 +1,118 @@
+use crate::configuration_fault::ConfigurationFault;
+use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
+
+/// What a step, an exit and a parked tank of a line all have: a name, shown on the floor, and the GitLab label that puts
+/// a work item in it. Neither may be blank.
+pub struct NamedLabel<'a> {
+    pub line_key: &'a str,
+    /// For the error message: `step`, `exit` or `parked tank`.
+    pub line_part: &'static str,
+    /// The place of the step, exit or parked tank in its list, from 0.
+    pub list_position: usize,
+    pub name: &'a str,
+    pub label: &'a str,
+    pub configuration_place: ConfigurationPlace,
+}
+
+impl NamedLabel<'_> {
+    pub fn faults(&self) -> Vec<PlacedFault> {
+        let line_part_number = self.list_position + 1;
+        let mut placed_faults = vec![];
+        if self.name.trim().is_empty() {
+            placed_faults.push(
+                ConfigurationFault::LinePartWithoutName {
+                    line_key: self.line_key.to_string(),
+                    line_part: self.line_part,
+                    line_part_number,
+                }
+                .at(self.configuration_place.clone().key("name")),
+            );
+        }
+        if self.label.trim().is_empty() {
+            placed_faults.push(
+                ConfigurationFault::LinePartWithoutLabel {
+                    line_key: self.line_key.to_string(),
+                    line_part: self.line_part,
+                    line_part_number,
+                }
+                .at(self.configuration_place.clone().key("label")),
+            );
+        }
+        placed_faults
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The second exit of the line `development`, sound.
+    fn dropped_exit() -> NamedLabel<'static> {
+        NamedLabel {
+            line_key: "development",
+            line_part: "exit",
+            list_position: 1,
+            name: "Dropped",
+            label: "dev::dropped",
+            configuration_place: ConfigurationPlace::line("development")
+                .key("exits")
+                .list_position(1),
+        }
+    }
+
+    fn logged_faults(named_label: &NamedLabel) -> Vec<String> {
+        named_label
+            .faults()
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn a_name_with_a_label_has_no_fault() {
+        assert!(dropped_exit().faults().is_empty());
+    }
+
+    #[test]
+    fn a_blank_name_is_refused_at_the_name() {
+        for blank_name in ["", "  "] {
+            let named_label = NamedLabel {
+                name: blank_name,
+                ..dropped_exit()
+            };
+            assert_eq!(
+                logged_faults(&named_label),
+                [
+                    "lines.development.exits[1].name: exit 2 of line `development` has no name; give it one"
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_blank_label_is_refused_at_the_label() {
+        for blank_label in ["", "  "] {
+            let named_label = NamedLabel {
+                label: blank_label,
+                ..dropped_exit()
+            };
+            assert_eq!(
+                logged_faults(&named_label),
+                [
+                    "lines.development.exits[1].label: exit 2 of line `development` has no label; write the GitLab label that puts a work item in it"
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_blank_name_and_a_blank_label_are_two_faults() {
+        let named_label = NamedLabel {
+            name: "",
+            label: "",
+            ..dropped_exit()
+        };
+        assert_eq!(named_label.faults().len(), 2);
+    }
+}

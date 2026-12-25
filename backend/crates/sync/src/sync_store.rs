@@ -2,18 +2,27 @@ use std::future::Future;
 
 use chrono::{DateTime, Utc};
 use factory_domain::feature::FeatureAtSource;
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::sync_run::{SyncCounts, SyncRun};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_store::sync_run::SyncRunStart;
-use factory_store::{PgPool, StoreError, feature, sync_run, synced_work_item};
+use factory_store::{PgPool, StoreError, feature, gitlab_scope_part, sync_run, synced_work_item};
 
 /// Where a sync writes to.
 pub trait SyncStore: Sync {
     /// Records a run as running, unless one already is.
     fn start(&self) -> impl Future<Output = Result<SyncRunStart, StoreError>> + Send;
-    fn last_succeeded_started_at(
+    /// When the last run that read this group or project to its end started; `None` when none ever did.
+    fn last_read_at(
         &self,
+        gitlab_scope_part: &GitlabScopePart,
     ) -> impl Future<Output = Result<Option<DateTime<Utc>>, StoreError>> + Send;
+    /// Records that a run started at `last_read_at` read this group or project to its end.
+    fn save_last_read_at(
+        &self,
+        gitlab_scope_part: &GitlabScopePart,
+        last_read_at: DateTime<Utc>,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
     fn save(
         &self,
         synced_work_item: &SyncedWorkItem,
@@ -40,8 +49,19 @@ impl SyncStore for PgPool {
         sync_run::start(self).await
     }
 
-    async fn last_succeeded_started_at(&self) -> Result<Option<DateTime<Utc>>, StoreError> {
-        sync_run::last_succeeded_started_at(self).await
+    async fn last_read_at(
+        &self,
+        gitlab_scope_part: &GitlabScopePart,
+    ) -> Result<Option<DateTime<Utc>>, StoreError> {
+        gitlab_scope_part::last_read_at(self, gitlab_scope_part).await
+    }
+
+    async fn save_last_read_at(
+        &self,
+        gitlab_scope_part: &GitlabScopePart,
+        last_read_at: DateTime<Utc>,
+    ) -> Result<(), StoreError> {
+        gitlab_scope_part::save_last_read_at(self, gitlab_scope_part, last_read_at).await
     }
 
     async fn save(&self, synced_work_item: &SyncedWorkItem) -> Result<(), StoreError> {

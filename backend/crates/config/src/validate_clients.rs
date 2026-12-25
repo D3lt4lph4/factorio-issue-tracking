@@ -4,6 +4,7 @@ use indexmap::IndexMap;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::gitlab_path::is_full_gitlab_path;
 use crate::validated::{Validated, all_sound, sound_unless};
 use crate::written_floor_configuration::WrittenClient;
 
@@ -32,6 +33,23 @@ fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validate
             .at(ConfigurationPlace::section("clients").key(client_key)),
         ]);
     }
+    let project_faults = written_client
+        .projects
+        .iter()
+        .enumerate()
+        .filter(|(_, project_path)| !is_full_gitlab_path(project_path))
+        .map(|(project_index, project_path)| {
+            let projects_place = ConfigurationPlace::section("clients")
+                .key(client_key)
+                .key("projects");
+            ConfigurationFault::InvalidClientProject {
+                client_key: client_key.to_string(),
+                path: project_path.clone(),
+            }
+            .at(projects_place.list_position(project_index))
+        })
+        .collect();
+    sound_unless(project_faults)?;
     Ok(Client {
         key: client_key.to_string(),
         name: written_client.name.clone(),
@@ -58,4 +76,45 @@ pub fn validate_line_clients(lines: &[Line], clients: &[Client]) -> Validated<()
         }
     }
     sound_unless(placed_faults)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_refused_configuration::RefusedConfiguration;
+
+    /// The client `acme`, told by its label and by these projects.
+    fn acme_with_projects(project_paths: &[&str]) -> WrittenClient {
+        WrittenClient {
+            name: "Acme".to_string(),
+            label: Some("Acme".to_string()),
+            projects: project_paths
+                .iter()
+                .map(|project_path| project_path.to_string())
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_client_keeps_the_full_paths_of_its_projects() {
+        let client = validate_client("acme", &acme_with_projects(&["group/acme", "acme"])).unwrap();
+        assert_eq!(client.projects, ["group/acme", "acme"]);
+    }
+
+    #[test]
+    fn a_client_project_that_is_not_a_full_path_is_refused_at_its_place_in_the_list() {
+        for invalid_path in ["", "/acme", "acme/", "group//acme", "my group/acme"] {
+            let written_client = acme_with_projects(&["group/acme", invalid_path]);
+            let placed_fault = validate_client("acme", &written_client).only_placed_fault();
+            assert_eq!(
+                placed_fault.configuration_place.to_string(),
+                "clients.acme.projects[1]"
+            );
+            let message = placed_fault.configuration_fault.to_string();
+            assert!(
+                message.contains(&format!("`{invalid_path}` is not a full path")),
+                "{message}"
+            );
+        }
+    }
 }

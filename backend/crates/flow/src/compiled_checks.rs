@@ -2,7 +2,7 @@
 
 use regex::Regex;
 
-use factory_domain::check::Check;
+use factory_domain::check::{ALL_LINES, Check};
 use factory_domain::work_item::WorkItem;
 
 pub struct CompiledChecks {
@@ -32,7 +32,7 @@ impl CompiledChecks {
     ) -> impl Iterator<Item = &'a str> + 'a {
         self.checks
             .iter()
-            .filter(move |(check, _)| check.applies_to == "all" || check.applies_to == line_key)
+            .filter(move |(check, _)| check.applies_to == ALL_LINES || check.applies_to == line_key)
             .filter(move |(_, regex)| {
                 !regex.is_match(&work_item.title)
                     && !work_item
