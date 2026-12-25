@@ -42,7 +42,7 @@ pub struct ParkedTank {
     pub label: String,
 }
 
-/// Which way the column of a line shipping by train runs: down to a platform under the other lines, or up to one above them.
+/// Which way the column of a line shipping by train runs: down to a platform at its foot, or up to one at its head.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -53,7 +53,7 @@ pub enum ColumnFlow {
 }
 
 /// What carries away the finished work items at the end of a line: the rocket of its own silo, or the train that
-/// stops at the platform of every line shipping by train.
+/// stops at the platform of every line of its factory.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]

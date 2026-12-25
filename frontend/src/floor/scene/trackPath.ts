@@ -1,5 +1,6 @@
 // The closed way the trains of a track follow: its level and upright sides, joined by rounded corners, in pixels. Pure
 // geometry: no drawing.
+import { TRACK_CORNER_RADIUS } from "../layout/floorMeasures";
 import type { Point } from "../layout/geometry";
 import { TILE } from "./floorPalette";
 
@@ -19,7 +20,7 @@ export interface TrackPath {
 }
 
 /** A corner is rounded this much, never more than half the shorter of the two sides meeting there. */
-const CORNER_RADIUS = 4 * TILE;
+const CORNER_RADIUS = TRACK_CORNER_RADIUS * TILE;
 
 interface Piece {
   /** Where the piece starts along the track. */

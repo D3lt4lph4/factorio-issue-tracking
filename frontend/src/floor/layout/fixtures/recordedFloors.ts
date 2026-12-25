@@ -11,10 +11,9 @@ const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 export const recordedFloors = {
   sample: { floorConfiguration, floorSnapshot: sampleFloor as FloorSnapshot },
   stress: { floorConfiguration, floorSnapshot: stressSnapshot(floorConfiguration) },
-  threeFactories: everyPartFloor({ mainLines: true, columnsDown: true, columnsUp: true, ore: true }),
-  mainAndColumnsDown: everyPartFloor({ mainLines: true, columnsDown: true, columnsUp: false, ore: false }),
-  mainAndColumnsUp: everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: true, ore: true }),
-  columnsDownAndUp: everyPartFloor({ mainLines: false, columnsDown: true, columnsUp: true, ore: false }),
-  columnsDownOnly: everyPartFloor({ mainLines: false, columnsDown: true, columnsUp: false, ore: false }),
-  oreAndColumns: everyPartFloor({ mainLines: false, columnsDown: true, columnsUp: true, ore: true }),
+  threeFactories: everyPartFloor({ mainFactory: "withOre", columnsDown: true, columnsUp: true }),
+  mainAndColumnsDown: everyPartFloor({ mainFactory: "withoutOre", columnsDown: true, columnsUp: false }),
+  mainAndColumnsUp: everyPartFloor({ mainFactory: "withOre", columnsDown: false, columnsUp: true }),
+  columnsDownAndUp: everyPartFloor({ mainFactory: "absent", columnsDown: true, columnsUp: true }),
+  columnsDownOnly: everyPartFloor({ mainFactory: "absent", columnsDown: true, columnsUp: false }),
 } satisfies Record<string, FloorConfigurationWithSnapshot>;

@@ -19,10 +19,6 @@ factories: Array<Factory>, lines: Array<Line>, checks: Array<Check>,
  */
 clients: Array<Client>, 
 /**
- * Whether the open work items on no line are shown as ore patches, one per subgroup or project of the read groups.
- */
-ore: boolean, 
-/**
- * The name of the factory the ore patches lie in; `None` exactly when the ore is not shown.
+ * The factory where the open work items on no line lie as ore patches, one per subgroup or project of the read groups; `None` shows no ore.
  */
 ore_factory_name: string | null, };

@@ -1,6 +1,6 @@
 {
- "width": 166,
- "height": 37,
+ "width": 171,
+ "height": 127.5,
  "lineNames": [
   {
    "lineKey": "ideas",
@@ -62,32 +62,32 @@
    "lineKey": "contracts",
    "text": "Line contracts",
    "at": {
-    "x": 130.6,
-    "y": 8.7
+    "x": 135.6,
+    "y": 104.7
    }
   },
   {
    "lineKey": "renewals",
    "text": "Line renewals",
    "at": {
-    "x": 138.6,
-    "y": 8.7
+    "x": 143.6,
+    "y": 104.7
    }
   },
   {
    "lineKey": "surveys",
    "text": "Line surveys",
    "at": {
-    "x": 148.6,
-    "y": 8.7
+    "x": 153.6,
+    "y": 104.7
    }
   },
   {
    "lineKey": "invoices",
    "text": "Line invoices",
    "at": {
-    "x": 158.6,
-    "y": 8.7
+    "x": 163.6,
+    "y": 104.7
    }
   }
  ],
@@ -406,8 +406,8 @@
   {
    "lineKey": "contracts",
    "rect": {
-    "x": 132,
-    "y": 13.25,
+    "x": 137,
+    "y": 109.25,
     "w": 1,
     "h": 3
    },
@@ -419,8 +419,8 @@
   {
    "lineKey": "contracts",
    "rect": {
-    "x": 132,
-    "y": 19.25,
+    "x": 137,
+    "y": 115.25,
     "w": 1,
     "h": 2
    },
@@ -432,8 +432,8 @@
   {
    "lineKey": "contracts",
    "rect": {
-    "x": 132,
-    "y": 24.25,
+    "x": 137,
+    "y": 120.25,
     "w": 1,
     "h": 1
    },
@@ -445,8 +445,8 @@
   {
    "lineKey": "renewals",
    "rect": {
-    "x": 141,
-    "y": 10.25,
+    "x": 146,
+    "y": 106.25,
     "w": 1,
     "h": 2
    },
@@ -458,8 +458,8 @@
   {
    "lineKey": "renewals",
    "rect": {
-    "x": 141,
-    "y": 15.25,
+    "x": 146,
+    "y": 111.25,
     "w": 1,
     "h": 10
    },
@@ -471,8 +471,8 @@
   {
    "lineKey": "surveys",
    "rect": {
-    "x": 151,
-    "y": 10.25,
+    "x": 156,
+    "y": 106.25,
     "w": 1,
     "h": 6
    },
@@ -481,8 +481,8 @@
    "stepLabel": "surveys::0",
    "overflow": {
     "at": {
-     "x": 151.5,
-     "y": 10.75
+     "x": 156.5,
+     "y": 106.75
     },
     "count": 7
    }
@@ -490,8 +490,8 @@
   {
    "lineKey": "surveys",
    "rect": {
-    "x": 151,
-    "y": 19.25,
+    "x": 156,
+    "y": 115.25,
     "w": 1,
     "h": 6
    },
@@ -503,8 +503,8 @@
   {
    "lineKey": "invoices",
    "rect": {
-    "x": 161,
-    "y": 13.25,
+    "x": 166,
+    "y": 109.25,
     "w": 1,
     "h": 2
    },
@@ -516,8 +516,8 @@
   {
    "lineKey": "invoices",
    "rect": {
-    "x": 161,
-    "y": 18.25,
+    "x": 166,
+    "y": 114.25,
     "w": 1,
     "h": 7
    },
@@ -2417,19 +2417,19 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 131,
-    "y": 16.25,
+    "x": 136,
+    "y": 112.25,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
-     "x": 132.5,
-     "y": 17.875
+     "x": 137.5,
+     "y": 113.875
     },
     {
-     "x": 132.5,
-     "y": 18.625
+     "x": 137.5,
+     "y": 114.625
     }
    ]
   },
@@ -2555,35 +2555,35 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 130.5,
-    "y": 21.25,
+    "x": 135.5,
+    "y": 117.25,
     "w": 4,
     "h": 3
    },
    "slots": [
     {
-     "x": 131.75,
-     "y": 22.875
+     "x": 136.75,
+     "y": 118.875
     },
     {
-     "x": 131.75,
-     "y": 23.625
+     "x": 136.75,
+     "y": 119.625
     },
     {
-     "x": 132.5,
-     "y": 22.875
+     "x": 137.5,
+     "y": 118.875
     },
     {
-     "x": 132.5,
-     "y": 23.625
+     "x": 137.5,
+     "y": 119.625
     },
     {
-     "x": 133.25,
-     "y": 22.875
+     "x": 138.25,
+     "y": 118.875
     },
     {
-     "x": 133.25,
-     "y": 23.625
+     "x": 138.25,
+     "y": 119.625
     }
    ]
   },
@@ -2641,15 +2641,15 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 140,
-    "y": 12.25,
+    "x": 145,
+    "y": 108.25,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
-     "x": 141.5,
-     "y": 14.25
+     "x": 146.5,
+     "y": 110.25
     }
    ]
   },
@@ -3183,23 +3183,23 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 150,
-    "y": 16.25,
+    "x": 155,
+    "y": 112.25,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
-     "x": 151.125,
-     "y": 17.875
+     "x": 156.125,
+     "y": 113.875
     },
     {
-     "x": 151.125,
-     "y": 18.625
+     "x": 156.125,
+     "y": 114.625
     },
     {
-     "x": 151.875,
-     "y": 17.875
+     "x": 156.875,
+     "y": 113.875
     }
    ]
   },
@@ -3444,59 +3444,59 @@
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
-    "x": 158.5,
-    "y": 15.25,
+    "x": 163.5,
+    "y": 111.25,
     "w": 6,
     "h": 3
    },
    "slots": [
     {
-     "x": 159.625,
-     "y": 16.875
+     "x": 164.625,
+     "y": 112.875
     },
     {
-     "x": 159.625,
-     "y": 17.625
+     "x": 164.625,
+     "y": 113.625
     },
     {
-     "x": 160.375,
-     "y": 16.875
+     "x": 165.375,
+     "y": 112.875
     },
     {
-     "x": 160.375,
-     "y": 17.625
+     "x": 165.375,
+     "y": 113.625
     },
     {
-     "x": 161.125,
-     "y": 16.875
+     "x": 166.125,
+     "y": 112.875
     },
     {
-     "x": 161.125,
-     "y": 17.625
+     "x": 166.125,
+     "y": 113.625
     },
     {
-     "x": 161.875,
-     "y": 16.875
+     "x": 166.875,
+     "y": 112.875
     },
     {
-     "x": 161.875,
-     "y": 17.625
+     "x": 166.875,
+     "y": 113.625
     },
     {
-     "x": 162.625,
-     "y": 16.875
+     "x": 167.625,
+     "y": 112.875
     },
     {
-     "x": 162.625,
-     "y": 17.625
+     "x": 167.625,
+     "y": 113.625
     },
     {
-     "x": 163.375,
-     "y": 16.875
+     "x": 168.375,
+     "y": 112.875
     },
     {
-     "x": 163.375,
-     "y": 17.625
+     "x": 168.375,
+     "y": 113.625
     }
    ]
   }
@@ -5109,8 +5109,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.28,
-    "y": 15.75
+    "x": 137.28,
+    "y": 111.75
    },
    "on": "belt"
   },
@@ -5135,8 +5135,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.72,
-    "y": 15.75
+    "x": 137.72,
+    "y": 111.75
    },
    "on": "belt"
   },
@@ -5161,8 +5161,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.28,
-    "y": 15.25
+    "x": 137.28,
+    "y": 111.25
    },
    "on": "belt"
   },
@@ -5187,8 +5187,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.72,
-    "y": 15.25
+    "x": 137.72,
+    "y": 111.25
    },
    "on": "belt"
   },
@@ -5213,8 +5213,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.5,
-    "y": 14.75
+    "x": 137.5,
+    "y": 110.75
    },
    "on": "belt"
   },
@@ -5239,8 +5239,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.5,
-    "y": 17.875
+    "x": 137.5,
+    "y": 113.875
    },
    "on": "station"
   },
@@ -5265,8 +5265,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::0",
    "centre": {
-    "x": 132.5,
-    "y": 18.625
+    "x": 137.5,
+    "y": 114.625
    },
    "on": "station"
   },
@@ -5291,8 +5291,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::1",
    "centre": {
-    "x": 131.75,
-    "y": 22.875
+    "x": 136.75,
+    "y": 118.875
    },
    "on": "station"
   },
@@ -5317,8 +5317,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::1",
    "centre": {
-    "x": 131.75,
-    "y": 23.625
+    "x": 136.75,
+    "y": 119.625
    },
    "on": "station"
   },
@@ -5343,8 +5343,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::1",
    "centre": {
-    "x": 132.5,
-    "y": 22.875
+    "x": 137.5,
+    "y": 118.875
    },
    "on": "station"
   },
@@ -5369,8 +5369,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::1",
    "centre": {
-    "x": 132.5,
-    "y": 23.625
+    "x": 137.5,
+    "y": 119.625
    },
    "on": "station"
   },
@@ -5395,8 +5395,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::1",
    "centre": {
-    "x": 133.25,
-    "y": 22.875
+    "x": 138.25,
+    "y": 118.875
    },
    "on": "station"
   },
@@ -5421,8 +5421,8 @@
    "lineKey": "contracts",
    "stepLabel": "contracts::1",
    "centre": {
-    "x": 133.25,
-    "y": 23.625
+    "x": 138.25,
+    "y": 119.625
    },
    "on": "station"
   },
@@ -5447,8 +5447,8 @@
    "lineKey": "renewals",
    "stepLabel": "renewals::0",
    "centre": {
-    "x": 141.5,
-    "y": 11.75
+    "x": 146.5,
+    "y": 107.75
    },
    "on": "belt"
   },
@@ -5473,8 +5473,8 @@
    "lineKey": "renewals",
    "stepLabel": "renewals::0",
    "centre": {
-    "x": 141.5,
-    "y": 14.25
+    "x": 146.5,
+    "y": 110.25
    },
    "on": "station"
   },
@@ -5499,8 +5499,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 15.75
+    "x": 156.28,
+    "y": 111.75
    },
    "on": "belt"
   },
@@ -5525,8 +5525,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 15.75
+    "x": 156.72,
+    "y": 111.75
    },
    "on": "belt"
   },
@@ -5551,8 +5551,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 15.25
+    "x": 156.28,
+    "y": 111.25
    },
    "on": "belt"
   },
@@ -5577,8 +5577,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 15.25
+    "x": 156.72,
+    "y": 111.25
    },
    "on": "belt"
   },
@@ -5603,8 +5603,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 14.75
+    "x": 156.28,
+    "y": 110.75
    },
    "on": "belt"
   },
@@ -5629,8 +5629,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 14.75
+    "x": 156.72,
+    "y": 110.75
    },
    "on": "belt"
   },
@@ -5655,8 +5655,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 14.25
+    "x": 156.28,
+    "y": 110.25
    },
    "on": "belt"
   },
@@ -5681,8 +5681,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 14.25
+    "x": 156.72,
+    "y": 110.25
    },
    "on": "belt"
   },
@@ -5707,8 +5707,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 13.75
+    "x": 156.28,
+    "y": 109.75
    },
    "on": "belt"
   },
@@ -5733,8 +5733,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 13.75
+    "x": 156.72,
+    "y": 109.75
    },
    "on": "belt"
   },
@@ -5759,8 +5759,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 13.25
+    "x": 156.28,
+    "y": 109.25
    },
    "on": "belt"
   },
@@ -5785,8 +5785,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 13.25
+    "x": 156.72,
+    "y": 109.25
    },
    "on": "belt"
   },
@@ -5811,8 +5811,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 12.75
+    "x": 156.28,
+    "y": 108.75
    },
    "on": "belt"
   },
@@ -5837,8 +5837,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 12.75
+    "x": 156.72,
+    "y": 108.75
    },
    "on": "belt"
   },
@@ -5863,8 +5863,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 12.25
+    "x": 156.28,
+    "y": 108.25
    },
    "on": "belt"
   },
@@ -5889,8 +5889,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 12.25
+    "x": 156.72,
+    "y": 108.25
    },
    "on": "belt"
   },
@@ -5915,8 +5915,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 11.75
+    "x": 156.28,
+    "y": 107.75
    },
    "on": "belt"
   },
@@ -5941,8 +5941,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 11.75
+    "x": 156.72,
+    "y": 107.75
    },
    "on": "belt"
   },
@@ -5967,8 +5967,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.28,
-    "y": 11.25
+    "x": 156.28,
+    "y": 107.25
    },
    "on": "belt"
   },
@@ -5993,8 +5993,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.72,
-    "y": 11.25
+    "x": 156.72,
+    "y": 107.25
    },
    "on": "belt"
   },
@@ -6019,8 +6019,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.125,
-    "y": 17.875
+    "x": 156.125,
+    "y": 113.875
    },
    "on": "station"
   },
@@ -6045,8 +6045,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.125,
-    "y": 18.625
+    "x": 156.125,
+    "y": 114.625
    },
    "on": "station"
   },
@@ -6071,8 +6071,8 @@
    "lineKey": "surveys",
    "stepLabel": "surveys::0",
    "centre": {
-    "x": 151.875,
-    "y": 17.875
+    "x": 156.875,
+    "y": 113.875
    },
    "on": "station"
   },
@@ -6097,8 +6097,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 161.5,
-    "y": 14.75
+    "x": 166.5,
+    "y": 110.75
    },
    "on": "belt"
   },
@@ -6123,8 +6123,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 159.625,
-    "y": 16.875
+    "x": 164.625,
+    "y": 112.875
    },
    "on": "station"
   },
@@ -6149,8 +6149,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 159.625,
-    "y": 17.625
+    "x": 164.625,
+    "y": 113.625
    },
    "on": "station"
   },
@@ -6175,8 +6175,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 160.375,
-    "y": 16.875
+    "x": 165.375,
+    "y": 112.875
    },
    "on": "station"
   },
@@ -6201,8 +6201,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 160.375,
-    "y": 17.625
+    "x": 165.375,
+    "y": 113.625
    },
    "on": "station"
   },
@@ -6227,8 +6227,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 161.125,
-    "y": 16.875
+    "x": 166.125,
+    "y": 112.875
    },
    "on": "station"
   },
@@ -6253,8 +6253,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 161.125,
-    "y": 17.625
+    "x": 166.125,
+    "y": 113.625
    },
    "on": "station"
   },
@@ -6279,8 +6279,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 161.875,
-    "y": 16.875
+    "x": 166.875,
+    "y": 112.875
    },
    "on": "station"
   },
@@ -6305,8 +6305,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 161.875,
-    "y": 17.625
+    "x": 166.875,
+    "y": 113.625
    },
    "on": "station"
   },
@@ -6331,8 +6331,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 162.625,
-    "y": 16.875
+    "x": 167.625,
+    "y": 112.875
    },
    "on": "station"
   },
@@ -6357,8 +6357,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 162.625,
-    "y": 17.625
+    "x": 167.625,
+    "y": 113.625
    },
    "on": "station"
   },
@@ -6383,8 +6383,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 163.375,
-    "y": 16.875
+    "x": 168.375,
+    "y": 112.875
    },
    "on": "station"
   },
@@ -6409,8 +6409,8 @@
    "lineKey": "invoices",
    "stepLabel": "invoices::0",
    "centre": {
-    "x": 163.375,
-    "y": 17.625
+    "x": 168.375,
+    "y": 113.625
    },
    "on": "station"
   }
@@ -6697,8 +6697,8 @@
   {
    "lineKey": "contracts",
    "rect": {
-    "x": 131,
-    "y": 25.25,
+    "x": 136,
+    "y": 121.25,
     "w": 3,
     "h": 3
    },
@@ -6729,8 +6729,8 @@
   {
    "lineKey": "renewals",
    "rect": {
-    "x": 140,
-    "y": 25.25,
+    "x": 145,
+    "y": 121.25,
     "w": 3,
     "h": 3
    },
@@ -6756,8 +6756,8 @@
   {
    "lineKey": "surveys",
    "rect": {
-    "x": 150,
-    "y": 25.25,
+    "x": 155,
+    "y": 121.25,
     "w": 3,
     "h": 3
    },
@@ -6783,8 +6783,8 @@
   {
    "lineKey": "invoices",
    "rect": {
-    "x": 160,
-    "y": 25.25,
+    "x": 165,
+    "y": 121.25,
     "w": 3,
     "h": 3
    },
@@ -6808,72 +6808,37 @@
    }
   }
  ],
- "rails": [
-  {
-   "rect": {
-    "x": 73,
-    "y": 28.5,
-    "w": 97,
-    "h": 2
-   },
-   "side": "bottom",
-   "lineKeys": [
-    "contracts",
-    "renewals",
-    "surveys",
-    "invoices"
-   ],
-   "stops": [
-    {
-     "x": 132.5,
-     "loaded": 3
-    },
-    {
-     "x": 141.5,
-     "loaded": 0
-    },
-    {
-     "x": 151.5,
-     "loaded": 0
-    },
-    {
-     "x": 161.5,
-     "loaded": 0
-    }
-   ]
-  }
- ],
  "columns": [
   {
    "lineKey": "contracts",
-   "x": 132.5,
+   "x": 137.5,
    "byEmail": false,
-   "top": 10.25,
-   "bottom": 28.25,
+   "top": 106.25,
+   "bottom": 124.25,
    "flow": "down"
   },
   {
    "lineKey": "renewals",
-   "x": 141.5,
+   "x": 146.5,
    "byEmail": false,
-   "top": 10.25,
-   "bottom": 28.25,
+   "top": 106.25,
+   "bottom": 124.25,
    "flow": "down"
   },
   {
    "lineKey": "surveys",
-   "x": 151.5,
+   "x": 156.5,
    "byEmail": false,
-   "top": 10.25,
-   "bottom": 28.25,
+   "top": 106.25,
+   "bottom": 124.25,
    "flow": "down"
   },
   {
    "lineKey": "invoices",
-   "x": 161.5,
+   "x": 166.5,
    "byEmail": false,
-   "top": 10.25,
-   "bottom": 28.25,
+   "top": 106.25,
+   "bottom": 124.25,
    "flow": "down"
   }
  ],
@@ -6881,27 +6846,27 @@
   {
    "name": "From us",
    "rect": {
-    "x": 129,
-    "y": 7.25,
+    "x": 134,
+    "y": 103.25,
     "w": 15.5,
     "h": 21.1
    },
    "nameAt": {
-    "x": 129.4,
-    "y": 7.5
+    "x": 134.4,
+    "y": 103.5
    }
   },
   {
    "name": "Accounts",
    "rect": {
-    "x": 157,
-    "y": 7.25,
+    "x": 162,
+    "y": 103.25,
     "w": 8,
     "h": 21.1
    },
    "nameAt": {
-    "x": 157.4,
-    "y": 7.5
+    "x": 162.4,
+    "y": 103.5
    }
   }
  ],
@@ -7163,8 +7128,8 @@
     ]
    },
    "rect": {
-    "x": 131,
-    "y": 10.25,
+    "x": 136,
+    "y": 106.25,
     "w": 3,
     "h": 3
    },
@@ -7197,8 +7162,8 @@
     ]
    },
    "rect": {
-    "x": 160,
-    "y": 10.25,
+    "x": 165,
+    "y": 106.25,
     "w": 3,
     "h": 3
    },
@@ -7343,8 +7308,8 @@
    "lineKey": "contracts",
    "lineName": "Line contracts",
    "rect": {
-    "x": 133.5,
-    "y": 13.25,
+    "x": 138.5,
+    "y": 109.25,
     "w": 2,
     "h": 1.5
    },
@@ -7367,8 +7332,8 @@
    "lineKey": "renewals",
    "lineName": "Line renewals",
    "rect": {
-    "x": 142.5,
-    "y": 10.25,
+    "x": 147.5,
+    "y": 106.25,
     "w": 2,
     "h": 1.5
    },
@@ -7680,8 +7645,8 @@
    "label": "contracts::parked-0",
    "tone": 0,
    "rect": {
-    "x": 134.5,
-    "y": 10.25,
+    "x": 139.5,
+    "y": 106.25,
     "w": 2,
     "h": 1.375
    },
@@ -7720,8 +7685,8 @@
    "label": "contracts::parked-1",
    "tone": 1,
    "rect": {
-    "x": 134.5,
-    "y": 11.875,
+    "x": 139.5,
+    "y": 107.875,
     "w": 2,
     "h": 1.375
    },
@@ -7748,8 +7713,8 @@
    "label": "renewals::parked-0",
    "tone": 0,
    "rect": {
-    "x": 138.5,
-    "y": 10.25,
+    "x": 143.5,
+    "y": 106.25,
     "w": 2,
     "h": 0.625
    },
@@ -7776,8 +7741,8 @@
    "label": "renewals::parked-1",
    "tone": 1,
    "rect": {
-    "x": 138.5,
-    "y": 11.125,
+    "x": 143.5,
+    "y": 107.125,
     "w": 2,
     "h": 0.625
    },
@@ -7804,8 +7769,8 @@
    "label": "surveys::parked-1",
    "tone": 1,
    "rect": {
-    "x": 148.5,
-    "y": 10.25,
+    "x": 153.5,
+    "y": 106.25,
     "w": 2,
     "h": 1.5
    },
@@ -7865,7 +7830,7 @@
  "ores": [],
  "factories": [
   {
-   "factoryKey": "main",
+   "factoryKey": "Main",
    "name": "Main",
    "rect": {
     "x": 0,
@@ -7887,8 +7852,8 @@
    "factoryKey": "From us",
    "name": "From us",
    "rect": {
-    "x": 128,
-    "y": 6,
+    "x": 133,
+    "y": 102,
     "w": 38,
     "h": 25.5
    },
@@ -7903,59 +7868,78 @@
  "tracks": [
   {
    "linkedFactoryKeys": [
-    "main",
+    "Main",
     "From us"
    ],
    "corners": [
     {
      "x": 66,
-     "y": 21
+     "y": 41
+    },
+    {
+     "x": 129,
+     "y": 41
+    },
+    {
+     "x": 129,
+     "y": 125.5
+    },
+    {
+     "x": 175,
+     "y": 125.5
+    },
+    {
+     "x": 175,
+     "y": -4
     },
     {
      "x": 66,
-     "y": 41
-    },
-    {
-     "x": 170,
-     "y": 41
-    },
-    {
-     "x": 170,
-     "y": 29.5
-    },
-    {
-     "x": 73,
-     "y": 29.5
-    },
-    {
-     "x": 73,
-     "y": 21
+     "y": -4
     }
    ],
    "stops": [
     {
-     "factoryKey": "main",
+     "factoryKey": "Main",
      "at": {
       "x": 66,
-      "y": 29
-     }
+      "y": 18.5
+     },
+     "wagonStops": []
     },
     {
      "factoryKey": "From us",
      "at": {
-      "x": 147,
-      "y": 29.5
-     }
+      "x": 152,
+      "y": 125.5
+     },
+     "wagonStops": [
+      {
+       "centreX": 137.5,
+       "loadedWorkItemCount": 3
+      },
+      {
+       "centreX": 146.5,
+       "loadedWorkItemCount": 0
+      },
+      {
+       "centreX": 156.5,
+       "loadedWorkItemCount": 0
+      },
+      {
+       "centreX": 166.5,
+       "loadedWorkItemCount": 0
+      }
+     ]
     }
    ]
   }
  ],
  "stationPlatforms": [
   {
-   "factoryKey": "main",
+   "factoryKey": "Main",
    "rect": {
     "x": 61.75,
-    "y": 27.5,
+    "y": 17,
     "w": 3,
     "h": 3
    }
@@ -7963,8 +7947,8 @@
  ],
  "bounds": {
   "x": 0,
-  "y": 0,
-  "w": 171,
-  "h": 42
+  "y": -5,
+  "w": 176,
+  "h": 132.5
  }
 }

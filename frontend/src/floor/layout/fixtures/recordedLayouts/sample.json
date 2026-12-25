@@ -2151,7 +2151,6 @@
    }
   }
  ],
- "rails": [],
  "columns": [],
  "groups": [],
  "storages": [
@@ -2778,7 +2777,7 @@
  "ores": [],
  "factories": [
   {
-   "factoryKey": "main",
+   "factoryKey": "Main",
    "name": "Main",
    "rect": {
     "x": 0,

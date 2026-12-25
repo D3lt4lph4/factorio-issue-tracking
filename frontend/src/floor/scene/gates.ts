@@ -1,7 +1,8 @@
 // Where the walls of the factories are opened for the railway: one gate wherever a side of a track crosses a wall. The walls
 // and the trains both read this list, so a gate and its opening always have the same place in it.
-import type { FactoryLayout } from "../layout/factoryLayout";
+import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
+import { RAIL_WIDTH } from "../layout/floorMeasures";
 import type { Point, Rect } from "../layout/geometry";
 
 export interface GateSpot {
@@ -40,4 +41,10 @@ export function gateSpots(floorLayout: FloorLayout): GateSpot[] {
       return floorLayout.factories.flatMap((factory) => crossings(factory.rect, fromPoint, toPoint).map((crossing) => ({ factoryLayout: factory, trackIndex, ...crossing })));
     }),
   );
+}
+
+/** How wide the north wall of a factory is from its left to the ground of the first track passing it, in tiles; the whole wall without any. */
+export function wallWidthBeforeNorthGates({ factoryKey, rect }: FactoryLayout, factoryGateSpots: GateSpot[]): number {
+  const northGateXs = factoryGateSpots.filter(({ factoryLayout, wall }) => factoryLayout.factoryKey === factoryKey && wall === "north").map(({ crossingPoint }) => crossingPoint.x);
+  return Math.min(rect.w, ...northGateXs.map((northGateX) => northGateX - RAIL_WIDTH / 2 - rect.x));
 }

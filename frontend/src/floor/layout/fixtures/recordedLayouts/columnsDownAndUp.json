@@ -1,5 +1,5 @@
 {
- "width": 45,
+ "width": 38,
  "height": 120.5,
  "lineNames": [
   {
@@ -4980,74 +4980,6 @@
    }
   }
  ],
- "rails": [
-  {
-   "rect": {
-    "x": -4,
-    "y": 1,
-    "w": 53,
-    "h": 2
-   },
-   "side": "top",
-   "lineKeys": [
-    "questions",
-    "mail",
-    "calls",
-    "visits"
-   ],
-   "stops": [
-    {
-     "x": 3.5,
-     "loaded": 0
-    },
-    {
-     "x": 11.5,
-     "loaded": 2
-    },
-    {
-     "x": 20.5,
-     "loaded": 0
-    },
-    {
-     "x": 26.5,
-     "loaded": 0
-    }
-   ]
-  },
-  {
-   "rect": {
-    "x": -4,
-    "y": 117.5,
-    "w": 53,
-    "h": 2
-   },
-   "side": "bottom",
-   "lineKeys": [
-    "contracts",
-    "renewals",
-    "surveys",
-    "invoices"
-   ],
-   "stops": [
-    {
-     "x": 4.5,
-     "loaded": 3
-    },
-    {
-     "x": 13.5,
-     "loaded": 0
-    },
-    {
-     "x": 23.5,
-     "loaded": 0
-    },
-    {
-     "x": 33.5,
-     "loaded": 0
-    }
-   ]
-  }
- ],
  "columns": [
   {
    "lineKey": "questions",
@@ -5134,7 +5066,7 @@
     "x": 1,
     "y": 96.25,
     "w": 15.5,
-    "h": 21.099999999999994
+    "h": 21.1
    },
    "nameAt": {
     "x": 1.4,
@@ -5147,7 +5079,7 @@
     "x": 29,
     "y": 96.25,
     "w": 8,
-    "h": 21.099999999999994
+    "h": 21.1
    },
    "nameAt": {
     "x": 29.4,
@@ -5889,12 +5821,12 @@
  "ores": [],
  "factories": [
   {
-   "factoryKey": "By train",
-   "name": "By train",
+   "factoryKey": "From clients",
+   "name": "From clients",
    "rect": {
     "x": 0,
     "y": 0,
-    "w": 45,
+    "w": 32,
     "h": 34.5
    },
    "lineKeys": [
@@ -5910,7 +5842,7 @@
    "rect": {
     "x": 0,
     "y": 95,
-    "w": 45,
+    "w": 38,
     "h": 25.5
    },
    "lineKeys": [
@@ -5924,69 +5856,86 @@
  "tracks": [
   {
    "linkedFactoryKeys": [
-    "By train",
+    "From clients",
     "From us"
    ],
    "corners": [
     {
-     "x": 43,
-     "y": 6
+     "x": 42,
+     "y": 2
     },
     {
-     "x": 49,
-     "y": 6
+     "x": 42,
+     "y": 118.5
     },
     {
-     "x": 49,
-     "y": 114.5
+     "x": -4,
+     "y": 118.5
     },
     {
-     "x": 43,
-     "y": 114.5
+     "x": -4,
+     "y": 2
     }
    ],
    "stops": [
     {
-     "factoryKey": "By train",
+     "factoryKey": "From clients",
      "at": {
-      "x": 43,
-      "y": 20.25
-     }
+      "x": 15,
+      "y": 2
+     },
+     "wagonStops": [
+      {
+       "centreX": 3.5,
+       "loadedWorkItemCount": 0
+      },
+      {
+       "centreX": 11.5,
+       "loadedWorkItemCount": 2
+      },
+      {
+       "centreX": 20.5,
+       "loadedWorkItemCount": 0
+      },
+      {
+       "centreX": 26.5,
+       "loadedWorkItemCount": 0
+      }
+     ]
     },
     {
      "factoryKey": "From us",
      "at": {
-      "x": 43,
-      "y": 104.75
-     }
+      "x": 19,
+      "y": 118.5
+     },
+     "wagonStops": [
+      {
+       "centreX": 4.5,
+       "loadedWorkItemCount": 3
+      },
+      {
+       "centreX": 13.5,
+       "loadedWorkItemCount": 0
+      },
+      {
+       "centreX": 23.5,
+       "loadedWorkItemCount": 0
+      },
+      {
+       "centreX": 33.5,
+       "loadedWorkItemCount": 0
+      }
+     ]
     }
    ]
   }
  ],
- "stationPlatforms": [
-  {
-   "factoryKey": "By train",
-   "rect": {
-    "x": 38.75,
-    "y": 18.75,
-    "w": 3,
-    "h": 3
-   }
-  },
-  {
-   "factoryKey": "From us",
-   "rect": {
-    "x": 38.75,
-    "y": 103.25,
-    "w": 3,
-    "h": 3
-   }
-  }
- ],
+ "stationPlatforms": [],
  "bounds": {
-  "x": -4,
+  "x": -5,
   "y": 0,
-  "w": 54,
+  "w": 48,
   "h": 120.5
  }
 }

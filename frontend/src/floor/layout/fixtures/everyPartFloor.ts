@@ -33,9 +33,8 @@ interface MadeUpLine {
 }
 
 const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 } };
-/** Named after what the floor shows today: the group of its first column, or "By train" when it has none. */
 const COLUMN_FACTORIES: Record<"down" | "up", Factory> = {
-  up: { name: "By train", zone: { column_number: 2, row_number: 1 } },
+  up: { name: "From clients", zone: { column_number: 2, row_number: 1 } },
   down: { name: "From us", zone: { column_number: 2, row_number: 2 } },
 };
 
@@ -115,12 +114,16 @@ const MADE_UP_LINES: MadeUpLine[] = [
   { key: "visits", steps: [{ places: 1, itemCount: 0 }], storage: { capacity: null, itemCount: 0 }, parkedItemCounts: [3], column: "up", group: "By e-mail" },
 ];
 
+function factoryOf({ column }: MadeUpLine): Factory {
+  return column ? COLUMN_FACTORIES[column] : MAIN_FACTORY;
+}
+
 function lineOf(madeUpLine: MadeUpLine): Line {
   const { key, steps, feeds, exitCount = 0, storage, parkedItemCounts = [], column, group, byEmail } = madeUpLine;
   return {
     key,
     name: `Line ${key}`,
-    factory_name: (column ? COLUMN_FACTORIES[column] : MAIN_FACTORY).name,
+    factory_name: factoryOf(madeUpLine).name,
     steps: steps.map(({ places }, index) => ({ name: `Step ${index}`, label: `${key}::${index}`, places, expected_days: 2, requires: [] })),
     exits: Array.from({ length: exitCount }, (_, index) => ({ name: `Exit ${index}`, label: `${key}::exit-${index}` })),
     storage: storage ? { name: "Backlog", label: `${key}::backlog`, capacity: storage.capacity, priority_prefix: "priority::" } : null,
@@ -230,22 +233,10 @@ export interface FloorConfigurationWithSnapshot {
   floorSnapshot: FloorSnapshot;
 }
 
-/**
- * The made-up floor with only the lines the arguments keep, and with or without its ore. With the ore but without the lines of the main
- * factory, that factory holds the ore alone: the back end refuses such a configuration today, the layout still draws it.
- */
-export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean; columnsUp: boolean; ore: boolean }): FloorConfigurationWithSnapshot {
-  const keptLines = MADE_UP_LINES.filter(({ column }) => {
-    if (column === "down") {
-      return kept.columnsDown;
-    }
-    if (column === "up") {
-      return kept.columnsUp;
-    }
-    return kept.mainLines;
-  });
+/** The made-up floor with only the factories the arguments keep. The ore lies in the main factory. */
+export function everyPartFloor(kept: { mainFactory: "withOre" | "withoutOre" | "absent"; columnsDown: boolean; columnsUp: boolean }): FloorConfigurationWithSnapshot {
   const factories: Factory[] = [];
-  if (kept.mainLines || kept.ore) {
+  if (kept.mainFactory !== "absent") {
     factories.push(MAIN_FACTORY);
   }
   if (kept.columnsUp) {
@@ -254,6 +245,8 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
   if (kept.columnsDown) {
     factories.push(COLUMN_FACTORIES.down);
   }
+  const keptLines = MADE_UP_LINES.filter((madeUpLine) => factories.includes(factoryOf(madeUpLine)));
+  const showsOre = kept.mainFactory === "withOre";
   const orePatches = [
     { name: "mobile", work_item_count: 5000, stray_items: strayItems(1, 2) },
     { name: "support", work_item_count: 120, stray_items: [] },
@@ -268,8 +261,7 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
       lines: keptLines.map(lineOf),
       checks: [],
       clients: [],
-      ore: kept.ore,
-      ore_factory_name: kept.ore ? MAIN_FACTORY.name : null,
+      ore_factory_name: showsOre ? MAIN_FACTORY.name : null,
     },
     floorSnapshot: {
       line_floors: keptLines.map(madeUpLineFloor),
@@ -278,7 +270,7 @@ export function everyPartFloor(kept: { mainLines: boolean; columnsDown: boolean;
       open_work_item_count: 0,
       parked_work_item_count: 0,
       off_floor_work_item_count: 0,
-      ore_patches: kept.ore ? orePatches : [],
+      ore_patches: showsOre ? orePatches : [],
     },
   };
 }

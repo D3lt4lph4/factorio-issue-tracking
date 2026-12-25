@@ -27,7 +27,6 @@ pub fn mockup_floor_configuration() -> FloorConfiguration {
             development_line(),
         ],
         checks: vec![],
-        ore: false,
         ore_factory_name: None,
         clients: vec![],
     }

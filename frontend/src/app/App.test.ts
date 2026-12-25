@@ -50,7 +50,6 @@ function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
     parked: [],
     ships_by: "train",
   });
-  floorConfiguration.ore = true;
   floorConfiguration.ore_factory_name = "Main";
   floorConfiguration.clients = [
     { key: "north", name: "North", label: "North", projects: [] },

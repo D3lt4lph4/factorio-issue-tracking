@@ -2831,41 +2831,6 @@
    }
   }
  ],
- "rails": [
-  {
-   "rect": {
-    "x": -4,
-    "y": 22.5,
-    "w": 46,
-    "h": 2
-   },
-   "side": "bottom",
-   "lineKeys": [
-    "contracts",
-    "renewals",
-    "surveys",
-    "invoices"
-   ],
-   "stops": [
-    {
-     "x": 4.5,
-     "loaded": 3
-    },
-    {
-     "x": 13.5,
-     "loaded": 0
-    },
-    {
-     "x": 23.5,
-     "loaded": 0
-    },
-    {
-     "x": 33.5,
-     "loaded": 0
-    }
-   ]
-  }
- ],
  "columns": [
   {
    "lineKey": "contracts",
@@ -3324,9 +3289,9 @@
  "tracks": [],
  "stationPlatforms": [],
  "bounds": {
-  "x": -4,
+  "x": 0,
   "y": 0,
-  "w": 46,
+  "w": 38,
   "h": 25.5
  }
 }

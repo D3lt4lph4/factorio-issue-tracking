@@ -1,26 +1,20 @@
-0/0/4/57 LineName at 0 1630
-0/0/4/57/0 Text
-  text "MAIN" resolution 3
-  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/4/58 LineName at 5360 -50
-0/0/4/58/0 Text
-  text "BY TRAIN" resolution 3
-  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/4/59 LineName at 5360 3750
-0/0/4/59/0 Text
-  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM US" resolution 3
-  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/4/60 LineName at 5736 1270
-0/0/4/60/0 Text scale 0.795846 0.795846
+0/0/4/57/0 Text scale 0.795846 0.795846
   text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON BY E-MAIL" resolution 3
   style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/4/61 LineName at 5416 3850
-0/0/4/61/0 Text scale 0.56786 0.56786
+0/0/4/58/0 Text scale 0.56786 0.56786
   text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM US" resolution 3
   style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/4/62 LineName at 6536 3850
-0/0/4/62/0 Text scale 0.274155 0.274155
+0/0/4/59/0 Text scale 0.274155 0.274155
   text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON ACCOUNTS" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/60/0 Text
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON MAIN" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/61/0 Text
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM CLIENTS" resolution 3
+  style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/4/62/0 Text
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM US" resolution 3
   style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/0/7 Text at 1 -20 anchor 0 1
   text "A name much wider than the part of the floor it is written on" resolution 3

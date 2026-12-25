@@ -1,35 +1,24 @@
 // The railway: closed tracks, each linking two factories and passing through their walls by gates, and the platforms built
 // beside them inside the factories.
-// Each track has its train. On a track with a side under column platforms it is an engine pulling one open wagon per platform,
-// filled according to what that line's train carries, with tank wagons between them; on the others, an engine and four empty
-// wagons. A train stands at one stop, runs on to the other, stands, and runs on back to the first.
+// Each track has its train, made up in trainMakeup.ts. It stands at one stop, runs on to the other, stands, and runs on back to the first.
 // Their round is for show: what they carry is written on the platforms.
 import { Container, Graphics } from "pixi.js";
 import type { FloorLayout } from "../layout/floorLayout";
-import type { RailLayout, TrackLayout } from "../layout/trackLayout";
+import type { Point } from "../layout/geometry";
+import type { TrackLayout } from "../layout/track/trackLayout";
 import { cubicEasedShare } from "./cubicEasedShare";
 import { highlightColour, railColour, shadowColour, TILE } from "./floorPalette";
 import { gateSpots } from "./gates";
 import { type TrackPath, trackPath } from "./trackPath";
+import { CRATE_ROW_COUNT, ENGINE_LENGTH, type TrainCar, trainMakeup, WAGON_LENGTH } from "./trainMakeup";
 
-/** Seconds a train stands under the column platforms and at any other stop, and takes from one stop to the next. */
+/** Seconds a train stands along the platforms of a factory of columns and in a yard, and takes from one stop to the next. */
 const PLATFORM_STOP_SECONDS = 40;
-const STATION_STOP_SECONDS = 10;
+const YARD_STOP_SECONDS = 10;
 const RUNNING_SECONDS = 25;
-const WAGON_LENGTH = 3.6 * TILE;
-const ENGINE_LENGTH = 4.8 * TILE;
 const CAR_WIDTH = 1.25 * TILE;
-const COUPLING_LENGTH = 0.35 * TILE;
-/** Crates along a full wagon; two abreast. */
-const CRATE_ROW_COUNT = 8;
-/** The wagons of a train that serves no column platform. */
-const FREIGHT_WAGON_COUNT = 4;
 /** A gate starts opening when a car is this near, and is fully open at half of it. */
 const GATE_SIGHT_DISTANCE = 7 * TILE;
-/** Two heights nearer than this, in tiles, are the same level. */
-const SAME_LEVEL_TOLERANCE = 0.01;
-/** How long a tank wagon should be, as a share of an open wagon: as many are coupled in as fit best at this length. */
-const TANK_WAGON_LENGTH_SHARE = 0.8;
 
 const BALLAST_WIDTH = 64;
 const SLEEPER_PITCH = 14;
@@ -264,15 +253,26 @@ interface Train {
   speed: number;
 }
 
-/** A rail is a level side of one track: the one that serves the column platforms. */
-function railOf(trackLayout: TrackLayout, railLayouts: RailLayout[]): RailLayout | undefined {
-  return railLayouts.find((railLayout) => {
-    const y = railLayout.rect.y + railLayout.rect.h / 2;
-    return trackLayout.corners.some((fromPoint, index) => {
-      const toPoint = trackLayout.corners[(index + 1) % trackLayout.corners.length]!;
-      return Math.abs(fromPoint.y - y) < SAME_LEVEL_TOLERANCE && Math.abs(toPoint.y - y) < SAME_LEVEL_TOLERANCE;
-    });
-  });
+function drawnCar(trainCar: TrainCar): Graphics {
+  switch (trainCar.kind) {
+    case "engine":
+      return engine();
+    case "wagon":
+      return wagon(trainCar.crateRowCount);
+    case "tankWagon":
+      return tankWagon(trainCar.length);
+  }
+}
+
+/** The point of a track `offset` to the right of its centre line, `distance` along it. */
+function pointBesideTrack(trackPath: TrackPath, distance: number, offset: number): Point {
+  const pathPoint = trackPath.at(distance);
+  return { x: pathPoint.x - Math.sin(pathPoint.angle) * offset, y: pathPoint.y + Math.cos(pathPoint.angle) * offset };
+}
+
+/** As many as fit along the track at about their pitch: the track is drawn in as many steps. */
+function sleeperCount({ length }: TrackPath): number {
+  return Math.ceil(length / SLEEPER_PITCH);
 }
 
 export class Railway extends Container {
@@ -294,9 +294,9 @@ export class Railway extends Container {
 
   /** Draws nothing on a floor without tracks. */
   update(floorLayout: FloorLayout): void {
-    const { tracks, stationPlatforms, rails } = floorLayout;
+    const { tracks, stationPlatforms } = floorLayout;
     const railGateSpots = gateSpots(floorLayout);
-    const drawnFor = JSON.stringify([tracks, stationPlatforms, rails, railGateSpots]);
+    const drawnFor = JSON.stringify([tracks, stationPlatforms, railGateSpots]);
     if (drawnFor === this.drawnFor) {
       return;
     }
@@ -304,68 +304,24 @@ export class Railway extends Container {
     this.carLayer.removeChildren().forEach((car) => car.destroy());
     this.track.clear();
     const trackPaths = tracks.map((track) => trackPath(track.corners));
-    trackPaths.forEach((path) => this.drawTrack(path));
+    this.drawTracks(trackPaths);
     this.drawPlatforms(floorLayout);
     this.gates = railGateSpots.map(({ trackIndex, crossingPoint }) => ({ trackIndex, distanceAlong: trackPaths[trackIndex]!.distanceOf({ x: crossingPoint.x * TILE, y: crossingPoint.y * TILE }) }));
-    this.trains = tracks.map((track, index) => this.train(track, trackPaths[index]!, railOf(track, rails)));
+    this.trains = tracks.map((track, index) => this.train(track, trackPaths[index]!));
     this.rest();
   }
 
-  /**
-   * The train of a track. Its first stop is the one under the column platforms where the track has one, else the track's first.
-   * With a `rail`, its wagons stand under the platforms of that rail.
-   */
-  private train(trackLayout: TrackLayout, trackPath: TrackPath, railLayout: RailLayout | undefined): Train {
-    const stopDistances = trackLayout.stops.map((stop) => trackPath.distanceOf({ x: stop.at.x * TILE, y: stop.at.y * TILE }));
-    const railY = railLayout && railLayout.rect.y + railLayout.rect.h / 2;
-    const platformStopIndex = trackLayout.stops.findIndex((stop) => railY !== undefined && Math.abs(stop.at.y - railY) < SAME_LEVEL_TOLERANCE);
-    const firstStopIndex = Math.max(0, platformStopIndex);
-    const startDistance = stopDistances[firstStopIndex]!;
-    const distanceToSecond = (((stopDistances[1 - firstStopIndex]! - startDistance) % trackPath.length) + trackPath.length) % trackPath.length;
-    const cars: Car[] = [];
-    const add = (body: Graphics, distanceAhead: number) => cars.push({ body: this.carLayer.addChild(body), distanceAhead });
-    const gap = WAGON_LENGTH / 2 + COUPLING_LENGTH + ENGINE_LENGTH / 2;
-    let stackDistanceAhead = 0;
-    const lead = (distanceAhead: number) => {
-      add(engine(), distanceAhead);
-      stackDistanceAhead = distanceAhead + STACK_DISTANCE_AHEAD;
-    };
-    const wagonStops = railLayout?.stops ?? [];
-    if (platformStopIndex >= 0 && wagonStops.length > 0) {
-      // Where the train's middle stands, and which way it travels along the rail there: 1 to the right, -1 to the left.
-      const middle = trackLayout.stops[firstStopIndex]!.at.x * TILE;
-      const heading = Math.cos(trackPath.at(startDistance).angle) < 0 ? -1 : 1;
-      const aheadOf = (x: number) => heading * (x * TILE - middle);
-      const largestLoadedCount = Math.max(1, ...wagonStops.map((stop) => stop.loaded));
-      wagonStops.forEach((wagonStop, index) => {
-        if (index > 0) {
-          // Tank wagons fill the room between two platforms' wagons, so the train is one string of close cars.
-          const fromX = wagonStops[index - 1]!.x * TILE + WAGON_LENGTH / 2;
-          const roomLength = wagonStop.x * TILE - WAGON_LENGTH / 2 - fromX;
-          const tankCount = Math.round((roomLength - COUPLING_LENGTH) / (WAGON_LENGTH * TANK_WAGON_LENGTH_SHARE + COUPLING_LENGTH));
-          const tankLength = tankCount > 0 ? (roomLength - (tankCount + 1) * COUPLING_LENGTH) / tankCount : 0;
-          for (let tankIndex = 0; tankIndex < tankCount; tankIndex += 1) {
-            add(tankWagon(tankLength), aheadOf((fromX + COUPLING_LENGTH + tankIndex * (tankLength + COUPLING_LENGTH) + tankLength / 2) / TILE));
-          }
-        }
-        add(wagon(wagonStop.loaded > 0 ? Math.max(1, Math.round((wagonStop.loaded / largestLoadedCount) * CRATE_ROW_COUNT)) : 0), aheadOf(wagonStop.x));
-      });
-      // The engine leads in the direction of travel.
-      lead(Math.max(...wagonStops.map((stop) => aheadOf(stop.x))) + gap);
-    } else {
-      const length = FREIGHT_WAGON_COUNT * (WAGON_LENGTH + COUPLING_LENGTH) + ENGINE_LENGTH;
-      for (let index = 0; index < FREIGHT_WAGON_COUNT; index += 1) {
-        add(wagon(0), -length / 2 + WAGON_LENGTH / 2 + index * (WAGON_LENGTH + COUPLING_LENGTH));
-      }
-      lead(length / 2 - ENGINE_LENGTH / 2);
-    }
-    cars.sort((a, b) => a.distanceAhead - b.distanceAhead);
+  private train(trackLayout: TrackLayout, trackPath: TrackPath): Train {
+    const { trainCars, stopDistances, servesPlatforms } = trainMakeup(trackLayout, trackPath);
+    const [startDistance, secondStopDistance] = stopDistances;
+    const distanceToSecond = (((secondStopDistance - startDistance) % trackPath.length) + trackPath.length) % trackPath.length;
+    const engineTrainCar = trainCars.find(({ kind }) => kind === "engine")!;
     return {
       trackPath,
-      cars,
-      stackDistanceAhead,
+      cars: trainCars.map((trainCar) => ({ body: this.carLayer.addChild(drawnCar(trainCar)), distanceAhead: trainCar.distanceAhead })),
+      stackDistanceAhead: engineTrainCar.distanceAhead + STACK_DISTANCE_AHEAD,
       startDistance,
-      standing: [platformStopIndex >= 0 ? PLATFORM_STOP_SECONDS : STATION_STOP_SECONDS, STATION_STOP_SECONDS],
+      standing: [servesPlatforms[0] ? PLATFORM_STOP_SECONDS : YARD_STOP_SECONDS, servesPlatforms[1] ? PLATFORM_STOP_SECONDS : YARD_STOP_SECONDS],
       runs: [distanceToSecond, trackPath.length - distanceToSecond],
       middle: startDistance,
       speed: 0,
@@ -388,33 +344,39 @@ export class Railway extends Container {
     }
   }
 
-  /** Ballast, sleepers and the two rails, all along a track. */
-  private drawTrack(trackPath: TrackPath): void {
+  /** The ballast of all the tracks, then all their sleepers, then all their rails: where two tracks cross, the rails of both are seen. */
+  private drawTracks(trackPaths: TrackPath[]): void {
     const g = this.track;
-    const count = Math.ceil(trackPath.length / SLEEPER_PITCH);
-    const side = (distance: number, offset: number) => {
-      const pathPoint = trackPath.at(distance);
-      return { x: pathPoint.x - Math.sin(pathPoint.angle) * offset, y: pathPoint.y + Math.cos(pathPoint.angle) * offset };
-    };
-    const line = (offset: number) => {
-      const start = side(0, offset);
-      g.moveTo(start.x, start.y);
-      for (let index = 1; index <= count; index += 1) {
-        const point = side((index * trackPath.length) / count, offset);
-        g.lineTo(point.x, point.y);
-      }
-    };
-    line(0);
-    g.stroke({ width: BALLAST_WIDTH, color: railColour.bed, join: "round" });
-    for (let index = 0; index < count; index += 1) {
-      const from = side((index * trackPath.length) / count, -SLEEPER_LENGTH / 2);
-      const to = side((index * trackPath.length) / count, SLEEPER_LENGTH / 2);
-      g.moveTo(from.x, from.y).lineTo(to.x, to.y);
+    for (const trackPath of trackPaths) {
+      this.lineBesideTrack(trackPath, 0);
+      g.stroke({ width: BALLAST_WIDTH, color: railColour.bed, join: "round" });
     }
-    g.stroke({ width: SLEEPER_THICKNESS, color: railColour.sleeper });
-    for (const offset of [-RAIL_OFFSET_FROM_CENTRE_LINE, RAIL_OFFSET_FROM_CENTRE_LINE]) {
-      line(offset);
-      g.stroke({ width: RAIL_THICKNESS, color: railColour.rail, join: "round" });
+    for (const trackPath of trackPaths) {
+      const count = sleeperCount(trackPath);
+      for (let index = 0; index < count; index += 1) {
+        const distance = (index * trackPath.length) / count;
+        const fromPoint = pointBesideTrack(trackPath, distance, -SLEEPER_LENGTH / 2);
+        const toPoint = pointBesideTrack(trackPath, distance, SLEEPER_LENGTH / 2);
+        g.moveTo(fromPoint.x, fromPoint.y).lineTo(toPoint.x, toPoint.y);
+      }
+      g.stroke({ width: SLEEPER_THICKNESS, color: railColour.sleeper });
+    }
+    for (const trackPath of trackPaths) {
+      for (const offset of [-RAIL_OFFSET_FROM_CENTRE_LINE, RAIL_OFFSET_FROM_CENTRE_LINE]) {
+        this.lineBesideTrack(trackPath, offset);
+        g.stroke({ width: RAIL_THICKNESS, color: railColour.rail, join: "round" });
+      }
+    }
+  }
+
+  /** A line all along a track, `offset` to the right of its centre line, left for the caller to paint. */
+  private lineBesideTrack(trackPath: TrackPath, offset: number): void {
+    const count = sleeperCount(trackPath);
+    const startPoint = pointBesideTrack(trackPath, 0, offset);
+    this.track.moveTo(startPoint.x, startPoint.y);
+    for (let index = 1; index <= count; index += 1) {
+      const point = pointBesideTrack(trackPath, (index * trackPath.length) / count, offset);
+      this.track.lineTo(point.x, point.y);
     }
   }
 

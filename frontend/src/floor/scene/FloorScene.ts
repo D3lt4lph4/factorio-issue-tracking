@@ -5,7 +5,7 @@ import type { Silo } from "../../api/generated/Silo";
 import { Application, Container } from "pixi.js";
 import type { FilteredItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
-import type { FactoryLayout } from "../layout/factoryLayout";
+import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { ItemLayout } from "../layout/line/lineLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
@@ -22,6 +22,7 @@ import { Defence, DEFENCE_APRON_WIDTH } from "./Defence";
 import { DetailLevel } from "./DetailLevel";
 import { FloorTiles } from "./FloorTiles";
 import { floorColour, TILE } from "./floorPalette";
+import { gateSpots, wallWidthBeforeNorthGates } from "./gates";
 import { createItemTextures, destroyItemTextures, Item, type ItemTextures } from "./Item";
 import { ItemTooltip } from "./ItemTooltip";
 import { ItemTravel } from "./ItemTravel";
@@ -486,15 +487,15 @@ export class FloorScene {
       update: (lineName, groupLayout) =>
         lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME),
     });
-    // A factory's name is written above its top wall, at its left. The drawn names are reused by the place of the factory in the list, not by its
-    // key: the key follows the name, and a factory given another name keeps its drawn one, rewritten.
+    // A factory's name is written above its top wall, at its left, clear of the tracks that leave a yard by that wall.
+    const factoryGateSpots = gateSpots(floorLayout);
     const factoryName = ({ factoryKey, name, rect }: FactoryLayout) => ({ lineKey: factoryKey, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
     this.factoryNames = reuseByKey({
       existing: this.factoryNames,
       layouts: floorLayout.factories,
-      keyOf: (factoryLayout) => String(floorLayout.factories.indexOf(factoryLayout)),
-      create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, factory.rect.w)),
-      update: (drawn, factory) => drawn.update(factoryName(factory), factory.rect.w),
+      keyOf: ({ factoryKey }) => factoryKey,
+      create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
+      update: (drawn, factory) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
     });
     const rowWidth = (lineKey: string) => {
       if (columnKeys.has(lineKey)) {
@@ -669,8 +670,8 @@ export class FloorScene {
   }
 
   /**
-   * Shows an area whole, as large as the view allows. The view opens on the main factory when the floor has several; on a phone, on
-   * the floor's height around its most troubled station. Gliding there is for the user's own moves, never with reduced motion.
+   * Shows an area whole, as large as the view allows. The view opens on the first factory when the floor has several; on a phone, on
+   * the height of that factory around its most troubled station. Gliding there is for the user's own moves, never with reduced motion.
    */
   private showWholeArea(shownArea: ShownArea, { glide = false }: { glide?: boolean } = {}): void {
     const floorLayout = this.floorLayout;

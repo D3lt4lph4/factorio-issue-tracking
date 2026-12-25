@@ -20,8 +20,6 @@ pub struct FloorConfiguration {
     pub checks: Vec<Check>,
     /// The clients the lines may be restricted to, in file order.
     pub clients: Vec<Client>,
-    /// Whether the open work items on no line are shown as ore patches, one per subgroup or project of the read groups.
-    pub ore: bool,
-    /// The name of the factory the ore patches lie in; `None` exactly when the ore is not shown.
+    /// The factory where the open work items on no line lie as ore patches, one per subgroup or project of the read groups; `None` shows no ore.
     pub ore_factory_name: Option<String>,
 }

@@ -85,7 +85,6 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
                 projects: vec!["acme/clients/rouen".to_string()],
             },
         ],
-        ore: true,
         ore_factory_name: Some(MAIN_FACTORY_NAME.to_string()),
     }
 }

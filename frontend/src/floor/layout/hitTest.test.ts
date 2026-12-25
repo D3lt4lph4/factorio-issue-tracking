@@ -69,7 +69,7 @@ describe("hitTest", () => {
     const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
     floorSnapshot.line_floors.find((line) => line.key === "development")!.spilled_items = [stray];
     floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_items: [stray] }];
-    const floorLayoutWithStrays = layoutFloor(sampleFloorConfiguration as FloorConfiguration, floorSnapshot);
+    const floorLayoutWithStrays = layoutFloor({ ...(sampleFloorConfiguration as FloorConfiguration), ore_factory_name: "Main" }, floorSnapshot);
     const oreLayout = floorLayoutWithStrays.ores[0]!;
     const centre = { x: oreLayout.rect.x + oreLayout.rect.w / 2, y: oreLayout.rect.y + oreLayout.rect.h / 2 };
 

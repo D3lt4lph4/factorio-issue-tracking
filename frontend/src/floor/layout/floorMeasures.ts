@@ -120,17 +120,19 @@ export const GROUP_FRAME_REACH_BEYOND_PLATFORMS = 0.1;
 /** Between the frame of a group and the edge of the room for the names of the groups. */
 export const GROUP_FRAME_GAP_INSIDE_NAME_ROOM = 0.25;
 
-/** The open ground between two factories, where the tracks run. */
-export const FACTORY_GAP = 60;
+/** The open ground between two neighbouring zones that hold factories, before room is added for the lanes of the tracks. */
+export const CORRIDOR_BASE_WIDTH = 60;
+/** The side a zone column or a zone row without any factory keeps between two that have some. */
+export const EMPTY_ZONE_SIDE = 30;
 /** A track outside a factory keeps this far from its wall. */
 export const TRACK_CLEARANCE = 4;
-/** The tracks leaving the main factory by its east wall turn this far from it. */
-export const TRACK_DISTANCE_PAST_MAIN = 5;
-/** Where each of the two tracks crosses the main factory's east wall, from the middle of the wall. */
-export const TRACK_FROM_MIDDLE_OF_EAST_WALL = 2;
-/** The strip of free ground along a factory's east wall where a track runs beside a platform built for its trains. */
+/** How much the corners of a track are rounded: a corner starts turning this far before it. */
+export const TRACK_CORNER_RADIUS = 4;
+/** Between the centre lines of two tracks side by side, in a corridor or a station: a track is straight again where it crosses the one next to it. */
+export const TRACK_PITCH = TRACK_CORNER_RADIUS + RAIL_WIDTH / 2;
+/** The strip of free ground along the east wall of a factory of rows where its first track runs beside a platform built for its trains. */
 export const YARD_WIDTH = 7;
 /** Between a platform of a yard and the ground of its track. */
 export const PLATFORM_GAP = 0.25;
-/** A main factory holding two tracks and their platforms is at least this tall. */
-export const MAIN_MIN_HEIGHT = 14;
+/** What each further track adds to a yard: its rails, its platform and the gaps on both sides of the platform. */
+export const YARD_TRACK_PITCH = RAIL_WIDTH + PLATFORM_GAP + SILO_SIZE + PLATFORM_GAP;

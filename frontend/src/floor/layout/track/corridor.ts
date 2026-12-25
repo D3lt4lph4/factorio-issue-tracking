@@ -1,0 +1,38 @@
+// The corridors: the open ground between the zones, where the tracks run in lanes from one factory to another.
+import type { ZoneGrid, ZoneSpan } from "../zone/zoneGrid";
+
+/** An upright corridor runs left or right of a zone column over the whole height of the floor, a level one above or below a zone row. */
+export interface Corridor {
+  direction: "upright" | "level";
+  /** Counted from 0 at the left, or from the top; the zone column or zone row at the same position of the grid comes right after it. */
+  corridorNumber: number;
+}
+
+/** The two sides of a corridor: left (before) and right (after) of an upright one, above (before) and below (after) a level one. */
+export type CorridorSide = "before" | "after";
+
+/**
+ * The part of a track along one corridor, in a lane of its own. A run that ends at a factory has its lane on that factory's side of the
+ * corridor; the runs in the middle are those that cross from one side to the other and those that reach no factory from this corridor.
+ */
+export interface CorridorRun {
+  corridor: Corridor;
+  laneSide: CorridorSide | "middle";
+  /** Measured before the corridors are widened for their lanes: it only serves to put lanes in order. */
+  runLength: number;
+}
+
+/** Upright corridors cross the level ones, and the other way round. */
+export function corridorsCrossing({ direction }: Corridor, zoneGrid: ZoneGrid): Corridor[] {
+  const crossingDirection = direction === "upright" ? "level" : "upright";
+  return Array.from({ length: spansAlong(crossingDirection, zoneGrid).length + 1 }, (_, corridorNumber) => ({ direction: crossingDirection, corridorNumber }));
+}
+
+/** The zone columns lie between upright corridors, the zone rows between level ones. */
+export function spansAlong(corridorDirection: Corridor["direction"], { columnZoneSpans, rowZoneSpans }: ZoneGrid): ZoneSpan[] {
+  return corridorDirection === "upright" ? columnZoneSpans : rowZoneSpans;
+}
+
+export function isSameCorridor(corridor: Corridor, otherCorridor: Corridor): boolean {
+  return corridor.direction === otherCorridor.direction && corridor.corridorNumber === otherCorridor.corridorNumber;
+}

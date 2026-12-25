@@ -34,7 +34,11 @@ fn patch_name<'a>(group_paths: &[String], project_path: &'a str) -> &'a str {
 
 /// The patches of the floor; none when the configuration shows no ore.
 pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
-    if !positioned_floor.floor_configuration.ore {
+    if positioned_floor
+        .floor_configuration
+        .ore_factory_name
+        .is_none()
+    {
         return Vec::new();
     }
     let ore_work_items_with_history = positioned_floor
@@ -250,7 +254,6 @@ mod tests {
     /// Two work items on no line, on a floor that does not show the ore.
     fn floor_without_ore() -> FloorSnapshot {
         let floor_configuration = FloorConfiguration {
-            ore: false,
             ore_factory_name: None,
             ..floor_configuration_with_categories()
         };

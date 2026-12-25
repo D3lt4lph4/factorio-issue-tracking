@@ -123,7 +123,6 @@ lines:
     fn the_ore_is_shown_in_the_factory_the_file_names() {
         let text = format!("ore: {{ factory: Main }}\n{MINIMAL}");
         let floor_configuration = parse_floor_configuration(&text).unwrap();
-        assert!(floor_configuration.ore);
         assert_eq!(
             floor_configuration.ore_factory_name.as_deref(),
             Some("Main")
@@ -133,7 +132,6 @@ lines:
     #[test]
     fn a_file_without_the_ore_key_shows_no_ore() {
         let floor_configuration = parse_floor_configuration(MINIMAL).unwrap();
-        assert!(!floor_configuration.ore);
         assert_eq!(floor_configuration.ore_factory_name, None);
     }
 

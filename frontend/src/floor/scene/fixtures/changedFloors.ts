@@ -20,7 +20,7 @@ export function withEveryStationIn(stationState: StationState, floor: FloorConfi
   }));
 }
 
-/** Every line, group and step has a wide name; the steps have items lacking a requirement; the items take the three age tones in turn, every second one with a warning. */
+/** Every factory, line, group and step has a wide name; the steps have items lacking a requirement; the items take the three age tones in turn, every second one with a warning. */
 export function withTroubledStations(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
   const { floorConfiguration, floorSnapshot } = withLineFloors(floor, (lineFloor) => ({
     ...lineFloor,
@@ -38,10 +38,18 @@ export function withTroubledStations(floor: FloorConfigurationWithSnapshot): Flo
   const lines = floorConfiguration.lines.map((line) => ({
     ...line,
     name: WIDE_NAME,
+    factory_name: wideFactoryName(line.factory_name),
     group: line.group && `${WIDE_NAME} ${line.group}`,
     steps: line.steps.map((step) => ({ ...step, name: WIDE_NAME, requires: ["reviewer" as const] })),
   }));
-  return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot };
+  const factories = floorConfiguration.factories.map((factory) => ({ ...factory, name: wideFactoryName(factory.name) }));
+  const ore_factory_name = floorConfiguration.ore_factory_name && wideFactoryName(floorConfiguration.ore_factory_name);
+  return { floorConfiguration: { ...floorConfiguration, factories, lines, ore_factory_name }, floorSnapshot };
+}
+
+/** Factories keep different names: it is what tells them apart. */
+function wideFactoryName(factoryName: string): string {
+  return `${WIDE_NAME} ${factoryName}`;
 }
 
 /** Rockets and trains being loaded carry a wide count of work items; where none was being loaded one now carries a single work item. */

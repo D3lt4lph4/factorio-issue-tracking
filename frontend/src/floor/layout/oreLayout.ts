@@ -1,7 +1,7 @@
 // The ore patches: their size and their places on the strip left of the lines.
 import type { OrePatch } from "../../api/generated/OrePatch";
-import { FLOOR_MARGIN, ORE_COUNT_ROOT_PER_TILE, ORE_MAX_SIDE, ORE_MIN_SIDE, ORE_NAME_ROOM_HEIGHT, ORE_SIDE_BEFORE_GROWTH } from "./floorMeasures";
-import type { Rect } from "./geometry";
+import { ORE_COUNT_ROOT_PER_TILE, ORE_MAX_SIDE, ORE_MIN_SIDE, ORE_NAME_ROOM_HEIGHT, ORE_SIDE_BEFORE_GROWTH } from "./floorMeasures";
+import type { Point, Rect } from "./geometry";
 
 /** One ore patch on the strip left of the lines: the open work items on no line of one subgroup or project. */
 export interface OreLayout {
@@ -21,13 +21,13 @@ export function orePatchesHeight(orePatches: OrePatch[]): number {
   return orePatches.reduce((height, orePatch) => height + orePatchSide(orePatch.work_item_count) + ORE_NAME_ROOM_HEIGHT, 0);
 }
 
-/** The patches in their order, stacked from `top` on the strip left of the lines. */
-export function layOrePatches(orePatches: OrePatch[], top: number): OreLayout[] {
+/** The patches in their order, stacked on the strip left of the lines, whose top left corner is given. */
+export function layOrePatches(orePatches: OrePatch[], stripTopLeftPoint: Point): OreLayout[] {
   const oreLayouts: OreLayout[] = [];
-  let patchTop = top + ORE_NAME_ROOM_HEIGHT;
+  let patchTop = stripTopLeftPoint.y + ORE_NAME_ROOM_HEIGHT;
   for (const orePatch of orePatches) {
     const side = orePatchSide(orePatch.work_item_count);
-    oreLayouts.push({ patch: orePatch, rect: { x: FLOOR_MARGIN, y: patchTop, w: side, h: side } });
+    oreLayouts.push({ patch: orePatch, rect: { x: stripTopLeftPoint.x, y: patchTop, w: side, h: side } });
     patchTop += side + ORE_NAME_ROOM_HEIGHT;
   }
   return oreLayouts;

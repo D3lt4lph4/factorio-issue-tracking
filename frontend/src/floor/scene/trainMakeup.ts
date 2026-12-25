@@ -1,0 +1,127 @@
+// What the train of a track is made of: which cars, one behind the other, and where its middle is when it stands at each of its stops. Pure
+// arithmetic along the track, in pixels: no drawing.
+import type { TrackLayout, TrackStop } from "../layout/track/trackLayout";
+import type { WagonStop } from "../layout/track/tracksInsideFactory";
+import { TILE } from "./floorPalette";
+import type { TrackPath } from "./trackPath";
+
+export const WAGON_LENGTH = 3.6 * TILE;
+export const ENGINE_LENGTH = 4.8 * TILE;
+export const COUPLING_LENGTH = 0.35 * TILE;
+/** Crates along a full wagon; two abreast. */
+export const CRATE_ROW_COUNT = 8;
+/** The wagons of a train that serves no platform of a column. */
+const FREIGHT_WAGON_COUNT = 4;
+/** How long a tank wagon should be, as a share of an open wagon: as many are coupled in as fit best at this length. */
+const TANK_WAGON_LENGTH_SHARE = 0.8;
+
+/** `distanceAhead` is how far ahead of the train's middle the car's centre is, along the track. */
+export type TrainCar =
+  | { kind: "engine"; distanceAhead: number }
+  | { kind: "wagon"; distanceAhead: number; crateRowCount: number }
+  | { kind: "tankWagon"; distanceAhead: number; length: number };
+
+/** A train and its two stops, the one it starts from first. */
+export interface TrainMakeup {
+  /** From the back to the front. */
+  trainCars: TrainCar[];
+  /** How far along the track the train's middle is at each stop. */
+  stopDistances: [number, number];
+  /** The stop is along the platforms of a factory of columns, not in a yard. */
+  servesPlatforms: [boolean, boolean];
+}
+
+/** The wagons serving the platforms of one stop, with the tank wagons between them. */
+interface WagonSection {
+  /** `distanceAhead` measured from the middle of the platforms when the train stands there. */
+  sectionTrainCars: TrainCar[];
+  /** Of the centres of the first and of the last wagon, from that middle. */
+  frontDistance: number;
+  backDistance: number;
+}
+
+/**
+ * A train has one open wagon per platform it serves, filled according to what the train of that line carries, and an engine in front. Where it stops
+ * along platforms in both its factories it has a section of wagons for each: those for its first stop come right behind the engine, and at
+ * each stop the section made for it stands along the platforms. A train that serves no platform pulls four empty wagons.
+ */
+export function trainMakeup({ stops }: TrackLayout, trackPath: TrackPath): TrainMakeup {
+  const startsAtSecondStop = stops[0].wagonStops.length === 0 && stops[1].wagonStops.length > 0;
+  const [firstTrackStop, secondTrackStop]: [TrackStop, TrackStop] = startsAtSecondStop ? [stops[1], stops[0]] : stops;
+  const firstPointDistance = distanceOfPoint(firstTrackStop, trackPath);
+  const secondPointDistance = distanceOfPoint(secondTrackStop, trackPath);
+  if (firstTrackStop.wagonStops.length === 0) {
+    return { trainCars: freightCars(), stopDistances: [firstPointDistance, secondPointDistance], servesPlatforms: [false, false] };
+  }
+  const firstWagonSection = wagonSection(firstTrackStop, trackPath);
+  const engineTrainCar: TrainCar = { kind: "engine", distanceAhead: firstWagonSection.frontDistance + WAGON_LENGTH / 2 + COUPLING_LENGTH + ENGINE_LENGTH / 2 };
+  if (secondTrackStop.wagonStops.length === 0) {
+    return {
+      trainCars: fromBackToFront([...firstWagonSection.sectionTrainCars, engineTrainCar]),
+      stopDistances: [firstPointDistance, secondPointDistance],
+      servesPlatforms: [true, false],
+    };
+  }
+  const secondWagonSection = wagonSection(secondTrackStop, trackPath);
+  // How far ahead of the train's middle the middle of the second section is.
+  const secondSectionAhead = firstWagonSection.backDistance - WAGON_LENGTH - COUPLING_LENGTH - secondWagonSection.frontDistance;
+  const secondSectionTrainCars = secondWagonSection.sectionTrainCars.map((sectionTrainCar) => ({ ...sectionTrainCar, distanceAhead: sectionTrainCar.distanceAhead + secondSectionAhead }));
+  return {
+    trainCars: fromBackToFront([...secondSectionTrainCars, ...firstWagonSection.sectionTrainCars, engineTrainCar]),
+    stopDistances: [firstPointDistance, secondPointDistance - secondSectionAhead],
+    servesPlatforms: [true, true],
+  };
+}
+
+function distanceOfPoint({ at }: TrackStop, trackPath: TrackPath): number {
+  return trackPath.distanceOf({ x: at.x * TILE, y: at.y * TILE });
+}
+
+function fromBackToFront(trainCars: TrainCar[]): TrainCar[] {
+  return trainCars.sort((trainCar, otherCar) => trainCar.distanceAhead - otherCar.distanceAhead);
+}
+
+function freightCars(): TrainCar[] {
+  const trainLength = FREIGHT_WAGON_COUNT * (WAGON_LENGTH + COUPLING_LENGTH) + ENGINE_LENGTH;
+  const freightTrainCars = Array.from({ length: FREIGHT_WAGON_COUNT }, (_, wagonPosition): TrainCar => ({
+    kind: "wagon",
+    distanceAhead: -trainLength / 2 + WAGON_LENGTH / 2 + wagonPosition * (WAGON_LENGTH + COUPLING_LENGTH),
+    crateRowCount: 0,
+  }));
+  return [...freightTrainCars, { kind: "engine", distanceAhead: trainLength / 2 - ENGINE_LENGTH / 2 }];
+}
+
+function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection {
+  const { at, wagonStops } = trackStop;
+  // Which way the train travels along the platforms: 1 to the right, -1 to the left.
+  const directionSign = Math.cos(trackPath.at(distanceOfPoint(trackStop, trackPath)).angle) < 0 ? -1 : 1;
+  const distanceAheadOf = ({ centreX }: WagonStop) => directionSign * (centreX - at.x) * TILE;
+  const wagonStopsFromBack = directionSign > 0 ? wagonStops : [...wagonStops].reverse();
+  const largestLoadedCount = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }) => loadedWorkItemCount));
+  const wagonTrainCars = wagonStopsFromBack.map((wagonStop): TrainCar => ({
+    kind: "wagon",
+    distanceAhead: distanceAheadOf(wagonStop),
+    crateRowCount: crateRowCount(wagonStop.loadedWorkItemCount, largestLoadedCount),
+  }));
+  const wagonDistances = wagonTrainCars.map(({ distanceAhead }) => distanceAhead);
+  const tankTrainCars = wagonDistances.slice(1).flatMap((wagonDistance, position) => tankWagonsBetween(wagonDistances[position]!, wagonDistance));
+  return { sectionTrainCars: [...wagonTrainCars, ...tankTrainCars], frontDistance: wagonDistances.at(-1)!, backDistance: wagonDistances[0]! };
+}
+
+/** The fullest wagon is full, and a wagon that carries anything shows it. */
+function crateRowCount(loadedWorkItemCount: number, largestLoadedCount: number): number {
+  return loadedWorkItemCount > 0 ? Math.max(1, Math.round((loadedWorkItemCount / largestLoadedCount) * CRATE_ROW_COUNT)) : 0;
+}
+
+/** They fill the room between the wagons of two platforms, so that the train is one string of close cars. */
+function tankWagonsBetween(wagonDistanceBehind: number, wagonDistanceAhead: number): TrainCar[] {
+  const roomStartDistance = wagonDistanceBehind + WAGON_LENGTH / 2;
+  const roomLength = wagonDistanceAhead - WAGON_LENGTH / 2 - roomStartDistance;
+  const tankWagonCount = Math.round((roomLength - COUPLING_LENGTH) / (WAGON_LENGTH * TANK_WAGON_LENGTH_SHARE + COUPLING_LENGTH));
+  const length = (roomLength - (tankWagonCount + 1) * COUPLING_LENGTH) / tankWagonCount;
+  return Array.from({ length: tankWagonCount }, (_, tankPosition) => ({
+    kind: "tankWagon",
+    distanceAhead: roomStartDistance + COUPLING_LENGTH + tankPosition * (length + COUPLING_LENGTH) + length / 2,
+    length,
+  }));
+}

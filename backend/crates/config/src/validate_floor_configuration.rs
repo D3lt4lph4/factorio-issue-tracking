@@ -49,7 +49,6 @@ pub fn validate_floor_configuration(
         factories: factories?,
         lines: lines?,
         checks: checks?,
-        ore: false,
         ore_factory_name: None,
         clients: clients?,
     };
@@ -58,7 +57,6 @@ pub fn validate_floor_configuration(
         written_floor_configuration.written_ore.as_ref(),
     )?;
     Ok(FloorConfiguration {
-        ore: ore_factory_name.is_some(),
         ore_factory_name,
         ..floor_configuration_without_ore
     })

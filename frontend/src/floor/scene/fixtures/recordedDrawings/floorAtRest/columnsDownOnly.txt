@@ -3,7 +3,7 @@
 0/0/0 Container
 0/0/0/0 FloorTiles
 0/0/0/0/0 Graphics
-  fill #111417 alpha 1: rect -1760 -1600 5040 4220
+  fill #111417 alpha 1: rect -1600 -1600 4720 4220
 0/0/0/0/1 _TilingSprite masked
   texture painted 7 size 1520 1020 tiles from 0 0 tile scale 1 1
 0/0/0/0/2 Graphics

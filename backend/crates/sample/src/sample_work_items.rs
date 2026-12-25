@@ -277,7 +277,6 @@ mod tests {
             }],
             lines,
             checks: vec![],
-            ore: false,
             ore_factory_name: None,
             clients: vec![],
         }

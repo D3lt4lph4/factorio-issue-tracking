@@ -2,22 +2,13 @@
 // Pure TypeScript: no drawing library, no Vue, no fetching.
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import { formFactories } from "./factoryFormation";
-import {
-  type ColumnFactoryContentLayout,
-  type FactoryLayout,
-  type GroupLayout,
-  layColumnFactory,
-  layMainFactory,
-  type MainFactoryContentLayout,
-  measureColumnFactory,
-  type MeasuredColumnFactory,
-  type MeasuredMainFactory,
-  measureMainFactory,
-} from "./factoryLayout";
+import { type ColumnFactoryContentLayout, type GroupLayout, layColumnFactory } from "./factory/columnFactoryLayout";
+import { formFactories } from "./factory/factoryFormation";
+import { type FactoryLayout, type MeasuredFactory, measureFactory } from "./factory/factoryLayout";
+import { layRowFactory, type RowFactoryContentLayout } from "./factory/rowFactoryLayout";
 import type { BeltJunctionLayout, FedLineLayout, MergerLayout } from "./feederLayout";
-import { FACTORY_GAP, FLOOR_MARGIN, RAIL_WIDTH, YARD_WIDTH } from "./floorMeasures";
-import type { Rect } from "./geometry";
+import { RAIL_WIDTH } from "./floorMeasures";
+import type { Point, Rect } from "./geometry";
 import type {
   BeltLayout,
   ChestLayout,
@@ -34,7 +25,10 @@ import type {
 import { lineTree } from "./lineTree";
 import { linesWithFloor } from "./lineWithFloor";
 import type { OreLayout } from "./oreLayout";
-import { layTracks, type RailLayout, type StationPlatformLayout, type TrackLayout, type TracksLayout } from "./trackLayout";
+import { assignLanes, countLanes, lanePositions } from "./track/corridorLanes";
+import { layStationPlatforms, layTrack, type StationPlatformLayout, type TrackLayout } from "./track/trackLayout";
+import { routeTracks } from "./track/trackRoute";
+import { factoryTopLeftPoint, layZoneGrid } from "./zone/zoneGrid";
 
 /** Everything that stands on the floor, one list per kind of thing. */
 export interface FloorLayout {
@@ -50,7 +44,6 @@ export interface FloorLayout {
   mergers: MergerLayout[];
   chests: ChestLayout[];
   silos: SiloLayout[];
-  rails: RailLayout[];
   /** The lines flowing south or north. */
   columns: ColumnLayout[];
   groups: GroupLayout[];
@@ -58,109 +51,69 @@ export interface FloorLayout {
   spills: SpillLayout[];
   parkedTanks: ParkedTankLayout[];
   ores: OreLayout[];
-  /** The main factory first, then the column factories from top to bottom. */
+  /** From the top zone row to the bottom one, and in a zone row from left to right. */
   factories: FactoryLayout[];
-  /** One track per pair of factories: three with three factories, one with two, none with one. */
+  /** One track per pair of factories: none with one factory, one with two, three with three, six with four. */
   tracks: TrackLayout[];
-  /** The platforms built for the trains inside the factories. */
+  /** The platforms built for the trains in the yards of the factories of rows. */
   stationPlatforms: StationPlatformLayout[];
   /** The ground everything stands on, the factories and the tracks; it may start left of or above the factories. */
   bounds: Rect;
 }
 
-/**
- * The factories stand far apart, each pair linked by a closed track: the main one on the left, and right of it the column factories,
- * one above the other.
- */
+/** The factories stand in their zones, each pair linked by a closed track of its own. */
 export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
   const measuredFactories = measureFactories(floorConfiguration, floorSnapshot);
-  const { mainFactoryContentLayout, columnFactoryContentLayouts } = layFactories(measuredFactories);
-  const tracksLayout = layTracks(mainFactoryContentLayout ? mainFactoryContentLayout.factoryLayout : null, columnFactoryContentLayouts);
-  return joinFactories({ mainFactoryContentLayout, columnFactoryContentLayouts, tracksLayout });
-}
-
-/** The factories with the ground each needs. */
-interface MeasuredFactories {
-  /** Null when the floor has no main factory. */
-  measuredMainFactory: MeasuredMainFactory | null;
-  /** The left wall of the column factories. */
-  columnFactoriesLeft: number;
-  /** From top to bottom. */
-  measuredColumnFactories: MeasuredColumnFactory[];
-}
-
-function measureFactories(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): MeasuredFactories {
-  const { formedMainFactory, formedColumnFactories } = formFactories(floorConfiguration.lines, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
-  const measuredMainFactory = measureMainFactory({
-    formedMainFactory,
-    orePatches: floorSnapshot.ore_patches,
-    hasTracks: formedColumnFactories.length > 0,
+  const trackRoutes = routeTracks(measuredFactories);
+  const corridorLanes = assignLanes(trackRoutes);
+  // The corridors are widened for the lanes that run in them, which moves the zones apart; only then does every lane have its place.
+  const zoneGrid = layZoneGrid(measuredFactories, countLanes(corridorLanes));
+  const lanePositionOfRun = lanePositions(corridorLanes, zoneGrid);
+  return joinFactories({
+    laidFactories: measuredFactories.map((measuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
+    trackLayouts: trackRoutes.trackRoutes.map((trackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)),
+    stationPlatformLayouts: measuredFactories.flatMap((measuredFactory) => layStationPlatforms(measuredFactory, zoneGrid)),
   });
-  const columnFactoriesLeft = measuredMainFactory ? Math.ceil(measuredMainFactory.size.width) + FACTORY_GAP : 0;
+}
+
+function measureFactories(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): MeasuredFactory[] {
+  const formedFactories = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
+  // A track of its own leads from each factory to every other one.
+  const trackCount = formedFactories.length - 1;
+  return formedFactories.map((formedFactory) => measureFactory(formedFactory, { orePatches: floorSnapshot.ore_patches, trackCount }));
+}
+
+/** A factory laid out, with all it holds; a factory of rows has no groups, a factory of columns no ore. */
+type LaidFactory = { factoryLayout: FactoryLayout } & RowFactoryContentLayout & Pick<ColumnFactoryContentLayout, "groupLayouts">;
+
+function layFactory(measuredFactory: MeasuredFactory, topLeftPoint: Point): LaidFactory {
+  const { factoryKey, size } = measuredFactory;
+  const rect = { x: topLeftPoint.x, y: topLeftPoint.y, w: size.width, h: size.height };
+  if (measuredFactory.kind === "rows") {
+    const { lineKeys } = measuredFactory.formedRowFactory;
+    return { factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys }, ...layRowFactory(measuredFactory, topLeftPoint), groupLayouts: [] };
+  }
+  const { lineKeys } = measuredFactory.formedColumnFactory;
+  const { lineLayouts, groupLayouts } = layColumnFactory(measuredFactory, topLeftPoint);
   return {
-    measuredMainFactory,
-    columnFactoriesLeft,
-    measuredColumnFactories: formedColumnFactories.map((formedColumnFactory) => measureColumnFactory(formedColumnFactory, columnFactoriesLeft)),
+    factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys },
+    // Nothing feeds a line shipping by train.
+    fedLineLayouts: lineLayouts.map((lineLayout) => ({ lineLayout, mergingLayout: null })),
+    oreLayouts: [],
+    groupLayouts,
   };
 }
 
-/** The factories laid out. */
-interface LaidFactories {
-  /** Null when the floor has no main factory. */
-  mainFactoryContentLayout: MainFactoryContentLayout | null;
-  /** From top to bottom. */
-  columnFactoryContentLayouts: ColumnFactoryContentLayout[];
+/** Everything laid out, factory by factory, and the tracks between them. */
+interface FloorParts {
+  laidFactories: LaidFactory[];
+  trackLayouts: TrackLayout[];
+  stationPlatformLayouts: StationPlatformLayout[];
 }
 
-/** The shorter of the main factory and of the stack of column factories is centred on the other. */
-function layFactories({ measuredMainFactory, columnFactoriesLeft, measuredColumnFactories }: MeasuredFactories): LaidFactories {
-  const { distancesFromStackTop, stackHeight } = stackColumnFactories(measuredColumnFactories);
-  const mainHeight = measuredMainFactory ? measuredMainFactory.size.height : 0;
-  const mainTop = Math.max(0, Math.round((stackHeight - mainHeight) / 2));
-  const stackTop = Math.max(0, Math.round((mainHeight - stackHeight) / 2));
-  const columnFactoryWidth = columnFactoryWidthFor(measuredColumnFactories);
-  return {
-    mainFactoryContentLayout: measuredMainFactory ? layMainFactory(measuredMainFactory, mainTop) : null,
-    columnFactoryContentLayouts: measuredColumnFactories.map((measuredColumnFactory, stackIndex) =>
-      layColumnFactory(measuredColumnFactory, {
-        x: columnFactoriesLeft,
-        y: stackTop + distancesFromStackTop[stackIndex]!,
-        w: columnFactoryWidth,
-        h: measuredColumnFactory.height,
-      }),
-    ),
-  };
-}
-
-/** The column factories one above the other: how far under the top of the first one each stands, and the height they take together. */
-function stackColumnFactories(measuredColumnFactories: MeasuredColumnFactory[]): { distancesFromStackTop: number[]; stackHeight: number } {
-  const distancesFromStackTop: number[] = [];
-  let stackHeight = 0;
-  let nextDistanceFromStackTop = 0;
-  for (const { height } of measuredColumnFactories) {
-    distancesFromStackTop.push(nextDistanceFromStackTop);
-    stackHeight = nextDistanceFromStackTop + height;
-    nextDistanceFromStackTop += Math.ceil(height) + FACTORY_GAP;
-  }
-  return { distancesFromStackTop, stackHeight };
-}
-
-/** All are as wide as the widest one; several also share a track through their yards. */
-function columnFactoryWidthFor(measuredColumnFactories: MeasuredColumnFactory[]): number {
-  const widestGroupsWidth = Math.max(0, ...measuredColumnFactories.map(({ groupsWidth }) => groupsWidth));
-  const yardWidth = measuredColumnFactories.length > 1 ? YARD_WIDTH : 0;
-  return widestGroupsWidth + yardWidth + 2 * FLOOR_MARGIN;
-}
-
-function joinFactories({ mainFactoryContentLayout, columnFactoryContentLayouts, tracksLayout }: LaidFactories & { tracksLayout: TracksLayout }): FloorLayout {
-  const factoryLayouts = columnFactoryContentLayouts.map(({ factoryLayout }) => factoryLayout);
-  if (mainFactoryContentLayout) {
-    factoryLayouts.unshift(mainFactoryContentLayout.factoryLayout);
-  }
-  const fedLineLayouts: FedLineLayout[] = [
-    ...(mainFactoryContentLayout ? mainFactoryContentLayout.fedLineLayouts : []),
-    ...columnFactoryContentLayouts.flatMap(({ lineLayouts }) => lineLayouts.map((lineLayout) => ({ lineLayout, mergingLayout: null }))),
-  ];
+function joinFactories({ laidFactories, trackLayouts, stationPlatformLayouts }: FloorParts): FloorLayout {
+  const factoryLayouts = laidFactories.map(({ factoryLayout }) => factoryLayout);
+  const fedLineLayouts: FedLineLayout[] = laidFactories.flatMap((laidFactory) => laidFactory.fedLineLayouts);
   const lineLayouts = fedLineLayouts.map(({ lineLayout }) => lineLayout);
   const mergingLayouts = fedLineLayouts.flatMap(({ mergingLayout }) => mergingLayout ?? []);
   return {
@@ -176,25 +129,23 @@ function joinFactories({ mainFactoryContentLayout, columnFactoryContentLayouts, 
     mergers: mergingLayouts.map(({ mergerLayout }) => mergerLayout),
     chests: lineLayouts.flatMap(({ chestLayouts }) => chestLayouts),
     silos: lineLayouts.map(({ siloLayout }) => siloLayout),
-    rails: tracksLayout.railLayouts,
     columns: lineLayouts.flatMap(({ columnLayout }) => columnLayout ?? []),
-    groups: columnFactoryContentLayouts.flatMap(({ groupLayouts }) => groupLayouts),
+    groups: laidFactories.flatMap(({ groupLayouts }) => groupLayouts),
     storages: lineLayouts.flatMap(({ storageLayout }) => storageLayout ?? []),
     spills: lineLayouts.flatMap(({ spillLayout }) => spillLayout ?? []),
     parkedTanks: lineLayouts.flatMap(({ parkedTankLayouts }) => parkedTankLayouts),
-    ores: mainFactoryContentLayout ? mainFactoryContentLayout.oreLayouts : [],
+    ores: laidFactories.flatMap(({ oreLayouts }) => oreLayouts),
     factories: factoryLayouts,
-    tracks: tracksLayout.trackLayouts,
-    stationPlatforms: tracksLayout.stationPlatformLayouts,
-    bounds: groundBounds(factoryLayouts, tracksLayout),
+    tracks: trackLayouts,
+    stationPlatforms: stationPlatformLayouts,
+    bounds: groundBounds(factoryLayouts, trackLayouts),
   };
 }
 
-/** The smallest rectangle around the factories, the rails and the ground of the tracks. */
-function groundBounds(factoryLayouts: FactoryLayout[], { railLayouts, trackLayouts }: TracksLayout): Rect {
+/** The smallest rectangle around the factories and the ground of the tracks. */
+function groundBounds(factoryLayouts: FactoryLayout[], trackLayouts: TrackLayout[]): Rect {
   const groundRects = [
     ...factoryLayouts.map(({ rect }) => rect),
-    ...railLayouts.map(({ rect }) => rect),
     ...trackLayouts.flatMap(({ corners }) =>
       corners.map(({ x, y }) => ({ x: x - RAIL_WIDTH / 2, y: y - RAIL_WIDTH / 2, w: RAIL_WIDTH, h: RAIL_WIDTH })),
     ),

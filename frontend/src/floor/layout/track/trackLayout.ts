@@ -1,0 +1,85 @@
+// The closed tracks linking the factories: their corners on the floor, the stops of their trains and the platforms built for them in the yards.
+import type { Point, Rect } from "../geometry";
+import { factoryTopLeftPoint, type ZoneGrid } from "../zone/zoneGrid";
+import type { CorridorRun } from "./corridor";
+import { type Gate, gatesOfTrack, type TrackedFactory } from "./gate";
+import { cornersBetweenGates, type TrackRoute } from "./trackRoute";
+import type { WagonStop } from "./tracksInsideFactory";
+
+/** Where the train of a track stands in one of its two factories. */
+export interface TrackStop {
+  factoryKey: string;
+  /** On the centre line of the track, inside the factory: in the middle of the platforms it serves. */
+  at: Point;
+  /** One per platform of a factory of columns, left to right; empty in a yard. */
+  wagonStops: WagonStop[];
+}
+
+/** One closed track linking two factories: it passes through each of them by two gates in its walls and its train stops once in each. */
+export interface TrackLayout {
+  /** The keys of the two factories it links, in the order of `FloorLayout.factories`. */
+  linkedFactoryKeys: [string, string];
+  /** The corners of its centre line, in the order a train runs them; every side is level or upright, and the last corner joins the first. */
+  corners: Point[];
+  /** One per factory of `linkedFactoryKeys`, in the same order. */
+  stops: [TrackStop, TrackStop];
+}
+
+/** The platform built for one track in the yard of a factory of rows. */
+export interface StationPlatformLayout {
+  factoryKey: string;
+  rect: Rect;
+}
+
+/** `lanePositionOfRun` holds the centre line of the lane of every run of the route. */
+export function layTrack({ factoryLink, corridorRunsOut, passesSecondBackwards, corridorRunsBack }: TrackRoute, lanePositionOfRun: Map<CorridorRun, number>, zoneGrid: ZoneGrid): TrackLayout {
+  const { firstTrackedFactory, secondTrackedFactory, trackPositionInFirst, trackPositionInSecond } = factoryLink;
+  const [gateIntoFirst, gateOutOfFirst] = gatesOfTrack(firstTrackedFactory, trackPositionInFirst, zoneGrid);
+  const gatesOfSecond = gatesOfTrack(secondTrackedFactory, trackPositionInSecond, zoneGrid);
+  const [gateIntoSecond, gateOutOfSecond] = passesSecondBackwards ? [gatesOfSecond[1], gatesOfSecond[0]] : gatesOfSecond;
+  const cornersAlong = (fromGate: Gate, corridorRuns: CorridorRun[], toGate: Gate) =>
+    cornersBetweenGates({ fromGate, toGate }, corridorRuns, (corridorRun) => lanePositionOfRun.get(corridorRun)!);
+  return {
+    linkedFactoryKeys: [firstTrackedFactory.factoryKey, secondTrackedFactory.factoryKey],
+    corners: turningCorners([...cornersAlong(gateOutOfFirst, corridorRunsOut, gateIntoSecond), ...cornersAlong(gateOutOfSecond, corridorRunsBack, gateIntoFirst)]),
+    stops: [layStop(firstTrackedFactory, trackPositionInFirst, zoneGrid), layStop(secondTrackedFactory, trackPositionInSecond, zoneGrid)],
+  };
+}
+
+function layStop({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, trackPosition: number, zoneGrid: ZoneGrid): TrackStop {
+  const { x: factoryLeft, y: factoryTop } = factoryTopLeftPoint(zone, zoneGrid);
+  const stopPoint = tracksInsideFactory.stopPoints[trackPosition]!;
+  return {
+    factoryKey,
+    at: { x: factoryLeft + stopPoint.x, y: factoryTop + stopPoint.y },
+    wagonStops: tracksInsideFactory.wagonStops.map((wagonStop) => ({ ...wagonStop, centreX: factoryLeft + wagonStop.centreX })),
+  };
+}
+
+export function layStationPlatforms({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, zoneGrid: ZoneGrid): StationPlatformLayout[] {
+  const { x: factoryLeft, y: factoryTop } = factoryTopLeftPoint(zone, zoneGrid);
+  return tracksInsideFactory.yardPlatformRects.map((yardPlatformRect) => ({
+    factoryKey,
+    rect: { ...yardPlatformRect, x: factoryLeft + yardPlatformRect.x, y: factoryTop + yardPlatformRect.y },
+  }));
+}
+
+/** The corners without those that turn nothing: two at one place, or the middle one of three on one line. */
+function turningCorners(cornerPoints: Point[]): Point[] {
+  const keptCornerPoints = [...cornerPoints];
+  let uselessIndex = keptCornerPoints.findIndex(turnsNothing);
+  while (uselessIndex >= 0) {
+    keptCornerPoints.splice(uselessIndex, 1);
+    uselessIndex = keptCornerPoints.findIndex(turnsNothing);
+  }
+  return keptCornerPoints;
+}
+
+function turnsNothing(cornerPoint: Point, cornerIndex: number, cornerPoints: Point[]): boolean {
+  const previousCornerPoint = cornerPoints.at(cornerIndex - 1)!;
+  const nextCornerPoint = cornerPoints[(cornerIndex + 1) % cornerPoints.length]!;
+  const isSamePlace = previousCornerPoint.x === cornerPoint.x && previousCornerPoint.y === cornerPoint.y;
+  const isOnUprightSide = previousCornerPoint.x === cornerPoint.x && cornerPoint.x === nextCornerPoint.x;
+  const isOnLevelSide = previousCornerPoint.y === cornerPoint.y && cornerPoint.y === nextCornerPoint.y;
+  return isSamePlace || isOnUprightSide || isOnLevelSide;
+}

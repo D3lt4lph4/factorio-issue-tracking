@@ -7,7 +7,7 @@ import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loa
 const MISSING_LINE_MESSAGE = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
 
 function designFloorConfigurationAndSnapshot(): { floorConfiguration: FloorConfiguration; floorSnapshot: FloorSnapshot } {
-  return everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: false, ore: false });
+  return everyPartFloor({ mainFactory: "withoutOre", columnsDown: false, columnsUp: false });
 }
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {

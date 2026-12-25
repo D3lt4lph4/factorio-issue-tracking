@@ -22,7 +22,6 @@ pub fn floor_configuration(lines: Vec<Line>) -> FloorConfiguration {
         }],
         lines,
         checks: vec![],
-        ore: false,
         ore_factory_name: None,
         clients: vec![],
     }
@@ -52,7 +51,6 @@ pub fn spec_and_dev_floor_configuration() -> FloorConfiguration {
 /// ore is shown.
 pub fn floor_configuration_with_categories() -> FloorConfiguration {
     FloorConfiguration {
-        ore: true,
         ore_factory_name: Some("Main".to_string()),
         ..floor_configuration(vec![
             line("spec")

@@ -5,7 +5,7 @@ import { layoutFloor } from "./floorLayout";
 describe("layoutFloor with a floor snapshot made from another configuration", () => {
   /** The made-up floor, and the entry of its line `design`, which has two stations, two exits and two parked tanks. */
   function floorWithDesignLine() {
-    const { floorConfiguration, floorSnapshot } = everyPartFloor({ mainLines: true, columnsDown: false, columnsUp: false, ore: false });
+    const { floorConfiguration, floorSnapshot } = everyPartFloor({ mainFactory: "withoutOre", columnsDown: false, columnsUp: false });
     return { floorConfiguration, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }) => key === "design")! };
   }
 

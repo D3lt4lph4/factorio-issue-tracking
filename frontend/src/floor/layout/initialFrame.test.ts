@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
+import { recordedFloors } from "./fixtures/recordedFloors";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { layoutFloor } from "./floorLayout";
 import { contains } from "./geometry";
@@ -9,14 +10,17 @@ import { factoryFrame, initialFrame } from "./initialFrame";
 
 const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 
+const { threeFactories } = recordedFloors;
+const floorLayoutOfThreeFactories = layoutFloor(threeFactories.floorConfiguration, threeFactories.floorSnapshot);
+
 const WIDE_VIEW = { width: 1440, height: 780 };
 const PHONE_VIEW = { width: 390, height: 520 };
 
 describe("factoryFrame", () => {
   describe("the frame of one factory", () => {
     it("holds the whole factory", () => {
-      const mainFactoryLayout = floorLayout.factories.find((factory) => factory.factoryKey === "main")!;
-      const frameRect = factoryFrame(floorLayout, "main")!;
+      const mainFactoryLayout = floorLayout.factories.find((factory) => factory.factoryKey === "Main")!;
+      const frameRect = factoryFrame(floorLayout, "Main")!;
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x, y: mainFactoryLayout.rect.y })).toBe(true);
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x + mainFactoryLayout.rect.w, y: mainFactoryLayout.rect.y + mainFactoryLayout.rect.h })).toBe(true);
     });
@@ -33,11 +37,16 @@ describe("initialFrame", () => {
     expect(initialFrame(floorLayout, WIDE_VIEW)).toEqual({ x: 0, y: 0, w: floorLayout.width, h: floorLayout.height });
   });
 
-  it("opens on the main factory when the floor has several", () => {
-    const floorLayoutOfSeveralFactories = structuredClone(floorLayout);
-    floorLayoutOfSeveralFactories.factories.push({ factoryKey: "From us", name: "From us", rect: { x: floorLayout.width + 60, y: 0, w: 30, h: 20 }, lineKeys: [] });
-    floorLayoutOfSeveralFactories.width = floorLayout.width + 90;
-    expect(initialFrame(floorLayoutOfSeveralFactories, WIDE_VIEW)).toEqual(factoryFrame(floorLayoutOfSeveralFactories, "main"));
+  it("opens on the first factory when the floor has several", () => {
+    expect(initialFrame(floorLayoutOfThreeFactories, WIDE_VIEW)).toEqual(factoryFrame(floorLayoutOfThreeFactories, "Main"));
+  });
+
+  it("frames the height of the first factory, inside it, on a phone when the floor has several", () => {
+    const firstFactoryRect = floorLayoutOfThreeFactories.factories[0]!.rect;
+    const frameRect = initialFrame(floorLayoutOfThreeFactories, PHONE_VIEW);
+    expect([frameRect.y, frameRect.h]).toEqual([firstFactoryRect.y, firstFactoryRect.h]);
+    expect(frameRect.x).toBeGreaterThanOrEqual(firstFactoryRect.x);
+    expect(frameRect.x + frameRect.w).toBeLessThanOrEqual(firstFactoryRect.x + firstFactoryRect.w);
   });
 
   describe("the frame of a phone", () => {
