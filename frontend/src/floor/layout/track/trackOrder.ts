@@ -1,7 +1,6 @@
 // The order of the tracks inside each factory: which of its tracks may lead to which of the factories it is linked to.
 import { compareColumnThenRow, compareRowThenColumn } from "../zone/zoneOrder";
 import type { TrackedFactory } from "./gate";
-import { linkedFactoryPairs } from "./linkedFactoryPairs";
 
 /** Two factories linked by a track, and which of the tracks of each it is. */
 export interface FactoryLink {
@@ -16,8 +15,12 @@ export interface FactoryLink {
  * One link per pair of factories linked by a track, in the order of the chain they form. The two tracks of a factory come in the order of the zones
  * they lead to: from top to bottom in a train station, from left to right in a yard.
  */
-export function linksInZoneOrder(trackedFactories: TrackedFactory[]): FactoryLink[] {
-  const factoryPairs = linkedFactoryPairs(trackedFactories);
+export function linksInZoneOrder(trackedFactories: TrackedFactory[], linkedFactoryKeyPairs: [string, string][]): FactoryLink[] {
+  const trackedFactoryOf = (factoryKey: string) => trackedFactories.find((trackedFactory) => trackedFactory.factoryKey === factoryKey)!;
+  const factoryPairs = linkedFactoryKeyPairs.map(([firstFactoryKey, secondFactoryKey]): [TrackedFactory, TrackedFactory] => [
+    trackedFactoryOf(firstFactoryKey),
+    trackedFactoryOf(secondFactoryKey),
+  ]);
   return factoryPairs.map(([firstTrackedFactory, secondTrackedFactory]) => ({
     firstTrackedFactory,
     secondTrackedFactory,

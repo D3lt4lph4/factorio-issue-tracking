@@ -26,21 +26,22 @@ interface RouteChoice {
 const NOTHING_CHOSEN: RouteChoice = { trackRoutes: [], trackCrossingCounts: { crossingCountWithinFactories: 0, crossingCountBetweenFactories: 0 }, totalLength: 0 };
 
 /**
- * One route per pair of linked factories, in the order of the chain. First of all a track should not cross itself nor the other track of a factory
+ * One route per pair of `linkedFactoryKeyPairs`, in the order of the chain. First of all a track should not cross itself nor the other track of a factory
  * it passes; then the tracks should cross as little as they can; then they should be short.
  * The routes are chosen track by track along the chain, always from the best few choices for the tracks before.
  */
-export function routeTracks(trackedFactories: TrackedFactory[]): TrackRoute[] {
-  const routeChoice = bestRouteChoice(trackedFactories, KEPT_CHOICE_COUNT);
+export function routeTracks(trackedFactories: TrackedFactory[], linkedFactoryKeyPairs: [string, string][]): TrackRoute[] {
+  const factoryLinks = linksInZoneOrder(trackedFactories, linkedFactoryKeyPairs);
+  const routeChoice = bestRouteChoice(factoryLinks, { trackedFactories, keptChoiceCount: KEPT_CHOICE_COUNT });
   if (routeChoice.trackCrossingCounts.crossingCountWithinFactories === 0) {
     return routeChoice.trackRoutes;
   }
-  return bestRouteChoice(trackedFactories, KEPT_CHOICE_COUNT_WHEN_CROSSING).trackRoutes;
+  return bestRouteChoice(factoryLinks, { trackedFactories, keptChoiceCount: KEPT_CHOICE_COUNT_WHEN_CROSSING }).trackRoutes;
 }
 
-function bestRouteChoice(trackedFactories: TrackedFactory[], keptChoiceCount: number): RouteChoice {
+function bestRouteChoice(factoryLinks: FactoryLink[], { trackedFactories, keptChoiceCount }: { trackedFactories: TrackedFactory[]; keptChoiceCount: number }): RouteChoice {
   const zoneGrid = layZoneGrid(trackedFactories, NO_LANES);
-  const bestRouteChoices = linksInZoneOrder(trackedFactories).reduce(
+  const bestRouteChoices = factoryLinks.reduce(
     (routeChoices, factoryLink) => {
       const continuedRouteChoices = routeChoices.flatMap((routeChoice) => continuationsOf(routeChoice, factoryLink, zoneGrid));
       return bestOf(continuedRouteChoices, { trackedFactories, keptChoiceCount });

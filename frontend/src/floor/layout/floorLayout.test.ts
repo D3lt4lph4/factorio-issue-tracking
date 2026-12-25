@@ -12,7 +12,7 @@ import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
-import { RAIL_WIDTH, TRACK_PITCH } from "./floorMeasures";
+import { CORRIDOR_BASE_WIDTH, RAIL_WIDTH, TRACK_PITCH } from "./floorMeasures";
 import { groundOf } from "./fixtures/trackSides";
 import type { TrackLayout } from "./track/trackLayout";
 import { sidesOf } from "./track/trackSide";
@@ -711,13 +711,13 @@ describe("layoutFloor", () => {
     });
   });
 
-  it("stands the factories at least 60 tiles apart", () => {
+  it("stands the factories at least the base width of a corridor apart", () => {
     const rects = threeFactories().factories.map((each) => each.rect);
     for (let firstIndex = 0; firstIndex < rects.length; firstIndex += 1) {
       for (let secondIndex = firstIndex + 1; secondIndex < rects.length; secondIndex += 1) {
         const acrossDistance = Math.max(rects[secondIndex]!.x - right(rects[firstIndex]!), rects[firstIndex]!.x - right(rects[secondIndex]!));
         const downDistance = Math.max(rects[secondIndex]!.y - bottom(rects[firstIndex]!), rects[firstIndex]!.y - bottom(rects[secondIndex]!));
-        expect(Math.max(acrossDistance, downDistance)).toBeGreaterThanOrEqual(60);
+        expect(Math.max(acrossDistance, downDistance)).toBeGreaterThanOrEqual(CORRIDOR_BASE_WIDTH);
       }
     }
   });

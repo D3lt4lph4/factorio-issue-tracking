@@ -120,7 +120,7 @@ export const GROUP_FRAME_REACH_BEYOND_PLATFORMS = 0.1;
 /** Between the frame of a group and the edge of the room for the names of the groups. */
 export const GROUP_FRAME_GAP_INSIDE_NAME_ROOM = 0.25;
 
-/** The open ground between two neighbouring zones that hold factories, before room is added for the lanes of the tracks. */
+/** The open ground between two neighbouring zones that hold factories, and on each side of an empty zone column or row between them, before room is added for the lanes of the tracks. */
 export const CORRIDOR_BASE_WIDTH = 60;
 /** The side a zone column or a zone row without any factory keeps between two that have some. */
 export const EMPTY_ZONE_SIDE = 30;

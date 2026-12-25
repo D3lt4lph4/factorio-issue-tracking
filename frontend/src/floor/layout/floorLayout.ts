@@ -2,8 +2,9 @@
 // Pure TypeScript: no drawing library, no Vue, no fetching.
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
+import type { OrePatch } from "../../api/generated/OrePatch";
 import { type ColumnFactoryContentLayout, type GroupLayout, layColumnFactory } from "./factory/columnFactoryLayout";
-import { formFactories } from "./factory/factoryFormation";
+import { type FormedFactory, formFactories } from "./factory/factoryFormation";
 import { type FactoryLayout, type MeasuredFactory, measureFactory } from "./factory/factoryLayout";
 import { layRowFactory, type RowFactoryContentLayout } from "./factory/rowFactoryLayout";
 import type { BeltJunctionLayout, FedLineLayout, MergerLayout } from "./feederLayout";
@@ -64,8 +65,10 @@ export interface FloorLayout {
 
 /** The factories stand in their zones, linked into one chain by closed tracks. */
 export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
-  const measuredFactories = measureFactories(floorConfiguration, floorSnapshot);
-  const { zoneGrid, trackLayouts } = layTracks(routeTracks(measuredFactories), measuredFactories);
+  const formedFactories = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
+  const linkedFactoryKeyPairs = linkedFactoryPairs(formedFactories).map(([factory, nextFactory]): [string, string] => [factory.factoryKey, nextFactory.factoryKey]);
+  const measuredFactories = measureFactories(formedFactories, { linkedFactoryKeyPairs, orePatches: floorSnapshot.ore_patches });
+  const { zoneGrid, trackLayouts } = layTracks(routeTracks(measuredFactories, linkedFactoryKeyPairs), measuredFactories);
   return joinFactories({
     laidFactories: measuredFactories.map((measuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
     trackLayouts,
@@ -73,12 +76,14 @@ export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapsho
   });
 }
 
-function measureFactories(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): MeasuredFactory[] {
-  const formedFactories = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
-  const factoryPairs = linkedFactoryPairs(formedFactories);
+/** A factory takes room for one track per pair of linked factories it is in. */
+function measureFactories(
+  formedFactories: FormedFactory[],
+  { linkedFactoryKeyPairs, orePatches }: { linkedFactoryKeyPairs: [string, string][]; orePatches: OrePatch[] },
+): MeasuredFactory[] {
   return formedFactories.map((formedFactory) => {
-    const trackCount = factoryPairs.filter((factoryPair) => factoryPair.includes(formedFactory)).length;
-    return measureFactory(formedFactory, { orePatches: floorSnapshot.ore_patches, trackCount });
+    const trackCount = linkedFactoryKeyPairs.filter((linkedFactoryKeys) => linkedFactoryKeys.includes(formedFactory.factoryKey)).length;
+    return measureFactory(formedFactory, { orePatches, trackCount });
   });
 }
 
