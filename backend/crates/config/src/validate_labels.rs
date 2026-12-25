@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 
 use crate::configuration_fault::ConfigurationFault;
@@ -8,7 +9,7 @@ use crate::validated::{Validated, sound_unless};
 
 /// One use of a label by a line, for a step, an exit, the storage or a parked tank.
 struct LabelUse<'a> {
-    label: &'a str,
+    label: &'a Label,
     /// For the error message, for example "step `Review` of line `development`".
     description: String,
     /// The step, exit, storage or parked tank carrying the label.
@@ -20,14 +21,14 @@ struct LabelUse<'a> {
 /// (`may_share_label`). Each use of a label is compared with the last one before it.
 pub fn validate_labels(lines: &[Line]) -> Validated<()> {
     let mut placed_faults = vec![];
-    let mut last_label_uses: HashMap<&str, LabelUse> = HashMap::new();
+    let mut last_label_uses: HashMap<&Label, LabelUse> = HashMap::new();
     for label_use in lines.iter().flat_map(label_uses) {
         if let Some(earlier_use) = last_label_uses.get(label_use.label)
             && !may_share_label(earlier_use.line, label_use.line)
         {
             placed_faults.push(
                 ConfigurationFault::DuplicateLabel {
-                    label: label_use.label.to_string(),
+                    label: label_use.label.clone(),
                     first_use: earlier_use.description.clone(),
                     second_use: label_use.description.clone(),
                 }
@@ -247,7 +248,7 @@ mod tests {
             let mut line = line(key)
                 .with_step_label(SHARED_LABEL)
                 .with_exit_label(&format!("{key}::out"));
-            line.category = self.category.map(str::to_string);
+            line.category = self.category.map(Label::from);
             line.only = self.has_only.then_some(LineOnly {
                 client: None,
                 by_email: Some(true),
@@ -346,7 +347,7 @@ mod tests {
     #[test]
     fn a_label_used_twice_on_one_line_is_rejected_even_when_the_line_has_an_only() {
         let mut line = DEV_ONLY.with_key("a");
-        line.exits[0].label = SHARED_LABEL.to_string();
+        line.exits[0].label = Label::from(SHARED_LABEL);
         assert!(validate_labels(&[line]).is_err());
     }
 

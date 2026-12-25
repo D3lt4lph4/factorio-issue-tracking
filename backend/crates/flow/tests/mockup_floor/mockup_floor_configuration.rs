@@ -5,6 +5,7 @@ use factory_domain::factory_flow::FactoryFlow;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::label::Label;
 use factory_domain::line::{Exit, Line, LineDestination, Shipping};
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::zone::Zone;
@@ -54,7 +55,7 @@ fn functional_line() -> Line {
         ],
         exits: vec![Exit {
             name: "Closed without development".to_string(),
-            label: "functional::no-dev".to_string(),
+            label: Label::from("functional::no-dev"),
         }],
         ..line_feeding_development()
     }
@@ -146,7 +147,7 @@ fn development_line() -> Line {
 fn step(label: &str) -> Step {
     Step {
         name: String::new(),
-        label: label.to_string(),
+        label: Label::from(label),
         places: 1,
         expected_days: 1.0,
         requires: vec![],

@@ -62,6 +62,7 @@ mod tests {
 
     use super::*;
     use crate::test_fixtures::{DOING_ADDRESS, example_layout, example_now, issue_created_at};
+    use factory_domain::label::Label;
 
     /// The development line with some of the four places of its first step taken, and what its storage holds.
     struct DevelopmentLine {
@@ -143,7 +144,7 @@ mod tests {
         development_line.pull();
         assert_eq!(
             development_line.world.issue(issue_id).labels,
-            ["priority::1", "dev::doing"]
+            [Label::from("priority::1"), Label::from("dev::doing")]
         );
     }
 

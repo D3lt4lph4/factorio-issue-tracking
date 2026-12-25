@@ -25,7 +25,7 @@
               "days_in_step": 1.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "item_schedule": "on_track",
+              "work_item_deadline_status": "on_track",
               "item_warnings": [],
               "item_place": "in_work",
               "item_merge_requests": []
@@ -132,7 +132,7 @@
               "days_in_step": 11.25,
               "expected_days": 2.0,
               "age_tone": "beyond",
-              "item_schedule": "late",
+              "work_item_deadline_status": "late",
               "item_warnings": [],
               "item_place": "in_work",
               "item_merge_requests": []
@@ -149,7 +149,7 @@
               "days_in_step": 5.25,
               "expected_days": 2.0,
               "age_tone": "beyond",
-              "item_schedule": "at_risk",
+              "work_item_deadline_status": "at_risk",
               "item_warnings": [
                 {
                   "kind": "several_steps"
@@ -170,7 +170,7 @@
               "days_in_step": 2.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "item_schedule": "at_risk",
+              "work_item_deadline_status": "at_risk",
               "item_warnings": [],
               "item_place": "waiting",
               "item_merge_requests": []
@@ -187,7 +187,7 @@
               "days_in_step": 2.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "item_schedule": "on_track",
+              "work_item_deadline_status": "on_track",
               "item_warnings": [],
               "item_place": "waiting",
               "item_merge_requests": []
@@ -204,7 +204,7 @@
               "days_in_step": 0.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "check_failed",
@@ -241,7 +241,7 @@
               "days_in_step": 3.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "item_schedule": "on_track",
+              "work_item_deadline_status": "on_track",
               "item_warnings": [
                 {
                   "kind": "several_steps"
@@ -271,7 +271,7 @@
               "days_in_step": 1.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "item_schedule": "at_risk",
+              "work_item_deadline_status": "at_risk",
               "item_warnings": [
                 {
                   "kind": "no_merge_request"
@@ -294,7 +294,7 @@
               "days_in_step": 0.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "item_schedule": "on_track",
+              "work_item_deadline_status": "on_track",
               "item_warnings": [
                 {
                   "kind": "no_reviewer",
@@ -344,7 +344,7 @@
               "days_in_step": 32.25,
               "expected_days": 0.5,
               "age_tone": "beyond",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "several_steps"
@@ -368,7 +368,7 @@
               "days_in_step": 1.25,
               "expected_days": 0.5,
               "age_tone": "beyond",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "no_due_date"
@@ -389,7 +389,7 @@
               "days_in_step": 0.25,
               "expected_days": 0.5,
               "age_tone": "within",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "no_due_date"
@@ -696,7 +696,7 @@
               "days_in_step": 0.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "no_due_date"
@@ -727,7 +727,7 @@
               "days_in_step": 11.25,
               "expected_days": 2.0,
               "age_tone": "beyond",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "no_due_date"
@@ -836,7 +836,7 @@
               "days_in_step": 2.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "no_due_date"
@@ -950,7 +950,7 @@
               "days_in_step": 3.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "item_schedule": "none",
+              "work_item_deadline_status": "none",
               "item_warnings": [
                 {
                   "kind": "no_due_date"
@@ -1057,7 +1057,7 @@
               "days_in_step": 2.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "item_schedule": "on_track",
+              "work_item_deadline_status": "on_track",
               "item_warnings": [],
               "item_place": "in_work",
               "item_merge_requests": []

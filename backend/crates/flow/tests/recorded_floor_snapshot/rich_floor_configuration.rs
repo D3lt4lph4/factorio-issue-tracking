@@ -9,6 +9,7 @@ use factory_domain::feature::{Feature, FeatureState};
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::label::Label;
 use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::storage::Storage;
@@ -74,7 +75,7 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
             Client {
                 key: "haropa".to_string(),
                 name: "Haropa".to_string(),
-                label: Some("Haropa".to_string()),
+                label: Some(Label::from("Haropa")),
                 projects: vec!["acme/clients/haropa".to_string()],
             },
             Client {
@@ -117,10 +118,10 @@ pub fn rich_features() -> Vec<Feature> {
 /// Feeds the development line, whose first station is a bottleneck: its own station is blocked.
 fn specification_line() -> Line {
     Line {
-        category: Some("cat::spec".to_string()),
+        category: Some(Label::from("cat::spec")),
         exits: vec![Exit {
             name: "Closed without development".to_string(),
-            label: "spec::no-dev".to_string(),
+            label: Label::from("spec::no-dev"),
         }],
         destination: LineDestination::Feeds {
             line: "development".to_string(),
@@ -131,31 +132,31 @@ fn specification_line() -> Line {
 
 fn development_line() -> Line {
     Line {
-        category: Some("cat::dev".to_string()),
+        category: Some(Label::from("cat::dev")),
         storage: Some(Storage {
             name: "Backlog".to_string(),
-            label: "dev::backlog".to_string(),
+            label: Label::from("dev::backlog"),
             capacity: Some(3),
             priority_prefix: "priority::".to_string(),
         }),
         exits: vec![
             Exit {
                 name: "Dropped".to_string(),
-                label: "dev::dropped".to_string(),
+                label: Label::from("dev::dropped"),
             },
             Exit {
                 name: "Duplicate".to_string(),
-                label: "dev::duplicate".to_string(),
+                label: Label::from("dev::duplicate"),
             },
         ],
         parked: vec![
             ParkedTank {
                 name: "On hold".to_string(),
-                label: "dev::on-hold".to_string(),
+                label: Label::from("dev::on-hold"),
             },
             ParkedTank {
                 name: "Waiting for the client".to_string(),
-                label: "waiting::client".to_string(),
+                label: Label::from("waiting::client"),
             },
         ],
         ..line_with_steps(
@@ -209,16 +210,16 @@ fn haropa_line() -> Line {
 /// The last belt: takes every support request the first two leave.
 fn support_line() -> Line {
     Line {
-        category: Some("cat::support".to_string()),
+        category: Some(Label::from("cat::support")),
         storage: Some(Storage {
             name: "Inbox".to_string(),
-            label: "support::inbox".to_string(),
+            label: Label::from("support::inbox"),
             capacity: Some(10),
             priority_prefix: "urgency::".to_string(),
         }),
         parked: vec![ParkedTank {
             name: "Stale".to_string(),
-            label: "support::stale".to_string(),
+            label: Label::from("support::stale"),
         }],
         factory_name: CLIENTS_FACTORY_NAME.to_string(),
         ships_by: Shipping::Train,
@@ -233,7 +234,7 @@ fn support_line() -> Line {
 /// Takes only the bugs that carry no category of another line.
 fn bugs_line() -> Line {
     Line {
-        category: Some("kind::bug".to_string()),
+        category: Some(Label::from("kind::bug")),
         only: Some(LineOnly {
             client: None,
             by_email: None,
@@ -248,7 +249,7 @@ fn operations_line() -> Line {
     Line {
         storage: Some(Storage {
             name: "Planned".to_string(),
-            label: "ops::planned".to_string(),
+            label: Label::from("ops::planned"),
             capacity: None,
             priority_prefix: "priority::".to_string(),
         }),
@@ -280,7 +281,7 @@ fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
 fn step(label: &str) -> Step {
     Step {
         name: format!("Step {label}"),
-        label: label.to_string(),
+        label: Label::from(label),
         places: 1,
         expected_days: 2.0,
         requires: vec![],

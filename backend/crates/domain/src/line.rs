@@ -1,6 +1,7 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::label::Label;
 use crate::step::Step;
 use crate::storage::Storage;
 
@@ -18,7 +19,7 @@ pub struct Line {
     /// Where items wait before the first step until they are started; `None` when the line has none.
     pub storage: Option<Storage>,
     /// The label every work item of this line should carry, for example `cat::dev`; `None` when the line names none.
-    pub category: Option<String>,
+    pub category: Option<Label>,
     /// Which work items the line takes among those carrying its labels; `None` takes them all.
     pub only: Option<LineOnly>,
     /// What carries away the finished work items of a line that ends.
@@ -37,7 +38,7 @@ pub struct Line {
 #[ts(export)]
 pub struct ParkedTank {
     pub name: String,
-    pub label: String,
+    pub label: Label,
 }
 
 /// What carries away the finished work items at the end of a line: the rocket of its own silo, or the train that
@@ -81,5 +82,5 @@ pub enum LineDestination {
 #[ts(export)]
 pub struct Exit {
     pub name: String,
-    pub label: String,
+    pub label: Label,
 }

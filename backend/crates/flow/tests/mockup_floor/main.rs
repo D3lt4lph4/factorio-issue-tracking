@@ -6,6 +6,7 @@ mod mockup_instants;
 mod mockup_issues;
 mod mockup_synced_floor;
 
+use factory_domain::label::Label;
 use factory_flow::{
     FeatureProgress, FloorSnapshot, SnapshotPeriod, StationFloor, StationState, StuckAt,
     floor_snapshot,
@@ -33,7 +34,7 @@ fn station_floor(step_label: &str) -> StationFloor {
         .line_floors
         .into_iter()
         .flat_map(|line_floor| line_floor.station_floors)
-        .find(|station_floor| station_floor.step_label == step_label)
+        .find(|station_floor| station_floor.step_label.as_str() == step_label)
         .unwrap()
 }
 
@@ -78,7 +79,7 @@ fn review_has_three_items_lacking_a_merge_request_or_reviewer() {
 fn billing_and_portal_are_stuck_in_review_but_erp_sync_is_not() {
     let in_review = Some(StuckAt {
         line_key: "development".to_string(),
-        step_label: "dev::review".to_string(),
+        step_label: Label::from("dev::review"),
     });
     assert_eq!(feature_progress(BILLING_FEATURE_ID).stuck_at, in_review);
     assert_eq!(feature_progress(PORTAL_FEATURE_ID).stuck_at, in_review);

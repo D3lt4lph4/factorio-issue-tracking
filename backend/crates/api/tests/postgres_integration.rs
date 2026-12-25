@@ -20,6 +20,7 @@ use factory_config::{
 use factory_domain::feature::{FeatureAtSource, FeatureState};
 use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::iteration::Iteration;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
@@ -68,7 +69,7 @@ fn work_item_of(id: i64) -> WorkItem {
         created_at: december(1),
         updated_at: december(2),
         closed_at: None,
-        labels: vec!["dev::doing".to_string()],
+        labels: vec![Label::from("dev::doing")],
         created_by_email: false,
     }
 }
@@ -84,7 +85,7 @@ fn synced_work_item_of(id: i64) -> SyncedWorkItem {
         }],
         label_changes: vec![LabelChange {
             work_item_id: id,
-            label: "dev::doing".to_string(),
+            label: Label::from("dev::doing"),
             action: LabelAction::Added,
             changed_at: december(3),
         }],
@@ -168,7 +169,7 @@ fn changed_synced_work_item() -> SyncedWorkItem {
     synced_work_item.features.clear();
     synced_work_item.label_changes.push(LabelChange {
         work_item_id: 7,
-        label: "dev::doing".to_string(),
+        label: Label::from("dev::doing"),
         action: LabelAction::Removed,
         changed_at: december(5),
     });
@@ -604,9 +605,9 @@ fn released_work_item_of(
     let mut synced_work_item = synced_work_item_of(id);
     synced_work_item.work_item.state = "closed".to_string();
     synced_work_item.work_item.closed_at = Some(closed_at);
-    synced_work_item.work_item.labels = vec!["dev::release".to_string()];
+    synced_work_item.work_item.labels = vec![Label::from("dev::release")];
     synced_work_item.work_item.iteration = Some(iteration.clone());
-    synced_work_item.label_changes[0].label = "dev::release".to_string();
+    synced_work_item.label_changes[0].label = Label::from("dev::release");
     synced_work_item
 }
 
@@ -773,7 +774,7 @@ async fn saving_a_work_item_again_keeps_its_open_feature_with_its_full_address()
 /// An open work item carrying exactly these labels, whose adding was never read.
 fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
     let mut synced_work_item = synced_work_item_of(id);
-    synced_work_item.work_item.labels = labels.iter().map(|label| label.to_string()).collect();
+    synced_work_item.work_item.labels = labels.iter().copied().map(Label::from).collect();
     synced_work_item.label_changes.clear();
     synced_work_item
 }
@@ -873,8 +874,9 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
 /// The floor with one work item, of priority 2, in the storage of the development line.
 async fn get_floor_with_a_stored_item(test_database: &TestDatabase) -> Value {
     let mut synced_work_item = synced_work_item_of(9);
-    synced_work_item.work_item.labels = vec!["dev::backlog".to_string(), "priority::2".to_string()];
-    synced_work_item.label_changes[0].label = "dev::backlog".to_string();
+    synced_work_item.work_item.labels =
+        vec![Label::from("dev::backlog"), Label::from("priority::2")];
+    synced_work_item.label_changes[0].label = Label::from("dev::backlog");
     save_all(test_database, &[synced_work_item]).await;
     get_floor(test_database).await
 }

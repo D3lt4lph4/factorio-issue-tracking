@@ -51,7 +51,7 @@ pub fn priority_number_of(issue: &Issue, priority_prefix: &str) -> Option<u32> {
     issue
         .labels
         .iter()
-        .filter_map(|label| label.strip_prefix(priority_prefix)?.parse().ok())
+        .filter_map(|label| label.after_prefix(priority_prefix)?.parse().ok())
         .min()
 }
 

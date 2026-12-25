@@ -107,6 +107,7 @@ mod tests {
     use crate::line_floor::exit_count::ExitCount;
     use crate::line_floor::station_state::StationState;
     use crate::test_fixtures::*;
+    use factory_domain::label::Label;
 
     fn nothing_synced() -> SyncedFloor {
         SyncedFloor::default()
@@ -185,7 +186,7 @@ mod tests {
         assert_eq!(
             floor_snapshot.line_floors[0].exit_counts,
             vec![ExitCount {
-                label: "spec::no-dev".to_string(),
+                label: Label::from("spec::no-dev"),
                 work_item_count: 2
             }]
         );

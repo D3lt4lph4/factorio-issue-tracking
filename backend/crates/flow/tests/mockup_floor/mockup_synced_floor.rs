@@ -2,6 +2,7 @@
 
 use chrono::{NaiveDate, TimeZone, Utc};
 use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::synced_floor::SyncedFloor;
@@ -33,7 +34,7 @@ fn add_issue(synced_floor: &mut SyncedFloor, mockup_issue: &MockupIssue) {
     });
     synced_floor.label_changes.push(LabelChange {
         work_item_id: mockup_issue.id,
-        label: mockup_issue.step_label.to_string(),
+        label: Label::from(mockup_issue.step_label),
         action: LabelAction::Added,
         changed_at: working_days_before(mockup_issue.days_in_step),
     });
@@ -105,7 +106,7 @@ fn work_item(id: i64, title: &str, label: &str) -> WorkItem {
         created_at: Utc.with_ymd_and_hms(2026, 9, 1, 0, 0, 0).unwrap(),
         updated_at: now(),
         closed_at: None,
-        labels: vec![label.to_string()],
+        labels: vec![Label::from(label)],
         created_by_email: false,
     }
 }

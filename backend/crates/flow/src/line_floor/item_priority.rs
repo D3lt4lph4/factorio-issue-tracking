@@ -7,7 +7,7 @@ pub fn item_priority(work_item: &WorkItem, prefix: &str) -> Option<u32> {
     work_item
         .labels
         .iter()
-        .filter_map(|label| label.strip_prefix(prefix)?.trim().parse::<u32>().ok())
+        .filter_map(|label| label.after_prefix(prefix)?.trim().parse::<u32>().ok())
         .min()
 }
 

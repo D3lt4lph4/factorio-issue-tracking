@@ -1,9 +1,10 @@
 //! Every label a line declares: those of its steps, its exits, its storage and its parked tanks.
 
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 
 /// The category is not one of them: it says which work items the line takes, not where they are on it.
-pub fn line_labels(line: &Line) -> impl Iterator<Item = &String> {
+pub fn line_labels(line: &Line) -> impl Iterator<Item = &Label> {
     line.steps
         .iter()
         .map(|step| &step.label)
@@ -25,7 +26,9 @@ mod tests {
         let line_with_parked_tank = line_with_storage.with_parked_tank("dev::on-hold");
         let whole_line = line_with_parked_tank.in_category("cat::dev");
         assert_eq!(
-            line_labels(&whole_line).collect::<Vec<_>>(),
+            line_labels(&whole_line)
+                .map(Label::as_str)
+                .collect::<Vec<_>>(),
             vec!["dev::doing", "dev::wont-do", "dev::backlog", "dev::on-hold"]
         );
     }

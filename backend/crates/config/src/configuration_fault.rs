@@ -1,3 +1,4 @@
+use factory_domain::label::Label;
 use factory_domain::zone::Zone;
 
 /// Everything the checks can find wrong in a written configuration; each message names the factory, line, step or check at fault.
@@ -13,7 +14,7 @@ pub enum ConfigurationFault {
         "label `{label}` is used twice: by {first_use} and by {second_use}; labels must be unique"
     )]
     DuplicateLabel {
-        label: String,
+        label: Label,
         first_use: String,
         second_use: String,
     },
@@ -132,7 +133,7 @@ pub enum ConfigurationFault {
         "category `{category}` is declared by two lines, `{first_line_key}` and `{second_line_key}`; a category names one line"
     )]
     DuplicateCategory {
-        category: String,
+        category: Label,
         first_line_key: String,
         second_line_key: String,
     },

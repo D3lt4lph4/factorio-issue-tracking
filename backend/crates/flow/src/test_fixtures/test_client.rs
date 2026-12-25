@@ -1,4 +1,5 @@
 use factory_domain::client::Client;
+use factory_domain::label::Label;
 
 /// A client named after its key, told by no label nor project yet.
 pub fn client(key: &str) -> Client {
@@ -17,7 +18,7 @@ pub trait ClientBuilder {
 
 impl ClientBuilder for Client {
     fn told_by_label(mut self, label: &str) -> Self {
-        self.label = Some(label.to_string());
+        self.label = Some(Label::from(label));
         self
     }
 

@@ -29,6 +29,25 @@ interface Piece {
   at(distance: number): PathPoint;
 }
 
+/** The way a side of the track heads: a step of length 1 along it, `dy` growing downwards. */
+interface Heading {
+  dx: number;
+  dy: number;
+}
+
+/** Which way the track turns at a corner, as seen on screen. */
+type TurnDirection = "clockwise" | "anticlockwise";
+
+/** The two sides meet at a right angle: a track has no corner that turns nothing. */
+function turnDirectionBetween(heading: Heading, nextHeading: Heading): TurnDirection {
+  return heading.dx * nextHeading.dy - heading.dy * nextHeading.dx > 0 ? "clockwise" : "anticlockwise";
+}
+
+/** An angle grows clockwise on screen, where y grows downwards. */
+function angleSignOf(turnDirection: TurnDirection): 1 | -1 {
+  return turnDirection === "clockwise" ? 1 : -1;
+}
+
 /** `cornerPoints` are those of the centre line, in tiles, in the order a train runs them. */
 export function trackPath(cornerPoints: Point[]): TrackPath {
   const points = cornerPoints.map(({ x, y }) => ({ x: x * TILE, y: y * TILE }));
@@ -64,9 +83,9 @@ export function trackPath(cornerPoints: Point[]): TrackPath {
     pieces.push(straight);
     length += straight.length;
 
-    // The quarter turn into the next side: clockwise on screen when `turn` is positive.
+    // The quarter turn into the next side.
     const next = sides[(index + 1) % sides.length]!;
-    const turn = Math.sign(dx * next.dy - dy * next.dx);
+    const turnSign = angleSignOf(turnDirectionBetween(side, next));
     const end = corner(index + 1);
     const centreX = end.x - dx * nextRadius + next.dx * nextRadius;
     const centreY = end.y - dy * nextRadius + next.dy * nextRadius;
@@ -75,8 +94,8 @@ export function trackPath(cornerPoints: Point[]): TrackPath {
       startDistance: length,
       length: (Math.PI / 2) * nextRadius,
       at: (distance: number) => {
-        const turnAngle = firstAngle + (turn * distance) / nextRadius;
-        return { x: centreX + nextRadius * Math.cos(turnAngle), y: centreY + nextRadius * Math.sin(turnAngle), angle: turnAngle + (turn * Math.PI) / 2 };
+        const turnAngle = firstAngle + (turnSign * distance) / nextRadius;
+        return { x: centreX + nextRadius * Math.cos(turnAngle), y: centreY + nextRadius * Math.sin(turnAngle), angle: turnAngle + (turnSign * Math.PI) / 2 };
       },
     };
     pieces.push(arc);

@@ -17,7 +17,7 @@ pub(crate) async fn insert_missing(
              ON CONFLICT (work_item_id, label, action, changed_at) DO NOTHING",
         )
         .bind(label_change.work_item_id)
-        .bind(&label_change.label)
+        .bind(label_change.label.as_str())
         .bind(label_change.action.stored_word())
         .bind(label_change.changed_at)
         .execute(&mut *connection)
@@ -41,7 +41,7 @@ fn from_row(row: PgRow) -> Result<LabelChange, sqlx::Error> {
     let action_word: String = row.try_get("action")?;
     Ok(LabelChange {
         work_item_id: row.try_get("work_item_id")?,
-        label: row.try_get("label")?,
+        label: row.try_get::<String, _>("label")?.into(),
         action: LabelAction::from_stored_word(&action_word, "action")?,
         changed_at: row.try_get("changed_at")?,
     })

@@ -2,6 +2,7 @@
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -118,7 +119,7 @@ pub fn example_world(gitlab_layout: &GitlabLayout) -> World {
 pub struct ExampleIssue {
     created_at: DateTime<Utc>,
     project_path: String,
-    labels: Vec<String>,
+    labels: Vec<Label>,
 }
 
 pub fn issue_created_at(created_at: DateTime<Utc>) -> ExampleIssue {
@@ -137,8 +138,7 @@ impl ExampleIssue {
 
     /// Adds labels, all received when the issue is created.
     pub fn labelled(mut self, labels: &[&str]) -> Self {
-        self.labels
-            .extend(labels.iter().map(|label| label.to_string()));
+        self.labels.extend(labels.iter().copied().map(Label::from));
         self
     }
 

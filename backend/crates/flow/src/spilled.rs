@@ -3,6 +3,7 @@
 //! A line that is only for some work items claims only those.
 
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 
 use crate::line_labels::line_labels;
@@ -13,7 +14,7 @@ pub fn spilled_from_line(
     floor_configuration: &FloorConfiguration,
     work_item: &WorkItem,
 ) -> Option<usize> {
-    let carries = |label: &String| work_item.labels.contains(label);
+    let carries = |label: &Label| work_item.labels.contains(label);
     floor_configuration
         .lines
         .iter()

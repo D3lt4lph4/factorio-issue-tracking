@@ -392,7 +392,7 @@ exports[`the panel beside the floor > counts the work items of a station that do
 <span>user-d</span>
 <span>In work</span>
 <span class="tone-beyond">10.1 d of 4 d</span>
-<span class="schedule-on_track">On track</span>
+<span class="deadline-on_track">On track</span>
 </div>
 <div class="chips">
 <!--[-->
@@ -466,7 +466,7 @@ exports[`the panel beside the floor > shows a bottleneck with its work items, hi
 <span>user-c</span>
 <span>In work</span>
 <span class="tone-beyond">5.1 d of 2 d</span>
-<span class="schedule-on_track">On track</span>
+<span class="deadline-on_track">On track</span>
 </div>
 <div class="chips">
 <!--[-->
@@ -493,7 +493,7 @@ exports[`the panel beside the floor > shows a bottleneck with its work items, hi
 <span>Unassigned</span>
 <span>In work</span>
 <span class="tone-beyond">4.1 d of 2 d</span>
-<span class="schedule-on_track">On track</span>
+<span class="deadline-on_track">On track</span>
 </div>
 <div class="chips">
 <!--[-->
@@ -514,7 +514,7 @@ exports[`the panel beside the floor > shows a bottleneck with its work items, hi
 <span>user-d</span>
 <span>Waiting</span>
 <span class="tone-up_to_twice">3.1 d of 2 d</span>
-<span class="schedule-on_track">On track</span>
+<span class="deadline-on_track">On track</span>
 </div>
 <div class="chips">
 <!--[-->

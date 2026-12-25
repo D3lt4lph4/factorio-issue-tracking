@@ -4,6 +4,7 @@ use std::path::Path;
 
 use chrono::{DateTime, Duration, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
 use factory_domain::label_change::LabelChange;
 use factory_gitlab::{GitlabClient, Issue, IssuesToRead};
 use factory_simulator::gitlab_layout::GitlabLayout;
@@ -102,7 +103,7 @@ fn has_label(issue: &Issue, label: &str) -> bool {
         .work_item
         .labels
         .iter()
-        .any(|own_label| own_label == label)
+        .any(|own_label| own_label.as_str() == label)
 }
 
 #[tokio::test]
@@ -166,7 +167,7 @@ async fn the_label_changes_of_an_issue_in_review_tell_when_it_entered() {
     assert!(
         label_changes
             .iter()
-            .any(|label_change| label_change.label == "dev::review")
+            .any(|label_change| label_change.label == Label::from("dev::review"))
     );
 }
 

@@ -16,6 +16,7 @@ use factory_domain::feature::{FeatureAtSource, FeatureState};
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::gitlab_scope_part::GitlabScopePart;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::work_item::WorkItem;
@@ -206,7 +207,10 @@ async fn an_issue_becomes_a_work_item_with_all_it_says() {
     assert_eq!(work_item.id, 76);
     assert_eq!(work_item.project_path, "example-group/connectors");
     assert_eq!(work_item.assignees, ["user-a"]);
-    assert_eq!(work_item.labels, ["dev::review", "feature::Billing"]);
+    assert_eq!(
+        work_item.labels,
+        [Label::from("dev::review"), Label::from("feature::Billing")]
+    );
     assert_eq!(work_item.iteration.unwrap().title, "Sprint 12");
     assert_eq!(work_item.due_date.unwrap().to_string(), "2027-01-15");
 }
@@ -464,7 +468,7 @@ async fn label_changes() -> Vec<LabelChange> {
 #[tokio::test]
 async fn a_label_event_becomes_a_label_change_of_the_work_item() {
     let label_changes = label_changes().await;
-    assert_eq!(label_changes[0].label, "dev::doing");
+    assert_eq!(label_changes[0].label, Label::from("dev::doing"));
     assert_eq!(label_changes[0].action, LabelAction::Added);
     assert_eq!(label_changes[0].work_item_id, 76);
     assert_eq!(label_changes[1].action, LabelAction::Removed);
@@ -474,7 +478,7 @@ async fn a_label_event_becomes_a_label_change_of_the_work_item() {
 async fn an_event_about_a_label_deleted_since_is_skipped() {
     let label_changes = label_changes().await;
     assert_eq!(label_changes.len(), 3);
-    assert_eq!(label_changes[2].label, "dev::review");
+    assert_eq!(label_changes[2].label, Label::from("dev::review"));
 }
 
 async fn two_merge_requests() -> [MergeRequest; 2] {

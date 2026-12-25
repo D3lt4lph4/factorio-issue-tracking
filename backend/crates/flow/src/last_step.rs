@@ -1,6 +1,7 @@
 //! The step a work item was at most recently.
 
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::work_item::WorkItem;
 
@@ -22,7 +23,7 @@ pub fn last_step(
             || !carries_another_category(floor_configuration, line, work_item);
         restriction_takes(floor_configuration, line, work_item) && takes_by_category
     });
-    let was_ever_carried = |label: &String| {
+    let was_ever_carried = |label: &Label| {
         work_item.labels.contains(label)
             || label_changes.iter().any(|label_change| {
                 label_change.action == LabelAction::Added && &label_change.label == label

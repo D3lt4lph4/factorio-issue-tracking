@@ -98,7 +98,7 @@ function newFloorItem(itemPlace: ItemPlace): FloorItem {
     days_in_step: 1,
     expected_days: 2,
     age_tone: "within",
-    item_schedule: "none",
+    work_item_deadline_status: "none",
     item_warnings: [],
     item_place: itemPlace,
     item_merge_requests: [],

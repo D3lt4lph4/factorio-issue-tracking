@@ -5,7 +5,6 @@ pub mod floor_item;
 pub mod item_age;
 pub mod item_place;
 pub mod item_priority;
-pub mod item_schedule;
 pub mod item_warnings;
 pub mod parked_tank_floor;
 pub mod silo;
@@ -14,6 +13,7 @@ pub mod station_load;
 pub mod station_state;
 pub mod storage_floor;
 pub mod work_item_at_step;
+pub mod work_item_deadline_status;
 
 use serde::Serialize;
 use ts_rs::TS;

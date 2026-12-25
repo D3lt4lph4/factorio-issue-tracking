@@ -1,5 +1,6 @@
 //! A station of a line: its state, the belt before it and its items.
 
+use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -17,7 +18,7 @@ use crate::step_address::StepAddress;
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct StationFloor {
-    pub step_label: String,
+    pub step_label: Label,
     pub station_state: StationState,
     /// The belt before the station.
     pub belt_state: BeltState,

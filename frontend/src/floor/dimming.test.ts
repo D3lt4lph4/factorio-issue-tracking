@@ -14,7 +14,7 @@ const floorItem: FloorItem = {
   days_in_step: 1,
   expected_days: 2,
   age_tone: "within",
-  item_schedule: "none",
+  work_item_deadline_status: "none",
   item_warnings: [],
   item_place: "in_work",
   item_merge_requests: [{ repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: ["bob"] }],

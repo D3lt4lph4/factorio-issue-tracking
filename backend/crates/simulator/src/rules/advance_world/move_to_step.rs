@@ -72,6 +72,7 @@ mod tests {
     use crate::test_fixtures::{
         DOING_ADDRESS, REVIEW_ADDRESS, TEST_ADDRESS, example_layout, example_now, issue_created_at,
     };
+    use factory_domain::label::Label;
 
     /// A hundred issues moved from Doing to Review, an hour after they were created.
     fn world_moved_to_review() -> World {
@@ -92,7 +93,10 @@ mod tests {
 
     #[test]
     fn a_moved_issue_carries_the_label_of_the_entered_step_only() {
-        assert_eq!(world_moved_to_review().issues[0].labels, ["dev::review"]);
+        assert_eq!(
+            world_moved_to_review().issues[0].labels,
+            [Label::from("dev::review")]
+        );
     }
 
     #[test]

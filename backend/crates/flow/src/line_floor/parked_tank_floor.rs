@@ -1,5 +1,6 @@
 //! The parked tanks of a line with the open work items set aside in each.
 
+use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -12,7 +13,7 @@ use crate::stray_item::{StrayItem, stray_items};
 #[ts(export)]
 pub struct ParkedFloor {
     pub name: String,
-    pub label: String,
+    pub label: Label,
     /// The longest untouched first.
     pub stray_items: Vec<StrayItem>,
 }
@@ -53,6 +54,7 @@ pub fn parked_tank_floors(
 mod tests {
     use crate::floor_snapshot::FloorSnapshot;
     use crate::test_fixtures::*;
+    use factory_domain::label::Label;
 
     /// The ids in each parked tank of the line, in order.
     fn parked_work_item_ids(floor_snapshot: &FloorSnapshot, line_index: usize) -> Vec<Vec<i64>> {
@@ -91,8 +93,8 @@ mod tests {
     fn the_parked_tanks_of_a_line_are_in_the_order_of_the_configuration() {
         let floor_snapshot = floor_with_two_filled_tanks();
         let parked_tank_floors = &floor_snapshot.line_floors[1].parked_tank_floors;
-        assert_eq!(parked_tank_floors[0].label, "dev::stale");
-        assert_eq!(parked_tank_floors[1].label, "waiting::client");
+        assert_eq!(parked_tank_floors[0].label, Label::from("dev::stale"));
+        assert_eq!(parked_tank_floors[1].label, Label::from("waiting::client"));
     }
 
     #[test]

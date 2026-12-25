@@ -1,3 +1,4 @@
+use factory_domain::label::Label;
 use factory_domain::step::{Step, StepRequirement};
 
 use crate::configuration_fault::ConfigurationFault;
@@ -15,12 +16,13 @@ pub fn validate_step(
     let step_place = ConfigurationPlace::line(line_key)
         .key("steps")
         .list_position(step_index);
+    let label = Label::from(written_step.label.as_str());
     let mut placed_faults = NamedLabel {
         line_key,
         line_part: "step",
         list_position: step_index,
         name: &written_step.name,
-        label: &written_step.label,
+        label: &label,
         configuration_place: step_place.clone(),
     }
     .faults();
@@ -64,7 +66,7 @@ pub fn validate_step(
     sound_unless(placed_faults)?;
     Ok(Step {
         name: written_step.name.clone(),
-        label: written_step.label.clone(),
+        label,
         places: written_step.places,
         expected_days: written_step.expected_days,
         requires: requires?,

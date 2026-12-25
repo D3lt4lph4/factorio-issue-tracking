@@ -1,19 +1,20 @@
 //! When a work item came where a label places it: the last time the label was added, else its creation.
 
 use chrono::{DateTime, Utc};
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::work_item::WorkItem;
 
 /// `label_changes` are those of this work item, in any order.
 pub fn label_added_at(
     work_item: &WorkItem,
-    label: &str,
+    label: &Label,
     label_changes: &[&LabelChange],
 ) -> DateTime<Utc> {
     label_changes
         .iter()
         .filter(|label_change| {
-            label_change.action == LabelAction::Added && label_change.label == label
+            label_change.action == LabelAction::Added && &label_change.label == label
         })
         .map(|label_change| label_change.changed_at)
         .max()
@@ -29,7 +30,7 @@ mod tests {
     fn without_history_the_label_dates_from_the_creation() {
         let work_item = work_item(1).labelled(&["dev::doing"]);
         assert_eq!(
-            label_added_at(&work_item, "dev::doing", &[]),
+            label_added_at(&work_item, &Label::from("dev::doing"), &[]),
             work_item.created_at
         );
     }
@@ -51,7 +52,7 @@ mod tests {
             &removing_label_change,
         ];
         assert_eq!(
-            label_added_at(&work_item, "dev::doing", &label_changes),
+            label_added_at(&work_item, &Label::from("dev::doing"), &label_changes),
             december(11)
         );
     }
@@ -61,7 +62,11 @@ mod tests {
         let work_item = work_item(1).labelled(&["dev::doing"]);
         let other_label_added = added(1, "dev::review", december(10));
         assert_eq!(
-            label_added_at(&work_item, "dev::doing", &[&other_label_added]),
+            label_added_at(
+                &work_item,
+                &Label::from("dev::doing"),
+                &[&other_label_added]
+            ),
             work_item.created_at
         );
     }

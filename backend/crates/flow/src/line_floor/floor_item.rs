@@ -5,9 +5,11 @@ use ts_rs::TS;
 
 use crate::line_floor::item_age::{AgeTone, ItemAge};
 use crate::line_floor::item_place::ItemPlace;
-use crate::line_floor::item_schedule::{ItemSchedule, item_schedule};
 use crate::line_floor::item_warnings::{ItemWarning, item_warnings};
 use crate::line_floor::work_item_at_step::WorkItemAtStep;
+use crate::line_floor::work_item_deadline_status::{
+    WorkItemDeadlineStatus, work_item_deadline_status,
+};
 use crate::positioned_floor::PositionedFloor;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -30,7 +32,7 @@ pub struct FloorItem {
     pub days_in_step: f64,
     pub expected_days: f64,
     pub age_tone: AgeTone,
-    pub item_schedule: ItemSchedule,
+    pub work_item_deadline_status: WorkItemDeadlineStatus,
     pub item_warnings: Vec<ItemWarning>,
     pub item_place: ItemPlace,
     pub item_merge_requests: Vec<ItemMergeRequest>,
@@ -70,7 +72,7 @@ pub fn floor_item(
         days_in_step: item_age.days_in_step,
         expected_days: item_age.expected_days,
         age_tone: item_age.age_tone(),
-        item_schedule: item_schedule(positioned_floor, work_item_at_step),
+        work_item_deadline_status: work_item_deadline_status(positioned_floor, work_item_at_step),
         item_warnings: item_warnings(positioned_floor, work_item_at_step),
         item_place,
         item_merge_requests: work_item_with_history

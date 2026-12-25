@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::work_item::WorkItem;
 use serde::Deserialize;
@@ -18,7 +19,7 @@ struct LabelEventJson {
 
 #[derive(Debug, Deserialize)]
 struct LabelJson {
-    name: String,
+    name: Label,
 }
 
 impl GitlabClient {

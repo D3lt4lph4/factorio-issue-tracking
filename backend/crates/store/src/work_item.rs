@@ -1,5 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use factory_domain::iteration::Iteration;
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Row};
@@ -12,6 +13,7 @@ pub(crate) async fn upsert(
     work_item: &WorkItem,
 ) -> Result<(), sqlx::Error> {
     let iteration = work_item.iteration.as_ref();
+    let label_names: Vec<&str> = work_item.labels.iter().map(Label::as_str).collect();
     sqlx::query(
         "INSERT INTO work_item (id, iid, project_path, title, description, state, web_url, assignees,
              iteration_title, iteration_start_date, iteration_due_date, start_date, due_date,
@@ -43,7 +45,7 @@ pub(crate) async fn upsert(
     .bind(work_item.created_at)
     .bind(work_item.updated_at)
     .bind(work_item.closed_at)
-    .bind(&work_item.labels)
+    .bind(label_names)
     .bind(work_item.created_by_email)
     .execute(connection)
     .await?;
@@ -75,6 +77,7 @@ fn from_row(row: PgRow) -> Result<WorkItem, sqlx::Error> {
     let iteration_title: Option<String> = row.try_get("iteration_title")?;
     let iteration_start_date: Option<NaiveDate> = row.try_get("iteration_start_date")?;
     let iteration_due_date: Option<NaiveDate> = row.try_get("iteration_due_date")?;
+    let label_names: Vec<String> = row.try_get("labels")?;
     Ok(WorkItem {
         id: row.try_get("id")?,
         iid: row.try_get("iid")?,
@@ -94,7 +97,7 @@ fn from_row(row: PgRow) -> Result<WorkItem, sqlx::Error> {
         created_at: row.try_get::<DateTime<Utc>, _>("created_at")?,
         updated_at: row.try_get::<DateTime<Utc>, _>("updated_at")?,
         closed_at: row.try_get("closed_at")?,
-        labels: row.try_get("labels")?,
+        labels: label_names.into_iter().map(Label::from).collect(),
         created_by_email: row.try_get("created_by_email")?,
     })
 }

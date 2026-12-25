@@ -31,6 +31,9 @@ export interface TrainMakeup {
   servesPlatforms: [boolean, boolean];
 }
 
+/** Which way a train travels along the platforms of a factory of columns: they stand side by side, along a level track. */
+type TravelDirection = "right" | "left";
+
 /** The wagons serving the platforms of one stop, with the tank wagons between them. */
 interface WagonSection {
   /** `distanceAhead` measured from the middle of the platforms when the train stands there. */
@@ -94,10 +97,9 @@ function freightCars(): TrainCar[] {
 
 function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection {
   const { at, wagonStops } = trackStop;
-  // Which way the train travels along the platforms: 1 to the right, -1 to the left.
-  const directionSign = Math.cos(trackPath.at(distanceOfPoint(trackStop, trackPath)).angle) < 0 ? -1 : 1;
-  const distanceAheadOf = ({ centreX }: WagonStop) => directionSign * (centreX - at.x) * TILE;
-  const wagonStopsFromBack = directionSign > 0 ? wagonStops : [...wagonStops].reverse();
+  const travelDirection = travelDirectionAlongPlatforms(trackStop, trackPath);
+  const distanceAheadOf = ({ centreX }: WagonStop) => distanceAheadOfMiddle({ centreX, middleX: at.x, travelDirection }) * TILE;
+  const wagonStopsFromBack = travelDirection === "right" ? wagonStops : [...wagonStops].reverse();
   const largestLoadedCount = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }) => loadedWorkItemCount));
   const wagonTrainCars = wagonStopsFromBack.map((wagonStop): TrainCar => ({
     kind: "wagon",
@@ -107,6 +109,16 @@ function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection 
   const wagonDistances = wagonTrainCars.map(({ distanceAhead }) => distanceAhead);
   const tankTrainCars = wagonDistances.slice(1).flatMap((wagonDistance, position) => tankWagonsBetween(wagonDistances[position]!, wagonDistance));
   return { sectionTrainCars: [...wagonTrainCars, ...tankTrainCars], frontDistance: wagonDistances.at(-1)!, backDistance: wagonDistances[0]! };
+}
+
+function travelDirectionAlongPlatforms(trackStop: TrackStop, trackPath: TrackPath): TravelDirection {
+  const { angle } = trackPath.at(distanceOfPoint(trackStop, trackPath));
+  return Math.cos(angle) < 0 ? "left" : "right";
+}
+
+/** How far ahead of the middle of the platforms a wagon is, for a train travelling that way; negative behind it. */
+function distanceAheadOfMiddle({ centreX, middleX, travelDirection }: { centreX: number; middleX: number; travelDirection: TravelDirection }): number {
+  return travelDirection === "right" ? centreX - middleX : middleX - centreX;
 }
 
 /** The fullest wagon is full, and a wagon that carries anything shows it. */

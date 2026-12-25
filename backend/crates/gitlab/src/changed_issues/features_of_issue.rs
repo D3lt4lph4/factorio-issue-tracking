@@ -1,5 +1,6 @@
 use factory_domain::feature::FeatureAtSource;
 use factory_domain::feature_source::FeatureSource;
+use factory_domain::label::Label;
 use serde::Deserialize;
 
 use crate::error::GitlabError;
@@ -33,7 +34,7 @@ impl<'a> ReadableFeatureSource<'a> {
 pub(crate) fn features_of_issue(
     readable_feature_source: &ReadableFeatureSource,
     epic_json: Option<&EpicJson>,
-    labels: &[String],
+    labels: &[Label],
 ) -> Vec<FeatureAtSource> {
     match readable_feature_source {
         ReadableFeatureSource::Epic => epic_json.map(feature_of_epic).into_iter().collect(),
@@ -54,8 +55,8 @@ fn feature_of_epic(epic_json: &EpicJson) -> FeatureAtSource {
 }
 
 /// `None` for a label without the prefix, or holding nothing after it.
-fn feature_of_label(label: &str, prefix: &str) -> Option<FeatureAtSource> {
-    let title = label.strip_prefix(prefix)?;
+fn feature_of_label(label: &Label, prefix: &str) -> Option<FeatureAtSource> {
+    let title = label.after_prefix(prefix)?;
     if title.is_empty() {
         return None;
     }
@@ -92,7 +93,7 @@ mod tests {
             "feature::",
             "feature::Portal",
         ]
-        .map(String::from);
+        .map(Label::from);
         let readable_feature_source = ReadableFeatureSource::LabelPrefix("feature::");
         let features = features_of_issue(&readable_feature_source, None, &labels);
         let titles: Vec<_> = features

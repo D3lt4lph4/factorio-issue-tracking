@@ -1,5 +1,6 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use factory_domain::iteration::Iteration;
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 
 use crate::test_fixtures::december;
@@ -40,7 +41,7 @@ pub trait WorkItemBuilder {
 
 impl WorkItemBuilder for WorkItem {
     fn labelled(mut self, labels: &[&str]) -> Self {
-        self.labels = labels.iter().map(|label| label.to_string()).collect();
+        self.labels = labels.iter().copied().map(Label::from).collect();
         self
     }
 

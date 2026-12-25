@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::feature::{FeatureAtSource, FeatureState};
 use factory_domain::gitlab_scope_part::GitlabScopePart;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
@@ -104,7 +105,7 @@ impl IssueSource for FakeSource {
         }
         Ok(vec![LabelChange {
             work_item_id: work_item.id,
-            label: "dev::doing".to_string(),
+            label: Label::from("dev::doing"),
             action: LabelAction::Added,
             changed_at: work_item.created_at,
         }])

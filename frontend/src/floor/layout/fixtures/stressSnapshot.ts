@@ -35,7 +35,7 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 3
       days_in_step: (index % 9) + 0.5,
       expected_days: step.expected_days,
       age_tone: TONES[index % TONES.length]!,
-      item_schedule: "none",
+      work_item_deadline_status: "none",
       item_warnings: index % 11 === 0 ? [{ kind: "no_merge_request" }] : [],
       item_place: held[at]!.length < step.places ? "in_work" : "waiting",
       item_merge_requests: [],

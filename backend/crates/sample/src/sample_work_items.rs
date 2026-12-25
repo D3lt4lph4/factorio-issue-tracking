@@ -1,6 +1,7 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use factory_domain::feature::FeatureAtSource;
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::line::Line;
 use factory_domain::merge_request::MergeRequest;
@@ -91,7 +92,7 @@ fn stored_work_items(
             .synced(now);
             let work_item = &mut synced_work_item.work_item;
             if let Some(priority) = stored.priority {
-                let priority_label = format!("{}{priority}", storage.priority_prefix);
+                let priority_label = Label::from(format!("{}{priority}", storage.priority_prefix));
                 work_item.labels.push(priority_label);
             }
             work_item.assignees = stored.assignee.map(str::to_string).into_iter().collect();
@@ -160,7 +161,7 @@ fn line_with_key<'a>(
 struct LabelledWorkItem<'a> {
     issue_number: i64,
     title: &'a str,
-    label: &'a str,
+    label: &'a Label,
     label_added_at: DateTime<Utc>,
     sample_feature: Option<SampleFeature>,
 }
@@ -186,7 +187,7 @@ impl LabelledWorkItem<'_> {
                 created_at: working_days_before(now, WORKING_DAYS_SINCE_CREATION),
                 updated_at: self.label_added_at,
                 closed_at: None,
-                labels: vec![self.label.to_string()],
+                labels: vec![self.label.clone()],
                 created_by_email: false,
             },
             features: self
@@ -196,7 +197,7 @@ impl LabelledWorkItem<'_> {
                 .collect(),
             label_changes: vec![LabelChange {
                 work_item_id,
-                label: self.label.to_string(),
+                label: self.label.clone(),
                 action: LabelAction::Added,
                 changed_at: self.label_added_at,
             }],
@@ -307,7 +308,7 @@ mod tests {
     fn stored_work_items() -> Vec<SyncedWorkItem> {
         let storage = Storage {
             name: "Backlog".to_string(),
-            label: "dev::backlog".to_string(),
+            label: Label::from("dev::backlog"),
             capacity: Some(150),
             priority_prefix: "priority::".to_string(),
         };
@@ -325,7 +326,7 @@ mod tests {
         assert!(
             stored_work_items
                 .iter()
-                .all(|stored| stored.work_item.labels[0] == "dev::backlog")
+                .all(|stored| stored.work_item.labels[0] == Label::from("dev::backlog"))
         );
     }
 
@@ -337,11 +338,12 @@ mod tests {
                 .iter()
                 .any(|stored| stored.work_item.labels.len() == 1)
         );
-        assert!(
-            stored_work_items
-                .iter()
-                .any(|stored| stored.work_item.labels.contains(&"priority::1".to_string()))
-        );
+        assert!(stored_work_items.iter().any(|stored| {
+            stored
+                .work_item
+                .labels
+                .contains(&Label::from("priority::1"))
+        }));
     }
 
     #[test]

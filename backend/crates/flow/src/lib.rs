@@ -1,5 +1,5 @@
 //! Pure calculations on the domain types: where each work item is on the floor, belts, stations and storages, time in step,
-//! warnings, schedules, feature progress and releases, assembled into one floor snapshot.
+//! warnings, deadline statuses, feature progress and releases, assembled into one floor snapshot.
 //! It must not contain I/O of any kind (no database, network or clock: the current time is a parameter) and may depend on `factory-domain` only.
 
 mod client_of;
@@ -36,12 +36,12 @@ pub use line_floor::exit_count::ExitCount;
 pub use line_floor::floor_item::{FloorItem, ItemMergeRequest};
 pub use line_floor::item_age::AgeTone;
 pub use line_floor::item_place::ItemPlace;
-pub use line_floor::item_schedule::ItemSchedule;
 pub use line_floor::item_warnings::ItemWarning;
 pub use line_floor::silo::{Rocket, RocketItem, Silo};
 pub use line_floor::station_floor::StationFloor;
 pub use line_floor::station_state::{BeltState, StationState};
 pub use line_floor::storage_floor::{StorageFloor, StoredItem};
+pub use line_floor::work_item_deadline_status::WorkItemDeadlineStatus;
 pub use ore_patches::OrePatch;
 pub use snapshot_period::SnapshotPeriod;
 pub use stray_item::StrayItem;

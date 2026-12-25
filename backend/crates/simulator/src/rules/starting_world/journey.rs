@@ -1,6 +1,7 @@
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, Duration, Utc};
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 
 use crate::rules::create_issue_of_line::{NewIssueOfLine, create_issue_of_line};
@@ -32,7 +33,7 @@ pub struct Journey {
 
 /// The storage or a step on the way of an issue.
 struct JourneyStop<'a> {
-    label: &'a str,
+    label: &'a Label,
     /// How long the issue stays; for the last stop, how long it would.
     stay: Duration,
     entered_at: DateTime<Utc>,
@@ -202,10 +203,11 @@ mod tests {
     #[test]
     fn a_started_issue_carries_the_label_of_its_last_step_only() {
         let walked_journey = WalkedJourney::to_test_step(yesterday());
-        let line_labels: Vec<&String> = walked_journey
+        let line_labels: Vec<&str> = walked_journey
             .issue()
             .labels
             .iter()
+            .map(Label::as_str)
             .filter(|label| label.starts_with("dev::"))
             .collect();
         assert_eq!(line_labels, ["dev::test"]);
@@ -229,7 +231,7 @@ mod tests {
         assert_eq!(
             walked_journey
                 .world
-                .label_added_at(walked_journey.issue_id, "dev::test"),
+                .label_added_at(walked_journey.issue_id, &Label::from("dev::test")),
             walked_journey.journey.last_stop_entered_at + Duration::seconds(1)
         );
     }
@@ -249,10 +251,11 @@ mod tests {
     #[test]
     fn an_issue_still_in_storage_carries_no_step_label() {
         let walked_journey = WalkedJourney::to_storage();
-        let labels_beside_priority: Vec<&String> = walked_journey
+        let labels_beside_priority: Vec<&str> = walked_journey
             .issue()
             .labels
             .iter()
+            .map(Label::as_str)
             .filter(|label| !label.starts_with("priority::"))
             .collect();
         assert_eq!(labels_beside_priority, ["dev::backlog"]);

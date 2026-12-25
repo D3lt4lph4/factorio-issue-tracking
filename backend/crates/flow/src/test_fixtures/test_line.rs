@@ -1,3 +1,4 @@
+use factory_domain::label::Label;
 use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
@@ -52,7 +53,7 @@ impl LineBuilder for Line {
     fn with_exit(mut self, label: &str) -> Self {
         self.exits.push(Exit {
             name: label.to_string(),
-            label: label.to_string(),
+            label: Label::from(label),
         });
         self
     }
@@ -73,13 +74,13 @@ impl LineBuilder for Line {
     fn with_parked_tank(mut self, label: &str) -> Self {
         self.parked.push(ParkedTank {
             name: label.to_string(),
-            label: label.to_string(),
+            label: Label::from(label),
         });
         self
     }
 
     fn in_category(mut self, category: &str) -> Self {
-        self.category = Some(category.to_string());
+        self.category = Some(Label::from(category));
         self
     }
 
@@ -123,7 +124,7 @@ const NO_RESTRICTION: LineOnly = LineOnly {
 fn storage(label: &str) -> Storage {
     Storage {
         name: label.to_string(),
-        label: label.to_string(),
+        label: Label::from(label),
         capacity: None,
         priority_prefix: "priority::".to_string(),
     }

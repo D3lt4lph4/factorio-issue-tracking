@@ -5,6 +5,7 @@ use factory_domain::feature::FeatureAtSource;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_domain::iteration::Iteration;
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 use serde::Deserialize;
 
@@ -34,7 +35,7 @@ struct IssueJson {
     state: String,
     web_url: String,
     #[serde(default)]
-    labels: Vec<String>,
+    labels: Vec<Label>,
     #[serde(default)]
     assignees: Vec<UserJson>,
     epic: Option<EpicJson>,

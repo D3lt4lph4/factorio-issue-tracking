@@ -44,6 +44,7 @@ mod tests {
     use super::*;
     use crate::test_fixtures::{example_layout, example_now, example_world};
     use crate::world::issue::Issue;
+    use factory_domain::label::Label;
 
     fn left_at() -> DateTime<Utc> {
         example_now() + Duration::hours(1)
@@ -72,7 +73,7 @@ mod tests {
         assert!(
             issues_that_left()
                 .iter()
-                .all(|issue| issue.has_label("functional::no-dev"))
+                .all(|issue| issue.has_label(&Label::from("functional::no-dev")))
         );
     }
 

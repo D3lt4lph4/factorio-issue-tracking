@@ -1,10 +1,11 @@
+use factory_domain::label::Label;
 use factory_domain::step::{Step, StepRequirement};
 
 /// A step named after its label, with one place and one expected day, that requires nothing.
 pub fn step(label: &str) -> Step {
     Step {
         name: label.to_string(),
-        label: label.to_string(),
+        label: Label::from(label),
         places: 1,
         expected_days: 1.0,
         requires: vec![],

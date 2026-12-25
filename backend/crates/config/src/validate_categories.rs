@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 
 use crate::configuration_fault::ConfigurationFault;
@@ -9,10 +10,10 @@ use crate::validated::{Validated, sound_unless};
 /// A category label names one line, unless the lines sharing it are told apart: a later line may declare the category
 /// of an earlier one that is only for some work items (it has an `only`).
 pub fn validate_categories(lines: &[Line]) -> Validated<()> {
-    let mut last_line_of_category: HashMap<&str, &Line> = HashMap::new();
+    let mut last_line_of_category: HashMap<&Label, &Line> = HashMap::new();
     let mut placed_faults = vec![];
     for line in lines {
-        let Some(category) = line.category.as_deref() else {
+        let Some(category) = &line.category else {
             continue;
         };
         if let Some(earlier_line) = last_line_of_category.get(category)
@@ -20,7 +21,7 @@ pub fn validate_categories(lines: &[Line]) -> Validated<()> {
         {
             placed_faults.push(
                 ConfigurationFault::DuplicateCategory {
-                    category: category.to_string(),
+                    category: category.clone(),
                     first_line_key: earlier_line.key.clone(),
                     second_line_key: line.key.clone(),
                 }

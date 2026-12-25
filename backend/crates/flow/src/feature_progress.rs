@@ -2,6 +2,7 @@
 //! Stored items, parked items and items on no line count as open and not started; they never make a feature stuck.
 
 use factory_domain::feature::Feature;
+use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -31,7 +32,7 @@ pub struct FeatureProgress {
 #[ts(export)]
 pub struct StuckAt {
     pub line_key: String,
-    pub step_label: String,
+    pub step_label: Label,
 }
 
 /// One per feature, in the order given.
@@ -111,7 +112,7 @@ fn not_started_member_count(positioned_member_work_items: &[&PositionedWorkItem]
 /// A member of a feature at a step of a line.
 struct MemberAtStep<'a> {
     line_key: &'a str,
-    step_label: &'a str,
+    step_label: &'a Label,
     floor_item: &'a FloorItem,
 }
 
@@ -147,7 +148,7 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
             })?;
     Some(StuckAt {
         line_key: worst_member_at_step.line_key.to_string(),
-        step_label: worst_member_at_step.step_label.to_string(),
+        step_label: worst_member_at_step.step_label.clone(),
     })
 }
 
@@ -311,7 +312,7 @@ mod tests {
             feature_progress.stuck_at,
             Some(StuckAt {
                 line_key: "dev".to_string(),
-                step_label: "dev::review".to_string()
+                step_label: Label::from("dev::review")
             })
         );
     }
@@ -332,7 +333,7 @@ mod tests {
                 .stuck_at
                 .unwrap()
                 .step_label,
-            "dev::doing"
+            Label::from("dev::doing")
         );
     }
 

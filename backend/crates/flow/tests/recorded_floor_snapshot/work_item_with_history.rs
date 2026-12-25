@@ -3,6 +3,7 @@
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use factory_domain::feature_membership::FeatureMembership;
 use factory_domain::iteration::Iteration;
+use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
 use factory_domain::merge_request::MergeRequest;
 use factory_domain::work_item::WorkItem;
@@ -72,20 +73,22 @@ impl WorkItemWithHistory {
     pub fn with_labels(mut self, labels: &[&str]) -> Self {
         self.work_item
             .labels
-            .extend(labels.iter().map(|label| label.to_string()));
+            .extend(labels.iter().copied().map(Label::from));
         self
     }
 
     /// The label was added at that instant and is carried from then on.
     pub fn label_added(mut self, label: &str, added_at: DateTime<Utc>) -> Self {
-        self.work_item.labels.push(label.to_string());
+        self.work_item.labels.push(Label::from(label));
         self.push_label_change(label, LabelAction::Added, added_at);
         self
     }
 
     /// The label was removed at that instant and is no longer carried.
     pub fn label_removed(mut self, label: &str, removed_at: DateTime<Utc>) -> Self {
-        self.work_item.labels.retain(|carried| carried != label);
+        self.work_item
+            .labels
+            .retain(|carried| carried.as_str() != label);
         self.push_label_change(label, LabelAction::Removed, removed_at);
         self
     }
@@ -98,7 +101,7 @@ impl WorkItemWithHistory {
     ) {
         self.label_changes.push(LabelChange {
             work_item_id: self.work_item.id,
-            label: label.to_string(),
+            label: Label::from(label),
             action: label_action,
             changed_at,
         });

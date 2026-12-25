@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use factory_domain::label::Label;
 use factory_domain::label_change::LabelAction;
 
 use crate::world::World;
@@ -6,22 +7,22 @@ use crate::world::label_change::LabelChange;
 
 impl World {
     /// Adds a label, with its label change; nothing happens when the issue already has it.
-    pub fn add_label(&mut self, issue_id: i64, label: &str, added_at: DateTime<Utc>) {
+    pub fn add_label(&mut self, issue_id: i64, label: &Label, added_at: DateTime<Utc>) {
         if self.issue(issue_id).has_label(label) {
             return;
         }
-        self.issue_mut(issue_id).labels.push(label.to_string());
+        self.issue_mut(issue_id).labels.push(label.clone());
         self.record_label_change(LabelChange {
             id: self.next_label_change_id(),
             issue_id,
-            label: label.to_string(),
+            label: label.clone(),
             label_action: LabelAction::Added,
             changed_at: added_at,
         });
     }
 
     /// Removes a label, with its label change; nothing happens when the issue does not have it.
-    pub fn remove_label(&mut self, issue_id: i64, label: &str, removed_at: DateTime<Utc>) {
+    pub fn remove_label(&mut self, issue_id: i64, label: &Label, removed_at: DateTime<Utc>) {
         if !self.issue(issue_id).has_label(label) {
             return;
         }
@@ -31,21 +32,21 @@ impl World {
         self.record_label_change(LabelChange {
             id: self.next_label_change_id(),
             issue_id,
-            label: label.to_string(),
+            label: label.clone(),
             label_action: LabelAction::Removed,
             changed_at: removed_at,
         });
     }
 
     /// When the issue last received a label it has or had.
-    pub fn label_added_at(&self, issue_id: i64, label: &str) -> DateTime<Utc> {
+    pub fn label_added_at(&self, issue_id: i64, label: &Label) -> DateTime<Utc> {
         self.label_changes
             .iter()
             .rev()
             .find(|label_change| {
                 label_change.issue_id == issue_id
                     && label_change.label_action == LabelAction::Added
-                    && label_change.label == label
+                    && &label_change.label == label
             })
             .unwrap_or_else(|| panic!("the issue {issue_id} never received the label `{label}`"))
             .changed_at
@@ -73,13 +74,17 @@ mod tests {
         example_now() + Duration::hours(hour_count)
     }
 
+    fn doing_label() -> Label {
+        Label::from("dev::doing")
+    }
+
     #[test]
     fn a_label_the_issue_already_has_is_not_added_again() {
         let mut world = World::new(1);
         let issue_id = issue_created_at(example_now()).add_to(&mut world);
-        world.add_label(issue_id, "dev::doing", hours_after_creation(1));
-        world.add_label(issue_id, "dev::doing", hours_after_creation(2));
-        assert_eq!(world.issue(issue_id).labels, ["dev::doing"]);
+        world.add_label(issue_id, &doing_label(), hours_after_creation(1));
+        world.add_label(issue_id, &doing_label(), hours_after_creation(2));
+        assert_eq!(world.issue(issue_id).labels, [doing_label()]);
         assert_eq!(world.label_changes.len(), 1);
     }
 
@@ -87,9 +92,9 @@ mod tests {
     fn a_label_the_issue_no_longer_has_is_not_removed_again() {
         let mut world = World::new(1);
         let issue_id = issue_created_at(example_now()).add_to(&mut world);
-        world.add_label(issue_id, "dev::doing", hours_after_creation(1));
-        world.remove_label(issue_id, "dev::doing", hours_after_creation(2));
-        world.remove_label(issue_id, "dev::doing", hours_after_creation(3));
+        world.add_label(issue_id, &doing_label(), hours_after_creation(1));
+        world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
+        world.remove_label(issue_id, &doing_label(), hours_after_creation(3));
         assert!(world.issue(issue_id).labels.is_empty());
         let label_actions: Vec<LabelAction> = world
             .label_changes
@@ -103,8 +108,8 @@ mod tests {
     fn an_issue_is_updated_at_its_last_label_change() {
         let mut world = World::new(1);
         let issue_id = issue_created_at(example_now()).add_to(&mut world);
-        world.add_label(issue_id, "dev::doing", hours_after_creation(1));
-        world.remove_label(issue_id, "dev::doing", hours_after_creation(2));
+        world.add_label(issue_id, &doing_label(), hours_after_creation(1));
+        world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
         assert_eq!(world.issue(issue_id).updated_at, hours_after_creation(2));
     }
 
@@ -112,11 +117,11 @@ mod tests {
     fn a_label_received_twice_counts_from_the_second_time() {
         let mut world = World::new(1);
         let issue_id = issue_created_at(example_now()).add_to(&mut world);
-        world.add_label(issue_id, "dev::doing", hours_after_creation(1));
-        world.remove_label(issue_id, "dev::doing", hours_after_creation(2));
-        world.add_label(issue_id, "dev::doing", hours_after_creation(3));
+        world.add_label(issue_id, &doing_label(), hours_after_creation(1));
+        world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
+        world.add_label(issue_id, &doing_label(), hours_after_creation(3));
         assert_eq!(
-            world.label_added_at(issue_id, "dev::doing"),
+            world.label_added_at(issue_id, &doing_label()),
             hours_after_creation(3)
         );
     }

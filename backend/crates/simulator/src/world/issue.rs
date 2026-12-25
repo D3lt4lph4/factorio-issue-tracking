@@ -1,4 +1,5 @@
 use chrono::{DateTime, NaiveDate, Utc};
+use factory_domain::label::Label;
 
 /// One issue of the simulated GitLab, with everything the issue endpoints show about it.
 #[derive(Debug, Clone, PartialEq)]
@@ -9,7 +10,7 @@ pub struct Issue {
     pub iid: i64,
     pub project_path: String,
     pub title: String,
-    pub labels: Vec<String>,
+    pub labels: Vec<Label>,
     pub assignees: Vec<String>,
     /// Index into the world's features.
     pub feature_index: Option<usize>,
@@ -26,7 +27,7 @@ impl Issue {
         self.closed_at.is_some()
     }
 
-    pub fn has_label(&self, label: &str) -> bool {
-        self.labels.iter().any(|own_label| own_label == label)
+    pub fn has_label(&self, label: &Label) -> bool {
+        self.labels.contains(label)
     }
 }

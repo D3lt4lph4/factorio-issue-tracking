@@ -1,4 +1,5 @@
 use factory_domain::client::Client;
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 use indexmap::IndexMap;
 
@@ -23,8 +24,9 @@ pub fn validate_clients(
 fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validated<Client> {
     let label = written_client
         .label
-        .as_ref()
-        .filter(|label| !label.trim().is_empty());
+        .as_deref()
+        .map(Label::from)
+        .filter(|label| !label.is_blank());
     if label.is_none() && written_client.projects.is_empty() {
         return Err(vec![
             ConfigurationFault::ClientWithoutLabelOrProject {
@@ -53,7 +55,7 @@ fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validate
     Ok(Client {
         key: client_key.to_string(),
         name: written_client.name.clone(),
-        label: label.cloned(),
+        label,
         projects: written_client.projects.clone(),
     })
 }

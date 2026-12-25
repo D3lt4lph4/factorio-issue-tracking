@@ -5,10 +5,10 @@ import { computed, nextTick, ref, watch } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorItem } from "../api/generated/FloorItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
-import type { ItemSchedule } from "../api/generated/ItemSchedule";
 import type { Line } from "../api/generated/Line";
 import type { Step } from "../api/generated/Step";
 import type { StorageFloor } from "../api/generated/StorageFloor";
+import type { WorkItemDeadlineStatus } from "../api/generated/WorkItemDeadlineStatus";
 import { configuredLine } from "../floor/configuredLine";
 import { type ItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
@@ -24,7 +24,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-const SCHEDULE: Record<ItemSchedule, string> = {
+const DEADLINE_STATUS_WORDS: Record<WorkItemDeadlineStatus, string> = {
   late: "Late",
   at_risk: "At risk",
   on_track: "On track",
@@ -61,7 +61,7 @@ const stationDescription = computed(() => {
       assignees: floorItem.assignees.length > 0 ? floorItem.assignees.join(", ") : "Unassigned",
       place: floorItem.item_place === "in_work" ? "In work" : "Waiting",
       age: `${daysText(floorItem.days_in_step)} d of ${daysText(floorItem.expected_days)} d`,
-      schedule: SCHEDULE[floorItem.item_schedule],
+      deadlineStatus: DEADLINE_STATUS_WORDS[floorItem.work_item_deadline_status],
       features: floorItem.feature_ids.length > 0 ? floorItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: floorItem.item_warnings.map(warningWords),
     }));
@@ -118,7 +118,7 @@ watch(
           <span>{{ listedWorkItem.assignees }}</span>
           <span>{{ listedWorkItem.place }}</span>
           <span :class="`tone-${listedWorkItem.workItem.age_tone}`">{{ listedWorkItem.age }}</span>
-          <span :class="`schedule-${listedWorkItem.workItem.item_schedule}`">{{ listedWorkItem.schedule }}</span>
+          <span :class="`deadline-${listedWorkItem.workItem.work_item_deadline_status}`">{{ listedWorkItem.deadlineStatus }}</span>
         </div>
         <div class="chips">
           <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
@@ -267,12 +267,12 @@ a {
   font-weight: 600;
 }
 
-.schedule-late {
+.deadline-late {
   color: #ff8a7a;
   font-weight: 600;
 }
 
-.schedule-at_risk {
+.deadline-at_risk {
   color: #f0a33a;
   font-weight: 600;
 }

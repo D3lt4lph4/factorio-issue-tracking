@@ -1,6 +1,7 @@
 //! How many work items left each line through each of its exits.
 
 use chrono::{DateTime, Utc};
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
@@ -13,7 +14,7 @@ use crate::work_item_state::is_open;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct ExitCount {
-    pub label: String,
+    pub label: Label,
     pub work_item_count: u32,
 }
 
@@ -82,11 +83,11 @@ mod tests {
             exit_counts(&positioned_floor, 0),
             vec![
                 ExitCount {
-                    label: "a::no".to_string(),
+                    label: Label::from("a::no"),
                     work_item_count: 1
                 },
                 ExitCount {
-                    label: "a::dup".to_string(),
+                    label: Label::from("a::dup"),
                     work_item_count: 2
                 }
             ]
@@ -111,7 +112,7 @@ mod tests {
         assert_eq!(
             exit_counts(&positioned_floor, 0),
             vec![ExitCount {
-                label: "support::refused".to_string(),
+                label: Label::from("support::refused"),
                 work_item_count: 1
             }]
         );

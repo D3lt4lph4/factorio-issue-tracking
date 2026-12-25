@@ -1,4 +1,5 @@
 use chrono::Duration;
+use factory_domain::label::Label;
 
 use crate::rules::starting_world::WorldBeingFilled;
 
@@ -8,7 +9,7 @@ const MINUTES_SINCE_SECOND_LABEL_ADDED: i64 = 30;
 /// An open issue at a step that is not the last of its line.
 struct IssueWithNextStep<'a> {
     issue_id: i64,
-    next_step_label: &'a str,
+    next_step_label: &'a Label,
 }
 
 impl WorldBeingFilled<'_> {

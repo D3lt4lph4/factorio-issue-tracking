@@ -37,6 +37,7 @@ mod tests {
     use factory_domain::client::Client;
     use factory_domain::factory::Factory;
     use factory_domain::factory_flow::FactoryFlow;
+    use factory_domain::label::Label;
     use factory_domain::line::{LineOnly, ParkedTank, Shipping};
     use factory_domain::zone::Zone;
 
@@ -111,8 +112,8 @@ lines:
         );
         let floor_configuration = parse_floor_configuration(&text).unwrap();
         assert_eq!(
-            floor_configuration.lines[0].category.as_deref(),
-            Some("cat::dev")
+            floor_configuration.lines[0].category,
+            Some(Label::from("cat::dev"))
         );
         assert_eq!(
             parse_floor_configuration(MINIMAL).unwrap().lines[0].category,
@@ -310,11 +311,11 @@ lines:
             vec![
                 ParkedTank {
                     name: "Out of scope".to_string(),
-                    label: "dev::out-of-scope".to_string(),
+                    label: Label::from("dev::out-of-scope"),
                 },
                 ParkedTank {
                     name: "Waiting for the client".to_string(),
-                    label: "waiting::client".to_string(),
+                    label: Label::from("waiting::client"),
                 },
             ]
         );
@@ -405,7 +406,7 @@ lines:
             vec![Client {
                 key: "haropa".to_string(),
                 name: "Haropa".to_string(),
-                label: Some("Haropa".to_string()),
+                label: Some(Label::from("Haropa")),
                 projects: vec!["acme/clients/haropa".to_string()],
             }]
         );

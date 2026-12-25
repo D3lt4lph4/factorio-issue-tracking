@@ -2,8 +2,8 @@
 import type { AgeTone } from "./AgeTone";
 import type { ItemMergeRequest } from "./ItemMergeRequest";
 import type { ItemPlace } from "./ItemPlace";
-import type { ItemSchedule } from "./ItemSchedule";
 import type { ItemWarning } from "./ItemWarning";
+import type { WorkItemDeadlineStatus } from "./WorkItemDeadlineStatus";
 
 export type FloorItem = { work_item_id: number, iid: number, project_path: string, title: string, web_url: string, assignees: Array<string>, 
 /**
@@ -17,4 +17,4 @@ client_key: string | null,
 /**
  * Working days since the item entered the step.
  */
-days_in_step: number, expected_days: number, age_tone: AgeTone, item_schedule: ItemSchedule, item_warnings: Array<ItemWarning>, item_place: ItemPlace, item_merge_requests: Array<ItemMergeRequest>, };
+days_in_step: number, expected_days: number, age_tone: AgeTone, work_item_deadline_status: WorkItemDeadlineStatus, item_warnings: Array<ItemWarning>, item_place: ItemPlace, item_merge_requests: Array<ItemMergeRequest>, };

@@ -1,3 +1,4 @@
+use factory_domain::label::Label;
 use factory_domain::storage::Storage;
 
 use crate::configuration_fault::ConfigurationFault;
@@ -41,7 +42,7 @@ pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Val
     sound_unless(placed_faults)?;
     Ok(Storage {
         name: written_storage.name.clone(),
-        label: written_storage.label.clone(),
+        label: Label::from(written_storage.label.as_str()),
         capacity: written_storage.capacity,
         priority_prefix: written_storage
             .priority_prefix
@@ -75,7 +76,7 @@ mod tests {
             validate_storage("development", &written_storage).unwrap(),
             Storage {
                 name: "Backlog".to_string(),
-                label: "dev::backlog".to_string(),
+                label: Label::from("dev::backlog"),
                 capacity: Some(150),
                 priority_prefix: "priority::".to_string(),
             }

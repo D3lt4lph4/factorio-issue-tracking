@@ -1,3 +1,5 @@
+use factory_domain::label::Label;
+
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
 use crate::placed_fault::PlacedFault;
@@ -11,7 +13,7 @@ pub struct NamedLabel<'a> {
     /// The place of the step, exit or parked tank in its list, from 0.
     pub list_position: usize,
     pub name: &'a str,
-    pub label: &'a str,
+    pub label: &'a Label,
     pub configuration_place: ConfigurationPlace,
 }
 
@@ -29,7 +31,7 @@ impl NamedLabel<'_> {
                 .at(self.configuration_place.clone().key("name")),
             );
         }
-        if self.label.trim().is_empty() {
+        if self.label.is_blank() {
             placed_faults.push(
                 ConfigurationFault::LinePartWithoutLabel {
                     line_key: self.line_key.to_string(),
@@ -47,14 +49,18 @@ impl NamedLabel<'_> {
 mod tests {
     use super::*;
 
-    /// The second exit of the line `development`, sound.
-    fn dropped_exit() -> NamedLabel<'static> {
+    fn dropped_label() -> Label {
+        Label::from("dev::dropped")
+    }
+
+    /// The second exit of the line `development`, sound when its label is.
+    fn exit_labelled(label: &Label) -> NamedLabel<'_> {
         NamedLabel {
             line_key: "development",
             line_part: "exit",
             list_position: 1,
             name: "Dropped",
-            label: "dev::dropped",
+            label,
             configuration_place: ConfigurationPlace::line("development")
                 .key("exits")
                 .list_position(1),
@@ -71,15 +77,16 @@ mod tests {
 
     #[test]
     fn a_name_with_a_label_has_no_fault() {
-        assert!(dropped_exit().faults().is_empty());
+        assert!(exit_labelled(&dropped_label()).faults().is_empty());
     }
 
     #[test]
     fn a_blank_name_is_refused_at_the_name() {
+        let label = dropped_label();
         for blank_name in ["", "  "] {
             let named_label = NamedLabel {
                 name: blank_name,
-                ..dropped_exit()
+                ..exit_labelled(&label)
             };
             assert_eq!(
                 logged_faults(&named_label),
@@ -93,12 +100,8 @@ mod tests {
     #[test]
     fn a_blank_label_is_refused_at_the_label() {
         for blank_label in ["", "  "] {
-            let named_label = NamedLabel {
-                label: blank_label,
-                ..dropped_exit()
-            };
             assert_eq!(
-                logged_faults(&named_label),
+                logged_faults(&exit_labelled(&Label::from(blank_label))),
                 [
                     "lines.development.exits[1].label: exit 2 of line `development` has no label; write the GitLab label that puts a work item in it"
                 ]
@@ -108,10 +111,10 @@ mod tests {
 
     #[test]
     fn a_blank_name_and_a_blank_label_are_two_faults() {
+        let blank_label = Label::from("");
         let named_label = NamedLabel {
             name: "",
-            label: "",
-            ..dropped_exit()
+            ..exit_labelled(&blank_label)
         };
         assert_eq!(named_label.faults().len(), 2);
     }

@@ -1,3 +1,4 @@
+use factory_domain::label::Label;
 use serde::Serialize;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -38,7 +39,7 @@ pub struct LineSummary {
 /// How many issues are where a label puts them.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LabelCount {
-    pub label: String,
+    pub label: Label,
     #[serde(rename = "items")]
     pub issue_count: usize,
 }
@@ -159,7 +160,7 @@ mod tests {
             .stored_label_count
             .as_ref()
             .unwrap();
-        assert_eq!(stored_label_count.label, "dev::backlog");
+        assert_eq!(stored_label_count.label, Label::from("dev::backlog"));
         assert_eq!(stored_label_count.issue_count, 300);
     }
 

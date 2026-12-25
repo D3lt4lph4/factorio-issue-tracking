@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use factory_domain::feature_source::FeatureSource;
+use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::world::World;
@@ -48,7 +49,7 @@ pub fn create_issue_of_line(
     if let (Some(feature_index), FeatureSource::LabelPrefix { prefix }) =
         (feature_index, &gitlab_layout.feature_source)
     {
-        let feature_label = format!("{prefix}{}", world.features[feature_index].title);
+        let feature_label = Label::from(format!("{prefix}{}", world.features[feature_index].title));
         world.add_label(issue_id, &feature_label, created_at);
     }
     issue_id
@@ -86,7 +87,7 @@ mod tests {
     #[test]
     fn with_features_told_by_label_an_issue_carries_the_label_of_its_feature() {
         let issue = issue_created_in_invoice_export(&example_layout_with_label_prefix_features());
-        assert_eq!(issue.labels, ["feature::Invoice export"]);
+        assert_eq!(issue.labels, [Label::from("feature::Invoice export")]);
     }
 
     #[test]

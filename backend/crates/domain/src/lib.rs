@@ -12,6 +12,7 @@ pub mod floor_configuration;
 pub mod gitlab_scope;
 pub mod gitlab_scope_part;
 pub mod iteration;
+pub mod label;
 pub mod label_change;
 pub mod line;
 pub mod merge_request;

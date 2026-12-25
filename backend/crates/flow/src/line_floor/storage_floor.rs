@@ -3,6 +3,7 @@
 //! only the configured checks apply to them.
 
 use chrono::{DateTime, Utc};
+use factory_domain::label::Label;
 use factory_domain::storage::Storage;
 use serde::Serialize;
 use ts_rs::TS;
@@ -18,7 +19,7 @@ use crate::working_days::working_days_between;
 #[ts(export)]
 pub struct StorageFloor {
     pub name: String,
-    pub label: String,
+    pub label: Label,
     pub capacity: Option<u32>,
     /// How many items it holds.
     pub work_item_count: u32,

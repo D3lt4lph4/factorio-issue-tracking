@@ -3,6 +3,7 @@ mod validate_step;
 mod validate_storage;
 
 use factory_domain::check::ALL_LINES;
+use factory_domain::label::Label;
 use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
 use factory_domain::step::Step;
 
@@ -115,12 +116,9 @@ fn validated_destination(line_key: &str, written_line: &WrittenLine) -> Validate
     ])
 }
 
-fn validated_category(line_key: &str, written_line: &WrittenLine) -> Validated<Option<String>> {
-    let category = written_line.category.clone();
-    if category
-        .as_ref()
-        .is_some_and(|category| category.trim().is_empty())
-    {
+fn validated_category(line_key: &str, written_line: &WrittenLine) -> Validated<Option<Label>> {
+    let category = written_line.category.as_deref().map(Label::from);
+    if category.as_ref().is_some_and(Label::is_blank) {
         return Err(vec![
             ConfigurationFault::CategoryEmpty {
                 line_key: line_key.to_string(),
@@ -214,18 +212,19 @@ fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<
             .iter()
             .enumerate()
             .map(|(exit_index, written_exit)| {
+                let label = Label::from(written_exit.label.as_str());
                 let named_label = NamedLabel {
                     line_key,
                     line_part: "exit",
                     list_position: exit_index,
                     name: &written_exit.name,
-                    label: &written_exit.label,
+                    label: &label,
                     configuration_place: exits_place.clone().list_position(exit_index),
                 };
                 sound_unless(named_label.faults())?;
                 Ok(Exit {
                     name: written_exit.name.clone(),
-                    label: written_exit.label.clone(),
+                    label,
                 })
             }),
     )
@@ -259,18 +258,19 @@ fn validated_parked_tanks(
     let parked_place = ConfigurationPlace::line(line_key).key("parked");
     all_sound(written_line.parked.iter().enumerate().map(
         |(parked_tank_index, written_parked_tank)| {
+            let label = Label::from(written_parked_tank.label.as_str());
             let named_label = NamedLabel {
                 line_key,
                 line_part: "parked tank",
                 list_position: parked_tank_index,
                 name: &written_parked_tank.name,
-                label: &written_parked_tank.label,
+                label: &label,
                 configuration_place: parked_place.clone().list_position(parked_tank_index),
             };
             sound_unless(named_label.faults())?;
             Ok(ParkedTank {
                 name: written_parked_tank.name.clone(),
-                label: written_parked_tank.label.clone(),
+                label,
             })
         },
     ))
@@ -514,7 +514,7 @@ mod tests {
         };
         assert_eq!(
             validated_development(&written_line).unwrap().category,
-            Some("cat::dev".to_string())
+            Some(Label::from("cat::dev"))
         );
     }
 

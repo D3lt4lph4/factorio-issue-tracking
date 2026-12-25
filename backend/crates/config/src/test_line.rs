@@ -1,5 +1,6 @@
 //! Builder of the domain lines the validations are tested on.
 
+use factory_domain::label::Label;
 use factory_domain::line::{Exit, Line, LineDestination, Shipping};
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
@@ -42,7 +43,7 @@ impl LineBuilder for Line {
     fn with_step_label(mut self, label: &str) -> Line {
         self.steps.push(Step {
             name: "Step".to_string(),
-            label: label.to_string(),
+            label: Label::from(label),
             places: 1,
             expected_days: 1.0,
             requires: vec![],
@@ -53,7 +54,7 @@ impl LineBuilder for Line {
     fn with_exit_label(mut self, label: &str) -> Line {
         self.exits.push(Exit {
             name: "Exit".to_string(),
-            label: label.to_string(),
+            label: Label::from(label),
         });
         self
     }
@@ -61,7 +62,7 @@ impl LineBuilder for Line {
     fn with_storage_label(mut self, label: &str) -> Line {
         self.storage = Some(Storage {
             name: "Backlog".to_string(),
-            label: label.to_string(),
+            label: Label::from(label),
             capacity: None,
             priority_prefix: "priority::".to_string(),
         });
@@ -69,7 +70,7 @@ impl LineBuilder for Line {
     }
 
     fn in_category(mut self, category: &str) -> Line {
-        self.category = Some(category.to_string());
+        self.category = Some(Label::from(category));
         self
     }
 
