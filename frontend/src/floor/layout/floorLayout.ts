@@ -26,6 +26,7 @@ import { lineTree } from "./lineTree";
 import { linesWithFloor } from "./lineWithFloor";
 import type { OreLayout } from "./oreLayout";
 import { assignLanes, countLanes, lanePositions } from "./track/corridorLanes";
+import { linkedFactoryPairs } from "./track/linkedFactoryPairs";
 import { layStationPlatforms, layTrack, type StationPlatformLayout, type TrackLayout } from "./track/trackLayout";
 import { routeTracks } from "./track/trackRoute";
 import { factoryTopLeftPoint, layZoneGrid } from "./zone/zoneGrid";
@@ -53,7 +54,7 @@ export interface FloorLayout {
   ores: OreLayout[];
   /** From the top zone row to the bottom one, and in a zone row from left to right. */
   factories: FactoryLayout[];
-  /** One track per pair of factories: none with one factory, one with two, three with three, six with four. */
+  /** They link the factories into one chain: one track fewer than there are factories. */
   tracks: TrackLayout[];
   /** The platforms built for the trains in the yards of the factories of rows. */
   stationPlatforms: StationPlatformLayout[];
@@ -61,7 +62,7 @@ export interface FloorLayout {
   bounds: Rect;
 }
 
-/** The factories stand in their zones, each pair linked by a closed track of its own. */
+/** The factories stand in their zones, linked into one chain by closed tracks. */
 export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
   const measuredFactories = measureFactories(floorConfiguration, floorSnapshot);
   const trackRoutes = routeTracks(measuredFactories);
@@ -71,16 +72,18 @@ export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapsho
   const lanePositionOfRun = lanePositions(corridorLanes, zoneGrid);
   return joinFactories({
     laidFactories: measuredFactories.map((measuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
-    trackLayouts: trackRoutes.trackRoutes.map((trackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)),
+    trackLayouts: trackRoutes.map((trackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)),
     stationPlatformLayouts: measuredFactories.flatMap((measuredFactory) => layStationPlatforms(measuredFactory, zoneGrid)),
   });
 }
 
 function measureFactories(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): MeasuredFactory[] {
   const formedFactories = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
-  // A track of its own leads from each factory to every other one.
-  const trackCount = formedFactories.length - 1;
-  return formedFactories.map((formedFactory) => measureFactory(formedFactory, { orePatches: floorSnapshot.ore_patches, trackCount }));
+  const factoryPairs = linkedFactoryPairs(formedFactories);
+  return formedFactories.map((formedFactory) => {
+    const trackCount = factoryPairs.filter((factoryPair) => factoryPair.includes(formedFactory)).length;
+    return measureFactory(formedFactory, { orePatches: floorSnapshot.ore_patches, trackCount });
+  });
 }
 
 /** A factory laid out, with all it holds; a factory of rows has no groups, a factory of columns no ore. */

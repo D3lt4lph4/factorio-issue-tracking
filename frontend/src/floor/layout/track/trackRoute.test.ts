@@ -5,6 +5,12 @@ import { groundOf, meetingOf, sidesOf } from "../fixtures/trackSides";
 import { type FloorLayout, layoutFloor } from "../floorLayout";
 import { overlaps } from "../geometry";
 
+interface FloorOfTracks {
+  linesByZoneName: LinesByZoneName;
+  /** The pairs its tracks link, in the order of the chain. */
+  linkedFactoryKeys: [string, string][];
+}
+
 type LinesByZoneName = [zoneName: string, linesDrawnAs: LinesDrawnAs][];
 
 function floorOf(linesByZoneName: LinesByZoneName): FloorLayout {
@@ -19,7 +25,9 @@ function trackFaults({ tracks, factories }: FloorLayout): string[] {
     const trackName = linkedFactoryKeys.join("-");
     const trackSides = sidesOfTracks[trackIndex]!;
     const enteredFactoryKeys = factories.filter(({ rect }) => trackSides.some((trackSide) => overlaps(groundOf(trackSide), rect))).map(({ factoryKey }) => factoryKey);
-    const faults = enteredFactoryKeys.join("-") === trackName ? [] : [`${trackName} enters ${enteredFactoryKeys.join(", ")}`];
+    // The factories come in the order of their zones, the two of a track in the order of the chain.
+    const entersOnlyItsFactories = enteredFactoryKeys.length === linkedFactoryKeys.length && linkedFactoryKeys.every((factoryKey) => enteredFactoryKeys.includes(factoryKey));
+    const faults = entersOnlyItsFactories ? [] : [`${trackName} enters ${enteredFactoryKeys.join(", ")}`];
     const laterSides = sidesOfTracks.slice(trackIndex + 1).flat();
     // The sides next to each other of one track meet at their corner.
     const pairsOfOneTrack = trackSides.flatMap((trackSide, sideIndex) =>
@@ -31,44 +39,70 @@ function trackFaults({ tracks, factories }: FloorLayout): string[] {
   });
 }
 
-const FLOORS: Record<string, LinesByZoneName> = {
-  "two factories side by side": [
-    ["A1", "rows"],
-    ["B1", "columnsDown"],
-  ],
-  "two factories one above the other": [
-    ["A1", "rows"],
-    ["A2", "rows"],
-  ],
-  "a factory alone in a far zone": [
-    ["A1", "rows"],
-    ["C2", "columnsUp"],
-  ],
-  "three factories in a line": [
-    ["A1", "columnsDown"],
-    ["B1", "rows"],
-    ["C1", "columnsUp"],
-  ],
-  "three factories in an L": [
-    ["A1", "rows"],
-    ["B1", "columnsUp"],
-    ["B2", "columnsDown"],
-  ],
-  "four factories in a square": [
-    ["A1", "rows"],
-    ["B1", "columnsDown"],
-    ["A2", "columnsUp"],
-    ["B2", "columnsDown"],
-  ],
+const FLOORS: Record<string, FloorOfTracks> = {
+  "two factories side by side": {
+    linesByZoneName: [
+      ["A1", "rows"],
+      ["B1", "columnsDown"],
+    ],
+    linkedFactoryKeys: [["A1", "B1"]],
+  },
+  "two factories one above the other": {
+    linesByZoneName: [
+      ["A1", "rows"],
+      ["A2", "rows"],
+    ],
+    linkedFactoryKeys: [["A1", "A2"]],
+  },
+  "a factory alone in a far zone": {
+    linesByZoneName: [
+      ["A1", "rows"],
+      ["C2", "columnsUp"],
+    ],
+    linkedFactoryKeys: [["A1", "C2"]],
+  },
+  "three factories in a line": {
+    linesByZoneName: [
+      ["A1", "columnsDown"],
+      ["B1", "rows"],
+      ["C1", "columnsUp"],
+    ],
+    linkedFactoryKeys: [
+      ["A1", "B1"],
+      ["B1", "C1"],
+    ],
+  },
+  "three factories in an L": {
+    linesByZoneName: [
+      ["A1", "rows"],
+      ["B1", "columnsUp"],
+      ["B2", "columnsDown"],
+    ],
+    linkedFactoryKeys: [
+      ["A1", "B1"],
+      ["B1", "B2"],
+    ],
+  },
+  "four factories in a square": {
+    linesByZoneName: [
+      ["A1", "rows"],
+      ["B1", "columnsDown"],
+      ["A2", "columnsUp"],
+      ["B2", "columnsDown"],
+    ],
+    linkedFactoryKeys: [
+      ["A1", "B1"],
+      ["B1", "B2"],
+      ["B2", "A2"],
+    ],
+  },
 };
 
-describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName, linesByZoneName) => {
+describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName, { linesByZoneName, linkedFactoryKeys }) => {
   const floorLayout = floorOf(linesByZoneName);
 
-  it("link every pair of factories once", () => {
-    const factoryKeys = floorLayout.factories.map(({ factoryKey }) => factoryKey);
-    const pairs = factoryKeys.flatMap((factoryKey, factoryIndex) => factoryKeys.slice(factoryIndex + 1).map((otherKey) => [factoryKey, otherKey]));
-    expect(floorLayout.tracks.map(({ linkedFactoryKeys }) => linkedFactoryKeys)).toEqual(pairs);
+  it("link the factories into one chain", () => {
+    expect(floorLayout.tracks.map((track) => track.linkedFactoryKeys)).toEqual(linkedFactoryKeys);
   });
 
   it("run through the two factories they link and no other, share no rail, and cross only at right angles", () => {

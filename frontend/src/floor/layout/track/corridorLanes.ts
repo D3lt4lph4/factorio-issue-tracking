@@ -2,8 +2,8 @@
 import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
 import type { CorridorLaneCounts, ZoneGrid } from "../zone/zoneGrid";
 import { type Corridor, type CorridorRun, isSameCorridor, spansAlong } from "./corridor";
-import { isDirectRun } from "./directRun";
-import type { TrackRoutes } from "./trackRoute";
+import { directRunsInLaneOrder, isDirectRun } from "./directRun";
+import type { TrackRoute } from "./trackRoute";
 
 /** The runs of one corridor, each in its own lane. */
 export interface CorridorLanes {
@@ -20,7 +20,7 @@ export interface CorridorLanes {
  * The lanes of every corridor a track runs in. On each side the shortest runs are nearest to the factories, so that a longer one passes around them
  * instead of across. In the middle come the direct runs, in the order that keeps their rails apart, then the others.
  */
-export function assignLanes({ trackRoutes, directRuns }: TrackRoutes): CorridorLanes[] {
+export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
   const corridorRuns = trackRoutes.flatMap(({ corridorRunsOut, corridorRunsBack }) => [...corridorRunsOut, ...corridorRunsBack]);
   const corridors = corridorRuns
     .map(({ corridor }) => corridor)
@@ -28,12 +28,13 @@ export function assignLanes({ trackRoutes, directRuns }: TrackRoutes): CorridorL
   return corridors.map((corridor) => {
     const corridorRunsByLength = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => run.runLength - otherRun.runLength);
     const runsOnSide = (laneSide: CorridorRun["laneSide"]) => corridorRunsByLength.filter((corridorRun) => corridorRun.laneSide === laneSide);
+    const corridorRunsInMiddle = runsOnSide("middle");
     return {
       corridor,
       corridorRunsBefore: runsOnSide("before"),
       corridorRunsInMiddle: [
-        ...directRuns.filter((directRun) => isSameCorridor(directRun.corridor, corridor)),
-        ...runsOnSide("middle").filter((corridorRun) => !isDirectRun(corridorRun)),
+        ...directRunsInLaneOrder(corridorRunsInMiddle.filter(isDirectRun)),
+        ...corridorRunsInMiddle.filter((corridorRun) => !isDirectRun(corridorRun)),
       ],
       corridorRunsAfter: runsOnSide("after"),
     };

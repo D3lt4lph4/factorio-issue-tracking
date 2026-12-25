@@ -1241,14 +1241,14 @@ describe("layoutFloor", () => {
       expect(floorLayout.groups.map((group) => group.name).sort()).toEqual(["By e-mail", "From us"]);
     });
 
-    it("have a track above their platforms for each other factory, one beside the other", () => {
+    it("have a track above their platforms for each factory next to theirs in the chain, one beside the other", () => {
       const trackYs = stopsIn("From clients").map(({ at }) => at.y).sort((one, other) => one - other);
       expect(trackYs).toHaveLength(2);
       expect(trackYs[1]! - trackYs[0]!).toBe(TRACK_PITCH);
       expect(trackYs[1]! + RAIL_WIDTH / 2).toBeLessThanOrEqual(platformOf("mail").y);
     });
 
-    it("leave the tracks of the other factory under the platforms of the columns flowing down", () => {
+    it("leave the track of the other factory under the platforms of the columns flowing down", () => {
       for (const { at } of stopsIn("From us")) {
         expect(at.y - RAIL_WIDTH / 2).toBeGreaterThanOrEqual(bottom(platformOf("us")));
       }

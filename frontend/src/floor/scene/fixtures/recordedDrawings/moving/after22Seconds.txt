@@ -317,21 +317,19 @@
 0/0/7/8/1/1 Container at 25 0 rotation -0.925601
 0/0/7/9/1 Container rotation 1.222875
 0/0/7/9/1/1 Container at 25 0 rotation -0.557714
-0/0/7/10/1 Container rotation 1.160512
-0/0/7/10/1/1 Container at 25 0 rotation -0.509246
-0/0/7/11/1 Container rotation 1.813874
-0/0/7/11/1/1 Container at 25 0 rotation -1.017036
-0/0/7/12/1 Container rotation 1.813874
-0/0/7/12/1/1 Container at 25 0 rotation -1.017036
-0/0/7/14/1 Container rotation 1.497732
-0/0/7/14/1/1 Container at 25 0 rotation -0.771333
-0/0/7/16/1 Container rotation 1.582568
-0/0/7/16/1/1 Container at 25 0 rotation -0.837267
-0/0/7/17/1 Container rotation 1.737915
-0/0/7/17/1/1 Container at 25 0 rotation -0.958002
-0/0/7/18/1 Container rotation 1.178464
-0/0/7/18/1/1 Container at 25 0 rotation -0.523199
-0/0/7/19/1 Container rotation 1.842234
-0/0/7/19/1/1 Container at 25 0 rotation -1.039078
-0/0/7/20/1 Container rotation 1.154981
-0/0/7/20/1/1 Container at 25 0 rotation -0.504947
+0/0/7/10/1 Container rotation 1.238609
+0/0/7/10/1/1 Container at 25 0 rotation -0.569943
+0/0/7/11/1 Container rotation 1.193081
+0/0/7/11/1/1 Container at 25 0 rotation -0.534559
+0/0/7/12/1 Container rotation 1.193081
+0/0/7/12/1/1 Container at 25 0 rotation -0.534559
+0/0/7/14/1 Container rotation 1.865718
+0/0/7/14/1/1 Container at 25 0 rotation -1.057329
+0/0/7/16/1 Container rotation 1.865718
+0/0/7/16/1/1 Container at 25 0 rotation -1.057329
+0/0/7/18/1 Container rotation 1.201887
+0/0/7/18/1/1 Container at 25 0 rotation -0.541403
+0/0/7/19/1 Container rotation 1.818812
+0/0/7/19/1/1 Container at 25 0 rotation -1.020874
+0/0/7/20/1 Container rotation 1.656705
+0/0/7/20/1/1 Container at 25 0 rotation -0.894886

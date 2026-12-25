@@ -1,6 +1,6 @@
 // The runs that cross a corridor from a factory on one side to a factory on the other, and the order their lanes must have.
 import { TRACK_PITCH } from "../floorMeasures";
-import { type CorridorRun, isSameCorridor } from "./corridor";
+import type { CorridorRun } from "./corridor";
 import type { Gate } from "./gate";
 
 /** It comes in level with one gate, follows its lane, and goes out level with the other gate (level or upright, as the corridor has it). */
@@ -32,23 +32,16 @@ export function directRunBetween(gate: Gate, otherGate: Gate): DirectRun | null 
 }
 
 /**
- * The direct runs of the floor with one more. Those of one corridor are in the order of their lanes, from the side before the corridor, that keeps
- * their rails apart.
- * Null when no such order exists: the added track must then go around.
+ * The direct runs of one corridor in the order of their lanes, from the side before the corridor, that keeps their rails apart.
+ * No run has to come both after one and before another, because each factory is linked to the closest one not reached yet: so the runs that must
+ * come before another one simply go first.
  */
-export function withDirectRun(directRunsInLaneOrder: DirectRun[], addedDirectRun: DirectRun): DirectRun[] | null {
-  const positionAfterLastLeader = directRunsInLaneOrder.reduce(
-    (positionAfterLeader, directRun, position) => (mustComeFirst(directRun, addedDirectRun) ? position + 1 : positionAfterLeader),
-    0,
-  );
-  const directRunsUpToLastLeader = directRunsInLaneOrder.slice(0, positionAfterLastLeader);
-  if (directRunsUpToLastLeader.some((directRun) => mustComeFirst(addedDirectRun, directRun))) {
-    return null;
-  }
-  return [...directRunsUpToLastLeader, addedDirectRun, ...directRunsInLaneOrder.slice(positionAfterLastLeader)];
+export function directRunsInLaneOrder(directRuns: DirectRun[]): DirectRun[] {
+  const comesBeforeAnother = (directRun: DirectRun) => directRuns.some((otherDirectRun) => otherDirectRun !== directRun && mustComeFirst(directRun, otherDirectRun));
+  return [...directRuns.filter(comesBeforeAnother), ...directRuns.filter((directRun) => !comesBeforeAnother(directRun))];
 }
 
 /** Where a run comes in at the height another one goes out, it must reach its lane before the other leaves its own, or they share rails. */
 function mustComeFirst(directRun: DirectRun, otherDirectRun: DirectRun): boolean {
-  return isSameCorridor(directRun.corridor, otherDirectRun.corridor) && Math.abs(directRun.gatePositionBefore - otherDirectRun.gatePositionAfter) < TRACK_PITCH;
+  return Math.abs(directRun.gatePositionBefore - otherDirectRun.gatePositionAfter) < TRACK_PITCH;
 }

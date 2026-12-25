@@ -15,7 +15,7 @@ function corridorRun(laneSide: CorridorSide | "middle", runLength: number): Corr
 /** The lanes of runs that all belong to one track; which track a run belongs to changes nothing. */
 function lanesOf(corridorRuns: CorridorRun[]) {
   const trackRoute: Pick<TrackRoute, "corridorRunsOut" | "corridorRunsBack"> = { corridorRunsOut: corridorRuns, corridorRunsBack: [] };
-  return assignLanes({ trackRoutes: [trackRoute as TrackRoute], directRuns: [] });
+  return assignLanes([trackRoute as TrackRoute]);
 }
 
 const longCorridorRun = corridorRun("before", 90);

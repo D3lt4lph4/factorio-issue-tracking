@@ -17,7 +17,7 @@ export interface TrackStop {
 
 /** One closed track linking two factories: it passes through each of them by two gates in its walls and its train stops once in each. */
 export interface TrackLayout {
-  /** The keys of the two factories it links, in the order of `FloorLayout.factories`. */
+  /** The keys of the two factories it links, the one the chain of factories reaches first before the other. */
   linkedFactoryKeys: [string, string];
   /** The corners of its centre line, in the order a train runs them; every side is level or upright, and the last corner joins the first. */
   corners: Point[];
