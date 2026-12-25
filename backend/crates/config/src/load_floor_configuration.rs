@@ -36,7 +36,8 @@ mod tests {
     use crate::test_refused_configuration::RefusedConfiguration;
     use factory_domain::client::Client;
     use factory_domain::factory::Factory;
-    use factory_domain::line::{ColumnFlow, LineOnly, ParkedTank, Shipping};
+    use factory_domain::factory_flow::FactoryFlow;
+    use factory_domain::line::{LineOnly, ParkedTank, Shipping};
     use factory_domain::zone::Zone;
 
     const MINIMAL: &str = r#"
@@ -151,6 +152,7 @@ lines:
                     column_number: 1,
                     row_number: 1,
                 },
+                flows: FactoryFlow::Right,
             }]
         );
     }
@@ -184,7 +186,7 @@ lines:
         let configuration_fault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::FactoryMixesShipping { .. }
+            ConfigurationFault::RocketColumnNotDrawnYet { .. }
         ));
     }
 
@@ -506,10 +508,12 @@ lines:
     }
 
     fn minimal_shipping_by_train() -> String {
-        MINIMAL.replace(
-            "    ends_at: released",
-            "    ends_at: released\n    ships_by: train",
-        )
+        MINIMAL
+            .replace("zone: A1", "zone: A1, flows: down")
+            .replace(
+                "    ends_at: released",
+                "    ends_at: released\n    ships_by: train",
+            )
     }
 
     #[test]
@@ -560,7 +564,7 @@ lines:
     fn a_line_shipping_by_train_that_another_line_feeds_is_rejected() {
         let text = r#"
 features: { source: epic }
-factories: [{ name: Main, zone: A1 }]
+factories: [{ name: Main, zone: A1, flows: down }]
 lines:
   spec: { name: S, factory: Main, steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: support }
   support: { name: D, factory: Main, steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done, ships_by: train }
@@ -568,7 +572,7 @@ lines:
         let configuration_fault = parse_floor_configuration(text).first_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::TrainLineIsFed { .. }
+            ConfigurationFault::ColumnIsFed { .. }
         ));
         assert!(
             configuration_fault.to_string().contains("`support`")
@@ -578,65 +582,25 @@ lines:
 
     #[test]
     fn a_line_shipping_by_train_keeps_its_exits() {
-        let text = MINIMAL.replace(
+        let text = minimal_shipping_by_train().replace(
             "    ends_at: released",
-            "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released\n    ships_by: train",
+            "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released",
         );
         let floor_configuration = parse_floor_configuration(&text).unwrap();
         assert_eq!(floor_configuration.lines[0].exits[0].name, "Dropped");
     }
 
     #[test]
-    fn a_column_naming_no_flow_flows_down() {
-        let floor_configuration = parse_floor_configuration(&minimal_shipping_by_train()).unwrap();
-        assert_eq!(floor_configuration.lines[0].flows, ColumnFlow::Down);
-    }
-
-    #[test]
-    fn a_column_flows_the_way_it_names() {
+    fn a_line_saying_which_way_it_flows_is_refused_there() {
         let text = format!("{}    flows: up\n", minimal_shipping_by_train());
-        let floor_configuration = parse_floor_configuration(&text).unwrap();
-        assert_eq!(floor_configuration.lines[0].flows, ColumnFlow::Up);
-    }
-
-    #[test]
-    fn an_unknown_flow_is_rejected_naming_it() {
-        let text = format!("{}    flows: sideways\n", minimal_shipping_by_train());
-        let configuration_fault = parse_floor_configuration(&text).only_fault();
-        assert!(matches!(
-            configuration_fault,
-            ConfigurationFault::UnknownFlow { .. }
-        ));
-        assert!(configuration_fault.to_string().contains("`sideways`"));
-    }
-
-    #[test]
-    fn a_flow_on_a_line_not_shipping_by_train_is_rejected() {
-        let text = MINIMAL.replace(
-            "    ends_at: released",
-            "    ends_at: released\n    flows: up",
-        );
-        let configuration_fault = parse_floor_configuration(&text).only_fault();
-        assert!(matches!(
-            configuration_fault,
-            ConfigurationFault::FlowsWithoutTrain { .. }
-        ));
-    }
-
-    #[test]
-    fn a_group_on_a_line_not_shipping_by_train_is_refused_at_the_group() {
-        let text = MINIMAL.replace(
-            "    ends_at: released",
-            "    ends_at: released\n    group: From us",
-        );
         let placed_fault = parse_floor_configuration(&text).only_placed_fault();
         assert!(matches!(
             placed_fault.configuration_fault,
-            ConfigurationFault::GroupWithoutTrain { .. }
+            ConfigurationFault::FlowsOnLine { .. }
         ));
         assert_eq!(
             placed_fault.configuration_place.to_string(),
-            "lines.development.group"
+            "lines.development.flows"
         );
     }
 

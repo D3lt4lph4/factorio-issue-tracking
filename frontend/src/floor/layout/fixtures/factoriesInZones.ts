@@ -1,10 +1,13 @@
 // Floors made only to place factories and link them by tracks: each factory stands in a given zone and holds lines of one step, with nothing on them.
+import type { FactoryFlow } from "../../../api/generated/FactoryFlow";
 import type { Line } from "../../../api/generated/Line";
 import type { Zone } from "../../../api/generated/Zone";
 import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
 
 /** How the lines of a factory are drawn. */
 export type LinesDrawnAs = "rows" | "columnsDown" | "columnsUp";
+
+const FACTORY_FLOWS: Record<LinesDrawnAs, FactoryFlow> = { rows: "right", columnsDown: "down", columnsUp: "up" };
 
 export interface MadeUpFactory {
   /** As in the configuration: letters for the column, then the number of the row. It is the name of the factory too. */
@@ -20,7 +23,7 @@ export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigu
     floorConfiguration: {
       gitlab: { groups: [], projects: [] },
       feature_source: { kind: "epic" },
-      factories: madeUpFactories.map(({ zoneName }) => ({ name: zoneName, zone: zoneNamed(zoneName) })),
+      factories: madeUpFactories.map(({ zoneName, linesDrawnAs }) => ({ name: zoneName, zone: zoneNamed(zoneName), flows: FACTORY_FLOWS[linesDrawnAs] })),
       lines,
       checks: [],
       clients: [],
@@ -65,7 +68,6 @@ function lineOfFactory(factoryName: string, linesDrawnAs: LinesDrawnAs, lineInde
     only: null,
     ships_by: linesDrawnAs === "rows" ? "rocket" : "train",
     group: null,
-    flows: linesDrawnAs === "columnsUp" ? "up" : "down",
     parked: [],
     destination: { kind: "ends_at", state: "done" },
   };

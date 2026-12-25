@@ -65,6 +65,18 @@ describe("opening the configuration", () => {
     expect(await renderedField("place/factories/1/zone")).toContain('value="B1"');
   });
 
+  it("shows which way the lines of a factory flow", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await renderedField("place/factories/1/flows")).toMatch(/<option[^>]* selected[^>]*>Down</);
+  });
+
+  it("shows a factory saying nothing of its direction as flowing right", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await renderedField("place/factories/0/flows")).toMatch(/<option[^>]* selected[^>]*>Right</);
+  });
+
   it("offers no save before something changed", async () => {
     backEndHolds({});
     await openConfiguration();
@@ -91,6 +103,14 @@ describe("editing a field", () => {
     await openConfiguration();
     editedWrittenFloorConfiguration.value!.factories[1]!.zone = "C2";
     expect(await saveButtonHtml()).not.toContain("disabled");
+  });
+
+  it("sends the changed direction of a factory", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    editedWrittenFloorConfiguration.value!.factories[1]!.flows = "up";
+    await saveEditedConfiguration();
+    expect(JSON.parse(sentDocument!).factories[1]).toEqual({ name: "Clients", zone: "B1", flows: "up" });
   });
 
   it("offers to add an exit to a line shipping by train", async () => {

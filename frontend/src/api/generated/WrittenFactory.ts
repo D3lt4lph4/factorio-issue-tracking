@@ -7,4 +7,8 @@ export type WrittenFactory = { name: string,
 /**
  * For example `B2`.
  */
-zone: string, };
+zone: string, 
+/**
+ * `right`, `down` or `up`; `right` when left out.
+ */
+flows?: string, };

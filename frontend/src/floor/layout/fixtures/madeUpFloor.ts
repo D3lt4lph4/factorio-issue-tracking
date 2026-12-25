@@ -25,7 +25,7 @@ export interface MadeUpLine {
   /** How many work items each parked tank holds, in the order of the tanks. */
   parkedItemCounts?: number[];
   spilledItemCount?: number;
-  /** The way its column flows; the line ships by rocket when absent. */
+  /** Which factory of columns it stands in, shipping by train; it is a row of the main factory shipping by rocket when absent. */
   column?: "down" | "up";
   group?: string;
   byEmail?: boolean;
@@ -33,10 +33,10 @@ export interface MadeUpLine {
   loadingCount?: number;
 }
 
-export const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 } };
+export const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 }, flows: "right" };
 export const COLUMN_FACTORIES: Record<"down" | "up", Factory> = {
-  up: { name: "From clients", zone: { column_number: 2, row_number: 1 } },
-  down: { name: "From us", zone: { column_number: 2, row_number: 2 } },
+  up: { name: "From clients", zone: { column_number: 2, row_number: 1 }, flows: "up" },
+  down: { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: "down" },
 };
 
 export function factoryOf({ column }: MadeUpLine): Factory {
@@ -56,7 +56,6 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     only: byEmail ? { client: null, by_email: true, no_other_category: false } : null,
     ships_by: column ? "train" : "rocket",
     group: group ?? null,
-    flows: column ?? "down",
     parked: parkedItemCounts.map((_, index) => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
     destination: feeds ? { kind: "feeds", line: feeds } : { kind: "ends_at", state: `${key} done` },
   };

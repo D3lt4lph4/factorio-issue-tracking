@@ -39,7 +39,7 @@ function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
   const developmentLine = floorConfiguration.lines[3]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.category = "cat::dev";
-  floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 } });
+  floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: "down" });
   floorConfiguration.lines.push({
     ...structuredClone(developmentLine),
     key: "support",

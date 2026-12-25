@@ -1,6 +1,6 @@
 //! Builder of the domain lines the validations are tested on.
 
-use factory_domain::line::{ColumnFlow, Exit, Line, LineDestination, Shipping};
+use factory_domain::line::{Exit, Line, LineDestination, Shipping};
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
 
@@ -16,7 +16,6 @@ pub fn line(key: &str) -> Line {
         category: None,
         only: None,
         group: None,
-        flows: ColumnFlow::Down,
         parked: vec![],
         ships_by: Shipping::Rocket,
         destination: LineDestination::EndsAt {
@@ -35,8 +34,8 @@ pub trait LineBuilder {
     fn in_category(self, category: &str) -> Line;
     fn feeding(self, target_line_key: &str) -> Line;
     fn in_factory(self, factory_name: &str) -> Line;
-    /// Makes the line a column that runs this way.
-    fn shipping_by_train(self, column_flow: ColumnFlow) -> Line;
+    fn shipping_by_train(self) -> Line;
+    fn in_group(self, group: &str) -> Line;
 }
 
 impl LineBuilder for Line {
@@ -86,9 +85,13 @@ impl LineBuilder for Line {
         self
     }
 
-    fn shipping_by_train(mut self, column_flow: ColumnFlow) -> Line {
+    fn shipping_by_train(mut self) -> Line {
         self.ships_by = Shipping::Train;
-        self.flows = column_flow;
+        self
+    }
+
+    fn in_group(mut self, group: &str) -> Line {
+        self.group = Some(group.to_string());
         self
     }
 }

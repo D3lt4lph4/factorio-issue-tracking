@@ -4,13 +4,12 @@
 use factory_domain::check::Check;
 use factory_domain::client::Client;
 use factory_domain::factory::Factory;
+use factory_domain::factory_flow::FactoryFlow;
 use factory_domain::feature::{Feature, FeatureState};
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
-use factory_domain::line::{
-    ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
-};
+use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
 use factory_domain::step::{Step, StepRequirement};
 use factory_domain::storage::Storage;
 use factory_domain::zone::Zone;
@@ -26,11 +25,11 @@ pub const CLOSED_EPIC_ID: i64 = 3;
 /// An open epic without any work item.
 pub const EMPTY_EPIC_ID: i64 = 4;
 
-/// Holds every line that does not ship by train, and the ore.
+/// Flows right; holds every line that does not ship by train, and the ore.
 const MAIN_FACTORY_NAME: &str = "Main";
-/// Its column flows up.
+/// Flows up.
 const EMAIL_FACTORY_NAME: &str = "By e-mail";
-/// Its columns flow down.
+/// Flows down.
 const CLIENTS_FACTORY_NAME: &str = "From clients";
 
 pub fn rich_floor_configuration() -> FloorConfiguration {
@@ -46,9 +45,9 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
         },
         feature_source: FeatureSource::Epic,
         factories: vec![
-            factory_in_zone(MAIN_FACTORY_NAME, "A1"),
-            factory_in_zone(EMAIL_FACTORY_NAME, "B1"),
-            factory_in_zone(CLIENTS_FACTORY_NAME, "B2"),
+            factory_in_zone(MAIN_FACTORY_NAME, "A1", FactoryFlow::Right),
+            factory_in_zone(EMAIL_FACTORY_NAME, "B1", FactoryFlow::Up),
+            factory_in_zone(CLIENTS_FACTORY_NAME, "B2", FactoryFlow::Down),
         ],
         lines: vec![
             specification_line(),
@@ -90,10 +89,11 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
 }
 
 /// `zone_name` as the configuration file writes it, for example `B2`.
-fn factory_in_zone(factory_name: &str, zone_name: &str) -> Factory {
+fn factory_in_zone(factory_name: &str, zone_name: &str, factory_flow: FactoryFlow) -> Factory {
     Factory {
         name: factory_name.to_string(),
         zone: Zone::from_name(zone_name).unwrap(),
+        flows: factory_flow,
     }
 }
 
@@ -177,7 +177,7 @@ fn development_line() -> Line {
     }
 }
 
-/// The first of three belts of one process: only the e-mails of one client. Its column flows up.
+/// The first of three belts of one process: only the e-mails of one client.
 fn haropa_email_line() -> Line {
     Line {
         key: "haropa_email".to_string(),
@@ -188,7 +188,6 @@ fn haropa_email_line() -> Line {
             by_email: Some(true),
             no_other_category: false,
         }),
-        flows: ColumnFlow::Up,
         ..support_line()
     }
 }
@@ -270,7 +269,6 @@ fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
         only: None,
         ships_by: Shipping::Rocket,
         group: None,
-        flows: ColumnFlow::Down,
         parked: vec![],
         destination: LineDestination::EndsAt {
             state: "released".to_string(),

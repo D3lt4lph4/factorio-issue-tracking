@@ -1,5 +1,4 @@
-// A factory of columns: the lines shipping by train side by side, consecutive ones of a group in a frame, their platforms level along the tracks.
-import type { ColumnFlow } from "../../../api/generated/ColumnFlow";
+// A factory of columns: its lines side by side, consecutive ones of a group in a frame, their platforms level along the tracks.
 import type { Silo } from "../../../api/generated/Silo";
 import type { Zone } from "../../../api/generated/Zone";
 import {
@@ -27,7 +26,7 @@ import type { Flow } from "../line/lineFlow";
 import { columnReach, layLine, type LineLayout, shortestSiloDistance } from "../line/lineLayout";
 import type { LineWithFloor } from "../lineWithFloor";
 import { layTrainStation, type TracksInsideFactory, type WagonStop } from "../track/tracksInsideFactory";
-import type { FormedColumnFactory } from "./factoryFormation";
+import type { ColumnFlow, FormedColumnFactory } from "./factoryFormation";
 
 /** The columns of consecutive lines naming the same group, under its name. */
 export interface GroupLayout {
@@ -38,7 +37,7 @@ export interface GroupLayout {
   nameAt: Point;
 }
 
-/** A line shipping by train at its place among the columns of its factory, measured from the left of the factory. */
+/** A line at its place among the columns of its factory, measured from the left of the factory. */
 interface StandingColumn {
   lineWithFloor: LineWithFloor;
   /** The x of the middle of its belts. */

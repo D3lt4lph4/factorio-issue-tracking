@@ -3,9 +3,7 @@ mod validate_step;
 mod validate_storage;
 
 use factory_domain::check::ALL_LINES;
-use factory_domain::line::{
-    ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
-};
+use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
 use factory_domain::step::Step;
 
 use crate::configuration_fault::ConfigurationFault;
@@ -31,12 +29,7 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
     let category = validated_category(line_key, written_line);
     let line_only = validated_only(line_key, written_line);
     let ships_by = validated_shipping(line_key, written_line);
-    let flows = validated_flow(line_key, written_line);
     let factory_name = validated_factory_name(line_key, written_line);
-    let shipping_mismatches = match &ships_by {
-        Ok(shipping) => shipping_mismatches(line_key, written_line, *shipping),
-        Err(_) => vec![],
-    };
     sound_unless(
         [
             line_key_faults(line_key),
@@ -48,8 +41,8 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
             faults_of(&category),
             faults_of(&line_only),
             faults_of(&ships_by),
-            faults_of(&flows),
-            shipping_mismatches,
+            train_on_feeding_line(line_key, written_line),
+            flows_on_line(line_key, written_line),
             faults_of(&factory_name),
         ]
         .concat(),
@@ -65,7 +58,6 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
         only: line_only?,
         ships_by: ships_by?,
         group: written_line.group.clone(),
-        flows: flows?,
         parked: parked_tanks?,
         destination: destination?,
     })
@@ -153,47 +145,37 @@ fn validated_shipping(line_key: &str, written_line: &WrittenLine) -> Validated<S
     }
 }
 
-fn validated_flow(line_key: &str, written_line: &WrittenLine) -> Validated<ColumnFlow> {
-    match written_line.flows.as_deref() {
-        None | Some("down") => Ok(ColumnFlow::Down),
-        Some("up") => Ok(ColumnFlow::Up),
-        Some(unknown_flow) => Err(vec![
-            ConfigurationFault::UnknownFlow {
+/// Which way a line runs is said by its factory.
+fn flows_on_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault> {
+    written_line
+        .flows
+        .iter()
+        .map(|flow| {
+            ConfigurationFault::FlowsOnLine {
                 line_key: line_key.to_string(),
-                flow: unknown_flow.to_string(),
+                flow: flow.clone(),
             }
-            .at(ConfigurationPlace::line(line_key).key("flows")),
-        ]),
-    }
+            .at(ConfigurationPlace::line(line_key).key("flows"))
+        })
+        .collect()
 }
 
-/// What the line writes that its way of shipping does not allow. Only a line shipping by train is drawn as a column, and
-/// only a column may say which way it flows or name the group it is framed with.
-fn shipping_mismatches(
-    line_key: &str,
-    written_line: &WrittenLine,
-    shipping: Shipping,
-) -> Vec<PlacedFault> {
-    let line_place = ConfigurationPlace::line(line_key);
-    let ships_by_train = shipping == Shipping::Train;
-    let mut placed_faults = vec![];
-    if written_line.flows.is_some() && !ships_by_train {
-        placed_faults.push(
-            ConfigurationFault::FlowsWithoutTrain {
-                line_key: line_key.to_string(),
-            }
-            .at(line_place.clone().key("flows")),
-        );
+/// The train takes work items away at the end of a line, and a line that feeds another has none: its last step leads to
+/// the other line.
+fn train_on_feeding_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault> {
+    let ships_by_train = written_line.ships_by.as_deref() == Some("train");
+    match (&written_line.feeds, &written_line.ends_at) {
+        (Some(target_line_key), None) if ships_by_train => {
+            vec![
+                ConfigurationFault::FeedingLineShipsByTrain {
+                    line_key: line_key.to_string(),
+                    target_line_key: target_line_key.clone(),
+                }
+                .at(ConfigurationPlace::line(line_key).key("ships_by")),
+            ]
+        }
+        _ => vec![],
     }
-    if written_line.group.is_some() && !ships_by_train {
-        placed_faults.push(
-            ConfigurationFault::GroupWithoutTrain {
-                line_key: line_key.to_string(),
-            }
-            .at(line_place.key("group")),
-        );
-    }
-    placed_faults
 }
 
 /// The name as the line writes it, without the spaces around it; whether such a factory exists is not known here.
@@ -611,6 +593,34 @@ mod tests {
         assert!(configuration_fault.to_string().contains("but has neither"));
     }
 
+    #[test]
+    fn a_line_shipping_by_train_that_feeds_another_is_refused_at_its_vehicle() {
+        let mut written_line = written_development_line();
+        LineFault::TrainOnFeedingLine.introduce_in(&mut written_line);
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.ships_by"
+        );
+    }
+
+    #[test]
+    fn a_line_saying_which_way_it_flows_is_told_to_write_it_on_its_factory() {
+        let written_line = WrittenLine {
+            flows: Some("up".to_string()),
+            ..written_development_line()
+        };
+        let placed_fault = validated_development(&written_line).only_placed_fault();
+        assert_eq!(
+            placed_fault.configuration_place.to_string(),
+            "lines.development.flows"
+        );
+        let error_message = placed_fault.configuration_fault.to_string();
+        assert!(
+            error_message.contains("write `flows: up` on its factory"),
+            "{error_message}"
+        );
+    }
+
     /// Everything that can be wrong with one line, in the order it is looked for.
     #[derive(Debug, Clone, Copy, PartialEq)]
     enum LineFault {
@@ -632,13 +642,12 @@ mod tests {
         EmptyCategory,
         EmptyOnly,
         UnknownShipping,
-        UnknownFlow,
-        FlowWithoutTrain,
-        GroupWithoutTrain,
+        TrainOnFeedingLine,
+        FlowsOnLine,
         NoFactory,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 22] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 21] = [
         LineFault::NoStep,
         LineFault::StepWithoutName,
         LineFault::StepWithoutLabel,
@@ -657,9 +666,8 @@ mod tests {
         LineFault::EmptyCategory,
         LineFault::EmptyOnly,
         LineFault::UnknownShipping,
-        LineFault::UnknownFlow,
-        LineFault::FlowWithoutTrain,
-        LineFault::GroupWithoutTrain,
+        LineFault::TrainOnFeedingLine,
+        LineFault::FlowsOnLine,
         LineFault::NoFactory,
     ];
 
@@ -698,15 +706,12 @@ mod tests {
                 Self::EmptyCategory => written_line.category = Some(String::new()),
                 Self::EmptyOnly => written_line.only = Some(NO_RESTRICTION),
                 Self::UnknownShipping => written_line.ships_by = Some("boat".to_string()),
-                Self::UnknownFlow => written_line.flows = Some("sideways".to_string()),
-                Self::FlowWithoutTrain => {
-                    written_line.ships_by = None;
-                    written_line.flows = Some("up".to_string());
+                Self::TrainOnFeedingLine => {
+                    written_line.ships_by = Some("train".to_string());
+                    written_line.feeds = Some("other".to_string());
+                    written_line.ends_at = None;
                 }
-                Self::GroupWithoutTrain => {
-                    written_line.ships_by = None;
-                    written_line.group = Some("From us".to_string());
-                }
+                Self::FlowsOnLine => written_line.flows = Some("up".to_string()),
                 Self::NoFactory => written_line.factory_name = None,
             }
         }
@@ -737,9 +742,8 @@ mod tests {
                 ConfigurationFault::CategoryEmpty { .. } => Self::EmptyCategory,
                 ConfigurationFault::OnlyWithoutRestriction { .. } => Self::EmptyOnly,
                 ConfigurationFault::UnknownShipping { .. } => Self::UnknownShipping,
-                ConfigurationFault::UnknownFlow { .. } => Self::UnknownFlow,
-                ConfigurationFault::FlowsWithoutTrain { .. } => Self::FlowWithoutTrain,
-                ConfigurationFault::GroupWithoutTrain { .. } => Self::GroupWithoutTrain,
+                ConfigurationFault::FeedingLineShipsByTrain { .. } => Self::TrainOnFeedingLine,
+                ConfigurationFault::FlowsOnLine { .. } => Self::FlowsOnLine,
                 ConfigurationFault::LineWithoutFactory { .. } => Self::NoFactory,
                 other => panic!("not a fault of one line: {other}"),
             }

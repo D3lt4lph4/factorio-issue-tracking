@@ -20,11 +20,11 @@ import type { TrackLayout } from "./track/trackLayout";
 import { sidesOf } from "./track/trackSide";
 import { contains, overlaps, type Point, type Rect } from "./geometry";
 
-const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 } };
+const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 }, flows: "right" };
 /** Holds the columns flowing up. */
-const CLIENTS_FACTORY: Factory = { name: "From clients", zone: { column_number: 2, row_number: 1 } };
+const CLIENTS_FACTORY: Factory = { name: "From clients", zone: { column_number: 2, row_number: 1 }, flows: "up" };
 /** Holds the columns flowing down. */
-const OWN_FACTORY: Factory = { name: "From us", zone: { column_number: 2, row_number: 2 } };
+const OWN_FACTORY: Factory = { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: "down" };
 
 function line(key: string, stepCount: number, lineDestination: Line["destination"]): Line {
   return {
@@ -44,7 +44,6 @@ function line(key: string, stepCount: number, lineDestination: Line["destination
     only: null,
     ships_by: "rocket",
     group: null,
-    flows: "down",
     parked: [],
     destination: lineDestination,
   };
@@ -55,7 +54,7 @@ function byTrain(line: Line, group: string | null = null): Line {
 }
 
 function byTrainUp(line: Line, group: string | null = null): Line {
-  return { ...byTrain(line, group), factory_name: CLIENTS_FACTORY.name, flows: "up" };
+  return { ...byTrain(line, group), factory_name: CLIENTS_FACTORY.name };
 }
 
 function withExits(line: Line, exitCount: number): Line {

@@ -113,11 +113,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_floor_configuration_route_serves_each_factory_with_its_zone() {
+    async fn the_floor_configuration_route_serves_each_factory_with_its_zone_and_direction() {
         let (_, body) = answer_to(get("/api/floor-configuration")).await;
         assert_eq!(
             body["factories"],
-            serde_json::json!([{ "name": "Main", "zone": { "column_number": 1, "row_number": 1 } }])
+            serde_json::json!([{ "name": "Main", "zone": { "column_number": 1, "row_number": 1 }, "flows": "right" }])
         );
     }
 

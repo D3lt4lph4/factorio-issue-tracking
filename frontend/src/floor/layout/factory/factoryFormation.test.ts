@@ -23,11 +23,11 @@ describe("formFactories", () => {
     }
   });
 
-  it("draws the lines of a factory as columns when they ship by train, as rows otherwise", () => {
+  it("draws the lines of a factory as columns when it flows down or up, as rows otherwise", () => {
     expect(formedFrom(floorConfiguration).map(({ kind }) => kind)).toEqual(["rows", "columns", "columns"]);
   });
 
-  it("lets the columns of a factory flow the way its lines say", () => {
+  it("lets the columns of a factory flow the way it says", () => {
     const columnFlows = formedFrom(floorConfiguration).map((formedFactory) => (formedFactory.kind === "columns" ? formedFactory.columnFlow : null));
     expect(columnFlows).toEqual([null, "up", "down"]);
   });

@@ -1,6 +1,4 @@
-use factory_domain::line::{
-    ColumnFlow, Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping,
-};
+use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
 
@@ -16,7 +14,6 @@ pub fn line(key: &str) -> Line {
         category: None,
         only: None,
         group: None,
-        flows: ColumnFlow::Down,
         parked: vec![],
         ships_by: Shipping::Rocket,
         destination: LineDestination::EndsAt {

@@ -39,6 +39,10 @@ pub struct WrittenFactory {
     pub name: String,
     /// For example `B2`.
     pub zone: String,
+    /// `right`, `down` or `up`; `right` when left out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub flows: Option<String>,
 }
 
 /// Where the ore is shown.
@@ -125,8 +129,10 @@ pub struct WrittenLine {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub group: Option<String>,
+    /// Always refused: the factory says it. Read all the same, so that a configuration of an earlier version is converted,
+    /// or refused with a message that says where to write it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
+    #[ts(skip)]
     pub flows: Option<String>,
     #[serde(default)]
     pub steps: Vec<WrittenStep>,

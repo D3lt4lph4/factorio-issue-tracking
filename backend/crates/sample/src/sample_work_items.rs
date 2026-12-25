@@ -256,9 +256,10 @@ fn merge_request(
 mod tests {
     use chrono::TimeZone;
     use factory_domain::factory::Factory;
+    use factory_domain::factory_flow::FactoryFlow;
     use factory_domain::feature_source::FeatureSource;
     use factory_domain::gitlab_scope::GitlabScope;
-    use factory_domain::line::{ColumnFlow, Line, LineDestination, Shipping};
+    use factory_domain::line::{Line, LineDestination, Shipping};
     use factory_domain::storage::Storage;
     use factory_domain::zone::Zone;
 
@@ -274,6 +275,7 @@ mod tests {
                     column_number: 1,
                     row_number: 1,
                 },
+                flows: FactoryFlow::Right,
             }],
             lines,
             checks: vec![],
@@ -294,7 +296,6 @@ mod tests {
             category: None,
             only: None,
             group: None,
-            flows: ColumnFlow::Down,
             parked: vec![],
             ships_by: Shipping::Rocket,
             destination: LineDestination::EndsAt {

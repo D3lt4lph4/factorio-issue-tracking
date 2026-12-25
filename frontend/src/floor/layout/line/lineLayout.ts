@@ -157,7 +157,7 @@ export interface RowLayout {
   byEmail: boolean;
 }
 
-/** The vertical axis of a line that ships by train, storage and platform included. */
+/** The vertical axis of a column, storage and platform included. */
 export interface ColumnLayout {
   lineKey: string;
   x: number;

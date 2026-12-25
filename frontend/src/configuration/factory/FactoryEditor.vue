@@ -1,9 +1,11 @@
 <script setup lang="ts">
-// One factory: its name, its zone and its lines.
+// One factory: its name, its zone, the way its lines flow, and its lines.
 import { computed } from "vue";
 import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { editedWrittenFloorConfiguration } from "../editedConfiguration";
+import ChoiceField from "../field/ChoiceField.vue";
+import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import KeyField from "../key/KeyField.vue";
 import { factoryNameRefusal } from "../key/keyRefusal";
@@ -18,6 +20,12 @@ import { type KeyedLine, factoryLines } from "./factoryLines";
 import { withRenamedFactory } from "./renamedFactory";
 
 const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; factoryIndex: number; writtenFactory: WrittenFactory }>();
+
+const FLOW_FIELD_CHOICES: FieldChoice[] = [
+  { writtenValue: undefined, label: "Right" },
+  { writtenValue: "down", label: "Down" },
+  { writtenValue: "up", label: "Up" },
+];
 
 const factoryPlace = computed(() => ["factories", props.factoryIndex]);
 const keyedLinesOfFactory = computed<KeyedLine[]>(() => factoryLines(props.writtenFloorConfiguration, props.writtenFactory.name));
@@ -52,6 +60,14 @@ async function addLine(): Promise<void> {
         @rename="renameFactory"
       />
       <TextField v-model="writtenFactory.zone" class="zone" label="Zone" placeholder="B2" :place="[...factoryPlace, 'zone']" />
+      <!-- `right` is what is meant when nothing is written: shown as that. -->
+      <ChoiceField
+        :model-value="writtenFactory.flows === 'right' ? undefined : writtenFactory.flows"
+        label="Flows"
+        :field-choices="FLOW_FIELD_CHOICES"
+        :place="[...factoryPlace, 'flows']"
+        @update:model-value="writtenFactory.flows = $event"
+      />
       <button type="button" class="icon" :aria-label="`Remove the factory ${writtenFactory.name}`" @click="removeFactory">×</button>
     </div>
     <PlaceFaults :place="factoryPlace" />
@@ -63,7 +79,7 @@ async function addLine(): Promise<void> {
 <style scoped>
 .factory-heading {
   display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 120px) 1fr;
+  grid-template-columns: minmax(0, 320px) minmax(0, 120px) minmax(0, 120px) 1fr;
   gap: 8px;
   align-items: start;
 }
@@ -80,7 +96,7 @@ async function addLine(): Promise<void> {
 
 @media (max-width: 760px) {
   .factory-heading {
-    grid-template-columns: minmax(0, 1fr) 76px auto;
+    grid-template-columns: minmax(0, 1fr) 60px 84px auto;
   }
 }
 </style>

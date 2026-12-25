@@ -1,5 +1,4 @@
 use factory_domain::factory::Factory;
-use factory_domain::line::{Line, Shipping};
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
@@ -10,30 +9,26 @@ use crate::written_floor_configuration::WrittenOre;
 pub fn validate_ore(
     written_ore: Option<&WrittenOre>,
     factories: &[Factory],
-    lines: &[Line],
 ) -> Validated<Option<String>> {
     let Some(written_ore) = written_ore else {
         return Ok(None);
     };
     let factory_place = ConfigurationPlace::section("ore").key("factory");
     let ore_factory_name = written_ore.factory_name.trim();
-    if !factories
+    let Some(ore_factory) = factories
         .iter()
-        .any(|factory| factory.name == ore_factory_name)
-    {
+        .find(|factory| factory.name == ore_factory_name)
+    else {
         return Err(vec![
             ConfigurationFault::OreInUnknownFactory {
                 factory_name: ore_factory_name.to_string(),
             }
             .at(factory_place),
         ]);
-    }
-    if lines
-        .iter()
-        .any(|line| line.factory_name == ore_factory_name && line.ships_by == Shipping::Train)
-    {
+    };
+    if ore_factory.has_columns() {
         return Err(vec![
-            ConfigurationFault::OreInTrainFactory {
+            ConfigurationFault::OreInFactoryOfColumns {
                 factory_name: ore_factory_name.to_string(),
             }
             .at(factory_place),
@@ -44,29 +39,22 @@ pub fn validate_ore(
 
 #[cfg(test)]
 mod tests {
-    use factory_domain::line::ColumnFlow;
+    use factory_domain::factory_flow::FactoryFlow;
 
     use super::*;
-    use crate::test_factory::factories_named;
-    use crate::test_line::{LineBuilder, line};
+    use crate::test_factory::{FactoryBuilder, factory};
     use crate::test_refused_configuration::RefusedConfiguration;
 
-    /// The ore in that factory, on a floor whose factory `Main` ships by rocket and `From us` by train.
+    /// The ore in that factory, on a floor where `Main` is a factory of rows and `From us` one of columns.
     fn validated_ore_in(factory_name: &str) -> Validated<Option<String>> {
-        let lines = [
-            line("dev").in_factory("Main"),
-            line("audits")
-                .in_factory("From us")
-                .shipping_by_train(ColumnFlow::Down),
-        ];
         let written_ore = WrittenOre {
             factory_name: factory_name.to_string(),
         };
-        validate_ore(
-            Some(&written_ore),
-            &factories_named(&["Main", "From us"]),
-            &lines,
-        )
+        let factories = [
+            factory("Main"),
+            factory("From us").flowing(FactoryFlow::Down),
+        ];
+        validate_ore(Some(&written_ore), &factories)
     }
 
     #[test]
@@ -85,11 +73,11 @@ mod tests {
     }
 
     #[test]
-    fn the_ore_in_a_factory_shipping_by_train_is_rejected_naming_it() {
+    fn the_ore_in_a_factory_of_columns_is_rejected_naming_it() {
         let configuration_fault = validated_ore_in("From us").only_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::OreInTrainFactory { .. }
+            ConfigurationFault::OreInFactoryOfColumns { .. }
         ));
         assert!(configuration_fault.to_string().contains("`From us`"));
     }

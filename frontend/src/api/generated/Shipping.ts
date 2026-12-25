@@ -2,6 +2,6 @@
 
 /**
  * What carries away the finished work items at the end of a line: the rocket of its own silo, or the train that
- * stops at the platform of every line of its factory.
+ * stops at its platform.
  */
 export type Shipping = "rocket" | "train";

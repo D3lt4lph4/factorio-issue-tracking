@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 
 use factory_domain::factory::Factory;
+use factory_domain::factory_flow::FactoryFlow;
 use factory_domain::zone::Zone;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
 use crate::placed_fault::PlacedFault;
-use crate::validated::{Validated, all_sound, sound_unless};
+use crate::validated::{Validated, all_sound, faults_of, sound_unless};
 use crate::written_floor_configuration::WrittenFactory;
 
 /// The factories in the order written. The name of a factory is its key, and it stands alone in its zone.
@@ -28,31 +29,58 @@ pub fn validate_factories(written_factories: &[WrittenFactory]) -> Validated<Vec
 }
 
 fn validate_factory(factory_index: usize, written_factory: &WrittenFactory) -> Validated<Factory> {
+    let name = validated_name(factory_index, written_factory);
+    let zone = validated_zone(factory_index, written_factory);
+    let flows = validated_flow(factory_index, written_factory);
+    sound_unless([faults_of(&name), faults_of(&zone), faults_of(&flows)].concat())?;
+    Ok(Factory {
+        name: name?,
+        zone: zone?,
+        flows: flows?,
+    })
+}
+
+fn validated_name(factory_index: usize, written_factory: &WrittenFactory) -> Validated<String> {
     let factory_name = written_factory.name.trim();
-    let mut placed_faults = vec![];
     if factory_name.is_empty() {
-        placed_faults.push(
+        return Err(vec![
             ConfigurationFault::FactoryWithoutName {
                 zone_name: written_factory.zone.clone(),
             }
             .at(factory_place(factory_index).key("name")),
-        );
+        ]);
     }
-    let Some(zone) = Zone::from_name(written_factory.zone.trim()) else {
-        placed_faults.push(
+    Ok(factory_name.to_string())
+}
+
+fn validated_zone(factory_index: usize, written_factory: &WrittenFactory) -> Validated<Zone> {
+    Zone::from_name(written_factory.zone.trim()).ok_or_else(|| {
+        vec![
             ConfigurationFault::InvalidZone {
-                factory_name: factory_name.to_string(),
+                factory_name: written_factory.name.trim().to_string(),
                 zone_name: written_factory.zone.clone(),
             }
             .at(factory_place(factory_index).key("zone")),
-        );
-        return Err(placed_faults);
-    };
-    sound_unless(placed_faults)?;
-    Ok(Factory {
-        name: factory_name.to_string(),
-        zone,
+        ]
     })
+}
+
+fn validated_flow(
+    factory_index: usize,
+    written_factory: &WrittenFactory,
+) -> Validated<FactoryFlow> {
+    match written_factory.flows.as_deref() {
+        None | Some("right") => Ok(FactoryFlow::Right),
+        Some("down") => Ok(FactoryFlow::Down),
+        Some("up") => Ok(FactoryFlow::Up),
+        Some(unknown_flow) => Err(vec![
+            ConfigurationFault::UnknownFlow {
+                factory_name: written_factory.name.trim().to_string(),
+                flow: unknown_flow.to_string(),
+            }
+            .at(factory_place(factory_index).key("flows")),
+        ]),
+    }
 }
 
 /// `Main` and `main` count as one name: nobody would tell the two factories apart.
@@ -107,6 +135,7 @@ mod tests {
         WrittenFactory {
             name: factory_name.to_string(),
             zone: "A1".to_string(),
+            flows: None,
         }
     }
 
@@ -114,6 +143,13 @@ mod tests {
         fn in_zone(self, zone_name: &str) -> Self {
             Self {
                 zone: zone_name.to_string(),
+                ..self
+            }
+        }
+
+        fn flowing(self, flow: &str) -> Self {
+            Self {
+                flows: Some(flow.to_string()),
                 ..self
             }
         }
@@ -142,6 +178,38 @@ mod tests {
                 column_number: 3,
                 row_number: 2
             }
+        );
+    }
+
+    #[test]
+    fn a_factory_saying_nothing_of_its_direction_is_one_of_rows() {
+        let factories = validate_factories(&[written_factory("Main")]).unwrap();
+        assert_eq!(factories[0].flows, FactoryFlow::Right);
+    }
+
+    #[test]
+    fn a_factory_flows_the_way_it_says() {
+        for (flow, factory_flow) in [
+            ("right", FactoryFlow::Right),
+            ("down", FactoryFlow::Down),
+            ("up", FactoryFlow::Up),
+        ] {
+            let factories = validate_factories(&[written_factory("Main").flowing(flow)]).unwrap();
+            assert_eq!(factories[0].flows, factory_flow, "{flow}");
+        }
+    }
+
+    #[test]
+    fn an_unknown_direction_is_refused_at_the_direction() {
+        let placed_fault =
+            validate_factories(&[written_factory("Main").flowing("sideways")]).only_placed_fault();
+        assert!(matches!(
+            placed_fault.configuration_fault,
+            ConfigurationFault::UnknownFlow { .. }
+        ));
+        assert_eq!(
+            placed_fault.configuration_place.to_string(),
+            "factories[0].flows"
         );
     }
 

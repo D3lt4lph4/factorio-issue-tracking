@@ -1,4 +1,5 @@
 use factory_domain::factory::Factory;
+use factory_domain::factory_flow::FactoryFlow;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
@@ -19,6 +20,7 @@ pub fn floor_configuration(lines: Vec<Line>) -> FloorConfiguration {
                 column_number: 1,
                 row_number: 1,
             },
+            flows: FactoryFlow::Right,
         }],
         lines,
         checks: vec![],

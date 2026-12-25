@@ -7,7 +7,7 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
     features: { source: "epic" },
     factories: [
       { name: "Main", zone: "A1" },
-      { name: "Clients", zone: "B1" },
+      { name: "Clients", zone: "B1", flows: "down" },
     ],
     lines: {
       bugs: {

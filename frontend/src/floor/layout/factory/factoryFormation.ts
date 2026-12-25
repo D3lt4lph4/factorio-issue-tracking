@@ -1,14 +1,14 @@
 // Which factories the floor has and which lines each one holds: those of the configuration. Everything else is given the factories formed
 // here and tells them apart by their key.
-import type { ColumnFlow } from "../../../api/generated/ColumnFlow";
 import type { Factory } from "../../../api/generated/Factory";
+import type { FactoryFlow } from "../../../api/generated/FactoryFlow";
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { Zone } from "../../../api/generated/Zone";
 import type { LineNode } from "../lineTree";
 import type { LineWithFloor } from "../lineWithFloor";
 import { compareRowThenColumn } from "../zone/zoneOrder";
 
-/** A factory none of whose lines ships by train: they flow east, one under the other. */
+/** A factory of rows: its lines flow to the right, one under the other. */
 export interface FormedRowFactory {
   kind: "rows";
   /** The configured name of the factory. */
@@ -22,7 +22,10 @@ export interface FormedRowFactory {
   holdsOre: boolean;
 }
 
-/** A factory whose lines all ship by train and flow the same way: they stand side by side as columns. */
+/** The way the lines of a factory of columns flow. */
+export type ColumnFlow = Exclude<FactoryFlow, "right">;
+
+/** A factory of columns: its lines flow down or up, side by side. */
 export interface FormedColumnFactory {
   kind: "columns";
   /** The configured name of the factory. */
@@ -41,15 +44,14 @@ export function formFactories(floorConfiguration: FloorConfiguration, lineNodes:
   return [...floorConfiguration.factories].sort(({ zone }, { zone: otherZone }) => compareRowThenColumn(zone, otherZone)).map((factory) => formFactory(factory, floorConfiguration, lineNodes));
 }
 
-function formFactory({ name, zone }: Factory, { lines, ore_factory_name }: FloorConfiguration, lineNodes: LineNode[]): FormedFactory {
+function formFactory({ name, zone, flows }: Factory, { lines, ore_factory_name }: FloorConfiguration, lineNodes: LineNode[]): FormedFactory {
   const lineKeys = lines.filter((line) => line.factory_name === name).map((line) => line.key);
   // A line feeds only a line of its own factory, so a line ending the flow has all its feeders with it.
   const lineNodesOfFactory = lineNodes.filter(({ lineWithFloor }) => lineWithFloor.line.factory_name === name);
-  const columnLinesWithFloor = lineNodesOfFactory.map(({ lineWithFloor }) => lineWithFloor).filter(({ line }) => line.ships_by === "train");
-  const firstColumnLineWithFloor = columnLinesWithFloor[0];
-  if (!firstColumnLineWithFloor) {
+  if (flows === "right") {
     return { kind: "rows", factoryKey: name, zone, lineKeys, lineNodes: lineNodesOfFactory, holdsOre: ore_factory_name === name };
   }
-  // The back end refuses a factory mixing lines that ship by train with others, or columns flowing both ways.
-  return { kind: "columns", factoryKey: name, zone, lineKeys, columnFlow: firstColumnLineWithFloor.line.flows, columnLinesWithFloor };
+  // The back end refuses a line feeding a column, so every line is one ending the flow.
+  const columnLinesWithFloor = lineNodesOfFactory.map(({ lineWithFloor }) => lineWithFloor);
+  return { kind: "columns", factoryKey: name, zone, lineKeys, columnFlow: flows, columnLinesWithFloor };
 }

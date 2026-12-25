@@ -67,6 +67,31 @@ async fn the_stored_configuration_is_simulated_without_reading_the_file() {
 }
 
 #[tokio::test]
+async fn a_stored_configuration_with_flows_on_its_lines_is_simulated_without_being_saved_again() {
+    let Some(test_database) = TestDatabase::create().await else {
+        return;
+    };
+    let mut written_floor_configuration = configuration_to_store();
+    for written_line in written_floor_configuration.lines.values_mut() {
+        written_line.ships_by = Some("train".to_string());
+        written_line.flows = Some("up".to_string());
+        written_line.feeds = None;
+        written_line.ends_at = Some("done".to_string());
+    }
+    let gitlab_layout = layout_with_stored(&test_database, &written_floor_configuration).await;
+    assert_eq!(development_name(&gitlab_layout), "Stored");
+    let newest_configuration = floor_configuration::newest(&test_database.pool)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        newest_configuration.document,
+        document_of(&written_floor_configuration)
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
 async fn the_file_is_simulated_while_the_database_holds_no_configuration() {
     let Some(test_database) = TestDatabase::create().await else {
         return;

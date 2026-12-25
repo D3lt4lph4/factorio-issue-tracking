@@ -15,15 +15,16 @@ features:
 # The walled factories of the floor. The name of a factory is shown on it and is its key: it is unique, whatever the capitals. Its zone
 # is the cell of the floor it stands in, as in a spreadsheet: letters from left to right (A, B, ... Z, AA), numbers from top to bottom
 # (from 1). The factories stand on the floor as their zones say, linked into one chain by railway tracks: from the first one, at the top
-# left, to the closest, and so on. No two factories share a zone, and each has at least one line. The floor cannot yet draw everything: in
-# one factory either no line ships by train, or all do and flow the same way. For example, with lines shipping by train:
-#   - { name: From clients, zone: B1 }
-#   - { name: From us,      zone: B2 }
+# left, to the closest, and so on. No two factories share a zone, and each has at least one line.
+# Optional: `flows` is the way all the lines of the factory run. `right`, the default, makes a factory of rows; `down` and `up` make one
+# of columns, whose lines all ship by train (columns shipping by rocket are not drawn yet). For example:
+#   - { name: From clients, zone: B1, flows: up }      # the platforms on the tracks along the top of the factory
+#   - { name: From us,      zone: B2, flows: down }    # the platforms on the tracks along the bottom
 factories:
   - { name: Main, zone: A1 }
 
 # Optional: open work items on no line are shown as ore patches left of the lines of a factory, one per subgroup or project of the groups
-# above. The factory is one whose lines do not ship by train.
+# above. The factory is one of rows.
 # ore: { factory: Main }
 
 lines:
@@ -35,10 +36,9 @@ lines:
     # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
     # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
     # line, in file order, that takes it, so the last of them has no `only`.
-    # Optional, on a line that ends: `ships_by: train` draws it as a column, ending at a platform on the tracks that cross its
-    # factory; no line may feed it. `group: "From us"` draws the consecutive columns naming the same group
-    # together, under that name (only such a line may name one). `flows: up` turns the column upside down, its platform on the tracks along the top of the factory;
-    # without it the column flows down, its platform on the tracks along the bottom.
+    # Optional, on a line that ends, in a factory of columns: `ships_by: train` (default `rocket`) ends it at a platform on the
+    # tracks that cross the factory. No line may feed a column.
+    # Optional, in a factory of columns: `group: "From us"` draws the consecutive lines naming the same group together, under that name.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }

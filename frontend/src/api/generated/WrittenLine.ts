@@ -12,4 +12,4 @@ export type WrittenLine = { name: string,
 /**
  * Required; left out, it is reported with the name of the line.
  */
-factory?: string, category?: string, only?: WrittenLineOnly, ships_by?: string, group?: string, flows?: string, steps: Array<WrittenStep>, exits: Array<WrittenExit>, storage?: WrittenStorage, parked: Array<WrittenParkedTank>, feeds?: string, ends_at?: string, };
+factory?: string, category?: string, only?: WrittenLineOnly, ships_by?: string, group?: string, steps: Array<WrittenStep>, exits: Array<WrittenExit>, storage?: WrittenStorage, parked: Array<WrittenParkedTank>, feeds?: string, ends_at?: string, };

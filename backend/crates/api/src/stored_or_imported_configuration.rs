@@ -1,8 +1,10 @@
 use std::path::Path;
 
 use factory_config::{
-    ConfigError, document_of, load_written_floor_configuration, validate_floor_configuration,
+    ConfigError, document_of, document_with_flows_on_factories, load_written_floor_configuration,
+    validate_floor_configuration,
 };
+use factory_store::floor_configuration::SavedFloorConfiguration;
 use factory_store::{PgPool, StoreError, floor_configuration};
 
 use crate::configuration_in_force::CheckedConfiguration;
@@ -33,7 +35,8 @@ pub async fn stored_or_imported_configuration(
             .format("%Y-%m-%d %H:%M:%S"),
         file_path.display()
     );
-    let checked_configuration = CheckedConfiguration::of(saved_floor_configuration);
+    let checked_configuration =
+        configuration_with_flows_on_factories(database, saved_floor_configuration).await?;
     for placed_fault in checked_configuration.placed_faults() {
         tracing::error!(
             "checking the stored configuration {}: {placed_fault}; there is no floor until a repaired one is saved",
@@ -41,6 +44,36 @@ pub async fn stored_or_imported_configuration(
         );
     }
     Ok(checked_configuration)
+}
+
+/// Moves the direction of the lines to their factories in a configuration saved before a factory said it. The converted
+/// configuration is saved as the newest one, once; the earlier ones stay as they are. One with other faults is not
+/// saved: it is served converted, so that it can be repaired on the page, and the next save stores it so.
+async fn configuration_with_flows_on_factories(
+    database: &PgPool,
+    saved_floor_configuration: SavedFloorConfiguration,
+) -> Result<CheckedConfiguration, StoreError> {
+    let Some(converted_document) =
+        document_with_flows_on_factories(&saved_floor_configuration.document)
+    else {
+        return Ok(CheckedConfiguration::of(saved_floor_configuration));
+    };
+    let earlier_id = saved_floor_configuration.id;
+    let converted_configuration = CheckedConfiguration::of(SavedFloorConfiguration {
+        document: converted_document,
+        ..saved_floor_configuration
+    });
+    if converted_configuration.floor_configuration.is_err() {
+        return Ok(converted_configuration);
+    }
+    let converted_document = &converted_configuration.saved_floor_configuration.document;
+    let newest_floor_configuration =
+        floor_configuration::save(database, converted_document).await?;
+    tracing::info!(
+        "the stored configuration {earlier_id} says on its lines which way they run: saved it as {} with the direction on the factories",
+        newest_floor_configuration.id
+    );
+    Ok(CheckedConfiguration::of(newest_floor_configuration))
 }
 
 async fn imported_configuration(

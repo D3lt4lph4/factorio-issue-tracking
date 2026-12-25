@@ -158,22 +158,16 @@ pub enum ConfigurationFault {
     )]
     UnknownShipping { line_key: String, shipping: String },
     #[error(
-        "line `{line_key}` ships by train and is fed by line `{feeder_line_key}`; a line shipping by train is drawn as a column and cannot be fed"
+        "line `{line_key}` ships by train but feeds line `{target_line_key}`; the floor draws a platform only at the end of a line, which is a limit of the drawing: leave `ships_by` out, or let the line end"
     )]
-    TrainLineIsFed {
+    FeedingLineShipsByTrain {
         line_key: String,
-        feeder_line_key: String,
+        target_line_key: String,
     },
-    #[error("line `{line_key}` flows `{flow}`, which is unknown; allowed values are down, up")]
-    UnknownFlow { line_key: String, flow: String },
     #[error(
-        "line `{line_key}` says which way it flows but does not ship by train; only a line shipping by train is a column"
+        "line `{line_key}` says `flows: {flow}`, but a factory says which way all its lines run: write `flows: {flow}` on its factory, beside the name and the zone, and leave it out of the line"
     )]
-    FlowsWithoutTrain { line_key: String },
-    #[error(
-        "line `{line_key}` names a group but does not ship by train; a group frames columns, and only a line shipping by train is a column"
-    )]
-    GroupWithoutTrain { line_key: String },
+    FlowsOnLine { line_key: String, flow: String },
     #[error(
         "the configuration has no factory; list at least one, for example factories: [{{ name: Main, zone: A1 }}]"
     )]
@@ -196,6 +190,10 @@ pub enum ConfigurationFault {
         factory_name: String,
         zone_name: String,
     },
+    #[error(
+        "factory `{factory_name}` flows `{flow}`, which is unknown; allowed values are right, down, up"
+    )]
+    UnknownFlow { factory_name: String, flow: String },
     #[error(
         "factories `{first_factory_name}` and `{second_factory_name}` are both in the zone `{zone}`; give one of them another zone"
     )]
@@ -229,27 +227,40 @@ pub enum ConfigurationFault {
         target_factory_name: String,
     },
     #[error(
-        "in factory `{factory_name}`, line `{train_line_key}` ships by train and line `{line_key_without_train}` does not; the floor cannot yet draw both in one factory: put them in two"
+        "line `{line_key}` ships by train but its factory `{factory_name}` is a factory of rows, where no train stops at the end of a line; it is a limit of the drawing: write `flows: down` (or `up`) on the factory, or let the line ship by rocket"
     )]
-    FactoryMixesShipping {
+    TrainLineInFactoryOfRows {
+        line_key: String,
         factory_name: String,
-        train_line_key: String,
-        line_key_without_train: String,
     },
     #[error(
-        "in factory `{factory_name}`, lines `{first_line_key}` and `{second_line_key}` flow opposite ways; the floor cannot yet draw both in one factory: give them the same `flows`, or put them in two"
+        "line `{line_key}` names a group but its factory `{factory_name}` is a factory of rows; a group frames columns, which is a limit of the drawing: leave the group out, or write `flows: down` (or `up`) on the factory"
     )]
-    FactoryMixesFlows {
+    GroupInFactoryOfRows {
+        line_key: String,
         factory_name: String,
-        first_line_key: String,
-        second_line_key: String,
+    },
+    #[error(
+        "line `{feeder_line_key}` feeds line `{line_key}` in the factory `{factory_name}`, a factory of columns; no line can join a column, which is a limit of the drawing: let `{feeder_line_key}` end, or put both in a factory of rows"
+    )]
+    ColumnIsFed {
+        line_key: String,
+        factory_name: String,
+        feeder_line_key: String,
+    },
+    #[error(
+        "line `{line_key}` ships by rocket in the factory `{factory_name}`, a factory of columns; the floor does not draw that yet: write `ships_by: train` on the line, or put it in a factory of rows"
+    )]
+    RocketColumnNotDrawnYet {
+        line_key: String,
+        factory_name: String,
     },
     #[error(
         "the ore is in the factory `{factory_name}`, which the `factories` section does not list; write the name of a listed one exactly"
     )]
     OreInUnknownFactory { factory_name: String },
     #[error(
-        "the ore is in the factory `{factory_name}`, whose lines ship by train; the floor cannot yet draw ore there: name a factory whose lines do not ship by train"
+        "the ore is in the factory `{factory_name}`, a factory of columns; the ore is drawn left of rows only, which is a limit of the drawing: name a factory of rows"
     )]
-    OreInTrainFactory { factory_name: String },
+    OreInFactoryOfColumns { factory_name: String },
 }

@@ -107,7 +107,7 @@ export const RAIL_WIDTH = 2;
 /** Between a column's platform and the track serving it. */
 export const RAIL_GAP = 0.25;
 
-/** A column is a line shipping by train: the room before its first part for its name and the name of its storage. */
+/** The room of a column before its first part for its name and the name of its storage. */
 export const COLUMN_NAME_ROOM_HEIGHT = 1.75;
 /** The name of a column, from the left of the room the column takes. */
 export const COLUMN_NAME_AFTER_LEFT_EDGE = 0.1;

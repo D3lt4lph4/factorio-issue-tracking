@@ -7,7 +7,7 @@ use crate::configuration_place::ConfigurationPlace;
 use crate::validate_categories::validate_categories;
 use crate::validate_checks::{validate_check_scopes, validate_checks};
 use crate::validate_clients::{validate_clients, validate_line_clients};
-use crate::validate_drawable_factories::validate_drawable_factories;
+use crate::validate_drawing_limits::validate_drawing_limits;
 use crate::validate_factories::validate_factories;
 use crate::validate_feature_source::validate_feature_source;
 use crate::validate_feeds::validate_feeds;
@@ -16,7 +16,6 @@ use crate::validate_labels::validate_labels;
 use crate::validate_line::validate_line;
 use crate::validate_line_factories::validate_line_factories;
 use crate::validate_ore::validate_ore;
-use crate::validate_train_lines::validate_train_lines;
 use crate::validated::{Validated, all_sound, faults_of, sound_unless};
 use crate::written_floor_configuration::{WrittenFloorConfiguration, WrittenLine, WrittenOre};
 
@@ -87,16 +86,15 @@ fn validate_between_parts(
         clients,
         ..
     } = floor_configuration;
-    let ore_factory_name = validate_ore(written_ore, factories, lines);
+    let ore_factory_name = validate_ore(written_ore, factories);
     sound_unless(
         [
             faults_of(&validate_line_clients(lines, clients)),
             faults_of(&validate_labels(lines)),
             faults_of(&validate_categories(lines)),
             faults_of(&validate_feeds(lines)),
-            faults_of(&validate_train_lines(lines)),
             faults_of(&validate_line_factories(lines, factories)),
-            faults_of(&validate_drawable_factories(lines, factories)),
+            faults_of(&validate_drawing_limits(lines, factories)),
             faults_of(&ore_factory_name),
             faults_of(&validate_check_scopes(checks, lines)),
         ]

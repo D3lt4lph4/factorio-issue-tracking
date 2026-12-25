@@ -4,6 +4,7 @@
 pub mod check;
 pub mod client;
 pub mod factory;
+pub mod factory_flow;
 pub mod feature;
 pub mod feature_membership;
 pub mod feature_source;

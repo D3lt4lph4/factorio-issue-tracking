@@ -101,7 +101,7 @@ function layFactory(measuredFactory: MeasuredFactory, topLeftPoint: Point): Laid
   const { lineLayouts, groupLayouts } = layColumnFactory(measuredFactory, topLeftPoint);
   return {
     factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys },
-    // Nothing feeds a line shipping by train.
+    // Nothing feeds a column.
     fedLineLayouts: lineLayouts.map((lineLayout) => ({ lineLayout, mergingLayout: null })),
     oreLayouts: [],
     groupLayouts,
