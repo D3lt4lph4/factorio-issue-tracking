@@ -8,7 +8,7 @@ import {
   SILO_SIZE,
   TRACK_CLEARANCE,
   TRACK_FROM_MIDDLE_OF_EAST_WALL,
-  TRACK_PAST_MAIN,
+  TRACK_DISTANCE_PAST_MAIN,
 } from "./floorMeasures";
 import type { Point, Rect } from "./geometry";
 
@@ -48,9 +48,9 @@ export interface StationPlatformLayout {
 
 /** Everything the trains need: the tracks, the platforms built for them, and the rails under the platforms of the columns. */
 export interface TracksLayout {
-  tracks: TrackLayout[];
-  stationPlatforms: StationPlatformLayout[];
-  rails: RailLayout[];
+  trackLayouts: TrackLayout[];
+  stationPlatformLayouts: StationPlatformLayout[];
+  railLayouts: RailLayout[];
 }
 
 /** The part of a column factory its tracks are laid from. */
@@ -59,7 +59,7 @@ type TrackedColumnFactory = Pick<ColumnFactoryContentLayout, "factoryLayout" | "
 /** One track with the platforms built for it in the yards it runs through. */
 interface TrackWithPlatforms {
   trackLayout: TrackLayout;
-  stationPlatforms: StationPlatformLayout[];
+  stationPlatformLayouts: StationPlatformLayout[];
 }
 
 /**
@@ -67,33 +67,33 @@ interface TrackWithPlatforms {
  * has one yard line for its two tracks, and the column factories, one above the other, share theirs. A factory is null when the
  * floor does not have it.
  */
-export function layTracks({ mainRect, factoryUp, factoryDown }: {
+export function layTracks({ mainRect, trackedColumnFactoryUp, trackedColumnFactoryDown }: {
   mainRect: Rect | null;
-  factoryUp: TrackedColumnFactory | null;
-  factoryDown: TrackedColumnFactory | null;
+  trackedColumnFactoryUp: TrackedColumnFactory | null;
+  trackedColumnFactoryDown: TrackedColumnFactory | null;
 }): TracksLayout {
   const tracksWithPlatforms: TrackWithPlatforms[] = [];
-  if (mainRect && factoryUp) {
-    tracksWithPlatforms.push(layTrackMainToUp(mainRect, factoryUp));
+  if (mainRect && trackedColumnFactoryUp) {
+    tracksWithPlatforms.push(layTrackMainToUp(mainRect, trackedColumnFactoryUp));
   }
-  if (mainRect && factoryDown) {
-    tracksWithPlatforms.push(layTrackMainToDown(mainRect, factoryDown));
+  if (mainRect && trackedColumnFactoryDown) {
+    tracksWithPlatforms.push(layTrackMainToDown(mainRect, trackedColumnFactoryDown));
   }
-  if (factoryUp && factoryDown) {
-    tracksWithPlatforms.push(layTrackUpToDown(factoryUp, factoryDown));
+  if (trackedColumnFactoryUp && trackedColumnFactoryDown) {
+    tracksWithPlatforms.push(layTrackUpToDown(trackedColumnFactoryUp, trackedColumnFactoryDown));
   }
 
-  const rails: RailLayout[] = [];
-  if (factoryUp) {
-    rails.push(layRail(factoryUp, "top", mainRect));
+  const railLayouts: RailLayout[] = [];
+  if (trackedColumnFactoryUp) {
+    railLayouts.push(layRail(trackedColumnFactoryUp, "top", mainRect));
   }
-  if (factoryDown) {
-    rails.push(layRail(factoryDown, "bottom", mainRect));
+  if (trackedColumnFactoryDown) {
+    railLayouts.push(layRail(trackedColumnFactoryDown, "bottom", mainRect));
   }
   return {
-    tracks: tracksWithPlatforms.map(({ trackLayout }) => trackLayout),
-    stationPlatforms: tracksWithPlatforms.flatMap(({ stationPlatforms }) => stationPlatforms),
-    rails,
+    trackLayouts: tracksWithPlatforms.map(({ trackLayout }) => trackLayout),
+    stationPlatformLayouts: tracksWithPlatforms.flatMap(({ stationPlatformLayouts }) => stationPlatformLayouts),
+    railLayouts,
   };
 }
 
@@ -120,7 +120,7 @@ function layTrackMainToUp(mainRect: Rect, { factoryLayout, platformTrack }: Trac
       ]),
       stops: [yard.trackStop, columnPlatformsStop("up", platformTrack)],
     },
-    stationPlatforms: [yard.stationPlatform],
+    stationPlatformLayouts: [yard.stationPlatformLayout],
   };
 }
 
@@ -148,17 +148,17 @@ function layTrackMainToDown(mainRect: Rect, { factoryLayout, platformTrack }: Tr
       ]),
       stops: [yard.trackStop, columnPlatformsStop("down", platformTrack)],
     },
-    stationPlatforms: [yard.stationPlatform],
+    stationPlatformLayouts: [yard.stationPlatformLayout],
   };
 }
 
 /** A rectangle on the east side of the two column factories, between their own platform tracks. */
-function layTrackUpToDown(factoryUp: TrackedColumnFactory, factoryDown: TrackedColumnFactory): TrackWithPlatforms {
-  const upRect = factoryUp.factoryLayout.rect;
-  const downRect = factoryDown.factoryLayout.rect;
+function layTrackUpToDown(trackedColumnFactoryUp: TrackedColumnFactory, trackedColumnFactoryDown: TrackedColumnFactory): TrackWithPlatforms {
+  const upRect = trackedColumnFactoryUp.factoryLayout.rect;
+  const downRect = trackedColumnFactoryDown.factoryLayout.rect;
   const yardX = yardTrackX(upRect);
-  const topY = platformTrackCentreY(factoryUp.platformTrack) + TRACK_CLEARANCE;
-  const bottomY = platformTrackCentreY(factoryDown.platformTrack) - TRACK_CLEARANCE;
+  const topY = platformTrackCentreY(trackedColumnFactoryUp.platformTrack) + TRACK_CLEARANCE;
+  const bottomY = platformTrackCentreY(trackedColumnFactoryDown.platformTrack) - TRACK_CLEARANCE;
   const eastX = Math.max(trackPastEastWallX(upRect), trackPastEastWallX(downRect));
   const yardUp = layYardStop({ factoryKind: "up", trackX: yardX, fromY: topY, toY: upRect.y + upRect.h });
   const yardDown = layYardStop({ factoryKind: "down", trackX: yardX, fromY: downRect.y, toY: bottomY });
@@ -173,7 +173,7 @@ function layTrackUpToDown(factoryUp: TrackedColumnFactory, factoryDown: TrackedC
       ]),
       stops: [yardUp.trackStop, yardDown.trackStop],
     },
-    stationPlatforms: [yardUp.stationPlatform, yardDown.stationPlatform],
+    stationPlatformLayouts: [yardUp.stationPlatformLayout, yardDown.stationPlatformLayout],
   };
 }
 
@@ -184,7 +184,7 @@ function yardTrackX(factoryRect: Rect): number {
 
 /** Where the tracks between the main factory and the column factories turn, on the open ground. */
 function turnPastMainX(mainRect: Rect): number {
-  return mainRect.x + mainRect.w + TRACK_PAST_MAIN;
+  return mainRect.x + mainRect.w + TRACK_DISTANCE_PAST_MAIN;
 }
 
 /** The centre line of a track coming back around a column factory, or the end of the rail across it. */
@@ -202,20 +202,20 @@ function layYardStop({ factoryKind, trackX, fromY, toY }: {
   trackX: number;
   fromY: number;
   toY: number;
-}): { trackStop: TrackStop; stationPlatform: StationPlatformLayout } {
+}): { trackStop: TrackStop; stationPlatformLayout: StationPlatformLayout } {
   const stopY = (fromY + toY) / 2;
   const platformX = trackX - RAIL_WIDTH / 2 - PLATFORM_GAP - SILO_SIZE;
   return {
     trackStop: { factory: factoryKind, at: { x: trackX, y: stopY } },
-    stationPlatform: { factory: factoryKind, rect: { x: platformX, y: stopY - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE } },
+    stationPlatformLayout: { factory: factoryKind, rect: { x: platformX, y: stopY - SILO_SIZE / 2, w: SILO_SIZE, h: SILO_SIZE } },
   };
 }
 
 /** The stop along the platforms of a column factory, half-way between the first and the last. */
-function columnPlatformsStop(factoryKind: ColumnFlow, platformTrack: PlatformTrack): TrackStop {
+function columnPlatformsStop(columnFlow: ColumnFlow, platformTrack: PlatformTrack): TrackStop {
   const { wagonStops } = platformTrack;
   const middleX = (wagonStops[0]!.x + wagonStops.at(-1)!.x) / 2;
-  return { factory: factoryKind, at: { x: middleX, y: platformTrackCentreY(platformTrack) } };
+  return { factory: columnFlow, at: { x: middleX, y: platformTrackCentreY(platformTrack) } };
 }
 
 /** The rail under the platforms of a column factory, reaching out of it on both sides: to the turn of the track when there is a main factory. */
@@ -231,21 +231,21 @@ function layRail({ factoryLayout, platformTrack }: TrackedColumnFactory, side: R
 }
 
 /** The corners without those that turn nothing: two at one place, or the middle one of three on one line. */
-function turningCorners(corners: Point[]): Point[] {
-  const keptCorners = [...corners];
-  let uselessIndex = keptCorners.findIndex(turnsNothing);
+function turningCorners(cornerPoints: Point[]): Point[] {
+  const keptCornerPoints = [...cornerPoints];
+  let uselessIndex = keptCornerPoints.findIndex(turnsNothing);
   while (uselessIndex >= 0) {
-    keptCorners.splice(uselessIndex, 1);
-    uselessIndex = keptCorners.findIndex(turnsNothing);
+    keptCornerPoints.splice(uselessIndex, 1);
+    uselessIndex = keptCornerPoints.findIndex(turnsNothing);
   }
-  return keptCorners;
+  return keptCornerPoints;
 }
 
-function turnsNothing(corner: Point, cornerIndex: number, corners: Point[]): boolean {
-  const previousCorner = corners.at(cornerIndex - 1)!;
-  const nextCorner = corners[(cornerIndex + 1) % corners.length]!;
-  const isSamePlace = previousCorner.x === corner.x && previousCorner.y === corner.y;
-  const isOnUprightSide = previousCorner.x === corner.x && corner.x === nextCorner.x;
-  const isOnLevelSide = previousCorner.y === corner.y && corner.y === nextCorner.y;
+function turnsNothing(cornerPoint: Point, cornerIndex: number, cornerPoints: Point[]): boolean {
+  const previousCornerPoint = cornerPoints.at(cornerIndex - 1)!;
+  const nextCornerPoint = cornerPoints[(cornerIndex + 1) % cornerPoints.length]!;
+  const isSamePlace = previousCornerPoint.x === cornerPoint.x && previousCornerPoint.y === cornerPoint.y;
+  const isOnUprightSide = previousCornerPoint.x === cornerPoint.x && cornerPoint.x === nextCornerPoint.x;
+  const isOnLevelSide = previousCornerPoint.y === cornerPoint.y && cornerPoint.y === nextCornerPoint.y;
   return isSamePlace || isOnUprightSide || isOnLevelSide;
 }

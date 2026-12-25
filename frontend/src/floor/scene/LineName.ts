@@ -8,7 +8,7 @@ export class LineName extends Container {
   private readonly text: Text;
 
   /** `size` in world pixels; `maxWidth` in tiles. */
-  constructor(layout: LineNameLayout, private readonly size: number, maxWidth: number) {
+  constructor(lineNameLayout: LineNameLayout, private readonly size: number, maxWidth: number) {
     super();
     this.text = floorText({
       size,
@@ -17,16 +17,16 @@ export class LineName extends Container {
       letterSpacing: size / 12,
     });
     this.addChild(this.text);
-    this.update(layout, maxWidth);
+    this.update(lineNameLayout, maxWidth);
   }
 
-  update(layout: LineNameLayout, maxWidth: number): void {
-    this.position.set(layout.at.x * TILE, layout.at.y * TILE - (this.size > 20 ? 0.25 * TILE : 0));
-    this.text.text = layout.text.toUpperCase();
+  update(lineNameLayout: LineNameLayout, maxWidth: number): void {
+    this.position.set(lineNameLayout.at.x * TILE, lineNameLayout.at.y * TILE - (this.size > 20 ? 0.25 * TILE : 0));
+    this.text.text = lineNameLayout.text.toUpperCase();
     this.text.scale.set(1);
-    const room = maxWidth * TILE;
-    if (this.text.width > room) {
-      this.text.scale.set(room / this.text.width);
+    const roomWidth = maxWidth * TILE;
+    if (this.text.width > roomWidth) {
+      this.text.scale.set(roomWidth / this.text.width);
     }
   }
 }

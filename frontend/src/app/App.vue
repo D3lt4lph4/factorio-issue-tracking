@@ -26,7 +26,7 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const itemFilters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, client: selectedClient.value }));
+const itemFilters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
 
 const releasedCount = computed(() => {
   const featureProgress = loadedFloorSnapshot.value?.feature_progresses.find((candidate) => candidate.feature_id === selectedFeature.value);
@@ -88,10 +88,10 @@ if (import.meta.env.DEV) {
       <FactoryFloor
         class="floor"
         :factory="loadedFactory"
-        :snapshot="loadedFloorSnapshot"
+        :floor-snapshot="loadedFloorSnapshot"
         :floor-layout="loadedFloorLayout"
-        :selection="floorSelection"
-        :filters="itemFilters"
+        :floor-selection="floorSelection"
+        :item-filters="itemFilters"
         :released-count="releasedCount"
         @select="select"
       />

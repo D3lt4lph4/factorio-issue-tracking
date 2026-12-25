@@ -27,10 +27,10 @@ const siloDescription = computed(() => {
     title: `${line.name} · ${shipsByTrain ? "Train platform" : "Rocket silo"}`,
     launchesHeading: shipsByTrain ? "Earlier departures" : "Earlier launches",
     headline: siloHeadline(lineFloor.silo, lineFloor.silo.closed_work_item_count),
-    listedWorkItems: lineFloor.silo.loading_rocket_items.map((item) => ({
-      workItem: item,
-      assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-      releasedOnText: `Released ${dayAndMonth(item.closed_at)}`,
+    listedWorkItems: lineFloor.silo.loading_rocket_items.map((rocketItem) => ({
+      workItem: rocketItem,
+      assignees: rocketItem.assignees.length > 0 ? rocketItem.assignees.join(", ") : "Unassigned",
+      releasedOnText: `Released ${dayAndMonth(rocketItem.closed_at)}`,
     })),
     launches: launchLines(lineFloor.silo, shipsByTrain ? "Departed" : "Launched"),
     totalSentence: `${lineFloor.silo.closed_work_item_count} in all.`,

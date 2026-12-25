@@ -1,5 +1,8 @@
 // Sizes on the tile grid, in tiles: one tile is one floor tile. Positions are computed from these; drawing code multiplies by the tile size.
 
+/** Belts lie on whole tiles, so their centre lines are half a tile further. */
+export const HALF_TILE = 0.5;
+
 /** Between the wall of a factory and what it holds. */
 export const FLOOR_MARGIN = 1;
 
@@ -15,11 +18,11 @@ export const LINE_NAME_BELOW_ROW_TOP = 0.3;
 export const MACHINE_HEIGHT = 3;
 export const MACHINE_MIN_WIDTH = 3;
 /** The top of a machine holds its status light and state; the places sit below. */
-export const MACHINE_HEADER = 1;
+export const MACHINE_HEADER_HEIGHT = 1;
 /** Kept free beside the places inside a machine, both sides together. */
 export const MACHINE_SIDE_ROOM = 1;
 /** The rows of places in a machine with more than one place. */
-export const PLACE_ROWS = 2;
+export const PLACE_ROW_COUNT = 2;
 /** The side of one place inside a machine. */
 export const SLOT_SIZE = 0.6;
 /** From the centre of one place to the centre of the next. */
@@ -38,12 +41,12 @@ export const GAP_AFTER_LAST_STATION = 0.5;
 /** Waiting items keep this gap from the station they wait for. */
 export const PILE_GAP = 0.25;
 /** Belt left free behind the waiting items, so that a full belt does not look crammed. */
-export const FREE_BELT_BEHIND_PILE = 0.75;
+export const FREE_BELT_LENGTH_BEHIND_PILE = 0.75;
 export const ITEM_SIZE = 0.38;
 /** Distance between two waiting items along the belt. */
 export const ITEM_PITCH = 0.5;
 /** How many waiting items lie side by side across the belt. */
-export const ITEMS_ACROSS_BELT = 2;
+export const ITEM_COUNT_ACROSS_BELT = 2;
 /** From the centre line of the belt to the centre of each of two items side by side. */
 export const ITEM_LANE_OFFSET = 0.22;
 
@@ -58,7 +61,7 @@ export const SILO_SIZE = 3;
 export const SMALL_SILO_SIZE = 2;
 export const EXIT_CHEST_SIZE = 1;
 /** Width given to each exit chest and its name, and to a small silo, beside the last station. */
-export const EXIT_SLOT = 3;
+export const EXIT_SLOT_LENGTH = 3;
 
 /** The patch of ground beside a line's first belt where its spilled items lie; no wider than the shortest belt. */
 export const SPILL_WIDTH = 2;
@@ -68,9 +71,9 @@ export const SPILL_HEIGHT = 1.5;
 export const PARKED_WIDTH = 2;
 export const PARKED_HEIGHT = 1.5;
 /** The length of the pipe between a parked tank and what it stands beside, on a line flowing south or north. */
-export const PARKED_PIPE = 0.5;
+export const PARKED_PIPE_LENGTH = 0.5;
 /** The same on a line flowing east: only half of the pipe shows. */
-export const PARKED_PIPE_ON_ROW = PARKED_PIPE / 2;
+export const PARKED_PIPE_LENGTH_ON_ROW = PARKED_PIPE_LENGTH / 2;
 /** Between two parked tanks of one line. */
 export const PARKED_GAP = 0.25;
 
@@ -85,7 +88,7 @@ export const GAP_AFTER_ORE = 1;
 /** The strip left of the lines holding the ore patches. */
 export const ORE_STRIP_WIDTH = ORE_MAX_SIDE + GAP_AFTER_ORE;
 /** Room above each ore patch for its name. */
-export const ORE_NAME_ROOM = 1.5;
+export const ORE_NAME_ROOM_HEIGHT = 1.5;
 
 /** The width of a track, and of the ground it covers. */
 export const RAIL_WIDTH = 2;
@@ -93,7 +96,7 @@ export const RAIL_WIDTH = 2;
 export const RAIL_GAP = 0.25;
 
 /** A column is a line shipping by train: the room before its first part for its name and the name of its storage. */
-export const COLUMN_NAME_ROOM = 1.75;
+export const COLUMN_NAME_ROOM_HEIGHT = 1.75;
 /** The name of a column, from the left of the room the column takes. */
 export const COLUMN_NAME_AFTER_LEFT_EDGE = 0.1;
 /** The name of a column flowing down, from the top of the room for its name. */
@@ -105,7 +108,7 @@ export const COLUMN_GAP = 1;
 /** Between the last column of a group and the frame of the next group. */
 export const GROUP_GAP = 2.5;
 /** The room for the name of a group. */
-export const GROUP_NAME_ROOM = 1.5;
+export const GROUP_NAME_ROOM_HEIGHT = 1.5;
 /** The name of a group, from the left of its frame. */
 export const GROUP_NAME_AFTER_FRAME_LEFT = 0.4;
 /** The name of a group flowing down, from the top of the room for its name. */
@@ -113,16 +116,16 @@ export const GROUP_NAME_BELOW_ROOM_TOP = 0.5;
 /** Between the frame of a group and the columns at its two ends. */
 export const GAP_INSIDE_GROUP_FRAME = 0.5;
 /** How far the frame of a group reaches beyond its platforms. */
-export const GROUP_FRAME_BEYOND_PLATFORMS = 0.1;
+export const GROUP_FRAME_REACH_BEYOND_PLATFORMS = 0.1;
 /** Between the frame of a group and the edge of the room for the names of the groups. */
-export const GROUP_FRAME_INSIDE_NAME_ROOM = 0.25;
+export const GROUP_FRAME_GAP_INSIDE_NAME_ROOM = 0.25;
 
 /** The open ground between two factories, where the tracks run. */
 export const FACTORY_GAP = 60;
 /** A track outside a factory keeps this far from its wall. */
 export const TRACK_CLEARANCE = 4;
 /** The tracks leaving the main factory by its east wall turn this far from it. */
-export const TRACK_PAST_MAIN = 5;
+export const TRACK_DISTANCE_PAST_MAIN = 5;
 /** Where each of the two tracks crosses the main factory's east wall, from the middle of the wall. */
 export const TRACK_FROM_MIDDLE_OF_EAST_WALL = 2;
 /** The strip of free ground along a factory's east wall where a track runs beside a platform built for its trains. */

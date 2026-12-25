@@ -18,8 +18,8 @@ export class MachineRotor extends Container {
       .fill(machineColour.edge)
       .circle(0, 0, RADIUS)
       .fill(machineColour.port);
-    for (let blade = 0; blade < 4; blade += 1) {
-      const angle = (blade * Math.PI) / 2;
+    for (let bladeIndex = 0; bladeIndex < 4; bladeIndex += 1) {
+      const angle = (bladeIndex * Math.PI) / 2;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
       this.blades

@@ -55,20 +55,25 @@ const stationDescription = computed(() => {
     return null;
   }
   const listedWorkItems = stationFloor.floor_items
-    .filter((item) => matchesFilters(item, props.itemFilters))
-    .map((item: FloorItem) => ({
-      workItem: item,
-      assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-      place: item.item_place === "in_work" ? "In work" : "Waiting",
-      age: `${daysText(item.days_in_step)} d of ${daysText(item.expected_days)} d`,
-      schedule: SCHEDULE[item.item_schedule],
-      features: item.feature_ids.length > 0 ? item.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
-      warnings: item.item_warnings.map(warningWords),
+    .filter((floorItem) => matchesFilters(floorItem, props.itemFilters))
+    .map((floorItem: FloorItem) => ({
+      workItem: floorItem,
+      assignees: floorItem.assignees.length > 0 ? floorItem.assignees.join(", ") : "Unassigned",
+      place: floorItem.item_place === "in_work" ? "In work" : "Waiting",
+      age: `${daysText(floorItem.days_in_step)} d of ${daysText(floorItem.expected_days)} d`,
+      schedule: SCHEDULE[floorItem.item_schedule],
+      features: floorItem.feature_ids.length > 0 ? floorItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      warnings: floorItem.item_warnings.map(warningWords),
     }));
   return {
     title: `${line.name} · ${step.name}`,
     label: step.label,
-    explanation: stationExplanation(props.factory, line.key, step, stationFloor, storageBeforeStation(line, step)),
+    explanation: stationExplanation(props.factory, {
+      lineKey: line.key,
+      step,
+      stationFloor,
+      storageFloor: storageBeforeStation(line, step),
+    }),
     listedWorkItems,
     hiddenWorkItemCount: stationFloor.floor_items.length - listedWorkItems.length,
   };

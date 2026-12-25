@@ -15,11 +15,11 @@ import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
 
 const props = defineProps<{
   factory: Factory;
-  snapshot: FloorSnapshot;
-  /** The layout of `snapshot`. */
+  floorSnapshot: FloorSnapshot;
+  /** The layout of `floorSnapshot`. */
   floorLayout: FloorLayout;
-  selection: FloorHit | null;
-  filters: ItemFilters;
+  floorSelection: FloorHit | null;
+  itemFilters: ItemFilters;
   /** Shown on the silo instead of its rocket: what the selected feature released. */
   releasedCount: number | null;
 }>();
@@ -33,17 +33,17 @@ let floorScene: FloorScene | null = null;
 let unmounted = false;
 
 /** What the scene shows now, to tell which items travel when the next snapshot arrives. */
-let drawnFloor: { snapshot: FloorSnapshot; layout: FloorLayout } | null = null;
+let drawnFloor: { floorSnapshot: FloorSnapshot; floorLayout: FloorLayout } | null = null;
 
-function showLayout(layoutToDraw: FloorLayout): void {
+function showLayout(floorLayoutToDraw: FloorLayout): void {
   if (!floorScene) {
     return;
   }
-  const floorToDraw = { snapshot: props.snapshot, layout: layoutToDraw };
-  const travelPlan = drawnFloor
+  const floorToDraw = { floorSnapshot: props.floorSnapshot, floorLayout: floorLayoutToDraw };
+  const reloadPlan = drawnFloor
     ? reloadTravels(props.factory, drawnFloor, floorToDraw)
-    : { travels: arrivalTravels(layoutToDraw), appear: [], vanish: [] };
-  floorScene.show(layoutToDraw, travelPlan);
+    : { travels: arrivalTravels(floorLayoutToDraw), appear: [], vanish: [] };
+  floorScene.show(floorLayoutToDraw, reloadPlan);
   drawnFloor = floorToDraw;
 }
 
@@ -69,10 +69,10 @@ const targets = computed(() => [
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled items`,
   })),
-  ...props.floorLayout.parkedTanks.map((tank) => ({
-    hit: { kind: "parked", lineKey: tank.lineKey, label: tank.label } as FloorHit,
-    key: `${tank.lineKey}/parked/${tank.label}`,
-    name: `${tank.lineName} ${tank.name}`,
+  ...props.floorLayout.parkedTanks.map((parkedTank) => ({
+    hit: { kind: "parked", lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,
+    key: `${parkedTank.lineKey}/parked/${parkedTank.label}`,
+    name: `${parkedTank.lineName} ${parkedTank.name}`,
   })),
   ...props.floorLayout.ores.map((ore) => ({
     hit: { kind: "ore", name: ore.patch.name } as FloorHit,
@@ -81,8 +81,8 @@ const targets = computed(() => [
   })),
 ]);
 
-function sameTarget(a: FloorHit | null, b: FloorHit | null): boolean {
-  return a !== null && b !== null && targetKey(a) === targetKey(b);
+function sameTarget(floorHit: FloorHit | null, otherFloorHit: FloorHit | null): boolean {
+  return floorHit !== null && otherFloorHit !== null && targetKey(floorHit) === targetKey(otherFloorHit);
 }
 
 function nextFrame(): Promise<void> {
@@ -91,9 +91,9 @@ function nextFrame(): Promise<void> {
 
 function applyFilters(): void {
   floorScene?.setDimming(
-    (item) => !matchesFilters(item, props.filters),
-    (items) => matchedCount(items, props.filters),
-    (silo) => loadedCount(silo, props.filters),
+    (filteredItem) => !matchesFilters(filteredItem, props.itemFilters),
+    (filteredItems) => matchedCount(filteredItems, props.itemFilters),
+    (silo) => loadedCount(silo, props.itemFilters),
   );
 }
 
@@ -113,7 +113,7 @@ onMounted(async () => {
     return;
   }
   showLayout(props.floorLayout);
-  floorScene.setSelection(props.selection);
+  floorScene.setSelection(props.floorSelection);
   applyFilters();
   floorScene.setReleasedCount(props.releasedCount);
   if (import.meta.env.DEV) {
@@ -142,21 +142,21 @@ onBeforeUnmount(() => {
 });
 
 watch(() => props.floorLayout, showLayout);
-watch(() => props.filters, applyFilters, { deep: true });
+watch(() => props.itemFilters, applyFilters, { deep: true });
 watch(
   () => props.releasedCount,
   (count) => floorScene?.setReleasedCount(count),
 );
 watch(
-  () => props.selection,
-  async (selection, previous) => {
-    floorScene?.setSelection(selection);
-    if (selection && !sameTarget(selection, previous ?? null)) {
+  () => props.floorSelection,
+  async (floorSelection, previousFloorSelection) => {
+    floorScene?.setSelection(floorSelection);
+    if (floorSelection && !sameTarget(floorSelection, previousFloorSelection ?? null)) {
       // The panel may have just opened and shrunk the floor: wait for the new size before panning.
       await nextTick();
       await nextFrame();
       await nextFrame();
-      floorScene?.reveal(selection);
+      floorScene?.reveal(floorSelection);
     }
   },
 );
@@ -177,7 +177,7 @@ watch(
     </div>
     <ul class="station-list">
       <li v-for="target in targets" :key="target.key">
-        <button type="button" :aria-pressed="sameTarget(selection, target.hit)" @click="emit('select', target.hit)">
+        <button type="button" :aria-pressed="sameTarget(floorSelection, target.hit)" @click="emit('select', target.hit)">
           {{ target.name }}
         </button>
       </li>

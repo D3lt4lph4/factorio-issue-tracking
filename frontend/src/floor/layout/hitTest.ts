@@ -2,7 +2,7 @@
 // the items spilled beside a line, its parked tank, or an ore patch.
 import { ITEM_SIZE } from "./floorMeasures";
 import type { FloorLayout } from "./floorLayout";
-import { contains, type Point } from "./geometry";
+import { contains, type Point, type Rect } from "./geometry";
 
 export type FloorHit =
   | {
@@ -19,88 +19,103 @@ export type FloorHit =
   | { kind: "ore"; name: string };
 
 /** What tells two hits apart as targets: a tap on another item of the same station is the same target. */
-export function targetKey(hit: FloorHit): string {
-  switch (hit.kind) {
+export function targetKey(floorHit: FloorHit): string {
+  switch (floorHit.kind) {
     case "station":
-      return `station|${hit.lineKey}|${hit.stepLabel}`;
+      return `station|${floorHit.lineKey}|${floorHit.stepLabel}`;
     case "ore":
-      return `ore|${hit.name}`;
+      return `ore|${floorHit.name}`;
     case "parked":
-      return `parked|${hit.lineKey}|${hit.label}`;
+      return `parked|${floorHit.lineKey}|${floorHit.label}`;
     default:
-      return `${hit.kind}|${hit.lineKey}`;
+      return `${floorHit.kind}|${floorHit.lineKey}`;
   }
 }
 
 /** Room above a machine or tank taken by its name, which also selects it. */
-const NAME_ABOVE = 1;
+const NAME_HEIGHT_ABOVE = 1;
 
-/**
- * `tolerance` (in tiles) widens every target, so small things stay tappable when the floor is zoomed out.
- * Without `withItems` (the simplified floor, where items are not drawn) work items are not found.
- */
-export function hitTest(floorLayout: FloorLayout, point: Point, tolerance = 0, withItems = true): FloorHit | null {
+/** Finds what a point touches among the things of one kind; `tolerance` (in tiles) widens each of them. */
+type KindHitTest = (floorLayout: FloorLayout, point: Point, tolerance: number) => FloorHit | null;
+
+/** The rect of a thing together with the name written above it. */
+function withNameAbove({ x, y, w, h }: Rect): Rect {
+  return { x, y: y - NAME_HEIGHT_ABOVE, w, h: h + NAME_HEIGHT_ABOVE };
+}
+
+/** The work item nearest to the point, among those within reach. */
+function itemHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const reachFromCentre = ITEM_SIZE / 2 + tolerance;
-  let nearest: { hit: FloorHit; distance: number } | null = null;
-  for (const item of withItems ? floorLayout.items : []) {
-    const distanceX = Math.abs(point.x - item.centre.x);
-    const distanceY = Math.abs(point.y - item.centre.y);
+  let nearest: { floorHit: FloorHit; distance: number } | null = null;
+  for (const itemLayout of floorLayout.items) {
+    const distanceX = Math.abs(point.x - itemLayout.centre.x);
+    const distanceY = Math.abs(point.y - itemLayout.centre.y);
     if (distanceX <= reachFromCentre && distanceY <= reachFromCentre) {
       const distance = Math.hypot(distanceX, distanceY);
       if (!nearest || distance < nearest.distance) {
         nearest = {
-          hit: { kind: "station", lineKey: item.lineKey, stepLabel: item.stepLabel, workItemId: item.item.work_item_id },
+          floorHit: { kind: "station", lineKey: itemLayout.lineKey, stepLabel: itemLayout.stepLabel, workItemId: itemLayout.item.work_item_id },
           distance,
         };
       }
     }
   }
-  if (nearest) {
-    return nearest.hit;
-  }
+  return nearest?.floorHit ?? null;
+}
 
-  for (const storage of floorLayout.storages) {
-    const { x, y, w, h } = storage.rect;
-    if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
-      return { kind: "storage", lineKey: storage.lineKey };
-    }
-  }
+function storageHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const storageLayout = floorLayout.storages.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
+  return storageLayout ? { kind: "storage", lineKey: storageLayout.lineKey } : null;
+}
 
-  for (const spill of floorLayout.spills) {
-    if (contains(spill.rect, point, tolerance)) {
-      return { kind: "spill", lineKey: spill.lineKey };
-    }
-  }
+function spillHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const spillLayout = floorLayout.spills.find(({ rect }) => contains(rect, point, tolerance));
+  return spillLayout ? { kind: "spill", lineKey: spillLayout.lineKey } : null;
+}
 
-  for (const tank of floorLayout.parkedTanks) {
-    if (contains(tank.rect, point, tolerance)) {
-      return { kind: "parked", lineKey: tank.lineKey, label: tank.label };
-    }
-  }
+function parkedTankHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const parkedTankLayout = floorLayout.parkedTanks.find(({ rect }) => contains(rect, point, tolerance));
+  return parkedTankLayout ? { kind: "parked", lineKey: parkedTankLayout.lineKey, label: parkedTankLayout.label } : null;
+}
 
-  for (const ore of floorLayout.ores) {
-    const { x, y, w, h } = ore.rect;
-    if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
-      return { kind: "ore", name: ore.patch.name };
-    }
-  }
+function oreHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const oreLayout = floorLayout.ores.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
+  return oreLayout ? { kind: "ore", name: oreLayout.patch.name } : null;
+}
 
-  for (const silo of floorLayout.silos) {
-    if (contains(silo.rect, point, tolerance)) {
-      return { kind: "silo", lineKey: silo.lineKey };
-    }
-  }
+function siloHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const siloLayout = floorLayout.silos.find(({ rect }) => contains(rect, point, tolerance));
+  return siloLayout ? { kind: "silo", lineKey: siloLayout.lineKey } : null;
+}
 
-  for (const station of floorLayout.stations) {
-    const { x, y, w, h } = station.rect;
-    if (contains({ x, y: y - NAME_ABOVE, w, h: h + NAME_ABOVE }, point, tolerance)) {
-      return { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null };
-    }
-  }
+function stationHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const stationLayout = floorLayout.stations.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
+  return stationLayout ? { kind: "station", lineKey: stationLayout.lineKey, stepLabel: stationLayout.step.label, workItemId: null } : null;
+}
 
+/** The belt leading into a station counts as the station. */
+function beltHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   for (const belt of floorLayout.belts) {
     if (belt.stepLabel !== null && contains(belt.rect, point, tolerance)) {
       return { kind: "station", lineKey: belt.lineKey, stepLabel: belt.stepLabel, workItemId: null };
+    }
+  }
+  return null;
+}
+
+/** Where two things are both touched, the kind that comes first here wins. */
+const HIT_TESTS_WITHOUT_ITEMS: readonly KindHitTest[] = [storageHit, spillHit, parkedTankHit, oreHit, siloHit, stationHit, beltHit];
+const HIT_TESTS_WITH_ITEMS: readonly KindHitTest[] = [itemHit, ...HIT_TESTS_WITHOUT_ITEMS];
+
+/**
+ * `tolerance` (in tiles) widens every target, so small things stay tappable when the floor is zoomed out.
+ * Without `withItems` (the simplified floor, where items are not drawn) work items are not found.
+ */
+export function hitTest(floorLayout: FloorLayout, point: Point, { tolerance = 0, withItems = true }: { tolerance?: number; withItems?: boolean } = {}): FloorHit | null {
+  for (const kindHitTest of withItems ? HIT_TESTS_WITH_ITEMS : HIT_TESTS_WITHOUT_ITEMS) {
+    const floorHit = kindHitTest(floorLayout, point, tolerance);
+    if (floorHit) {
+      return floorHit;
     }
   }
   return null;

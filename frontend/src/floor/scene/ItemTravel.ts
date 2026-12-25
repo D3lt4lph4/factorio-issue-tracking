@@ -8,8 +8,8 @@ import { TILE } from "./floorPalette";
 import type { Item } from "./Item";
 
 interface Trip {
-  item: Item;
-  path: Point[];
+  drawnItem: Item;
+  pathPoints: Point[];
   length: number;
   delayMs: number;
   durationMs: number;
@@ -18,33 +18,33 @@ interface Trip {
 }
 
 /** The share of a leaving trip at its end during which the item sinks into the chest. */
-const SINK = 0.18;
+const SINK_SHARE = 0.18;
 
-function ease(t: number): number {
-  return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+function ease(share: number): number {
+  return share < 0.5 ? 2 * share * share : 1 - 2 * (1 - share) * (1 - share);
 }
 
 export class ItemTravel {
   private readonly trips: Trip[] = [];
-  private readonly at: Point = { x: 0, y: 0 };
+  private readonly currentPoint: Point = { x: 0, y: 0 };
 
   constructor(
     private readonly layer: Container,
-    private readonly onArrived: (item: Item) => void,
-    private readonly onLeft: (item: Item) => void,
+    private readonly onArrived: (drawnItem: Item) => void,
+    private readonly onLeft: (drawnItem: Item) => void,
   ) {}
 
   get travelling(): boolean {
     return this.trips.length > 0;
   }
 
-  send(item: Item, travel: Travel): void {
-    this.cancel(item);
-    this.layer.addChild(item);
+  send(drawnItem: Item, travel: Travel): void {
+    this.cancel(drawnItem);
+    this.layer.addChild(drawnItem);
     const trip: Trip = {
-      item,
-      path: travel.path,
-      length: pathLength(travel.path),
+      drawnItem,
+      pathPoints: travel.pathPoints,
+      length: pathLength(travel.pathPoints),
       delayMs: travel.delayMs,
       durationMs: Math.max(1, travel.durationMs),
       elapsedMs: 0,
@@ -55,20 +55,20 @@ export class ItemTravel {
   }
 
   /** Stops the item's trip where it is, without handing it back. */
-  cancel(item: Item): void {
-    const index = this.trips.findIndex((trip) => trip.item === item);
+  cancel(drawnItem: Item): void {
+    const index = this.trips.findIndex((trip) => trip.drawnItem === drawnItem);
     if (index >= 0) {
       this.trips[index] = this.trips[this.trips.length - 1]!;
       this.trips.pop();
     }
   }
 
-  private move(trip: Trip, t: number): void {
-    pointAlong(trip.path, ease(t) * trip.length, this.at);
-    trip.item.position.set(this.at.x * TILE, this.at.y * TILE);
+  private move(trip: Trip, tripShare: number): void {
+    pointAlong(trip.pathPoints, ease(tripShare) * trip.length, this.currentPoint);
+    trip.drawnItem.position.set(this.currentPoint.x * TILE, this.currentPoint.y * TILE);
     if (trip.leaves) {
-      const sink = Math.max(0, (t - (1 - SINK)) / SINK);
-      trip.item.scale.set(1 - 0.75 * sink);
+      const sinkShare = Math.max(0, (tripShare - (1 - SINK_SHARE)) / SINK_SHARE);
+      trip.drawnItem.scale.set(1 - 0.75 * sinkShare);
     }
   }
 
@@ -76,9 +76,9 @@ export class ItemTravel {
     for (let index = this.trips.length - 1; index >= 0; index -= 1) {
       const trip = this.trips[index]!;
       trip.elapsedMs += deltaMs;
-      const t = Math.min(1, Math.max(0, (trip.elapsedMs - trip.delayMs) / trip.durationMs));
-      this.move(trip, t);
-      if (t >= 1) {
+      const tripShare = Math.min(1, Math.max(0, (trip.elapsedMs - trip.delayMs) / trip.durationMs));
+      this.move(trip, tripShare);
+      if (tripShare >= 1) {
         this.trips[index] = this.trips[this.trips.length - 1]!;
         this.trips.pop();
         this.finish(trip);
@@ -97,9 +97,9 @@ export class ItemTravel {
 
   private finish(trip: Trip): void {
     if (trip.leaves) {
-      this.onLeft(trip.item);
+      this.onLeft(trip.drawnItem);
     } else {
-      this.onArrived(trip.item);
+      this.onArrived(trip.drawnItem);
     }
   }
 }

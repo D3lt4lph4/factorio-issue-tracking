@@ -5,28 +5,28 @@ export interface ProjectItems {
   /** The project's full path, for example "acme/product/mobile/app". */
   project: string;
   /** In the order they were given. */
-  items: StrayItem[];
+  strayItems: StrayItem[];
 }
 
 /** The project holding the most items first, then by path. */
-export function itemsByProject(items: StrayItem[]): ProjectItems[] {
-  const byProject = new Map<string, StrayItem[]>();
-  for (const item of items) {
-    const strayItemsOfProject = byProject.get(item.project_path);
+export function itemsByProject(strayItems: StrayItem[]): ProjectItems[] {
+  const strayItemsByProject = new Map<string, StrayItem[]>();
+  for (const strayItem of strayItems) {
+    const strayItemsOfProject = strayItemsByProject.get(strayItem.project_path);
     if (strayItemsOfProject) {
-      strayItemsOfProject.push(item);
+      strayItemsOfProject.push(strayItem);
     } else {
-      byProject.set(item.project_path, [item]);
+      strayItemsByProject.set(strayItem.project_path, [strayItem]);
     }
   }
-  return [...byProject]
-    .map(([project, strayItemsOfProject]) => ({ project, items: strayItemsOfProject }))
+  return [...strayItemsByProject]
+    .map(([project, strayItemsOfProject]) => ({ project, strayItems: strayItemsOfProject }))
     .sort(mostItemsFirstThenByPath);
 }
 
-function mostItemsFirstThenByPath(a: ProjectItems, b: ProjectItems): number {
-  if (a.items.length !== b.items.length) {
-    return b.items.length - a.items.length;
+function mostItemsFirstThenByPath(projectItems: ProjectItems, otherProjectItems: ProjectItems): number {
+  if (projectItems.strayItems.length !== otherProjectItems.strayItems.length) {
+    return otherProjectItems.strayItems.length - projectItems.strayItems.length;
   }
-  return a.project.localeCompare(b.project);
+  return projectItems.project.localeCompare(otherProjectItems.project);
 }

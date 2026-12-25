@@ -1,6 +1,7 @@
 // The view onto the floor: pan by dragging, zoom by wheel or pinch, fit a box (at once or gliding to it), and tell taps apart from drags; reports a resting mouse for hover.
 // It moves and scales the world container; it knows nothing of what the world holds.
 import type { Container } from "pixi.js";
+import type { Size } from "../layout/geometry";
 
 export interface Box {
   x: number;
@@ -10,7 +11,7 @@ export interface Box {
 }
 
 /** A pointer that moved less than this (in screen pixels) between down and up made a tap. */
-const TAP_SLOP = 8;
+const TAP_SLOP_DISTANCE = 8;
 const MAX_SCALE = 4;
 const GLIDE_MS = 800;
 
@@ -21,31 +22,45 @@ interface Sight {
   scale: number;
 }
 
+/** What a camera moves, what it listens to, and whom it tells. */
+interface CameraSetup {
+  world: Container;
+  element: HTMLElement;
+  onTap: (screen: { x: number; y: number }, pointerType: string) => void;
+  /** A mouse moving with no button pressed, or null when it left or started dragging. */
+  onHover: (screen: { x: number; y: number } | null) => void;
+  /** Any press or wheel turn: the user is taking over the view. */
+  onInteract: () => void;
+}
+
 export class Camera {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pressStart: { x: number; y: number } | null = null;
   private dragged = false;
   private pinch: { distance: number; scale: number } | null = null;
   private minScale = 0.1;
-  private gliding: { from: Sight; to: Sight; viewWidth: number; viewHeight: number; elapsed: number } | null = null;
+  private gliding: { fromSight: Sight; toSight: Sight; viewSize: Size; elapsedMs: number } | null = null;
   /** True while the view is as `fit` left it, so it can be fitted again when the view changes size. */
   fitted = false;
   private readonly listeners: [keyof HTMLElementEventMap, (event: never) => void][] = [];
 
-  constructor(
-    private readonly world: Container,
-    private readonly element: HTMLElement,
-    private readonly onTap: (screen: { x: number; y: number }, pointerType: string) => void,
-    /** A mouse moving with no button pressed, or null when it left or started dragging. */
-    private readonly onHover: (screen: { x: number; y: number } | null) => void,
-    /** Any press or wheel turn: the user is taking over the view. */
-    private readonly onInteract: () => void,
-  ) {
+  private readonly world: Container;
+  private readonly element: HTMLElement;
+  private readonly onTap: CameraSetup["onTap"];
+  private readonly onHover: CameraSetup["onHover"];
+  private readonly onInteract: CameraSetup["onInteract"];
+
+  constructor({ world, element, onTap, onHover, onInteract }: CameraSetup) {
+    this.world = world;
+    this.element = element;
+    this.onTap = onTap;
+    this.onHover = onHover;
+    this.onInteract = onInteract;
     this.listen("pointerdown", (event: PointerEvent) => this.down(event));
     this.listen("pointermove", (event: PointerEvent) => this.move(event));
     this.listen("pointerleave", () => this.onHover(null));
-    this.listen("pointerup", (event: PointerEvent) => this.up(event, true));
-    this.listen("pointercancel", (event: PointerEvent) => this.up(event, false));
+    this.listen("pointerup", (event: PointerEvent) => this.up(event, { completed: true }));
+    this.listen("pointercancel", (event: PointerEvent) => this.up(event, { completed: false }));
     this.listen("wheel", (event: WheelEvent) => this.wheel(event));
   }
 
@@ -74,17 +89,17 @@ export class Camera {
 
   /** Zooms to `scale`, keeping the world point under `screen` where it is. */
   private zoomAt(scale: number, screen: { x: number; y: number }): void {
-    const clamped = Math.min(MAX_SCALE, Math.max(this.minScale, scale));
+    const clampedScale = Math.min(MAX_SCALE, Math.max(this.minScale, scale));
     const anchor = this.screenToWorld(screen);
-    this.world.scale.set(clamped);
-    this.world.position.set(screen.x - anchor.x * clamped, screen.y - anchor.y * clamped);
+    this.world.scale.set(clampedScale);
+    this.world.position.set(screen.x - anchor.x * clampedScale, screen.y - anchor.y * clampedScale);
   }
 
   private down(event: PointerEvent): void {
     this.stop();
     this.onInteract();
     this.onHover(null);
-    this.element.setPointerCapture?.(event.pointerId);
+    this.element.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, this.local(event));
     if (this.pointers.size === 1) {
       this.pressStart = this.local(event);
@@ -124,12 +139,12 @@ export class Camera {
     this.pointers.set(event.pointerId, current);
     this.world.x += current.x - previous.x;
     this.world.y += current.y - previous.y;
-    if (this.pressStart && Math.hypot(current.x - this.pressStart.x, current.y - this.pressStart.y) > TAP_SLOP) {
+    if (this.pressStart && Math.hypot(current.x - this.pressStart.x, current.y - this.pressStart.y) > TAP_SLOP_DISTANCE) {
       this.dragged = true;
     }
   }
 
-  private up(event: PointerEvent, completed: boolean): void {
+  private up(event: PointerEvent, { completed }: { completed: boolean }): void {
     if (!this.pointers.has(event.pointerId)) {
       return;
     }
@@ -151,16 +166,16 @@ export class Camera {
     this.stop();
     this.onInteract();
     this.fitted = false;
-    const lines = event.deltaMode === 1 ? 16 : 1;
-    this.zoomAt(this.scale * Math.exp(-event.deltaY * lines * 0.0015), this.local(event));
+    const deltaUnitSize = event.deltaMode === 1 ? 16 : 1;
+    this.zoomAt(this.scale * Math.exp(-event.deltaY * deltaUnitSize * 0.0015), this.local(event));
   }
 
   /**
-   * Shows the whole `box` (world pixels) centred in a view of `viewWidth` × `viewHeight`, at `scale`; at once, or gliding
+   * Shows the whole `box` (world pixels) centred in a view of `viewSize`, at `scale`; at once, or gliding
    * there from where the view is when `glide` is set.
    */
-  fit(box: Box, viewWidth: number, viewHeight: number, scale: number, glide: boolean): void {
-    const to = {
+  fit({ box, viewSize, scale, glide }: { box: Box; viewSize: Size; scale: number; glide: boolean }): void {
+    const toSight = {
       x: box.x + box.width / 2,
       y: box.y + box.height / 2,
       scale: Math.max(this.minScale, Math.min(scale, MAX_SCALE)),
@@ -168,16 +183,16 @@ export class Camera {
     this.fitted = true;
     if (!glide) {
       this.gliding = null;
-      this.show(to, viewWidth, viewHeight);
+      this.show(toSight, viewSize);
       return;
     }
-    const from = { ...this.screenToWorld({ x: viewWidth / 2, y: viewHeight / 2 }), scale: this.scale };
-    this.gliding = { from, to, viewWidth, viewHeight, elapsed: 0 };
+    const fromSight = { ...this.screenToWorld({ x: viewSize.width / 2, y: viewSize.height / 2 }), scale: this.scale };
+    this.gliding = { fromSight, toSight, viewSize, elapsedMs: 0 };
   }
 
-  private show({ x, y, scale }: Sight, viewWidth: number, viewHeight: number): void {
+  private show({ x, y, scale }: Sight, viewSize: Size): void {
     this.world.scale.set(scale);
-    this.world.position.set(viewWidth / 2 - x * scale, viewHeight / 2 - y * scale);
+    this.world.position.set(viewSize.width / 2 - x * scale, viewSize.height / 2 - y * scale);
   }
 
   /** Moves a glide on by `deltaMs`: eased, the zoom by equal ratios. */
@@ -185,18 +200,17 @@ export class Camera {
     if (!this.gliding) {
       return;
     }
-    const { from, to, viewWidth, viewHeight } = this.gliding;
-    this.gliding.elapsed += deltaMs;
-    const share = Math.min(1, this.gliding.elapsed / GLIDE_MS);
-    const eased = share < 0.5 ? 4 * share * share * share : 1 - Math.pow(-2 * share + 2, 3) / 2;
+    const { fromSight, toSight, viewSize } = this.gliding;
+    this.gliding.elapsedMs += deltaMs;
+    const share = Math.min(1, this.gliding.elapsedMs / GLIDE_MS);
+    const easedShare = share < 0.5 ? 4 * share * share * share : 1 - Math.pow(-2 * share + 2, 3) / 2;
     this.show(
       {
-        x: from.x + (to.x - from.x) * eased,
-        y: from.y + (to.y - from.y) * eased,
-        scale: from.scale * Math.pow(to.scale / from.scale, eased),
+        x: fromSight.x + (toSight.x - fromSight.x) * easedShare,
+        y: fromSight.y + (toSight.y - fromSight.y) * easedShare,
+        scale: fromSight.scale * Math.pow(toSight.scale / fromSight.scale, easedShare),
       },
-      viewWidth,
-      viewHeight,
+      viewSize,
     );
     if (share === 1) {
       this.gliding = null;
@@ -217,32 +231,32 @@ export class Camera {
   }
 
   /** Centres the view on `centre` (world pixels) at `scale`. */
-  lookAt(centre: { x: number; y: number }, scale: number, viewWidth: number, viewHeight: number): void {
+  lookAt(centre: { x: number; y: number }, scale: number, viewSize: Size): void {
     this.stop();
     this.fitted = false;
     this.world.scale.set(Math.min(MAX_SCALE, Math.max(this.minScale, scale)));
-    this.world.position.set(viewWidth / 2 - centre.x * this.scale, viewHeight / 2 - centre.y * this.scale);
+    this.world.position.set(viewSize.width / 2 - centre.x * this.scale, viewSize.height / 2 - centre.y * this.scale);
   }
 
   /** Keeps the centre of the view on the same world point when the view changes size. */
-  resized(oldWidth: number, oldHeight: number, width: number, height: number): void {
-    this.world.x += (width - oldWidth) / 2;
-    this.world.y += (height - oldHeight) / 2;
+  resized(previousViewSize: Size, viewSize: Size): void {
+    this.world.x += (viewSize.width - previousViewSize.width) / 2;
+    this.world.y += (viewSize.height - previousViewSize.height) / 2;
   }
 
   /** Pans (without zooming) so that `box` is in view, when it is not already. */
-  reveal(box: Box, viewWidth: number, viewHeight: number, margin = 24): void {
+  reveal(box: Box, viewSize: Size, margin = 24): void {
     this.stop();
     const topLeft = this.worldToScreen({ x: box.x, y: box.y });
     const bottomRight = this.worldToScreen({ x: box.x + box.width, y: box.y + box.height });
     const inView =
-      topLeft.x >= margin && topLeft.y >= margin && bottomRight.x <= viewWidth - margin && bottomRight.y <= viewHeight - margin;
+      topLeft.x >= margin && topLeft.y >= margin && bottomRight.x <= viewSize.width - margin && bottomRight.y <= viewSize.height - margin;
     if (inView) {
       return;
     }
     this.fitted = false;
-    this.world.x += viewWidth / 2 - (topLeft.x + bottomRight.x) / 2;
-    this.world.y += viewHeight / 2 - (topLeft.y + bottomRight.y) / 2;
+    this.world.x += viewSize.width / 2 - (topLeft.x + bottomRight.x) / 2;
+    this.world.y += viewSize.height / 2 - (topLeft.y + bottomRight.y) / 2;
   }
 
   destroy(): void {

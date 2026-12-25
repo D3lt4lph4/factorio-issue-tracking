@@ -22,7 +22,7 @@ export class RocketSilo extends Container {
   private readonly pad = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
-  private matched: number | null = null;
+  private matchedCount: number | null = null;
   private readonly captionText: Text;
   private readonly launchText: Text;
   private readonly outline = new Graphics();
@@ -30,7 +30,7 @@ export class RocketSilo extends Container {
   private featureCount: number | null = null;
   layout!: SiloLayout;
 
-  constructor(layout: SiloLayout) {
+  constructor(siloLayout: SiloLayout) {
     super();
     this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
@@ -42,18 +42,18 @@ export class RocketSilo extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.launchText, this.hoverOutline, this.outline);
-    this.update(layout);
+    this.update(siloLayout);
   }
 
-  update(layout: SiloLayout): void {
-    this.layout = layout;
-    const { rect, silo } = layout;
+  update(siloLayout: SiloLayout): void {
+    this.layout = siloLayout;
+    const { rect, silo } = siloLayout;
     const width = SIDE;
     const height = SIDE;
     this.position.set(rect.x * TILE, rect.y * TILE);
     this.scale.set(rect.w / SILO_SIZE);
-    this.nameText.visible = !layout.small;
-    this.launchText.visible = !layout.small;
+    this.nameText.visible = !siloLayout.small;
+    this.launchText.visible = !siloLayout.small;
 
     const g = this.pad.clear();
     // Shadow, the pad with its trim and hazard corners, then the pit.
@@ -75,18 +75,18 @@ export class RocketSilo extends Container {
     if (silo.loading_rocket) {
       // The rocket standing in the pit: fins, body, a band, the nose and a porthole.
       const centre = PIT_X + PIT_WIDTH / 2;
-      const base = pitTop + pitHeight - 8;
+      const baseY = pitTop + pitHeight - 8;
       const top = pitTop + 10;
-      g.poly([centre - 13, base, centre - 6, base - 22, centre - 6, base]).fill(siloColour.fin);
-      g.poly([centre + 13, base, centre + 6, base - 22, centre + 6, base]).fill(siloColour.fin);
-      g.roundRect(centre - 7, top + 12, 14, base - top - 12, 3).fill(siloColour.rocket);
+      g.poly([centre - 13, baseY, centre - 6, baseY - 22, centre - 6, baseY]).fill(siloColour.fin);
+      g.poly([centre + 13, baseY, centre + 6, baseY - 22, centre + 6, baseY]).fill(siloColour.fin);
+      g.roundRect(centre - 7, top + 12, 14, baseY - top - 12, 3).fill(siloColour.rocket);
       g.poly([centre - 7, top + 14, centre, top, centre + 7, top + 14]).fill(siloColour.fin);
-      g.rect(centre - 7, base - 14, 14, 3).fill(siloColour.fin);
+      g.rect(centre - 7, baseY - 14, 14, 3).fill(siloColour.fin);
       g.circle(centre, top + 24, 3).fill(siloColour.pit);
-      g.rect(centre + 3, top + 14, 2, base - top - 16).fill({ color: 0x000000, alpha: 0.18 });
+      g.rect(centre + 3, top + 14, 2, baseY - top - 16).fill({ color: 0x000000, alpha: 0.18 });
     }
 
-    this.nameText.text = capitalised(layout.label);
+    this.nameText.text = capitalised(siloLayout.label);
     this.nameText.position.set(1, -4);
     const textX = (PIT_X + PIT_WIDTH + width) / 2 + 2;
     this.countText.position.set(textX, height * 0.46);
@@ -108,8 +108,8 @@ export class RocketSilo extends Container {
   }
 
   /** How many work items of the load are assigned to the selected team member; null when none is selected, and the count is the whole load. */
-  setMatched(matched: number | null): void {
-    this.matched = matched;
+  setMatched(matchedCount: number | null): void {
+    this.matchedCount = matchedCount;
     this.writeCount();
   }
 
@@ -124,15 +124,15 @@ export class RocketSilo extends Container {
       count = silo.loading_rocket.work_item_count;
       caption = rocketName(silo.loading_rocket);
     }
-    if (this.matched !== null && this.featureCount === null) {
+    if (this.matchedCount !== null && this.featureCount === null) {
       caption = `of ${count}, ${caption}`;
-      count = this.matched;
+      count = this.matchedCount;
     }
     this.countText.text = String(count);
     this.countText.scale.set(1);
-    const room = SIDE - PIT_X - PIT_WIDTH - 14;
-    if (this.countText.width > room) {
-      this.countText.scale.set(room / this.countText.width);
+    const roomWidth = SIDE - PIT_X - PIT_WIDTH - 14;
+    if (this.countText.width > roomWidth) {
+      this.countText.scale.set(roomWidth / this.countText.width);
     }
     this.captionText.text = caption;
   }

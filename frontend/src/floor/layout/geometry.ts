@@ -28,12 +28,12 @@ export function contains(rect: Rect, point: Point, tolerance = 0): boolean {
 }
 
 /** True when the two rectangles share more than an edge. */
-export function overlaps(a: Rect, b: Rect): boolean {
+export function overlaps(rect: Rect, otherRect: Rect): boolean {
   const epsilon = 1e-9;
   return (
-    a.x < b.x + b.w - epsilon &&
-    b.x < a.x + a.w - epsilon &&
-    a.y < b.y + b.h - epsilon &&
-    b.y < a.y + a.h - epsilon
+    rect.x < otherRect.x + otherRect.w - epsilon &&
+    otherRect.x < rect.x + rect.w - epsilon &&
+    rect.y < otherRect.y + otherRect.h - epsilon &&
+    otherRect.y < rect.y + rect.h - epsilon
   );
 }

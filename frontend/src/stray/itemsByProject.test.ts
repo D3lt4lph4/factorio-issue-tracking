@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { itemsByProject } from "./itemsByProject";
 
-function item(id: number, project: string): StrayItem {
+function strayItem(id: number, project: string): StrayItem {
   return {
     work_item_id: id,
     iid: id,
@@ -17,18 +17,18 @@ function item(id: number, project: string): StrayItem {
   };
 }
 
-const idsByProject = (items: StrayItem[]) =>
-  itemsByProject(items).map((group) => [group.project, group.items.map((entry) => entry.work_item_id)]);
+const idsByProject = (strayItems: StrayItem[]) =>
+  itemsByProject(strayItems).map((group) => [group.project, group.strayItems.map((strayItem) => strayItem.work_item_id)]);
 
 describe("the items of an ore patch under their project", () => {
   it("puts the project holding the most items first, then by path", () => {
-    const items = [
-      item(1, "acme/product/mobile/proxy"),
-      item(2, "acme/product/mobile/app"),
-      item(3, "acme/product/mobile/ops"),
-      item(4, "acme/product/mobile/app"),
+    const strayItems = [
+      strayItem(1, "acme/product/mobile/proxy"),
+      strayItem(2, "acme/product/mobile/app"),
+      strayItem(3, "acme/product/mobile/ops"),
+      strayItem(4, "acme/product/mobile/app"),
     ];
-    expect(idsByProject(items)).toEqual([
+    expect(idsByProject(strayItems)).toEqual([
       ["acme/product/mobile/app", [2, 4]],
       ["acme/product/mobile/ops", [3]],
       ["acme/product/mobile/proxy", [1]],
@@ -36,8 +36,8 @@ describe("the items of an ore patch under their project", () => {
   });
 
   it("keeps the order of the items inside a project", () => {
-    const items = [item(7, "acme/app"), item(3, "acme/app"), item(5, "acme/app")];
-    expect(idsByProject(items)).toEqual([["acme/app", [7, 3, 5]]]);
+    const strayItems = [strayItem(7, "acme/app"), strayItem(3, "acme/app"), strayItem(5, "acme/app")];
+    expect(idsByProject(strayItems)).toEqual([["acme/app", [7, 3, 5]]]);
   });
 
   it("gives nothing for no item", () => {

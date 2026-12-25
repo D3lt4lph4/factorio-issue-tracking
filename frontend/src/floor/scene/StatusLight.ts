@@ -5,7 +5,7 @@ import type { StationState } from "../../api/generated/StationState";
 import { stateColour } from "./floorPalette";
 
 const RADIUS = 7;
-const INK = 0x0d0f12;
+const INK_COLOUR = 0x0d0f12;
 
 export class StatusLight extends Container {
   private readonly glow = new Graphics();
@@ -17,35 +17,35 @@ export class StatusLight extends Container {
     this.addChild(this.glow, this.lamp);
   }
 
-  update(state: StationState): void {
-    const colour = stateColour[state];
-    const r = RADIUS;
-    this.lit = state !== "starved" && state !== "idle";
+  update(stationState: StationState): void {
+    const colour = stateColour[stationState];
+    const radius = RADIUS;
+    this.lit = stationState !== "starved" && stationState !== "idle";
     this.glow.clear();
     if (this.lit) {
-      this.glow.circle(0, 0, r + 6).fill({ color: colour, alpha: 0.28 });
+      this.glow.circle(0, 0, radius + 6).fill({ color: colour, alpha: 0.28 });
     }
     this.glow.alpha = 1;
     const lamp = this.lamp.clear();
-    switch (state) {
+    switch (stationState) {
       case "running":
-        lamp.circle(0, 0, r).fill(colour).stroke({ width: 1.5, color: INK });
+        lamp.circle(0, 0, radius).fill(colour).stroke({ width: 1.5, color: INK_COLOUR });
         lamp.circle(-2.2, -2.2, 2).fill({ color: 0xffffff, alpha: 0.55 });
         break;
       case "bottleneck":
-        lamp.poly([0, -r - 1, r + 1, r - 1, -r - 1, r - 1]).fill(colour).stroke({ width: 1.5, color: INK });
-        lamp.rect(-1, -3, 2, 5).fill(INK);
-        lamp.rect(-1, 3, 2, 2).fill(INK);
+        lamp.poly([0, -radius - 1, radius + 1, radius - 1, -radius - 1, radius - 1]).fill(colour).stroke({ width: 1.5, color: INK_COLOUR });
+        lamp.rect(-1, -3, 2, 5).fill(INK_COLOUR);
+        lamp.rect(-1, 3, 2, 2).fill(INK_COLOUR);
         break;
       case "blocked":
-        lamp.rect(-r + 1, -r + 1, 2 * r - 2, 2 * r - 2).fill(colour).stroke({ width: 1.5, color: INK });
-        lamp.rect(-r + 3, -1.5, 2 * r - 6, 3).fill(INK);
+        lamp.rect(-radius + 1, -radius + 1, 2 * radius - 2, 2 * radius - 2).fill(colour).stroke({ width: 1.5, color: INK_COLOUR });
+        lamp.rect(-radius + 3, -1.5, 2 * radius - 6, 3).fill(INK_COLOUR);
         break;
       case "starved":
-        lamp.circle(0, 0, r).fill(0x1a1d22).stroke({ width: 2, color: colour });
+        lamp.circle(0, 0, radius).fill(0x1a1d22).stroke({ width: 2, color: colour });
         break;
       case "idle":
-        lamp.circle(0, 0, r).fill(0x1a1d22).stroke({ width: 2, color: colour });
+        lamp.circle(0, 0, radius).fill(0x1a1d22).stroke({ width: 2, color: colour });
         lamp.rect(-3, -3.5, 2, 7).fill(colour);
         lamp.rect(1, -3.5, 2, 7).fill(colour);
         break;

@@ -5,39 +5,39 @@ import type { FloorLayout } from "../layout/floorLayout";
 import type { Point, Rect } from "../layout/geometry";
 
 export interface GateSpot {
-  factory: FactoryLayout;
+  factoryLayout: FactoryLayout;
   wall: "north" | "south" | "west" | "east";
   /** Where the centre line of the track crosses the wall, in tiles. */
-  at: Point;
+  crossingPoint: Point;
   /** The index in `FloorLayout.tracks` of the track passing through: only its trains open this gate. */
-  track: number;
+  trackIndex: number;
 }
 
-/** Where a level or upright side, from `from` to `to`, goes through the walls of `rect`. */
-function crossings(rect: Rect, from: Point, to: Point): Pick<GateSpot, "wall" | "at">[] {
-  const between = (value: number, a: number, b: number) => value > Math.min(a, b) && value < Math.max(a, b);
-  if (from.y === to.y) {
-    if (!between(from.y, rect.y, rect.y + rect.h)) {
+/** Where a level or upright side, from `fromPoint` to `toPoint`, goes through the walls of `rect`. */
+function crossings(rect: Rect, fromPoint: Point, toPoint: Point): Pick<GateSpot, "wall" | "crossingPoint">[] {
+  const between = (position: number, a: number, b: number) => position > Math.min(a, b) && position < Math.max(a, b);
+  if (fromPoint.y === toPoint.y) {
+    if (!between(fromPoint.y, rect.y, rect.y + rect.h)) {
       return [];
     }
     return (["west", "east"] as const)
-      .map((wall) => ({ wall, at: { x: wall === "west" ? rect.x : rect.x + rect.w, y: from.y } }))
-      .filter(({ at }) => between(at.x, from.x, to.x));
+      .map((wall) => ({ wall, crossingPoint: { x: wall === "west" ? rect.x : rect.x + rect.w, y: fromPoint.y } }))
+      .filter(({ crossingPoint }) => between(crossingPoint.x, fromPoint.x, toPoint.x));
   }
-  if (!between(from.x, rect.x, rect.x + rect.w)) {
+  if (!between(fromPoint.x, rect.x, rect.x + rect.w)) {
     return [];
   }
   return (["north", "south"] as const)
-    .map((wall) => ({ wall, at: { x: from.x, y: wall === "north" ? rect.y : rect.y + rect.h } }))
-    .filter(({ at }) => between(at.y, from.y, to.y));
+    .map((wall) => ({ wall, crossingPoint: { x: fromPoint.x, y: wall === "north" ? rect.y : rect.y + rect.h } }))
+    .filter(({ crossingPoint }) => between(crossingPoint.y, fromPoint.y, toPoint.y));
 }
 
 /** Track by track, side by side of each in running order. */
-export function gateSpots(layout: FloorLayout): GateSpot[] {
-  return layout.tracks.flatMap(({ corners }, track) =>
-    corners.flatMap((from, index) => {
-      const to = corners[(index + 1) % corners.length]!;
-      return layout.factories.flatMap((factory) => crossings(factory.rect, from, to).map((crossing) => ({ factory, track, ...crossing })));
+export function gateSpots(floorLayout: FloorLayout): GateSpot[] {
+  return floorLayout.tracks.flatMap(({ corners }, trackIndex) =>
+    corners.flatMap((fromPoint, index) => {
+      const toPoint = corners[(index + 1) % corners.length]!;
+      return floorLayout.factories.flatMap((factory) => crossings(factory.rect, fromPoint, toPoint).map((crossing) => ({ factoryLayout: factory, trackIndex, ...crossing })));
     }),
   );
 }

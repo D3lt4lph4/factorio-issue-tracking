@@ -41,14 +41,14 @@ const storageDescription = computed(() => {
     return null;
   }
   const listedWorkItems = storageFloor.stored_items
-    .filter((item) => matchesFilters(item, props.itemFilters))
-    .map((item) => ({
-      workItem: item,
-      priority: item.priority === null ? "No priority" : `Priority ${item.priority}`,
-      assignees: item.assignees.length > 0 ? item.assignees.join(", ") : "Unassigned",
-      age: `Stored ${Math.round(item.days_in_storage)} d`,
-      features: item.feature_ids.length > 0 ? item.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
-      warnings: item.item_warnings.map(warningWords),
+    .filter((storedItem) => matchesFilters(storedItem, props.itemFilters))
+    .map((storedItem) => ({
+      workItem: storedItem,
+      priority: storedItem.priority === null ? "No priority" : `Priority ${storedItem.priority}`,
+      assignees: storedItem.assignees.length > 0 ? storedItem.assignees.join(", ") : "Unassigned",
+      age: `Stored ${Math.round(storedItem.days_in_storage)} d`,
+      features: storedItem.feature_ids.length > 0 ? storedItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      warnings: storedItem.item_warnings.map(warningWords),
     }));
   return {
     title: `${line.name} · ${storageFloor.name}`,

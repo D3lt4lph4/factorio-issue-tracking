@@ -29,7 +29,7 @@ export interface ParkedTankWithItems {
   parkedTank: ParkedTank;
   /** The position of the tank among those of its line. */
   position: number;
-  items: StrayItem[];
+  strayItems: StrayItem[];
 }
 
 /** A configured line joined with what the floor snapshot says of each of its parts. */
@@ -44,7 +44,7 @@ export interface LineWithFloor {
   storageFloor: StorageFloor | null;
   exitsWithCount: ExitWithCount[];
   parkedTanksWithItems: ParkedTankWithItems[];
-  spilledItems: StrayItem[];
+  spilledStrayItems: StrayItem[];
   silo: Silo;
   releasedWorkItemCount: number;
 }
@@ -73,9 +73,9 @@ function lineWithFloor(line: Line, lineIndex: number, lineFloor: LineFloor): Lin
     }),
     parkedTanksWithItems: line.parked.map((parkedTank, position) => {
       const parkedFloor = lineFloor.parked_tank_floors.find(({ label }) => label === parkedTank.label);
-      return { parkedTank, position, items: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_items };
+      return { parkedTank, position, strayItems: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_items };
     }),
-    spilledItems: lineFloor.spilled_items,
+    spilledStrayItems: lineFloor.spilled_items,
     silo: lineFloor.silo,
     releasedWorkItemCount: lineFloor.released_work_item_count,
   };

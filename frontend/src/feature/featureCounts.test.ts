@@ -3,7 +3,7 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { cardProgress, openWorkItemCountWithoutFeature } from "./featureCounts";
 
-function item(id: number, features: number[]): StrayItem {
+function strayItem(id: number, features: number[]): StrayItem {
   return {
     work_item_id: id,
     iid: id,
@@ -26,20 +26,20 @@ describe("cardProgress", () => {
 });
 
 describe("openWorkItemCountWithoutFeature", () => {
-  it("counts the open work items of no feature at the stations, in the storages, parked, spilled and ore", () => {
-    const snapshot = {
+  it("counts the open work items of no feature wherever they are: station, storage, parked tank, spill, ore patch", () => {
+    const floorSnapshot = {
       line_floors: [
         {
-          station_floors: [{ floor_items: [item(1, [7]), item(2, [])] }],
-          storage_floor: { stored_items: [item(3, []), item(4, [7])] },
-          parked_tank_floors: [{ stray_items: [item(5, [])] }],
-          spilled_items: [item(6, []), item(7, [7])],
+          station_floors: [{ floor_items: [strayItem(1, [7]), strayItem(2, [])] }],
+          storage_floor: { stored_items: [strayItem(3, []), strayItem(4, [7])] },
+          parked_tank_floors: [{ stray_items: [strayItem(5, [])] }],
+          spilled_items: [strayItem(6, []), strayItem(7, [7])],
         },
-        { station_floors: [], storage_floor: null, parked_tank_floors: [], spilled_items: [item(8, [])] },
+        { station_floors: [], storage_floor: null, parked_tank_floors: [], spilled_items: [strayItem(8, [])] },
       ],
-      ore_patches: [{ stray_items: [item(9, []), item(10, [7])] }],
+      ore_patches: [{ stray_items: [strayItem(9, []), strayItem(10, [7])] }],
     } as unknown as FloorSnapshot;
     // Items 2, 3, 5, 6, 8 and 9.
-    expect(openWorkItemCountWithoutFeature(snapshot)).toBe(6);
+    expect(openWorkItemCountWithoutFeature(floorSnapshot)).toBe(6);
   });
 });

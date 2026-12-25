@@ -15,8 +15,8 @@ const GLASS_BOTTOM_GAP = 20;
 const COUNT_SIZE = 38;
 
 /** The fill shown in the gauge, 0 to 1. */
-function levelOf(layout: StorageLayout): number {
-  const { work_item_count: workItemCount, capacity } = layout.storage;
+function levelOf(storageLayout: StorageLayout): number {
+  const { work_item_count: workItemCount, capacity } = storageLayout.storage;
   if (capacity === null) {
     return workItemCount > 0 ? 1 : 0;
   }
@@ -31,14 +31,14 @@ export class StorageTank extends Container {
   private readonly nameText: Text;
   private readonly countText: Text;
   private readonly capacityText: Text;
-  private matched: number | null = null;
+  private matchedCount: number | null = null;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
   private shownLevel = -1;
   private targetLevel = 0;
   layout!: StorageLayout;
 
-  constructor(layout: StorageLayout) {
+  constructor(storageLayout: StorageLayout) {
     super();
     this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
@@ -49,26 +49,26 @@ export class StorageTank extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.shell, this.fluid, this.glassFront, this.spill, this.nameText, this.countText, this.capacityText, this.hoverOutline, this.outline);
-    this.update(layout);
+    this.update(storageLayout);
   }
 
-  update(layout: StorageLayout): void {
-    this.layout = layout;
-    const { rect, storage } = layout;
+  update(storageLayout: StorageLayout): void {
+    this.layout = storageLayout;
+    const { rect, storage } = storageLayout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     const stocked = storage.work_item_count > 0;
     const overflowing = storage.overflowing;
-    const fluid = overflowing ? tankColour.overflow : tankColour.fluid;
+    const fluidColour = overflowing ? tankColour.overflow : tankColour.fluid;
     // The storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag.
-    const body = layout.byEmail ? mailColour : tankColour;
+    const body = storageLayout.byEmail ? mailColour : tankColour;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g = this.shell.clear();
     // The outlet pipe onto the first belt, running with fluid while the tank holds work.
     const pipeY = height / 2;
     g.rect(width - 6, pipeY - 8, 26, 16).fill(body.shellDark);
-    g.rect(width - 6, pipeY - 4, 24, 8).fill(stocked ? fluid : tankColour.glass);
+    g.rect(width - 6, pipeY - 4, 24, 8).fill(stocked ? fluidColour : tankColour.glass);
     g.rect(width + 16, pipeY - 10, 5, 20).fill(tankColour.hoop);
     // Shadow, shell, the cylinder's light and shade, the top cap and the hoops.
     g.roundRect(5, 7, width, height, 16).fill({ color: 0x000000, alpha: 0.45 });
@@ -81,7 +81,7 @@ export class StorageTank extends Container {
       g.rect(3, y, width - 6, 3).fill(tankColour.hoop);
       g.rect(3, y + 3, width - 6, 1).fill({ color: 0xffffff, alpha: 0.08 });
     }
-    if (layout.byEmail) {
+    if (storageLayout.byEmail) {
       const left = width - 44;
       g.roundRect(left, 20, 30, 20, 2).fill(mailColour.envelope);
       g.moveTo(left, 21).lineTo(left + 15, 32).lineTo(left + 30, 21).stroke({ width: 1.6, color: mailColour.shellDark });
@@ -125,12 +125,12 @@ export class StorageTank extends Container {
     this.writeCount();
 
     this.nameText.text = storage.name;
-    this.nameText.position.set(1, layout.nameBelow ? height + 22 : -4);
+    this.nameText.position.set(1, storageLayout.nameBelow ? height + 22 : -4);
 
     this.outline.clear().roundRect(-7, -7, width + 14, height + 14, 18).stroke({ width: 3, color: selectionColour });
     this.hoverOutline.clear().roundRect(-6, -6, width + 12, height + 12, 18).stroke({ width: 2, color: hoverColour, alpha: 0.75 });
 
-    this.targetLevel = levelOf(layout);
+    this.targetLevel = levelOf(storageLayout);
     if (this.shownLevel < 0) {
       this.shownLevel = this.targetLevel;
     }
@@ -149,30 +149,30 @@ export class StorageTank extends Container {
     // Without a capacity the level says nothing: the fluid is shown pale.
     const alpha = storage.capacity === null ? 0.45 : 1;
     const colour = storage.overflowing ? tankColour.overflow : tankColour.fluid;
-    const light = storage.overflowing ? tankColour.overflowLight : tankColour.fluidLight;
+    const lightColour = storage.overflowing ? tankColour.overflowLight : tankColour.fluidLight;
     const fluidHeight = (glassHeight - 2) * level;
     const top = GLASS_TOP + glassHeight - 1 - fluidHeight;
     g.roundRect(GLASS_X + 1, top, GLASS_WIDTH - 2, fluidHeight, 2).fill({ color: colour, alpha });
-    g.rect(GLASS_X + 1, top, GLASS_WIDTH - 2, 2).fill({ color: light, alpha });
+    g.rect(GLASS_X + 1, top, GLASS_WIDTH - 2, 2).fill({ color: lightColour, alpha });
   }
 
   /** How many stored items match the active filters; null when no filter is on. The tank then counts them, "of" all it holds; the gauge stays the total. */
-  setMatched(matched: number | null): void {
-    this.matched = matched;
+  setMatched(matchedCount: number | null): void {
+    this.matchedCount = matchedCount;
     this.writeCount();
   }
 
   private writeCount(): void {
     const { rect, storage } = this.layout;
-    this.countText.text = String(this.matched ?? storage.work_item_count);
+    this.countText.text = String(this.matchedCount ?? storage.work_item_count);
     this.countText.scale.set(1);
-    const room = rect.w * TILE - GLASS_X - GLASS_WIDTH - 14;
-    if (this.countText.width > room) {
-      this.countText.scale.set(room / this.countText.width);
+    const roomWidth = rect.w * TILE - GLASS_X - GLASS_WIDTH - 14;
+    if (this.countText.width > roomWidth) {
+      this.countText.scale.set(roomWidth / this.countText.width);
     }
-    const of = this.matched !== null ? storage.work_item_count : storage.capacity;
-    this.capacityText.visible = of !== null;
-    this.capacityText.text = of !== null ? `of ${of}` : "";
+    const ofCount = this.matchedCount !== null ? storage.work_item_count : storage.capacity;
+    this.capacityText.visible = ofCount !== null;
+    this.capacityText.text = ofCount !== null ? `of ${ofCount}` : "";
   }
 
   setSelected(selected: boolean): void {
@@ -185,9 +185,9 @@ export class StorageTank extends Container {
 
   /** `level` is the floor's detail level (1 detailed, 0 simplified): zoomed out, the name and the capacity grow to stay readable, like a station block's. */
   setDetail(level: number): void {
-    const simplified = 1 - level;
-    this.nameText.scale.set(1 + simplified * 0.9);
-    this.capacityText.scale.set(1 + simplified * 0.7);
+    const simplifiedShare = 1 - level;
+    this.nameText.scale.set(1 + simplifiedShare * 0.9);
+    this.capacityText.scale.set(1 + simplifiedShare * 0.7);
   }
 
   /** Eases the level towards the count: the tank fills and drains. */
@@ -196,8 +196,8 @@ export class StorageTank extends Container {
       return;
     }
     const step = (LEVEL_SPEED * deltaMs) / 1000;
-    const difference = this.targetLevel - this.shownLevel;
-    this.shownLevel = Math.abs(difference) <= step ? this.targetLevel : this.shownLevel + Math.sign(difference) * step;
+    const levelDifference = this.targetLevel - this.shownLevel;
+    this.shownLevel = Math.abs(levelDifference) <= step ? this.targetLevel : this.shownLevel + Math.sign(levelDifference) * step;
     this.drawFluid();
   }
 

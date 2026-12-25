@@ -4,12 +4,13 @@
 import { Container, Graphics, type Text } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { lackingWords } from "../../station/stationExplanation";
-import { MACHINE_HEADER } from "../layout/floorMeasures";
+import { MACHINE_HEADER_HEIGHT } from "../layout/floorMeasures";
+import type { Point, Size } from "../layout/geometry";
 import type { StationLayout } from "../layout/line/lineLayout";
 import { Beacon } from "./Beacon";
 import { floorText } from "./floorText";
 import { hoverColour, selectionColour, stateColour, textColour, TILE } from "./floorPalette";
-import { drawMachineBody, silhouetteOf } from "./MachineBody";
+import { drawMachineBody, silhouetteIndexOf } from "./MachineBody";
 import { MachineRotor } from "./MachineRotor";
 import { OutputGate } from "./OutputGate";
 import { StatusLight } from "./StatusLight";
@@ -23,43 +24,47 @@ const STATE_WORD: Record<StationState, string> = {
 };
 
 /** Where the step name's baseline sits above the body, leaving room for what stands on the roof. */
-const NAME_ABOVE = 22;
+const NAME_GAP_ABOVE = 22;
 
-function dashedRect(graphics: Graphics, width: number, height: number, colour: number): void {
-  const dash = 7;
+function dashedRect(graphics: Graphics, { width, height }: Size, colour: number): void {
+  const dashLength = 7;
   const gap = 5;
-  const side = (fromX: number, fromY: number, toX: number, toY: number) => {
-    const length = Math.hypot(toX - fromX, toY - fromY);
-    for (let at = 0; at < length; at += dash + gap) {
-      const end = Math.min(at + dash, length);
+  const side = (fromPoint: Point, toPoint: Point) => {
+    const length = Math.hypot(toPoint.x - fromPoint.x, toPoint.y - fromPoint.y);
+    for (let startDistance = 0; startDistance < length; startDistance += dashLength + gap) {
+      const endDistance = Math.min(startDistance + dashLength, length);
       graphics
-        .moveTo(fromX + ((toX - fromX) * at) / length, fromY + ((toY - fromY) * at) / length)
-        .lineTo(fromX + ((toX - fromX) * end) / length, fromY + ((toY - fromY) * end) / length);
+        .moveTo(fromPoint.x + ((toPoint.x - fromPoint.x) * startDistance) / length, fromPoint.y + ((toPoint.y - fromPoint.y) * startDistance) / length)
+        .lineTo(fromPoint.x + ((toPoint.x - fromPoint.x) * endDistance) / length, fromPoint.y + ((toPoint.y - fromPoint.y) * endDistance) / length);
     }
   };
-  side(0, 0, width, 0);
-  side(width, 0, width, height);
-  side(width, height, 0, height);
-  side(0, height, 0, 0);
+  const topLeft = { x: 0, y: 0 };
+  const topRight = { x: width, y: 0 };
+  const bottomRight = { x: width, y: height };
+  const bottomLeft = { x: 0, y: height };
+  side(topLeft, topRight);
+  side(topRight, bottomRight);
+  side(bottomRight, bottomLeft);
+  side(bottomLeft, topLeft);
   graphics.stroke({ width: 2, color: colour });
 }
 
 export class Machine extends Container {
   private readonly body = new Graphics();
   private readonly edge = new Graphics();
-  private readonly light = new StatusLight();
+  private readonly statusLight = new StatusLight();
   private readonly stateWord: Text;
-  private readonly rotor = new MachineRotor();
+  private readonly machineRotor = new MachineRotor();
   private readonly beacon = new Beacon();
-  private readonly gate = new OutputGate();
+  private readonly outputGate = new OutputGate();
   private readonly nameText: Text;
   private readonly lacking: Text;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
-  private state: StationState = "starved";
+  private stationState: StationState = "starved";
   layout!: StationLayout;
 
-  constructor(layout: StationLayout) {
+  constructor(stationLayout: StationLayout) {
     super();
     this.stateWord = floorText({ size: 11, colour: textColour.strong, weight: "700", letterSpacing: 0.6 });
     this.stateWord.anchor.set(0, 0.5);
@@ -68,48 +73,48 @@ export class Machine extends Container {
     this.lacking = floorText({ size: 12, colour: textColour.warning, weight: "600", wrapWidth: 4 * TILE });
     this.outline.visible = false;
     this.hoverOutline.visible = false;
-    this.addChild(this.body, this.edge, this.rotor, this.beacon, this.gate, this.light, this.stateWord, this.nameText, this.lacking, this.hoverOutline, this.outline);
-    this.update(layout);
+    this.addChild(this.body, this.edge, this.machineRotor, this.beacon, this.outputGate, this.statusLight, this.stateWord, this.nameText, this.lacking, this.hoverOutline, this.outline);
+    this.update(stationLayout);
   }
 
-  update(layout: StationLayout): void {
-    this.layout = layout;
-    const { rect, station, step, slots, lineIndex } = layout;
+  update(stationLayout: StationLayout): void {
+    this.layout = stationLayout;
+    const { rect, station, step, slots, lineIndex } = stationLayout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
-    const state = station.station_state;
-    this.state = state;
-    const accent = stateColour[state];
+    const stationState = station.station_state;
+    this.stationState = stationState;
+    const accentColour = stateColour[stationState];
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const localSlots = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
-    drawMachineBody(this.body, width, height, silhouetteOf(lineIndex), state, localSlots);
-    this.body.alpha = state === "starved" ? 0.8 : 1;
+    const bodySlotPoints = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
+    drawMachineBody(this.body, { width, height, silhouetteIndex: silhouetteIndexOf(lineIndex), stationState, slotPoints: bodySlotPoints });
+    this.body.alpha = stationState === "starved" ? 0.8 : 1;
 
     this.edge.clear();
-    if (state === "starved") {
-      dashedRect(this.edge, width, height, accent);
+    if (stationState === "starved") {
+      dashedRect(this.edge, { width, height }, accentColour);
     } else {
-      const strong = state !== "running" && state !== "idle";
-      this.edge.roundRect(-1, -1, width + 2, height + 2, 6).stroke({ width: strong ? 3.5 : 1.5, color: accent, alpha: strong ? 1 : 0.6 });
+      const strong = stationState !== "running" && stationState !== "idle";
+      this.edge.roundRect(-1, -1, width + 2, height + 2, 6).stroke({ width: strong ? 3.5 : 1.5, color: accentColour, alpha: strong ? 1 : 0.6 });
     }
 
-    const headerMiddle = (MACHINE_HEADER * TILE) / 2 + 1;
-    this.light.update(state);
-    this.light.position.set(17, headerMiddle);
-    this.stateWord.text = STATE_WORD[state];
-    this.stateWord.style.fill = accent;
+    const headerMiddle = (MACHINE_HEADER_HEIGHT * TILE) / 2 + 1;
+    this.statusLight.update(stationState);
+    this.statusLight.position.set(17, headerMiddle);
+    this.stateWord.text = STATE_WORD[stationState];
+    this.stateWord.style.fill = accentColour;
     this.stateWord.position.set(30, headerMiddle);
 
-    this.rotor.position.set(width - 16, 0);
-    this.rotor.setSpinning(state === "running" || state === "bottleneck", state === "starved");
-    this.beacon.visible = state === "bottleneck";
+    this.machineRotor.position.set(width - 16, 0);
+    this.machineRotor.setSpinning(stationState === "running" || stationState === "bottleneck", stationState === "starved");
+    this.beacon.visible = stationState === "bottleneck";
     this.beacon.position.set(width - 42, -4);
-    this.gate.visible = state === "blocked";
-    this.gate.position.set(width + 2, height / 2);
+    this.outputGate.visible = stationState === "blocked";
+    this.outputGate.position.set(width + 2, height / 2);
 
     this.nameText.text = step.name;
-    this.nameText.position.set(1, -NAME_ABOVE + 2);
+    this.nameText.position.set(1, -NAME_GAP_ABOVE + 2);
     this.lacking.visible = station.work_item_count_lacking_requirement > 0;
     if (this.lacking.visible) {
       this.lacking.text = `⚠ ${station.work_item_count_lacking_requirement} ${lackingWords(step)}`;
@@ -131,16 +136,16 @@ export class Machine extends Container {
 
   /** `seconds` is the scene's running time. */
   animate(deltaMs: number, seconds: number): void {
-    this.rotor.advance(deltaMs);
-    this.light.animate(seconds);
-    if (this.state === "bottleneck") {
+    this.machineRotor.advance(deltaMs);
+    this.statusLight.animate(seconds);
+    if (this.stationState === "bottleneck") {
       this.beacon.animate(seconds);
     }
   }
 
   /** Still, for reduced motion. */
   rest(): void {
-    this.light.rest();
+    this.statusLight.rest();
     this.beacon.rest();
   }
 }

@@ -1,9 +1,9 @@
 // The size of a station's machine and where its places sit inside it: two rows of places when it has more than one.
-import { MACHINE_HEADER, MACHINE_HEIGHT, MACHINE_MIN_WIDTH, MACHINE_SIDE_ROOM, PLACE_ROWS, SLOT_PITCH } from "../floorMeasures";
+import { MACHINE_HEADER_HEIGHT, MACHINE_HEIGHT, MACHINE_MIN_WIDTH, MACHINE_SIDE_ROOM, PLACE_ROW_COUNT, SLOT_PITCH } from "../floorMeasures";
 import type { Point, Rect } from "../geometry";
 
 function placeGrid(placeCount: number): { rowCount: number; columnCount: number } {
-  const rowCount = placeCount === 1 ? 1 : PLACE_ROWS;
+  const rowCount = placeCount === 1 ? 1 : PLACE_ROW_COUNT;
   return { rowCount, columnCount: Math.ceil(placeCount / rowCount) };
 }
 
@@ -17,7 +17,7 @@ export function machineWidth(placeCount: number): number {
 export function stationPlaces(placeCount: number, machineRect: Rect): Point[] {
   const { rowCount, columnCount } = placeGrid(placeCount);
   const placesCentreX = machineRect.x + machineRect.w / 2;
-  const placesCentreY = machineRect.y + MACHINE_HEADER + (MACHINE_HEIGHT - MACHINE_HEADER) / 2;
+  const placesCentreY = machineRect.y + MACHINE_HEADER_HEIGHT + (MACHINE_HEIGHT - MACHINE_HEADER_HEIGHT) / 2;
   return Array.from({ length: placeCount }, (_, index) => {
     const column = Math.floor(index / rowCount);
     const row = index % rowCount;

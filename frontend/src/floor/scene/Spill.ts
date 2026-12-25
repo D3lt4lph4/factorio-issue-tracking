@@ -12,18 +12,18 @@ const SCATTER = [
   [0.2, 0.52, 1.3],
   [0.38, 0.52, -0.2],
 ] as const;
-const ITEM = 9;
+const ITEM_SIZE = 9;
 
 export class Spill extends Container {
   private readonly ground = new Graphics();
   private readonly countText: Text;
   private readonly ofText: Text;
-  private matched: number | null = null;
+  private matchedCount: number | null = null;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
   layout!: SpillLayout;
 
-  constructor(layout: SpillLayout) {
+  constructor(spillLayout: SpillLayout) {
     super();
     this.countText = floorText({ size: 20, colour: textColour.strong, weight: "700" });
     this.countText.anchor.set(0.5);
@@ -32,12 +32,12 @@ export class Spill extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.ground, this.countText, this.ofText, this.hoverOutline, this.outline);
-    this.update(layout);
+    this.update(spillLayout);
   }
 
-  update(layout: SpillLayout): void {
-    this.layout = layout;
-    const { rect, items } = layout;
+  update(spillLayout: SpillLayout): void {
+    this.layout = spillLayout;
+    const { rect, items } = spillLayout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
@@ -45,11 +45,11 @@ export class Spill extends Container {
     const g = this.ground.clear();
     g.ellipse(width / 2, height / 2, width / 2, height / 2).fill({ color: spillColour.stain, alpha: 0.55 });
     g.ellipse(width * 0.3, height * 0.5, width * 0.3, height * 0.42).fill({ color: spillColour.stain, alpha: 0.5 });
-    for (const [x, y, turn] of SCATTER.slice(0, items.length)) {
+    for (const [x, y, turnAngle] of SCATTER.slice(0, items.length)) {
       const cx = x * width;
       const cy = y * height;
-      const cos = Math.cos(turn) * (ITEM / 2);
-      const sin = Math.sin(turn) * (ITEM / 2);
+      const cos = Math.cos(turnAngle) * (ITEM_SIZE / 2);
+      const sin = Math.sin(turnAngle) * (ITEM_SIZE / 2);
       g.poly([cx - cos + sin, cy - sin - cos, cx + cos + sin, cy + sin - cos, cx + cos - sin, cy + sin + cos, cx - cos - sin, cy - sin + cos])
         .fill(spillColour.item)
         .stroke({ width: 1, color: spillColour.itemEdge });
@@ -62,15 +62,15 @@ export class Spill extends Container {
   }
 
   /** How many of the items match the active filters; null when no filter is on, and the count is the total. */
-  setMatched(matched: number | null): void {
-    this.matched = matched;
+  setMatched(matchedCount: number | null): void {
+    this.matchedCount = matchedCount;
     this.writeCount();
   }
 
   private writeCount(): void {
     const total = this.layout.items.length;
-    this.countText.text = String(this.matched ?? total);
-    this.ofText.text = this.matched === null ? "" : `of ${total}`;
+    this.countText.text = String(this.matchedCount ?? total);
+    this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
     this.ofText.position.set(this.countText.x, this.countText.y + 9);
   }
 

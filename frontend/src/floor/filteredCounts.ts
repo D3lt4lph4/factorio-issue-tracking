@@ -7,8 +7,8 @@ import { type ClientChoice, type FilteredItem, filtersActive, type ItemFilters, 
 import { openWorkItems } from "./openWorkItems";
 
 /** How many of the items match the filters; null when no filter is on. */
-export function matchedCount(items: FilteredItem[], itemFilters: ItemFilters): number | null {
-  return filtersActive(itemFilters) ? items.filter((item) => matchesFilters(item, itemFilters)).length : null;
+export function matchedCount(filteredItems: FilteredItem[], itemFilters: ItemFilters): number | null {
+  return filtersActive(itemFilters) ? filteredItems.filter((filteredItem) => matchesFilters(filteredItem, itemFilters)).length : null;
 }
 
 /**
@@ -21,7 +21,7 @@ export function loadedCount(silo: Silo, itemFilters: ItemFilters): number | null
     return null;
   }
   // lean: a closed work item does not say which features it belongs to, so the rocket follows the team member only.
-  return silo.loading_rocket_items.filter((item) => item.assignees.includes(member)).length;
+  return silo.loading_rocket_items.filter((rocketItem) => rocketItem.assignees.includes(member)).length;
 }
 
 /** The open work items the sentence beside the legend counts: all of them without a filter, those matching the filters with one. */
@@ -33,12 +33,12 @@ export function openCounts(floorSnapshot: FloorSnapshot, itemFilters: ItemFilter
       off_floor_work_item_count: floorSnapshot.off_floor_work_item_count,
     };
   }
-  const matchingItemCount = (items: FilteredItem[]) => items.filter((item) => matchesFilters(item, itemFilters)).length;
-  const parkedItems = floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor) => parkedFloor.stray_items));
+  const matchingItemCount = (filteredItems: FilteredItem[]) => filteredItems.filter((filteredItem) => matchesFilters(filteredItem, itemFilters)).length;
+  const parkedStrayItems = floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor) => parkedFloor.stray_items));
   const strayItems = [...floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.spilled_items), ...floorSnapshot.ore_patches.flatMap((patch) => patch.stray_items)];
   return {
     open_work_item_count: matchingItemCount(openWorkItems(floorSnapshot)),
-    parked_work_item_count: matchingItemCount(parkedItems),
+    parked_work_item_count: matchingItemCount(parkedStrayItems),
     off_floor_work_item_count: matchingItemCount(strayItems),
   };
 }
@@ -48,7 +48,7 @@ export function openCounts(floorSnapshot: FloorSnapshot, itemFilters: ItemFilter
  * the team member, or several of them; null without a filter. `clients` are the clients of the configuration.
  */
 export function filterName(floorSnapshot: FloorSnapshot, clients: Client[], itemFilters: ItemFilters): string | null {
-  const filterNames = [featureFilterName(floorSnapshot, itemFilters.featureId), clientFilterName(clients, itemFilters.client), itemFilters.teamMember].filter(
+  const filterNames = [featureFilterName(floorSnapshot, itemFilters.featureId), clientFilterName(clients, itemFilters.clientChoice), itemFilters.teamMember].filter(
     (name) => name !== null,
   );
   return filterNames.length > 0 ? filterNames.join(", ") : null;

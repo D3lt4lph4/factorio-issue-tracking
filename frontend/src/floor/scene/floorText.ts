@@ -11,19 +11,19 @@ export interface FloorTextStyle {
   letterSpacing?: number;
 }
 
-export function floorText(style: FloorTextStyle): Text {
+export function floorText(floorTextStyle: FloorTextStyle): Text {
   return new Text({
     resolution: 3,
     style: {
       fontFamily: FONT_FAMILY,
-      fontSize: style.size,
-      fill: style.colour,
-      fontWeight: style.weight ?? "400",
-      align: style.align ?? "left",
-      letterSpacing: style.letterSpacing ?? 0,
-      wordWrap: style.wrapWidth !== undefined,
-      wordWrapWidth: style.wrapWidth ?? 0,
-      lineHeight: Math.round(style.size * 1.2),
+      fontSize: floorTextStyle.size,
+      fill: floorTextStyle.colour,
+      fontWeight: floorTextStyle.weight ?? "400",
+      align: floorTextStyle.align ?? "left",
+      letterSpacing: floorTextStyle.letterSpacing ?? 0,
+      wordWrap: floorTextStyle.wrapWidth !== undefined,
+      wordWrapWidth: floorTextStyle.wrapWidth ?? 0,
+      lineHeight: Math.round(floorTextStyle.size * 1.2),
     },
   });
 }

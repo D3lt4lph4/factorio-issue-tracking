@@ -9,9 +9,9 @@ import { hoverColour, oreColour, selectionColour, textColour, TILE } from "./flo
 const PITCH = 13;
 
 /** A number between 0 and 1 that only depends on its inputs, so a patch keeps its look from one drawing to the next. */
-function scatter(column: number, row: number, salt: number): number {
-  const value = Math.sin(column * 127.1 + row * 311.7 + salt * 74.7) * 43758.5453;
-  return value - Math.floor(value);
+function scatter(column: number, row: number, seed: number): number {
+  const scatteredNumber = Math.sin(column * 127.1 + row * 311.7 + seed * 74.7) * 43758.5453;
+  return scatteredNumber - Math.floor(scatteredNumber);
 }
 
 function capitalised(text: string): string {
@@ -23,13 +23,13 @@ export class OrePatch extends Container {
   private readonly nameText: Text;
   private readonly countText: Text;
   private readonly ofText: Text;
-  private matched: number | null = null;
+  private matchedCount: number | null = null;
   private plateWidth = 0;
   private readonly outline = new Graphics();
   private readonly hoverOutline = new Graphics();
   layout!: OreLayout;
 
-  constructor(layout: OreLayout) {
+  constructor(oreLayout: OreLayout) {
     super();
     this.nameText = floorText({ size: 16, colour: textColour.strong, weight: "600" });
     this.nameText.anchor.set(0, 1);
@@ -40,12 +40,12 @@ export class OrePatch extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.field, this.nameText, this.countText, this.ofText, this.hoverOutline, this.outline);
-    this.update(layout);
+    this.update(oreLayout);
   }
 
-  update(layout: OreLayout): void {
-    this.layout = layout;
-    const { rect, patch } = layout;
+  update(oreLayout: OreLayout): void {
+    this.layout = oreLayout;
+    const { rect, patch } = oreLayout;
     const side = rect.w * TILE;
     const radius = side / 2;
     this.position.set(rect.x * TILE, rect.y * TILE);
@@ -53,9 +53,9 @@ export class OrePatch extends Container {
     const g = this.field.clear();
     g.circle(radius, radius, radius).fill({ color: oreColour.ground, alpha: 0.6 });
     // Nuggets on a jittered grid inside the round patch, thinning out towards its edge.
-    const cells = Math.floor(side / PITCH);
-    for (let column = 0; column < cells; column += 1) {
-      for (let row = 0; row < cells; row += 1) {
+    const cellCount = Math.floor(side / PITCH);
+    for (let column = 0; column < cellCount; column += 1) {
+      for (let row = 0; row < cellCount; row += 1) {
         const x = (column + 0.5 + (scatter(column, row, 1) - 0.5) * 0.7) * PITCH;
         const y = (row + 0.5 + (scatter(column, row, 2) - 0.5) * 0.7) * PITCH;
         const fromCentre = Math.hypot(x - radius, y - radius) / radius;
@@ -83,19 +83,19 @@ export class OrePatch extends Container {
   }
 
   /** How many of the patch's items match the active filters; null when no filter is on, and the count is the total. */
-  setMatched(matched: number | null): void {
-    this.matched = matched;
+  setMatched(matchedCount: number | null): void {
+    this.matchedCount = matchedCount;
     this.writeCount();
   }
 
   private writeCount(): void {
     const total = this.layout.patch.work_item_count;
-    this.countText.text = String(this.matched ?? total);
+    this.countText.text = String(this.matchedCount ?? total);
     this.countText.scale.set(1);
     if (this.countText.width > this.plateWidth - 8) {
       this.countText.scale.set((this.plateWidth - 8) / this.countText.width);
     }
-    this.ofText.text = this.matched === null ? "" : `of ${total}`;
+    this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
   }
 
   setSelected(selected: boolean): void {

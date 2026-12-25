@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openSummary } from "./openSummary";
 
 describe("openSummary", () => {
-  it("counts the open work items, those on the lines and those on none", () => {
+  it("splits the open work items between the lines and none", () => {
     expect(openSummary({ open_work_item_count: 592, parked_work_item_count: 0, off_floor_work_item_count: 379 })).toBe("592 open: 213 on the lines, 379 on none");
   });
 

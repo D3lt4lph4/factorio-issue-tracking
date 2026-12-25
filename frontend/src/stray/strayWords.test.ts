@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { lastTouched, oreSentence, oreTitle, spillSentence, spillTitle } from "./strayWords";
 
-const item: StrayItem = {
+const strayItem: StrayItem = {
   work_item_id: 1,
   iid: 1,
   project_path: "group/project",
@@ -16,11 +16,11 @@ const item: StrayItem = {
 };
 
 describe("the words of spilled items", () => {
-  it("names the line", () => {
+  it("names the line they lie beside", () => {
     expect(spillTitle("Development")).toBe("Development · Spilled items");
   });
 
-  it("says how many lie there and which label they carry", () => {
+  it("says how many lie there, carrying which label", () => {
     expect(spillSentence(31, "cat::dev")).toBe(
       "31 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.",
     );
@@ -39,6 +39,6 @@ describe("the words of an ore patch", () => {
 
 describe("lastTouched", () => {
   it("gives the day the item was last touched", () => {
-    expect(lastTouched(item)).toBe("Last touched 2026-11-03");
+    expect(lastTouched(strayItem)).toBe("Last touched 2026-11-03");
   });
 });

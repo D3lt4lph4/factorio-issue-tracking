@@ -7,11 +7,11 @@ import type { StoredItem } from "../api/generated/StoredItem";
 import type { StrayItem } from "../api/generated/StrayItem";
 import { filterName, loadedCount, matchedCount, openCounts } from "./filteredCounts";
 
-const none = { featureId: null, teamMember: null, client: null };
-const ofAlice = { featureId: null, teamMember: "alice", client: null };
-const ofBilling = { featureId: 7, teamMember: null, client: null };
+const none = { featureId: null, teamMember: null, clientChoice: null };
+const ofAlice = { featureId: null, teamMember: "alice", clientChoice: null };
+const ofBilling = { featureId: 7, teamMember: null, clientChoice: null };
 
-function atStation(id: number, assignees: string[], features: number[] = [], reviewers: string[] = []): FloorItem {
+function floorItem(id: number, { assignees, featureIds = [], reviewers = [] }: { assignees: string[]; featureIds?: number[]; reviewers?: string[] }): FloorItem {
   return {
     work_item_id: id,
     iid: id,
@@ -19,7 +19,7 @@ function atStation(id: number, assignees: string[], features: number[] = [], rev
     title: `Item ${id}`,
     web_url: "https://gitlab.example/item",
     assignees,
-    feature_ids: features,
+    feature_ids: featureIds,
     client_key: null,
     days_in_step: 1,
     expected_days: 2,
@@ -31,7 +31,7 @@ function atStation(id: number, assignees: string[], features: number[] = [], rev
   };
 }
 
-function stray(id: number, assignees: string[], features: number[] = []): StrayItem {
+function strayItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): StrayItem {
   return {
     work_item_id: id,
     iid: id,
@@ -39,7 +39,7 @@ function stray(id: number, assignees: string[], features: number[] = []): StrayI
     title: `Item ${id}`,
     web_url: "https://gitlab.example/item",
     assignees,
-    feature_ids: features,
+    feature_ids: featureIds,
     client_key: null,
     labels: [],
     updated_at: "2026-11-03T09:00:00Z",
@@ -50,18 +50,18 @@ const clients = [
   { key: "haropa", name: "Haropa", label: "Haropa", projects: [] },
   { key: "rouen", name: "Rouen", label: "Rouen", projects: [] },
 ];
-const withoutFeature = { featureId: "none" as const, teamMember: null, client: null };
-const ofAnyClient = { featureId: null, teamMember: null, client: { kind: "any" as const } };
-const ofHaropa = { featureId: null, teamMember: null, client: { kind: "one" as const, key: "haropa" } };
+const withoutFeature = { featureId: "none" as const, teamMember: null, clientChoice: null };
+const ofAnyClient = { featureId: null, teamMember: null, clientChoice: { kind: "any" as const } };
+const ofHaropa = { featureId: null, teamMember: null, clientChoice: { kind: "one" as const, key: "haropa" } };
 
 /** The floor where item 1 (at the station) and item 20 (spilled) are of Haropa, and item 10 (stored) of Rouen. */
 function floorWithClients(): FloorSnapshot {
-  const snapshot = floor();
-  const line = snapshot.line_floors[0]!;
-  line.station_floors[0]!.floor_items[0]!.client_key = "haropa";
-  line.spilled_items[0]!.client_key = "haropa";
-  line.storage_floor!.stored_items[0]!.client_key = "rouen";
-  return snapshot;
+  const floorSnapshot = floor();
+  const lineFloor = floorSnapshot.line_floors[0]!;
+  lineFloor.station_floors[0]!.floor_items[0]!.client_key = "haropa";
+  lineFloor.spilled_items[0]!.client_key = "haropa";
+  lineFloor.storage_floor!.stored_items[0]!.client_key = "rouen";
+  return floorSnapshot;
 }
 
 const silo: Silo = {
@@ -81,39 +81,39 @@ const silo: Silo = {
 
 /** One line: a station with three items, a storage with two, a parked tank with two, two spilled items; and an ore patch of two. */
 function floor(): FloorSnapshot {
-  const line: LineFloor = {
+  const lineFloor: LineFloor = {
     key: "dev",
     station_floors: [
       {
         step_label: "dev::doing",
         station_state: "running",
         belt_state: "moving",
-        floor_items: [atStation(1, ["alice"], [7]), atStation(2, ["bruno"], [7], ["alice"]), atStation(3, ["bruno"])],
+        floor_items: [floorItem(1, { assignees: ["alice"], featureIds: [7] }), floorItem(2, { assignees: ["bruno"], featureIds: [7], reviewers: ["alice"] }), floorItem(3, { assignees: ["bruno"] })],
         work_item_count_lacking_requirement: 0,
       },
     ],
     exit_counts: [],
     released_work_item_count: 0,
     silo,
-    spilled_items: [stray(20, ["alice"]), stray(21, [])],
-    parked_tank_floors: [{ name: "Stale", label: "dev::stale", stray_items: [stray(30, ["alice"], [7]), stray(31, ["bruno"])] }],
+    spilled_items: [strayItem(20, { assignees: ["alice"] }), strayItem(21, { assignees: [] })],
+    parked_tank_floors: [{ name: "Stale", label: "dev::stale", stray_items: [strayItem(30, { assignees: ["alice"], featureIds: [7] }), strayItem(31, { assignees: ["bruno"] })] }],
     storage_floor: {
       name: "Backlog",
       label: "dev::backlog",
       capacity: null,
       work_item_count: 2,
       overflowing: false,
-      stored_items: [{ ...stray(10, ["alice"]), priority: null, item_warnings: [] }, { ...stray(11, ["bruno"], [7]), priority: null, item_warnings: [] }] as unknown as StoredItem[],
+      stored_items: [{ ...strayItem(10, { assignees: ["alice"] }), priority: null, item_warnings: [] }, { ...strayItem(11, { assignees: ["bruno"], featureIds: [7] }), priority: null, item_warnings: [] }] as unknown as StoredItem[],
     },
   };
   return {
-    line_floors: [line],
+    line_floors: [lineFloor],
     feature_progresses: [{ feature_id: 7, title: "Billing", web_url: null, released_work_item_count: 0, open_work_item_count: 4, not_started_work_item_count: 2, stuck_at: null }],
     released_work_item_count: 0,
     open_work_item_count: 11,
     parked_work_item_count: 2,
     off_floor_work_item_count: 4,
-    ore_patches: [{ name: "support", work_item_count: 2, stray_items: [stray(40, ["alice"]), stray(41, ["bruno"], [7])] }],
+    ore_patches: [{ name: "support", work_item_count: 2, stray_items: [strayItem(40, { assignees: ["alice"] }), strayItem(41, { assignees: ["bruno"], featureIds: [7] })] }],
   };
 }
 
@@ -126,34 +126,57 @@ describe("matchedCount", () => {
     expect(matchedCount(floor().line_floors[0]!.station_floors[0]!.floor_items, ofAlice)).toBe(2);
   });
 
-  it("counts the matching items of a storage, a parked tank, spilled items and an ore patch", () => {
-    const line = floor().line_floors[0]!;
-    expect(matchedCount(line.storage_floor!.stored_items, ofAlice)).toBe(1);
-    expect(matchedCount(line.parked_tank_floors[0]!.stray_items, ofAlice)).toBe(1);
-    expect(matchedCount(line.spilled_items, ofAlice)).toBe(1);
-    expect(matchedCount(floor().ore_patches[0]!.stray_items, ofAlice)).toBe(1);
+  describe("the places other than stations", () => {
+    const lineFloor = floor().line_floors[0]!;
+
+    it("count the matching items of a storage", () => {
+      expect(matchedCount(lineFloor.storage_floor!.stored_items, ofAlice)).toBe(1);
+    });
+
+    it("count the matching items of a parked tank", () => {
+      expect(matchedCount(lineFloor.parked_tank_floors[0]!.stray_items, ofAlice)).toBe(1);
+    });
+
+    it("count the matching spilled items", () => {
+      expect(matchedCount(lineFloor.spilled_items, ofAlice)).toBe(1);
+    });
+
+    it("count the matching items of an ore patch", () => {
+      expect(matchedCount(floor().ore_patches[0]!.stray_items, ofAlice)).toBe(1);
+    });
   });
 
-  it("counts on the feature as well, and on both when both are set", () => {
-    const line = floor().line_floors[0]!;
-    expect(matchedCount(line.station_floors[0]!.floor_items, ofBilling)).toBe(2);
-    expect(matchedCount(line.parked_tank_floors[0]!.stray_items, ofBilling)).toBe(1);
-    expect(matchedCount(floor().ore_patches[0]!.stray_items, ofBilling)).toBe(1);
-    expect(matchedCount(line.station_floors[0]!.floor_items, { featureId: 7, teamMember: "bruno", client: null })).toBe(1);
-    expect(matchedCount(floor().ore_patches[0]!.stray_items, { featureId: 7, teamMember: "alice", client: null })).toBe(0);
+  describe("the feature filter", () => {
+    const lineFloor = floor().line_floors[0]!;
+
+    it("counts the items of the feature", () => {
+      expect(matchedCount(lineFloor.station_floors[0]!.floor_items, ofBilling)).toBe(2);
+      expect(matchedCount(lineFloor.parked_tank_floors[0]!.stray_items, ofBilling)).toBe(1);
+      expect(matchedCount(floor().ore_patches[0]!.stray_items, ofBilling)).toBe(1);
+    });
+
+    it("counts only what the team member filter matches too", () => {
+      expect(matchedCount(lineFloor.station_floors[0]!.floor_items, { featureId: 7, teamMember: "bruno", clientChoice: null })).toBe(1);
+      expect(matchedCount(floor().ore_patches[0]!.stray_items, { featureId: 7, teamMember: "alice", clientChoice: null })).toBe(0);
+    });
   });
 });
 
 describe("loadedCount", () => {
   it("counts the work items of the rocket being loaded that are assigned to the team member", () => {
     expect(loadedCount(silo, ofAlice)).toBe(2);
-    expect(loadedCount(silo, { featureId: null, teamMember: "chloe", client: null })).toBe(0);
+    expect(loadedCount(silo, { featureId: null, teamMember: "chloe", clientChoice: null })).toBe(0);
   });
 
-  it("is null without a team member, and when no rocket is being loaded", () => {
-    expect(loadedCount(silo, none)).toBeNull();
-    expect(loadedCount(silo, ofBilling)).toBeNull();
-    expect(loadedCount({ ...silo, loading_rocket: null, loading_rocket_items: [] }, ofAlice)).toBeNull();
+  describe("has no count of its own to show", () => {
+    it("is null without a team member", () => {
+      expect(loadedCount(silo, none)).toBeNull();
+      expect(loadedCount(silo, ofBilling)).toBeNull();
+    });
+
+    it("is null when no rocket is being loaded", () => {
+      expect(loadedCount({ ...silo, loading_rocket: null, loading_rocket_items: [] }, ofAlice)).toBeNull();
+    });
   });
 });
 
@@ -162,7 +185,7 @@ describe("openCounts", () => {
     expect(openCounts(floor(), none)).toEqual({ open_work_item_count: 11, parked_work_item_count: 2, off_floor_work_item_count: 4 });
   });
 
-  it("counts the matching open work items with one: at the stations and in the storages, parked, spilled and ore", () => {
+  it("counts the matching open work items wherever they are with a filter", () => {
     // Alice: 2 at the station, 1 stored, 1 parked, 1 spilled, 1 ore.
     expect(openCounts(floor(), ofAlice)).toEqual({ open_work_item_count: 6, parked_work_item_count: 1, off_floor_work_item_count: 2 });
     // Billing: 2 at the station, 1 stored, 1 parked, 1 ore.
@@ -184,11 +207,22 @@ describe("openCounts with the no-feature and client filters", () => {
 });
 
 describe("filterName with the no-feature and client filters", () => {
-  it("names the no-feature filter, any client, or the client by its name", () => {
-    expect(filterName(floor(), clients, withoutFeature)).toBe("No epic");
-    expect(filterName(floor(), clients, ofAnyClient)).toBe("Any client");
-    expect(filterName(floor(), clients, ofHaropa)).toBe("Haropa");
-    expect(filterName(floor(), clients, { ...ofHaropa, teamMember: "alice" })).toBe("Haropa, alice");
+  describe("names each kind of filter", () => {
+    it("names the no-feature filter", () => {
+      expect(filterName(floor(), clients, withoutFeature)).toBe("No epic");
+    });
+
+    it("names the filter on any client", () => {
+      expect(filterName(floor(), clients, ofAnyClient)).toBe("Any client");
+    });
+
+    it("names a client by its name", () => {
+      expect(filterName(floor(), clients, ofHaropa)).toBe("Haropa");
+    });
+
+    it("joins the client to the team member", () => {
+      expect(filterName(floor(), clients, { ...ofHaropa, teamMember: "alice" })).toBe("Haropa, alice");
+    });
   });
 });
 
@@ -196,7 +230,7 @@ describe("filterName", () => {
   it("is the team member, the title of the feature, or both", () => {
     expect(filterName(floor(), clients, ofAlice)).toBe("alice");
     expect(filterName(floor(), clients, ofBilling)).toBe("Billing");
-    expect(filterName(floor(), clients, { featureId: 7, teamMember: "alice", client: null })).toBe("Billing, alice");
+    expect(filterName(floor(), clients, { featureId: 7, teamMember: "alice", clientChoice: null })).toBe("Billing, alice");
   });
 
   it("is the key of a client the configuration does not have", () => {
@@ -204,8 +238,8 @@ describe("filterName", () => {
   });
 
   it("leaves out a feature the snapshot does not have", () => {
-    expect(filterName(floor(), clients, { featureId: 99, teamMember: null, client: null })).toBeNull();
-    expect(filterName(floor(), clients, { featureId: 99, teamMember: "alice", client: null })).toBe("alice");
+    expect(filterName(floor(), clients, { featureId: 99, teamMember: null, clientChoice: null })).toBeNull();
+    expect(filterName(floor(), clients, { featureId: 99, teamMember: "alice", clientChoice: null })).toBe("alice");
   });
 
   it("is null without a filter", () => {

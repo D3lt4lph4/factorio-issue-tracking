@@ -8,15 +8,16 @@ import {
   COLUMN_NAME_AFTER_LEFT_EDGE,
   COLUMN_NAME_BELOW_ROOM_TOP,
   COLUMN_NAME_BELOW_STORAGE,
-  COLUMN_NAME_ROOM,
+  COLUMN_NAME_ROOM_HEIGHT,
   FLOOR_MARGIN,
   GAP_INSIDE_GROUP_FRAME,
-  GROUP_FRAME_BEYOND_PLATFORMS,
-  GROUP_FRAME_INSIDE_NAME_ROOM,
+  GROUP_FRAME_REACH_BEYOND_PLATFORMS,
+  GROUP_FRAME_GAP_INSIDE_NAME_ROOM,
   GROUP_GAP,
   GROUP_NAME_AFTER_FRAME_LEFT,
   GROUP_NAME_BELOW_ROOM_TOP,
-  GROUP_NAME_ROOM,
+  GROUP_NAME_ROOM_HEIGHT,
+  HALF_TILE,
   MAIN_MIN_HEIGHT,
   ORE_STRIP_WIDTH,
   RAIL_GAP,
@@ -100,8 +101,8 @@ export function layMainFactory({ lineKeys, measuredLineNodes, orePatches, size }
   const fedLineLayouts: FedLineLayout[] = [];
   let lineNodeTop = contentTop;
   for (const measuredLineNode of measuredLineNodes) {
-    const topLeft = { x: linesLeft, y: lineNodeTop };
-    fedLineLayouts.push(...layLineNode({ measuredLineNode, topLeft, lastBeltState: "moving" }).fedLineLayouts);
+    const topLeftPoint = { x: linesLeft, y: lineNodeTop };
+    fedLineLayouts.push(...layLineNode({ measuredLineNode, topLeftPoint, lastBeltState: "moving" }).fedLineLayouts);
     lineNodeTop += measuredLineNode.size.height;
   }
   return {
@@ -136,7 +137,7 @@ interface StandingGroup {
 /** The lines shipping by train that flow the same way, standing side by side, with the ground their factory needs. */
 export interface MeasuredColumnFactory {
   columnFlow: ColumnFlow;
-  columnLines: LineWithFloor[];
+  columnLinesWithFloor: LineWithFloor[];
   standingGroups: StandingGroup[];
   /** The width its groups take side by side. */
   groupsWidth: number;
@@ -146,25 +147,25 @@ export interface MeasuredColumnFactory {
 }
 
 /** Null when no line shipping by train flows this way. Its columns stand from `factoryLeft` on. */
-export function measureColumnFactory({ columnFlow, columnLines, factoryLeft }: {
+export function measureColumnFactory({ columnFlow, columnLinesWithFloor, factoryLeft }: {
   columnFlow: ColumnFlow;
-  columnLines: LineWithFloor[];
+  columnLinesWithFloor: LineWithFloor[];
   factoryLeft: number;
 }): MeasuredColumnFactory | null {
-  if (columnLines.length === 0) {
+  if (columnLinesWithFloor.length === 0) {
     return null;
   }
   const groupsLeft = factoryLeft + FLOOR_MARGIN;
-  const standingGroups = standGroups(columnLines, groupsLeft);
+  const standingGroups = standGroups(columnLinesWithFloor, groupsLeft);
   const flow = lineFlowOf(columnFlow);
-  const siloDistance = Math.max(...columnLines.map((columnLine) => shortestSiloDistance(columnLine, flow)));
+  const siloDistance = Math.max(...columnLinesWithFloor.map((columnLine) => shortestSiloDistance(columnLine, flow)));
   return {
     columnFlow,
-    columnLines,
+    columnLinesWithFloor,
     standingGroups,
     groupsWidth: standingGroups.at(-1)!.frameRightX - groupsLeft,
     siloDistance,
-    height: 2 * FLOOR_MARGIN + RAIL_WIDTH + RAIL_GAP + SILO_SIZE + siloDistance + COLUMN_NAME_ROOM + GROUP_NAME_ROOM,
+    height: 2 * FLOOR_MARGIN + RAIL_WIDTH + RAIL_GAP + SILO_SIZE + siloDistance + COLUMN_NAME_ROOM_HEIGHT + GROUP_NAME_ROOM_HEIGHT,
   };
 }
 
@@ -173,13 +174,13 @@ function lineFlowOf(columnFlow: ColumnFlow): Flow {
 }
 
 /** The groups side by side in the order of the configuration; consecutive lines without a group stand together too, without a frame. */
-function standGroups(columnLines: LineWithFloor[], groupsLeft: number): StandingGroup[] {
+function standGroups(columnLinesWithFloor: LineWithFloor[], groupsLeft: number): StandingGroup[] {
   const standingGroups: StandingGroup[] = [];
   let frameLeftX = groupsLeft;
-  for (const linesOfGroup of consecutiveLinesByGroup(columnLines)) {
-    const standingColumns = standColumns(linesOfGroup, frameLeftX + GAP_INSIDE_GROUP_FRAME);
+  for (const linesWithFloorOfGroup of consecutiveLinesByGroup(columnLinesWithFloor)) {
+    const standingColumns = standColumns(linesWithFloorOfGroup, frameLeftX + GAP_INSIDE_GROUP_FRAME);
     const frameRightX = standingColumns.at(-1)!.rightX;
-    standingGroups.push({ groupName: linesOfGroup[0]!.line.group, frameLeftX, frameRightX, standingColumns });
+    standingGroups.push({ groupName: linesWithFloorOfGroup[0]!.line.group, frameLeftX, frameRightX, standingColumns });
     frameLeftX = frameRightX + GROUP_GAP;
   }
   // Only the frame of the last group keeps a gap on its right; the others end at the room of their last column.
@@ -187,26 +188,26 @@ function standGroups(columnLines: LineWithFloor[], groupsLeft: number): Standing
   return standingGroups;
 }
 
-function consecutiveLinesByGroup(columnLines: LineWithFloor[]): LineWithFloor[][] {
-  const linesByGroup: LineWithFloor[][] = [];
-  for (const columnLine of columnLines) {
-    const currentGroup = linesByGroup.at(-1);
-    if (currentGroup && currentGroup[0]!.line.group === columnLine.line.group) {
-      currentGroup.push(columnLine);
+function consecutiveLinesByGroup(columnLinesWithFloor: LineWithFloor[]): LineWithFloor[][] {
+  const linesWithFloorByGroup: LineWithFloor[][] = [];
+  for (const columnLineWithFloor of columnLinesWithFloor) {
+    const linesWithFloorOfCurrentGroup = linesWithFloorByGroup.at(-1);
+    if (linesWithFloorOfCurrentGroup && linesWithFloorOfCurrentGroup[0]!.line.group === columnLineWithFloor.line.group) {
+      linesWithFloorOfCurrentGroup.push(columnLineWithFloor);
     } else {
-      linesByGroup.push([columnLine]);
+      linesWithFloorByGroup.push([columnLineWithFloor]);
     }
   }
-  return linesByGroup;
+  return linesWithFloorByGroup;
 }
 
-function standColumns(linesOfGroup: LineWithFloor[], firstColumnLeftX: number): StandingColumn[] {
+function standColumns(linesWithFloorOfGroup: LineWithFloor[], firstColumnLeftX: number): StandingColumn[] {
   const standingColumns: StandingColumn[] = [];
   let freeX = firstColumnLeftX;
-  for (const lineWithFloor of linesOfGroup) {
+  for (const lineWithFloor of linesWithFloorOfGroup) {
     const reach = columnReach(lineWithFloor);
     // Rows and belts sit on whole tiles: the axis is on a half tile.
-    const centreX = Math.ceil(freeX + reach.left) + 0.5;
+    const centreX = Math.ceil(freeX + reach.left) + HALF_TILE;
     const rightX = centreX + reach.right;
     standingColumns.push({ lineWithFloor, centreX, leftX: centreX - reach.left, rightX });
     freeX = rightX + COLUMN_GAP;
@@ -218,7 +219,7 @@ function standColumns(linesOfGroup: LineWithFloor[], firstColumnLeftX: number): 
 interface ColumnFactoryLevels {
   trackTop: number;
   /** Where the first part of every column starts along its flow: its top when flowing down, its bottom when flowing up. */
-  columnsStart: number;
+  columnsStartY: number;
   lineNameY: number;
   groupNameY: number;
   frameTop: number;
@@ -229,31 +230,31 @@ interface ColumnFactoryLevels {
 function levelsFlowingUp(factoryTop: number, siloDistance: number): ColumnFactoryLevels {
   const trackTop = factoryTop + FLOOR_MARGIN;
   const platformTop = trackTop + RAIL_WIDTH + RAIL_GAP;
-  const columnsStart = platformTop + SILO_SIZE + siloDistance;
-  const nameRoomBottom = columnsStart + COLUMN_NAME_ROOM + GROUP_NAME_ROOM;
+  const columnsStartY = platformTop + SILO_SIZE + siloDistance;
+  const nameRoomBottom = columnsStartY + COLUMN_NAME_ROOM_HEIGHT + GROUP_NAME_ROOM_HEIGHT;
   return {
     trackTop,
-    columnsStart,
-    lineNameY: columnsStart + COLUMN_NAME_BELOW_STORAGE,
-    groupNameY: nameRoomBottom - GROUP_NAME_ROOM,
-    frameTop: platformTop - GROUP_FRAME_BEYOND_PLATFORMS,
-    frameBottom: nameRoomBottom - GROUP_FRAME_INSIDE_NAME_ROOM,
+    columnsStartY,
+    lineNameY: columnsStartY + COLUMN_NAME_BELOW_STORAGE,
+    groupNameY: nameRoomBottom - GROUP_NAME_ROOM_HEIGHT,
+    frameTop: platformTop - GROUP_FRAME_REACH_BEYOND_PLATFORMS,
+    frameBottom: nameRoomBottom - GROUP_FRAME_GAP_INSIDE_NAME_ROOM,
   };
 }
 
 /** From the top: the names of the groups, those of the columns, the columns, the platforms, then the track. */
 function levelsFlowingDown(factoryTop: number, siloDistance: number): ColumnFactoryLevels {
   const nameRoomTop = factoryTop + FLOOR_MARGIN;
-  const columnNameRoomTop = nameRoomTop + GROUP_NAME_ROOM;
-  const columnsStart = columnNameRoomTop + COLUMN_NAME_ROOM;
-  const platformBottom = columnsStart + siloDistance + SILO_SIZE;
+  const columnNameRoomTop = nameRoomTop + GROUP_NAME_ROOM_HEIGHT;
+  const columnsStartY = columnNameRoomTop + COLUMN_NAME_ROOM_HEIGHT;
+  const platformBottom = columnsStartY + siloDistance + SILO_SIZE;
   return {
     trackTop: platformBottom + RAIL_GAP,
-    columnsStart,
+    columnsStartY,
     lineNameY: columnNameRoomTop + COLUMN_NAME_BELOW_ROOM_TOP,
     groupNameY: nameRoomTop + GROUP_NAME_BELOW_ROOM_TOP,
-    frameTop: nameRoomTop + GROUP_FRAME_INSIDE_NAME_ROOM,
-    frameBottom: platformBottom + GROUP_FRAME_BEYOND_PLATFORMS,
+    frameTop: nameRoomTop + GROUP_FRAME_GAP_INSIDE_NAME_ROOM,
+    frameBottom: platformBottom + GROUP_FRAME_REACH_BEYOND_PLATFORMS,
   };
 }
 
@@ -282,25 +283,25 @@ export interface ColumnFactoryContentLayout {
 
 /** Lays the columns flowing one way on the ground `factoryRect`: their storages level at one end, their platforms level at the other, along the track. */
 export function layColumnFactory(measuredColumnFactory: MeasuredColumnFactory, factoryRect: Rect): ColumnFactoryContentLayout {
-  const { columnFlow, columnLines, standingGroups, siloDistance } = measuredColumnFactory;
+  const { columnFlow, columnLinesWithFloor, standingGroups, siloDistance } = measuredColumnFactory;
   const levelsOf = columnFlow === "down" ? levelsFlowingDown : levelsFlowingUp;
-  const levels = levelsOf(factoryRect.y, siloDistance);
+  const columnFactoryLevels = levelsOf(factoryRect.y, siloDistance);
   const standingColumns = standingGroups.flatMap((standingGroup) => standingGroup.standingColumns);
-  const lineKeys = columnLines.map(({ line }) => line.key);
+  const lineKeys = columnLinesWithFloor.map(({ line }) => line.key);
   return {
-    factoryLayout: { kind: columnFlow, name: columnLines[0]!.line.group ?? "By train", rect: factoryRect, lineKeys },
+    factoryLayout: { kind: columnFlow, name: columnLinesWithFloor[0]!.line.group ?? "By train", rect: factoryRect, lineKeys },
     lineLayouts: standingColumns.map(({ lineWithFloor, centreX, leftX }) =>
       layLine({
         lineWithFloor,
-        lineAxis: { flow: lineFlowOf(columnFlow), centreLine: centreX, startPosition: levels.columnsStart },
-        nameAt: { x: leftX + COLUMN_NAME_AFTER_LEFT_EDGE, y: levels.lineNameY },
+        lineAxis: { flow: lineFlowOf(columnFlow), centreLine: centreX, startPosition: columnFactoryLevels.columnsStartY },
+        namePoint: { x: leftX + COLUMN_NAME_AFTER_LEFT_EDGE, y: columnFactoryLevels.lineNameY },
         siloDistance,
         lastBeltState: "moving",
       }),
     ),
-    groupLayouts: layGroupFrames(standingGroups, levels),
+    groupLayouts: layGroupFrames(standingGroups, columnFactoryLevels),
     platformTrack: {
-      topY: levels.trackTop,
+      topY: columnFactoryLevels.trackTop,
       lineKeys,
       wagonStops: standingColumns.map(({ lineWithFloor, centreX }) => ({ x: centreX, loaded: loadedWorkItemCount(lineWithFloor.silo) })),
     },

@@ -23,7 +23,7 @@ describe("askBackEnd", () => {
     expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/sync", { method: "POST" });
   });
 
-  it("throws the call and the status when the back end fails without a message", async () => {
+  it("throws the call with its status when the back end fails without a message", async () => {
     stubFetch(new Response("Bad gateway", { status: 502 }));
     await expect(askBackEnd("GET", "/api/floor")).rejects.toThrow("GET /api/floor answered 502");
   });

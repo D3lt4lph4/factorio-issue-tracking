@@ -23,14 +23,14 @@ const CORNER_RADIUS = 4 * TILE;
 
 interface Piece {
   /** Where the piece starts along the track. */
-  from: number;
+  startDistance: number;
   length: number;
   at(distance: number): PathPoint;
 }
 
-/** `corners` are those of the centre line, in tiles, in the order a train runs them. */
-export function trackPath(corners: Point[]): TrackPath {
-  const points = corners.map(({ x, y }) => ({ x: x * TILE, y: y * TILE }));
+/** `cornerPoints` are those of the centre line, in tiles, in the order a train runs them. */
+export function trackPath(cornerPoints: Point[]): TrackPath {
+  const points = cornerPoints.map(({ x, y }) => ({ x: x * TILE, y: y * TILE }));
   const corner = (index: number) => points[index % points.length]!;
   // The side leaving each corner: its direction and its length.
   const sides = points.map((from, index) => {
@@ -51,7 +51,7 @@ export function trackPath(corners: Point[]): TrackPath {
     const { dx, dy } = side;
     const nextRadius = radii[(index + 1) % radii.length]!;
     const straight = {
-      from: length,
+      startDistance: length,
       length: side.length - radius - nextRadius,
       x,
       y,
@@ -69,13 +69,13 @@ export function trackPath(corners: Point[]): TrackPath {
     const end = corner(index + 1);
     const centreX = end.x - dx * nextRadius + next.dx * nextRadius;
     const centreY = end.y - dy * nextRadius + next.dy * nextRadius;
-    const first = Math.atan2(end.y - dy * nextRadius - centreY, end.x - dx * nextRadius - centreX);
+    const firstAngle = Math.atan2(end.y - dy * nextRadius - centreY, end.x - dx * nextRadius - centreX);
     const arc = {
-      from: length,
+      startDistance: length,
       length: (Math.PI / 2) * nextRadius,
       at: (distance: number) => {
-        const theta = first + (turn * distance) / nextRadius;
-        return { x: centreX + nextRadius * Math.cos(theta), y: centreY + nextRadius * Math.sin(theta), angle: theta + (turn * Math.PI) / 2 };
+        const turnAngle = firstAngle + (turn * distance) / nextRadius;
+        return { x: centreX + nextRadius * Math.cos(turnAngle), y: centreY + nextRadius * Math.sin(turnAngle), angle: turnAngle + (turn * Math.PI) / 2 };
       },
     };
     pieces.push(arc);
@@ -85,22 +85,22 @@ export function trackPath(corners: Point[]): TrackPath {
   return {
     length,
     at(distance: number): PathPoint {
-      const along = ((distance % length) + length) % length;
-      const piece = pieces.find((each) => along < each.from + each.length) ?? pieces[0]!;
-      return piece.at(Math.max(0, along - piece.from));
+      const distanceAlong = ((distance % length) + length) % length;
+      const piece = pieces.find((each) => distanceAlong < each.startDistance + each.length) ?? pieces[0]!;
+      return piece.at(Math.max(0, distanceAlong - piece.startDistance));
     },
     distanceOf(point: Point): number {
-      let best = 0;
-      let nearest = Infinity;
+      let bestDistance = 0;
+      let nearestGap = Infinity;
       for (const straight of straights) {
-        const along = Math.max(0, Math.min(straight.length, (point.x - straight.x) * straight.dx + (point.y - straight.y) * straight.dy));
-        const gap = Math.hypot(point.x - straight.x - straight.dx * along, point.y - straight.y - straight.dy * along);
-        if (gap < nearest) {
-          nearest = gap;
-          best = straight.from + along;
+        const distanceAlong = Math.max(0, Math.min(straight.length, (point.x - straight.x) * straight.dx + (point.y - straight.y) * straight.dy));
+        const gap = Math.hypot(point.x - straight.x - straight.dx * distanceAlong, point.y - straight.y - straight.dy * distanceAlong);
+        if (gap < nearestGap) {
+          nearestGap = gap;
+          bestDistance = straight.startDistance + distanceAlong;
         }
       }
-      return best;
+      return bestDistance;
     },
   };
 }

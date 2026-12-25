@@ -9,30 +9,30 @@ import { beltColour, hazardColour, TILE, textColour } from "./floorPalette";
 /** Tiles per second. */
 export const BELT_SPEED = 0.7;
 /** Height of a rail, in pixels of a tile. */
-export const RAIL = 6;
+export const RAIL_THICKNESS = 6;
 const SLATS_PER_TILE = 4;
 
 export type BeltTextures = Record<BeltState, Texture>;
 
 /** One tile of belt surface, pointing east. Made once per scene and shared by all belts and junctions. */
 export function createBeltTextures(renderer: Renderer): BeltTextures {
-  const make = (state: BeltState): Texture => {
-    const colour = beltColour[state];
+  const make = (beltState: BeltState): Texture => {
+    const colour = beltColour[beltState];
     const g = new Graphics();
     g.rect(0, 0, TILE, TILE).fill(colour.surface);
     const pitch = TILE / SLATS_PER_TILE;
-    for (let slat = 0; slat < SLATS_PER_TILE; slat += 1) {
-      const x = slat * pitch;
-      g.rect(x + 1, RAIL, pitch - 2.5, TILE - 2 * RAIL).fill(colour.slat);
-      g.rect(x + pitch - 1.5, RAIL, 1.5, TILE - 2 * RAIL).fill(colour.seam);
+    for (let slatIndex = 0; slatIndex < SLATS_PER_TILE; slatIndex += 1) {
+      const x = slatIndex * pitch;
+      g.rect(x + 1, RAIL_THICKNESS, pitch - 2.5, TILE - 2 * RAIL_THICKNESS).fill(colour.slat);
+      g.rect(x + pitch - 1.5, RAIL_THICKNESS, 1.5, TILE - 2 * RAIL_THICKNESS).fill(colour.seam);
     }
     // Rails with a light top edge and a dark lip towards the surface; roller ends along them.
-    for (const top of [0, TILE - RAIL]) {
-      g.rect(0, top, TILE, RAIL).fill(colour.rail);
+    for (const top of [0, TILE - RAIL_THICKNESS]) {
+      g.rect(0, top, TILE, RAIL_THICKNESS).fill(colour.rail);
       g.rect(0, top, TILE, 1.2).fill(colour.railLight);
-      g.rect(0, top === 0 ? RAIL - 1.2 : top, TILE, 1.2).fill(colour.railDark);
-      for (let roller = 0; roller < SLATS_PER_TILE; roller += 1) {
-        g.circle(roller * pitch + pitch / 2, top + RAIL / 2, 1.4).fill(colour.roller);
+      g.rect(0, top === 0 ? RAIL_THICKNESS - 1.2 : top, TILE, 1.2).fill(colour.railDark);
+      for (let rollerIndex = 0; rollerIndex < SLATS_PER_TILE; rollerIndex += 1) {
+        g.circle(rollerIndex * pitch + pitch / 2, top + RAIL_THICKNESS / 2, 1.4).fill(colour.roller);
       }
     }
     // The chevron sits on the surface, so it travels with the slats.
@@ -54,18 +54,18 @@ export class Belt extends Container {
   private overflowText: Text | null = null;
   private moving = false;
 
-  constructor(layout: BeltLayout, private readonly textures: BeltTextures) {
+  constructor(beltLayout: BeltLayout, private readonly beltTextures: BeltTextures) {
     super();
-    this.surface = new TilingSprite({ texture: textures.moving, width: TILE, height: TILE });
+    this.surface = new TilingSprite({ texture: beltTextures.moving, width: TILE, height: TILE });
     this.addChild(this.surface, this.edge, this.stopBar);
-    this.update(layout);
+    this.update(beltLayout);
   }
 
-  update(layout: BeltLayout): void {
-    const { rect, flow, state } = layout;
+  update(beltLayout: BeltLayout): void {
+    const { rect, flow, state } = beltLayout;
     this.moving = state === "moving";
     const length = (flow === "east" ? rect.w : rect.h) * TILE;
-    this.surface.texture = this.textures[state];
+    this.surface.texture = this.beltTextures[state];
     this.surface.width = length;
     this.surface.height = TILE;
     this.edge.clear().rect(0, 0, length, TILE).stroke({ width: 1, color: 0x000000, alpha: 0.5 });
@@ -83,7 +83,7 @@ export class Belt extends Container {
 
     // A stopped belt into a station: hazard bar across its end, where the pile presses against the station.
     this.stopBar.clear();
-    if (!this.moving && layout.stepLabel !== null) {
+    if (!this.moving && beltLayout.stepLabel !== null) {
       const x = length - 4;
       this.stopBar.rect(x, 2, 4, TILE - 4).fill(hazardColour.dark);
       for (let y = 2; y < TILE - 2; y += 6) {
@@ -91,15 +91,15 @@ export class Belt extends Container {
       }
     }
 
-    if (layout.overflow) {
+    if (beltLayout.overflow) {
       if (!this.overflowText) {
         this.overflowText = floorText({ size: 13, colour: textColour.strong, weight: "700" });
         this.overflowText.anchor.set(0.5);
         this.addChild(this.overflowText);
       }
       this.overflowText.visible = true;
-      this.overflowText.text = `+${layout.overflow.count}`;
-      this.overflowText.position.set((layout.overflow.at.x - rect.x) * TILE, (layout.overflow.at.y - rect.y) * TILE);
+      this.overflowText.text = `+${beltLayout.overflow.count}`;
+      this.overflowText.position.set((beltLayout.overflow.at.x - rect.x) * TILE, (beltLayout.overflow.at.y - rect.y) * TILE);
     } else if (this.overflowText) {
       this.overflowText.visible = false;
     }

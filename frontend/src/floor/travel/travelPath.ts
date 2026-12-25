@@ -8,16 +8,17 @@ import type { Departure } from "./snapshotDiff";
 
 /** A spot of the new layout (on a belt or in a station's place), or a chest. */
 export type TravelTarget =
-  | { kind: "spot"; lineKey: string; stepLabel: string; on: "belt" | "station"; centre: Point }
+  | { kind: "spot"; lineKey: string; stepLabel: string; on: "belt" | "station"; centrePoint: Point }
   | { kind: "released"; lineKey: string }
   | { kind: "exit"; lineKey: string; exitLabel: string };
 
-const EPSILON = 1e-6;
+/** Two points no farther apart than this, in tiles, are one place. */
+export const SAME_PLACE_DISTANCE = 1e-6;
 
-function push(path: Point[], point: Point): void {
-  const last = path[path.length - 1];
-  if (!last || Math.abs(last.x - point.x) > EPSILON || Math.abs(last.y - point.y) > EPSILON) {
-    path.push(point);
+function push(pathPoints: Point[], point: Point): void {
+  const lastPoint = pathPoints[pathPoints.length - 1];
+  if (!lastPoint || Math.abs(lastPoint.x - point.x) > SAME_PLACE_DISTANCE || Math.abs(lastPoint.y - point.y) > SAME_PLACE_DISTANCE) {
+    pathPoints.push(point);
   }
 }
 
@@ -26,91 +27,91 @@ interface Approach {
   /** Where on the row the item leaves the belt's centre line. */
   x: number;
   /** The points after leaving the centre line. */
-  finish: Point[];
+  finishPoints: Point[];
 }
 
-function approachOf(layout: FloorLayout, target: TravelTarget): Approach | null {
-  switch (target.kind) {
+function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Approach | null {
+  switch (travelTarget.kind) {
     case "spot": {
-      if (target.on === "belt") {
-        return { lineKey: target.lineKey, x: target.centre.x, finish: [target.centre] };
+      if (travelTarget.on === "belt") {
+        return { lineKey: travelTarget.lineKey, x: travelTarget.centrePoint.x, finishPoints: [travelTarget.centrePoint] };
       }
-      const station = layout.stations.find(
-        (candidate) => candidate.lineKey === target.lineKey && candidate.step.label === target.stepLabel,
+      const stationLayout = floorLayout.stations.find(
+        (candidate) => candidate.lineKey === travelTarget.lineKey && candidate.step.label === travelTarget.stepLabel,
       );
-      return station ? { lineKey: target.lineKey, x: station.rect.x, finish: [target.centre] } : null;
+      return stationLayout ? { lineKey: travelTarget.lineKey, x: stationLayout.rect.x, finishPoints: [travelTarget.centrePoint] } : null;
     }
     case "released": {
-      const silo = layout.silos.find((candidate) => candidate.lineKey === target.lineKey);
-      return silo
-        ? { lineKey: target.lineKey, x: silo.rect.x, finish: [{ x: silo.rect.x + silo.rect.w / 2, y: silo.rect.y + silo.rect.h / 2 }] }
+      const siloLayout = floorLayout.silos.find((candidate) => candidate.lineKey === travelTarget.lineKey);
+      return siloLayout
+        ? { lineKey: travelTarget.lineKey, x: siloLayout.rect.x, finishPoints: [{ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 }] }
         : null;
     }
     case "exit": {
-      const line = layout.chests.filter((candidate) => candidate.lineKey === target.lineKey);
-      const chest = line.find((candidate) => candidate.exitLabel === target.exitLabel);
-      if (!chest) {
+      const chestLayoutsOfLine = floorLayout.chests.filter((candidate) => candidate.lineKey === travelTarget.lineKey);
+      const chestLayout = chestLayoutsOfLine.find((candidate) => candidate.exitLabel === travelTarget.exitLabel);
+      if (!chestLayout) {
         return null;
       }
-      const centre = { x: chest.rect.x + chest.rect.w / 2, y: chest.rect.y + chest.rect.h / 2 };
-      return { lineKey: target.lineKey, x: centre.x, finish: [centre] };
+      const centre = { x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 };
+      return { lineKey: travelTarget.lineKey, x: centre.x, finishPoints: [centre] };
     }
   }
 }
 
 /** Points in tiles, from where the item leaves its departure to its target. */
-export function travelPath(layout: FloorLayout, from: Departure, target: TravelTarget): Point[] | null {
-  const rows = new Map<string, RowLayout>(layout.rows.map((row) => [row.lineKey, row]));
-  const approach = approachOf(layout, target);
-  const startRow = rows.get(from.lineKey);
-  if (!approach || !startRow) {
+export function travelPath(floorLayout: FloorLayout, departure: Departure, travelTarget: TravelTarget): Point[] | null {
+  const rowLayouts = new Map<string, RowLayout>(floorLayout.rows.map((row) => [row.lineKey, row]));
+  const approach = approachOf(floorLayout, travelTarget);
+  const startRowLayout = rowLayouts.get(departure.lineKey);
+  if (!approach || !startRowLayout) {
     return null;
   }
 
-  const path: Point[] = [];
+  const pathPoints: Point[] = [];
   let x: number;
-  if (from.kind === "station") {
-    const station = layout.stations.find(
-      (candidate) => candidate.lineKey === from.lineKey && candidate.step.label === from.stepLabel,
+  if (departure.kind === "station") {
+    const stationLayout = floorLayout.stations.find(
+      (candidate) => candidate.lineKey === departure.lineKey && candidate.step.label === departure.stepLabel,
     );
-    if (!station) {
+    if (!stationLayout) {
       return null;
     }
-    x = station.rect.x + station.rect.w;
-    push(path, { x: station.rect.x + station.rect.w / 2, y: startRow.y });
-  } else if (from.kind === "storage") {
-    const tank = layout.storages.find((candidate) => candidate.lineKey === from.lineKey);
-    if (!tank) {
+    x = stationLayout.rect.x + stationLayout.rect.w;
+    push(pathPoints, { x: stationLayout.rect.x + stationLayout.rect.w / 2, y: startRowLayout.y });
+  } else if (departure.kind === "storage") {
+    const storageLayout = floorLayout.storages.find((candidate) => candidate.lineKey === departure.lineKey);
+    if (!storageLayout) {
       return null;
     }
-    x = tank.rect.x + tank.rect.w;
-    push(path, { x: tank.rect.x + tank.rect.w / 2, y: startRow.y });
+    x = storageLayout.rect.x + storageLayout.rect.w;
+    push(pathPoints, { x: storageLayout.rect.x + storageLayout.rect.w / 2, y: startRowLayout.y });
   } else {
-    x = startRow.startX;
+    x = startRowLayout.startX;
   }
-  push(path, { x, y: startRow.y });
+  push(pathPoints, { x, y: startRowLayout.y });
 
-  let row = startRow;
-  const seen = new Set<string>([row.lineKey]);
-  while (row.lineKey !== approach.lineKey) {
-    const fed = row.feeds === null ? undefined : rows.get(row.feeds);
-    const merger = layout.mergers.find((candidate) => candidate.intoLineKey === row.feeds);
-    if (!fed || !merger || seen.has(fed.lineKey)) {
+  let rowLayout = startRowLayout;
+  const seen = new Set<string>([rowLayout.lineKey]);
+  while (rowLayout.lineKey !== approach.lineKey) {
+    const fedRowLayout = rowLayout.feeds === null ? undefined : rowLayouts.get(rowLayout.feeds);
+    const mergerLayout = floorLayout.mergers.find((candidate) => candidate.intoLineKey === rowLayout.feeds);
+    if (!fedRowLayout || !mergerLayout || seen.has(fedRowLayout.lineKey)) {
       return null;
     }
-    seen.add(fed.lineKey);
-    const mergerX = merger.rect.x + merger.rect.w / 2;
-    push(path, { x: mergerX, y: row.y });
-    push(path, { x: mergerX, y: fed.y });
+    seen.add(fedRowLayout.lineKey);
+    const mergerX = mergerLayout.rect.x + mergerLayout.rect.w / 2;
+    push(pathPoints, { x: mergerX, y: rowLayout.y });
+    push(pathPoints, { x: mergerX, y: fedRowLayout.y });
     x = mergerX;
-    row = fed;
+    rowLayout = fedRowLayout;
   }
-  if (approach.x < x - EPSILON) {
+  if (approach.x < x - SAME_PLACE_DISTANCE) {
     return null;
   }
-  push(path, { x: approach.x, y: row.y });
-  for (const point of approach.finish) {
-    push(path, point);
+  push(pathPoints, { x: approach.x, y: rowLayout.y });
+  for (const point of approach.finishPoints) {
+    push(pathPoints, point);
   }
-  return path;
+  return pathPoints;
 }

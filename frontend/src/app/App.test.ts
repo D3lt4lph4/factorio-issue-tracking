@@ -18,7 +18,7 @@ import { selectedStray } from "../stray/selectedStray";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import App from "./App.vue";
 
-function strayItem(id: number, projectPath: string, assignees: string[], labels: string[]): StrayItem {
+function strayItem(id: number, { projectPath, assignees = [], labels = [] }: { projectPath: string; assignees?: string[]; labels?: string[] }): StrayItem {
   return {
     work_item_id: id,
     iid: id,
@@ -36,11 +36,11 @@ function strayItem(id: number, projectPath: string, assignees: string[], labels:
 /** The sample configuration with two clients, a parked tank on the development line and a support line that ships by train. */
 function factoryWithEveryKindOfPlace(): Factory {
   const factory = structuredClone(sampleFactory) as Factory;
-  const development = factory.lines[3]!;
-  development.parked = [{ name: "Stale", label: "dev::stale" }];
-  development.category = "cat::dev";
+  const developmentLine = factory.lines[3]!;
+  developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
+  developmentLine.category = "cat::dev";
   factory.lines.push({
-    ...structuredClone(development),
+    ...structuredClone(developmentLine),
     key: "support",
     name: "Support",
     steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1, requires: [] }],
@@ -64,20 +64,20 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
       stationFloor.floor_items = stationFloor.floor_items.slice(0, 3);
     }
   }
-  const development = floorSnapshot.line_floors[3]!;
-  development.storage_floor!.stored_items = development.storage_floor!.stored_items.slice(0, 3);
-  development.station_floors[0]!.floor_items[0]!.client_key = "north";
-  development.station_floors[0]!.floor_items[0]!.feature_ids = [];
-  development.station_floors[1]!.floor_items[0]!.item_warnings = [{ kind: "no_reviewer", repository: "group/api" }];
-  development.station_floors[1]!.floor_items[0]!.feature_ids = [1, 99];
-  development.station_floors[1]!.floor_items[0]!.item_merge_requests = [
+  const developmentLineFloor = floorSnapshot.line_floors[3]!;
+  developmentLineFloor.storage_floor!.stored_items = developmentLineFloor.storage_floor!.stored_items.slice(0, 3);
+  developmentLineFloor.station_floors[0]!.floor_items[0]!.client_key = "north";
+  developmentLineFloor.station_floors[0]!.floor_items[0]!.feature_ids = [];
+  developmentLineFloor.station_floors[1]!.floor_items[0]!.item_warnings = [{ kind: "no_reviewer", repository: "group/api" }];
+  developmentLineFloor.station_floors[1]!.floor_items[0]!.feature_ids = [1, 99];
+  developmentLineFloor.station_floors[1]!.floor_items[0]!.item_merge_requests = [
     { repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [] },
     { repository: "web", web_url: "https://gitlab.example/mr/2", reviewers: ["user-a", "user-b"] },
   ];
-  development.station_floors[1]!.floor_items[1]!.assignees = [];
-  development.spilled_items = [strayItem(901, "acme/app", ["user-a"], ["cat::dev"]), strayItem(902, "acme/web", [], [])];
-  development.parked_tank_floors = [{ name: "Stale", label: "dev::stale", stray_items: [strayItem(903, "acme/app", ["user-spare"], ["dev::stale"])] }];
-  development.silo = {
+  developmentLineFloor.station_floors[1]!.floor_items[1]!.assignees = [];
+  developmentLineFloor.spilled_items = [strayItem(901, { projectPath: "acme/app", assignees: ["user-a"], labels: ["cat::dev"] }), strayItem(902, { projectPath: "acme/web" })];
+  developmentLineFloor.parked_tank_floors = [{ name: "Stale", label: "dev::stale", stray_items: [strayItem(903, { projectPath: "acme/app", assignees: ["user-spare"], labels: ["dev::stale"] })] }];
+  developmentLineFloor.silo = {
     loading_rocket: { title: "", start_date: "2026-12-07", due_date: "2026-12-18", work_item_count: 1 },
     loading_rocket_items: [
       { work_item_id: 950, iid: 950, project_path: "acme/app", title: "Closed", web_url: "https://gitlab.example/950", assignees: ["user-a"], closed_at: "2026-12-10T09:00:00Z" },
@@ -86,7 +86,7 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
     closed_work_item_count: 5,
   };
   floorSnapshot.line_floors.push({
-    ...structuredClone(development),
+    ...structuredClone(developmentLineFloor),
     key: "support",
     station_floors: [{ step_label: "support::answer", station_state: "idle", belt_state: "moving", floor_items: [], work_item_count_lacking_requirement: 0 }],
     storage_floor: null,
@@ -97,7 +97,7 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
     {
       name: "mobile",
       work_item_count: 3,
-      stray_items: [strayItem(910, "acme/mobile/web", [], []), strayItem(911, "acme/mobile/app", ["user-a"], ["bug"]), strayItem(912, "acme/mobile/app", [], [])],
+      stray_items: [strayItem(910, { projectPath: "acme/mobile/web" }), strayItem(911, { projectPath: "acme/mobile/app", assignees: ["user-a"], labels: ["bug"] }), strayItem(912, { projectPath: "acme/mobile/app" })],
     },
   ];
   floorSnapshot.feature_progresses.push(
@@ -115,12 +115,12 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
 async function renderedPart(tag: "aside" | "header" | 'ul class="station-list"' | 'p class="open-summary"'): Promise<string | null> {
   const pageHtml = await renderToString(createSSRApp(App));
   const tagName = tag.split(" ")[0]!;
-  const start = pageHtml.search(new RegExp(`<${tag}`));
-  if (start === -1) {
+  const startIndex = pageHtml.search(new RegExp(`<${tag}`));
+  if (startIndex === -1) {
     return null;
   }
-  const end = pageHtml.indexOf(`</${tagName}>`, start) + `</${tagName}>`.length;
-  return pageHtml.slice(start, end).replaceAll(/ data-v-[0-9a-f]+/g, "").replaceAll("><", ">\n<");
+  const endIndex = pageHtml.indexOf(`</${tagName}>`, startIndex) + `</${tagName}>`.length;
+  return pageHtml.slice(startIndex, endIndex).replaceAll(/ data-v-[0-9a-f]+/g, "").replaceAll("><", ">\n<");
 }
 
 /** The whole panel beside the floor; null when none is open. */

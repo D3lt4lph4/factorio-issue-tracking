@@ -1,12 +1,13 @@
 // The words of the silo: how a rocket is named, the headline of the silo and one line per launched rocket.
 import type { Rocket } from "../api/generated/Rocket";
 import type { Silo } from "../api/generated/Silo";
+import { writtenDay } from "../writtenDay";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "19 Dec" from a date or an instant written `2026-12-19…`; the day is the one written, not converted to a time zone. */
 export function dayAndMonth(date: string): string {
-  const [, month, day] = date.slice(0, 10).split("-");
+  const [, month, day] = writtenDay(date).split("-");
   return `${Number(day)} ${MONTHS[Number(month) - 1]}`;
 }
 

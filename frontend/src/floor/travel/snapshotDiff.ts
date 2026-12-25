@@ -18,13 +18,13 @@ export type Arrival =
 
 export interface ItemMove {
   workItemId: number;
-  from: Departure;
-  to: Arrival;
+  departure: Departure;
+  arrival: Arrival;
 }
 
 export interface SnapshotDiff {
   /** Items now at another station, new on the floor, or gone into a chest. */
-  moves: ItemMove[];
+  itemMoves: ItemMove[];
   /** Items that left the floor without a chest counting them (closed elsewhere, label removed). */
   vanished: number[];
 }
@@ -34,54 +34,54 @@ interface Place {
   stepLabel: string;
 }
 
-function places(snapshot: FloorSnapshot): Map<number, Place> {
-  const found = new Map<number, Place>();
-  for (const line of snapshot.line_floors) {
-    for (const station of line.station_floors) {
-      for (const item of station.floor_items) {
-        found.set(item.work_item_id, { lineKey: line.key, stepLabel: station.step_label });
+function places(floorSnapshot: FloorSnapshot): Map<number, Place> {
+  const placesByWorkItemId = new Map<number, Place>();
+  for (const lineFloor of floorSnapshot.line_floors) {
+    for (const stationFloor of lineFloor.station_floors) {
+      for (const floorItem of stationFloor.floor_items) {
+        placesByWorkItemId.set(floorItem.work_item_id, { lineKey: lineFloor.key, stepLabel: stationFloor.step_label });
       }
     }
   }
-  return found;
+  return placesByWorkItemId;
 }
 
 /** The line whose storage holds each stored item. */
-function storedIn(snapshot: FloorSnapshot): Map<number, string> {
-  const found = new Map<number, string>();
-  for (const line of snapshot.line_floors) {
-    for (const item of line.storage_floor?.stored_items ?? []) {
-      found.set(item.work_item_id, line.key);
+function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
+  const lineKeysByWorkItemId = new Map<number, string>();
+  for (const lineFloor of floorSnapshot.line_floors) {
+    for (const storedItem of lineFloor.storage_floor?.stored_items ?? []) {
+      lineKeysByWorkItemId.set(storedItem.work_item_id, lineFloor.key);
     }
   }
-  return found;
+  return lineKeysByWorkItemId;
 }
 
 /** The line that `ends_at` reached from `lineKey` by following `feeds`; null when the chain ends nowhere or loops. */
 function endingLineOf(factory: Factory, lineKey: string): string | null {
   const seen = new Set<string>();
-  let current = factory.lines.find((line) => line.key === lineKey);
-  while (current && !seen.has(current.key)) {
-    seen.add(current.key);
-    if (current.destination.kind === "ends_at") {
-      return current.key;
+  let currentLine = factory.lines.find((line) => line.key === lineKey);
+  while (currentLine && !seen.has(currentLine.key)) {
+    seen.add(currentLine.key);
+    if (currentLine.destination.kind === "ends_at") {
+      return currentLine.key;
     }
-    const fed = current.destination.line;
-    current = factory.lines.find((line) => line.key === fed);
+    const fed = currentLine.destination.line;
+    currentLine = factory.lines.find((line) => line.key === fed);
   }
   return null;
 }
 
-/** How many more items each exit (by line and label) and each line's released chest counts in `next` than in `previous`. */
-function increases(previous: FloorSnapshot, next: FloorSnapshot): Map<string, number> {
+/** How many more items each exit (by line and label) and each line's released chest counts in the next snapshot than in the previous one. */
+function increases(previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): Map<string, number> {
   const budget = new Map<string, number>();
-  for (const line of next.line_floors) {
-    const before = previous.line_floors.find((candidate) => candidate.key === line.key);
-    for (const exit of line.exit_counts) {
-      const was = before?.exit_counts.find((candidate) => candidate.label === exit.label)?.work_item_count ?? 0;
-      budget.set(exitKey(line.key, exit.label), Math.max(0, exit.work_item_count - was));
+  for (const lineFloor of nextFloorSnapshot.line_floors) {
+    const previousLineFloor = previousFloorSnapshot.line_floors.find((candidate) => candidate.key === lineFloor.key);
+    for (const exitCount of lineFloor.exit_counts) {
+      const previousWorkItemCount = previousLineFloor?.exit_counts.find((candidate) => candidate.label === exitCount.label)?.work_item_count ?? 0;
+      budget.set(exitKey(lineFloor.key, exitCount.label), Math.max(0, exitCount.work_item_count - previousWorkItemCount));
     }
-    budget.set(releasedKey(line.key), Math.max(0, (line.released_work_item_count ?? 0) - (before?.released_work_item_count ?? 0)));
+    budget.set(releasedKey(lineFloor.key), Math.max(0, lineFloor.released_work_item_count - (previousLineFloor?.released_work_item_count ?? 0)));
   }
   return budget;
 }
@@ -102,42 +102,42 @@ function take(budget: Map<string, number>, key: string): boolean {
  * Items that left are given to the chests whose counts went up: first an exit of their own line, then the released chest of the line their flow ends in.
  * Items at later stations are given out first, as they are the likelier to have been released.
  */
-export function snapshotDiff(factory: Factory, previous: FloorSnapshot, next: FloorSnapshot): SnapshotDiff {
-  const before = places(previous);
-  const after = places(next);
-  const storedBefore = storedIn(previous);
-  const moves: ItemMove[] = [];
+export function snapshotDiff(factory: Factory, previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): SnapshotDiff {
+  const previousPlaces = places(previousFloorSnapshot);
+  const nextPlaces = places(nextFloorSnapshot);
+  const storedBefore = storedIn(previousFloorSnapshot);
+  const itemMoves: ItemMove[] = [];
   const vanished: number[] = [];
 
-  for (const [workItemId, place] of after) {
-    const was = before.get(workItemId);
-    const to: Arrival = { kind: "station", lineKey: place.lineKey, stepLabel: place.stepLabel };
+  for (const [workItemId, place] of nextPlaces) {
+    const previousPlace = previousPlaces.get(workItemId);
+    const arrival: Arrival = { kind: "station", lineKey: place.lineKey, stepLabel: place.stepLabel };
     const storage = storedBefore.get(workItemId);
-    if (!was && storage !== undefined) {
-      moves.push({ workItemId, from: { kind: "storage", lineKey: storage }, to });
-    } else if (!was) {
-      moves.push({ workItemId, from: { kind: "line_start", lineKey: place.lineKey }, to });
-    } else if (was.lineKey !== place.lineKey || was.stepLabel !== place.stepLabel) {
-      moves.push({ workItemId, from: { kind: "station", ...was }, to });
+    if (!previousPlace && storage !== undefined) {
+      itemMoves.push({ workItemId, departure: { kind: "storage", lineKey: storage }, arrival });
+    } else if (!previousPlace) {
+      itemMoves.push({ workItemId, departure: { kind: "line_start", lineKey: place.lineKey }, arrival });
+    } else if (previousPlace.lineKey !== place.lineKey || previousPlace.stepLabel !== place.stepLabel) {
+      itemMoves.push({ workItemId, departure: { kind: "station", ...previousPlace }, arrival });
     }
   }
 
-  const budget = increases(previous, next);
-  const left = [...before].filter(([workItemId]) => !after.has(workItemId)).reverse();
-  for (const [workItemId, was] of left) {
-    const from: Departure = { kind: "station", ...was };
-    const line = factory.lines.find((candidate) => candidate.key === was.lineKey);
-    const exit = line?.exits.find((candidate) => take(budget, exitKey(was.lineKey, candidate.label)));
+  const budget = increases(previousFloorSnapshot, nextFloorSnapshot);
+  const left = [...previousPlaces].filter(([workItemId]) => !nextPlaces.has(workItemId)).reverse();
+  for (const [workItemId, previousPlace] of left) {
+    const departure: Departure = { kind: "station", ...previousPlace };
+    const line = factory.lines.find((candidate) => candidate.key === previousPlace.lineKey);
+    const exit = line?.exits.find((candidate) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
-      moves.push({ workItemId, from, to: { kind: "exit", lineKey: was.lineKey, exitLabel: exit.label } });
+      itemMoves.push({ workItemId, departure, arrival: { kind: "exit", lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;
     }
-    const ending = endingLineOf(factory, was.lineKey);
+    const ending = endingLineOf(factory, previousPlace.lineKey);
     if (ending && take(budget, releasedKey(ending))) {
-      moves.push({ workItemId, from, to: { kind: "released", lineKey: ending } });
+      itemMoves.push({ workItemId, departure, arrival: { kind: "released", lineKey: ending } });
     } else {
       vanished.push(workItemId);
     }
   }
-  return { moves, vanished };
+  return { itemMoves, vanished };
 }

@@ -13,7 +13,7 @@ interface NextStep {
 }
 
 /** The step after a given one: the next of its line, or the first of the line it feeds. */
-export function nextStep(factory: Factory, lineKey: string, stepLabel: string): NextStep | null {
+export function nextStep(factory: Factory, { lineKey, stepLabel }: { lineKey: string; stepLabel: string }): NextStep | null {
   const line = configuredLine(factory, lineKey);
   if (!line) {
     return null;
@@ -32,14 +32,17 @@ export function nextStep(factory: Factory, lineKey: string, stepLabel: string): 
 }
 
 /** `storageFloor` is the storage before the station (its line's, for the first station), if any. */
-export function stationExplanation(factory: Factory, lineKey: string, step: Step, stationFloor: StationFloor, storageFloor: StorageFloor | null = null): string {
-  const inWorkItemCount = stationFloor.floor_items.filter((item) => item.item_place === "in_work").length;
+export function stationExplanation(
+  factory: Factory,
+  { lineKey, step, stationFloor, storageFloor = null }: { lineKey: string; step: Step; stationFloor: StationFloor; storageFloor?: StorageFloor | null },
+): string {
+  const inWorkItemCount = stationFloor.floor_items.filter((floorItem) => floorItem.item_place === "in_work").length;
   const waitingItemCount = stationFloor.floor_items.length - inWorkItemCount;
   switch (stationFloor.station_state) {
     case "bottleneck":
       return `It takes ${step.places} at a time and ${waitingItemCount} more are waiting. Everything before it backs up.`;
     case "blocked":
-      return `Work finished here has nowhere to go: ${fullStationName(nextStep(factory, lineKey, step.label))} is full.`;
+      return `Work finished here has nowhere to go: ${fullStationName(nextStep(factory, { lineKey, stepLabel: step.label }))} is full.`;
     case "starved":
       return "Nothing is coming in. Look upstream for what holds the work back.";
     case "idle": {
@@ -52,14 +55,14 @@ export function stationExplanation(factory: Factory, lineKey: string, step: Step
 }
 
 /** The station a blocked one feeds, with its line when that is another one. */
-function fullStationName(stepAfterStation: NextStep | null): string {
-  if (stepAfterStation === null) {
+function fullStationName(nextStepAfterStation: NextStep | null): string {
+  if (nextStepAfterStation === null) {
     return "the next station";
   }
-  if (stepAfterStation.sameLine) {
-    return stepAfterStation.step.name;
+  if (nextStepAfterStation.sameLine) {
+    return nextStepAfterStation.step.name;
   }
-  return `${stepAfterStation.step.name} in ${stepAfterStation.lineName}`;
+  return `${nextStepAfterStation.step.name} in ${nextStepAfterStation.lineName}`;
 }
 
 /** What the items counted in `work_item_count_lacking_requirement` lack, from what the step requires. */

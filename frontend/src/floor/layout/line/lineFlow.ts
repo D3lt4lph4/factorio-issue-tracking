@@ -48,8 +48,8 @@ export function pointOnAxis(lineAxis: LineAxis, { distanceFromStart, offsetFromC
 }
 
 /** The ground a part of a line covers. */
-export function rectOnAxis(lineAxis: LineAxis, size: Size, place: PlaceOnAxis): Rect {
-  const { x, y } = pointOnAxis(lineAxis, place);
+export function rectOnAxis(lineAxis: LineAxis, size: Size, placeOnAxis: PlaceOnAxis): Rect {
+  const { x, y } = pointOnAxis(lineAxis, placeOnAxis);
   // On a line flowing north the part starts at its bottom.
   const top = lineAxis.flow === "north" ? y - size.height : y;
   return { x, y: top, w: size.width, h: size.height };
