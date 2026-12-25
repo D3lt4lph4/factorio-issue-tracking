@@ -136,7 +136,7 @@ export interface SiloLayout {
   small: boolean;
   /** What carries the items away: the rocket of a silo, or the train stopping at a platform. */
   vehicle: "rocket" | "train";
-  /** For a platform: its track is above it (the column flows up), not under it. */
+  /** At the end of a column that flows up: the tracks of the factory run above it, not under it. */
   trackAbove: boolean;
   /** The `ends_at` state of a line that ends; "closed" for a line that feeds another. */
   label: string;
@@ -157,7 +157,7 @@ export interface RowLayout {
   byEmail: boolean;
 }
 
-/** The vertical axis of a column, storage and platform included. */
+/** The vertical axis of a column, storage and platform or silo included. */
 export interface ColumnLayout {
   lineKey: string;
   x: number;
@@ -165,7 +165,7 @@ export interface ColumnLayout {
   bottom: number;
   /** The line takes only work items created by e-mail. */
   byEmail: boolean;
-  /** Down: the storage on top and the platform at the bottom. Up: the other way round. */
+  /** Down: the storage on top and the platform or silo at the bottom. Up: the other way round. */
   flow: "down" | "up";
 }
 

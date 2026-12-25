@@ -17,18 +17,13 @@ pub fn validate_drawing_limits(lines: &[Line], factories: &[Factory]) -> Validat
                 .filter(|line| line.factory_name == factory.name)
                 .collect();
             if factory.has_columns() {
-                [
-                    fed_columns(factory, &lines_of_factory),
-                    rocket_columns(factory, &lines_of_factory),
-                ]
+                fed_columns(factory, &lines_of_factory)
             } else {
-                [
-                    train_lines_in_rows(factory, &lines_of_factory),
-                    groups_in_rows(factory, &lines_of_factory),
-                ]
+                let mut placed_faults = train_lines_in_rows(factory, &lines_of_factory);
+                placed_faults.extend(groups_in_rows(factory, &lines_of_factory));
+                placed_faults
             }
         })
-        .flatten()
         .collect();
     sound_unless(placed_faults)
 }
@@ -85,24 +80,6 @@ fn fed_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault
                 }
                 .at(ConfigurationPlace::line(&feeder_line.key).key("feeds")),
             )
-        })
-        .collect()
-}
-
-/// Not a limit that stays: the floor is to draw them. A line that feeds another is refused for that alone.
-fn rocket_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault> {
-    lines_of_factory
-        .iter()
-        .filter(|line| {
-            line.ships_by == Shipping::Rocket
-                && matches!(line.destination, LineDestination::EndsAt { .. })
-        })
-        .map(|line| {
-            ConfigurationFault::RocketColumnNotDrawnYet {
-                line_key: line.key.clone(),
-                factory_name: factory.name.clone(),
-            }
-            .at(ConfigurationPlace::line(&line.key).key("ships_by"))
         })
         .collect()
 }
@@ -201,16 +178,13 @@ mod tests {
     }
 
     #[test]
-    fn a_rocket_line_in_a_factory_of_columns_is_refused_as_not_drawn_yet() {
+    fn a_rocket_line_stands_alone_in_a_factory_of_columns() {
+        assert!(validated_in_columns(&[line("urgent")]).is_ok());
+    }
+
+    #[test]
+    fn a_rocket_line_stands_beside_train_lines_in_a_factory_of_columns() {
         let lines = [line("support").shipping_by_train(), line("urgent")];
-        let placed_fault = validated_in_columns(&lines).only_placed_fault();
-        assert!(matches!(
-            placed_fault.configuration_fault,
-            ConfigurationFault::RocketColumnNotDrawnYet { .. }
-        ));
-        assert_eq!(
-            placed_fault.configuration_place.to_string(),
-            "lines.urgent.ships_by"
-        );
+        assert!(validated_in_columns(&lines).is_ok());
     }
 }

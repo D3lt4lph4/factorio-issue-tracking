@@ -1,4 +1,4 @@
-// A factory of columns: its lines side by side, consecutive ones of a group in a frame, their platforms level along the tracks.
+// A factory of columns: its lines side by side, consecutive ones of a group in a frame, the platforms and silos at their ends level along the tracks.
 import type { Silo } from "../../../api/generated/Silo";
 import type { Zone } from "../../../api/generated/Zone";
 import {
@@ -64,12 +64,12 @@ export interface MeasuredColumnFactory {
   tracksInsideFactory: TracksInsideFactory;
   formedColumnFactory: FormedColumnFactory;
   standingGroups: StandingGroup[];
-  /** The distance from storage to platform of its longest column: all its platforms are level. */
+  /** The distance from storage to platform or silo of its longest column: all its platforms and silos are level. */
   siloDistance: number;
   columnFactoryLevels: ColumnFactoryLevels;
 }
 
-/** `trackCount` tracks run along its platforms, side by side; the first of them takes its room even on a floor without tracks. */
+/** `trackCount` tracks run along the ends of its columns, side by side; the first of them takes its room even on a floor without tracks. */
 export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, trackCount: number): MeasuredColumnFactory {
   const { factoryKey, zone, columnFlow, columnLinesWithFloor } = formedColumnFactory;
   const flow = lineFlowOf(columnFlow);
@@ -78,15 +78,16 @@ export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, t
   const stationTracksHeight = RAIL_WIDTH + TRACK_PITCH * Math.max(0, trackCount - 1);
   const levelsOf = columnFlow === "down" ? levelsFlowingDown : levelsFlowingUp;
   const columnFactoryLevels = levelsOf(siloDistance, stationTracksHeight);
+  const factoryWidth = standingGroups.at(-1)!.frameRightX + FLOOR_MARGIN;
   return {
     kind: "columns",
     factoryKey,
     zone,
     size: {
-      width: standingGroups.at(-1)!.frameRightX + FLOOR_MARGIN,
+      width: factoryWidth,
       height: 2 * FLOOR_MARGIN + stationTracksHeight + RAIL_GAP + SILO_SIZE + siloDistance + COLUMN_NAME_ROOM_HEIGHT + GROUP_NAME_ROOM_HEIGHT,
     },
-    tracksInsideFactory: layTrainStation({ topTrackCentreY: columnFactoryLevels.stationTracksTop + RAIL_WIDTH / 2, trackCount, wagonStops: wagonStopsOf(standingGroups) }),
+    tracksInsideFactory: layTrainStation({ factoryWidth, topTrackCentreY: columnFactoryLevels.stationTracksTop + RAIL_WIDTH / 2, trackCount, wagonStops: wagonStopsOf(standingGroups) }),
     formedColumnFactory,
     standingGroups,
     siloDistance,
@@ -94,10 +95,11 @@ export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, t
   };
 }
 
-/** One per column, left to right, in the middle of its platform. */
+/** One per column shipping by train, left to right, in the middle of its platform: a train passes the silos of the others by. */
 function wagonStopsOf(standingGroups: StandingGroup[]): WagonStop[] {
   return standingGroups
     .flatMap(({ standingColumns }) => standingColumns)
+    .filter(({ lineWithFloor }) => lineWithFloor.line.ships_by === "train")
     .map(({ lineWithFloor, centreX }) => ({ centreX, loadedWorkItemCount: loadedWorkItemCount(lineWithFloor.silo) }));
 }
 
@@ -158,7 +160,7 @@ interface ColumnFactoryLevels {
   frameBottom: number;
 }
 
-/** From the top: the tracks, the platforms, the columns down to their storages, level at the bottom, then their names and those of the groups. */
+/** From the top: the tracks, the platforms and silos, the columns down to their storages, level at the bottom, then their names and those of the groups. */
 function levelsFlowingUp(siloDistance: number, stationTracksHeight: number): ColumnFactoryLevels {
   const stationTracksTop = FLOOR_MARGIN;
   const platformTop = stationTracksTop + stationTracksHeight + RAIL_GAP;
@@ -174,7 +176,7 @@ function levelsFlowingUp(siloDistance: number, stationTracksHeight: number): Col
   };
 }
 
-/** From the top: the names of the groups, those of the columns, the columns, the platforms, then the tracks. */
+/** From the top: the names of the groups, those of the columns, the columns, the platforms and silos, then the tracks. */
 function levelsFlowingDown(siloDistance: number): ColumnFactoryLevels {
   const nameRoomTop = FLOOR_MARGIN;
   const columnNameRoomTop = nameRoomTop + GROUP_NAME_ROOM_HEIGHT;
@@ -196,7 +198,7 @@ export interface ColumnFactoryContentLayout {
   groupLayouts: GroupLayout[];
 }
 
-/** Lays the columns of a factory whose top left corner is given: their storages level at one end, their platforms level at the other, along the tracks. */
+/** Lays the columns of a factory whose top left corner is given: their storages level at one end, their platforms and silos level at the other, along the tracks. */
 export function layColumnFactory(measuredColumnFactory: MeasuredColumnFactory, factoryTopLeftPoint: Point): ColumnFactoryContentLayout {
   const { formedColumnFactory, standingGroups, siloDistance, columnFactoryLevels } = measuredColumnFactory;
   const flow = lineFlowOf(formedColumnFactory.columnFlow);

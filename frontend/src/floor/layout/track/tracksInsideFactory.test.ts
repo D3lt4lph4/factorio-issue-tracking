@@ -9,7 +9,7 @@ describe("layTrainStation", () => {
     { centreX: 15, loadedWorkItemCount: 0 },
     { centreX: 45, loadedWorkItemCount: 1 },
   ];
-  const stationTracksInsideFactory = layTrainStation({ topTrackCentreY: 20, trackCount: 3, wagonStops });
+  const stationTracksInsideFactory = layTrainStation({ factoryWidth: 70, topTrackCentreY: 20, trackCount: 3, wagonStops });
 
   it("runs its tracks side by side under one another", () => {
     expect(stationTracksInsideFactory.centreLinePositions).toEqual([20, 20 + TRACK_PITCH, 20 + 2 * TRACK_PITCH]);
@@ -17,6 +17,11 @@ describe("layTrainStation", () => {
 
   it("stops the train of every track half-way between the first platform and the last", () => {
     expect(stationTracksInsideFactory.stopPoints.map(({ x }) => x)).toEqual([25, 25, 25]);
+  });
+
+  it("stops the train of every track at half the width of a factory whose columns have no platform", () => {
+    const { stopPoints } = layTrainStation({ factoryWidth: 70, topTrackCentreY: 20, trackCount: 2, wagonStops: [] });
+    expect(stopPoints.map(({ x }) => x)).toEqual([35, 35]);
   });
 
   it("builds no platform, as the columns have theirs", () => {

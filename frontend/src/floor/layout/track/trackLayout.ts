@@ -9,9 +9,9 @@ import type { WagonStop } from "./tracksInsideFactory";
 /** Where the train of a track stands in one of its two factories. */
 export interface TrackStop {
   factoryKey: string;
-  /** On the centre line of the track, inside the factory: in the middle of the platforms it serves. */
+  /** On the centre line of the track, inside the factory: in the middle of the platforms it serves, or half-way along the factory where it serves none. */
   at: Point;
-  /** One per platform of a factory of columns, left to right; empty in a yard. */
+  /** One per platform of a factory of columns, left to right; empty where no line ships by train. */
   wagonStops: WagonStop[];
 }
 

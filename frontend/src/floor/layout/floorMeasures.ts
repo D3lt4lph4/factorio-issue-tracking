@@ -72,7 +72,7 @@ export const GAP_BETWEEN_EXITS_OF_COLUMN = 0.5;
 export const EXIT_SLOT_LENGTH_ON_COLUMN = EXIT_CHEST_SIZE + EXIT_NAME_ROOM_HEIGHT + GAP_BETWEEN_EXITS_OF_COLUMN;
 /** Between the last station of a column and its exit chests: the name of the station is written above it, the requirements its work items lack below. */
 export const STATION_TEXT_ROOM_HEIGHT = 1;
-/** Between the exit chests of a column and its platform, whose name is written there. */
+/** Between the exit chests of a column and its platform or silo, whose name is written there. */
 export const PLATFORM_NAME_ROOM_HEIGHT = 1;
 
 /** The patch of ground beside a line's first belt where its spilled items lie; no wider than the shortest belt. */
@@ -104,7 +104,7 @@ export const ORE_NAME_ROOM_HEIGHT = 1.5;
 
 /** The width of a track, and of the ground it covers. */
 export const RAIL_WIDTH = 2;
-/** Between a column's platform and the track serving it. */
+/** Between a column's platform or silo and the nearest track. */
 export const RAIL_GAP = 0.25;
 
 /** The room of a column before its first part for its name and the name of its storage. */
@@ -127,7 +127,7 @@ export const GROUP_NAME_AFTER_FRAME_LEFT = 0.4;
 export const GROUP_NAME_BELOW_ROOM_TOP = 0.5;
 /** Between the frame of a group and the columns at its two ends. */
 export const GAP_INSIDE_GROUP_FRAME = 0.5;
-/** How far the frame of a group reaches beyond its platforms. */
+/** How far the frame of a group reaches beyond its platforms and silos. */
 export const GROUP_FRAME_REACH_BEYOND_PLATFORMS = 0.1;
 /** Between the frame of a group and the edge of the room for the names of the groups. */
 export const GROUP_FRAME_GAP_INSIDE_NAME_ROOM = 0.25;

@@ -249,13 +249,6 @@ pub enum ConfigurationFault {
         feeder_line_key: String,
     },
     #[error(
-        "line `{line_key}` ships by rocket in the factory `{factory_name}`, a factory of columns; the floor does not draw that yet: write `ships_by: train` on the line, or put it in a factory of rows"
-    )]
-    RocketColumnNotDrawnYet {
-        line_key: String,
-        factory_name: String,
-    },
-    #[error(
         "the ore is in the factory `{factory_name}`, which the `factories` section does not list; write the name of a listed one exactly"
     )]
     OreInUnknownFactory { factory_name: String },

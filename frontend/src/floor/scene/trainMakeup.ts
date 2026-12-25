@@ -27,7 +27,7 @@ export interface TrainMakeup {
   trainCars: TrainCar[];
   /** How far along the track the train's middle is at each stop. */
   stopDistances: [number, number];
-  /** The stop is along the platforms of a factory of columns, not in a yard. */
+  /** The stop is along the platforms of a factory of columns, not in a yard nor in a factory of columns that all ship by rocket. */
   servesPlatforms: [boolean, boolean];
 }
 
@@ -43,7 +43,8 @@ interface WagonSection {
 /**
  * A train has one open wagon per platform it serves, filled according to what the train of that line carries, and an engine in front. Where it stops
  * along platforms in both its factories it has a section of wagons for each: those for its first stop come right behind the engine, and at
- * each stop the section made for it stands along the platforms. A train that serves no platform pulls four empty wagons.
+ * each stop the section made for it stands along the platforms. A train that serves no platform, between
+ * yards or factories of columns that all ship by rocket, pulls four empty wagons.
  */
 export function trainMakeup({ stops }: TrackLayout, trackPath: TrackPath): TrainMakeup {
   const startsAtSecondStop = stops[0].wagonStops.length === 0 && stops[1].wagonStops.length > 0;

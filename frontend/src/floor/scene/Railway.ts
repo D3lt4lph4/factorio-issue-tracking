@@ -12,9 +12,9 @@ import { gateSpots } from "./gates";
 import { type TrackPath, trackPath } from "./trackPath";
 import { CRATE_ROW_COUNT, ENGINE_LENGTH, type TrainCar, trainMakeup, WAGON_LENGTH } from "./trainMakeup";
 
-/** Seconds a train stands along the platforms of a factory of columns and in a yard, and takes from one stop to the next. */
+/** Seconds a train stands along the platforms of a factory of columns and at a stop where it serves none, and takes from one stop to the next. */
 const PLATFORM_STOP_SECONDS = 40;
-const YARD_STOP_SECONDS = 10;
+const STOP_SECONDS_WITHOUT_PLATFORM = 10;
 const RUNNING_SECONDS = 25;
 const CAR_WIDTH = 1.25 * TILE;
 /** A gate starts opening when a car is this near, and is fully open at half of it. */
@@ -321,7 +321,7 @@ export class Railway extends Container {
       cars: trainCars.map((trainCar) => ({ body: this.carLayer.addChild(drawnCar(trainCar)), distanceAhead: trainCar.distanceAhead })),
       stackDistanceAhead: engineTrainCar.distanceAhead + STACK_DISTANCE_AHEAD,
       startDistance,
-      standing: [servesPlatforms[0] ? PLATFORM_STOP_SECONDS : YARD_STOP_SECONDS, servesPlatforms[1] ? PLATFORM_STOP_SECONDS : YARD_STOP_SECONDS],
+      standing: [servesPlatforms[0] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM, servesPlatforms[1] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM],
       runs: [distanceToSecond, trackPath.length - distanceToSecond],
       middle: startDistance,
       speed: 0,

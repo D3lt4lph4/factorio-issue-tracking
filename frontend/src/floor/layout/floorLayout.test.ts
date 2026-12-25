@@ -181,6 +181,13 @@ function expectEverythingInside(floorLayout: FloorLayout): void {
   }
 }
 
+function expectClearOfTracks(floorLayout: FloorLayout): void {
+  const trackGroundRects = floorLayout.tracks.flatMap((track) => sidesOf(track).map(groundOf));
+  expect(trackGroundRects.length).toBeGreaterThan(0);
+  const solidsOnTracks = solidRects(floorLayout).filter(({ rect }) => trackGroundRects.some((groundRect) => overlaps(groundRect, rect)));
+  expect(solidsOnTracks.map(({ name }) => name)).toEqual([]);
+}
+
 /** Every item sits on the belt before its station or inside its station. */
 function expectItemsInPlace(floorLayout: FloorLayout): void {
   for (const itemLayout of floorLayout.items) {
@@ -1108,6 +1115,77 @@ describe("layoutFloor", () => {
       for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
         expect(trackGroundRects.some((groundRect) => overlaps(groundRect, chestLayout.rect) || overlaps(groundRect, nameRoomRect)), chestLayout.exitLabel).toBe(false);
       }
+    });
+  });
+
+  describe.each(["down", "up"] as const)("a rocket column that flows %s, alone in its factory", (columnFlow) => {
+    const { floorConfiguration, floorSnapshot } = columnFlow === "down" ? recordedFloors.rocketColumnDownAlone : recordedFloors.rocketColumnUpAlone;
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+
+    it("ends at a large rocket silo", () => {
+      expect(floorLayout.silos.map(({ vehicle, small }) => [vehicle, small])).toEqual([["rocket", false]]);
+    });
+
+    it("keeps its parts apart inside the floor", () => {
+      expectNothingOverlaps(floorLayout);
+      expectEverythingInside(floorLayout);
+    });
+  });
+
+  describe.each([
+    { columnFlow: "down", factoryKey: "From us" },
+    { columnFlow: "up", factoryKey: "From clients" },
+  ])("rocket and train columns side by side that flow $columnFlow", ({ factoryKey }) => {
+    const { floorConfiguration, floorSnapshot } = recordedFloors.rocketAndTrainColumns;
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const { lineKeys } = factoryLayoutOf(floorLayout, factoryKey);
+    const siloLayouts = floorLayout.silos.filter(({ lineKey }) => lineKeys.includes(lineKey));
+
+    it("end each at what its line ships by", () => {
+      expect(siloLayouts.map(({ vehicle }) => vehicle)).toEqual(["train", "rocket", "train", "rocket", "rocket", "rocket"]);
+    });
+
+    it("end level", () => {
+      expect(new Set(siloLayouts.map(({ rect }) => rect.y)).size).toBe(1);
+    });
+
+    it("have a wagon stop at the platforms only", () => {
+      const { wagonStops } = floorLayout.tracks[0]!.stops.find((stop) => stop.factoryKey === factoryKey)!;
+      const platformSiloLayouts = siloLayouts.filter(({ vehicle }) => vehicle === "train");
+      expect(wagonStops.map(({ centreX: wagonX }) => wagonX)).toEqual(platformSiloLayouts.map(({ rect }) => centreX(rect)));
+    });
+
+    it("keep their parts apart", () => {
+      expectNothingOverlaps(floorLayout);
+      expectEverythingInside(floorLayout);
+    });
+
+    it("stay clear of the track", () => {
+      expectClearOfTracks(floorLayout);
+    });
+  });
+
+  describe("a factory of columns that all ship by rocket, linked to two others", () => {
+    const { floorConfiguration, floorSnapshot } = recordedFloors.rocketColumnsLinked;
+    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const factoryRect = factoryLayoutOf(floorLayout, "From clients").rect;
+    const trackStops = floorLayout.tracks.flatMap((track) => track.stops).filter((stop) => stop.factoryKey === "From clients");
+
+    it("has a stop at half its width on each of its tracks", () => {
+      expect(trackStops.map(({ at }) => at.x)).toEqual([centreX(factoryRect), centreX(factoryRect)]);
+    });
+
+    it("has no wagon stop", () => {
+      expect(trackStops.flatMap(({ wagonStops }) => wagonStops)).toEqual([]);
+    });
+
+    it("keeps its parts apart", () => {
+      expectNothingOverlaps(floorLayout);
+      expectEverythingInside(floorLayout);
+    });
+
+    it("stays clear of the tracks", () => {
+      expectClearOfTracks(floorLayout);
     });
   });
 

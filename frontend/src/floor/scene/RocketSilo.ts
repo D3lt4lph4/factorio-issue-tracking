@@ -1,16 +1,17 @@
 // A line's rocket silo: a concrete pad with a pit, the rocket of the current iteration standing in it (an empty pit without one),
 // the count of what it carries in large figures and the rocket's name below. The large silo of a line that ends also has its name
-// above and its last launch under the pad; the small silo of a line that feeds another is the same drawing, scaled down.
+// above and its last launch under the pad, or, on a column, where they keep off the track; the small silo
+// of a line that feeds another is the same drawing, scaled down.
 import { Container, Graphics, type Text } from "pixi.js";
 import { launchLines, rocketName } from "../../silo/rocketWords";
 import { SILO_SIZE } from "../layout/floorMeasures";
-import type { SiloLayout } from "../layout/line/lineLayout";
+import type { ColumnLayout, SiloLayout } from "../layout/line/lineLayout";
 import { capitalised } from "./capitalised";
 import { castTallShadow } from "./castShadow";
 import { shadeColour, siloColour, TILE } from "./floorPalette";
 import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
 import { outlineBox } from "./outlines";
-import { lastLaunchText, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
+import { LAST_LAUNCH_GAP_BESIDE_SLAB, LAST_LAUNCH_OFFSET_FROM_TOP, lastLaunchText, NAME_BOTTOM_DISTANCE_UNDER_SLAB, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 /** The pad is drawn at the large silo's size, then scaled to the layout's. */
 const SIDE = SILO_SIZE * TILE;
@@ -57,6 +58,10 @@ const CAPTION_SIDE_GAPS_WIDTH = 12;
 
 const LAUNCH_OFFSET_X = 1;
 const LAUNCH_GAP_BELOW_PAD = 10;
+/** On a column flowing down: from the bottom of the last launch, however many lines it takes, to that of the pad. */
+const LAUNCH_OFFSET_FROM_BOTTOM = 4;
+/** On a column the last launch is wrapped to this width: the silo or platform of the next column stands beyond it. */
+const LAUNCH_WIDTH_ON_COLUMN = 100;
 
 const OUTLINE_CORNER_RADIUS = 12;
 
@@ -72,7 +77,7 @@ export class RocketSilo extends Container {
   private featureCount: number | null = null;
   layout!: SiloLayout;
 
-  constructor(siloLayout: SiloLayout) {
+  constructor(siloLayout: SiloLayout, columnFlow: ColumnLayout["flow"] | null) {
     super();
     this.nameText = nameText();
     this.countText = siloCountText();
@@ -81,10 +86,11 @@ export class RocketSilo extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.pad, this.nameText, this.countText, this.captionText, this.launchText, this.hoverOutline, this.outline);
-    this.update(siloLayout);
+    this.update(siloLayout, columnFlow);
   }
 
-  update(siloLayout: SiloLayout): void {
+  /** `columnFlow` is the way the line of the silo flows when it is a column; null for a row. */
+  update(siloLayout: SiloLayout, columnFlow: ColumnLayout["flow"] | null): void {
     this.layout = siloLayout;
     const { rect, silo } = siloLayout;
     const width = SIDE;
@@ -143,17 +149,44 @@ export class RocketSilo extends Container {
     }
 
     this.nameText.text = capitalised(siloLayout.label);
-    this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
     const textX = (PIT_X + PIT_WIDTH + width) / 2 + TEXT_OFFSET_X;
     this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
     this.captionText.position.set(textX, height * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
     this.launchText.text = launchLines(silo)[0] ?? "";
-    this.launchText.position.set(LAUNCH_OFFSET_X, height + LAUNCH_GAP_BELOW_PAD);
+    if (columnFlow === null) {
+      this.writeAboveAndUnderPad();
+    } else {
+      this.writeOffTrack(columnFlow);
+    }
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
+  }
+
+  /** The places of the name and the last launch on a row. */
+  private writeAboveAndUnderPad(): void {
+    this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
+    this.launchText.style.wordWrap = false;
+    this.launchText.anchor.set(0, 0);
+    this.launchText.position.set(LAUNCH_OFFSET_X, SIDE + LAUNCH_GAP_BELOW_PAD);
+  }
+
+  /** Their places on a column, those they have at a platform: the name on the side its belt comes from, the last launch right of the pad. */
+  private writeOffTrack(columnFlow: ColumnLayout["flow"]): void {
+    this.launchText.style.wordWrap = true;
+    this.launchText.style.wordWrapWidth = LAUNCH_WIDTH_ON_COLUMN;
+    const launchX = SIDE + LAST_LAUNCH_GAP_BESIDE_SLAB;
+    if (columnFlow === "up") {
+      this.nameText.position.set(NAME_OFFSET_X, SIDE + NAME_BOTTOM_DISTANCE_UNDER_SLAB);
+      this.launchText.anchor.set(0, 0);
+      this.launchText.position.set(launchX, LAST_LAUNCH_OFFSET_FROM_TOP);
+    } else {
+      this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
+      this.launchText.anchor.set(0, 1);
+      this.launchText.position.set(launchX, SIDE - LAUNCH_OFFSET_FROM_BOTTOM);
+    }
   }
 
   /** Shows what one feature released instead of the rocket's load; null shows the rocket again. */

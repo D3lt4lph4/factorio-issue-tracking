@@ -7,6 +7,7 @@ import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
 import type { LineFloor } from "../../../api/generated/LineFloor";
 import type { OrePatch } from "../../../api/generated/OrePatch";
+import type { Shipping } from "../../../api/generated/Shipping";
 import type { StationFloor } from "../../../api/generated/StationFloor";
 import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StoredItem } from "../../../api/generated/StoredItem";
@@ -25,8 +26,10 @@ export interface MadeUpLine {
   /** How many work items each parked tank holds, in the order of the tanks. */
   parkedItemCounts?: number[];
   spilledItemCount?: number;
-  /** Which factory of columns it stands in, shipping by train; it is a row of the main factory shipping by rocket when absent. */
+  /** Which factory of columns it stands in; it is a row of the main factory when absent. */
   column?: "down" | "up";
+  /** When absent, a column ships by train and a row by rocket. */
+  shipsBy?: Shipping;
   group?: string;
   byEmail?: boolean;
   /** What the rocket or train being loaded carries; none is loading when absent. */
@@ -44,7 +47,7 @@ export function factoryOf({ column }: MadeUpLine): Factory {
 }
 
 function lineOf(madeUpLine: MadeUpLine): Line {
-  const { key, steps, feeds, exitNames = [], storage, parkedItemCounts = [], column, group, byEmail } = madeUpLine;
+  const { key, steps, feeds, exitNames = [], storage, parkedItemCounts = [], column, shipsBy = column ? "train" : "rocket", group, byEmail } = madeUpLine;
   return {
     key,
     name: `Line ${key}`,
@@ -54,7 +57,7 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     storage: storage ? { name: "Backlog", label: `${key}::backlog`, capacity: storage.capacity, priority_prefix: "priority::" } : null,
     category: null,
     only: byEmail ? { client: null, by_email: true, no_other_category: false } : null,
-    ships_by: column ? "train" : "rocket",
+    ships_by: shipsBy,
     group: group ?? null,
     parked: parkedItemCounts.map((_, index) => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
     destination: feeds ? { kind: "feeds", line: feeds } : { kind: "ends_at", state: `${key} done` },

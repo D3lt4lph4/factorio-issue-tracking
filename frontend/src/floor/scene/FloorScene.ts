@@ -417,12 +417,14 @@ export class FloorScene {
       create: (chest) => this.chestLayer.addChild(new Chest(chest)),
       update: (drawn, chest) => drawn.update(chest),
     });
+    const columnFlows = new Map(floorLayout.columns.map((column) => [column.lineKey, column.flow]));
+    const columnFlowOf = (lineKey: string) => columnFlows.get(lineKey) ?? null;
     this.silos = reuseByKey({
       existing: this.silos,
       layouts: floorLayout.silos,
       keyOf: (silo) => `${silo.lineKey}|${silo.vehicle}`,
-      create: (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo)),
-      update: (drawn, silo) => drawn.update(silo),
+      create: (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo) : new RocketSilo(silo, columnFlowOf(silo.lineKey))),
+      update: (drawn, silo) => drawn.update(silo, columnFlowOf(silo.lineKey)),
     });
     if (floorLayout.tracks.length === 0) {
       this.railway?.destroy({ children: true });
@@ -482,9 +484,8 @@ export class FloorScene {
       update: (drawn, station) => drawn.update(station),
     });
     // A column has no loader arm: its belt comes down onto the station.
-    const columnKeys = new Set(floorLayout.columns.map((column) => column.lineKey));
     for (const [key, arm] of this.arms) {
-      arm.visible = !columnKeys.has(key.split("|")[0]!);
+      arm.visible = !columnFlows.has(key.split("|")[0]!);
     }
     this.groupNames = reuseByKey({
       existing: this.groupNames,
@@ -512,7 +513,7 @@ export class FloorScene {
       update: (drawn, factory) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
     });
     const rowWidth = (lineKey: string) => {
-      if (columnKeys.has(lineKey)) {
+      if (columnFlows.has(lineKey)) {
         return COLUMN_NAME_MAX_WIDTH;
       }
       const rowLayout = floorLayout.rows.find((candidate) => candidate.lineKey === lineKey);

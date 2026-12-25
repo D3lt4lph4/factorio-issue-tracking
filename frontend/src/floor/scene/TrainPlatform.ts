@@ -9,7 +9,7 @@ import { castTallShadow } from "./castShadow";
 import { railColour, TILE } from "./floorPalette";
 import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
 import { outlineBox } from "./outlines";
-import { lastLaunchText, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
+import { LAST_LAUNCH_GAP_BESIDE_SLAB, LAST_LAUNCH_OFFSET_FROM_TOP, lastLaunchText, NAME_BOTTOM_DISTANCE_UNDER_SLAB, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 const SLAB_CORNER_RADIUS = 6;
 
@@ -33,16 +33,12 @@ const STRIPE_RIGHT_CLEARANCE = 10;
 const STRIPE_COLOUR = 0x1a1a1a;
 const STRIPE_OPACITY = 0.75;
 
-/** From the bottom of the slab to the bottom of the name written under it. */
-const NAME_BOTTOM_DISTANCE_UNDER_SLAB = 20;
 /** How far down the slab the middle of the count is, as a share of the slab's height. */
 const COUNT_POSITION_SHARE_UNDER_TRACK = 0.5;
 const COUNT_POSITION_SHARE_ABOVE_TRACK = 0.36;
 /** The part of the slab's width that the count, or the caption, leaves free, both sides together. */
 const WIDTH_BESIDE_COUNT = 16;
 const WIDTH_BESIDE_CAPTION = 14;
-const DEPARTURE_GAP_BESIDE_SLAB = 8;
-const DEPARTURE_OFFSET_FROM_TOP = 4;
 const DEPARTURE_OFFSET_FROM_BOTTOM = 18;
 
 const OUTLINE_CORNER_RADIUS = 10;
@@ -105,7 +101,7 @@ export class TrainPlatform extends Container {
     this.captionText.style.wordWrapWidth = width - WIDTH_BESIDE_CAPTION;
     this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
     // Under the platform is the track: the last departure is written beside it.
-    this.departureText.position.set(width + DEPARTURE_GAP_BESIDE_SLAB, siloLayout.trackAbove ? DEPARTURE_OFFSET_FROM_TOP : height - DEPARTURE_OFFSET_FROM_BOTTOM);
+    this.departureText.position.set(width + LAST_LAUNCH_GAP_BESIDE_SLAB, siloLayout.trackAbove ? LAST_LAUNCH_OFFSET_FROM_TOP : height - DEPARTURE_OFFSET_FROM_BOTTOM);
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();

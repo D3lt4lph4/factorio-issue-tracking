@@ -1,4 +1,4 @@
-// The tracks where they run through a factory, side by side: along the platforms of its columns (its train station), or through the yard
+// The tracks where they run through a factory, side by side: along the ends of its columns, their platforms and silos (its train station), or through the yard
 // inside the east wall of a factory of rows. Every place is measured from the top left corner of the factory.
 import { FLOOR_MARGIN, PLATFORM_GAP, RAIL_WIDTH, SILO_SIZE, TRACK_PITCH, YARD_TRACK_PITCH, YARD_WIDTH } from "../floorMeasures";
 import type { Point, Rect, Size } from "../geometry";
@@ -17,17 +17,20 @@ export interface TracksInsideFactory {
   centreLinePositions: number[];
   /** Where the trains stop on each track, in the same order. */
   stopPoints: Point[];
-  /** One per platform of a train station, left to right, the same on all its tracks; empty in a yard. */
+  /** One per platform of a train station, left to right, the same on all its tracks; empty where no line ships by train. */
   wagonStops: WagonStop[];
-  /** The platform built for each track of a yard, in the same order; empty in a train station, whose platforms are those of the columns. */
+  /** The platform built for each track of a yard, in the same order; empty in a train station: a column shipping by train has its own. */
   yardPlatformRects: Rect[];
 }
 
-/** The tracks of a factory of columns. The trains stop half-way between the first platform and the last. */
-export function layTrainStation({ topTrackCentreY, trackCount, wagonStops }: { topTrackCentreY: number; trackCount: number; wagonStops: WagonStop[] }): TracksInsideFactory {
+/** The tracks of a factory of columns. The trains stop half-way between the first platform and the last; without any platform, at half the width of the factory. */
+export function layTrainStation({ factoryWidth, topTrackCentreY, trackCount, wagonStops }: { factoryWidth: number; topTrackCentreY: number; trackCount: number; wagonStops: WagonStop[] }): TracksInsideFactory {
   const centreLinePositions = Array.from({ length: trackCount }, (_, trackPosition) => topTrackCentreY + trackPosition * TRACK_PITCH);
-  const middleX = (wagonStops[0]!.centreX + wagonStops.at(-1)!.centreX) / 2;
-  return { direction: "level", centreLinePositions, stopPoints: centreLinePositions.map((y) => ({ x: middleX, y })), wagonStops, yardPlatformRects: [] };
+  let stopX = factoryWidth / 2;
+  if (wagonStops.length > 0) {
+    stopX = (wagonStops[0]!.centreX + wagonStops.at(-1)!.centreX) / 2;
+  }
+  return { direction: "level", centreLinePositions, stopPoints: centreLinePositions.map((y) => ({ x: stopX, y })), wagonStops, yardPlatformRects: [] };
 }
 
 /** The ground a yard adds to a factory of rows. */

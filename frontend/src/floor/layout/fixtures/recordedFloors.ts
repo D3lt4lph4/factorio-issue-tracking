@@ -6,6 +6,7 @@ import { everyPartFloor } from "./everyPartFloor";
 import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
 import sampleFloorConfiguration from "./sampleFloorConfiguration.json";
 import sampleFloor from "./sampleFloor.json";
+import { rocketAndTrainColumnsFloor, rocketColumnAloneFloor, rocketColumnsLinkedFloor } from "./rocketColumnsFloors";
 import { stressSnapshot } from "./stressSnapshot";
 
 const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
@@ -19,4 +20,8 @@ export const recordedFloors = {
   columnsDownAndUp: everyPartFloor({ mainFactory: "absent", columnsDown: true, columnsUp: true }),
   columnsDownOnly: everyPartFloor({ mainFactory: "absent", columnsDown: true, columnsUp: false }),
   columnsWithExits: columnsWithExitsFloor(),
+  rocketColumnDownAlone: rocketColumnAloneFloor("down"),
+  rocketColumnUpAlone: rocketColumnAloneFloor("up"),
+  rocketAndTrainColumns: rocketAndTrainColumnsFloor(),
+  rocketColumnsLinked: rocketColumnsLinkedFloor(),
 } satisfies Record<string, FloorConfigurationWithSnapshot>;

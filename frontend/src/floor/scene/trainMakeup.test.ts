@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { factoriesInZones, type LinesDrawnAs } from "../layout/fixtures/factoriesInZones";
+import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { layoutFloor } from "../layout/floorLayout";
 import type { TrackLayout } from "../layout/track/trackLayout";
 import { TILE } from "./floorPalette";
 import { trackPath } from "./trackPath";
 import { type TrainMakeup, trainMakeup, WAGON_LENGTH } from "./trainMakeup";
+
+/** The makeup of the train on each track of the recorded floor of rocket columns: from the yard to them, then from them to a factory with one platform. */
+function makeupsPastRocketColumns(): TrainMakeup[] {
+  const { floorConfiguration, floorSnapshot } = recordedFloors.rocketColumnsLinked;
+  return layoutFloor(floorConfiguration, floorSnapshot).tracks.map(makeupOn);
+}
 
 /** The only track of a floor of two factories, three lines in the first and two in the second. */
 function trackBetween({ linesOfFirst, linesOfSecond }: { linesOfFirst: LinesDrawnAs; linesOfSecond: LinesDrawnAs }): TrackLayout {
@@ -62,6 +69,26 @@ describe("trainMakeup", () => {
     const { trainCars, servesPlatforms } = makeupOn(trackBetween({ linesOfFirst: "rows", linesOfSecond: "rows" }));
     expect(trainCars.map((trainCar) => (trainCar.kind === "wagon" ? trainCar.crateRowCount : trainCar.kind))).toEqual([0, 0, 0, 0, "engine"]);
     expect(servesPlatforms).toEqual([false, false]);
+  });
+
+  it("pulls four empty wagons between a yard and columns that all ship by rocket", () => {
+    const { trainCars, servesPlatforms } = makeupsPastRocketColumns()[0]!;
+    expect(trainCars.map((trainCar) => (trainCar.kind === "wagon" ? trainCar.crateRowCount : trainCar.kind))).toEqual([0, 0, 0, 0, "engine"]);
+    expect(servesPlatforms).toEqual([false, false]);
+  });
+
+  it("serves only the platform of the other factory when the columns of one all ship by rocket", () => {
+    const { trainCars, servesPlatforms } = makeupsPastRocketColumns()[1]!;
+    expect(trainCars.map(({ kind }) => kind)).toEqual(["wagon", "engine"]);
+    expect(servesPlatforms).toEqual([true, false]);
+  });
+
+  it("gives the train between factories of rocket and train columns one wagon per platform", () => {
+    const { floorConfiguration, floorSnapshot } = recordedFloors.rocketAndTrainColumns;
+    const trackLayout = layoutFloor(floorConfiguration, floorSnapshot).tracks[0]!;
+    expect(makeupOn(trackLayout).trainCars.filter(({ kind }) => kind === "wagon")).toHaveLength(4);
+    expectWagonAtEveryPlatform(trackLayout, 0, trackLayout.linkedFactoryKeys[0]);
+    expectWagonAtEveryPlatform(trackLayout, 1, trackLayout.linkedFactoryKeys[1]);
   });
 
   it("keeps the cars of a train apart, the engine in front", () => {

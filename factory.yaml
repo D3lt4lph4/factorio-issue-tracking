@@ -17,9 +17,9 @@ features:
 # (from 1). The factories stand on the floor as their zones say, linked into one chain by railway tracks: from the first one, at the top
 # left, to the closest, and so on. No two factories share a zone, and each has at least one line.
 # Optional: `flows` is the way all the lines of the factory run. `right`, the default, makes a factory of rows; `down` and `up` make one
-# of columns, whose lines all ship by train (columns shipping by rocket are not drawn yet). For example:
-#   - { name: From clients, zone: B1, flows: up }      # the platforms on the tracks along the top of the factory
-#   - { name: From us,      zone: B2, flows: down }    # the platforms on the tracks along the bottom
+# of columns, whose lines ship by train or by rocket, side by side. For example:
+#   - { name: From clients, zone: B1, flows: up }      # its lines end at the tracks along the top of the factory
+#   - { name: From us,      zone: B2, flows: down }    # its lines end at the tracks along the bottom
 factories:
   - { name: Main, zone: A1 }
 
@@ -36,8 +36,8 @@ lines:
     # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
     # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
     # line, in file order, that takes it, so the last of them has no `only`.
-    # Optional, on a line that ends, in a factory of columns: `ships_by: train` (default `rocket`) ends it at a platform on the
-    # tracks that cross the factory. No line may feed a column.
+    # Optional, on a line that ends: `ships_by: rocket` (the default) ends it at a rocket silo; `ships_by: train`, only in a
+    # factory of columns, at a platform on the tracks that cross the factory. No line may feed a column.
     # Optional, in a factory of columns: `group: "From us"` draws the consecutive lines naming the same group together, under that name.
     storage: { name: Backlog, label: "functional::backlog", capacity: 30 }
     steps:

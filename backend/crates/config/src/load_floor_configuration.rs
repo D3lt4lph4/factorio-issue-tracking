@@ -178,16 +178,18 @@ lines:
     }
 
     #[test]
-    fn a_factory_the_floor_cannot_draw_yet_is_rejected() {
+    fn a_rocket_line_beside_a_train_line_is_read() {
         let text = format!(
             "{}  support: {{ name: S, factory: Main, steps: [{{ name: S, label: \"s::s\", places: 1, expected_days: 1 }}], ends_at: done }}\n",
             minimal_shipping_by_train()
         );
-        let configuration_fault = parse_floor_configuration(&text).only_fault();
-        assert!(matches!(
-            configuration_fault,
-            ConfigurationFault::RocketColumnNotDrawnYet { .. }
-        ));
+        let floor_configuration = parse_floor_configuration(&text).unwrap();
+        let shippings: Vec<_> = floor_configuration
+            .lines
+            .iter()
+            .map(|line| line.ships_by)
+            .collect();
+        assert_eq!(shippings, [Shipping::Train, Shipping::Rocket]);
     }
 
     #[test]
