@@ -12,17 +12,6 @@ export function crossingCount({ corridorRunInFirstLane, corridorRunInSecondLane 
   return turnCountInto(corridorRunInSecondLane, "after", corridorRunInFirstLane) + turnCountInto(corridorRunInFirstLane, "before", corridorRunInSecondLane);
 }
 
-/** The crossings left with the better of the two orders of lanes; runs that keep to different sides of the corridor have only one. */
-export function fewestCrossings(corridorRun: CorridorRun, otherCorridorRun: CorridorRun): number {
-  const crossingCountWhenFirst = crossingCount({ corridorRunInFirstLane: corridorRun, corridorRunInSecondLane: otherCorridorRun });
-  const crossingCountWhenSecond = crossingCount({ corridorRunInFirstLane: otherCorridorRun, corridorRunInSecondLane: corridorRun });
-  if (corridorRun.laneSide === otherCorridorRun.laneSide) {
-    return Math.min(crossingCountWhenFirst, crossingCountWhenSecond);
-  }
-  const isFirst = corridorRun.laneSide === "before" || otherCorridorRun.laneSide === "after";
-  return isFirst ? crossingCountWhenFirst : crossingCountWhenSecond;
-}
-
 /** How many ends of `turningCorridorRun` turn to the given side at a place `crossedCorridorRun` passes. */
 function turnCountInto(crossedCorridorRun: CorridorRun, corridorSide: CorridorSide, turningCorridorRun: CorridorRun): number {
   return turningCorridorRun.runEnds.filter(({ positionAlongCorridor, corridorSideTurnedTo }) => corridorSideTurnedTo === corridorSide && passesAt(positionAlongCorridor, crossedCorridorRun)).length;

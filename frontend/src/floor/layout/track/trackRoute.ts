@@ -1,11 +1,11 @@
-// The way of every track through the corridors: the routing rule, and the only place that decides it.
+// The routing rule: every way a track may take through the corridors from one factory to another and back.
 import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
 import type { Point } from "../geometry";
-import { layZoneGrid, NO_LANES, type ZoneGrid } from "../zone/zoneGrid";
+import type { ZoneGrid } from "../zone/zoneGrid";
 import { type Corridor, type CorridorRun, corridorsCrossing, isSameCorridor, type RunEnd, runLength, spansAlong } from "./corridor";
 import { directRunBetween, endAtGate } from "./directRun";
-import { type Gate, gatesOfTrack, type TrackedFactory } from "./gate";
-import { type FactoryLink, orderTracks } from "./trackOrder";
+import { type Gate, gatesOfTrack } from "./gate";
+import type { FactoryLink } from "./trackOrder";
 
 /** The way of one closed track, as its trains run it. They pass through the first factory from its first gate (west or north) to its second. */
 export interface TrackRoute {
@@ -25,53 +25,39 @@ export interface GatePair {
 }
 
 /**
- * The routing rule. A track leaves a factory by one gate, comes back to it by the opposite one, and between the two runs only in corridors, each
- * time in a lane of its own. From one gate to another it takes the shortest of these ways:
+ * Every route the routing rule allows. A track leaves a factory by one gate, comes back to it by the opposite one, and between the two runs only in
+ * corridors, each time in a lane of its own. From one gate to another it may take any of these ways:
  * - both gates open on the same corridor: along that corridor;
- * - on an upright corridor and a level one: along the first, then along the second where they cross;
+ * - on an upright corridor and a level one: along the first, then along the second where they cross; or along two other corridors in between, which
+ *   leads round the factories in the way;
  * - on two corridors side by side: along the first, a corridor crossing both, then the second.
- * Two gates facing each other across one corridor may also be joined straight across it (a direct run). Of the two ways round the second factory,
- * the shorter track is kept.
- * Lengths are measured with the corridors at their base width and every lane where it would lie alone, so that the choice does not depend on the
- * lanes it leads to.
+ * Two gates facing each other across one corridor may also be joined straight across it (a direct run). The trains may pass through the second
+ * factory either way round.
  */
-export function routeTracks(trackedFactories: TrackedFactory[]): TrackRoute[] {
-  const zoneGrid = layZoneGrid(trackedFactories, NO_LANES);
-  const routeOf = (factoryLink: FactoryLink) => shortestTrackRoute(factoryLink, zoneGrid);
-  return orderTracks(trackedFactories, (factoryLink) => corridorRunsOf(routeOf(factoryLink))).map(routeOf);
+export function routesOfLink(factoryLink: FactoryLink, zoneGrid: ZoneGrid): TrackRoute[] {
+  const { firstTrackedFactory, secondTrackedFactory, trackPositionInFirst, trackPositionInSecond } = factoryLink;
+  const [firstGateOfFirst, secondGateOfFirst] = gatesOfTrack(firstTrackedFactory, trackPositionInFirst, zoneGrid);
+  const [firstGateOfSecond, secondGateOfSecond] = gatesOfTrack(secondTrackedFactory, trackPositionInSecond, zoneGrid);
+  const routesPassingSecond = ({ gateIntoSecond, gateOutOfSecond }: Record<"gateIntoSecond" | "gateOutOfSecond", Gate>): TrackRoute[] => {
+    const passesSecondBackwards = gateIntoSecond === secondGateOfSecond;
+    const corridorRunsOfWaysBack = waysBetween({ fromGate: gateOutOfSecond, toGate: firstGateOfFirst }, zoneGrid);
+    return waysBetween({ fromGate: secondGateOfFirst, toGate: gateIntoSecond }, zoneGrid).flatMap((corridorRunsOut) =>
+      corridorRunsOfWaysBack.map((corridorRunsBack) => ({ factoryLink, corridorRunsOut, passesSecondBackwards, corridorRunsBack })),
+    );
+  };
+  return [
+    ...routesPassingSecond({ gateIntoSecond: firstGateOfSecond, gateOutOfSecond: secondGateOfSecond }),
+    ...routesPassingSecond({ gateIntoSecond: secondGateOfSecond, gateOutOfSecond: firstGateOfSecond }),
+  ];
 }
 
 export function corridorRunsOf({ corridorRunsOut, corridorRunsBack }: TrackRoute): CorridorRun[] {
   return [...corridorRunsOut, ...corridorRunsBack];
 }
 
-function shortestTrackRoute(factoryLink: FactoryLink, zoneGrid: ZoneGrid): TrackRoute {
-  const { firstTrackedFactory, secondTrackedFactory, trackPositionInFirst, trackPositionInSecond } = factoryLink;
-  const [firstGateOfFirst, secondGateOfFirst] = gatesOfTrack(firstTrackedFactory, trackPositionInFirst, zoneGrid);
-  const [firstGateOfSecond, secondGateOfSecond] = gatesOfTrack(secondTrackedFactory, trackPositionInSecond, zoneGrid);
-  const shortestWayBetween = (fromGate: Gate, toGate: Gate) => shortestOf(waysBetween({ fromGate, toGate }, zoneGrid), lengthOfRuns);
-  const trackRouteForwards = {
-    factoryLink,
-    corridorRunsOut: shortestWayBetween(secondGateOfFirst, firstGateOfSecond),
-    passesSecondBackwards: false,
-    corridorRunsBack: shortestWayBetween(secondGateOfSecond, firstGateOfFirst),
-  };
-  const trackRouteBackwards = {
-    factoryLink,
-    corridorRunsOut: shortestWayBetween(secondGateOfFirst, secondGateOfSecond),
-    passesSecondBackwards: true,
-    corridorRunsBack: shortestWayBetween(firstGateOfSecond, firstGateOfFirst),
-  };
-  return shortestOf([trackRouteForwards, trackRouteBackwards], (trackRoute) => lengthOfRuns(corridorRunsOf(trackRoute)));
-}
-
-/** The first of the shortest ones, so that the same configuration always gives the same tracks. */
-function shortestOf<Way>(ways: Way[], lengthOf: (way: Way) => number): Way {
-  return ways.reduce((shortestWay, way) => (lengthOf(way) < lengthOf(shortestWay) ? way : shortestWay));
-}
-
-function lengthOfRuns(corridorRuns: CorridorRun[]): number {
-  return corridorRuns.reduce((totalLength, corridorRun) => totalLength + runLength(corridorRun), 0);
+/** Measured with the corridors at their base width and every lane where it would lie alone, so that it does not depend on the other tracks. */
+export function routeLength(trackRoute: TrackRoute): number {
+  return corridorRunsOf(trackRoute).reduce((totalLength, corridorRun) => totalLength + runLength(corridorRun), 0);
 }
 
 type RunWithoutEnds = Omit<CorridorRun, "runEnds">;
@@ -82,7 +68,10 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
   const fromRun = { corridor: fromGate.corridor, laneSide: fromGate.corridorSide };
   const toRun = { corridor: toGate.corridor, laneSide: toGate.corridorSide };
   if (fromGate.corridor.direction !== toGate.corridor.direction) {
-    return [measuredRuns(gatePair, [fromRun, toRun], zoneGrid)];
+    const corridorRunsRound = corridorPairsRound(fromGate.corridor, toGate.corridor, zoneGrid).map(([corridorAfterFrom, corridorBeforeTo]) =>
+      measuredRuns(gatePair, [fromRun, { corridor: corridorAfterFrom, laneSide: "middle" }, { corridor: corridorBeforeTo, laneSide: "middle" }, toRun], zoneGrid),
+    );
+    return [measuredRuns(gatePair, [fromRun, toRun], zoneGrid), ...corridorRunsRound];
   }
   const isAlongOneCorridor = isSameCorridor(fromGate.corridor, toGate.corridor);
   if (isAlongOneCorridor && fromGate.corridorSide === toGate.corridorSide) {
@@ -93,6 +82,13 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
   );
   const directRun = isAlongOneCorridor ? directRunBetween(fromGate, toGate) : null;
   return directRun ? [[directRun], ...corridorRunsAround] : corridorRunsAround;
+}
+
+/** The two corridors a track may take between two that cross each other, the one crossing the first of these before the one crossing the second. */
+function corridorPairsRound(fromCorridor: Corridor, toCorridor: Corridor, zoneGrid: ZoneGrid): [Corridor, Corridor][] {
+  const corridorsAfterFrom = corridorsCrossing(fromCorridor, zoneGrid).filter((corridor) => !isSameCorridor(corridor, toCorridor));
+  const corridorsBeforeTo = corridorsCrossing(toCorridor, zoneGrid).filter((corridor) => !isSameCorridor(corridor, fromCorridor));
+  return corridorsAfterFrom.flatMap((corridorAfterFrom) => corridorsBeforeTo.map((corridorBeforeTo): [Corridor, Corridor] => [corridorAfterFrom, corridorBeforeTo]));
 }
 
 /** Each run ends where the track turns out of its lane: at a gate, or into the lane of the run before or after it. */

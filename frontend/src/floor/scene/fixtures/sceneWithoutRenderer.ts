@@ -52,8 +52,15 @@ function measureTextsWithoutCanvas(): void {
   });
 }
 
-/** `reducedMotion` is what the user asked of the browser: true keeps the floor still. */
-export async function sceneWithoutRenderer({ viewSize, reducedMotion }: { viewSize: Size; reducedMotion: boolean }): Promise<SceneWithoutRenderer> {
+interface SceneSurroundings {
+  viewSize: Size;
+  /** What the user asked of the browser: true keeps the floor still. */
+  reducedMotion: boolean;
+  /** Of the buttons over the top of the view; without any when left out. */
+  coveredTopHeight?: number;
+}
+
+export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTopHeight = 0 }: SceneSurroundings): Promise<SceneWithoutRenderer> {
   measureTextsWithoutCanvas();
 
   const motionQuery = Object.assign(new EventTarget(), { matches: reducedMotion });
@@ -93,7 +100,11 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion }: { viewSi
 
   const reportedHits: (FloorHit | null)[] = [];
   const host = { clientWidth: viewSize.width, clientHeight: viewSize.height, appendChild: () => {} };
-  const floorScene = await FloorScene.create(host as unknown as HTMLElement, (floorHit) => reportedHits.push(floorHit));
+  const floorScene = await FloorScene.create({
+    host: host as unknown as HTMLElement,
+    onSelect: (floorHit) => reportedHits.push(floorHit),
+    coveredTopHeight: () => coveredTopHeight,
+  });
   applicationStart.mockRestore();
 
   return {

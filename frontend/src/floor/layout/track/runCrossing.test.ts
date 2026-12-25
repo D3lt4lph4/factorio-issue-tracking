@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { CorridorRun } from "./corridor";
-import { crossingCount, fewestCrossings } from "./runCrossing";
+import { crossingCount } from "./runCrossing";
 
 const corridor = { direction: "upright", corridorNumber: 1 } as const;
 
 interface RunToMake {
   startPosition: number;
   endPosition: number;
-  laneSide?: CorridorRun["laneSide"];
 }
 
 /** Both of its ends turn to the side before the corridor. */
-function runTurningBefore({ startPosition, endPosition, laneSide = "before" }: RunToMake): CorridorRun {
+function runTurningBefore({ startPosition, endPosition }: RunToMake): CorridorRun {
   return {
     corridor,
-    laneSide,
+    laneSide: "before",
     runEnds: [
       { positionAlongCorridor: startPosition, corridorSideTurnedTo: "before" },
       { positionAlongCorridor: endPosition, corridorSideTurnedTo: "before" },
@@ -32,17 +31,5 @@ describe("crossingCount", () => {
 
   it("counts nothing where a run turns beyond the ends of the other", () => {
     expect(crossingCount({ corridorRunInFirstLane: shortCorridorRun, corridorRunInSecondLane: longCorridorRun })).toBe(0);
-  });
-});
-
-describe("fewestCrossings", () => {
-  it("takes the better order of two runs on the same side", () => {
-    expect(fewestCrossings(longCorridorRun, shortCorridorRun)).toBe(0);
-  });
-
-  it("keeps the only order of two runs on different sides", () => {
-    const shortCorridorRunInMiddle = runTurningBefore({ startPosition: 20, endPosition: 40, laneSide: "middle" });
-    expect(fewestCrossings(longCorridorRun, shortCorridorRunInMiddle)).toBe(2);
-    expect(fewestCrossings(shortCorridorRunInMiddle, longCorridorRun)).toBe(2);
   });
 });

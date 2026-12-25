@@ -27,6 +27,8 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [hit: FloorHit | null] }>();
 
 const canvasHost = ref<HTMLDivElement | null>(null);
+/** The row of "Go to" buttons over the top of the canvas. */
+const goToButtons = ref<HTMLDivElement | null>(null);
 const failure = ref<string | null>(null);
 const rendered = ref(false);
 let floorScene: FloorScene | null = null;
@@ -102,7 +104,11 @@ onMounted(async () => {
     return;
   }
   try {
-    const createdFloorScene = await FloorScene.create(canvasHost.value, (hit) => emit("select", hit));
+    const createdFloorScene = await FloorScene.create({
+      host: canvasHost.value,
+      onSelect: (hit) => emit("select", hit),
+      coveredTopHeight: () => (goToButtons.value ? goToButtons.value.offsetTop + goToButtons.value.offsetHeight : 0),
+    });
     if (unmounted) {
       createdFloorScene.destroy();
       return;
@@ -166,7 +172,7 @@ watch(
   <div class="floor">
     <div ref="canvasHost" class="canvas-host" :data-rendered="rendered ? 'true' : undefined" />
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
-    <div v-else class="fits" role="group" aria-labelledby="go-to">
+    <div v-else ref="goToButtons" class="fits" role="group" aria-labelledby="go-to">
       <span id="go-to" class="go-to">Go to</span>
       <template v-if="floorLayout.factories.length > 1">
         <button v-for="factoryLayout in floorLayout.factories" :key="factoryLayout.factoryKey" type="button" class="fit" @click="floorScene?.glideViewToWholeFactory(factoryLayout.factoryKey)">

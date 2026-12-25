@@ -80,6 +80,14 @@ const LAST_FRAME_WORK_SHARE = 0.05;
 
 const stationKey = (layout: { lineKey: string; step: { label: string } }) => `${layout.lineKey}|${layout.step.label}`;
 
+/** The host the floor is drawn in, and what it tells the page and asks of it. */
+interface FloorSceneSetup {
+  host: HTMLElement;
+  onSelect: (hit: FloorHit | null) => void;
+  /** How much of the top of the view the page covers with the buttons that move it, in CSS pixels; they may wrap onto more rows when the view narrows. */
+  coveredTopHeight: () => number;
+}
+
 /** What the view can be asked to show whole: what it opens on, the floor with its tracks, or one factory. */
 type ShownArea = { kind: "opening" } | { kind: "wholeFloor" } | { kind: "factory"; factoryKey: string };
 
@@ -147,12 +155,17 @@ export class FloorScene {
   /** Milliseconds spent in the ticker's work per frame, smoothed; for the stress measurement. */
   private workMs = 0;
   private frameCount = 0;
+  private readonly host: HTMLElement;
+  private readonly onSelect: FloorSceneSetup["onSelect"];
+  private readonly coveredTopHeight: FloorSceneSetup["coveredTopHeight"];
 
   private constructor(
     private readonly app: Application,
-    private readonly host: HTMLElement,
-    private readonly onSelect: (hit: FloorHit | null) => void,
+    { host, onSelect, coveredTopHeight }: FloorSceneSetup,
   ) {
+    this.host = host;
+    this.onSelect = onSelect;
+    this.coveredTopHeight = coveredTopHeight;
     this.viewSize = { width: host.clientWidth, height: host.clientHeight };
     this.beltTextures = createBeltTextures(app.renderer);
     this.itemTextures = createItemTextures(app.renderer);
@@ -195,7 +208,8 @@ export class FloorScene {
     this.resizeObserver.observe(host);
   }
 
-  static async create(host: HTMLElement, onSelect: (hit: FloorHit | null) => void): Promise<FloorScene> {
+  static async create(floorSceneSetup: FloorSceneSetup): Promise<FloorScene> {
+    const { host } = floorSceneSetup;
     const app = new Application();
     await app.init({
       width: Math.max(MIN_CANVAS_SIZE, host.clientWidth),
@@ -209,7 +223,7 @@ export class FloorScene {
     app.canvas.style.display = "block";
     app.canvas.style.touchAction = "none";
     host.appendChild(app.canvas);
-    return new FloorScene(app, host, onSelect);
+    return new FloorScene(app, floorSceneSetup);
   }
 
   private get motion(): boolean {
@@ -680,8 +694,10 @@ export class FloorScene {
     }
     this.lastShownArea = shownArea;
     const padding = 12;
+    // The top track of the whole floor would lie under the buttons over the view. A floor without tracks keeps the whole height.
+    const coveredHeight = shownArea.kind === "wholeFloor" && floorLayout.tracks.length > 0 ? this.coveredTopHeight() : 0;
     const room = (boxRect: Rect) =>
-      Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - 2 * padding) / (boxRect.h * TILE));
+      Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - coveredHeight - 2 * padding) / (boxRect.h * TILE));
     const wholeRect = wholeFrame(floorLayout);
     this.camera.setMinScale(Math.min(room(wholeRect) * WHOLE_FLOOR_MIN_SHARE_OF_VIEW, 1));
     let framedRect = wholeRect;
@@ -695,7 +711,13 @@ export class FloorScene {
       framedRect = factoryFrame(floorLayout, shownArea.factoryKey) ?? wholeRect;
     }
     const scale = settledPixelsPerTile(room(framedRect) * TILE) / TILE;
-    const worldBox = { x: framedRect.x * TILE, y: framedRect.y * TILE, width: framedRect.w * TILE, height: framedRect.h * TILE };
+    const worldHeightUnderButtons = coveredHeight / scale;
+    const worldBox = {
+      x: framedRect.x * TILE,
+      y: framedRect.y * TILE - worldHeightUnderButtons,
+      width: framedRect.w * TILE,
+      height: framedRect.h * TILE + worldHeightUnderButtons,
+    };
     this.camera.fit({ box: worldBox, viewSize: this.viewSize, scale, glide: glide && this.motion });
   }
 

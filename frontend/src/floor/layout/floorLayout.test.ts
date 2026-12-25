@@ -13,8 +13,9 @@ import sampleFloor from "./fixtures/sampleFloor.json";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
 import { RAIL_WIDTH, TRACK_PITCH } from "./floorMeasures";
-import { groundOf, sidesOf } from "./fixtures/trackSides";
+import { groundOf } from "./fixtures/trackSides";
 import type { TrackLayout } from "./track/trackLayout";
+import { sidesOf } from "./track/trackSide";
 import { contains, overlaps, type Point, type Rect } from "./geometry";
 
 const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 } };

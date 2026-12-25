@@ -25,11 +25,11 @@ import type {
 import { lineTree } from "./lineTree";
 import { linesWithFloor } from "./lineWithFloor";
 import type { OreLayout } from "./oreLayout";
-import { assignLanes, countLanes, lanePositions } from "./track/corridorLanes";
+import { layTracks } from "./track/laidTracks";
 import { linkedFactoryPairs } from "./track/linkedFactoryPairs";
-import { layYardPlatforms, layTrack, type YardPlatformLayout, type TrackLayout } from "./track/trackLayout";
-import { routeTracks } from "./track/trackRoute";
-import { factoryTopLeftPoint, layZoneGrid } from "./zone/zoneGrid";
+import { routeTracks } from "./track/routeChoice";
+import { layYardPlatforms, type YardPlatformLayout, type TrackLayout } from "./track/trackLayout";
+import { factoryTopLeftPoint } from "./zone/zoneGrid";
 
 /** Everything that stands on the floor, one list per kind of thing. */
 export interface FloorLayout {
@@ -65,14 +65,10 @@ export interface FloorLayout {
 /** The factories stand in their zones, linked into one chain by closed tracks. */
 export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
   const measuredFactories = measureFactories(floorConfiguration, floorSnapshot);
-  const trackRoutes = routeTracks(measuredFactories);
-  const corridorLanes = assignLanes(trackRoutes);
-  // The corridors are widened for the lanes that run in them, which moves the zones apart; only then does every lane have its place.
-  const zoneGrid = layZoneGrid(measuredFactories, countLanes(corridorLanes));
-  const lanePositionOfRun = lanePositions(corridorLanes, zoneGrid);
+  const { zoneGrid, trackLayouts } = layTracks(routeTracks(measuredFactories), measuredFactories);
   return joinFactories({
     laidFactories: measuredFactories.map((measuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
-    trackLayouts: trackRoutes.map((trackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)),
+    trackLayouts,
     yardPlatformLayouts: measuredFactories.flatMap((measuredFactory) => layYardPlatforms(measuredFactory, zoneGrid)),
   });
 }
