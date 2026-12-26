@@ -46,11 +46,13 @@ impl<Environment: Fn(&str) -> Option<String>> GivenFlags<Environment> {
         self.command_line_flags
             .iter()
             .rev()
-            .find(|command_line_flag| command_line_flag.simulator_flag == simulator_flag)
-            .map(|command_line_flag| command_line_flag.given_text.clone())
+            .find(|command_line_flag: &&CommandLineFlag| {
+                command_line_flag.simulator_flag == simulator_flag
+            })
+            .map(|command_line_flag: &CommandLineFlag| command_line_flag.given_text.clone())
             .or_else(|| {
                 (self.environment)(simulator_flag.environment_variable())
-                    .filter(|given_text| !given_text.is_empty())
+                    .filter(|given_text: &String| !given_text.is_empty())
             })
     }
 
@@ -61,7 +63,7 @@ impl<Environment: Fn(&str) -> Option<String>> GivenFlags<Environment> {
     ) -> Result<Number, String> {
         match self.text_of(simulator_flag) {
             None => Ok(default_number),
-            Some(given_text) => given_text.parse().map_err(|_| {
+            Some(given_text) => given_text.parse().map_err(|_: Number::Err| {
                 format!(
                     "`{}` must be a whole number, not `{given_text}`",
                     simulator_flag.flag_name()
@@ -74,10 +76,10 @@ impl<Environment: Fn(&str) -> Option<String>> GivenFlags<Environment> {
 fn simulator_flag_named(flag_name: &str) -> Result<SimulatorFlag, String> {
     SimulatorFlag::ALL
         .into_iter()
-        .find(|simulator_flag| simulator_flag.flag_name() == flag_name)
+        .find(|simulator_flag: &SimulatorFlag| simulator_flag.flag_name() == flag_name)
         .ok_or_else(|| {
             let known_flag_names: [&str; 10] =
-                SimulatorFlag::ALL.map(|simulator_flag| simulator_flag.flag_name());
+                SimulatorFlag::ALL.map(|simulator_flag: SimulatorFlag| simulator_flag.flag_name());
             format!(
                 "unknown argument `{flag_name}`; flags are {}",
                 known_flag_names.join(", ")

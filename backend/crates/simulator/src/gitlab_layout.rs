@@ -4,6 +4,7 @@ pub mod simulated_line;
 pub mod step_address;
 pub mod task_identifier_shape;
 
+use factory_domain::check::Check;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
@@ -53,13 +54,13 @@ impl GitlabLayout {
             simulated_lines: SimulatedLine::all_of(floor_configuration),
             group_paths: floor_configuration.gitlab.groups.clone(),
             repository_paths: REPOSITORY_NAMES
-                .map(|repository_name| format!("{namespace_path}/{repository_name}"))
+                .map(|repository_name: &str| format!("{namespace_path}/{repository_name}"))
                 .to_vec(),
             feature_source: floor_configuration.feature_source.clone(),
             task_identifier_shape: floor_configuration
                 .checks
                 .iter()
-                .find_map(|check| TaskIdentifierShape::from_pattern(&check.pattern)),
+                .find_map(|check: &Check| TaskIdentifierShape::from_pattern(&check.pattern)),
         })
     }
 
@@ -67,7 +68,7 @@ impl GitlabLayout {
     pub fn lines(&self) -> impl DoubleEndedIterator<Item = &Line> + ExactSizeIterator {
         self.simulated_lines
             .iter()
-            .map(|simulated_line| &simulated_line.line)
+            .map(|simulated_line: &SimulatedLine| &simulated_line.line)
     }
 
     pub fn line_at(&self, line_index: usize) -> &Line {
@@ -82,16 +83,16 @@ impl GitlabLayout {
     pub fn is_fed(&self, line_index: usize) -> bool {
         self.simulated_lines
             .iter()
-            .any(|simulated_line| simulated_line.fed_line_index == Some(line_index))
+            .any(|simulated_line: &SimulatedLine| simulated_line.fed_line_index == Some(line_index))
     }
 
     /// Whether the path is that of a project holding issues or of a repository.
     pub fn knows_project(&self, project_path: &str) -> bool {
         self.simulated_lines
             .iter()
-            .map(|simulated_line| &simulated_line.project_path)
+            .map(|simulated_line: &SimulatedLine| &simulated_line.project_path)
             .chain(&self.repository_paths)
-            .any(|known_path| known_path == project_path)
+            .any(|known_path: &String| known_path == project_path)
     }
 
     /// Whether the path is that of a group holding issues: a configured group or a parent of an issue project.
@@ -99,11 +100,13 @@ impl GitlabLayout {
         let path_prefix: String = format!("{group_path}/");
         self.group_paths
             .iter()
-            .any(|known_path| known_path == group_path)
+            .any(|known_path: &String| known_path == group_path)
             || self
                 .simulated_lines
                 .iter()
-                .any(|simulated_line| simulated_line.project_path.starts_with(&path_prefix))
+                .any(|simulated_line: &SimulatedLine| {
+                    simulated_line.project_path.starts_with(&path_prefix)
+                })
     }
 }
 
@@ -132,7 +135,7 @@ mod tests {
         let project_paths: Vec<String> = example_layout()
             .simulated_lines
             .into_iter()
-            .map(|simulated_line| simulated_line.project_path)
+            .map(|simulated_line: SimulatedLine| simulated_line.project_path)
             .collect();
         assert_eq!(
             project_paths,
@@ -154,7 +157,7 @@ mod tests {
             .unwrap()
             .simulated_lines
             .into_iter()
-            .map(|simulated_line| simulated_line.project_path)
+            .map(|simulated_line: SimulatedLine| simulated_line.project_path)
             .collect();
         assert_eq!(
             project_paths,

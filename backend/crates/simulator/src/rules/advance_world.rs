@@ -34,6 +34,7 @@ pub fn advance_world(world: &mut World, gitlab_layout: &GitlabLayout, now: DateT
 
 #[cfg(test)]
 mod tests {
+    use crate::world::issue::Issue;
     use crate::world::label_change::LabelChange;
     use chrono::Duration;
 
@@ -69,7 +70,7 @@ mod tests {
         assert!(
             new_label_changes
                 .iter()
-                .all(|label_change| label_change.changed_at == advanced_at())
+                .all(|label_change: &LabelChange| label_change.changed_at == advanced_at())
         );
     }
 
@@ -79,7 +80,7 @@ mod tests {
         let changed_issue_count: usize = world
             .issues
             .iter()
-            .filter(|issue| issue.updated_at == advanced_at())
+            .filter(|issue: &&Issue| issue.updated_at == advanced_at())
             .count();
         assert!(changed_issue_count > 0);
         assert!(changed_issue_count < world.issues.len() / 2);

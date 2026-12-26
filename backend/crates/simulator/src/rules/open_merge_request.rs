@@ -35,7 +35,7 @@ pub fn open_merge_request(
     let merge_request_count_in_repository: usize = world
         .merge_requests
         .iter()
-        .filter(|merge_request| merge_request.repository_path == repository_path)
+        .filter(|merge_request: &&MergeRequest| merge_request.repository_path == repository_path)
         .count();
     let title: String = world.issue(issue_id).title.clone();
     world.merge_requests.push(MergeRequest {

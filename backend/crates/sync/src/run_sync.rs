@@ -72,7 +72,7 @@ async fn read_and_save<S: IssueSource, T: SyncStore>(
     let issues: Vec<Issue> = issue_source.changed_issues(&issues_to_read).await?;
     let mut sync_counts: SyncCounts = SyncCounts::default();
     let mut synced_work_items = futures::stream::iter(issues)
-        .map(|issue| read_synced_work_item(issue_source, issue))
+        .map(|issue: Issue| read_synced_work_item(issue_source, issue))
         .buffer_unordered(MAX_ISSUE_COUNT_READ_AT_ONCE);
     while let Some(synced_work_item) = synced_work_items.try_next().await? {
         sync_store.save(&synced_work_item).await?;
@@ -103,8 +103,9 @@ async fn issues_to_read<T: SyncStore>(
             sync_store.last_read_at(gitlab_scope_part).await?;
         issues_to_read.push(IssuesToRead {
             gitlab_scope_part: gitlab_scope_part.clone(),
-            updated_since: last_read_at
-                .map(|last_read_at| last_read_at - chrono::Duration::minutes(OVERLAP_MINUTES)),
+            updated_since: last_read_at.map(|last_read_at: DateTime<Utc>| {
+                last_read_at - chrono::Duration::minutes(OVERLAP_MINUTES)
+            }),
         });
     }
     Ok(issues_to_read)
@@ -161,10 +162,10 @@ mod tests {
             fake_source.issues_to_read_by_run.lock().unwrap();
         issues_to_read_by_run
             .iter()
-            .map(|issues_to_read| {
+            .map(|issues_to_read: &Vec<IssuesToRead>| {
                 issues_to_read
                     .iter()
-                    .map(|issues_of_part| issues_of_part.updated_since)
+                    .map(|issues_of_part: &IssuesToRead| issues_of_part.updated_since)
                     .collect()
             })
             .collect()
@@ -234,7 +235,7 @@ mod tests {
         assert_eq!(saved_open_features_at_source.len(), 1);
         let saved_source_refs: Vec<&str> = saved_open_features_at_source[0]
             .iter()
-            .map(|feature_at_source| feature_at_source.source_ref.as_str())
+            .map(|feature_at_source: &FeatureAtSource| feature_at_source.source_ref.as_str())
             .collect();
         assert_eq!(saved_source_refs, OPEN_FEATURE_SOURCE_REFS);
     }

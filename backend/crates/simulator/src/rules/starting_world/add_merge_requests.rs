@@ -32,7 +32,7 @@ impl WorldBeingFilled<'_> {
             .world
             .issues
             .iter()
-            .filter_map(|issue| need_of_merge_request(self.gitlab_layout, issue))
+            .filter_map(|issue: &Issue| need_of_merge_request(self.gitlab_layout, issue))
             .collect();
         let mut issue_count_at_required_step: usize = 0;
         for issue_needing_merge_request in issues_needing_merge_request {
@@ -138,7 +138,7 @@ fn need_of_merge_request(
         .line_at(line_index)
         .steps
         .iter()
-        .position(|step| step.requires.contains(&StepRequirement::MergeRequest))?;
+        .position(|step: &Step| step.requires.contains(&StepRequirement::MergeRequest))?;
     if last_step_address.step_index < required_step_index {
         return None;
     }
@@ -182,11 +182,11 @@ mod tests {
         world
             .open_issue_ids_at_step(&example_layout(), step_address)
             .into_iter()
-            .map(|issue_id| {
+            .map(|issue_id: i64| {
                 world
                     .merge_requests
                     .iter()
-                    .filter(|merge_request| merge_request.issue_id == issue_id)
+                    .filter(|merge_request: &&MergeRequest| merge_request.issue_id == issue_id)
                     .collect()
             })
             .collect()
@@ -199,7 +199,7 @@ mod tests {
             merge_requests_by_issue_at(&world, REVIEW_ADDRESS)
                 .iter()
                 .flatten()
-                .any(|merge_request| !merge_request.is_merged()
+                .any(|merge_request: &&MergeRequest| !merge_request.is_merged()
                     && !merge_request.reviewers.is_empty())
         );
     }
@@ -211,7 +211,7 @@ mod tests {
             merge_requests_by_issue_at(&world, REVIEW_ADDRESS)
                 .iter()
                 .flatten()
-                .any(|merge_request| merge_request.reviewers.is_empty())
+                .any(|merge_request: &&MergeRequest| merge_request.reviewers.is_empty())
         );
     }
 
@@ -221,7 +221,7 @@ mod tests {
         assert!(
             merge_requests_by_issue_at(&world, REVIEW_ADDRESS)
                 .iter()
-                .any(|merge_requests| merge_requests.is_empty())
+                .any(|merge_requests: &Vec<&MergeRequest>| merge_requests.is_empty())
         );
     }
 
@@ -234,7 +234,7 @@ mod tests {
         assert!(
             merge_requests_past_review
                 .iter()
-                .all(|merge_request| merge_request.is_merged())
+                .all(|merge_request: &&MergeRequest| merge_request.is_merged())
         );
     }
 }

@@ -21,15 +21,13 @@ impl StepAddress {
 
     /// Every step of the floor, line by line, in file order.
     pub fn all(floor_configuration: &FloorConfiguration) -> impl Iterator<Item = StepAddress> + '_ {
-        floor_configuration
-            .lines
-            .iter()
-            .enumerate()
-            .flat_map(|(line_index, line)| {
-                (0..line.steps.len()).map(move |step_index| StepAddress {
+        floor_configuration.lines.iter().enumerate().flat_map(
+            |(line_index, line): (usize, &Line)| {
+                (0..line.steps.len()).map(move |step_index: usize| StepAddress {
                     line_index,
                     step_index,
                 })
-            })
+            },
+        )
     }
 }

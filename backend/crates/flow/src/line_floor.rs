@@ -15,6 +15,7 @@ pub mod work_item_place;
 pub mod work_item_priority;
 pub mod work_item_warnings;
 
+use crate::positioned_work_item::PositionedWorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -50,7 +51,7 @@ pub struct LineFloor {
 /// The lines on the floor, in the order of the configuration.
 pub fn line_floors(positioned_floor: &PositionedFloor) -> Vec<LineFloor> {
     (0..positioned_floor.floor_configuration.lines.len())
-        .map(|line_index| line_floor(positioned_floor, line_index))
+        .map(|line_index: usize| line_floor(positioned_floor, line_index))
         .collect()
 }
 
@@ -73,7 +74,7 @@ fn released_work_item_count(positioned_floor: &PositionedFloor, line_index: usiz
     positioned_floor
         .positioned_work_items
         .iter()
-        .filter(|positioned_work_item| {
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
             positioned_work_item.released_from_line_index == Some(line_index)
         })
         .count() as u32
@@ -84,10 +85,12 @@ fn spilled_work_items(positioned_floor: &PositionedFloor, line_index: usize) -> 
         positioned_floor
             .positioned_work_items
             .iter()
-            .filter(|positioned_work_item| {
+            .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
                 positioned_work_item.spilled_from_line_index == Some(line_index)
             })
-            .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
+            .map(|positioned_work_item: &PositionedWorkItem<'_>| {
+                &positioned_work_item.work_item_with_history
+            })
             .collect(),
     )
 }

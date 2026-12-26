@@ -1,6 +1,8 @@
 //! The parked tanks of a line with the open work items set aside in each.
 
+use crate::positioned_work_item::PositionedWorkItem;
 use factory_domain::label::Label;
+use factory_domain::line::ParkedTank;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -27,7 +29,7 @@ pub fn parked_tank_floors(
         .parked
         .iter()
         .enumerate()
-        .map(|(parked_tank_index, parked_tank)| {
+        .map(|(parked_tank_index, parked_tank): (usize, &ParkedTank)| {
             let work_item_position_in_tank: WorkItemPosition = WorkItemPosition::Parked {
                 line_index,
                 parked_tank_index,
@@ -39,11 +41,13 @@ pub fn parked_tank_floors(
                     positioned_floor
                         .positioned_work_items
                         .iter()
-                        .filter(|positioned_work_item| {
+                        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
                             positioned_work_item.open_work_item_position()
                                 == Some(work_item_position_in_tank)
                         })
-                        .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
+                        .map(|positioned_work_item: &PositionedWorkItem<'_>| {
+                            &positioned_work_item.work_item_with_history
+                        })
                         .collect(),
                 ),
             }
@@ -55,6 +59,7 @@ pub fn parked_tank_floors(
 mod tests {
     use crate::floor_snapshot::FloorSnapshot;
     use crate::line_floor::LineFloor;
+    use crate::line_floor::ParkedFloor;
     use crate::test_fixtures::*;
     use factory_domain::label::Label;
 
@@ -63,7 +68,7 @@ mod tests {
         line_floor_of(floor_snapshot, line_key)
             .parked_tank_floors
             .iter()
-            .map(|parked_floor| work_item_ids(&parked_floor.stray_work_items))
+            .map(|parked_floor: &ParkedFloor| work_item_ids(&parked_floor.stray_work_items))
             .collect()
     }
 
@@ -109,7 +114,7 @@ mod tests {
         let parked_labels: Vec<&Label> = line_floor_of(&floor_snapshot, "dev")
             .parked_tank_floors
             .iter()
-            .map(|parked_tank_floor| &parked_tank_floor.label)
+            .map(|parked_tank_floor: &ParkedFloor| &parked_tank_floor.label)
             .collect();
         assert_eq!(
             parked_labels,

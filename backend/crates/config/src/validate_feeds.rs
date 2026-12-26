@@ -26,7 +26,10 @@ fn refuse_invalid_targets(lines: &[Line]) -> Validated<()> {
                     }
                     .at(feeds_place),
                 );
-            } else if !lines.iter().any(|other| &other.key == target_line_key) {
+            } else if !lines
+                .iter()
+                .any(|other: &Line| &other.key == target_line_key)
+            {
                 placed_faults.push(
                     ConfigurationFault::FeedsUnknownLine {
                         line_key: line.key.clone(),
@@ -54,12 +57,12 @@ fn refuse_cycles(lines: &[Line]) -> Validated<()> {
     let mut line_keys_of_reported_cycles: Vec<&str> = vec![];
     for feeds_loop in lines
         .iter()
-        .filter_map(|start_line| feeds_loop(start_line, lines))
+        .filter_map(|start_line: &Line| feeds_loop(start_line, lines))
     {
         let already_reported: bool = feeds_loop
             .line_keys_followed
             .iter()
-            .any(|line_key| line_keys_of_reported_cycles.contains(line_key));
+            .any(|line_key: &&str| line_keys_of_reported_cycles.contains(line_key));
         if already_reported {
             continue;
         }
@@ -92,7 +95,7 @@ fn feeds_loop<'a>(start_line: &'a Line, lines: &'a [Line]) -> Option<FeedsLoop<'
         }
         followed_line = lines
             .iter()
-            .find(|other| &other.key == target_line_key)
+            .find(|other: &&Line| &other.key == target_line_key)
             .expect("feeds target exists");
     }
     None
@@ -102,7 +105,7 @@ fn feeds_loop<'a>(start_line: &'a Line, lines: &'a [Line]) -> Option<FeedsLoop<'
 fn cycle_text(line_keys: &[&str]) -> String {
     line_keys
         .iter()
-        .map(|line_key| format!("`{line_key}`"))
+        .map(|line_key: &&str| format!("`{line_key}`"))
         .collect::<Vec<_>>()
         .join(" -> ")
 }

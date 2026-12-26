@@ -35,7 +35,7 @@ impl FeatureBuilder for Feature {
     fn memberships_of(&self, work_item_ids: &[i64]) -> Vec<FeatureMembership> {
         work_item_ids
             .iter()
-            .map(|&work_item_id| FeatureMembership {
+            .map(|&work_item_id: &i64| FeatureMembership {
                 work_item_id,
                 feature_id: self.id,
             })

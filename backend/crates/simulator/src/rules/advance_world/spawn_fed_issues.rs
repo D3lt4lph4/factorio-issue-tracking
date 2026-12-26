@@ -50,7 +50,7 @@ mod tests {
         let issue_in_feature: &Issue = world
             .issues
             .iter()
-            .find(|issue| issue.feature_index == Some(FEATURE_INDEX))
+            .find(|issue: &&Issue| issue.feature_index == Some(FEATURE_INDEX))
             .unwrap();
         let finished_issue: FinishedIssue = FinishedIssue {
             issue_id: issue_in_feature.id,
@@ -63,7 +63,7 @@ mod tests {
         assert!(
             fed_issues
                 .iter()
-                .all(|issue| issue.feature_index == Some(FEATURE_INDEX))
+                .all(|issue: &Issue| issue.feature_index == Some(FEATURE_INDEX))
         );
     }
 }

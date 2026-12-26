@@ -48,12 +48,13 @@ impl RouterAnswer {
     pub fn header(&self, header_name: &str) -> &str {
         self.head
             .lines()
-            .find_map(|line| line.strip_prefix(&format!("{header_name}: ")))
+            .find_map(|line: &str| line.strip_prefix(&format!("{header_name}: ")))
             .unwrap_or_else(|| panic!("no header {header_name} in {}", self.head))
     }
 
     pub fn listed_json(&self) -> Vec<Value> {
-        serde_json::from_str(&self.body)
-            .unwrap_or_else(|error| panic!("no JSON list in {}: {error}", self.body))
+        serde_json::from_str(&self.body).unwrap_or_else(|error: serde_json::Error| {
+            panic!("no JSON list in {}: {error}", self.body)
+        })
     }
 }

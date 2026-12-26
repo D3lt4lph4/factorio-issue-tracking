@@ -37,8 +37,8 @@ pub fn station_state(
     stored_work_item_count: usize,
 ) -> StationState {
     let is_empty: bool = station_load.held_work_item_count == 0;
-    let is_next_a_bottleneck: bool =
-        next_station_load.is_some_and(|next_station_load| next_station_load.is_bottleneck());
+    let is_next_a_bottleneck: bool = next_station_load
+        .is_some_and(|next_station_load: StationLoad| next_station_load.is_bottleneck());
     if station_load.is_bottleneck() {
         StationState::Bottleneck
     } else if !is_empty && is_next_a_bottleneck {

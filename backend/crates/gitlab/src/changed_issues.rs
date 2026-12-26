@@ -86,7 +86,7 @@ impl GitlabClient {
             for issue_json in listed_issues_json {
                 if issues
                     .iter()
-                    .all(|issue| issue.work_item.id != issue_json.id)
+                    .all(|issue: &Issue| issue.work_item.id != issue_json.id)
                 {
                     issues.push(to_issue(issue_json, &readable_feature_source));
                 }
@@ -139,11 +139,13 @@ fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSour
             state: issue_json.state,
             web_url: issue_json.web_url,
             assignees: usernames(issue_json.assignees),
-            iteration: issue_json.iteration.map(|iteration_json| Iteration {
-                title: iteration_json.title.unwrap_or_default(),
-                start_date: iteration_json.start_date,
-                due_date: iteration_json.due_date,
-            }),
+            iteration: issue_json
+                .iteration
+                .map(|iteration_json: IterationJson| Iteration {
+                    title: iteration_json.title.unwrap_or_default(),
+                    start_date: iteration_json.start_date,
+                    due_date: iteration_json.due_date,
+                }),
             start_date: issue_json.start_date,
             due_date: issue_json.due_date,
             created_at: issue_json.created_at,

@@ -42,10 +42,10 @@ pub fn feature_progresses<'a>(
     positioned_work_items: &[PositionedWorkItem],
 ) -> Vec<FeatureProgress> {
     features
-        .map(|feature| {
+        .map(|feature: &Feature| {
             let positioned_member_work_items: Vec<&PositionedWorkItem> = positioned_work_items
                 .iter()
-                .filter(|positioned_work_item| {
+                .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
                     positioned_work_item
                         .work_item_with_history
                         .feature_ids
@@ -70,7 +70,7 @@ pub fn feature_progresses<'a>(
 fn released_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u32 {
     positioned_member_work_items
         .iter()
-        .filter(|positioned_member_work_item| {
+        .filter(|positioned_member_work_item: &&&PositionedWorkItem<'_>| {
             positioned_member_work_item
                 .released_from_line_index
                 .is_some()
@@ -82,7 +82,7 @@ fn released_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -
 fn open_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u32 {
     let at_step_member_count: u32 = positioned_member_work_items
         .iter()
-        .filter(|positioned_member_work_item| {
+        .filter(|positioned_member_work_item: &&&PositionedWorkItem<'_>| {
             matches!(
                 positioned_member_work_item.open_work_item_position(),
                 Some(WorkItemPosition::AtStep { .. })
@@ -96,7 +96,7 @@ fn open_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u3
 fn not_started_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u32 {
     positioned_member_work_items
         .iter()
-        .filter(|positioned_member_work_item| {
+        .filter(|positioned_member_work_item: &&&PositionedWorkItem<'_>| {
             matches!(
                 positioned_member_work_item.open_work_item_position(),
                 Some(
@@ -132,20 +132,21 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
     let members_at_steps: Vec<MemberAtStep<'_>> = members_at_steps(feature_id, line_floors);
     let is_stuck: bool = members_at_steps
         .iter()
-        .any(|member_at_step| member_at_step.floor_work_item.age_tone == AgeTone::Beyond);
+        .any(|member_at_step: &MemberAtStep<'_>| {
+            member_at_step.floor_work_item.age_tone == AgeTone::Beyond
+        });
     if !is_stuck {
         return None;
     }
-    let worst_member_at_step: MemberAtStep<'_> =
-        members_at_steps
-            .into_iter()
-            .reduce(|worst_member_at_step, member_at_step| {
-                if member_at_step.times_expected() > worst_member_at_step.times_expected() {
-                    member_at_step
-                } else {
-                    worst_member_at_step
-                }
-            })?;
+    let worst_member_at_step: MemberAtStep<'_> = members_at_steps.into_iter().reduce(
+        |worst_member_at_step: MemberAtStep<'_>, member_at_step: MemberAtStep<'_>| {
+            if member_at_step.times_expected() > worst_member_at_step.times_expected() {
+                member_at_step
+            } else {
+                worst_member_at_step
+            }
+        },
+    )?;
     Some(StuckAt {
         line_key: worst_member_at_step.line_key.to_string(),
         step_label: worst_member_at_step.step_label.clone(),
@@ -235,7 +236,10 @@ mod tests {
     /// The progress of a feature with these members only, on the line `dev`, on Monday 28 December.
     fn progress_on_december_28(members: Vec<Member>) -> FeatureProgress {
         let feature: Feature = any_feature();
-        let member_ids: Vec<i64> = members.iter().map(|member| member.work_item.id).collect();
+        let member_ids: Vec<i64> = members
+            .iter()
+            .map(|member: &Member| member.work_item.id)
+            .collect();
         let mut synced_floor: SyncedFloor = SyncedFloor {
             feature_memberships: feature.memberships_of(&member_ids),
             features: vec![feature],
@@ -388,7 +392,7 @@ mod tests {
         let feature_ids_and_open_counts: Vec<(i64, u32)> = floor_snapshot
             .feature_progresses
             .iter()
-            .map(|feature_progress| {
+            .map(|feature_progress: &FeatureProgress| {
                 (
                     feature_progress.feature_id,
                     feature_progress.open_work_item_count,
@@ -419,7 +423,7 @@ mod tests {
             &SyncedFloor {
                 feature_memberships: features
                     .iter()
-                    .flat_map(|feature| feature.memberships_of(&[work_item.id]))
+                    .flat_map(|feature: &Feature| feature.memberships_of(&[work_item.id]))
                     .collect(),
                 features,
                 ..synced_work_items(&[work_item])
@@ -432,7 +436,7 @@ mod tests {
         let feature_ids_with_a_card: Vec<i64> = floor_with_a_closed_feature()
             .feature_progresses
             .iter()
-            .map(|feature_progress| feature_progress.feature_id)
+            .map(|feature_progress: &FeatureProgress| feature_progress.feature_id)
             .collect();
         assert_eq!(
             feature_ids_with_a_card,
@@ -457,7 +461,7 @@ mod tests {
         let feature: Feature = any_feature();
         let member_ids: Vec<i64> = member_work_items
             .iter()
-            .map(|work_item| work_item.id)
+            .map(|work_item: &WorkItem| work_item.id)
             .collect();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             floor_configuration,

@@ -4,6 +4,10 @@
 use chrono::{DateTime, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
+use factory_domain::line::Exit;
+use factory_domain::line::Line;
+use factory_domain::line::ParkedTank;
+use factory_domain::step::Step;
 use factory_domain::storage::Storage;
 use factory_domain::work_item::WorkItem;
 
@@ -42,9 +46,10 @@ pub fn work_item_position(
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> WorkItemPosition {
-    let taking_lines: Vec<TakingLine<'_>> = first_taking_lines(floor_configuration, |line| {
-        line_takes(floor_configuration, line, work_item)
-    });
+    let taking_lines: Vec<TakingLine<'_>> =
+        first_taking_lines(floor_configuration, |line: &Line| {
+            line_takes(floor_configuration, line, work_item)
+        });
     // An item carrying an exit label left its line, whatever else it carries.
     position_in_exit(&taking_lines, work_item)
         // Set aside, wherever it was.
@@ -56,17 +61,19 @@ pub fn work_item_position(
 }
 
 fn position_in_exit(taking_lines: &[TakingLine], work_item: &WorkItem) -> Option<WorkItemPosition> {
-    taking_lines.iter().find_map(|taking_line| {
-        let exit_index: usize = taking_line
-            .line
-            .exits
-            .iter()
-            .position(|exit| work_item.labels.contains(&exit.label))?;
-        Some(WorkItemPosition::InExit {
-            line_index: taking_line.line_index,
-            exit_index,
+    taking_lines
+        .iter()
+        .find_map(|taking_line: &TakingLine<'_>| {
+            let exit_index: usize = taking_line
+                .line
+                .exits
+                .iter()
+                .position(|exit: &Exit| work_item.labels.contains(&exit.label))?;
+            Some(WorkItemPosition::InExit {
+                line_index: taking_line.line_index,
+                exit_index,
+            })
         })
-    })
 }
 
 /// Among the tanks of a line, the first in file order whose label the item carries.
@@ -74,17 +81,22 @@ fn position_in_parked_tank(
     taking_lines: &[TakingLine],
     work_item: &WorkItem,
 ) -> Option<WorkItemPosition> {
-    taking_lines.iter().find_map(|taking_line| {
-        let parked_tank_index: usize = taking_line
-            .line
-            .parked
-            .iter()
-            .position(|parked_tank| work_item.labels.contains(&parked_tank.label))?;
-        Some(WorkItemPosition::Parked {
-            line_index: taking_line.line_index,
-            parked_tank_index,
+    taking_lines
+        .iter()
+        .find_map(|taking_line: &TakingLine<'_>| {
+            let parked_tank_index: usize =
+                taking_line
+                    .line
+                    .parked
+                    .iter()
+                    .position(|parked_tank: &ParkedTank| {
+                        work_item.labels.contains(&parked_tank.label)
+                    })?;
+            Some(WorkItemPosition::Parked {
+                line_index: taking_line.line_index,
+                parked_tank_index,
+            })
         })
-    })
 }
 
 /// Among several step labels, the one added last; on a tie, the later step in file order.
@@ -94,8 +106,8 @@ fn position_at_step(
     label_changes: &[&LabelChange],
 ) -> Option<WorkItemPosition> {
     let steps_carried: Vec<(StepAddress, DateTime<Utc>)> = steps_of(taking_lines)
-        .filter(|(_, step)| work_item.labels.contains(&step.label))
-        .map(|(step_address, step)| {
+        .filter(|(_, step): &(StepAddress, &Step)| work_item.labels.contains(&step.label))
+        .map(|(step_address, step): (StepAddress, &Step)| {
             (
                 step_address,
                 label_added_at(work_item, &step.label, label_changes),
@@ -104,7 +116,7 @@ fn position_at_step(
         .collect();
     let (step_address, entered_at): (StepAddress, DateTime<Utc>) = *steps_carried
         .iter()
-        .max_by_key(|(_, entered_at)| *entered_at)?;
+        .max_by_key(|(_, entered_at): &&(StepAddress, DateTime<Utc>)| *entered_at)?;
     Some(WorkItemPosition::AtStep {
         step_address,
         entered_at,
@@ -118,16 +130,18 @@ fn position_in_storage(
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<WorkItemPosition> {
-    taking_lines.iter().find_map(|taking_line| {
-        let storage: &Storage = taking_line.line.storage.as_ref()?;
-        if !work_item.labels.contains(&storage.label) {
-            return None;
-        }
-        Some(WorkItemPosition::InStorage {
-            line_index: taking_line.line_index,
-            entered_at: label_added_at(work_item, &storage.label, label_changes),
+    taking_lines
+        .iter()
+        .find_map(|taking_line: &TakingLine<'_>| {
+            let storage: &Storage = taking_line.line.storage.as_ref()?;
+            if !work_item.labels.contains(&storage.label) {
+                return None;
+            }
+            Some(WorkItemPosition::InStorage {
+                line_index: taking_line.line_index,
+                entered_at: label_added_at(work_item, &storage.label, label_changes),
+            })
         })
-    })
 }
 
 #[cfg(test)]
@@ -571,8 +585,9 @@ mod tests {
     fn belt_parking(work_item: &WorkItem) -> Option<String> {
         let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
         for line_key in ["haropa-email", "haropa", "support"] {
-            floor_configuration = floor_configuration
-                .changing_line(line_key, |line| line.with_parked_tank("support::stale"));
+            floor_configuration = floor_configuration.changing_line(line_key, |line: Line| {
+                line.with_parked_tank("support::stale")
+            });
         }
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::Parked { line_index, .. } => {

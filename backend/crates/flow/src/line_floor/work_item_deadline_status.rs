@@ -4,6 +4,7 @@ use chrono::DateTime;
 use chrono::Utc;
 use chrono::{Days, NaiveDate};
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::iteration::Iteration;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
@@ -33,7 +34,7 @@ pub fn work_item_deadline(work_item: &WorkItem) -> Option<NaiveDate> {
         work_item
             .iteration
             .as_ref()
-            .and_then(|iteration| iteration.due_date)
+            .and_then(|iteration: &Iteration| iteration.due_date)
     })
 }
 
@@ -120,7 +121,7 @@ mod tests {
     fn step_address(step_label: &str) -> StepAddress {
         let floor_configuration: FloorConfiguration = chained_floor_configuration();
         StepAddress::all(&floor_configuration)
-            .find(|step_address| {
+            .find(|step_address: &StepAddress| {
                 step_address.step_in(&floor_configuration).label.as_str() == step_label
             })
             .unwrap()

@@ -13,7 +13,7 @@ pub(crate) trait StoredWord: Copy + 'static {
         Self::EVERY_VALUE
             .iter()
             .copied()
-            .find(|known_value| known_value.stored_word() == word)
+            .find(|known_value: &Self| known_value.stored_word() == word)
             .ok_or_else(|| sqlx::Error::ColumnDecode {
                 index: column.to_string(),
                 source: format!("the database holds `{word}`, which the program does not know")

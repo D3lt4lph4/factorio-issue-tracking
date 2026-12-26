@@ -28,7 +28,7 @@ impl World {
         }
         self.issue_mut(issue_id)
             .labels
-            .retain(|kept_label| kept_label != label);
+            .retain(|kept_label: &Label| kept_label != label);
         self.record_label_change(LabelChange {
             id: self.next_label_change_id(),
             issue_id,
@@ -43,7 +43,7 @@ impl World {
         self.label_changes
             .iter()
             .rev()
-            .find(|label_change| {
+            .find(|label_change: &&LabelChange| {
                 label_change.issue_id == issue_id
                     && label_change.label_action == LabelAction::Added
                     && &label_change.label == label
@@ -99,7 +99,7 @@ mod tests {
         let label_actions: Vec<LabelAction> = world
             .label_changes
             .iter()
-            .map(|label_change| label_change.label_action)
+            .map(|label_change: &LabelChange| label_change.label_action)
             .collect();
         assert_eq!(label_actions, [LabelAction::Added, LabelAction::Removed]);
     }

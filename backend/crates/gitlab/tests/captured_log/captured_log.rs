@@ -18,7 +18,8 @@ struct ThreadLogWriter;
 
 impl Write for ThreadLogWriter {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        BYTES_WRITTEN_BY_THREAD.with_borrow_mut(|written| written.extend_from_slice(bytes));
+        BYTES_WRITTEN_BY_THREAD
+            .with_borrow_mut(|written: &mut Vec<u8>| written.extend_from_slice(bytes));
         Ok(bytes.len())
     }
 
@@ -41,7 +42,7 @@ impl CapturedLog {
 
     pub fn text(&self) -> String {
         BYTES_WRITTEN_BY_THREAD
-            .with_borrow(|written| String::from_utf8(written.clone()))
+            .with_borrow(|written: &Vec<u8>| String::from_utf8(written.clone()))
             .unwrap()
     }
 }

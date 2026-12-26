@@ -1,3 +1,5 @@
+use crate::sample_scenario::ReleasedSampleWorkItem;
+use crate::sample_scenario::StoredSampleWorkItem;
 use chrono::{DateTime, NaiveDate, Utc};
 use factory_domain::feature::FeatureAtSource;
 use factory_domain::floor_configuration::FloorConfiguration;
@@ -49,7 +51,8 @@ fn started_work_items(
     let mut last_merge_request_number: i64 = 0;
     for started in STARTED {
         let line: Option<&Line> = line_with_key(floor_configuration, started.line_key);
-        let Some(step): Option<&Step> = line.and_then(|line| line.steps.get(started.step_index))
+        let Some(step): Option<&Step> =
+            line.and_then(|line: &Line| line.steps.get(started.step_index))
         else {
             continue;
         };
@@ -80,12 +83,12 @@ fn stored_work_items(
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
     let line: Option<&Line> = line_with_key(floor_configuration, "development");
-    let Some(storage): Option<&Storage> = line.and_then(|line| line.storage.as_ref()) else {
+    let Some(storage): Option<&Storage> = line.and_then(|line: &Line| line.storage.as_ref()) else {
         return vec![];
     };
     STORED
         .iter()
-        .map(|stored| {
+        .map(|stored: &StoredSampleWorkItem| {
             let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
                 issue_number: stored.issue_number,
                 title: stored.title,
@@ -111,12 +114,12 @@ fn released_work_items(
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
     let line: Option<&Line> = line_with_key(floor_configuration, "development");
-    let Some(last_step): Option<&Step> = line.and_then(|line| line.steps.last()) else {
+    let Some(last_step): Option<&Step> = line.and_then(|line: &Line| line.steps.last()) else {
         return vec![];
     };
     RELEASED
         .iter()
-        .map(|released| {
+        .map(|released: &ReleasedSampleWorkItem| {
             LabelledWorkItem {
                 issue_number: released.issue_number,
                 title: CLOSED_WORK_ITEM_TITLE,
@@ -134,12 +137,12 @@ fn work_items_closed_through_exit(
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
     let line: Option<&Line> = line_with_key(floor_configuration, "functional");
-    let Some(first_exit): Option<&Exit> = line.and_then(|line| line.exits.first()) else {
+    let Some(first_exit): Option<&Exit> = line.and_then(|line: &Line| line.exits.first()) else {
         return vec![];
     };
     CLOSED_THROUGH_EXIT
         .iter()
-        .map(|issue_number| {
+        .map(|issue_number: &i64| {
             LabelledWorkItem {
                 issue_number: *issue_number,
                 title: CLOSED_WORK_ITEM_TITLE,
@@ -159,7 +162,7 @@ fn line_with_key<'a>(
     floor_configuration
         .lines
         .iter()
-        .find(|line| line.key == line_key)
+        .find(|line: &&Line| line.key == line_key)
 }
 
 /// A sample work item carrying one label, that of its step, storage or exit.
@@ -331,9 +334,13 @@ mod tests {
 
     #[test]
     fn every_stored_work_item_carries_the_storage_label() {
-        assert!(stored_work_items().iter().all(|stored_work_item| {
-            stored_work_item.work_item.labels[0] == Label::from("dev::backlog")
-        }));
+        assert!(
+            stored_work_items()
+                .iter()
+                .all(|stored_work_item: &SyncedWorkItem| {
+                    stored_work_item.work_item.labels[0] == Label::from("dev::backlog")
+                })
+        );
     }
 
     #[test]
@@ -341,18 +348,25 @@ mod tests {
         assert!(
             stored_work_items()
                 .iter()
-                .any(|stored_work_item| stored_work_item.work_item.labels.len() == 1)
+                .any(
+                    |stored_work_item: &SyncedWorkItem| stored_work_item.work_item.labels.len()
+                        == 1
+                )
         );
     }
 
     #[test]
     fn some_stored_work_items_have_a_priority_label() {
-        assert!(stored_work_items().iter().any(|stored_work_item| {
-            stored_work_item
-                .work_item
-                .labels
-                .contains(&Label::from("priority::1"))
-        }));
+        assert!(
+            stored_work_items()
+                .iter()
+                .any(|stored_work_item: &SyncedWorkItem| {
+                    stored_work_item
+                        .work_item
+                        .labels
+                        .contains(&Label::from("priority::1"))
+                })
+        );
     }
 
     #[test]

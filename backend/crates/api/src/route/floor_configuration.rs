@@ -1,3 +1,4 @@
+use crate::configuration_in_force::FaultyConfiguration;
 use std::sync::Arc;
 
 use axum::Json;
@@ -15,6 +16,8 @@ pub async fn floor_configuration(
     let floor_configuration: Arc<FloorConfiguration> = app_state
         .configuration_in_force
         .current_floor_configuration()
-        .map_err(|error| ApiError::faulty_configuration("GET /api/floor-configuration", &error))?;
+        .map_err(|error: FaultyConfiguration| {
+            ApiError::faulty_configuration("GET /api/floor-configuration", &error)
+        })?;
     Ok(Json(floor_configuration.as_ref().clone()))
 }

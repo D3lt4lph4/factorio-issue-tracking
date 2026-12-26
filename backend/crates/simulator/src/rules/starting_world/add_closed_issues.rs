@@ -92,6 +92,7 @@ mod tests {
         CLOSED_ISSUE_COUNT_PER_LINE, DEVELOPMENT_LINE_INDEX, NO_DEVELOPMENT_EXIT_POSITION,
         example_layout, example_world,
     };
+    use crate::world::issue::Issue;
     use crate::world::issue_position::position_of;
 
     #[test]
@@ -100,7 +101,7 @@ mod tests {
         let closed_issue_count: usize = example_world(&gitlab_layout)
             .issues
             .iter()
-            .filter(|issue| {
+            .filter(|issue: &&Issue| {
                 issue.is_closed()
                     && issue.project_path
                         == gitlab_layout.simulated_lines[DEVELOPMENT_LINE_INDEX].project_path
@@ -115,7 +116,7 @@ mod tests {
         let gone_issue_count: usize = example_world(&gitlab_layout)
             .issues
             .iter()
-            .filter(|issue| {
+            .filter(|issue: &&Issue| {
                 issue.is_closed()
                     && position_of(&gitlab_layout, issue) == NO_DEVELOPMENT_EXIT_POSITION
             })

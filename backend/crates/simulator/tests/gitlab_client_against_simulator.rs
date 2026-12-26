@@ -2,6 +2,7 @@
 
 use axum::Router;
 use factory_domain::feature::FeatureAtSource;
+use factory_domain::gitlab_scope_part::GitlabScopePart;
 use factory_simulator::world::World;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -82,7 +83,7 @@ impl ServedSimulator {
             .gitlab
             .parts()
             .into_iter()
-            .map(|gitlab_scope_part| IssuesToRead {
+            .map(|gitlab_scope_part: GitlabScopePart| IssuesToRead {
                 gitlab_scope_part,
                 updated_since: since,
             })
@@ -116,7 +117,7 @@ fn has_label(issue: &Issue, label: &str) -> bool {
         .work_item
         .labels
         .iter()
-        .any(|own_label| own_label.as_str() == label)
+        .any(|own_label: &Label| own_label.as_str() == label)
 }
 
 #[tokio::test]
@@ -126,7 +127,7 @@ async fn every_issue_is_listed_once_over_several_pages() {
         .all_issues()
         .await
         .iter()
-        .map(|issue| issue.work_item.id)
+        .map(|issue: &Issue| issue.work_item.id)
         .collect();
     assert!(issue_ids.len() > 4 * ISSUE_COUNT_PER_PAGE);
     assert_eq!(issue_ids.len(), served_simulator.issue_count());
@@ -138,7 +139,11 @@ async fn every_issue_is_listed_once_over_several_pages() {
 #[tokio::test]
 async fn closed_issues_are_listed_too() {
     let issues: Vec<Issue> = ServedSimulator::start().await.all_issues().await;
-    assert!(issues.iter().any(|issue| issue.work_item.state == "closed"));
+    assert!(
+        issues
+            .iter()
+            .any(|issue: &Issue| issue.work_item.state == "closed")
+    );
 }
 
 #[tokio::test]
@@ -146,7 +151,7 @@ async fn the_issues_in_the_storage_carry_its_label() {
     let issues: Vec<Issue> = ServedSimulator::start().await.all_issues().await;
     let stored_issue_count: usize = issues
         .iter()
-        .filter(|issue| has_label(issue, "dev::backlog"))
+        .filter(|issue: &&Issue| has_label(issue, "dev::backlog"))
         .count();
     assert_eq!(stored_issue_count, STORED_ISSUE_COUNT);
 }
@@ -160,13 +165,15 @@ async fn every_epic_holding_an_issue_is_among_the_open_epics() {
         .await
         .unwrap();
     let issues: Vec<Issue> = served_simulator.all_issues().await;
-    let features_of_issues: Vec<&FeatureAtSource> =
-        issues.iter().flat_map(|issue| &issue.features).collect();
+    let features_of_issues: Vec<&FeatureAtSource> = issues
+        .iter()
+        .flat_map(|issue: &Issue| &issue.features)
+        .collect();
     assert!(!features_of_issues.is_empty());
-    assert!(features_of_issues.iter().all(|feature| {
+    assert!(features_of_issues.iter().all(|feature: &&FeatureAtSource| {
         open_epics
             .iter()
-            .any(|epic| epic.source_ref == feature.source_ref)
+            .any(|epic: &FeatureAtSource| epic.source_ref == feature.source_ref)
     }));
 }
 
@@ -176,13 +183,13 @@ async fn the_label_changes_of_an_issue_in_review_include_one_of_the_review_label
     let issues: Vec<Issue> = served_simulator.all_issues().await;
     let issue_in_review: &Issue = issues
         .iter()
-        .find(|issue| has_label(issue, "dev::review"))
+        .find(|issue: &&Issue| has_label(issue, "dev::review"))
         .unwrap();
     let label_changes: Vec<LabelChange> = served_simulator.label_changes_of(issue_in_review).await;
     assert!(
         label_changes
             .iter()
-            .any(|label_change| label_change.label == Label::from("dev::review"))
+            .any(|label_change: &LabelChange| label_change.label == Label::from("dev::review"))
     );
 }
 
@@ -239,7 +246,7 @@ async fn a_changed_issue_has_a_new_label_change_or_is_closed() {
             .label_changes_of(&issue)
             .await
             .iter()
-            .any(|label_change| label_change.changed_at >= after_start);
+            .any(|label_change: &LabelChange| label_change.changed_at >= after_start);
         if has_new_label_change {
             issue_count_with_new_label_change += 1;
         } else {

@@ -1,5 +1,6 @@
 //! The priority of a work item, read from its scoped priority label (for example `priority::1`): a lower number comes first.
 
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 
 /// The number after `prefix` in the item's labels; the smallest when it carries several, `None` when it carries none that parses.
@@ -7,7 +8,7 @@ pub fn work_item_priority(work_item: &WorkItem, prefix: &str) -> Option<u32> {
     work_item
         .labels
         .iter()
-        .filter_map(|label| label.after_prefix(prefix)?.trim().parse::<u32>().ok())
+        .filter_map(|label: &Label| label.after_prefix(prefix)?.trim().parse::<u32>().ok())
         .min()
 }
 

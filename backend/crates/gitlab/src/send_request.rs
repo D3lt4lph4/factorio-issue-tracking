@@ -64,7 +64,7 @@ impl GitlabClient {
             .query(query)
             .send()
             .await
-            .map_err(|source| {
+            .map_err(|source: reqwest::Error| {
                 tracing::error!(
                     "cannot reach GitLab while reading {resource_read}: {}",
                     error_with_causes(&source)
@@ -80,8 +80,8 @@ impl GitlabClient {
     fn wait_before_retry(&self, response: &Response, resource_read: &str) -> Duration {
         let retry_after: Option<&HeaderValue> = response.headers().get(RETRY_AFTER);
         let seconds_asked: Option<u64> = retry_after
-            .and_then(|header_value| header_value.to_str().ok())
-            .and_then(|header_text| header_text.trim().parse::<u64>().ok());
+            .and_then(|header_value: &HeaderValue| header_value.to_str().ok())
+            .and_then(|header_text: &str| header_text.trim().parse::<u64>().ok());
         let Some(seconds): Option<u64> = seconds_asked else {
             tracing::warn!(
                 "GitLab's 429 while reading {resource_read} names no readable wait (Retry-After: {retry_after:?})"

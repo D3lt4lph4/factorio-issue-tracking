@@ -66,7 +66,7 @@ mod tests {
 
     fn first_draws(seed: u64) -> Vec<u64> {
         let mut random: Random = Random::new(seed);
-        (0..DRAW_COUNT).map(|_| random.next_u64()).collect()
+        (0..DRAW_COUNT).map(|_: usize| random.next_u64()).collect()
     }
 
     #[test]
@@ -83,14 +83,14 @@ mod tests {
     fn a_number_below_a_limit_never_reaches_it() {
         let mut random: Random = Random::new(EXAMPLE_SEED);
         let limit: usize = 3;
-        assert!((0..DRAW_COUNT).all(|_| random.below(limit) < limit));
+        assert!((0..DRAW_COUNT).all(|_: usize| random.below(limit) < limit));
     }
 
     #[test]
     fn every_whole_number_of_a_range_is_drawn_both_ends_included() {
         let mut random: Random = Random::new(EXAMPLE_SEED);
         let mut drawn_numbers: Vec<i64> = (0..DRAW_COUNT)
-            .map(|_| random.whole_number_in(-2..=2))
+            .map(|_: usize| random.whole_number_in(-2..=2))
             .collect();
         drawn_numbers.sort();
         drawn_numbers.dedup();
@@ -100,18 +100,18 @@ mod tests {
     #[test]
     fn a_fraction_is_from_0_to_below_1() {
         let mut random: Random = Random::new(EXAMPLE_SEED);
-        assert!((0..DRAW_COUNT).all(|_| (0.0..1.0).contains(&random.fraction())));
+        assert!((0..DRAW_COUNT).all(|_: usize| (0.0..1.0).contains(&random.fraction())));
     }
 
     #[test]
     fn a_chance_of_0_percent_never_comes() {
         let mut random: Random = Random::new(EXAMPLE_SEED);
-        assert!((0..DRAW_COUNT).all(|_| !random.chance(0)));
+        assert!((0..DRAW_COUNT).all(|_: usize| !random.chance(0)));
     }
 
     #[test]
     fn a_chance_of_100_percent_always_comes() {
         let mut random: Random = Random::new(EXAMPLE_SEED);
-        assert!((0..DRAW_COUNT).all(|_| random.chance(100)));
+        assert!((0..DRAW_COUNT).all(|_: usize| random.chance(100)));
     }
 }

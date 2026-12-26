@@ -64,15 +64,20 @@ pub fn silo(positioned_floor: &PositionedFloor, line_index: usize) -> Silo {
     let today: NaiveDate = positioned_floor.snapshot_period.now.date_naive();
     let positioned_work_items: &Vec<PositionedWorkItem<'_>> =
         &positioned_floor.positioned_work_items;
-    let work_items = positioned_work_items
-        .iter()
-        .map(|positioned_work_item| positioned_work_item.work_item_with_history.work_item);
+    let work_items =
+        positioned_work_items
+            .iter()
+            .map(|positioned_work_item: &PositionedWorkItem<'_>| {
+                positioned_work_item.work_item_with_history.work_item
+            });
     let work_items_closed_on_line: Vec<&WorkItem> = positioned_work_items
         .iter()
-        .filter(|positioned_work_item| {
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
             positioned_work_item.closed_on_line_index == Some(line_index)
         })
-        .map(|positioned_work_item| positioned_work_item.work_item_with_history.work_item)
+        .map(|positioned_work_item: &PositionedWorkItem<'_>| {
+            positioned_work_item.work_item_with_history.work_item
+        })
         .collect();
     silo_of(
         &started_iterations(work_items, today),
@@ -89,17 +94,23 @@ fn silo_of(
 ) -> Silo {
     let current_iteration: Option<&StartedIteration<'_>> = started_iterations
         .iter()
-        .find(|started_iteration| started_iteration.due_date >= today);
+        .find(|started_iteration: &&StartedIteration<'_>| started_iteration.due_date >= today);
     Silo {
-        loading_rocket: current_iteration
-            .map(|started_iteration| rocket_of(started_iteration, closed_work_items)),
-        loading_rocket_work_items: current_iteration.map_or(vec![], |started_iteration| {
-            rocket_work_items(started_iteration, closed_work_items)
+        loading_rocket: current_iteration.map(|started_iteration: &StartedIteration<'_>| {
+            rocket_of(started_iteration, closed_work_items)
         }),
+        loading_rocket_work_items: current_iteration.map_or(
+            vec![],
+            |started_iteration: &StartedIteration<'_>| {
+                rocket_work_items(started_iteration, closed_work_items)
+            },
+        ),
         launched_rockets: started_iterations
             .iter()
-            .filter(|started_iteration| started_iteration.due_date < today)
-            .map(|started_iteration| rocket_of(started_iteration, closed_work_items))
+            .filter(|started_iteration: &&StartedIteration<'_>| started_iteration.due_date < today)
+            .map(|started_iteration: &StartedIteration<'_>| {
+                rocket_of(started_iteration, closed_work_items)
+            })
             .collect(),
         closed_work_item_count: closed_work_items.len() as u32,
     }
@@ -112,7 +123,7 @@ fn started_iterations<'a>(
 ) -> Vec<StartedIteration<'a>> {
     // Ordered by start date, then due date; the first title met for those dates is kept.
     let mut titles_by_dates: BTreeMap<(NaiveDate, NaiveDate), &str> = BTreeMap::new();
-    for iteration in work_items.filter_map(|work_item| work_item.iteration.as_ref()) {
+    for iteration in work_items.filter_map(|work_item: &WorkItem| work_item.iteration.as_ref()) {
         if let (Some(start_date), Some(due_date)) = (iteration.start_date, iteration.due_date)
             && start_date <= today
         {
@@ -124,11 +135,13 @@ fn started_iterations<'a>(
     titles_by_dates
         .into_iter()
         .rev()
-        .map(|((start_date, due_date), title)| StartedIteration {
-            title,
-            start_date,
-            due_date,
-        })
+        .map(
+            |((start_date, due_date), title): ((NaiveDate, NaiveDate), &str)| StartedIteration {
+                title,
+                start_date,
+                due_date,
+            },
+        )
         .collect()
 }
 
@@ -148,17 +161,19 @@ fn rocket_work_items(
 ) -> Vec<RocketWorkItem> {
     let mut rocket_work_items: Vec<RocketWorkItem> =
         closed_during(started_iteration, closed_work_items)
-            .map(|(work_item, closed_at)| RocketWorkItem {
-                work_item_id: work_item.id,
-                iid: work_item.iid,
-                project_path: work_item.project_path.clone(),
-                title: work_item.title.clone(),
-                web_url: work_item.web_url.clone(),
-                assignees: work_item.assignees.clone(),
-                closed_at,
-            })
+            .map(
+                |(work_item, closed_at): (&WorkItem, DateTime<Utc>)| RocketWorkItem {
+                    work_item_id: work_item.id,
+                    iid: work_item.iid,
+                    project_path: work_item.project_path.clone(),
+                    title: work_item.title.clone(),
+                    web_url: work_item.web_url.clone(),
+                    assignees: work_item.assignees.clone(),
+                    closed_at,
+                },
+            )
             .collect();
-    rocket_work_items.sort_by_key(|rocket_work_item| {
+    rocket_work_items.sort_by_key(|rocket_work_item: &RocketWorkItem| {
         (
             std::cmp::Reverse(rocket_work_item.closed_at),
             rocket_work_item.work_item_id,
@@ -177,8 +192,10 @@ fn closed_during<'a>(
         started_iteration.start_date..=started_iteration.due_date;
     closed_work_items
         .iter()
-        .filter_map(|work_item| Some((*work_item, work_item.closed_at?)))
-        .filter(move |(_, closed_at)| iteration_dates.contains(&closed_at.date_naive()))
+        .filter_map(|work_item: &&WorkItem| Some((*work_item, work_item.closed_at?)))
+        .filter(move |(_, closed_at): &(&WorkItem, DateTime<Utc>)| {
+            iteration_dates.contains(&closed_at.date_naive())
+        })
 }
 
 #[cfg(test)]
@@ -243,7 +260,7 @@ mod tests {
     fn planned_in_each(iterations: &[Iteration]) -> Vec<WorkItem> {
         iterations
             .iter()
-            .map(|iteration| any_work_item().planned_in(iteration.clone()))
+            .map(|iteration: &Iteration| any_work_item().planned_in(iteration.clone()))
             .collect()
     }
 
@@ -268,7 +285,7 @@ mod tests {
     fn rocket_dates(rockets: &[Rocket]) -> Vec<(NaiveDate, NaiveDate)> {
         rockets
             .iter()
-            .map(|rocket| (rocket.start_date, rocket.due_date))
+            .map(|rocket: &Rocket| (rocket.start_date, rocket.due_date))
             .collect()
     }
 
@@ -542,7 +559,7 @@ mod tests {
         floor_snapshot
             .line_floors
             .iter()
-            .all(|line_floor| line_floor.silo.closed_work_item_count == 0)
+            .all(|line_floor: &LineFloor| line_floor.silo.closed_work_item_count == 0)
     }
 
     #[test]

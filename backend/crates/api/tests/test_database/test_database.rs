@@ -1,5 +1,7 @@
 //! A database for one test, on the server of `TEST_DATABASE_URL`; used by each test file that needs Postgres.
 
+use sqlx::PgConnection;
+use sqlx::pool::PoolConnectionMetadata;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use factory_store::PgPool;
@@ -20,7 +22,7 @@ impl TestDatabase {
     pub async fn create() -> Option<Self> {
         let database_url: String = std::env::var("TEST_DATABASE_URL")
             .ok()
-            .filter(|database_url| !database_url.is_empty())?;
+            .filter(|database_url: &String| !database_url.is_empty())?;
         let schema: String = format!(
             "test_{}_{}",
             std::process::id(),
@@ -38,13 +40,15 @@ impl TestDatabase {
         let search_path: String = format!("SET search_path TO {schema}");
         let pool: PgPool = PgPoolOptions::new()
             .max_connections(4)
-            .after_connect(move |connection, _| {
-                let search_path: String = search_path.clone();
-                Box::pin(async move {
-                    connection.execute(search_path.as_str()).await?;
-                    Ok(())
-                })
-            })
+            .after_connect(
+                move |connection: &mut PgConnection, _: PoolConnectionMetadata| {
+                    let search_path: String = search_path.clone();
+                    Box::pin(async move {
+                        connection.execute(search_path.as_str()).await?;
+                        Ok(())
+                    })
+                },
+            )
             .connect(&database_url)
             .await
             .unwrap();

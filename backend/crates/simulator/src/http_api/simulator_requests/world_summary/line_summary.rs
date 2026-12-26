@@ -1,5 +1,8 @@
 use factory_domain::label::Label;
+use factory_domain::line::Exit;
 use factory_domain::line::Line;
+use factory_domain::step::Step;
+use factory_domain::storage::Storage;
 use serde::Serialize;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -39,7 +42,7 @@ impl LineSummary {
         let line: &Line = gitlab_layout.line_at(line_index);
         Self {
             key: line.key.clone(),
-            stored_label_count: line.storage.as_ref().map(|storage| LabelCount {
+            stored_label_count: line.storage.as_ref().map(|storage: &Storage| LabelCount {
                 label: storage.label.clone(),
                 issue_count: positions_in_world
                     .open_issue_count_at(IssuePosition::InStorage { line_index }),
@@ -48,7 +51,7 @@ impl LineSummary {
                 .steps
                 .iter()
                 .enumerate()
-                .map(|(step_index, step)| LabelCount {
+                .map(|(step_index, step): (usize, &Step)| LabelCount {
                     label: step.label.clone(),
                     issue_count: positions_in_world.open_issue_count_at(IssuePosition::AtStep(
                         StepAddress {
@@ -62,7 +65,7 @@ impl LineSummary {
                 .exits
                 .iter()
                 .enumerate()
-                .map(|(exit_index, exit)| LabelCount {
+                .map(|(exit_index, exit): (usize, &Exit)| LabelCount {
                     label: exit.label.clone(),
                     issue_count: positions_in_world.issue_count_at(IssuePosition::InExit {
                         line_index,

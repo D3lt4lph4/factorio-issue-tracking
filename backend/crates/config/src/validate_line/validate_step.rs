@@ -89,23 +89,19 @@ fn validated_requirements(
     step_place: &ConfigurationPlace,
     written_step: &WrittenStep,
 ) -> Validated<Vec<StepRequirement>> {
-    all_sound(
-        written_step
-            .requires
-            .iter()
-            .enumerate()
-            .map(|(requirement_index, requirement)| {
-                StepRequirement::from_config_name(requirement).ok_or_else(|| {
-                    let requires_place: ConfigurationPlace = step_place.clone().key("requires");
-                    vec![
-                        ConfigurationFault::UnknownRequirement {
-                            line_key: line_key.to_string(),
-                            step_name: written_step.name.clone(),
-                            requirement: requirement.clone(),
-                        }
-                        .at(requires_place.list_position(requirement_index)),
-                    ]
-                })
-            }),
-    )
+    all_sound(written_step.requires.iter().enumerate().map(
+        |(requirement_index, requirement): (usize, &String)| {
+            StepRequirement::from_config_name(requirement).ok_or_else(|| {
+                let requires_place: ConfigurationPlace = step_place.clone().key("requires");
+                vec![
+                    ConfigurationFault::UnknownRequirement {
+                        line_key: line_key.to_string(),
+                        step_name: written_step.name.clone(),
+                        requirement: requirement.clone(),
+                    }
+                    .at(requires_place.list_position(requirement_index)),
+                ]
+            })
+        },
+    ))
 }

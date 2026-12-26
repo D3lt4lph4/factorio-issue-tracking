@@ -27,7 +27,7 @@ pub fn pull_from_storages(world: &mut World, gitlab_layout: &GitlabLayout, now: 
             (first_step.places as usize).saturating_sub(issue_count_at_first_step);
         let mut stored_issue_ids: Vec<i64> =
             world.open_issue_ids_in_storage(gitlab_layout, line_index);
-        stored_issue_ids.sort_by_key(|&issue_id| PullRank::of(world, storage, issue_id));
+        stored_issue_ids.sort_by_key(|&issue_id: &i64| PullRank::of(world, storage, issue_id));
         for issue_id in stored_issue_ids.into_iter().take(free_place_count) {
             world.remove_label(issue_id, &storage.label, now);
             world.add_label(issue_id, &first_step.label, now);

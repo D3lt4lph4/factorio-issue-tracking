@@ -28,7 +28,7 @@ pub async fn related_merge_requests_of_issue(
     let merge_requests_json: Vec<serde_json::Value> = world
         .merge_requests
         .iter()
-        .filter(|merge_request| merge_request.issue_id == issue.id)
+        .filter(|merge_request: &&MergeRequest| merge_request.issue_id == issue.id)
         .map(merge_request_json)
         .collect();
     page_of_list(merge_requests_json, &page_query)

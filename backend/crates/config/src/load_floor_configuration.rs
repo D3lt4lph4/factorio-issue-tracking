@@ -10,10 +10,11 @@ use crate::written_floor_configuration::WrittenFloorConfiguration;
 pub fn load_written_floor_configuration(
     path: &Path,
 ) -> Result<WrittenFloorConfiguration, ConfigError> {
-    let text: String = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
-        path: path.to_path_buf(),
-        source,
-    })?;
+    let text: String =
+        std::fs::read_to_string(path).map_err(|source: std::io::Error| ConfigError::Read {
+            path: path.to_path_buf(),
+            source,
+        })?;
     Ok(serde_yaml_ng::from_str(&text)?)
 }
 
@@ -248,7 +249,7 @@ lines:
         let shippings: Vec<Shipping> = floor_configuration
             .lines
             .iter()
-            .map(|line| line.ships_by)
+            .map(|line: &Line| line.ships_by)
             .collect();
         assert_eq!(shippings, [Shipping::Train, Shipping::Rocket]);
     }
@@ -276,7 +277,7 @@ lines:
             .unwrap()
             .lines
             .into_iter()
-            .map(|line| line.key)
+            .map(|line: Line| line.key)
             .collect();
         assert_eq!(line_keys, ["zeta", "alpha"]);
     }
@@ -299,7 +300,7 @@ lines:
         let line_keys: Vec<&str> = floor_configuration
             .lines
             .iter()
-            .map(|line| line.key.as_str())
+            .map(|line: &Line| line.key.as_str())
             .collect();
         assert_eq!(
             line_keys,
@@ -313,7 +314,7 @@ lines:
         let development_line: &Line = floor_configuration
             .lines
             .iter()
-            .find(|line| line.key == "development")
+            .find(|line: &&Line| line.key == "development")
             .unwrap();
         let storage: &Storage = development_line.storage.as_ref().unwrap();
         assert_eq!(storage.label.as_str(), "dev::backlog");
@@ -467,7 +468,7 @@ lines:
             floor_configuration
                 .lines
                 .iter()
-                .all(|line| !line.parked.is_empty())
+                .all(|line: &Line| !line.parked.is_empty())
         );
     }
 
@@ -515,7 +516,8 @@ lines:
     #[test]
     fn what_a_line_is_only_for_is_read() {
         let lines: Vec<Line> = parse_floor_configuration(&belts()).unwrap().lines;
-        let line_onlys: Vec<Option<LineOnly>> = lines.into_iter().map(|line| line.only).collect();
+        let line_onlys: Vec<Option<LineOnly>> =
+            lines.into_iter().map(|line: Line| line.only).collect();
         let haropa: Option<String> = Some("haropa".to_string());
         assert_eq!(
             line_onlys,

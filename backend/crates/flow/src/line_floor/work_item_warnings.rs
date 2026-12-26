@@ -67,10 +67,12 @@ pub fn work_item_warnings(
         warnings.extend(
             merge_requests
                 .iter()
-                .filter(|merge_request| merge_request.reviewers.is_empty())
-                .map(|merge_request| WorkItemWarning::NoReviewer {
-                    repository: merge_request.repository.clone(),
-                }),
+                .filter(|merge_request: &&&MergeRequest| merge_request.reviewers.is_empty())
+                .map(
+                    |merge_request: &&MergeRequest| WorkItemWarning::NoReviewer {
+                        repository: merge_request.repository.clone(),
+                    },
+                ),
         );
     }
     if work_item.due_date.is_none() && work_item.iteration.is_none() {
@@ -87,7 +89,7 @@ pub fn failed_check_warnings(
 ) -> Vec<WorkItemWarning> {
     compiled_checks
         .failed_by(line_key, work_item)
-        .map(|check_name| WorkItemWarning::CheckFailed {
+        .map(|check_name: &str| WorkItemWarning::CheckFailed {
             check: check_name.to_string(),
         })
         .collect()

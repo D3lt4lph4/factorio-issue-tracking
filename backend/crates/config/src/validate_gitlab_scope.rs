@@ -51,7 +51,7 @@ mod tests {
     use crate::test_refused_configuration::RefusedConfiguration;
 
     fn paths(paths: &[&str]) -> Vec<String> {
-        paths.iter().map(|path| path.to_string()).collect()
+        paths.iter().map(|path: &&str| path.to_string()).collect()
     }
 
     #[test]

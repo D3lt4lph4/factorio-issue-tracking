@@ -95,7 +95,7 @@ pub fn line_floor_of<'a>(floor_snapshot: &'a FloorSnapshot, line_key: &str) -> &
     floor_snapshot
         .line_floors
         .iter()
-        .find(|line_floor| line_floor.key == line_key)
+        .find(|line_floor: &&LineFloor| line_floor.key == line_key)
         .unwrap()
 }
 
@@ -104,7 +104,7 @@ pub fn station_at<'a>(line_floor: &'a LineFloor, step_label: &str) -> &'a Statio
     line_floor
         .station_floors
         .iter()
-        .find(|station_floor| station_floor.step_label.as_str() == step_label)
+        .find(|station_floor: &&StationFloor| station_floor.step_label.as_str() == step_label)
         .unwrap()
 }
 
@@ -116,7 +116,7 @@ pub fn station_of_step<'a>(
     floor_snapshot
         .line_floors
         .iter()
-        .flat_map(|line_floor| &line_floor.station_floors)
-        .find(|station_floor| station_floor.step_label.as_str() == step_label)
+        .flat_map(|line_floor: &LineFloor| &line_floor.station_floors)
+        .find(|station_floor: &&StationFloor| station_floor.step_label.as_str() == step_label)
         .unwrap()
 }

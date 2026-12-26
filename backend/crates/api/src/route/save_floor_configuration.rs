@@ -39,8 +39,8 @@ pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,
 ) -> Result<Json<FloorConfiguration>, SaveConfigurationError> {
-    let written_floor_configuration: WrittenFloorConfiguration =
-        written_in_document(&body).map_err(|unexpected_shape| refused(vec![unexpected_shape]))?;
+    let written_floor_configuration: WrittenFloorConfiguration = written_in_document(&body)
+        .map_err(|unexpected_shape: PlacedFault| refused(vec![unexpected_shape]))?;
     let floor_configuration: FloorConfiguration =
         validate_floor_configuration(&written_floor_configuration).map_err(refused)?;
     let document: String = document_of(&written_floor_configuration);

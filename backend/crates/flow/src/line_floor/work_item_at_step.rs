@@ -1,5 +1,6 @@
 //! The open work items at a step, before some are placed in work and the others on the belt.
 
+use crate::positioned_work_item::PositionedWorkItem;
 use chrono::{DateTime, Utc};
 
 use crate::positioned_floor::PositionedFloor;
@@ -30,24 +31,23 @@ pub fn work_items_at_step<'a>(
     positioned_floor: &'a PositionedFloor,
     step_address: StepAddress,
 ) -> impl Iterator<Item = WorkItemAtStep<'a>> {
-    positioned_floor
-        .positioned_work_items
-        .iter()
-        .filter_map(move |positioned_work_item| {
-            match positioned_work_item.open_work_item_position() {
-                Some(WorkItemPosition::AtStep {
-                    step_address: work_item_step_address,
-                    entered_at,
-                    several_steps,
-                }) if work_item_step_address == step_address => Some(WorkItemAtStep {
-                    work_item_with_history: &positioned_work_item.work_item_with_history,
-                    step_address,
-                    entered_at,
-                    several_steps,
-                }),
-                _ => None,
-            }
-        })
+    positioned_floor.positioned_work_items.iter().filter_map(
+        move |positioned_work_item: &PositionedWorkItem<'_>| match positioned_work_item
+            .open_work_item_position()
+        {
+            Some(WorkItemPosition::AtStep {
+                step_address: work_item_step_address,
+                entered_at,
+                several_steps,
+            }) if work_item_step_address == step_address => Some(WorkItemAtStep {
+                work_item_with_history: &positioned_work_item.work_item_with_history,
+                step_address,
+                entered_at,
+                several_steps,
+            }),
+            _ => None,
+        },
+    )
 }
 
 #[cfg(test)]

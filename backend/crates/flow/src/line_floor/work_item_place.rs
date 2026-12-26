@@ -18,21 +18,23 @@ pub fn work_items_with_place(
     mut work_items_at_step: Vec<WorkItemAtStep>,
     places: u32,
 ) -> Vec<(WorkItemAtStep, WorkItemPlace)> {
-    work_items_at_step.sort_by_key(|work_item_at_step| {
+    work_items_at_step.sort_by_key(|work_item_at_step: &WorkItemAtStep<'_>| {
         let work_item_id: i64 = work_item_at_step.work_item_with_history.work_item.id;
         (work_item_at_step.entered_at, work_item_id)
     });
     work_items_at_step
         .into_iter()
         .enumerate()
-        .map(|(arrival_index, work_item_at_step)| {
-            let work_item_place: WorkItemPlace = if arrival_index < places as usize {
-                WorkItemPlace::InWork
-            } else {
-                WorkItemPlace::Waiting
-            };
-            (work_item_at_step, work_item_place)
-        })
+        .map(
+            |(arrival_index, work_item_at_step): (usize, WorkItemAtStep<'_>)| {
+                let work_item_place: WorkItemPlace = if arrival_index < places as usize {
+                    WorkItemPlace::InWork
+                } else {
+                    WorkItemPlace::Waiting
+                };
+                (work_item_at_step, work_item_place)
+            },
+        )
         .collect()
 }
 
@@ -51,23 +53,28 @@ mod tests {
     fn places_of(arrivals: &[Arrival], places: u32) -> Vec<(i64, WorkItemPlace)> {
         let work_items: Vec<WorkItem> = arrivals
             .iter()
-            .map(|&(work_item_id, _)| work_item(work_item_id))
+            .map(|&(work_item_id, _): &(i64, DateTime<Utc>)| work_item(work_item_id))
             .collect();
         let work_items_with_history: Vec<WorkItemWithHistory<'_>> =
             work_items.iter().map(without_history).collect();
         let work_items_at_step: Vec<WorkItemAtStep<'_>> = work_items_with_history
             .iter()
             .zip(arrivals)
-            .map(|(work_item_with_history, &(_, entered_at))| {
-                at_first_step(work_item_with_history, entered_at)
-            })
+            .map(
+                |(work_item_with_history, &(_, entered_at)): (
+                    &WorkItemWithHistory<'_>,
+                    &(i64, DateTime<Utc>),
+                )| { at_first_step(work_item_with_history, entered_at) },
+            )
             .collect();
         work_items_with_place(work_items_at_step, places)
             .into_iter()
-            .map(|(work_item_at_step, work_item_place)| {
-                let work_item: &WorkItem = work_item_at_step.work_item_with_history.work_item;
-                (work_item.id, work_item_place)
-            })
+            .map(
+                |(work_item_at_step, work_item_place): (WorkItemAtStep<'_>, WorkItemPlace)| {
+                    let work_item: &WorkItem = work_item_at_step.work_item_with_history.work_item;
+                    (work_item.id, work_item_place)
+                },
+            )
             .collect()
     }
 

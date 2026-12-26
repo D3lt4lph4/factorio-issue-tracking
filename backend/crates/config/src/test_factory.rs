@@ -31,7 +31,7 @@ impl FactoryBuilder for Factory {
 pub fn factories_named(factory_names: &[&str]) -> Vec<Factory> {
     (1..)
         .zip(factory_names)
-        .map(|(column_number, factory_name)| Factory {
+        .map(|(column_number, factory_name): (u32, &&str)| Factory {
             zone: Zone {
                 column_number,
                 row_number: 1,

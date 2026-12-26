@@ -7,7 +7,7 @@ pub fn reviewers_json(usernames: &[String]) -> Vec<Value> {
     usernames
         .iter()
         .enumerate()
-        .map(|(user_index, username)| user_json(user_index, username))
+        .map(|(user_index, username): (usize, &String)| user_json(user_index, username))
         .collect()
 }
 
@@ -16,7 +16,7 @@ pub fn assignees_json(usernames: &[String]) -> Vec<Value> {
     usernames
         .iter()
         .enumerate()
-        .map(|(user_index, username)| {
+        .map(|(user_index, username): (usize, &String)| {
             let mut assignee_json: serde_json::Value = user_json(user_index, username);
             assignee_json["web_url"] = json!(format!("{WEB_ADDRESS}/{username}"));
             assignee_json

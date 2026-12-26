@@ -1,6 +1,7 @@
 //! An item at a station, as the floor shows it: what its work item says, how late it is, its warnings and its merge requests.
 
 use crate::work_item_with_history::WorkItemWithHistory;
+use factory_domain::merge_request::MergeRequest;
 use factory_domain::step::Step;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
@@ -81,7 +82,7 @@ pub fn floor_work_item(
         work_item_merge_requests: work_item_with_history
             .merge_requests
             .iter()
-            .map(|merge_request| WorkItemMergeRequest {
+            .map(|merge_request: &&MergeRequest| WorkItemMergeRequest {
                 repository: merge_request.repository.clone(),
                 web_url: merge_request.web_url.clone(),
                 reviewers: merge_request.reviewers.clone(),

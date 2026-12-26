@@ -85,7 +85,9 @@ fn validate_lines(written_lines: &IndexMap<String, WrittenLine>) -> Validated<Ve
     all_sound(
         written_lines
             .iter()
-            .map(|(line_key, written_line)| validate_line(line_key, written_line)),
+            .map(|(line_key, written_line): (&String, &WrittenLine)| {
+                validate_line(line_key, written_line)
+            }),
     )
 }
 
@@ -121,6 +123,7 @@ fn validate_between_parts(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::placed_fault::PlacedFault;
 
     /// A floor of two factories and two lines, sound in every part.
     const SOUND: &str = r#"
@@ -158,7 +161,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
             serde_yaml_ng::from_str(&text).unwrap();
         faults_of(&validate_floor_configuration(&written_floor_configuration))
             .iter()
-            .map(|placed_fault| placed_fault.configuration_place.to_string())
+            .map(|placed_fault: &PlacedFault| placed_fault.configuration_place.to_string())
             .collect()
     }
 

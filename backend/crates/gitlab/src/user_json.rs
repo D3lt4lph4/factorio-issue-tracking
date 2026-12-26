@@ -9,6 +9,6 @@ pub(crate) struct UserJson {
 pub(crate) fn usernames(users_json: Vec<UserJson>) -> Vec<String> {
     users_json
         .into_iter()
-        .map(|user_json| user_json.username)
+        .map(|user_json: UserJson| user_json.username)
         .collect()
 }

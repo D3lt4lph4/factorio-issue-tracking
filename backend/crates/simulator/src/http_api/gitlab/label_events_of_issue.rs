@@ -28,7 +28,7 @@ pub async fn label_events_of_issue(
     let label_events_json: Vec<serde_json::Value> = world
         .label_changes
         .iter()
-        .filter(|label_change| label_change.issue_id == issue.id)
+        .filter(|label_change: &&LabelChange| label_change.issue_id == issue.id)
         .map(label_event_json)
         .collect();
     page_of_list(label_events_json, &page_query)

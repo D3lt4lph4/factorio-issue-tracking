@@ -1,7 +1,9 @@
 //! How many work items left each line through each of its exits.
 
+use crate::positioned_work_item::PositionedWorkItem;
 use chrono::{DateTime, Utc};
 use factory_domain::label::Label;
+use factory_domain::line::Exit;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
@@ -29,7 +31,7 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
         .exits
         .iter()
         .enumerate()
-        .map(|(exit_index, exit)| {
+        .map(|(exit_index, exit): (usize, &Exit)| {
             let work_item_position_in_exit: WorkItemPosition = WorkItemPosition::InExit {
                 line_index,
                 exit_index,
@@ -39,10 +41,10 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
                 work_item_count: positioned_floor
                     .positioned_work_items
                     .iter()
-                    .filter(|positioned_work_item| {
+                    .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
                         positioned_work_item.work_item_position == work_item_position_in_exit
                     })
-                    .filter(|positioned_work_item| {
+                    .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
                         counts_in_exit(
                             positioned_work_item.work_item_with_history.work_item,
                             positioned_floor.snapshot_period.released_since,

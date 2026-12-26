@@ -1,3 +1,4 @@
+use factory_config::StoredDocumentError;
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -19,7 +20,7 @@ pub async fn export_floor_configuration(
     let yaml_text: String = yaml_of_document(
         &checked_configuration.saved_floor_configuration.document,
     )
-    .map_err(|error| {
+    .map_err(|error: StoredDocumentError| {
         ApiError::logged(
             FailedAction {
                 route: "GET /api/floor-configuration/factory.yaml",

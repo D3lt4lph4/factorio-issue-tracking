@@ -24,7 +24,7 @@ pub fn next_step(
             let fed_line_index: usize = floor_configuration
                 .lines
                 .iter()
-                .position(|line| &line.key == line_key)?;
+                .position(|line: &Line| &line.key == line_key)?;
             (!floor_configuration.lines[fed_line_index].steps.is_empty()).then_some(StepAddress {
                 line_index: fed_line_index,
                 step_index: 0,

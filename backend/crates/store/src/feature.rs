@@ -79,7 +79,7 @@ fn from_row(row: PgRow) -> Result<Feature, sqlx::Error> {
         title: row.try_get("title")?,
         web_url: row.try_get("web_url")?,
         state: state_word
-            .map(|word| FeatureState::from_stored_word(&word, "state"))
+            .map(|word: String| FeatureState::from_stored_word(&word, "state"))
             .transpose()?,
         synced_at: row.try_get("synced_at")?,
     })

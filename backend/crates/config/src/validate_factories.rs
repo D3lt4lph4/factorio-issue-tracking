@@ -16,14 +16,11 @@ pub fn validate_factories(written_factories: &[WrittenFactory]) -> Validated<Vec
         let factories_place: ConfigurationPlace = ConfigurationPlace::section("factories");
         return Err(vec![ConfigurationFault::NoFactories.at(factories_place)]);
     }
-    let factories: Vec<Factory> = all_sound(
-        written_factories
-            .iter()
-            .enumerate()
-            .map(|(factory_index, written_factory)| {
-                validate_factory(factory_index, written_factory)
-            }),
-    )?;
+    let factories: Vec<Factory> = all_sound(written_factories.iter().enumerate().map(
+        |(factory_index, written_factory): (usize, &WrittenFactory)| {
+            validate_factory(factory_index, written_factory)
+        },
+    ))?;
     sound_unless([shared_names(&factories), shared_zones(&factories)].concat())?;
     Ok(factories)
 }
@@ -164,7 +161,7 @@ mod tests {
         let factory_names: Vec<String> = validate_factories(&written_factories)
             .unwrap()
             .into_iter()
-            .map(|factory| factory.name)
+            .map(|factory: Factory| factory.name)
             .collect();
         assert_eq!(factory_names, ["Main", "From us"]);
     }

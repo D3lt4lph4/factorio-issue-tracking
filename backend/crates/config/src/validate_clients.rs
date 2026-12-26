@@ -1,6 +1,7 @@
 use factory_domain::client::Client;
 use factory_domain::label::Label;
 use factory_domain::line::Line;
+use factory_domain::line::LineOnly;
 use indexmap::IndexMap;
 
 use crate::configuration_fault::ConfigurationFault;
@@ -14,11 +15,11 @@ use crate::written_floor_configuration::WrittenClient;
 pub fn validate_clients(
     written_clients: &IndexMap<String, WrittenClient>,
 ) -> Validated<Vec<Client>> {
-    all_sound(
-        written_clients
-            .iter()
-            .map(|(client_key, written_client)| validate_client(client_key, written_client)),
-    )
+    all_sound(written_clients.iter().map(
+        |(client_key, written_client): (&String, &WrittenClient)| {
+            validate_client(client_key, written_client)
+        },
+    ))
 }
 
 /// A client is told by a label, by projects, or both.
@@ -27,7 +28,7 @@ fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validate
         .label
         .as_deref()
         .map(Label::from)
-        .filter(|label| !label.is_blank());
+        .filter(|label: &Label| !label.is_blank());
     sound_unless(
         [
             client_without_label_or_project(client_key, label.as_ref(), written_client),
@@ -64,8 +65,8 @@ fn invalid_client_projects(client_key: &str, project_paths: &[String]) -> Vec<Pl
     project_paths
         .iter()
         .enumerate()
-        .filter(|(_, project_path)| !is_full_gitlab_path(project_path))
-        .map(|(project_index, project_path)| {
+        .filter(|(_, project_path): &(usize, &String)| !is_full_gitlab_path(project_path))
+        .map(|(project_index, project_path): (usize, &String)| {
             let projects_place: ConfigurationPlace = ConfigurationPlace::section("clients")
                 .key(client_key)
                 .key("projects");
@@ -82,8 +83,13 @@ fn invalid_client_projects(client_key: &str, project_paths: &[String]) -> Vec<Pl
 pub fn validate_line_clients(lines: &[Line], clients: &[Client]) -> Validated<()> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
-        if let Some(client_key) = line.only.as_ref().and_then(|only| only.client.as_ref())
-            && !clients.iter().any(|client| &client.key == client_key)
+        if let Some(client_key) = line
+            .only
+            .as_ref()
+            .and_then(|only: &LineOnly| only.client.as_ref())
+            && !clients
+                .iter()
+                .any(|client: &Client| &client.key == client_key)
         {
             let line_place: ConfigurationPlace = ConfigurationPlace::line(&line.key);
             placed_faults.push(
@@ -110,7 +116,7 @@ mod tests {
             label: Some("Acme".to_string()),
             projects: project_paths
                 .iter()
-                .map(|project_path| project_path.to_string())
+                .map(|project_path: &&str| project_path.to_string())
                 .collect(),
         }
     }

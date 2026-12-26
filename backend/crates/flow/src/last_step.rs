@@ -4,6 +4,8 @@ use crate::line_taking_work_item::TakingLine;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
+use factory_domain::line::Line;
+use factory_domain::step::Step;
 use factory_domain::work_item::WorkItem;
 
 use crate::label_added_at::label_added_at;
@@ -18,22 +20,25 @@ pub fn last_step(
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<StepAddress> {
-    let taking_lines: Vec<TakingLine<'_>> = first_taking_lines(floor_configuration, |line| {
-        // The category may have been removed since; an item carrying the category of another line was never on this one.
-        let takes_by_category: bool = category_takes(line, work_item)
-            || !carries_another_category(floor_configuration, line, work_item);
-        restriction_takes(floor_configuration, line, work_item) && takes_by_category
-    });
+    let taking_lines: Vec<TakingLine<'_>> =
+        first_taking_lines(floor_configuration, |line: &Line| {
+            // The category may have been removed since; an item carrying the category of another line was never on this one.
+            let takes_by_category: bool = category_takes(line, work_item)
+                || !carries_another_category(floor_configuration, line, work_item);
+            restriction_takes(floor_configuration, line, work_item) && takes_by_category
+        });
     let was_ever_carried = |label: &Label| {
         work_item.labels.contains(label)
-            || label_changes.iter().any(|label_change| {
+            || label_changes.iter().any(|label_change: &&LabelChange| {
                 label_change.action == LabelAction::Added && &label_change.label == label
             })
     };
     steps_of(&taking_lines)
-        .filter(|(_, step)| was_ever_carried(&step.label))
-        .max_by_key(|(_, step)| label_added_at(work_item, &step.label, label_changes))
-        .map(|(step_address, _)| step_address)
+        .filter(|(_, step): &(StepAddress, &Step)| was_ever_carried(&step.label))
+        .max_by_key(|(_, step): &(StepAddress, &Step)| {
+            label_added_at(work_item, &step.label, label_changes)
+        })
+        .map(|(step_address, _): (StepAddress, &Step)| step_address)
 }
 
 #[cfg(test)]

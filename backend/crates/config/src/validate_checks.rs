@@ -10,14 +10,11 @@ use crate::written_floor_configuration::WrittenCheck;
 
 /// Everything about the checks that can be told without looking at the lines.
 pub fn validate_checks(written_checks: &[WrittenCheck]) -> Validated<Vec<Check>> {
-    all_sound(
-        written_checks
-            .iter()
-            .enumerate()
-            .map(|(check_index, written_check)| {
-                validate_check(check_place(check_index), check_index + 1, written_check)
-            }),
-    )
+    all_sound(written_checks.iter().enumerate().map(
+        |(check_index, written_check): (usize, &WrittenCheck)| {
+            validate_check(check_place(check_index), check_index + 1, written_check)
+        },
+    ))
 }
 
 /// A check needs a name and a pattern that is a regular expression.
@@ -72,10 +69,11 @@ pub fn validate_check_scopes(checks: &[Check], lines: &[Line]) -> Validated<()> 
     let placed_faults: Vec<PlacedFault> = checks
         .iter()
         .enumerate()
-        .filter(|(_, check)| {
-            check.applies_to != ALL_LINES && !lines.iter().any(|line| line.key == check.applies_to)
+        .filter(|(_, check): &(usize, &Check)| {
+            check.applies_to != ALL_LINES
+                && !lines.iter().any(|line: &Line| line.key == check.applies_to)
         })
-        .map(|(check_index, check)| {
+        .map(|(check_index, check): (usize, &Check)| {
             ConfigurationFault::UnknownCheckScope {
                 check_name: check.name.clone(),
                 check_scope: check.applies_to.clone(),

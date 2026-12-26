@@ -82,13 +82,13 @@ mod tests {
     use super::*;
 
     fn settings_from_flags(arguments: &[&str]) -> Result<SimulatorSettings, String> {
-        read_settings(&command_line(arguments), |_| None)
+        read_settings(&command_line(arguments), |_: &str| None)
     }
 
     fn command_line(arguments: &[&str]) -> Vec<String> {
         arguments
             .iter()
-            .map(|argument| argument.to_string())
+            .map(|argument: &&str| argument.to_string())
             .collect()
     }
 
@@ -148,22 +148,23 @@ mod tests {
 
     #[test]
     fn every_environment_variable_sets_its_setting() {
-        let settings: Result<SimulatorSettings, String> = read_settings(&[], |variable_name| {
-            let given_text: &str = match variable_name {
-                "SIMULATOR_PORT" => "11",
-                "SIMULATOR_SEED" => "12",
-                "SIMULATOR_ADVANCE_EVERY_SECONDS" => "13",
-                "FACTORY_CONFIG" => "other.yaml",
-                "DATABASE_URL" => "postgres://other",
-                "SIMULATOR_OPEN_WORK_ITEMS_PER_FEEDING_LINE" => "14",
-                "SIMULATOR_STORED_WORK_ITEMS" => "15",
-                "SIMULATOR_CLOSED_WORK_ITEMS_PER_LINE" => "16",
-                "SIMULATOR_FEATURES" => "17",
-                "SIMULATOR_HISTORY_DAYS" => "18",
-                _ => return None,
-            };
-            Some(given_text.to_string())
-        });
+        let settings: Result<SimulatorSettings, String> =
+            read_settings(&[], |variable_name: &str| {
+                let given_text: &str = match variable_name {
+                    "SIMULATOR_PORT" => "11",
+                    "SIMULATOR_SEED" => "12",
+                    "SIMULATOR_ADVANCE_EVERY_SECONDS" => "13",
+                    "FACTORY_CONFIG" => "other.yaml",
+                    "DATABASE_URL" => "postgres://other",
+                    "SIMULATOR_OPEN_WORK_ITEMS_PER_FEEDING_LINE" => "14",
+                    "SIMULATOR_STORED_WORK_ITEMS" => "15",
+                    "SIMULATOR_CLOSED_WORK_ITEMS_PER_LINE" => "16",
+                    "SIMULATOR_FEATURES" => "17",
+                    "SIMULATOR_HISTORY_DAYS" => "18",
+                    _ => return None,
+                };
+                Some(given_text.to_string())
+            });
         assert_eq!(settings, Ok(settings_all_given()));
     }
 
@@ -186,7 +187,7 @@ mod tests {
         let seed_in_environment: u64 = 5;
         let settings: Result<SimulatorSettings, String> = read_settings(
             &command_line(&[&format!("--seed={seed_in_flag}")]),
-            |variable_name| {
+            |variable_name: &str| {
                 (variable_name == "SIMULATOR_SEED").then(|| seed_in_environment.to_string())
             },
         );
@@ -196,7 +197,7 @@ mod tests {
     #[test]
     fn an_empty_environment_variable_counts_as_not_given() {
         let settings: Result<SimulatorSettings, String> =
-            read_settings(&[], |_| Some(String::new()));
+            read_settings(&[], |_: &str| Some(String::new()));
         assert_eq!(settings, settings_from_flags(&[]));
     }
 

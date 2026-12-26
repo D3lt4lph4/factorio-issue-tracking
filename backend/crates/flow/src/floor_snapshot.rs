@@ -71,21 +71,25 @@ pub fn floor_snapshot(
 fn released_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
     positioned_work_items
         .iter()
-        .filter(|positioned_work_item| positioned_work_item.released_from_line_index.is_some())
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
+            positioned_work_item.released_from_line_index.is_some()
+        })
         .count() as u32
 }
 
 fn open_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
     positioned_work_items
         .iter()
-        .filter(|positioned_work_item| positioned_work_item.open_work_item_position().is_some())
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
+            positioned_work_item.open_work_item_position().is_some()
+        })
         .count() as u32
 }
 
 fn parked_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
     positioned_work_items
         .iter()
-        .filter(|positioned_work_item| {
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
             matches!(
                 positioned_work_item.open_work_item_position(),
                 Some(WorkItemPosition::Parked { .. })
@@ -97,7 +101,7 @@ fn parked_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
 fn off_floor_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
     positioned_work_items
         .iter()
-        .filter(|positioned_work_item| {
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
             positioned_work_item.open_work_item_position() == Some(WorkItemPosition::OffFloor)
         })
         .count() as u32
@@ -106,11 +110,14 @@ fn off_floor_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u3
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::StationFloor;
     use crate::line_floor::exit_count::ExitCount;
+    use crate::line_floor::floor_work_item::FloorWorkItem;
     use crate::line_floor::station_state::StationState;
     use crate::test_fixtures::*;
     use factory_domain::feature::Feature;
     use factory_domain::label::Label;
+    use factory_domain::line::Line;
     use factory_domain::work_item::WorkItem;
 
     fn floor_with_nothing_synced() -> FloorSnapshot {
@@ -136,7 +143,7 @@ mod tests {
         let line_keys: Vec<&str> = floor_snapshot
             .line_floors
             .iter()
-            .map(|line_floor| line_floor.key.as_str())
+            .map(|line_floor: &LineFloor| line_floor.key.as_str())
             .collect();
         assert_eq!(line_keys, vec!["spec", "dev", "empty"]);
     }
@@ -156,8 +163,9 @@ mod tests {
             floor_with_nothing_synced()
                 .line_floors
                 .iter()
-                .flat_map(|line_floor| &line_floor.station_floors)
-                .all(|station_floor| station_floor.station_state == StationState::Starved)
+                .flat_map(|line_floor: &LineFloor| &line_floor.station_floors)
+                .all(|station_floor: &StationFloor| station_floor.station_state
+                    == StationState::Starved)
         );
     }
 
@@ -377,8 +385,9 @@ mod tests {
     /// The support belts with a parked tank on the belt `haropa`, and work items of Haropa and of nobody in every place.
     fn floor_with_clients_everywhere() -> FloorSnapshot {
         floor_snapshot_of(
-            &support_belts_floor_configuration()
-                .changing_line("haropa", |line| line.with_parked_tank("support::stale")),
+            &support_belts_floor_configuration().changing_line("haropa", |line: Line| {
+                line.with_parked_tank("support::stale")
+            }),
             &synced_work_items(&[
                 // At a station: of Haropa told by its label, of Haropa told by its project, of nobody.
                 any_work_item().labelled(&["cat::support", "support::doing", "Haropa"]),
@@ -411,7 +420,7 @@ mod tests {
             station_at(line_floor_of(&floor_snapshot, line_key), "support::doing")
                 .floor_work_items
                 .iter()
-                .map(|floor_work_item| floor_work_item.client_key.clone())
+                .map(|floor_work_item: &FloorWorkItem| floor_work_item.client_key.clone())
                 .collect()
         };
         assert_eq!(client_keys_at_station("haropa"), vec![haropa(), haropa()]);

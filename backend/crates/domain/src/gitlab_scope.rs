@@ -19,11 +19,11 @@ impl GitlabScope {
         let groups = self
             .groups
             .iter()
-            .map(|path| GitlabScopePart::Group { path: path.clone() });
+            .map(|path: &String| GitlabScopePart::Group { path: path.clone() });
         let projects = self
             .projects
             .iter()
-            .map(|path| GitlabScopePart::Project { path: path.clone() });
+            .map(|path: &String| GitlabScopePart::Project { path: path.clone() });
         groups.chain(projects).collect()
     }
 }

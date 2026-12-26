@@ -18,12 +18,12 @@ pub fn validate_line_factories(lines: &[Line], factories: &[Factory]) -> Validat
 fn refuse_unknown_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
     let placed_faults: Vec<PlacedFault> = lines
         .iter()
-        .filter(|line| {
+        .filter(|line: &&Line| {
             !factories
                 .iter()
-                .any(|factory| factory.name == line.factory_name)
+                .any(|factory: &Factory| factory.name == line.factory_name)
         })
-        .map(|line| {
+        .map(|line: &Line| {
             ConfigurationFault::LineInUnknownFactory {
                 line_key: line.key.clone(),
                 factory_name: line.factory_name.clone(),
@@ -39,8 +39,12 @@ fn factories_without_line(lines: &[Line], factories: &[Factory]) -> Vec<PlacedFa
     factories
         .iter()
         .enumerate()
-        .filter(|(_, factory)| !lines.iter().any(|line| line.factory_name == factory.name))
-        .map(|(factory_index, factory)| {
+        .filter(|(_, factory): &(usize, &Factory)| {
+            !lines
+                .iter()
+                .any(|line: &Line| line.factory_name == factory.name)
+        })
+        .map(|(factory_index, factory): (usize, &Factory)| {
             ConfigurationFault::FactoryWithoutLine {
                 factory_name: factory.name.clone(),
             }
@@ -55,7 +59,9 @@ fn feeds_between_factories(lines: &[Line]) -> Vec<PlacedFault> {
         if let LineDestination::Feeds {
             line: target_line_key,
         } = &line.destination
-            && let Some(target_line) = lines.iter().find(|other| &other.key == target_line_key)
+            && let Some(target_line) = lines
+                .iter()
+                .find(|other: &&Line| &other.key == target_line_key)
             && target_line.factory_name != line.factory_name
         {
             placed_faults.push(

@@ -24,7 +24,7 @@ fn every_message(placed_faults: &[PlacedFault]) -> String {
     }
     let message_lines: String = placed_faults
         .iter()
-        .map(|placed_fault| format!("\n- {}", placed_fault.configuration_fault))
+        .map(|placed_fault: &PlacedFault| format!("\n- {}", placed_fault.configuration_fault))
         .collect();
     format!(
         "the configuration has {} faults:{message_lines}",

@@ -36,7 +36,7 @@ pub struct StrayWorkItem {
 pub fn stray_work_items(
     mut work_items_with_history: Vec<&WorkItemWithHistory>,
 ) -> Vec<StrayWorkItem> {
-    work_items_with_history.sort_by_key(|work_item_with_history| {
+    work_items_with_history.sort_by_key(|work_item_with_history: &&WorkItemWithHistory<'_>| {
         let work_item: &WorkItem = work_item_with_history.work_item;
         (work_item.updated_at, work_item.id)
     });
@@ -140,7 +140,7 @@ mod tests {
     fn ids_and_feature_ids(stray_work_items: &[StrayWorkItem]) -> Vec<(i64, Vec<i64>)> {
         stray_work_items
             .iter()
-            .map(|stray_work_item| {
+            .map(|stray_work_item: &StrayWorkItem| {
                 (
                     stray_work_item.work_item_id,
                     stray_work_item.feature_ids.clone(),

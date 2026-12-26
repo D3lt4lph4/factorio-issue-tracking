@@ -2,6 +2,7 @@
 //! whose projects contain the project of the item.
 
 use factory_domain::client::Client;
+use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 
 use crate::path_below::path_below;
@@ -13,10 +14,10 @@ pub fn client_of<'a>(clients: &'a [Client], work_item: &WorkItem) -> Option<&'a 
         client
             .label
             .as_ref()
-            .is_some_and(|label| work_item.labels.contains(label))
+            .is_some_and(|label: &Label| work_item.labels.contains(label))
     };
     let in_project = |client: &&Client| {
-        client.projects.iter().any(|client_path| {
+        client.projects.iter().any(|client_path: &String| {
             // A client may be given one project: its path then is the path of the project itself.
             work_item.project_path == *client_path
                 || path_below(client_path, &work_item.project_path).is_some()
@@ -51,7 +52,7 @@ mod tests {
     /// The key of the client of a work item with these labels, in that project.
     fn key_of(labels: &[&str], project_path: &str) -> Option<String> {
         let work_item: WorkItem = any_work_item().labelled(labels).in_project(project_path);
-        client_of(&clients(), &work_item).map(|client| client.key.clone())
+        client_of(&clients(), &work_item).map(|client: &Client| client.key.clone())
     }
 
     #[test]

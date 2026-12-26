@@ -71,7 +71,7 @@ impl WorldBeingFilled<'_> {
 fn bottleneck_step_index(steps: &[Step]) -> Option<usize> {
     steps
         .iter()
-        .position(|step| !step.requires.is_empty())
+        .position(|step: &Step| !step.requires.is_empty())
         .or((steps.len() > 1).then_some(1))
 }
 

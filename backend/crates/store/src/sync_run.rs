@@ -1,6 +1,7 @@
 use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
 use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row};
+use std::num::TryFromIntError;
 
 use crate::error::StoreError;
 use crate::stored_word::StoredWord;
@@ -129,7 +130,7 @@ pub async fn last_succeeded(database: &PgPool) -> Result<Option<SyncRun>, StoreE
 }
 
 fn count_as_sql_integer(count: u32) -> Result<i32, sqlx::Error> {
-    i32::try_from(count).map_err(|error| sqlx::Error::Encode(error.into()))
+    i32::try_from(count).map_err(|error: TryFromIntError| sqlx::Error::Encode(error.into()))
 }
 
 fn from_row(row: PgRow) -> Result<SyncRun, sqlx::Error> {
@@ -167,7 +168,7 @@ fn count_in_column(row: &PgRow, column: &str) -> Result<Option<u32>, sqlx::Error
     count
         .map(u32::try_from)
         .transpose()
-        .map_err(|error| sqlx::Error::ColumnDecode {
+        .map_err(|error: TryFromIntError| sqlx::Error::ColumnDecode {
             index: column.to_string(),
             source: error.into(),
         })

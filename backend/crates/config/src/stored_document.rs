@@ -18,13 +18,16 @@ pub fn document_of(written_floor_configuration: &WrittenFloorConfiguration) -> S
 /// The configuration written in the document; the fault says where the document has not the shape of one.
 pub fn written_in_document(document: &str) -> Result<WrittenFloorConfiguration, PlacedFault> {
     let mut deserializer: Deserializer<StrRead> = serde_json::Deserializer::from_str(document);
-    let written_floor_configuration: WrittenFloorConfiguration =
-        serde_path_to_error::deserialize(&mut deserializer)
-            .map_err(|error| unexpected_shape(error.inner()).at(place_of_path(error.path())))?;
+    let written_floor_configuration: WrittenFloorConfiguration = serde_path_to_error::deserialize(
+        &mut deserializer,
+    )
+    .map_err(|error: serde_path_to_error::Error<serde_json::Error>| {
+        unexpected_shape(error.inner()).at(place_of_path(error.path()))
+    })?;
     // Nothing may follow the configuration.
-    deserializer
-        .end()
-        .map_err(|error| unexpected_shape(&error).at(ConfigurationPlace::whole_configuration()))?;
+    deserializer.end().map_err(|error: serde_json::Error| {
+        unexpected_shape(&error).at(ConfigurationPlace::whole_configuration())
+    })?;
     Ok(written_floor_configuration)
 }
 
@@ -52,7 +55,7 @@ pub enum StoredDocumentError {
 fn place_of_path(path: &serde_path_to_error::Path) -> ConfigurationPlace {
     path.iter().fold(
         ConfigurationPlace::whole_configuration(),
-        |place, segment| match segment {
+        |place: ConfigurationPlace, segment: &Segment| match segment {
             Segment::Seq { index } => place.list_position(*index),
             Segment::Map { key } => place.key(key),
             // The document has no enumeration, and an unknown segment names nothing.

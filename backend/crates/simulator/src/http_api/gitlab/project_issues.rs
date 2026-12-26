@@ -1,3 +1,4 @@
+use crate::world::issue::Issue;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 
@@ -16,7 +17,7 @@ pub async fn project_issues(
             "listing the issues of the project `{project_path}`: it is not in the configuration"
         ));
     }
-    issue_listing(&simulator_state, &issue_list_query, |issue| {
+    issue_listing(&simulator_state, &issue_list_query, |issue: &Issue| {
         issue.project_path == project_path
     })
 }

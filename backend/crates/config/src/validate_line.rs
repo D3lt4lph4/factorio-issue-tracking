@@ -2,6 +2,10 @@ mod named_label;
 mod validate_step;
 mod validate_storage;
 
+use crate::written_floor_configuration::WrittenExit;
+use crate::written_floor_configuration::WrittenParkedTank;
+use crate::written_floor_configuration::WrittenStep;
+use crate::written_floor_configuration::WrittenStorage;
 use factory_domain::check::ALL_LINES;
 use factory_domain::label::Label;
 use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
@@ -79,13 +83,11 @@ fn validated_steps(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<
             .at(ConfigurationPlace::line(line_key).key("steps")),
         ]);
     }
-    all_sound(
-        written_line
-            .steps
-            .iter()
-            .enumerate()
-            .map(|(step_index, written_step)| validate_step(line_key, step_index, written_step)),
-    )
+    all_sound(written_line.steps.iter().enumerate().map(
+        |(step_index, written_step): (usize, &WrittenStep)| {
+            validate_step(line_key, step_index, written_step)
+        },
+    ))
 }
 
 /// A line need not have a storage.
@@ -93,7 +95,7 @@ fn validated_storage(line_key: &str, written_line: &WrittenLine) -> Validated<Op
     written_line
         .storage
         .as_ref()
-        .map(|written_storage| validate_storage(line_key, written_storage))
+        .map(|written_storage: &WrittenStorage| validate_storage(line_key, written_storage))
         .transpose()
 }
 
@@ -154,7 +156,7 @@ fn flows_on_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault>
     written_line
         .flows
         .iter()
-        .map(|flow| {
+        .map(|flow: &String| {
             ConfigurationFault::FlowsOnLine {
                 line_key: line_key.to_string(),
                 flow: flow.clone(),
@@ -200,7 +202,7 @@ fn validated_factory_name(line_key: &str, written_line: &WrittenLine) -> Validat
         .factory_name
         .as_deref()
         .map(str::trim)
-        .filter(|factory_name| !factory_name.is_empty())
+        .filter(|factory_name: &&str| !factory_name.is_empty())
         .map(str::to_string)
         .ok_or_else(|| {
             vec![
@@ -214,28 +216,24 @@ fn validated_factory_name(line_key: &str, written_line: &WrittenLine) -> Validat
 
 fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<Exit>> {
     let exits_place: ConfigurationPlace = ConfigurationPlace::line(line_key).key("exits");
-    all_sound(
-        written_line
-            .exits
-            .iter()
-            .enumerate()
-            .map(|(exit_index, written_exit)| {
-                let label: Label = Label::from(written_exit.label.as_str());
-                let named_label: NamedLabel = NamedLabel {
-                    line_key,
-                    line_part: "exit",
-                    list_position: exit_index,
-                    name: &written_exit.name,
-                    label: &label,
-                    configuration_place: exits_place.clone().list_position(exit_index),
-                };
-                sound_unless(named_label.faults())?;
-                Ok(Exit {
-                    name: written_exit.name.clone(),
-                    label,
-                })
-            }),
-    )
+    all_sound(written_line.exits.iter().enumerate().map(
+        |(exit_index, written_exit): (usize, &WrittenExit)| {
+            let label: Label = Label::from(written_exit.label.as_str());
+            let named_label: NamedLabel = NamedLabel {
+                line_key,
+                line_part: "exit",
+                list_position: exit_index,
+                name: &written_exit.name,
+                label: &label,
+                configuration_place: exits_place.clone().list_position(exit_index),
+            };
+            sound_unless(named_label.faults())?;
+            Ok(Exit {
+                name: written_exit.name.clone(),
+                label,
+            })
+        },
+    ))
 }
 
 /// The labels checks take any `only` for a restriction, so one that restricts nothing would let two lines share a label.
@@ -265,7 +263,7 @@ fn validated_parked_tanks(
 ) -> Validated<Vec<ParkedTank>> {
     let parked_place: ConfigurationPlace = ConfigurationPlace::line(line_key).key("parked");
     all_sound(written_line.parked.iter().enumerate().map(
-        |(parked_tank_index, written_parked_tank)| {
+        |(parked_tank_index, written_parked_tank): (usize, &WrittenParkedTank)| {
             let label: Label = Label::from(written_parked_tank.label.as_str());
             let named_label: NamedLabel = NamedLabel {
                 line_key,

@@ -36,5 +36,5 @@ fn required(name: &'static str) -> Result<String, EnvironmentError> {
 fn optional(name: &str) -> Option<String> {
     std::env::var(name)
         .ok()
-        .filter(|setting| !setting.is_empty())
+        .filter(|setting: &String| !setting.is_empty())
 }

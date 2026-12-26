@@ -7,6 +7,7 @@ mod router_answer;
 
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_simulator::world::World;
+use serde_json::Value;
 use std::fmt::Write;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -54,7 +55,7 @@ async fn the_status_with_the_ids_answered_to_each_path_is_the_recorded_one() {
 
     let answers_text: String = tokio::task::spawn_blocking(move || {
         ASKED_PATHS
-            .map(|path| write_answer_in_short(simulator_address, path))
+            .map(|path: &str| write_answer_in_short(simulator_address, path))
             .concat()
     })
     .await
@@ -96,7 +97,7 @@ fn write_answer_in_short(simulator_address: SocketAddr, path: &str) -> String {
     let listed_ids: Vec<String> = router_answer
         .listed_json()
         .iter()
-        .map(|listed_json| listed_json["id"].to_string())
+        .map(|listed_json: &Value| listed_json["id"].to_string())
         .collect();
     format!(
         "{path}\n  {status_line}, x-total {}, x-next-page {:?}, ids {}\n",

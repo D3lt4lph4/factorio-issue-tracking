@@ -20,7 +20,7 @@ impl World {
         let issue_count_in_project: usize = self
             .issues
             .iter()
-            .filter(|issue| issue.project_path == new_issue.project_path)
+            .filter(|issue: &&Issue| issue.project_path == new_issue.project_path)
             .count();
         self.issues.push(Issue {
             id: issue_id,
@@ -48,10 +48,11 @@ mod tests {
     #[test]
     fn issues_are_numbered_within_their_project() {
         let mut world: World = empty_world();
-        let issue_iids: [i64; 3] = ["acme/app", "acme/site", "acme/app"].map(|project_path| {
-            let issue_id: i64 = example_issue().in_project(project_path).add_to(&mut world);
-            world.issue(issue_id).iid
-        });
+        let issue_iids: [i64; 3] =
+            ["acme/app", "acme/site", "acme/app"].map(|project_path: &str| {
+                let issue_id: i64 = example_issue().in_project(project_path).add_to(&mut world);
+                world.issue(issue_id).iid
+            });
         assert_eq!(issue_iids, [1, 1, 2]);
     }
 

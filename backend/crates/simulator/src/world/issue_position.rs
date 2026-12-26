@@ -1,5 +1,9 @@
 use chrono::{DateTime, Utc};
 use factory_domain::label::Label;
+use factory_domain::line::Exit;
+use factory_domain::line::Line;
+use factory_domain::step::Step;
+use factory_domain::storage::Storage;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -30,11 +34,11 @@ pub fn position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> IssuePosition
 
 fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
     let mut lines = gitlab_layout.lines().enumerate();
-    lines.find_map(|(line_index, line)| {
+    lines.find_map(|(line_index, line): (usize, &Line)| {
         let exit_index: usize = line
             .exits
             .iter()
-            .position(|exit| issue.has_label(&exit.label))?;
+            .position(|exit: &Exit| issue.has_label(&exit.label))?;
         Some(IssuePosition::InExit {
             line_index,
             exit_index,
@@ -44,11 +48,11 @@ fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 
 fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
     let mut lines_from_the_last = gitlab_layout.lines().enumerate().rev();
-    lines_from_the_last.find_map(|(line_index, line)| {
+    lines_from_the_last.find_map(|(line_index, line): (usize, &Line)| {
         let step_index: usize = line
             .steps
             .iter()
-            .rposition(|step| issue.has_label(&step.label))?;
+            .rposition(|step: &Step| issue.has_label(&step.label))?;
         Some(IssuePosition::AtStep(StepAddress {
             line_index,
             step_index,
@@ -57,10 +61,10 @@ fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 }
 
 fn storage_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    let line_index: usize = gitlab_layout.lines().position(|line| {
+    let line_index: usize = gitlab_layout.lines().position(|line: &Line| {
         line.storage
             .as_ref()
-            .is_some_and(|storage| issue.has_label(&storage.label))
+            .is_some_and(|storage: &Storage| issue.has_label(&storage.label))
     })?;
     Some(IssuePosition::InStorage { line_index })
 }
@@ -82,7 +86,8 @@ impl World {
         let step_label: &Label = &gitlab_layout.step_at(step_address).label;
         let mut issue_ids: Vec<i64> =
             self.open_issue_ids_at(gitlab_layout, IssuePosition::AtStep(step_address));
-        issue_ids.sort_by_key(|&issue_id| (self.label_added_at(issue_id, step_label), issue_id));
+        issue_ids
+            .sort_by_key(|&issue_id: &i64| (self.label_added_at(issue_id, step_label), issue_id));
         issue_ids
     }
 
@@ -98,7 +103,7 @@ impl World {
     /// The open issues at any step, in the order they were created.
     pub fn open_issues_at_steps(&self, gitlab_layout: &GitlabLayout) -> Vec<IssueAtStep> {
         self.open_issues()
-            .filter_map(|issue| match position_of(gitlab_layout, issue) {
+            .filter_map(|issue: &Issue| match position_of(gitlab_layout, issue) {
                 IssuePosition::AtStep(step_address) => Some(IssueAtStep {
                     issue_id: issue.id,
                     step_address,
@@ -114,13 +119,15 @@ impl World {
         issue_position: IssuePosition,
     ) -> Vec<i64> {
         self.open_issues()
-            .filter(|issue| position_of(gitlab_layout, issue) == issue_position)
-            .map(|issue| issue.id)
+            .filter(|issue: &&Issue| position_of(gitlab_layout, issue) == issue_position)
+            .map(|issue: &Issue| issue.id)
             .collect()
     }
 
     fn open_issues(&self) -> impl Iterator<Item = &Issue> {
-        self.issues.iter().filter(|issue| !issue.is_closed())
+        self.issues
+            .iter()
+            .filter(|issue: &&Issue| !issue.is_closed())
     }
 
     /// When the issue entered the step it is or was at.

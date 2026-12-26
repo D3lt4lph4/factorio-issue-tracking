@@ -26,7 +26,10 @@ impl PageQuery {
 }
 
 fn positive_number(given_text: Option<&str>) -> Option<usize> {
-    given_text?.parse().ok().filter(|number| *number > 0)
+    given_text?
+        .parse()
+        .ok()
+        .filter(|number: &usize| *number > 0)
 }
 
 /// One page of a list endpoint, as GitLab answers: what is on the page, `x-next-page` (empty on the last page) and `x-total`.

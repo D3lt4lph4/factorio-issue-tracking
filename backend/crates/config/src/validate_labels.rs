@@ -1,3 +1,7 @@
+use factory_domain::line::Exit;
+use factory_domain::line::ParkedTank;
+use factory_domain::step::Step;
+use factory_domain::storage::Storage;
 use std::collections::HashMap;
 
 use factory_domain::label::Label;
@@ -58,7 +62,7 @@ fn step_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
     line.steps
         .iter()
         .enumerate()
-        .map(|(step_index, step)| LabelUse {
+        .map(|(step_index, step): (usize, &Step)| LabelUse {
             label: &step.label,
             description: format!("step `{}` of line `{}`", step.name, line.key),
             configuration_place: ConfigurationPlace::line(&line.key)
@@ -73,7 +77,7 @@ fn exit_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
     line.exits
         .iter()
         .enumerate()
-        .map(|(exit_index, exit)| LabelUse {
+        .map(|(exit_index, exit): (usize, &Exit)| LabelUse {
             label: &exit.label,
             description: format!("exit `{}` of line `{}`", exit.name, line.key),
             configuration_place: ConfigurationPlace::line(&line.key)
@@ -88,7 +92,7 @@ fn exit_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
 fn storage_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
     line.storage
         .iter()
-        .map(|storage| LabelUse {
+        .map(|storage: &Storage| LabelUse {
             label: &storage.label,
             description: format!("storage `{}` of line `{}`", storage.name, line.key),
             configuration_place: ConfigurationPlace::line(&line.key).key("storage"),
@@ -101,14 +105,16 @@ fn parked_tank_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
     line.parked
         .iter()
         .enumerate()
-        .map(|(parked_tank_index, parked_tank)| LabelUse {
-            label: &parked_tank.label,
-            description: format!("parked tank `{}` of line `{}`", parked_tank.name, line.key),
-            configuration_place: ConfigurationPlace::line(&line.key)
-                .key("parked")
-                .list_position(parked_tank_index),
-            line,
-        })
+        .map(
+            |(parked_tank_index, parked_tank): (usize, &ParkedTank)| LabelUse {
+                label: &parked_tank.label,
+                description: format!("parked tank `{}` of line `{}`", parked_tank.name, line.key),
+                configuration_place: ConfigurationPlace::line(&line.key)
+                    .key("parked")
+                    .list_position(parked_tank_index),
+                line,
+            },
+        )
         .collect()
 }
 
@@ -383,7 +389,7 @@ mod tests {
         ];
         let messages: Vec<String> = faults_of(&validate_labels(&lines))
             .iter()
-            .map(|placed_fault| placed_fault.configuration_fault.to_string())
+            .map(|placed_fault: &PlacedFault| placed_fault.configuration_fault.to_string())
             .collect();
         assert_eq!(
             messages,

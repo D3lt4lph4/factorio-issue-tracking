@@ -63,7 +63,7 @@ impl World {
     pub fn issue_in_project(&self, project_path: &str, issue_iid: i64) -> Option<&Issue> {
         self.issues
             .iter()
-            .find(|issue| issue.project_path == project_path && issue.iid == issue_iid)
+            .find(|issue: &&Issue| issue.project_path == project_path && issue.iid == issue_iid)
     }
 
     /// Marks the issue as changed at `changed_at` (never earlier than its last change).

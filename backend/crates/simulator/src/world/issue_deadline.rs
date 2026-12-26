@@ -33,6 +33,7 @@ impl World {
 
 #[cfg(test)]
 mod tests {
+    use crate::world::issue::Issue;
     use std::ops::Range;
 
     use super::*;
@@ -55,7 +56,7 @@ mod tests {
         let dated_issue_count: usize = world
             .issues
             .iter()
-            .filter(|issue| issue.due_date.is_some())
+            .filter(|issue: &&Issue| issue.due_date.is_some())
             .count();
         let about_two_in_three: Range<usize> = 100..160;
         assert!(
@@ -70,7 +71,7 @@ mod tests {
         let planned_issue_count: usize = world
             .issues
             .iter()
-            .filter(|issue| issue.iteration_number.is_some())
+            .filter(|issue: &&Issue| issue.iteration_number.is_some())
             .count();
         let about_one_in_six: Range<usize> = 15..55;
         assert!(
@@ -86,7 +87,7 @@ mod tests {
             world
                 .issues
                 .iter()
-                .all(|issue| issue.due_date.is_none() || issue.iteration_number.is_none())
+                .all(|issue: &Issue| issue.due_date.is_none() || issue.iteration_number.is_none())
         );
     }
 }

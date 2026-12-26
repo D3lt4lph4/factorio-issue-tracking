@@ -9,7 +9,7 @@ impl TaskIdentifierShape {
     pub fn from_pattern(pattern: &str) -> Option<Self> {
         let literal_prefix: &str = pattern.strip_suffix("\\d+")?;
         let is_literal: bool = !literal_prefix.is_empty()
-            && literal_prefix.chars().all(|character| {
+            && literal_prefix.chars().all(|character: char| {
                 character.is_ascii_alphanumeric() || character == '-' || character == '_'
             });
         is_literal.then(|| Self {

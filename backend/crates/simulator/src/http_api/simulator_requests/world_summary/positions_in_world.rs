@@ -34,13 +34,13 @@ impl PositionsInWorld {
 fn positions_of(gitlab_layout: &GitlabLayout, issues: &[&Issue]) -> Vec<IssuePosition> {
     issues
         .iter()
-        .map(|issue| position_of(gitlab_layout, issue))
+        .map(|issue: &&Issue| position_of(gitlab_layout, issue))
         .collect()
 }
 
 fn count_equal(issue_positions: &[IssuePosition], issue_position: IssuePosition) -> usize {
     issue_positions
         .iter()
-        .filter(|other_issue_position| **other_issue_position == issue_position)
+        .filter(|other_issue_position: &&IssuePosition| **other_issue_position == issue_position)
         .count()
 }

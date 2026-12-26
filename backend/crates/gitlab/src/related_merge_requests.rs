@@ -43,7 +43,7 @@ impl GitlabClient {
             self.get_all(&path, &[], &resource_read).await?;
         Ok(merge_requests_json
             .into_iter()
-            .map(|merge_request_json| MergeRequest {
+            .map(|merge_request_json: MergeRequestJson| MergeRequest {
                 id: merge_request_json.id,
                 iid: merge_request_json.iid,
                 repository: merge_request_json.references.project_path().to_string(),

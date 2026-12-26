@@ -4,6 +4,7 @@
 
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label::Label;
+use factory_domain::line::Line;
 use factory_domain::work_item::WorkItem;
 
 use crate::line_labels::line_labels;
@@ -18,12 +19,12 @@ pub fn spilled_from_line(
     floor_configuration
         .lines
         .iter()
-        .position(|line| {
+        .position(|line: &Line| {
             line.category.as_ref().is_some_and(carries)
                 && restriction_takes(floor_configuration, line, work_item)
         })
         .or_else(|| {
-            floor_configuration.lines.iter().position(|line| {
+            floor_configuration.lines.iter().position(|line: &Line| {
                 line.category.is_some()
                     && restriction_takes(floor_configuration, line, work_item)
                     && line_labels(line).any(carries)

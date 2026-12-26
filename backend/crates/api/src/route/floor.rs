@@ -1,3 +1,5 @@
+use crate::configuration_in_force::FaultyConfiguration;
+use factory_store::StoreError;
 use std::sync::Arc;
 
 use axum::Json;
@@ -16,10 +18,12 @@ pub async fn floor(State(app_state): State<AppState>) -> Result<Json<FloorSnapsh
     let floor_configuration: Arc<FloorConfiguration> = app_state
         .configuration_in_force
         .current_floor_configuration()
-        .map_err(|error| ApiError::faulty_configuration("GET /api/floor", &error))?;
+        .map_err(|error: FaultyConfiguration| {
+            ApiError::faulty_configuration("GET /api/floor", &error)
+        })?;
     let synced_floor: SyncedFloor = factory_store::synced_floor::load(&app_state.database)
         .await
-        .map_err(|store_error| {
+        .map_err(|store_error: StoreError| {
             ApiError::logged(
                 FailedAction {
                     route: "GET /api/floor",

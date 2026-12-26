@@ -1,5 +1,7 @@
 //! Each synced work item joined once with everything synced about it.
 
+use factory_domain::client::Client;
+use factory_domain::feature_membership::FeatureMembership;
 use std::collections::HashMap;
 
 use factory_domain::feature::{Feature, FeatureState};
@@ -34,25 +36,27 @@ pub fn work_items_with_history<'a>(
         synced_floor
             .label_changes
             .iter()
-            .map(|label_change| (label_change.work_item_id, label_change)),
+            .map(|label_change: &LabelChange| (label_change.work_item_id, label_change)),
     );
     let merge_requests: HashMap<i64, Vec<&MergeRequest>> = grouped_per_work_item(
         synced_floor
             .merge_requests
             .iter()
             // A merge request in state `closed` was abandoned: it is as if the work item had none.
-            .filter(|merge_request| merge_request.state != "closed")
-            .filter_map(|merge_request| Some((merge_request.work_item_id?, merge_request))),
+            .filter(|merge_request: &&MergeRequest| merge_request.state != "closed")
+            .filter_map(|merge_request: &MergeRequest| {
+                Some((merge_request.work_item_id?, merge_request))
+            }),
     );
     let feature_ids: HashMap<i64, Vec<i64>> = grouped_per_work_item(
         synced_floor
             .feature_memberships
             .iter()
-            .filter(|feature_membership| {
+            .filter(|feature_membership: &&FeatureMembership| {
                 shown_features(synced_floor)
-                    .any(|feature| feature.id == feature_membership.feature_id)
+                    .any(|feature: &Feature| feature.id == feature_membership.feature_id)
             })
-            .map(|feature_membership| {
+            .map(|feature_membership: &FeatureMembership| {
                 (
                     feature_membership.work_item_id,
                     feature_membership.feature_id,
@@ -62,7 +66,7 @@ pub fn work_items_with_history<'a>(
     synced_floor
         .work_items
         .iter()
-        .map(|work_item| WorkItemWithHistory {
+        .map(|work_item: &WorkItem| WorkItemWithHistory {
             work_item,
             label_changes: label_changes
                 .get(&work_item.id)
@@ -74,7 +78,7 @@ pub fn work_items_with_history<'a>(
                 .unwrap_or_default(),
             feature_ids: feature_ids.get(&work_item.id).cloned().unwrap_or_default(),
             client_key: client_of(&floor_configuration.clients, work_item)
-                .map(|client| client.key.as_str()),
+                .map(|client: &Client| client.key.as_str()),
         })
         .collect()
 }
@@ -84,7 +88,7 @@ pub fn shown_features(synced_floor: &SyncedFloor) -> impl Iterator<Item = &Featu
     synced_floor
         .features
         .iter()
-        .filter(|feature| feature.state != Some(FeatureState::Closed))
+        .filter(|feature: &&Feature| feature.state != Some(FeatureState::Closed))
 }
 
 /// The things of each work item, by its id, in the order given.

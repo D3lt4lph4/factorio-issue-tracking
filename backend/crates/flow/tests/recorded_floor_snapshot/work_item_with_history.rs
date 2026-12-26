@@ -62,7 +62,7 @@ impl WorkItemWithHistory {
     pub fn feature_memberships(&self) -> Vec<FeatureMembership> {
         self.feature_ids
             .iter()
-            .map(|&feature_id| FeatureMembership {
+            .map(|&feature_id: &i64| FeatureMembership {
                 work_item_id: self.work_item.id,
                 feature_id,
             })
@@ -88,7 +88,7 @@ impl WorkItemWithHistory {
     pub fn label_removed(mut self, label: &str, removed_at: DateTime<Utc>) -> Self {
         self.work_item
             .labels
-            .retain(|carried| carried.as_str() != label);
+            .retain(|carried: &Label| carried.as_str() != label);
         self.push_label_change(label, LabelAction::Removed, removed_at);
         self
     }
@@ -131,7 +131,10 @@ impl WorkItemWithHistory {
     }
 
     pub fn assigned_to(mut self, assignees: &[&str]) -> Self {
-        self.work_item.assignees = assignees.iter().map(|name| name.to_string()).collect();
+        self.work_item.assignees = assignees
+            .iter()
+            .map(|name: &&str| name.to_string())
+            .collect();
         self
     }
 

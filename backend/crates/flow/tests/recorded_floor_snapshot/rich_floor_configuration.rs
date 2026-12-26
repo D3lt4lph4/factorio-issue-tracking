@@ -104,7 +104,8 @@ pub fn rich_features() -> Vec<Feature> {
             id,
             source_ref: format!("source-{id}"),
             title: title.to_string(),
-            web_url: feature_state.map(|_| format!("https://gitlab.example/epics/{id}")),
+            web_url: feature_state
+                .map(|_: FeatureState| format!("https://gitlab.example/epics/{id}")),
             state: feature_state,
             synced_at: now(),
         };

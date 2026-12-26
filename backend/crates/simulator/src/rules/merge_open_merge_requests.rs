@@ -19,6 +19,7 @@ pub fn merge_open_merge_requests(world: &mut World, issue_id: i64, merged_at: Da
 
 #[cfg(test)]
 mod tests {
+    use crate::world::merge_request::MergeRequest;
     use chrono::Duration;
 
     use super::*;
@@ -46,7 +47,7 @@ mod tests {
             world
                 .merge_requests
                 .iter()
-                .all(|merge_request| merge_request.merged_at == Some(merged_at))
+                .all(|merge_request: &MergeRequest| merge_request.merged_at == Some(merged_at))
         );
     }
 

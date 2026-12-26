@@ -43,10 +43,14 @@ fn add_issue(synced_floor: &mut SyncedFloor, mockup_issue: &MockupIssue) {
     });
     synced_floor
         .feature_memberships
-        .extend(mockup_issue.feature_id.map(|feature_id| FeatureMembership {
-            work_item_id: mockup_issue.id,
-            feature_id,
-        }));
+        .extend(
+            mockup_issue
+                .feature_id
+                .map(|feature_id: i64| FeatureMembership {
+                    work_item_id: mockup_issue.id,
+                    feature_id,
+                }),
+        );
     for mockup_merge_request in &mockup_issue.mockup_merge_requests {
         let merge_request_id: i64 =
             FIRST_MERGE_REQUEST_ID + synced_floor.merge_requests.len() as i64;
@@ -132,7 +136,7 @@ fn merge_request(
         reviewers: mockup_merge_request
             .reviewer
             .iter()
-            .map(|reviewer| reviewer.to_string())
+            .map(|reviewer: &&str| reviewer.to_string())
             .collect(),
         created_at: now(),
         updated_at: now(),

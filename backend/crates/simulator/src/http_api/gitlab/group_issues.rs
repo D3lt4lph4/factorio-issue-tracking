@@ -1,3 +1,4 @@
+use crate::world::issue::Issue;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 
@@ -17,7 +18,7 @@ pub async fn group_issues(
         ));
     }
     let path_prefix: String = format!("{group_path}/");
-    issue_listing(&simulator_state, &issue_list_query, |issue| {
+    issue_listing(&simulator_state, &issue_list_query, |issue: &Issue| {
         issue.project_path.starts_with(&path_prefix)
     })
 }

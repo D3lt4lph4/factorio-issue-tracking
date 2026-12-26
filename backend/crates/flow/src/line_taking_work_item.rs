@@ -1,6 +1,8 @@
 //! Which lines take a work item: by their category, by their restriction, and among the belts of one process the first.
 
+use factory_domain::client::Client;
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 use factory_domain::line::LineOnly;
 use factory_domain::step::Step;
@@ -16,12 +18,12 @@ pub fn carries_another_category(
     line: &Line,
     work_item: &WorkItem,
 ) -> bool {
-    floor_configuration.lines.iter().any(|other_line| {
+    floor_configuration.lines.iter().any(|other_line: &Line| {
         other_line.category != line.category
             && other_line
                 .category
                 .as_ref()
-                .is_some_and(|category| work_item.labels.contains(category))
+                .is_some_and(|category: &Label| work_item.labels.contains(category))
     })
 }
 
@@ -38,7 +40,7 @@ pub fn restriction_takes(
     let takes_client: bool = match &line_only.client {
         None => true,
         Some(client_key) => client_of(&floor_configuration.clients, work_item)
-            .is_some_and(|client| &client.key == client_key),
+            .is_some_and(|client: &Client| &client.key == client_key),
     };
     let takes_origin: bool = match line_only.by_email {
         None => true,
@@ -53,7 +55,7 @@ pub fn restriction_takes(
 pub fn category_takes(line: &Line, work_item: &WorkItem) -> bool {
     line.category
         .as_ref()
-        .is_none_or(|category| work_item.labels.contains(category))
+        .is_none_or(|category: &Label| work_item.labels.contains(category))
 }
 
 /// Whether the line takes the work item, by its category and by its restriction.
@@ -68,8 +70,9 @@ pub fn line_takes(
 /// Whether two lines are belts of one process: they declare the same category, or share a step, storage, exit or parked label.
 fn are_belts_of_one_process(line: &Line, other_line: &Line) -> bool {
     (line.category.is_some() && line.category == other_line.category)
-        || line_labels(line)
-            .any(|label| line_labels(other_line).any(|other_label| other_label == label))
+        || line_labels(line).any(|label: &Label| {
+            line_labels(other_line).any(|other_label: &Label| other_label == label)
+        })
 }
 
 /// A line that takes a work item, with its index in the order of the configuration.
@@ -89,14 +92,18 @@ pub fn first_taking_lines(
         .lines
         .iter()
         .enumerate()
-        .filter(|(_, line)| takes(line))
-        .map(|(line_index, line)| TakingLine { line_index, line })
+        .filter(|(_, line): &(usize, &Line)| takes(line))
+        .map(|(line_index, line): (usize, &Line)| TakingLine { line_index, line })
         .collect();
     let is_first_of_its_process = |taking_line: &TakingLine| {
         !all_taking_lines
             .iter()
-            .take_while(|earlier_line| earlier_line.line_index < taking_line.line_index)
-            .any(|earlier_line| are_belts_of_one_process(earlier_line.line, taking_line.line))
+            .take_while(|earlier_line: &&TakingLine<'_>| {
+                earlier_line.line_index < taking_line.line_index
+            })
+            .any(|earlier_line: &TakingLine<'_>| {
+                are_belts_of_one_process(earlier_line.line, taking_line.line)
+            })
     };
     all_taking_lines
         .iter()
@@ -109,18 +116,20 @@ pub fn first_taking_lines(
 pub fn steps_of<'a>(
     taking_lines: &'a [TakingLine],
 ) -> impl Iterator<Item = (StepAddress, &'a Step)> {
-    taking_lines.iter().flat_map(|taking_line| {
-        taking_line
-            .line
-            .steps
-            .iter()
-            .enumerate()
-            .map(|(step_index, step)| {
-                let step_address: StepAddress = StepAddress {
-                    line_index: taking_line.line_index,
-                    step_index,
-                };
-                (step_address, step)
-            })
-    })
+    taking_lines
+        .iter()
+        .flat_map(|taking_line: &TakingLine<'_>| {
+            taking_line
+                .line
+                .steps
+                .iter()
+                .enumerate()
+                .map(|(step_index, step): (usize, &Step)| {
+                    let step_address: StepAddress = StepAddress {
+                        line_index: taking_line.line_index,
+                        step_index,
+                    };
+                    (step_address, step)
+                })
+        })
 }

@@ -97,6 +97,8 @@ impl WorldBeingFilled<'_> {
 
 #[cfg(test)]
 mod tests {
+    use crate::world::issue::Issue;
+    use crate::world::label_change::LabelChange;
     use chrono::Duration;
 
     use super::*;
@@ -115,7 +117,7 @@ mod tests {
         world
             .issues
             .iter()
-            .filter(|issue| {
+            .filter(|issue: &&Issue| {
                 !issue.is_closed()
                     && issue.project_path == gitlab_layout.simulated_lines[line_index].project_path
             })
@@ -182,7 +184,7 @@ mod tests {
             example_world(&example_layout())
                 .label_changes
                 .iter()
-                .all(|label_change| label_change.changed_at >= history_starts_at())
+                .all(|label_change: &LabelChange| label_change.changed_at >= history_starts_at())
         );
     }
 
@@ -194,7 +196,7 @@ mod tests {
             example_world(&example_layout())
                 .label_changes
                 .iter()
-                .any(|label_change| label_change.changed_at < first_quarter_ends_at)
+                .any(|label_change: &LabelChange| label_change.changed_at < first_quarter_ends_at)
         );
     }
 
@@ -204,7 +206,7 @@ mod tests {
             example_world(&example_layout())
                 .issues
                 .iter()
-                .all(|issue| issue.updated_at < example_now())
+                .all(|issue: &Issue| issue.updated_at < example_now())
         );
     }
 

@@ -15,10 +15,10 @@ impl CompiledChecks {
         Self {
             checks: checks
                 .iter()
-                .filter_map(|check| {
+                .filter_map(|check: &Check| {
                     Regex::new(&check.pattern)
                         .ok()
-                        .map(|regex| (check.clone(), regex))
+                        .map(|regex: Regex| (check.clone(), regex))
                 })
                 .collect(),
         }
@@ -32,15 +32,17 @@ impl CompiledChecks {
     ) -> impl Iterator<Item = &'a str> + 'a {
         self.checks
             .iter()
-            .filter(move |(check, _)| check.applies_to == ALL_LINES || check.applies_to == line_key)
-            .filter(move |(_, regex)| {
+            .filter(move |(check, _): &&(Check, Regex)| {
+                check.applies_to == ALL_LINES || check.applies_to == line_key
+            })
+            .filter(move |(_, regex): &&(Check, Regex)| {
                 !regex.is_match(&work_item.title)
                     && !work_item
                         .description
                         .as_deref()
-                        .is_some_and(|description| regex.is_match(description))
+                        .is_some_and(|description: &str| regex.is_match(description))
             })
-            .map(|(check, _)| check.name.as_str())
+            .map(|(check, _): &(Check, Regex)| check.name.as_str())
     }
 }
 

@@ -73,7 +73,7 @@ mod tests {
             self.world
                 .issues
                 .iter()
-                .filter(|issue| {
+                .filter(|issue: &&Issue| {
                     issue.closed_at == Some(finished_at()) && issue.project_path == project_path
                 })
                 .collect()
@@ -119,7 +119,7 @@ mod tests {
             finished_steps
                 .new_issues()
                 .iter()
-                .all(|issue| stored_issue_ids.contains(&issue.id))
+                .all(|issue: &Issue| stored_issue_ids.contains(&issue.id))
         );
     }
 }

@@ -431,7 +431,7 @@ impl IssueSource for TwoIssues {
         _issues_to_read: &[IssuesToRead],
     ) -> Result<Vec<Issue>, GitlabError> {
         Ok(TWO_ISSUE_IDS
-            .map(|id| Issue {
+            .map(|id: i64| Issue {
                 work_item: work_item_of(id),
                 features: vec![],
             })
@@ -903,12 +903,12 @@ const EPIC_NAMED_BY_NONE: &str = "77";
 
 /// Work item 1 names the epic `EPIC_NAMED_BY_FIRST`, work item 2 the epic `EPIC_NAMED_BY_SECOND`.
 fn work_items_naming_epics() -> [SyncedWorkItem; 2] {
-    [(1, EPIC_NAMED_BY_FIRST), (2, EPIC_NAMED_BY_SECOND)].map(|(work_item_id, source_ref)| {
-        SyncedWorkItem {
+    [(1, EPIC_NAMED_BY_FIRST), (2, EPIC_NAMED_BY_SECOND)].map(
+        |(work_item_id, source_ref): (i64, &str)| SyncedWorkItem {
             features: vec![epic_named_by_issue(source_ref)],
             ..synced_work_item_of(work_item_id)
-        }
-    })
+        },
+    )
 }
 
 /// Saves the work items, then what the source says: `EPIC_NAMED_BY_FIRST` is open, and so is `EPIC_NAMED_BY_NONE`.
@@ -947,7 +947,7 @@ async fn only_the_features_open_at_their_source_have_a_card() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|feature_progress| feature_progress["title"].as_str().unwrap())
+        .map(|feature_progress: &Value| feature_progress["title"].as_str().unwrap())
         .collect();
     assert_eq!(feature_titles, ["Epic 41", "Epic 77"]);
     test_database.drop_schema().await;
@@ -1035,7 +1035,7 @@ fn work_item_ids(work_item_list: &Value) -> Vec<i64> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|floor_work_item| floor_work_item["work_item_id"].as_i64().unwrap())
+        .map(|floor_work_item: &Value| floor_work_item["work_item_id"].as_i64().unwrap())
         .collect()
 }
 
@@ -1121,7 +1121,7 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
         .await
         .unwrap()
         .into_iter()
-        .map(|work_item| (work_item.id, work_item.created_by_email))
+        .map(|work_item: WorkItem| (work_item.id, work_item.created_by_email))
         .collect();
     assert_eq!(
         ids_and_created_by_email,

@@ -1,6 +1,8 @@
 //! A station of a line: its state, the belt before it and its items.
 
+use crate::WorkItemPlace;
 use crate::line_floor::station_load::StationLoad;
+use crate::line_floor::work_item_at_step::WorkItemAtStep;
 use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
@@ -34,7 +36,7 @@ pub fn station_floors(positioned_floor: &PositionedFloor, line_index: usize) -> 
     (0..positioned_floor.floor_configuration.lines[line_index]
         .steps
         .len())
-        .map(|step_index| {
+        .map(|step_index: usize| {
             station_floor(
                 positioned_floor,
                 StepAddress {
@@ -69,8 +71,9 @@ fn station_state_at(positioned_floor: &PositionedFloor, step_address: StepAddres
         0
     };
     let next_station_load: Option<StationLoad> =
-        next_step(positioned_floor.floor_configuration, step_address)
-            .map(|next_step_address| station_load(positioned_floor, next_step_address));
+        next_step(positioned_floor.floor_configuration, step_address).map(
+            |next_step_address: StepAddress| station_load(positioned_floor, next_step_address),
+        );
     station_state(
         station_load(positioned_floor, step_address),
         next_station_load,
@@ -90,16 +93,18 @@ fn floor_work_items(
             .places,
     )
     .into_iter()
-    .map(|(work_item_at_step, work_item_place)| {
-        floor_work_item(positioned_floor, &work_item_at_step, work_item_place)
-    })
+    .map(
+        |(work_item_at_step, work_item_place): (WorkItemAtStep<'_>, WorkItemPlace)| {
+            floor_work_item(positioned_floor, &work_item_at_step, work_item_place)
+        },
+    )
     .collect()
 }
 
 fn work_item_count_lacking_requirement(floor_work_items: &[FloorWorkItem]) -> u32 {
     floor_work_items
         .iter()
-        .filter(|floor_work_item| {
+        .filter(|floor_work_item: &&FloorWorkItem| {
             floor_work_item
                 .work_item_warnings
                 .iter()
@@ -111,6 +116,7 @@ fn work_item_count_lacking_requirement(floor_work_items: &[FloorWorkItem]) -> u3
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::WorkItemMergeRequest;
     use crate::floor_snapshot::FloorSnapshot;
     use crate::line_floor::LineFloor;
     use crate::line_floor::storage_floor::StorageFloor;
@@ -255,7 +261,7 @@ mod tests {
             any_work_item().labelled(&["dev::doing"]),
         ];
         work_items.extend(
-            (0..STORED_WORK_ITEM_COUNT).map(|_| any_work_item().labelled(&["dev::backlog"])),
+            (0..STORED_WORK_ITEM_COUNT).map(|_: usize| any_work_item().labelled(&["dev::backlog"])),
         );
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
@@ -306,7 +312,7 @@ mod tests {
             station_of_step(&floor_snapshot, "dev::doing")
                 .floor_work_items
                 .iter()
-                .map(|floor_work_item| {
+                .map(|floor_work_item: &FloorWorkItem| {
                     (
                         floor_work_item.work_item_id,
                         floor_work_item.work_item_place,
@@ -374,7 +380,7 @@ mod tests {
             &SyncedFloor {
                 merge_requests: merge_requests
                     .into_iter()
-                    .map(|merge_request| merge_request.of_work_item(work_item.id))
+                    .map(|merge_request: MergeRequest| merge_request.of_work_item(work_item.id))
                     .collect(),
                 ..synced_work_items(&[work_item])
             },
@@ -418,7 +424,9 @@ mod tests {
         let repositories: Vec<&str> = floor_work_item
             .work_item_merge_requests
             .iter()
-            .map(|work_item_merge_request| work_item_merge_request.repository.as_str())
+            .map(|work_item_merge_request: &WorkItemMergeRequest| {
+                work_item_merge_request.repository.as_str()
+            })
             .collect();
         assert_eq!(repositories, vec!["api", "connectors"]);
     }

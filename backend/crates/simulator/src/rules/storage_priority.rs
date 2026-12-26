@@ -1,5 +1,6 @@
 use crate::world::issue::Issue;
 use crate::world::random::Random;
+use factory_domain::label::Label;
 
 const NO_PRIORITY_CHANCE_PERCENT: usize = 14;
 
@@ -51,7 +52,7 @@ pub fn priority_number_of(issue: &Issue, priority_prefix: &str) -> Option<u32> {
     issue
         .labels
         .iter()
-        .filter_map(|label| label.after_prefix(priority_prefix)?.parse().ok())
+        .filter_map(|label: &Label| label.after_prefix(priority_prefix)?.parse().ok())
         .min()
 }
 
@@ -86,7 +87,7 @@ mod tests {
     fn many_drawn_priority_numbers() -> Vec<Option<u32>> {
         let mut random: Random = Random::new(EXAMPLE_SEED);
         (0..DRAW_COUNT)
-            .map(|_| random_priority_number(&mut random))
+            .map(|_: usize| random_priority_number(&mut random))
             .collect()
     }
 

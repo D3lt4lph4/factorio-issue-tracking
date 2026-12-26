@@ -24,13 +24,14 @@ impl WorldBeingFilled<'_> {
 #[cfg(test)]
 mod tests {
     use crate::test_fixtures::{example_layout, example_world};
+    use crate::world::issue::Issue;
 
     #[test]
     fn one_to_four_issues_lack_a_task_identifier_in_their_title() {
         let issue_count_without_identifier: usize = example_world(&example_layout())
             .issues
             .iter()
-            .filter(|issue| !issue.title.starts_with("TASK-"))
+            .filter(|issue: &&Issue| !issue.title.starts_with("TASK-"))
             .count();
         assert!(
             (1..=4).contains(&issue_count_without_identifier),

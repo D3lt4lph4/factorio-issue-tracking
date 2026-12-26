@@ -28,20 +28,28 @@ fn the_floor_snapshot_of_the_rich_floor_configuration_is_the_recorded_one() {
     let work_items_with_history: Vec<WorkItemWithHistory> = rich_work_items();
     let work_items: Vec<WorkItem> = work_items_with_history
         .iter()
-        .map(|work_item_with_history| work_item_with_history.work_item.clone())
+        .map(|work_item_with_history: &WorkItemWithHistory| {
+            work_item_with_history.work_item.clone()
+        })
         .collect();
     let label_changes: Vec<LabelChange> = work_items_with_history
         .iter()
-        .flat_map(|work_item_with_history| work_item_with_history.label_changes.clone())
+        .flat_map(|work_item_with_history: &WorkItemWithHistory| {
+            work_item_with_history.label_changes.clone()
+        })
         .collect();
     let mut merge_requests: Vec<MergeRequest> = work_items_with_history
         .iter()
-        .flat_map(|work_item_with_history| work_item_with_history.merge_requests.clone())
+        .flat_map(|work_item_with_history: &WorkItemWithHistory| {
+            work_item_with_history.merge_requests.clone()
+        })
         .collect();
     merge_requests.push(merge_request_without_work_item());
     let feature_memberships: Vec<FeatureMembership> = work_items_with_history
         .iter()
-        .flat_map(|work_item_with_history| work_item_with_history.feature_memberships())
+        .flat_map(|work_item_with_history: &WorkItemWithHistory| {
+            work_item_with_history.feature_memberships()
+        })
         .collect();
 
     let synced_floor: SyncedFloor = SyncedFloor {

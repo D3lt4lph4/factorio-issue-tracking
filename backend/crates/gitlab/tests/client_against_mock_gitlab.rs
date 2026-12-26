@@ -4,6 +4,7 @@
 mod captured_log;
 
 use chrono::DateTime;
+use reqwest::header::HeaderValue;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::MutexGuard;
@@ -67,7 +68,7 @@ async fn issues(
         .push(format!("{group_or_project_path} {query:?}"));
     if headers
         .get("private-token")
-        .and_then(|header_value| header_value.to_str().ok())
+        .and_then(|header_value: &HeaderValue| header_value.to_str().ok())
         != Some(TOKEN)
     {
         return StatusCode::UNAUTHORIZED.into_response();
@@ -88,7 +89,7 @@ async fn issues(
                 .lock()
                 .unwrap()
                 .iter()
-                .filter(|request| request.starts_with("busy"))
+                .filter(|request: &&String| request.starts_with("busy"))
                 .count()
                 == 1;
             if is_first_request {
@@ -388,7 +389,7 @@ async fn each_group_is_asked_once_for_its_epics_and_no_project_is() {
     let received_requests: MutexGuard<'_, Vec<String>> = received_requests.lock().unwrap();
     let asked_for: Vec<&str> = received_requests
         .iter()
-        .filter_map(|request| request.split(" {").next())
+        .filter_map(|request: &String| request.split(" {").next())
         .collect();
     assert_eq!(
         asked_for,
@@ -407,7 +408,7 @@ async fn only_the_open_epics_are_asked_for() {
     assert!(
         received_requests
             .iter()
-            .all(|request| request.contains("\"state\": \"opened\""))
+            .all(|request: &String| request.contains("\"state\": \"opened\""))
     );
 }
 
@@ -475,7 +476,7 @@ async fn a_429_is_retried_after_the_wait_it_names() {
             .lock()
             .unwrap()
             .iter()
-            .filter(|request| request.starts_with("busy"))
+            .filter(|request: &&String| request.starts_with("busy"))
             .count(),
         refused_request_and_its_retry
     );
@@ -550,7 +551,7 @@ async fn an_event_about_a_label_deleted_since_is_skipped() {
     let label_changes: Vec<LabelChange> = label_changes().await;
     let changed_labels: Vec<Label> = label_changes
         .into_iter()
-        .map(|label_change| label_change.label)
+        .map(|label_change: LabelChange| label_change.label)
         .collect();
     // The event about the deleted label stands between the last two of these.
     assert_eq!(

@@ -20,7 +20,7 @@ impl SimulatedLine {
             .lines
             .iter()
             .enumerate()
-            .map(|(line_index, line)| Self {
+            .map(|(line_index, line): (usize, &Line)| Self {
                 line: line.clone(),
                 project_path: match gitlab_scope.groups.first() {
                     Some(group_path) => format!("{group_path}/{}", line.key),
@@ -40,7 +40,7 @@ fn fed_line_index(floor_configuration: &FloorConfiguration, line: &Line) -> Opti
         LineDestination::Feeds { line: fed_line_key } => floor_configuration
             .lines
             .iter()
-            .position(|other_line| &other_line.key == fed_line_key),
+            .position(|other_line: &Line| &other_line.key == fed_line_key),
         LineDestination::EndsAt { .. } => None,
     }
 }

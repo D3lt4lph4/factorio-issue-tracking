@@ -7,7 +7,9 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use chrono::Utc;
-use factory_simulator::configured_gitlab_layout::configured_gitlab_layout;
+use factory_simulator::configured_gitlab_layout::{
+    ConfiguredLayoutError, configured_gitlab_layout,
+};
 use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
 use factory_simulator::rules::starting_world::{WorldStart, starting_world};
@@ -28,10 +30,11 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let command_line: Vec<String> = std::env::args().skip(1).collect();
-    let simulator_settings: SimulatorSettings = read_settings(&command_line, |variable_name| {
-        std::env::var(variable_name).ok()
-    })
-    .map_err(|error| format!("reading the settings: {error}"))?;
+    let simulator_settings: SimulatorSettings =
+        read_settings(&command_line, |variable_name: &str| {
+            std::env::var(variable_name).ok()
+        })
+        .map_err(|error: String| format!("reading the settings: {error}"))?;
     let simulator_state: SimulatorState = starting_state(&simulator_settings).await?;
     if simulator_settings.advance_every_seconds > 0 {
         let advance_interval: Duration =
@@ -54,7 +57,7 @@ async fn starting_state(simulator_settings: &SimulatorSettings) -> Result<Simula
         Some(database_url) => Some(
             prepared_database(database_url)
                 .await
-                .map_err(|error| error.to_string())?,
+                .map_err(|error: StoreError| error.to_string())?,
         ),
         None => None,
     };
@@ -63,7 +66,7 @@ async fn starting_state(simulator_settings: &SimulatorSettings) -> Result<Simula
         &simulator_settings.floor_configuration_path,
     )
     .await
-    .map_err(|error| error.to_string())?;
+    .map_err(|error: ConfiguredLayoutError| error.to_string())?;
     let world_start: WorldStart = WorldStart {
         starting_size: simulator_settings.starting_size.clone(),
         seed: simulator_settings.seed,
@@ -95,9 +98,9 @@ fn start_advance_timer(simulator_state: SimulatorState, advance_interval: Durati
 async fn serve(simulator_state: SimulatorState, port: u16) -> Result<(), String> {
     let tcp_listener: TcpListener = TcpListener::bind(("127.0.0.1", port))
         .await
-        .map_err(|error| format!("listening on port {port}: {error}"))?;
+        .map_err(|error: std::io::Error| format!("listening on port {port}: {error}"))?;
     println!("factory-simulator: listening on http://127.0.0.1:{port}");
     axum::serve(tcp_listener, simulator_router(simulator_state))
         .await
-        .map_err(|error| format!("serving on port {port}: {error}"))
+        .map_err(|error: std::io::Error| format!("serving on port {port}: {error}"))
 }

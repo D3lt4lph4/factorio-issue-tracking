@@ -11,10 +11,10 @@ use crate::validated::{Validated, sound_unless};
 pub fn validate_drawing_limits(lines: &[Line], factories: &[Factory]) -> Validated<()> {
     let placed_faults: Vec<PlacedFault> = factories
         .iter()
-        .flat_map(|factory| {
+        .flat_map(|factory: &Factory| {
             let lines_of_factory: Vec<&Line> = lines
                 .iter()
-                .filter(|line| line.factory_name == factory.name)
+                .filter(|line: &&Line| line.factory_name == factory.name)
                 .collect();
             if factory.has_columns() {
                 fed_columns(factory, &lines_of_factory)
@@ -34,8 +34,8 @@ pub fn validate_drawing_limits(lines: &[Line], factories: &[Factory]) -> Validat
 fn train_lines_in_rows(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault> {
     lines_of_factory
         .iter()
-        .filter(|line| line.ships_by == Shipping::Train)
-        .map(|line| {
+        .filter(|line: &&&Line| line.ships_by == Shipping::Train)
+        .map(|line: &&Line| {
             ConfigurationFault::TrainLineInFactoryOfRows {
                 line_key: line.key.clone(),
                 factory_name: factory.name.clone(),
@@ -49,8 +49,8 @@ fn train_lines_in_rows(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<Pla
 fn groups_in_rows(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault> {
     lines_of_factory
         .iter()
-        .filter(|line| line.group.is_some())
-        .map(|line| {
+        .filter(|line: &&&Line| line.group.is_some())
+        .map(|line: &&Line| {
             ConfigurationFault::GroupInFactoryOfRows {
                 line_key: line.key.clone(),
                 factory_name: factory.name.clone(),
@@ -64,7 +64,7 @@ fn groups_in_rows(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFa
 fn fed_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault> {
     lines_of_factory
         .iter()
-        .filter_map(|feeder_line| {
+        .filter_map(|feeder_line: &&Line| {
             let LineDestination::Feeds {
                 line: target_line_key,
             }: &LineDestination = &feeder_line.destination
@@ -73,7 +73,7 @@ fn fed_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault
             };
             lines_of_factory
                 .iter()
-                .find(|line| &line.key == target_line_key)?;
+                .find(|line: &&&Line| &line.key == target_line_key)?;
             Some(
                 ConfigurationFault::ColumnIsFed {
                     line_key: target_line_key.clone(),

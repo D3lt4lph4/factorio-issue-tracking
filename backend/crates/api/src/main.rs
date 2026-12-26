@@ -108,7 +108,7 @@ async fn start_first_sync(app_state: &AppState) {
 async fn serve(app_state: AppState) -> Result<(), StartUpError> {
     let listener: TcpListener = tokio::net::TcpListener::bind(LISTEN_ADDRESS)
         .await
-        .map_err(|source| StartUpError::Listen {
+        .map_err(|source: std::io::Error| StartUpError::Listen {
             address: LISTEN_ADDRESS,
             source,
         })?;

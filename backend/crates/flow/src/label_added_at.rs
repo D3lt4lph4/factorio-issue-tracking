@@ -13,10 +13,10 @@ pub fn label_added_at(
 ) -> DateTime<Utc> {
     label_changes
         .iter()
-        .filter(|label_change| {
+        .filter(|label_change: &&&LabelChange| {
             label_change.action == LabelAction::Added && &label_change.label == label
         })
-        .map(|label_change| label_change.changed_at)
+        .map(|label_change: &&LabelChange| label_change.changed_at)
         .max()
         .unwrap_or(work_item.created_at)
 }

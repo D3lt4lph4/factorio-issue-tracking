@@ -1,4 +1,5 @@
 use reqwest::Response;
+use reqwest::header::HeaderValue;
 use serde::de::DeserializeOwned;
 
 use crate::error::GitlabError;
@@ -26,20 +27,21 @@ impl GitlabClient {
             let next_page_number: String = response
                 .headers()
                 .get("x-next-page")
-                .and_then(|header_value| header_value.to_str().ok())
+                .and_then(|header_value: &HeaderValue| header_value.to_str().ok())
                 .map(str::trim)
                 .unwrap_or("")
                 .to_string();
-            let items_of_page: Vec<T> = response.json().await.map_err(|error| {
-                tracing::error!(
-                    "GitLab answered something unexpected while reading {resource_read}: {}",
-                    error_with_causes(&error)
-                );
-                GitlabError::Unexpected {
-                    resource_read: resource_read.to_string(),
-                    message: error.to_string(),
-                }
-            })?;
+            let items_of_page: Vec<T> =
+                response.json().await.map_err(|error: reqwest::Error| {
+                    tracing::error!(
+                        "GitLab answered something unexpected while reading {resource_read}: {}",
+                        error_with_causes(&error)
+                    );
+                    GitlabError::Unexpected {
+                        resource_read: resource_read.to_string(),
+                        message: error.to_string(),
+                    }
+                })?;
             items_of_all_pages.extend(items_of_page);
             if next_page_number.is_empty() {
                 return Ok(items_of_all_pages);

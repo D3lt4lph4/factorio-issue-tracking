@@ -22,7 +22,9 @@ pub fn document_with_flows_on_factories(document: &str) -> Option<String> {
     for written_factory in written_factories {
         let mut written_train_lines: Vec<&mut WrittenLine> = written_lines
             .values_mut()
-            .filter(|written_line| is_train_line_of(written_line, written_factory))
+            .filter(|written_line: &&mut WrittenLine| {
+                is_train_line_of(written_line, written_factory)
+            })
             .collect();
         some_flow_moved |= move_flow_to_factory(&mut written_train_lines, written_factory);
     }
@@ -54,7 +56,7 @@ fn shared_flow(written_train_lines: &[&mut WrittenLine]) -> Option<String> {
     let first_flow: &str = line_flow(first_line);
     later_lines
         .iter()
-        .all(|written_train_line| line_flow(written_train_line) == first_flow)
+        .all(|written_train_line: &&mut WrittenLine| line_flow(written_train_line) == first_flow)
         .then(|| first_flow.to_string())
 }
 
@@ -111,7 +113,7 @@ mod tests {
         written_floor_configuration
             .written_factories
             .iter()
-            .find(|written_factory| written_factory.name == factory_name)
+            .find(|written_factory: &&WrittenFactory| written_factory.name == factory_name)
             .unwrap()
             .flows
             .as_deref()
@@ -152,7 +154,7 @@ mod tests {
             written_floor_configuration
                 .lines
                 .values()
-                .all(|written_line| written_line.flows.is_none())
+                .all(|written_line: &WrittenLine| written_line.flows.is_none())
         );
     }
 

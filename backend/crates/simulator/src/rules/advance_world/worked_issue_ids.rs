@@ -26,7 +26,7 @@ mod tests {
     fn at_a_step_of_two_places_the_two_issues_there_longest_are_worked_on() {
         let mut world: World = empty_world();
         let [newest_issue_id, oldest_issue_id, middle_issue_id]: [i64; 3] =
-            [1, 30, 20].map(|hours_at_step| {
+            [1, 30, 20].map(|hours_at_step: i64| {
                 issue_created_at(example_now() - Duration::hours(hours_at_step))
                     .labelled(&["dev::review"])
                     .add_to(&mut world)

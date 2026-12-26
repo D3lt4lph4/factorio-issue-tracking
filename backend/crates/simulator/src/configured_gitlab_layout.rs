@@ -1,3 +1,4 @@
+use factory_config::PlacedFault;
 use factory_config::WrittenFloorConfiguration;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_store::floor_configuration::SavedFloorConfiguration;
@@ -76,16 +77,18 @@ fn gitlab_layout_of_document(document: &str) -> Result<GitlabLayout, Vec<String>
     let converted_document: Option<String> = document_with_flows_on_factories(document);
     let written_floor_configuration: WrittenFloorConfiguration =
         written_in_document(converted_document.as_deref().unwrap_or(document))
-            .map_err(|unexpected_shape| vec![unexpected_shape.to_string()])?;
-    let floor_configuration: FloorConfiguration =
-        validate_floor_configuration(&written_floor_configuration).map_err(|placed_faults| {
-            placed_faults
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-        })?;
+            .map_err(|unexpected_shape: PlacedFault| vec![unexpected_shape.to_string()])?;
+    let floor_configuration: FloorConfiguration = validate_floor_configuration(
+        &written_floor_configuration,
+    )
+    .map_err(|placed_faults: Vec<PlacedFault>| {
+        placed_faults
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+    })?;
     GitlabLayout::new(&floor_configuration)
-        .map_err(|gitlab_layout_error| vec![gitlab_layout_error.to_string()])
+        .map_err(|gitlab_layout_error: GitlabLayoutError| vec![gitlab_layout_error.to_string()])
 }
 
 fn gitlab_layout_of_file(

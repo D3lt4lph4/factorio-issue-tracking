@@ -39,7 +39,7 @@ impl FloorConfigurationBuilder for FloorConfiguration {
         self.lines = self
             .lines
             .into_iter()
-            .map(|line| {
+            .map(|line: Line| {
                 if line.key == line_key {
                     changed_line(line)
                 } else {
@@ -92,7 +92,7 @@ pub fn floor_configuration_with_categories() -> FloorConfiguration {
 
 /// `floor_configuration_with_categories`, whose line `dev` parks `dev::stale`, then `waiting::client`.
 pub fn floor_configuration_with_parked_tanks() -> FloorConfiguration {
-    floor_configuration_with_categories().changing_line("dev", |line| {
+    floor_configuration_with_categories().changing_line("dev", |line: Line| {
         line.with_parked_tank("dev::stale")
             .with_parked_tank("waiting::client")
     })

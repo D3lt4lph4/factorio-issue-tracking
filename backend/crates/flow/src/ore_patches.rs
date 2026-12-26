@@ -1,5 +1,6 @@
 //! The ore: the open work items on no line that no line spilled, grouped by where their projects are.
 
+use crate::positioned_work_item::PositionedWorkItem;
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -26,9 +27,9 @@ pub struct OrePatch {
 fn patch_name<'a>(group_paths: &[String], project_path: &'a str) -> &'a str {
     group_paths
         .iter()
-        .filter_map(|group_path| path_below(group_path, project_path))
-        .min_by_key(|path_in_group| path_in_group.len())
-        .and_then(|path_in_group| path_in_group.split('/').next())
+        .filter_map(|group_path: &String| path_below(group_path, project_path))
+        .min_by_key(|path_in_group: &&str| path_in_group.len())
+        .and_then(|path_in_group: &str| path_in_group.split('/').next())
         .unwrap_or(project_path)
 }
 
@@ -44,11 +45,13 @@ pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
     let ore_work_items_with_history: Vec<&WorkItemWithHistory<'_>> = positioned_floor
         .positioned_work_items
         .iter()
-        .filter(|positioned_work_item| {
+        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
             positioned_work_item.open_work_item_position() == Some(WorkItemPosition::OffFloor)
                 && positioned_work_item.spilled_from_line_index.is_none()
         })
-        .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
+        .map(|positioned_work_item: &PositionedWorkItem<'_>| {
+            &positioned_work_item.work_item_with_history
+        })
         .collect();
     patches_of_ore(
         &positioned_floor.floor_configuration.gitlab.groups,
@@ -73,14 +76,18 @@ fn patches_of_ore(
     }
     let mut ore_patches: Vec<OrePatch> = work_items_with_history_per_patch_name
         .into_iter()
-        .map(|(patch_name, work_items_with_history)| OrePatch {
-            name: patch_name.to_string(),
-            work_item_count: work_items_with_history.len() as u32,
-            stray_work_items: stray_work_items(work_items_with_history),
-        })
+        .map(
+            |(patch_name, work_items_with_history): (&str, Vec<&WorkItemWithHistory<'_>>)| {
+                OrePatch {
+                    name: patch_name.to_string(),
+                    work_item_count: work_items_with_history.len() as u32,
+                    stray_work_items: stray_work_items(work_items_with_history),
+                }
+            },
+        )
         .collect();
     // Stable: equal counts stay in name order.
-    ore_patches.sort_by_key(|ore_patch| std::cmp::Reverse(ore_patch.work_item_count));
+    ore_patches.sort_by_key(|ore_patch: &OrePatch| std::cmp::Reverse(ore_patch.work_item_count));
     ore_patches
 }
 
@@ -95,7 +102,7 @@ mod tests {
     fn names_and_counts(ore_patches: &[OrePatch]) -> Vec<(&str, u32)> {
         ore_patches
             .iter()
-            .map(|ore_patch| (ore_patch.name.as_str(), ore_patch.work_item_count))
+            .map(|ore_patch: &OrePatch| (ore_patch.name.as_str(), ore_patch.work_item_count))
             .collect()
     }
 
@@ -196,7 +203,7 @@ mod tests {
         floor_snapshot
             .ore_patches
             .iter()
-            .map(|ore_patch| {
+            .map(|ore_patch: &OrePatch| {
                 (
                     ore_patch.name.as_str(),
                     work_item_ids(&ore_patch.stray_work_items),
@@ -253,7 +260,7 @@ mod tests {
         let ore_work_item_ids: Vec<i64> = floor_snapshot
             .ore_patches
             .iter()
-            .flat_map(|ore_patch| work_item_ids(&ore_patch.stray_work_items))
+            .flat_map(|ore_patch: &OrePatch| work_item_ids(&ore_patch.stray_work_items))
             .collect();
         assert_eq!(
             ore_work_item_ids,

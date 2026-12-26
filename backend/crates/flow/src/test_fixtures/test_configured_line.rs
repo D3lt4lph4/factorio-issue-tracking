@@ -1,5 +1,8 @@
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::line::Exit;
 use factory_domain::line::Line;
+use factory_domain::line::ParkedTank;
+use factory_domain::step::Step;
 
 use crate::step_address::StepAddress;
 
@@ -16,7 +19,7 @@ pub fn line_in<'a>(
     let line_index: usize = floor_configuration
         .lines
         .iter()
-        .position(|line| line.key == line_key)
+        .position(|line: &Line| line.key == line_key)
         .unwrap();
     ConfiguredLine {
         line_index,
@@ -30,7 +33,7 @@ impl ConfiguredLine<'_> {
             .line
             .steps
             .iter()
-            .position(|step| step.label.as_str() == step_label)
+            .position(|step: &Step| step.label.as_str() == step_label)
             .unwrap();
         StepAddress {
             line_index: self.line_index,
@@ -42,7 +45,7 @@ impl ConfiguredLine<'_> {
         self.line
             .exits
             .iter()
-            .position(|exit| exit.label.as_str() == exit_label)
+            .position(|exit: &Exit| exit.label.as_str() == exit_label)
             .unwrap()
     }
 
@@ -50,7 +53,7 @@ impl ConfiguredLine<'_> {
         self.line
             .parked
             .iter()
-            .position(|parked_tank| parked_tank.label.as_str() == parked_label)
+            .position(|parked_tank: &ParkedTank| parked_tank.label.as_str() == parked_label)
             .unwrap()
     }
 }
@@ -60,5 +63,5 @@ pub fn line_key_at(
     floor_configuration: &FloorConfiguration,
     line_index: Option<usize>,
 ) -> Option<&str> {
-    line_index.map(|line_index| floor_configuration.lines[line_index].key.as_str())
+    line_index.map(|line_index: usize| floor_configuration.lines[line_index].key.as_str())
 }

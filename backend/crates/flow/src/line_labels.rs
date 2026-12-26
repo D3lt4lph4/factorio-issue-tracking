@@ -1,16 +1,24 @@
 //! Every label a line declares: those of its steps, its exits, its storage and its parked tanks.
 
 use factory_domain::label::Label;
+use factory_domain::line::Exit;
 use factory_domain::line::Line;
+use factory_domain::line::ParkedTank;
+use factory_domain::step::Step;
+use factory_domain::storage::Storage;
 
 /// The category is not one of them: it says which work items the line takes, not where they are on it.
 pub fn line_labels(line: &Line) -> impl Iterator<Item = &Label> {
     line.steps
         .iter()
-        .map(|step| &step.label)
-        .chain(line.exits.iter().map(|exit| &exit.label))
-        .chain(line.storage.iter().map(|storage| &storage.label))
-        .chain(line.parked.iter().map(|parked_tank| &parked_tank.label))
+        .map(|step: &Step| &step.label)
+        .chain(line.exits.iter().map(|exit: &Exit| &exit.label))
+        .chain(line.storage.iter().map(|storage: &Storage| &storage.label))
+        .chain(
+            line.parked
+                .iter()
+                .map(|parked_tank: &ParkedTank| &parked_tank.label),
+        )
 }
 
 #[cfg(test)]

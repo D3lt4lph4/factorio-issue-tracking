@@ -1,8 +1,11 @@
 //! On which line a closed work item ended (the line of its last step), and whether that counts as released: the line `ends_at`.
 
+use crate::step_address::StepAddress;
 use chrono::{DateTime, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
+use factory_domain::line::Exit;
+use factory_domain::line::Line;
 use factory_domain::line::LineDestination;
 use factory_domain::work_item::WorkItem;
 
@@ -16,7 +19,7 @@ pub fn closed_since(work_item: &WorkItem, released_since: Option<DateTime<Utc>>)
         None => true,
         Some(released_since) => work_item
             .closed_at
-            .is_some_and(|closed_at| closed_at >= released_since),
+            .is_some_and(|closed_at: DateTime<Utc>| closed_at >= released_since),
     }
 }
 
@@ -30,13 +33,13 @@ pub fn closed_on_line(
     let left_by_exit: bool = floor_configuration
         .lines
         .iter()
-        .flat_map(|line| &line.exits)
-        .any(|exit| work_item.labels.contains(&exit.label));
+        .flat_map(|line: &Line| &line.exits)
+        .any(|exit: &Exit| work_item.labels.contains(&exit.label));
     if is_open(work_item) || left_by_exit {
         return None;
     }
     last_step(floor_configuration, work_item, label_changes)
-        .map(|step_address| step_address.line_index)
+        .map(|step_address: StepAddress| step_address.line_index)
 }
 
 /// The index of the line whose end released the item: the line it was closed on, when that line `ends_at`.

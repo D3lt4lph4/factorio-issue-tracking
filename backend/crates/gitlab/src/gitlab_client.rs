@@ -23,7 +23,7 @@ impl GitlabClient {
         let http_client: Client = reqwest::Client::builder()
             .timeout(REQUEST_TIMEOUT)
             .build()
-            .map_err(|source| GitlabError::Transport {
+            .map_err(|source: reqwest::Error| GitlabError::Transport {
                 resource_read: "the HTTP client set-up".to_string(),
                 source,
             })?;

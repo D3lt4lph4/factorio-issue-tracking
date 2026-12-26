@@ -50,8 +50,9 @@ fn configuration_to_store_with_flows_on_its_lines() -> WrittenFloorConfiguration
 }
 
 fn development_name(gitlab_layout: &GitlabLayout) -> &str {
-    let development_line: Option<&Line> =
-        gitlab_layout.lines().find(|line| line.key == "development");
+    let development_line: Option<&Line> = gitlab_layout
+        .lines()
+        .find(|line: &&Line| line.key == "development");
     &development_line.unwrap().name
 }
 

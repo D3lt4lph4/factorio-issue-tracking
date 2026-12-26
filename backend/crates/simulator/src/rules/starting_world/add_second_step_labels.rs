@@ -1,5 +1,6 @@
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
+use crate::world::issue_position::IssueAtStep;
 use chrono::DateTime;
 use chrono::Duration;
 use chrono::Utc;
@@ -44,7 +45,7 @@ impl<'a> WorldBeingFilled<'a> {
         self.world
             .open_issues_at_steps(gitlab_layout)
             .into_iter()
-            .filter_map(|issue_at_step| {
+            .filter_map(|issue_at_step: IssueAtStep| {
                 let step_address: StepAddress = issue_at_step.step_address;
                 let steps: &Vec<Step> = &gitlab_layout.line_at(step_address.line_index).steps;
                 let next_step: &Step = steps.get(step_address.step_index + 1)?;
@@ -62,12 +63,14 @@ mod tests {
     use crate::gitlab_layout::GitlabLayout;
     use crate::test_fixtures::{example_layout, example_world};
     use crate::world::issue::Issue;
+    use factory_domain::line::Line;
+    use factory_domain::step::Step;
 
     fn step_label_count(gitlab_layout: &GitlabLayout, issue: &Issue) -> usize {
         gitlab_layout
             .lines()
-            .flat_map(|line| &line.steps)
-            .filter(|step| issue.has_label(&step.label))
+            .flat_map(|line: &Line| &line.steps)
+            .filter(|step: &&Step| issue.has_label(&step.label))
             .count()
     }
 
@@ -77,7 +80,9 @@ mod tests {
         let issue_count_with_two_step_labels: usize = example_world(&gitlab_layout)
             .issues
             .iter()
-            .filter(|issue| !issue.is_closed() && step_label_count(&gitlab_layout, issue) == 2)
+            .filter(|issue: &&Issue| {
+                !issue.is_closed() && step_label_count(&gitlab_layout, issue) == 2
+            })
             .count();
         assert!(
             (1..=2).contains(&issue_count_with_two_step_labels),

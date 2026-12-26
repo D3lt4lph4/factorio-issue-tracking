@@ -25,8 +25,10 @@ pub struct WorldSummary {
 
 impl WorldSummary {
     pub fn of(world: &World, gitlab_layout: &GitlabLayout) -> Self {
-        let (closed_issues, open_issues): (Vec<&Issue>, Vec<&Issue>) =
-            world.issues.iter().partition(|issue| issue.is_closed());
+        let (closed_issues, open_issues): (Vec<&Issue>, Vec<&Issue>) = world
+            .issues
+            .iter()
+            .partition(|issue: &&Issue| issue.is_closed());
         let positions_in_world: PositionsInWorld =
             PositionsInWorld::of(gitlab_layout, &open_issues, &closed_issues);
         Self {
@@ -35,7 +37,9 @@ impl WorldSummary {
             closed_issue_count: closed_issues.len(),
             feature_count: world.features.len(),
             line_summaries: (0..gitlab_layout.simulated_lines.len())
-                .map(|line_index| LineSummary::of(&positions_in_world, gitlab_layout, line_index))
+                .map(|line_index: usize| {
+                    LineSummary::of(&positions_in_world, gitlab_layout, line_index)
+                })
                 .collect(),
         }
     }
@@ -60,7 +64,7 @@ mod tests {
         let line_keys: Vec<String> = example_summary()
             .line_summaries
             .into_iter()
-            .map(|line_summary| line_summary.key)
+            .map(|line_summary: LineSummary| line_summary.key)
             .collect();
         assert_eq!(
             line_keys,
@@ -85,13 +89,13 @@ mod tests {
         let counted_issue_count: usize = world_summary
             .line_summaries
             .iter()
-            .flat_map(|line_summary| {
+            .flat_map(|line_summary: &LineSummary| {
                 line_summary
                     .step_label_counts
                     .iter()
                     .chain(&line_summary.stored_label_count)
             })
-            .map(|label_count| label_count.issue_count)
+            .map(|label_count: &LabelCount| label_count.issue_count)
             .sum();
         assert_eq!(counted_issue_count, world_summary.open_issue_count);
     }

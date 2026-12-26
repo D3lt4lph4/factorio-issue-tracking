@@ -40,7 +40,7 @@ pub(crate) fn features_of_issue(
         ReadableFeatureSource::Epic => epic_json.map(feature_of_epic).into_iter().collect(),
         ReadableFeatureSource::LabelPrefix(prefix) => labels
             .iter()
-            .filter_map(|label| feature_of_label(label, prefix))
+            .filter_map(|label: &Label| feature_of_label(label, prefix))
             .collect(),
     }
 }
@@ -109,7 +109,7 @@ mod tests {
     fn labels_with_the_prefix_become_features_titled_by_the_rest() {
         let titles: Vec<String> = features_told_by_labels(&["feature::Billing", "feature::Portal"])
             .into_iter()
-            .map(|feature| feature.title)
+            .map(|feature: FeatureAtSource| feature.title)
             .collect();
         assert_eq!(titles, ["Billing", "Portal"]);
     }

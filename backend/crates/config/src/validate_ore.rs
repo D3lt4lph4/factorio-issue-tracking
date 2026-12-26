@@ -25,7 +25,7 @@ fn listed_ore_factory<'a>(
 ) -> Validated<&'a Factory> {
     factories
         .iter()
-        .find(|factory| factory.name == ore_factory_name)
+        .find(|factory: &&Factory| factory.name == ore_factory_name)
         .ok_or_else(|| {
             vec![
                 ConfigurationFault::OreInUnknownFactory {

@@ -51,7 +51,7 @@ impl ConfigurationInForce {
         checked_configuration
             .floor_configuration
             .clone()
-            .map_err(|_| FaultyConfiguration {
+            .map_err(|_: Vec<PlacedFault>| FaultyConfiguration {
                 saved_at: checked_configuration.saved_floor_configuration.saved_at,
             })
     }

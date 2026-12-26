@@ -33,7 +33,7 @@ impl GitlabClient {
                 let source_ref: String = open_epic_json.id.to_string();
                 if open_features_at_source
                     .iter()
-                    .all(|open_feature| open_feature.source_ref != source_ref)
+                    .all(|open_feature: &FeatureAtSource| open_feature.source_ref != source_ref)
                 {
                     open_features_at_source.push(FeatureAtSource {
                         source_ref,

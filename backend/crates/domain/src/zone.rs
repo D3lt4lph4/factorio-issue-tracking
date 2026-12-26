@@ -26,7 +26,7 @@ impl Zone {
         // Checked here because parsing a number would also accept a sign, as in `B+2`.
         if !row_digits
             .chars()
-            .all(|character| character.is_ascii_digit())
+            .all(|character: char| character.is_ascii_digit())
         {
             return None;
         }

@@ -140,6 +140,7 @@ mod tests {
     };
     use crate::world::World;
     use crate::world::issue::Issue;
+    use crate::world::label_change::LabelChange;
 
     /// A world holding only the issue of one journey on the development line.
     struct WalkedJourney {
@@ -193,7 +194,7 @@ mod tests {
             self.world
                 .label_changes
                 .iter()
-                .map(|label_change| label_change.changed_at)
+                .map(|label_change: &LabelChange| label_change.changed_at)
                 .collect()
         }
     }
@@ -223,7 +224,7 @@ mod tests {
             .labels
             .iter()
             .map(Label::as_str)
-            .filter(|label| label.starts_with("dev::"))
+            .filter(|label: &&str| label.starts_with("dev::"))
             .collect();
         assert_eq!(line_labels, ["dev::test"]);
     }
@@ -274,7 +275,7 @@ mod tests {
             .labels
             .iter()
             .map(Label::as_str)
-            .filter(|label| !label.starts_with("priority::"))
+            .filter(|label: &&str| !label.starts_with("priority::"))
             .collect();
         assert_eq!(labels_beside_priority, ["dev::backlog"]);
     }

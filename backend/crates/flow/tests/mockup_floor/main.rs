@@ -33,8 +33,8 @@ fn station_floor(step_label: &str) -> StationFloor {
     mockup_floor_snapshot()
         .line_floors
         .into_iter()
-        .flat_map(|line_floor| line_floor.station_floors)
-        .find(|station_floor| station_floor.step_label.as_str() == step_label)
+        .flat_map(|line_floor: LineFloor| line_floor.station_floors)
+        .find(|station_floor: &StationFloor| station_floor.step_label.as_str() == step_label)
         .unwrap()
 }
 
@@ -42,7 +42,7 @@ fn feature_progress(feature_id: i64) -> FeatureProgress {
     mockup_floor_snapshot()
         .feature_progresses
         .into_iter()
-        .find(|feature_progress| feature_progress.feature_id == feature_id)
+        .find(|feature_progress: &FeatureProgress| feature_progress.feature_id == feature_id)
         .unwrap()
 }
 
@@ -123,7 +123,7 @@ fn two_functional_requirements_were_closed_without_development() {
     let functional_line_floor: &LineFloor = floor_snapshot
         .line_floors
         .iter()
-        .find(|line_floor| line_floor.key == "functional")
+        .find(|line_floor: &&LineFloor| line_floor.key == "functional")
         .unwrap();
     assert_eq!(
         functional_line_floor.exit_counts,

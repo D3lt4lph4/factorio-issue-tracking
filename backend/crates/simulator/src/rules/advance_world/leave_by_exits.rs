@@ -62,7 +62,7 @@ mod tests {
         world
             .issues
             .into_iter()
-            .filter(|issue| issue.updated_at == left_at())
+            .filter(|issue: &Issue| issue.updated_at == left_at())
             .collect()
     }
 
@@ -76,7 +76,7 @@ mod tests {
         assert!(
             issues_that_left()
                 .iter()
-                .all(|issue| issue.has_label(&Label::from("functional::no-dev")))
+                .all(|issue: &Issue| issue.has_label(&Label::from("functional::no-dev")))
         );
     }
 
@@ -85,7 +85,7 @@ mod tests {
         assert!(
             issues_that_left()
                 .iter()
-                .all(|issue| issue.closed_at == Some(left_at()))
+                .all(|issue: &Issue| issue.closed_at == Some(left_at()))
         );
     }
 }

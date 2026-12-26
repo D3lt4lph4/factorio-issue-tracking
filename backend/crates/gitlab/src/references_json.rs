@@ -12,7 +12,9 @@ impl ReferencesJson {
     pub(crate) fn project_path(&self) -> &str {
         self.full
             .rsplit_once(['#', '!'])
-            .map_or(self.full.as_str(), |(project_path, _)| project_path)
+            .map_or(self.full.as_str(), |(project_path, _): (&str, &str)| {
+                project_path
+            })
     }
 }
 

@@ -2,6 +2,7 @@
 //! (priority, then the longest stored). Stored items are not started: no age tone, no lateness in a step, no step requirement;
 //! only the configured checks apply to them.
 
+use crate::positioned_work_item::PositionedWorkItem;
 use chrono::{DateTime, Utc};
 use factory_domain::label::Label;
 use factory_domain::line::Line;
@@ -79,7 +80,7 @@ pub fn storage_floor(
         work_item_count: stored_work_item_count,
         overflowing: storage
             .capacity
-            .is_some_and(|capacity| stored_work_item_count > capacity),
+            .is_some_and(|capacity: u32| stored_work_item_count > capacity),
         stored_work_items,
     })
 }
@@ -93,21 +94,20 @@ fn work_items_in_storage<'a>(
     positioned_floor: &'a PositionedFloor,
     line_index: usize,
 ) -> impl Iterator<Item = WorkItemInStorage<'a>> {
-    positioned_floor
-        .positioned_work_items
-        .iter()
-        .filter_map(move |positioned_work_item| {
-            match positioned_work_item.open_work_item_position() {
-                Some(WorkItemPosition::InStorage {
-                    line_index: storage_line_index,
-                    entered_at,
-                }) if storage_line_index == line_index => Some(WorkItemInStorage {
-                    work_item_with_history: &positioned_work_item.work_item_with_history,
-                    entered_at,
-                }),
-                _ => None,
-            }
-        })
+    positioned_floor.positioned_work_items.iter().filter_map(
+        move |positioned_work_item: &PositionedWorkItem<'_>| match positioned_work_item
+            .open_work_item_position()
+        {
+            Some(WorkItemPosition::InStorage {
+                line_index: storage_line_index,
+                entered_at,
+            }) if storage_line_index == line_index => Some(WorkItemInStorage {
+                work_item_with_history: &positioned_work_item.work_item_with_history,
+                entered_at,
+            }),
+            _ => None,
+        },
+    )
 }
 
 /// In the order they should be started.
@@ -125,7 +125,7 @@ fn stored_work_items(
     };
     let mut work_items_in_storage: Vec<WorkItemInStorage> =
         work_items_in_storage(positioned_floor, line_index).collect();
-    work_items_in_storage.sort_by_cached_key(|stored_work_item| {
+    work_items_in_storage.sort_by_cached_key(|stored_work_item: &WorkItemInStorage<'_>| {
         let priority: Option<u32> = priority_of(stored_work_item);
         (
             priority.is_none(),
@@ -136,7 +136,7 @@ fn stored_work_items(
     });
     work_items_in_storage
         .into_iter()
-        .map(|stored_work_item| {
+        .map(|stored_work_item: WorkItemInStorage<'_>| {
             let work_item: &WorkItem = stored_work_item.work_item_with_history.work_item;
             StoredWorkItem {
                 work_item_id: work_item.id,

@@ -27,7 +27,7 @@ pub async fn group_epics(
     let world: MutexGuard<'_, World> = simulator_state.locked_world();
     let epics_json: Vec<serde_json::Value> = match gitlab_layout.feature_source {
         FeatureSource::Epic => (0..world.features.len())
-            .map(|feature_index| listed_epic_json(&world, gitlab_layout, feature_index))
+            .map(|feature_index: usize| listed_epic_json(&world, gitlab_layout, feature_index))
             .collect(),
         FeatureSource::LabelPrefix { .. } | FeatureSource::Parent => Vec::new(),
     };

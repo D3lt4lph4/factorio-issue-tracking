@@ -37,9 +37,9 @@ pub(crate) async fn upsert(
     .bind(&work_item.state)
     .bind(&work_item.web_url)
     .bind(&work_item.assignees)
-    .bind(iteration.map(|iteration| iteration.title.as_str()))
-    .bind(iteration.and_then(|iteration| iteration.start_date))
-    .bind(iteration.and_then(|iteration| iteration.due_date))
+    .bind(iteration.map(|iteration: &Iteration| iteration.title.as_str()))
+    .bind(iteration.and_then(|iteration: &Iteration| iteration.start_date))
+    .bind(iteration.and_then(|iteration: &Iteration| iteration.due_date))
     .bind(work_item.start_date)
     .bind(work_item.due_date)
     .bind(work_item.created_at)
@@ -87,7 +87,7 @@ fn from_row(row: PgRow) -> Result<WorkItem, sqlx::Error> {
         state: row.try_get("state")?,
         web_url: row.try_get("web_url")?,
         assignees: row.try_get("assignees")?,
-        iteration: iteration_title.map(|title| Iteration {
+        iteration: iteration_title.map(|title: String| Iteration {
             title,
             start_date: iteration_start_date,
             due_date: iteration_due_date,

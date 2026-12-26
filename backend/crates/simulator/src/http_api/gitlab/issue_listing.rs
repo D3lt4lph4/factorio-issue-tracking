@@ -43,10 +43,12 @@ pub fn issue_listing(
     let issues_json: Vec<serde_json::Value> = world
         .issues
         .iter()
-        .filter(|issue| is_in_scope(issue))
-        .filter(|issue| is_in_state(issue, issue_list_query.state.as_deref()))
-        .filter(|issue| updated_after.is_none_or(|instant| issue.updated_at >= instant))
-        .map(|issue| issue_json(&world, &simulator_state.gitlab_layout, issue))
+        .filter(|issue: &&Issue| is_in_scope(issue))
+        .filter(|issue: &&Issue| is_in_state(issue, issue_list_query.state.as_deref()))
+        .filter(|issue: &&Issue| {
+            updated_after.is_none_or(|instant: DateTime<Utc>| issue.updated_at >= instant)
+        })
+        .map(|issue: &Issue| issue_json(&world, &simulator_state.gitlab_layout, issue))
         .collect();
     page_of_list(issues_json, &issue_list_query.page_query)
 }

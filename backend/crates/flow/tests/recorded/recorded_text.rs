@@ -8,15 +8,18 @@ const REWRITE_VARIABLE_NAME: &str = "RECORD_SNAPSHOT";
 /// Fails at the first line of `current_text` that differs from the recorded file. Writes the file instead when it is
 /// absent or when `RECORD_SNAPSHOT=1`.
 pub fn assert_matches_recorded_file(recorded_file: &Path, current_text: &str) {
-    let rewrite_requested: bool =
-        std::env::var(REWRITE_VARIABLE_NAME).is_ok_and(|variable_text| variable_text == "1");
+    let rewrite_requested: bool = std::env::var(REWRITE_VARIABLE_NAME)
+        .is_ok_and(|variable_text: String| variable_text == "1");
     if rewrite_requested || !recorded_file.exists() {
-        std::fs::write(recorded_file, current_text)
-            .unwrap_or_else(|error| panic!("cannot write {}: {error}", recorded_file.display()));
+        std::fs::write(recorded_file, current_text).unwrap_or_else(|error: std::io::Error| {
+            panic!("cannot write {}: {error}", recorded_file.display())
+        });
         return;
     }
-    let recorded_text: String = std::fs::read_to_string(recorded_file)
-        .unwrap_or_else(|error| panic!("cannot read {}: {error}", recorded_file.display()));
+    let recorded_text: String =
+        std::fs::read_to_string(recorded_file).unwrap_or_else(|error: std::io::Error| {
+            panic!("cannot read {}: {error}", recorded_file.display())
+        });
     if recorded_text != current_text {
         panic!(
             "the behaviour differs from {}\n{}\nIf the change is meant, run the test again with {REWRITE_VARIABLE_NAME}=1 and review the diff of the file.",
@@ -33,8 +36,10 @@ fn first_difference(recorded_text: &str, current_text: &str) -> String {
     let recorded_lines: Vec<&str> = recorded_text.lines().collect();
     let current_lines: Vec<&str> = current_text.lines().collect();
     let longest_line_count: usize = recorded_lines.len().max(current_lines.len());
-    let Some(differing_line_index): Option<usize> = (0..longest_line_count)
-        .find(|&line_index| recorded_lines.get(line_index) != current_lines.get(line_index))
+    let Some(differing_line_index): Option<usize> =
+        (0..longest_line_count).find(|&line_index: &usize| {
+            recorded_lines.get(line_index) != current_lines.get(line_index)
+        })
     else {
         return "only the line endings differ".to_string();
     };

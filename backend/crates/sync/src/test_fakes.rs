@@ -154,7 +154,7 @@ impl SyncStore for FakeStore {
         let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
         if let Some(running_sync_run) = sync_runs
             .iter()
-            .find(|sync_run| sync_run.state == SyncState::Running)
+            .find(|sync_run: &&SyncRun| sync_run.state == SyncState::Running)
         {
             return Ok(SyncRunStart::AlreadyRunning(running_sync_run.clone()));
         }

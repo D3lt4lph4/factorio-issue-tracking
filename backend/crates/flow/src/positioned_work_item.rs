@@ -42,7 +42,7 @@ pub fn positioned_work_items<'a>(
 ) -> Vec<PositionedWorkItem<'a>> {
     work_items_with_history
         .into_iter()
-        .map(|work_item_with_history| {
+        .map(|work_item_with_history: WorkItemWithHistory<'_>| {
             positioned_work_item(floor_configuration, work_item_with_history, released_since)
         })
         .collect()
