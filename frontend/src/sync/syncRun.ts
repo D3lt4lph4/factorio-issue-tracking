@@ -1,5 +1,6 @@
 // The latest sync run and the last succeeded one as the back end reports them, the message to show when a run cannot start or failed, and the polling while a run is running.
 import { type Ref, ref } from "vue";
+import { SyncRunState } from "../api/servedList/SyncRunState";
 import { fetchSyncStatus, startSync } from "../api/sync";
 import type { SyncRun } from "../api/generated/SyncRun";
 import type { SyncStatus } from "../api/generated/SyncStatus";
@@ -23,17 +24,17 @@ function rememberStatus(syncStatus: SyncStatus): void {
 
 function remember(syncRun: SyncRun | null): void {
   latestSyncRun.value = syncRun;
-  if (syncRun?.state === "succeeded" && syncRun.finished_at) {
+  if (syncRun?.state === SyncRunState.Succeeded && syncRun.finished_at) {
     lastSucceededAt.value = syncRun.finished_at;
   }
-  if (syncRun?.state === "failed") {
+  if (syncRun?.state === SyncRunState.Failed) {
     syncProblem.value = syncRun.error_message ?? "The sync failed.";
   }
 }
 
 /** Polls until the run is no longer running, then calls `onSucceeded` if it succeeded. */
 function followRun(onSucceeded: () => void): void {
-  if (pollTimer !== null || latestSyncRun.value?.state !== "running") {
+  if (pollTimer !== null || latestSyncRun.value?.state !== SyncRunState.Running) {
     return;
   }
   pollTimer = setTimeout(async () => {
@@ -44,9 +45,9 @@ function followRun(onSucceeded: () => void): void {
       syncProblem.value = errorMessage(error);
       return;
     }
-    if (latestSyncRun.value?.state === "running") {
+    if (latestSyncRun.value?.state === SyncRunState.Running) {
       followRun(onSucceeded);
-    } else if (latestSyncRun.value?.state === "succeeded") {
+    } else if (latestSyncRun.value?.state === SyncRunState.Succeeded) {
       onSucceeded();
     }
   }, POLL_MS);

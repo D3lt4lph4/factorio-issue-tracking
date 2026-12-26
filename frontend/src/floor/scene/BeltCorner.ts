@@ -1,7 +1,9 @@
 // A belt corner: the quarter turn where a feeder's row turns onto the belt collecting into a merger. Its slats sweep round the turn while the belt moves.
 import { Container, Graphics } from "pixi.js";
+import { BeltState } from "../../api/servedList/BeltState";
 import type { BeltJunctionLayout } from "../layout/feederLayout";
 import type { Point } from "../layout/geometry";
+import { Flow } from "../layout/line/Flow";
 import { BELT_SPEED, RAIL_LIGHT_EDGE_THICKNESS, RAIL_THICKNESS, SLATS_PER_TILE } from "./Belt";
 import { type BeltColours, beltColour, machineColour, maskColour, TILE } from "./floorPalette";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
@@ -44,9 +46,9 @@ export class BeltCorner extends Container {
 
   update(beltJunctionLayout: BeltJunctionLayout): void {
     const colour: BeltColours = beltColour[beltJunctionLayout.state];
-    this.moving = beltJunctionLayout.state === "moving";
+    this.moving = beltJunctionLayout.state === BeltState.Moving;
     const { rect }: BeltJunctionLayout = beltJunctionLayout;
-    if (beltJunctionLayout.turn === "south") {
+    if (beltJunctionLayout.turn === Flow.South) {
       this.position.set(rect.x * TILE, rect.y * TILE);
       this.scale.set(1, 1);
     } else {

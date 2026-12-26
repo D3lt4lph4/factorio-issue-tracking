@@ -5,9 +5,11 @@
 import { type ComputedRef, type EmitFn, type Ref, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import { Shipping } from "../api/servedList/Shipping";
 import { errorMessage } from "../errorMessage";
 import { type WorkItemFilters, matchesFilters } from "./dimming";
 import { loadedCount, matchedCount } from "./filteredCounts";
+import { FloorHitKind } from "./layout/FloorHitKind";
 import type { FloorLayout } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
@@ -63,32 +65,32 @@ interface FloorTarget {
 /** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
 const targets: ComputedRef<FloorTarget[]> = computed(() => [
   ...props.floorLayout.storages.map((storage) => ({
-    hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
+    hit: { kind: FloorHitKind.Storage, lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
     name: `${storage.lineName} ${storage.storage.name}`,
   })),
   ...props.floorLayout.stations.map((station) => ({
-    hit: { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
+    hit: { kind: FloorHitKind.Station, lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
     key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
   ...props.floorLayout.silos.map((silo) => ({
-    hit: { kind: "silo", lineKey: silo.lineKey } as FloorHit,
+    hit: { kind: FloorHitKind.Silo, lineKey: silo.lineKey } as FloorHit,
     key: `${silo.lineKey}/silo`,
-    name: `${silo.lineKey} ${silo.vehicle === "train" ? "train platform" : "rocket silo"}`,
+    name: `${silo.lineKey} ${silo.vehicle === Shipping.Train ? "train platform" : "rocket silo"}`,
   })),
   ...props.floorLayout.spills.map((spill) => ({
-    hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,
+    hit: { kind: FloorHitKind.Spill, lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled work items`,
   })),
   ...props.floorLayout.parkedTanks.map((parkedTank) => ({
-    hit: { kind: "parked", lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,
+    hit: { kind: FloorHitKind.Parked, lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,
     key: `${parkedTank.lineKey}/parked/${parkedTank.label}`,
     name: `${parkedTank.lineName} ${parkedTank.name}`,
   })),
   ...props.floorLayout.ores.map((ore) => ({
-    hit: { kind: "ore", name: ore.patch.name } as FloorHit,
+    hit: { kind: FloorHitKind.Ore, name: ore.patch.name } as FloorHit,
     key: `ore/${ore.patch.name}`,
     name: `Ore ${ore.patch.name}`,
   })),

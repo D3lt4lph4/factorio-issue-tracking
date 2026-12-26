@@ -1,5 +1,6 @@
 // The warning beacon on the roof of a bottleneck: a red dome that flashes, its glow pulsing out over the roof. Lit and still when motion is reduced.
 import { Container, Graphics } from "pixi.js";
+import { StationState } from "../../api/servedList/StationState";
 import { highlightColour, machineColour, stateColour } from "./floorPalette";
 
 const UNLIT_DOME_COLOUR: number = 0x6e1e17;
@@ -48,7 +49,7 @@ export class Beacon extends Container {
 
   constructor() {
     super();
-    const redColour: number = stateColour.bottleneck;
+    const redColour: number = stateColour[StationState.Bottleneck];
     for (const { radius, opacity } of GLOW_DISCS) {
       this.glow.circle(0, GLOW_CENTRE_Y, radius).fill({ color: redColour, alpha: opacity });
     }

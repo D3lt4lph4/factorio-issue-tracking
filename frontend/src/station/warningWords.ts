@@ -1,17 +1,18 @@
 // How a work item's warning reads.
 import type { WorkItemWarning } from "../api/generated/WorkItemWarning";
+import { WorkItemWarningKind } from "../api/servedList/WorkItemWarningKind";
 
 export function warningWords(workItemWarning: WorkItemWarning): string {
   switch (workItemWarning.kind) {
-    case "several_steps":
+    case WorkItemWarningKind.SeveralSteps:
       return "On several steps at once";
-    case "check_failed":
+    case WorkItemWarningKind.CheckFailed:
       return `Fails the check “${workItemWarning.check}”`;
-    case "no_merge_request":
+    case WorkItemWarningKind.NoMergeRequest:
       return "No merge request";
-    case "no_reviewer":
+    case WorkItemWarningKind.NoReviewer:
       return `No reviewer on ${workItemWarning.repository}`;
-    case "no_due_date":
+    case WorkItemWarningKind.NoDueDate:
       return "No due date";
   }
 }

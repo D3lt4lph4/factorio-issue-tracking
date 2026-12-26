@@ -1,9 +1,12 @@
 // The lanes of the corridors: which one each run of each track has, and where it lies. No two runs share a lane.
 import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
 import type { CorridorLaneCounts, ZoneGrid, ZoneSpan } from "../zone/zoneGrid";
-import { type Corridor, type CorridorRun, type CorridorSide, isSameCorridor, runLength, spansAlong } from "./corridor";
+import { type Corridor, type CorridorRun, isSameCorridor, runLength, spansAlong } from "./corridor";
+import { CorridorSide } from "./CorridorSide";
 import { directRunsInLaneOrder, isDirectRun } from "./directRun";
+import { LaneSide } from "./LaneSide";
 import { crossingCount } from "./runCrossing";
+import { TrackDirection } from "./TrackDirection";
 import { corridorRunsOf, type TrackRoute } from "./trackRoute";
 
 /** The runs of one corridor, each in its own lane. */
@@ -29,15 +32,15 @@ export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
   return corridors.map((corridor) => {
     const corridorRunsByLength: CorridorRun[] = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => runLength(run) - runLength(otherRun));
     const runsOnSide = (laneSide: CorridorRun["laneSide"]): CorridorRun[] => corridorRunsByLength.filter((corridorRun) => corridorRun.laneSide === laneSide);
-    const corridorRunsInMiddle: CorridorRun[] = runsOnSide("middle");
+    const corridorRunsInMiddle: CorridorRun[] = runsOnSide(LaneSide.Middle);
     return {
       corridor,
-      corridorRunsBefore: runsInLaneOrder(runsOnSide("before"), "before"),
+      corridorRunsBefore: runsInLaneOrder(runsOnSide(LaneSide.Before), CorridorSide.Before),
       corridorRunsInMiddle: [
         ...directRunsInLaneOrder(corridorRunsInMiddle.filter(isDirectRun)),
-        ...runsInLaneOrder(corridorRunsInMiddle.filter((corridorRun) => !isDirectRun(corridorRun)), "before"),
+        ...runsInLaneOrder(corridorRunsInMiddle.filter((corridorRun) => !isDirectRun(corridorRun)), CorridorSide.Before),
       ],
-      corridorRunsAfter: runsInLaneOrder(runsOnSide("after"), "after"),
+      corridorRunsAfter: runsInLaneOrder(runsOnSide(LaneSide.After), CorridorSide.After),
     };
   });
 }
@@ -59,7 +62,7 @@ function crossingCountInLane(corridorRun: CorridorRun, laneIndex: number, { plac
   return placedCorridorRuns
     .map((placedCorridorRun, placedLaneIndex) => {
       const isNearerToStart: boolean = laneIndex <= placedLaneIndex;
-      return isNearerToStart === (startCorridorSide === "before")
+      return isNearerToStart === (startCorridorSide === CorridorSide.Before)
         ? crossingCount({ corridorRunInFirstLane: corridorRun, corridorRunInSecondLane: placedCorridorRun })
         : crossingCount({ corridorRunInFirstLane: placedCorridorRun, corridorRunInSecondLane: corridorRun });
     })
@@ -70,7 +73,7 @@ function crossingCountInLane(corridorRun: CorridorRun, laneIndex: number, { plac
 export function countLanes(allCorridorLanes: CorridorLanes[]): CorridorLaneCounts {
   const corridorLaneCounts: CorridorLaneCounts = { uprightCorridors: [], levelCorridors: [] };
   for (const { corridor, corridorRunsBefore, corridorRunsInMiddle, corridorRunsAfter } of allCorridorLanes) {
-    const laneCountsInDirection: number[] = corridor.direction === "upright" ? corridorLaneCounts.uprightCorridors : corridorLaneCounts.levelCorridors;
+    const laneCountsInDirection: number[] = corridor.direction === TrackDirection.Upright ? corridorLaneCounts.uprightCorridors : corridorLaneCounts.levelCorridors;
     laneCountsInDirection[corridor.corridorNumber] = corridorRunsBefore.length + corridorRunsInMiddle.length + corridorRunsAfter.length;
   }
   return corridorLaneCounts;

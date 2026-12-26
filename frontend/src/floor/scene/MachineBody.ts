@@ -1,7 +1,7 @@
 // The body of a station's machine: a steel housing whose silhouette and accent depend on the line (four shapes, chosen from the line's position),
 // with an input port facing its belt on the left, an output port on the right, a header strip in the state's colour and a bay with one socket per place.
 import type { Graphics } from "pixi.js";
-import type { StationState } from "../../api/generated/StationState";
+import { StationState } from "../../api/servedList/StationState";
 import type { Point } from "../layout/geometry";
 import { MACHINE_HEADER_HEIGHT, SLOT_SIZE } from "../layout/floorMeasures";
 import { FLOOR_SHADOW_OPACITY, TALL_SHADOW_OFFSET_X, TALL_SHADOW_OFFSET_Y } from "./castShadow";
@@ -245,7 +245,7 @@ export function drawMachineBody(
   g: Graphics,
   { width, height, silhouetteIndex, stationState, slotPoints }: { width: number; height: number; silhouetteIndex: number; stationState: StationState; slotPoints: readonly Point[] },
 ): void {
-  const dim: boolean = stationState === "starved";
+  const dim: boolean = stationState === StationState.Starved;
   const accentColour: number = silhouetteAccent[silhouetteIndex] ?? silhouetteAccent[0]!;
   const headerHeight: number = MACHINE_HEADER_HEIGHT * TILE;
   g.clear();

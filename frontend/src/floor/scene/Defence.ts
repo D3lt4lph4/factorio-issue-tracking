@@ -5,6 +5,7 @@
 import { Container, Graphics } from "pixi.js";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { Point, Rect } from "../layout/geometry";
+import { Side } from "../layout/Side";
 import { defenceColour, shadowColour, TILE } from "./floorPalette";
 import { type GateSpot, gateSpots } from "./gates";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
@@ -164,7 +165,7 @@ function inWall(
 /** The gate of a spot: across its wall it starts at the left or top edge of the wall. */
 function gateOf({ factoryLayout, wall, crossingPoint }: GateSpot): Gate {
   const { x, y, w, h }: Rect = factoryLayout.rect;
-  const level: boolean = wall === "north" || wall === "south";
+  const level: boolean = wall === Side.North || wall === Side.South;
   const across: number = { north: y * TILE - WALL_THICKNESS, south: (y + h) * TILE, west: x * TILE - WALL_THICKNESS, east: (x + w) * TILE }[wall];
   return { level, along: (level ? crossingPoint.x : crossingPoint.y) * TILE, across };
 }
@@ -300,8 +301,8 @@ export class Defence extends Container {
       const top: number = factory.rect.y * TILE;
       const width: number = factory.rect.w * TILE;
       const height: number = factory.rect.h * TILE;
-      for (const wall of ["north", "south", "west", "east"] as const) {
-        const level: boolean = wall === "north" || wall === "south";
+      for (const wall of [Side.North, Side.South, Side.West, Side.East] as const) {
+        const level: boolean = wall === Side.North || wall === Side.South;
         const { across }: Gate = gateOf({ factoryLayout: factory, wall, crossingPoint: factory.rect, trackIndex: 0 });
         const piece = (fromPosition: number, toPosition: number): void =>
           level

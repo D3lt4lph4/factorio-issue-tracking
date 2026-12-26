@@ -3,9 +3,12 @@
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
 import type { Silo } from "../../api/generated/Silo";
 import { Application, Container } from "pixi.js";
+import { Shipping } from "../../api/servedList/Shipping";
 import type { FilteredWorkItem } from "../dimming";
+import { BeltJunctionKind } from "../layout/BeltJunctionKind";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
 import type { FactoryLayout } from "../layout/factory/factoryLayout";
+import { FloorHitKind } from "../layout/FloorHitKind";
 import type { FloorLayout } from "../layout/floorLayout";
 import { COLUMN_NAME_AFTER_LEFT_EDGE } from "../layout/floorMeasures";
 import type { ColumnLayout, LineNameLayout, ParkedTankLayout, RowLayout, SiloLayout, SpillLayout, StationLayout, StorageLayout, WorkItemLayout } from "../layout/line/lineLayout";
@@ -25,6 +28,7 @@ import { DetailLevel } from "./DetailLevel";
 import { FloorTiles } from "./FloorTiles";
 import { floorColour, TILE } from "./floorPalette";
 import { type GateSpot, gateSpots, wallWidthBeforeNorthGates } from "./gates";
+import { ShownAreaKind } from "./ShownAreaKind";
 import { createWorkItemTextures, destroyWorkItemTextures, WorkItem, type WorkItemTextures } from "./WorkItem";
 import { WorkItemTooltip } from "./WorkItemTooltip";
 import { WorkItemTravel } from "./WorkItemTravel";
@@ -90,7 +94,7 @@ interface FloorSceneSetup {
 }
 
 /** What the view can be asked to show whole: what it opens on, the floor with its tracks, or one factory. */
-type ShownArea = { kind: "opening" } | { kind: "wholeFloor" } | { kind: "factory"; factoryKey: string };
+type ShownArea = { kind: typeof ShownAreaKind.Opening } | { kind: typeof ShownAreaKind.WholeFloor } | { kind: typeof ShownAreaKind.Factory; factoryKey: string };
 
 /** Only a column ships by train. */
 function columnOfPlatform({ lineKey }: SiloLayout, columnLayouts: Map<string, ColumnLayout>): ColumnLayout {
@@ -154,7 +158,7 @@ export class FloorScene {
   private armList: Arm[] = [];
   private storageTankList: StorageTank[] = [];
   private viewSize: Size;
-  private lastShownArea: ShownArea = { kind: "opening" };
+  private lastShownArea: ShownArea = { kind: ShownAreaKind.Opening };
   private floorSelection: FloorSelection | null = null;
   private dimmed: (workItem: FilteredWorkItem) => boolean = () => false;
   private matched: (workItems: FilteredWorkItem[]) => number | null = () => null;
@@ -343,17 +347,17 @@ export class FloorScene {
         ? hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems: detailed })
         : null;
     let nextHoverable: Hoverable | null = null;
-    if (floorHit?.kind === "station") {
+    if (floorHit?.kind === FloorHitKind.Station) {
       nextHoverable = this.machines.get(`${floorHit.lineKey}|${floorHit.stepLabel}`) ?? null;
-    } else if (floorHit?.kind === "storage") {
+    } else if (floorHit?.kind === FloorHitKind.Storage) {
       nextHoverable = this.storageTanks.get(floorHit.lineKey) ?? null;
-    } else if (floorHit?.kind === "silo") {
+    } else if (floorHit?.kind === FloorHitKind.Silo) {
       nextHoverable = this.siloOf(floorHit.lineKey) ?? null;
-    } else if (floorHit?.kind === "spill") {
+    } else if (floorHit?.kind === FloorHitKind.Spill) {
       nextHoverable = this.spills.get(floorHit.lineKey) ?? null;
-    } else if (floorHit?.kind === "parked") {
+    } else if (floorHit?.kind === FloorHitKind.Parked) {
       nextHoverable = this.parkedTanks.get(`${floorHit.lineKey}|${floorHit.label}`) ?? null;
-    } else if (floorHit?.kind === "ore") {
+    } else if (floorHit?.kind === FloorHitKind.Ore) {
       nextHoverable = this.orePatches.get(floorHit.name) ?? null;
     }
     if (nextHoverable !== this.currentHoverable) {
@@ -361,7 +365,7 @@ export class FloorScene {
       nextHoverable?.setHovered(true);
       this.currentHoverable = nextHoverable;
     }
-    const drawnWorkItem: WorkItem | undefined = floorHit?.kind === "station" && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
+    const drawnWorkItem: WorkItem | undefined = floorHit?.kind === FloorHitKind.Station && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
     if (screen && drawnWorkItem) {
       this.workItemTooltip.show(drawnWorkItem.workItemLayout.workItem, screen, this.viewSize);
     } else {
@@ -401,14 +405,14 @@ export class FloorScene {
     const junctionKey = (junction: { lineKey: string; rect: Rect }): string => `${junction.lineKey}|${junction.rect.y}`;
     this.beltCorners = reuseByKey({
       existing: this.beltCorners,
-      layouts: floorLayout.junctions.filter((junction) => junction.kind === "corner"),
+      layouts: floorLayout.junctions.filter((junction) => junction.kind === BeltJunctionKind.Corner),
       keyOf: junctionKey,
       create: (junction) => this.beltLayer.addChild(new BeltCorner(junction)),
       update: (drawn, junction) => drawn.update(junction),
     });
     this.beltTees = reuseByKey({
       existing: this.beltTees,
-      layouts: floorLayout.junctions.filter((junction) => junction.kind === "tee"),
+      layouts: floorLayout.junctions.filter((junction) => junction.kind === BeltJunctionKind.Tee),
       keyOf: junctionKey,
       create: (junction) => this.beltLayer.addChild(new BeltTee(junction)),
       update: (drawn, junction) => drawn.update(junction),
@@ -433,7 +437,7 @@ export class FloorScene {
       existing: this.silos,
       layouts: floorLayout.silos,
       keyOf: (silo) => `${silo.lineKey}|${silo.vehicle}`,
-      create: (silo) => this.chestLayer.addChild(silo.vehicle === "train" ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayoutOf(silo.lineKey))),
+      create: (silo) => this.chestLayer.addChild(silo.vehicle === Shipping.Train ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayoutOf(silo.lineKey))),
       update: (drawn, silo) => {
         if (drawn instanceof TrainPlatform) {
           drawn.update(silo, columnOfPlatform(silo, columnLayouts));
@@ -570,7 +574,7 @@ export class FloorScene {
       this.settle();
     }
     if (first) {
-      this.showWholeArea({ kind: "opening" });
+      this.showWholeArea({ kind: ShownAreaKind.Opening });
     }
   }
 
@@ -644,7 +648,7 @@ export class FloorScene {
   private applySelection(): void {
     const floorSelection: FloorSelection | null = this.floorSelection;
     const selected = (layout: { lineKey: string; step: { label: string } }): boolean =>
-      floorSelection?.kind === "station" && layout.lineKey === floorSelection.lineKey && layout.step.label === floorSelection.stepLabel;
+      floorSelection?.kind === FloorHitKind.Station && layout.lineKey === floorSelection.lineKey && layout.step.label === floorSelection.stepLabel;
     for (const machine of this.machines.values()) {
       machine.setSelected(selected(machine.layout));
     }
@@ -652,22 +656,22 @@ export class FloorScene {
       stationBlock.setSelected(selected(stationBlock.stationLayout));
     }
     for (const storageTank of this.storageTanks.values()) {
-      storageTank.setSelected(floorSelection?.kind === "storage" && floorSelection.lineKey === storageTank.layout.lineKey);
+      storageTank.setSelected(floorSelection?.kind === FloorHitKind.Storage && floorSelection.lineKey === storageTank.layout.lineKey);
     }
     for (const silo of this.silos.values()) {
-      silo.setSelected(floorSelection?.kind === "silo" && floorSelection.lineKey === silo.layout.lineKey);
+      silo.setSelected(floorSelection?.kind === FloorHitKind.Silo && floorSelection.lineKey === silo.layout.lineKey);
     }
     for (const spill of this.spills.values()) {
-      spill.setSelected(floorSelection?.kind === "spill" && floorSelection.lineKey === spill.layout.lineKey);
+      spill.setSelected(floorSelection?.kind === FloorHitKind.Spill && floorSelection.lineKey === spill.layout.lineKey);
     }
     for (const parkedTank of this.parkedTanks.values()) {
-      parkedTank.setSelected(floorSelection?.kind === "parked" && floorSelection.lineKey === parkedTank.layout.lineKey && floorSelection.label === parkedTank.layout.label);
+      parkedTank.setSelected(floorSelection?.kind === FloorHitKind.Parked && floorSelection.lineKey === parkedTank.layout.lineKey && floorSelection.label === parkedTank.layout.label);
     }
     for (const orePatch of this.orePatches.values()) {
-      orePatch.setSelected(floorSelection?.kind === "ore" && floorSelection.name === orePatch.layout.patch.name);
+      orePatch.setSelected(floorSelection?.kind === FloorHitKind.Ore && floorSelection.name === orePatch.layout.patch.name);
     }
     for (const drawnWorkItem of this.drawnWorkItems.values()) {
-      drawnWorkItem.setHighlighted(floorSelection?.kind === "station" && floorSelection.workItemId === drawnWorkItem.workItemLayout.workItem.work_item_id);
+      drawnWorkItem.setHighlighted(floorSelection?.kind === FloorHitKind.Station && floorSelection.workItemId === drawnWorkItem.workItemLayout.workItem.work_item_id);
     }
   }
 
@@ -713,19 +717,19 @@ export class FloorScene {
     this.lastShownArea = shownArea;
     const padding: number = 12;
     // The top track of the whole floor would lie under the buttons over the view. A floor without tracks keeps the whole height.
-    const coveredHeight: number = shownArea.kind === "wholeFloor" && floorLayout.tracks.length > 0 ? this.coveredTopHeight() : 0;
+    const coveredHeight: number = shownArea.kind === ShownAreaKind.WholeFloor && floorLayout.tracks.length > 0 ? this.coveredTopHeight() : 0;
     const room = (boxRect: Rect): number =>
       Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - coveredHeight - 2 * padding) / (boxRect.h * TILE));
     const wholeRect: Rect = wholeFrame(floorLayout);
     this.camera.setMinScale(Math.min(room(wholeRect) * WHOLE_FLOOR_MIN_SHARE_OF_VIEW, 1));
     let framedRect: Rect = wholeRect;
-    if (shownArea.kind === "opening") {
+    if (shownArea.kind === ShownAreaKind.Opening) {
       framedRect = initialFrame(floorLayout, this.viewSize);
       // A floor opened whole is framed with the ground around it, where the turrets fight.
       if (framedRect.w === floorLayout.width && framedRect.h === floorLayout.height) {
         framedRect = { x: -DEFENCE_APRON_WIDTH, y: -DEFENCE_APRON_WIDTH, w: framedRect.w + 2 * DEFENCE_APRON_WIDTH, h: framedRect.h + 2 * DEFENCE_APRON_WIDTH };
       }
-    } else if (shownArea.kind === "factory") {
+    } else if (shownArea.kind === ShownAreaKind.Factory) {
       framedRect = factoryFrame(floorLayout, shownArea.factoryKey) ?? wholeRect;
     }
     const scale: number = settledPixelsPerTile(room(framedRect) * TILE) / TILE;
@@ -740,32 +744,32 @@ export class FloorScene {
   }
 
   glideViewToWholeFloor(): void {
-    this.showWholeArea({ kind: "wholeFloor" }, { glide: true });
+    this.showWholeArea({ kind: ShownAreaKind.WholeFloor }, { glide: true });
   }
 
   glideViewToWholeFactory(factoryKey: string): void {
-    this.showWholeArea({ kind: "factory", factoryKey }, { glide: true });
+    this.showWholeArea({ kind: ShownAreaKind.Factory, factoryKey }, { glide: true });
   }
 
   /** The silo or platform drawn for a line. */
   private siloOf(lineKey: string): RocketSilo | TrainPlatform | undefined {
-    return this.silos.get(`${lineKey}|rocket`) ?? this.silos.get(`${lineKey}|train`);
+    return this.silos.get(`${lineKey}|${Shipping.Rocket}`) ?? this.silos.get(`${lineKey}|${Shipping.Train}`);
   }
 
   /** What is drawn for a selection; undefined when it is no longer on the floor. */
   private drawnFor(floorSelection: FloorSelection): Hoverable | undefined {
     switch (floorSelection.kind) {
-      case "station":
+      case FloorHitKind.Station:
         return this.machines.get(`${floorSelection.lineKey}|${floorSelection.stepLabel}`);
-      case "storage":
+      case FloorHitKind.Storage:
         return this.storageTanks.get(floorSelection.lineKey);
-      case "silo":
+      case FloorHitKind.Silo:
         return this.siloOf(floorSelection.lineKey);
-      case "spill":
+      case FloorHitKind.Spill:
         return this.spills.get(floorSelection.lineKey);
-      case "parked":
+      case FloorHitKind.Parked:
         return this.parkedTanks.get(`${floorSelection.lineKey}|${floorSelection.label}`);
-      case "ore":
+      case FloorHitKind.Ore:
         return this.orePatches.get(floorSelection.name);
     }
   }

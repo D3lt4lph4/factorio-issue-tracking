@@ -2,7 +2,7 @@
 // the output gate of a blocked station, the step name above and, when items lack a requirement, how many: below it on a row, right of it on a column. Starved machines are dimmed and still;
 // idle ones (empty while their storage holds work) are still but not dimmed.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { StationState } from "../../api/generated/StationState";
+import { StationState } from "../../api/servedList/StationState";
 import { lackingWords } from "../../station/stationExplanation";
 import { MACHINE_HEADER_HEIGHT } from "../layout/floorMeasures";
 import type { Point, Size } from "../layout/geometry";
@@ -21,11 +21,11 @@ import { StatusLight } from "./StatusLight";
 import { writeBesideColumnPart } from "./textBesideColumnPart";
 
 const STATE_WORD: Record<StationState, string> = {
-  running: "RUNNING",
-  bottleneck: "BOTTLENECK",
-  blocked: "BLOCKED",
-  starved: "STARVED",
-  idle: "IDLE",
+  [StationState.Running]: "RUNNING",
+  [StationState.Bottleneck]: "BOTTLENECK",
+  [StationState.Blocked]: "BLOCKED",
+  [StationState.Starved]: "STARVED",
+  [StationState.Idle]: "IDLE",
 };
 
 const STARVED_BODY_OPACITY: number = 0.8;
@@ -105,7 +105,7 @@ export class Machine extends Container {
   private readonly lacking: Text;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
-  private stationState: StationState = "starved";
+  private stationState: StationState = StationState.Starved;
   layout!: StationLayout;
 
   constructor(stationLayout: StationLayout, columnLayout: ColumnLayout | null) {
@@ -133,13 +133,13 @@ export class Machine extends Container {
 
     const bodySlotPoints: Point[] = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
     drawMachineBody(this.body, { width, height, silhouetteIndex: silhouetteIndexOf(lineIndex), stationState, slotPoints: bodySlotPoints });
-    this.body.alpha = stationState === "starved" ? STARVED_BODY_OPACITY : 1;
+    this.body.alpha = stationState === StationState.Starved ? STARVED_BODY_OPACITY : 1;
 
     this.edge.clear();
-    if (stationState === "starved") {
+    if (stationState === StationState.Starved) {
       dashedRect(this.edge, { width, height }, accentColour);
     } else {
-      const strong: boolean = stationState !== "running" && stationState !== "idle";
+      const strong: boolean = stationState !== StationState.Running && stationState !== StationState.Idle;
       this.edge
         .roundRect(-EDGE_OUTSET_WIDTH, -EDGE_OUTSET_WIDTH, width + 2 * EDGE_OUTSET_WIDTH, height + 2 * EDGE_OUTSET_WIDTH, EDGE_CORNER_RADIUS)
         .stroke({ width: strong ? STRONG_EDGE_THICKNESS : EDGE_THICKNESS, color: accentColour, alpha: strong ? 1 : EDGE_OPACITY });
@@ -153,10 +153,10 @@ export class Machine extends Container {
     this.stateWord.position.set(STATE_WORD_LEFT, headerMiddle);
 
     this.machineRotor.position.set(width - ROTOR_OFFSET_FROM_RIGHT, 0);
-    this.machineRotor.setSpinning(stationState === "running" || stationState === "bottleneck", stationState === "starved");
-    this.beacon.visible = stationState === "bottleneck";
+    this.machineRotor.setSpinning(stationState === StationState.Running || stationState === StationState.Bottleneck, stationState === StationState.Starved);
+    this.beacon.visible = stationState === StationState.Bottleneck;
     this.beacon.position.set(width - BEACON_OFFSET_FROM_RIGHT, BEACON_OFFSET_Y);
-    this.outputGate.visible = stationState === "blocked";
+    this.outputGate.visible = stationState === StationState.Blocked;
     this.outputGate.position.set(width + GATE_GAP, height / 2);
 
     this.lacking.visible = station.work_item_count_lacking_requirement > 0;
@@ -209,7 +209,7 @@ export class Machine extends Container {
   animate(deltaMs: number, seconds: number): void {
     this.machineRotor.advance(deltaMs);
     this.statusLight.animate(seconds);
-    if (this.stationState === "bottleneck") {
+    if (this.stationState === StationState.Bottleneck) {
       this.beacon.animate(seconds);
     }
   }

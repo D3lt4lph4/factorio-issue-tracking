@@ -7,11 +7,20 @@ import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
 import type { LineFloor } from "../../../api/generated/LineFloor";
 import type { OrePatch } from "../../../api/generated/OrePatch";
-import type { Shipping } from "../../../api/generated/Shipping";
 import type { StationFloor } from "../../../api/generated/StationFloor";
 import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StoredWorkItem } from "../../../api/generated/StoredWorkItem";
 import type { StrayWorkItem } from "../../../api/generated/StrayWorkItem";
+import { AgeTone } from "../../../api/servedList/AgeTone";
+import { BeltState } from "../../../api/servedList/BeltState";
+import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
+import { FeatureSourceKind } from "../../../api/servedList/FeatureSourceKind";
+import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind";
+import { Shipping } from "../../../api/servedList/Shipping";
+import { StationState } from "../../../api/servedList/StationState";
+import { WorkItemDeadlineStatus } from "../../../api/servedList/WorkItemDeadlineStatus";
+import { WorkItemPlace } from "../../../api/servedList/WorkItemPlace";
+import type { ColumnFlow } from "../ColumnFlow";
 
 /** A line of a made-up floor, with how many work items stand at each of its parts. */
 export interface MadeUpLine {
@@ -27,7 +36,7 @@ export interface MadeUpLine {
   parkedWorkItemCounts?: number[];
   spilledWorkItemCount?: number;
   /** Which factory of columns it stands in; it is a row of the main factory when absent. */
-  column?: "down" | "up";
+  column?: ColumnFlow;
   /** When absent, a column ships by train and a row by rocket. */
   shipsBy?: Shipping;
   group?: string;
@@ -36,10 +45,10 @@ export interface MadeUpLine {
   loadingCount?: number;
 }
 
-export const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 }, flows: "right" };
-export const COLUMN_FACTORIES: Record<"down" | "up", Factory> = {
-  up: { name: "From clients", zone: { column_number: 2, row_number: 1 }, flows: "up" },
-  down: { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: "down" },
+export const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 }, flows: FactoryFlow.Right };
+export const COLUMN_FACTORIES: Record<ColumnFlow, Factory> = {
+  [FactoryFlow.Up]: { name: "From clients", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Up },
+  [FactoryFlow.Down]: { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: FactoryFlow.Down },
 };
 
 export function factoryOf({ column }: MadeUpLine): Factory {
@@ -47,7 +56,7 @@ export function factoryOf({ column }: MadeUpLine): Factory {
 }
 
 function lineOf(madeUpLine: MadeUpLine): Line {
-  const { key, steps, feeds, exitNames = [], storage, parkedWorkItemCounts = [], column, shipsBy = column ? "train" : "rocket", group, byEmail }: MadeUpLine = madeUpLine;
+  const { key, steps, feeds, exitNames = [], storage, parkedWorkItemCounts = [], column, shipsBy = column ? Shipping.Train : Shipping.Rocket, group, byEmail }: MadeUpLine = madeUpLine;
   return {
     key,
     name: `Line ${key}`,
@@ -60,7 +69,7 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     ships_by: shipsBy,
     group: group ?? null,
     parked: parkedWorkItemCounts.map((_, index) => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
-    destination: feeds ? { kind: "feeds", line: feeds } : { kind: "ends_at", state: `${key} done` },
+    destination: feeds ? { kind: LineDestinationKind.Feeds, line: feeds } : { kind: LineDestinationKind.EndsAt, state: `${key} done` },
   };
 }
 
@@ -93,10 +102,10 @@ function floorWorkItems(firstWorkItemId: number, workItemCount: number, places: 
     ...workItem(firstWorkItemId + index),
     days_in_step: 1,
     expected_days: 2,
-    age_tone: "within",
-    work_item_deadline_status: "no_deadline",
+    age_tone: AgeTone.Within,
+    work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
     work_item_warnings: [],
-    work_item_place: index < places ? "in_work" : "waiting",
+    work_item_place: index < places ? WorkItemPlace.InWork : WorkItemPlace.Waiting,
     work_item_merge_requests: [],
   }));
 }
@@ -119,8 +128,8 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
     const isBottleneck: boolean = workItemCount >= 2 * places;
     return {
       step_label: `${key}::${index}`,
-      station_state: isBottleneck ? "bottleneck" : "running",
-      belt_state: isBottleneck ? "stopped" : "moving",
+      station_state: isBottleneck ? StationState.Bottleneck : StationState.Running,
+      belt_state: isBottleneck ? BeltState.Stopped : BeltState.Moving,
       floor_work_items: floorWorkItems(firstWorkItemId + index * 100, workItemCount, places),
       work_item_count_lacking_requirement: 0,
     };
@@ -140,7 +149,7 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
     key,
     station_floors: stationFloors,
     exit_counts: line.exits.map((exit, index) => ({ label: exit.label, work_item_count: index + 3 })),
-    released_work_item_count: line.destination.kind === "ends_at" ? 10 + lineIndex : 0,
+    released_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? 10 + lineIndex : 0,
     silo: {
       loading_rocket: loadingCount === undefined ? null : { title: "Sprint", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: loadingCount },
       loading_rocket_work_items: [],
@@ -167,7 +176,7 @@ export function madeUpFloor({ factories, madeUpLines, orePatches }: { factories:
   return {
     floorConfiguration: {
       gitlab: { groups: [], projects: [] },
-      feature_source: { kind: "epic" },
+      feature_source: { kind: FeatureSourceKind.Epic },
       factories,
       lines: madeUpLines.map(lineOf),
       checks: [],

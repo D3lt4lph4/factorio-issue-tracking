@@ -3,8 +3,11 @@ import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
 import type { Point } from "../geometry";
 import type { ZoneGrid, ZoneSpan } from "../zone/zoneGrid";
 import { type Corridor, type CorridorRun, corridorsCrossing, isSameCorridor, type RunEnd, runLength, spansAlong } from "./corridor";
+import { CorridorSide } from "./CorridorSide";
 import { type DirectRun, directRunBetween, endAtGate } from "./directRun";
 import { type Gate, gatesOfTrack } from "./gate";
+import { LaneSide } from "./LaneSide";
+import { TrackDirection } from "./TrackDirection";
 import type { FactoryLink } from "./trackOrder";
 
 /** The way of one closed track, as its trains run it. They pass through the first factory from its first gate (west or north) to its second. */
@@ -69,7 +72,7 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
   const toRun: RunWithoutEnds = { corridor: toGate.corridor, laneSide: toGate.corridorSide };
   if (fromGate.corridor.direction !== toGate.corridor.direction) {
     const corridorRunsRound: CorridorRun[][] = corridorPairsRound(fromGate.corridor, toGate.corridor, zoneGrid).map(([corridorAfterFrom, corridorBeforeTo]) =>
-      measuredRuns(gatePair, [fromRun, { corridor: corridorAfterFrom, laneSide: "middle" }, { corridor: corridorBeforeTo, laneSide: "middle" }, toRun], zoneGrid),
+      measuredRuns(gatePair, [fromRun, { corridor: corridorAfterFrom, laneSide: LaneSide.Middle }, { corridor: corridorBeforeTo, laneSide: LaneSide.Middle }, toRun], zoneGrid),
     );
     return [measuredRuns(gatePair, [fromRun, toRun], zoneGrid), ...corridorRunsRound];
   }
@@ -78,7 +81,7 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
     return [measuredRuns(gatePair, [fromRun], zoneGrid)];
   }
   const corridorRunsAround: CorridorRun[][] = corridorsCrossing(fromGate.corridor, zoneGrid).map((crossingCorridor) =>
-    measuredRuns(gatePair, [fromRun, { corridor: crossingCorridor, laneSide: "middle" }, toRun], zoneGrid),
+    measuredRuns(gatePair, [fromRun, { corridor: crossingCorridor, laneSide: LaneSide.Middle }, toRun], zoneGrid),
   );
   const directRun: DirectRun | null = isAlongOneCorridor ? directRunBetween(fromGate, toGate) : null;
   return directRun ? [[directRun], ...corridorRunsAround] : corridorRunsAround;
@@ -111,10 +114,10 @@ function measuredRuns(gatePair: GatePair, runsWithoutEnds: RunWithoutEnds[], zon
 
 /** `nextCornerPoint` lies across the corridor from `cornerPoint`, where the track turns out of it. */
 function endAtCorner({ direction }: Corridor, cornerPoint: Point, nextCornerPoint: Point): RunEnd {
-  if (direction === "upright") {
-    return { positionAlongCorridor: cornerPoint.y, corridorSideTurnedTo: nextCornerPoint.x < cornerPoint.x ? "before" : "after" };
+  if (direction === TrackDirection.Upright) {
+    return { positionAlongCorridor: cornerPoint.y, corridorSideTurnedTo: nextCornerPoint.x < cornerPoint.x ? CorridorSide.Before : CorridorSide.After };
   }
-  return { positionAlongCorridor: cornerPoint.x, corridorSideTurnedTo: nextCornerPoint.y < cornerPoint.y ? "before" : "after" };
+  return { positionAlongCorridor: cornerPoint.x, corridorSideTurnedTo: nextCornerPoint.y < cornerPoint.y ? CorridorSide.Before : CorridorSide.After };
 }
 
 /** Where a lane would lie if no other track ran on its side of the corridor. At the edge of the floor the middle lanes come right after the side one. */
@@ -122,11 +125,11 @@ function expectedLanePosition({ corridor: { direction, corridorNumber }, laneSid
   const zoneSpans: ZoneSpan[] = spansAlong(direction, zoneGrid);
   const zoneSpanBefore: ZoneSpan | undefined = zoneSpans[corridorNumber - 1];
   const zoneSpanAfter: ZoneSpan | undefined = zoneSpans[corridorNumber];
-  const distanceFromZone: number = laneSide === "middle" ? TRACK_CLEARANCE + TRACK_PITCH : TRACK_CLEARANCE;
-  if (!zoneSpanBefore || laneSide === "after") {
+  const distanceFromZone: number = laneSide === LaneSide.Middle ? TRACK_CLEARANCE + TRACK_PITCH : TRACK_CLEARANCE;
+  if (!zoneSpanBefore || laneSide === LaneSide.After) {
     return zoneSpanAfter!.startPosition - distanceFromZone;
   }
-  if (!zoneSpanAfter || laneSide === "before") {
+  if (!zoneSpanAfter || laneSide === LaneSide.Before) {
     return zoneSpanBefore.endPosition + distanceFromZone;
   }
   return (zoneSpanBefore.endPosition + zoneSpanAfter.startPosition) / 2;
@@ -155,5 +158,5 @@ export function cornersBetweenGates<Run extends Pick<CorridorRun, "corridor">>(
 }
 
 function pointInCorridor({ direction }: Corridor, positionAcrossCorridor: number, positionAlongCorridor: number): Point {
-  return direction === "upright" ? { x: positionAcrossCorridor, y: positionAlongCorridor } : { x: positionAlongCorridor, y: positionAcrossCorridor };
+  return direction === TrackDirection.Upright ? { x: positionAcrossCorridor, y: positionAlongCorridor } : { x: positionAlongCorridor, y: positionAcrossCorridor };
 }

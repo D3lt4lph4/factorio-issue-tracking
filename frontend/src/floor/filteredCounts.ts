@@ -5,6 +5,8 @@ import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Silo } from "../api/generated/Silo";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import { NO_FEATURE } from "../feature/noFeature";
+import { ClientChoiceKind } from "./ClientChoiceKind";
 import { type ClientChoice, type FilteredWorkItem, filtersActive, type WorkItemFilters, matchesFilters } from "./dimming";
 import { openWorkItems } from "./openWorkItems";
 
@@ -58,7 +60,7 @@ export function filterName(floorSnapshot: FloorSnapshot, clients: Client[], work
 
 /** Null without a feature filter, and for a feature the snapshot no longer has. */
 function featureFilterName(floorSnapshot: FloorSnapshot, featureId: WorkItemFilters["featureId"]): string | null {
-  if (featureId === "none") {
+  if (featureId === NO_FEATURE) {
     return "No epic";
   }
   const featureProgress: FeatureProgress | undefined = floorSnapshot.feature_progresses.find((candidate) => candidate.feature_id === featureId);
@@ -69,7 +71,7 @@ function clientFilterName(clients: Client[], clientChoice: ClientChoice | null):
   if (clientChoice === null) {
     return null;
   }
-  if (clientChoice.kind === "any") {
+  if (clientChoice.kind === ClientChoiceKind.Any) {
     return "Any client";
   }
   const client: Client | undefined = clients.find((candidate) => candidate.key === clientChoice.key);

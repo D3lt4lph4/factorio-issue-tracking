@@ -5,6 +5,7 @@ import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { OrePatch } from "../../api/generated/OrePatch";
 import { type ColumnFactoryContentLayout, type GroupLayout, layColumnFactory } from "./factory/columnFactoryLayout";
 import { type FormedColumnFactory, type FormedFactory, type FormedRowFactory, formFactories } from "./factory/factoryFormation";
+import { FactoryKind } from "./factory/FactoryKind";
 import { type FactoryLayout, type MeasuredFactory, measureFactory } from "./factory/factoryLayout";
 import { layRowFactory, type RowFactoryContentLayout } from "./factory/rowFactoryLayout";
 import type { BeltJunctionLayout, FedLineLayout, MergerLayout, MergingLayout } from "./feederLayout";
@@ -94,7 +95,7 @@ type LaidFactory = { factoryLayout: FactoryLayout } & RowFactoryContentLayout & 
 function layFactory(measuredFactory: MeasuredFactory, topLeftPoint: Point): LaidFactory {
   const { factoryKey, size }: MeasuredFactory = measuredFactory;
   const rect: Rect = { x: topLeftPoint.x, y: topLeftPoint.y, w: size.width, h: size.height };
-  if (measuredFactory.kind === "rows") {
+  if (measuredFactory.kind === FactoryKind.Rows) {
     const { lineKeys }: FormedRowFactory = measuredFactory.formedRowFactory;
     return { factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys }, ...layRowFactory(measuredFactory, topLeftPoint), groupLayouts: [] };
   }

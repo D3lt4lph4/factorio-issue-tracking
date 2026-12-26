@@ -2,7 +2,8 @@
 // The client filter: every work item, those of any client, or those of one client of the configuration.
 import { type WritableComputedRef, computed } from "vue";
 import type { Client } from "../api/generated/Client";
-import { clientChoiceOf, optionValueOf } from "./clientOption";
+import { ClientChoiceKind } from "../floor/ClientChoiceKind";
+import { ANY_CLIENT_OPTION, clientChoiceOf, optionValueOf } from "./clientOption";
 import { selectedClient } from "./selectedClient";
 
 defineProps<{ clients: Client[] }>();
@@ -20,8 +21,8 @@ const clientOptionValue: WritableComputedRef<string> = computed({
     <span>Client</span>
     <select v-model="clientOptionValue">
       <option value="">Everything</option>
-      <option value="any">Any client</option>
-      <option v-for="client in clients" :key="client.key" :value="optionValueOf({ kind: 'one', key: client.key })">{{ client.name }}</option>
+      <option :value="ANY_CLIENT_OPTION">Any client</option>
+      <option v-for="client in clients" :key="client.key" :value="optionValueOf({ kind: ClientChoiceKind.One, key: client.key })">{{ client.name }}</option>
     </select>
   </label>
 </template>

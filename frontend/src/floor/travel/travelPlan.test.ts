@@ -3,6 +3,7 @@ import type { FloorConfiguration } from "../../api/generated/FloorConfiguration"
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { FloorWorkItem } from "../../api/generated/FloorWorkItem";
 import type { StationFloor } from "../../api/generated/StationFloor";
+import { WorkItemPlace } from "../../api/servedList/WorkItemPlace";
 import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
@@ -49,7 +50,7 @@ describe("reloadTravels", () => {
   describe("a work item moved to another line", () => {
     const nextFloorSnapshot: FloorSnapshot = structuredClone(floorSnapshot);
     const floorWorkItem: FloorWorkItem = station(nextFloorSnapshot, "technical::validation").floor_work_items.pop()!;
-    floorWorkItem.work_item_place = "waiting";
+    floorWorkItem.work_item_place = WorkItemPlace.Waiting;
     station(nextFloorSnapshot, "dev::test").floor_work_items.push(floorWorkItem);
     const nextFloorLayout: FloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
     const reloadPlan: ReloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });

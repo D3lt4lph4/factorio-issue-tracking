@@ -18,7 +18,7 @@ export function unreadableFieldFaults(writtenFloorConfiguration: WrittenFloorCon
   ];
 }
 
-function wholeNumberKeyFaults(sectionKey: "lines" | "clients", keys: string[]): PlacedFault[] {
+function wholeNumberKeyFaults(sectionKey: keyof WrittenFloorConfiguration, keys: string[]): PlacedFault[] {
   return keys.filter(isWholeNumberKey).map((key) => ({ message: WHOLE_NUMBER_KEY_MESSAGE, place: keyPlace([sectionKey, key]) }));
 }
 

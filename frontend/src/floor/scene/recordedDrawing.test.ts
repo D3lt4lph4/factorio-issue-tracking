@@ -6,9 +6,12 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ContainerChild } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { StationState } from "../../api/generated/StationState";
+import { Shipping } from "../../api/servedList/Shipping";
+import { StationState } from "../../api/servedList/StationState";
 import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
-import { type RecordedFloorName, recordedFloors } from "../layout/fixtures/recordedFloors";
+import type { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
+import { recordedFloors } from "../layout/fixtures/recordedFloors";
+import { FloorHitKind } from "../layout/FloorHitKind";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
 import type { Point, Size } from "../layout/geometry";
 import type { FloorHit } from "../layout/hitTest";
@@ -92,21 +95,21 @@ function selectableThings(floorLayout: FloorLayout): Record<string, { floorHit: 
   const station: StationLayout = floorLayout.stations[0]!;
   const workItemLayout: WorkItemLayout = floorLayout.workItems[0]!;
   const storageLayout: StorageLayout = floorLayout.storages[0]!;
-  const rocketSilo: SiloLayout = floorLayout.silos.find((silo) => silo.vehicle === "rocket")!;
-  const trainPlatform: SiloLayout = floorLayout.silos.find((silo) => silo.vehicle === "train")!;
+  const rocketSilo: SiloLayout = floorLayout.silos.find((silo) => silo.vehicle === Shipping.Rocket)!;
+  const trainPlatform: SiloLayout = floorLayout.silos.find((silo) => silo.vehicle === Shipping.Train)!;
   const spill: SpillLayout = floorLayout.spills[0]!;
   const parkedTank: ParkedTankLayout = floorLayout.parkedTanks[0]!;
   const ore: OreLayout = floorLayout.ores[0]!;
   const middleOf = ({ rect }: { rect: { x: number; y: number; w: number; h: number } }): Point => ({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 });
   return {
-    station: { floorHit: { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null }, point: { x: station.rect.x + 0.5, y: station.rect.y + 0.25 } },
-    workItem: { floorHit: { kind: "station", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: workItemLayout.workItem.work_item_id }, point: workItemLayout.centre },
-    storage: { floorHit: { kind: "storage", lineKey: storageLayout.lineKey }, point: middleOf(storageLayout) },
-    rocketSilo: { floorHit: { kind: "silo", lineKey: rocketSilo.lineKey }, point: middleOf(rocketSilo) },
-    trainPlatform: { floorHit: { kind: "silo", lineKey: trainPlatform.lineKey }, point: middleOf(trainPlatform) },
-    spill: { floorHit: { kind: "spill", lineKey: spill.lineKey }, point: middleOf(spill) },
-    parkedTank: { floorHit: { kind: "parked", lineKey: parkedTank.lineKey, label: parkedTank.label }, point: middleOf(parkedTank) },
-    orePatch: { floorHit: { kind: "ore", name: ore.patch.name }, point: middleOf(ore) },
+    station: { floorHit: { kind: FloorHitKind.Station, lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null }, point: { x: station.rect.x + 0.5, y: station.rect.y + 0.25 } },
+    workItem: { floorHit: { kind: FloorHitKind.Station, lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: workItemLayout.workItem.work_item_id }, point: workItemLayout.centre },
+    storage: { floorHit: { kind: FloorHitKind.Storage, lineKey: storageLayout.lineKey }, point: middleOf(storageLayout) },
+    rocketSilo: { floorHit: { kind: FloorHitKind.Silo, lineKey: rocketSilo.lineKey }, point: middleOf(rocketSilo) },
+    trainPlatform: { floorHit: { kind: FloorHitKind.Silo, lineKey: trainPlatform.lineKey }, point: middleOf(trainPlatform) },
+    spill: { floorHit: { kind: FloorHitKind.Spill, lineKey: spill.lineKey }, point: middleOf(spill) },
+    parkedTank: { floorHit: { kind: FloorHitKind.Parked, lineKey: parkedTank.lineKey, label: parkedTank.label }, point: middleOf(parkedTank) },
+    orePatch: { floorHit: { kind: FloorHitKind.Ore, name: ore.patch.name }, point: middleOf(ore) },
   };
 }
 
@@ -141,7 +144,7 @@ describe("the drawn floor against its recorded drawings", () => {
     expectAsRecorded("textures", writtenTextures);
   });
 
-  it.each<StationState>(["running", "bottleneck", "blocked", "starved", "idle"])("draws every station in the state %s as recorded", async (stationState) => {
+  it.each<StationState>([StationState.Running, StationState.Bottleneck, StationState.Blocked, StationState.Starved, StationState.Idle])("draws every station in the state %s as recorded", async (stationState) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const changes: string[] = changesMadeBy(scene, () => scene.floorScene.show(layoutOf(withEveryStationIn(stationState, threeFactories)), planOf([])));
     expectAsRecorded(`stationState/${stationState}`, changes);
@@ -331,7 +334,7 @@ describe("the view onto the floor against its recorded places", () => {
       scene.floorScene.glideViewToWholeFactory("From us");
       scene.tick(800);
     },
-    siloRevealed: (scene) => scene.floorScene.reveal({ kind: "silo", lineKey: offscreenSilo.lineKey }),
+    siloRevealed: (scene) => scene.floorScene.reveal({ kind: FloorHitKind.Silo, lineKey: offscreenSilo.lineKey }),
     fittedViewResized: (scene) => scene.resize({ width: 900, height: 600 }),
     draggedViewResized: (scene) => {
       wheel(scene, -200);
@@ -391,7 +394,7 @@ describe("the view onto the floor against its recorded places", () => {
     const pointer: Record<string, string | number> = { pointerId: 1, pointerType, clientX: DESKTOP.width / 2 - distance, clientY: DESKTOP.height / 2 };
     scene.dispatch("pointerdown", pointer);
     scene.dispatch("pointerup", pointer);
-    expect(scene.reportedHits.map((floorHit) => floorHit?.kind === "storage")).toEqual([reached]);
+    expect(scene.reportedHits.map((floorHit) => floorHit?.kind === FloorHitKind.Storage)).toEqual([reached]);
   });
 
   it.each([
@@ -403,7 +406,7 @@ describe("the view onto the floor against its recorded places", () => {
     floorScene.lookAt(storageLayout.rect.x + (DESKTOP.width / 2 - distance) / pixelsPerTile, storageLayout.rect.y, pixelsPerTile);
     const world: ContainerChild = stage.children[0]!;
     const leftBefore: number = world.x;
-    floorScene.reveal({ kind: "storage", lineKey: storageLayout.lineKey });
+    floorScene.reveal({ kind: FloorHitKind.Storage, lineKey: storageLayout.lineKey });
     expect(world.x !== leftBefore).toBe(moves);
   });
 
@@ -414,7 +417,7 @@ describe("the view onto the floor against its recorded places", () => {
     scene.tick(0);
     press(scene, 1, DESKTOP.width / 2, DESKTOP.height / 2);
     scene.dispatch("pointerup", { pointerId: 1, pointerType: "touch", clientX: DESKTOP.width / 2, clientY: DESKTOP.height / 2 });
-    expect(scene.reportedHits).toMatchObject([{ kind: "station", workItemId: workItem.work_item_id }]);
+    expect(scene.reportedHits).toMatchObject([{ kind: FloorHitKind.Station, workItemId: workItem.work_item_id }]);
   });
 
   it.each([

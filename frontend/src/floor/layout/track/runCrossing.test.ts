@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Corridor, CorridorRun } from "./corridor";
+import { CorridorSide } from "./CorridorSide";
+import { LaneSide } from "./LaneSide";
 import { crossingCount } from "./runCrossing";
+import { TrackDirection } from "./TrackDirection";
 
-const corridor: Corridor = { direction: "upright", corridorNumber: 1 };
+const corridor: Corridor = { direction: TrackDirection.Upright, corridorNumber: 1 };
 
 interface RunToMake {
   startPosition: number;
@@ -13,10 +16,10 @@ interface RunToMake {
 function runTurningBefore({ startPosition, endPosition }: RunToMake): CorridorRun {
   return {
     corridor,
-    laneSide: "before",
+    laneSide: LaneSide.Before,
     runEnds: [
-      { positionAlongCorridor: startPosition, corridorSideTurnedTo: "before" },
-      { positionAlongCorridor: endPosition, corridorSideTurnedTo: "before" },
+      { positionAlongCorridor: startPosition, corridorSideTurnedTo: CorridorSide.Before },
+      { positionAlongCorridor: endPosition, corridorSideTurnedTo: CorridorSide.Before },
     ],
   };
 }

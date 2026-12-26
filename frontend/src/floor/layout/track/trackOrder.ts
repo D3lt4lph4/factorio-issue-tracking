@@ -2,6 +2,7 @@
 import type { Zone } from "../../../api/generated/Zone";
 import { compareColumnThenRow, compareRowThenColumn } from "../zone/zoneOrder";
 import type { TrackedFactory } from "./gate";
+import { TrackDirection } from "./TrackDirection";
 
 /** Two factories linked by a track, and which of the tracks of each it is. */
 export interface FactoryLink {
@@ -31,7 +32,7 @@ export function linksInZoneOrder(trackedFactories: TrackedFactory[], linkedFacto
 }
 
 function trackPositionTo(linkedTrackedFactory: TrackedFactory, trackedFactory: TrackedFactory, factoryPairs: [TrackedFactory, TrackedFactory][]): number {
-  const compareZones: (zone: Zone, otherZone: Zone) => number = trackedFactory.tracksInsideFactory.direction === "level" ? compareRowThenColumn : compareColumnThenRow;
+  const compareZones: (zone: Zone, otherZone: Zone) => number = trackedFactory.tracksInsideFactory.direction === TrackDirection.Level ? compareRowThenColumn : compareColumnThenRow;
   const linkedTrackedFactories: TrackedFactory[] = factoryPairs
     .filter((factoryPair) => factoryPair.includes(trackedFactory))
     .map(([factory, nextFactory]) => (factory === trackedFactory ? nextFactory : factory))

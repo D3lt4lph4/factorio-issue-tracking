@@ -1,7 +1,7 @@
 // The loader arm at a station's input: mounted on the floor beside the belt, it swings items from the pile into the machine while the station works.
 // It rests folded when the station is starved, and rests extended over the belt, still, when the station is blocked.
 import { Container, Graphics } from "pixi.js";
-import type { StationState } from "../../api/generated/StationState";
+import { StationState } from "../../api/servedList/StationState";
 import type { Point } from "../layout/geometry";
 import type { StationLayout } from "../layout/line/lineLayout";
 import { FLOOR_SHADOW_OPACITY } from "./castShadow";
@@ -171,7 +171,7 @@ export class Arm extends Container {
       .stroke({ width: FINGER_EDGE_THICKNESS, color: machineColour.edge });
 
     const stationState: StationState = station.station_state;
-    this.swinging = (stationState === "running" || stationState === "bottleneck") && station.floor_work_items.length > 0;
+    this.swinging = (stationState === StationState.Running || stationState === StationState.Bottleneck) && station.floor_work_items.length > 0;
     this.rest();
   }
 
@@ -180,7 +180,7 @@ export class Arm extends Container {
     const stationState: StationState = this.stationLayout.station.station_state;
     if (this.swinging) {
       this.pose(PICK, PLACE, MID_SWING_SHARE);
-    } else if (stationState === "blocked") {
+    } else if (stationState === StationState.Blocked) {
       this.pose(PICK, PICK, 0);
     } else {
       this.pose(FOLDED, FOLDED, 0);

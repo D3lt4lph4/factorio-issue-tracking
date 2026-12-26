@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
+import { AgeTone } from "../api/servedList/AgeTone";
+import { WorkItemDeadlineStatus } from "../api/servedList/WorkItemDeadlineStatus";
+import { WorkItemPlace } from "../api/servedList/WorkItemPlace";
+import { NO_FEATURE } from "../feature/noFeature";
+import { ClientChoiceKind } from "./ClientChoiceKind";
 import { type WorkItemFilters, matchesFilters } from "./dimming";
 
 const floorWorkItem: FloorWorkItem = {
@@ -13,10 +18,10 @@ const floorWorkItem: FloorWorkItem = {
   client_key: "haropa",
   days_in_step: 1,
   expected_days: 2,
-  age_tone: "within",
-  work_item_deadline_status: "no_deadline",
+  age_tone: AgeTone.Within,
+  work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
   work_item_warnings: [],
-  work_item_place: "in_work",
+  work_item_place: WorkItemPlace.InWork,
   work_item_merge_requests: [{ repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: ["bob"] }],
 };
 
@@ -37,7 +42,7 @@ describe("matchesFilters", () => {
   });
 
   describe("the no-feature filter", () => {
-    const withoutFeature: WorkItemFilters = { featureId: "none", teamMember: null, clientChoice: null };
+    const withoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
 
     it("matches the work items of no feature only", () => {
       expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, withoutFeature)).toBe(true);
@@ -51,8 +56,8 @@ describe("matchesFilters", () => {
   });
 
   describe("the client filter", () => {
-    const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: "any" } };
-    const of = (key: string): WorkItemFilters => ({ featureId: null, teamMember: null, clientChoice: { kind: "one" as const, key } });
+    const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
+    const of = (key: string): WorkItemFilters => ({ featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key } });
 
     it("matches the work items of any client", () => {
       expect(matchesFilters(floorWorkItem, ofAnyClient)).toBe(true);

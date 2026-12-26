@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ClientChoiceKind } from "../floor/ClientChoiceKind";
 import { clientChoiceOf, optionValueOf } from "./clientOption";
 
 describe("optionValueOf", () => {
@@ -7,15 +8,15 @@ describe("optionValueOf", () => {
   });
 
   it("is \"any\" for the work items of any client", () => {
-    expect(optionValueOf({ kind: "any" })).toBe("any");
+    expect(optionValueOf({ kind: ClientChoiceKind.Any })).toBe("any");
   });
 
   it("holds the key of the one client chosen", () => {
-    expect(optionValueOf({ kind: "one", key: "north" })).toBe("one:north");
+    expect(optionValueOf({ kind: ClientChoiceKind.One, key: "north" })).toBe("one:north");
   });
 
   it("tells a client whose key is \"any\" from any client", () => {
-    expect(optionValueOf({ kind: "one", key: "any" })).toBe("one:any");
+    expect(optionValueOf({ kind: ClientChoiceKind.One, key: "any" })).toBe("one:any");
   });
 });
 
@@ -25,10 +26,10 @@ describe("clientChoiceOf", () => {
   });
 
   it("is any client for \"any\"", () => {
-    expect(clientChoiceOf("any")).toEqual({ kind: "any" });
+    expect(clientChoiceOf("any")).toEqual({ kind: ClientChoiceKind.Any });
   });
 
   it("is the client named after \"one:\"", () => {
-    expect(clientChoiceOf("one:north")).toEqual({ kind: "one", key: "north" });
+    expect(clientChoiceOf("one:north")).toEqual({ kind: ClientChoiceKind.One, key: "north" });
   });
 });

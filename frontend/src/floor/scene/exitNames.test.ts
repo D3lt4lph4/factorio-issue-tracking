@@ -2,7 +2,9 @@
 import { type Bounds, type Container, type ContainerChild, Text } from "pixi.js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Line } from "../../api/generated/Line";
+import { StepRequirement } from "../../api/servedList/StepRequirement";
 import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { layoutFloor } from "../layout/floorLayout";
 import { overlaps, type Rect } from "../layout/geometry";
@@ -25,11 +27,11 @@ function drawnWithin(displayObject: Container): Container[] {
 
 /** The recorded floor, its stations with a name reaching beyond their machine and with work items lacking what their step requires: texts above and below each machine. */
 function columnsWithExitsAndStationTexts(): FloorConfigurationWithSnapshot {
-  const { floorConfiguration }: FloorConfigurationWithSnapshot = recordedFloors.columnsWithExits;
-  const { floorSnapshot }: FloorConfigurationWithSnapshot = withTroubledStations(recordedFloors.columnsWithExits);
+  const { floorConfiguration }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
+  const { floorSnapshot }: FloorConfigurationWithSnapshot = withTroubledStations(recordedFloors[RecordedFloorName.ColumnsWithExits]);
   const lines: Line[] = floorConfiguration.lines.map((line) => ({
     ...line,
-    steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer", requires: ["merge_request" as const, "reviewer" as const] })),
+    steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })),
   }));
   return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot };
 }

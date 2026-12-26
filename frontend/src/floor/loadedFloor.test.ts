@@ -2,6 +2,7 @@ import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vite
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { everyPartFloor } from "./layout/fixtures/everyPartFloor";
+import { KeptMainFactory } from "./layout/fixtures/KeptMainFactory";
 import type { FloorConfigurationWithSnapshot } from "./layout/fixtures/madeUpFloor";
 import type { FloorLayout } from "./layout/floorLayout";
 import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
@@ -9,7 +10,7 @@ import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loa
 const MISSING_LINE_MESSAGE: string = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
 
 function designFloorConfigurationAndSnapshot(): { floorConfiguration: FloorConfiguration; floorSnapshot: FloorSnapshot } {
-  return everyPartFloor({ mainFactory: "withoutOre", columnsDown: false, columnsUp: false });
+  return everyPartFloor({ mainFactory: KeptMainFactory.WithoutOre, columnsDown: false, columnsUp: false });
 }
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {

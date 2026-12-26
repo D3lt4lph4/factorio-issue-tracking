@@ -1,7 +1,7 @@
 // A work item: a small bevelled crate coloured by how long it has been in its step, with a warning mark when it carries warnings.
 // Drawn from textures made once per scene, so hundreds of items stay cheap; it can be dimmed, highlighted, and reused for another item after a reload.
 import { Container, Graphics, Rectangle, type Renderer, Sprite, type Texture } from "pixi.js";
-import type { AgeTone } from "../../api/generated/AgeTone";
+import { AgeTone } from "../../api/servedList/AgeTone";
 import { WORK_ITEM_SIZE } from "../layout/floorMeasures";
 import type { WorkItemLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
@@ -113,7 +113,7 @@ export function createWorkItemTextures(renderer: Renderer): WorkItemTextures {
     .stroke({ width: RING_THICKNESS, color: selectionColour });
 
   return {
-    crate: { within: crate("within"), up_to_twice: crate("up_to_twice"), beyond: crate("beyond") },
+    crate: { [AgeTone.Within]: crate(AgeTone.Within), [AgeTone.UpToTwice]: crate(AgeTone.UpToTwice), [AgeTone.Beyond]: crate(AgeTone.Beyond) },
     warning: render(renderer, warning, WARNING_TEXTURE_SIZE),
     ring: render(renderer, ring, SIZE + 2 * RING_TEXTURE_PADDING),
   };
@@ -133,7 +133,7 @@ export class WorkItem extends Container {
 
   constructor(workItemLayout: WorkItemLayout, private readonly workItemTextures: WorkItemTextures) {
     super();
-    this.crate = new Sprite({ texture: workItemTextures.crate.within, anchor: CENTRE_ANCHOR_SHARE });
+    this.crate = new Sprite({ texture: workItemTextures.crate[AgeTone.Within], anchor: CENTRE_ANCHOR_SHARE });
     this.warning = new Sprite({ texture: workItemTextures.warning, anchor: CENTRE_ANCHOR_SHARE });
     this.warning.position.set(SIZE / 2 - WARNING_INSET_WIDTH, -SIZE / 2 + WARNING_INSET_WIDTH);
     this.ring = new Sprite({ texture: workItemTextures.ring, anchor: CENTRE_ANCHOR_SHARE });

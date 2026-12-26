@@ -1,6 +1,10 @@
 // A factory of columns: its lines side by side, consecutive ones of a group in a frame, the platforms and silos at their ends level along the tracks.
 import type { Silo } from "../../../api/generated/Silo";
 import type { Zone } from "../../../api/generated/Zone";
+import { BeltState } from "../../../api/servedList/BeltState";
+import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
+import { Shipping } from "../../../api/servedList/Shipping";
+import type { ColumnFlow } from "../ColumnFlow";
 import {
   COLUMN_GAP,
   COLUMN_NAME_AFTER_LEFT_EDGE,
@@ -22,11 +26,12 @@ import {
   TRACK_PITCH,
 } from "../floorMeasures";
 import type { Point, Rect, Size } from "../geometry";
-import type { Flow } from "../line/lineFlow";
+import { Flow } from "../line/Flow";
 import { type ColumnReach, type LineLayout, columnReach, layLine, shortestSiloDistance } from "../line/lineLayout";
 import type { LineWithFloor } from "../lineWithFloor";
 import { layTrainStation, type TracksInsideFactory, type WagonStop } from "../track/tracksInsideFactory";
-import type { ColumnFlow, FormedColumnFactory } from "./factoryFormation";
+import type { FormedColumnFactory } from "./factoryFormation";
+import { FactoryKind } from "./FactoryKind";
 
 /** The columns of consecutive lines naming the same group, under its name. */
 export interface GroupLayout {
@@ -57,7 +62,7 @@ interface StandingGroup {
 
 /** A factory of columns with its columns standing side by side, and the ground it needs. Its places are measured from its top left corner. */
 export interface MeasuredColumnFactory {
-  kind: "columns";
+  kind: typeof FactoryKind.Columns;
   factoryKey: string;
   zone: Zone;
   size: Size;
@@ -76,11 +81,11 @@ export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, t
   const standingGroups: StandingGroup[] = standGroups(columnLinesWithFloor);
   const siloDistance: number = Math.max(...columnLinesWithFloor.map((columnLine) => shortestSiloDistance(columnLine, flow)));
   const stationTracksHeight: number = RAIL_WIDTH + TRACK_PITCH * Math.max(0, trackCount - 1);
-  const levelsOf: (siloDistance: number, stationTracksHeight: number) => ColumnFactoryLevels = columnFlow === "down" ? levelsFlowingDown : levelsFlowingUp;
+  const levelsOf: (siloDistance: number, stationTracksHeight: number) => ColumnFactoryLevels = columnFlow === FactoryFlow.Down ? levelsFlowingDown : levelsFlowingUp;
   const columnFactoryLevels: ColumnFactoryLevels = levelsOf(siloDistance, stationTracksHeight);
   const factoryWidth: number = standingGroups.at(-1)!.frameRightX + FLOOR_MARGIN;
   return {
-    kind: "columns",
+    kind: FactoryKind.Columns,
     factoryKey,
     zone,
     size: {
@@ -99,12 +104,12 @@ export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, t
 function wagonStopsOf(standingGroups: StandingGroup[]): WagonStop[] {
   return standingGroups
     .flatMap(({ standingColumns }) => standingColumns)
-    .filter(({ lineWithFloor }) => lineWithFloor.line.ships_by === "train")
+    .filter(({ lineWithFloor }) => lineWithFloor.line.ships_by === Shipping.Train)
     .map(({ lineWithFloor, centreX }) => ({ centreX, loadedWorkItemCount: loadedWorkItemCount(lineWithFloor.silo) }));
 }
 
 function lineFlowOf(columnFlow: ColumnFlow): Flow {
-  return columnFlow === "down" ? "south" : "north";
+  return columnFlow === FactoryFlow.Down ? Flow.South : Flow.North;
 }
 
 /** The groups side by side in the order of the configuration; consecutive lines without a group stand together too, without a frame. */
@@ -208,7 +213,7 @@ export function layColumnFactory(measuredColumnFactory: MeasuredColumnFactory, f
         lineAxis: { flow, centreLine: factoryTopLeftPoint.x + centreX, startPosition: factoryTopLeftPoint.y + columnFactoryLevels.columnsStartY },
         namePoint: { x: factoryTopLeftPoint.x + leftX + COLUMN_NAME_AFTER_LEFT_EDGE, y: factoryTopLeftPoint.y + columnFactoryLevels.lineNameY },
         siloDistance,
-        lastBeltState: "moving",
+        lastBeltState: BeltState.Moving,
       }),
     ),
     groupLayouts: layGroupFrames(standingGroups, columnFactoryLevels, factoryTopLeftPoint),

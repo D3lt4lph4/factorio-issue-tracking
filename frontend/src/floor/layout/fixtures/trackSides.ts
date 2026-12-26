@@ -2,6 +2,7 @@
 import { RAIL_WIDTH, TRACK_PITCH } from "../floorMeasures";
 import { overlaps, type Point, type Rect } from "../geometry";
 import { isLevel, type TrackSide } from "../track/trackSide";
+import { TrackSideMeeting } from "./TrackSideMeeting";
 
 /** The ground one side covers: its centre line widened to the width of the track. */
 export function groundOf({ fromPoint, toPoint }: TrackSide): Rect {
@@ -13,17 +14,16 @@ export function groundOf({ fromPoint, toPoint }: TrackSide): Rect {
   };
 }
 
-/** How two sides of two tracks lie: apart, crossing at a right angle where both are straight, or sharing ground in any other way. */
-export function meetingOf(trackSide: TrackSide, otherSide: TrackSide): "apart" | "crossing" | "sharedGround" {
+export function meetingOf(trackSide: TrackSide, otherSide: TrackSide): TrackSideMeeting {
   if (!overlaps(groundOf(trackSide), groundOf(otherSide))) {
-    return "apart";
+    return TrackSideMeeting.Apart;
   }
   if (isLevel(trackSide) === isLevel(otherSide)) {
-    return "sharedGround";
+    return TrackSideMeeting.SharedGround;
   }
   const [levelSide, uprightSide]: [TrackSide, TrackSide] = isLevel(trackSide) ? [trackSide, otherSide] : [otherSide, trackSide];
   const crossingPoint: Point = { x: uprightSide.fromPoint.x, y: levelSide.fromPoint.y };
-  return isWellInside(levelSide, crossingPoint) && isWellInside(uprightSide, crossingPoint) ? "crossing" : "sharedGround";
+  return isWellInside(levelSide, crossingPoint) && isWellInside(uprightSide, crossingPoint) ? TrackSideMeeting.Crossing : TrackSideMeeting.SharedGround;
 }
 
 /** Far enough from both corners of the side for it to be straight across the whole width of the other track. */

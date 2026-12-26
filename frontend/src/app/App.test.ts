@@ -8,10 +8,17 @@ import type { Line } from "../api/generated/Line";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import { BeltState } from "../api/servedList/BeltState";
+import { FactoryFlow } from "../api/servedList/FactoryFlow";
+import { Shipping } from "../api/servedList/Shipping";
+import { StationState } from "../api/servedList/StationState";
+import { WorkItemWarningKind } from "../api/servedList/WorkItemWarningKind";
 import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
+import { ClientChoiceKind } from "../floor/ClientChoiceKind";
 import sampleFloorConfiguration from "../floor/layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
+import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { layoutFloor } from "../floor/layout/floorLayout";
 import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
@@ -42,7 +49,7 @@ function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
   const developmentLine: Line = floorConfiguration.lines[3]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.category = "cat::dev";
-  floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: "down" });
+  floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Down });
   floorConfiguration.lines.push({
     ...structuredClone(developmentLine),
     key: "support",
@@ -51,7 +58,7 @@ function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
     steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1, requires: [] }],
     storage: null,
     parked: [],
-    ships_by: "train",
+    ships_by: Shipping.Train,
   });
   floorConfiguration.ore_factory_name = "Main";
   floorConfiguration.clients = [
@@ -73,7 +80,7 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
   developmentLineFloor.storage_floor!.stored_work_items = developmentLineFloor.storage_floor!.stored_work_items.slice(0, 3);
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "north";
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.feature_ids = [];
-  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_warnings = [{ kind: "no_reviewer", repository: "group/api" }];
+  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_warnings = [{ kind: WorkItemWarningKind.NoReviewer, repository: "group/api" }];
   developmentLineFloor.station_floors[1]!.floor_work_items[0]!.feature_ids = [1, 99];
   developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_merge_requests = [
     { repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [] },
@@ -93,7 +100,7 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
   floorSnapshot.line_floors.push({
     ...structuredClone(developmentLineFloor),
     key: "support",
-    station_floors: [{ step_label: "support::answer", station_state: "idle", belt_state: "moving", floor_work_items: [], work_item_count_lacking_requirement: 0 }],
+    station_floors: [{ step_label: "support::answer", station_state: StationState.Idle, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 }],
     storage_floor: null,
     spilled_work_items: [],
     parked_tank_floors: [],
@@ -117,7 +124,7 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
 }
 
 /** The HTML of the first `tag` of the page, one tag a line, without the attributes Vue adds for scoped styles. */
-async function renderedPart(tag: "aside" | "header" | 'ul class="station-list"' | 'p class="open-summary"'): Promise<string | null> {
+async function renderedPart(tag: string): Promise<string | null> {
   const pageHtml: string = await renderToString(createSSRApp(App));
   const tagName: string = tag.split(" ")[0]!;
   const startIndex: number = pageHtml.search(new RegExp(`<${tag}`));
@@ -154,14 +161,14 @@ describe("the page above the floor", () => {
   });
 
   it("marks the chosen client and the chosen team member", async () => {
-    selectedClient.value = { kind: "one", key: "south" };
+    selectedClient.value = { kind: ClientChoiceKind.One, key: "south" };
     selectedTeamMember.value = "user-a";
     selectedFeature.value = "none";
     expect(await renderedPart("header")).toMatchSnapshot();
   });
 
   it("names the filters in the count of open work items", async () => {
-    selectedClient.value = { kind: "any" };
+    selectedClient.value = { kind: ClientChoiceKind.Any };
     selectedFeature.value = "none";
     expect(await renderedPart('p class="open-summary"')).toMatchSnapshot();
   });
@@ -187,13 +194,13 @@ describe("the panel beside the floor", () => {
 
   it("counts the work items of a station that do not match the filters", async () => {
     selectedStation.value = { lineKey: "development", stepLabel: "dev::doing", workItemId: null };
-    selectedClient.value = { kind: "one", key: "north" };
+    selectedClient.value = { kind: ClientChoiceKind.One, key: "north" };
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
   it("names the storage before an idle first station", async () => {
     const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[0]!;
-    stationFloor.station_state = "idle";
+    stationFloor.station_state = StationState.Idle;
     stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::doing", workItemId: null };
     expect(await renderedPanel()).toMatchSnapshot();
@@ -201,7 +208,7 @@ describe("the panel beside the floor", () => {
 
   it("gives an idle station that is not the first of its line no storage", async () => {
     const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[1]!;
-    stationFloor.station_state = "idle";
+    stationFloor.station_state = StationState.Idle;
     stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: null };
     expect(await renderedPanel()).toMatchSnapshot();
@@ -233,33 +240,33 @@ describe("the panel beside the floor", () => {
   });
 
   it("shows the work items spilled beside a line", async () => {
-    selectedStray.value = { kind: "spill", lineKey: "development" };
+    selectedStray.value = { kind: FloorHitKind.Spill, lineKey: "development" };
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
   it("counts the spilled work items that do not match the filters", async () => {
-    selectedStray.value = { kind: "spill", lineKey: "development" };
+    selectedStray.value = { kind: FloorHitKind.Spill, lineKey: "development" };
     selectedTeamMember.value = "user-a";
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
   it("shows the work items of a parked tank", async () => {
-    selectedStray.value = { kind: "parked", lineKey: "development", label: "dev::stale" };
+    selectedStray.value = { kind: FloorHitKind.Parked, lineKey: "development", label: "dev::stale" };
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
   it("is absent for a parked tank the line does not have", async () => {
-    selectedStray.value = { kind: "parked", lineKey: "development", label: "dev::gone" };
+    selectedStray.value = { kind: FloorHitKind.Parked, lineKey: "development", label: "dev::gone" };
     expect(await renderedPanel()).toBeNull();
   });
 
   it("shows the work items of an ore patch under their project", async () => {
-    selectedStray.value = { kind: "ore", name: "mobile" };
+    selectedStray.value = { kind: FloorHitKind.Ore, name: "mobile" };
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
   it("is absent for an ore patch that disappeared", async () => {
-    selectedStray.value = { kind: "ore", name: "gone" };
+    selectedStray.value = { kind: FloorHitKind.Ore, name: "gone" };
     expect(await renderedPanel()).toBeNull();
   });
 });

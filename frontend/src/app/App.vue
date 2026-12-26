@@ -14,6 +14,7 @@ import type { WorkItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
 import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openCounts } from "../floor/filteredCounts";
+import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
 import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
@@ -38,25 +39,25 @@ const releasedCount: ComputedRef<number | null> = computed(() => {
 
 const floorSelection: ComputedRef<FloorHit | null> = computed(() => {
   if (selectedStation.value) {
-    return { kind: "station", ...selectedStation.value };
+    return { kind: FloorHitKind.Station, ...selectedStation.value };
   }
   if (selectedStorage.value) {
-    return { kind: "storage", lineKey: selectedStorage.value.lineKey };
+    return { kind: FloorHitKind.Storage, lineKey: selectedStorage.value.lineKey };
   }
   if (selectedSilo.value) {
-    return { kind: "silo", lineKey: selectedSilo.value.lineKey };
+    return { kind: FloorHitKind.Silo, lineKey: selectedSilo.value.lineKey };
   }
   return selectedStray.value;
 });
 
 function select(tappedTarget: FloorHit | null): void {
   selectedStation.value =
-    tappedTarget?.kind === "station"
+    tappedTarget?.kind === FloorHitKind.Station
       ? { lineKey: tappedTarget.lineKey, stepLabel: tappedTarget.stepLabel, workItemId: tappedTarget.workItemId }
       : null;
-  selectedStorage.value = tappedTarget?.kind === "storage" ? { lineKey: tappedTarget.lineKey } : null;
-  selectedSilo.value = tappedTarget?.kind === "silo" ? { lineKey: tappedTarget.lineKey } : null;
-  selectedStray.value = tappedTarget?.kind === "spill" || tappedTarget?.kind === "parked" || tappedTarget?.kind === "ore" ? tappedTarget : null;
+  selectedStorage.value = tappedTarget?.kind === FloorHitKind.Storage ? { lineKey: tappedTarget.lineKey } : null;
+  selectedSilo.value = tappedTarget?.kind === FloorHitKind.Silo ? { lineKey: tappedTarget.lineKey } : null;
+  selectedStray.value = tappedTarget?.kind === FloorHitKind.Spill || tappedTarget?.kind === FloorHitKind.Parked || tappedTarget?.kind === FloorHitKind.Ore ? tappedTarget : null;
 }
 
 async function loadFloorOrOpenConfiguration(): Promise<void> {

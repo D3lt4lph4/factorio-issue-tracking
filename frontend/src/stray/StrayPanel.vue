@@ -10,6 +10,7 @@ import type { ParkedFloor } from "../api/generated/ParkedFloor";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { configuredLine } from "../floor/configuredLine";
 import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
+import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import { workItemsByProject } from "./workItemsByProject";
 import type { StraySelection } from "./selectedStray";
@@ -38,12 +39,12 @@ interface StrayPlace {
 
 function selectedStrayPlace(): StrayPlace | null {
   const straySelection: StraySelection = props.straySelection;
-  if (straySelection.kind === "ore") {
+  if (straySelection.kind === FloorHitKind.Ore) {
     const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
     return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.stray_work_items, byProject: true } : null;
   }
   const line: Line | undefined = configuredLine(props.floorConfiguration, straySelection.lineKey);
-  if (straySelection.kind === "parked") {
+  if (straySelection.kind === FloorHitKind.Parked) {
     const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
     return line && parkedFloor
       ? { title: parkedTitle(line.name, parkedFloor.name), sentence: parkedSentence(parkedFloor.stray_work_items.length, parkedFloor.label), strayWorkItems: parkedFloor.stray_work_items, byProject: false }

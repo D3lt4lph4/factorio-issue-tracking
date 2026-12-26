@@ -3,13 +3,15 @@
 import { type ComputedRef, computed } from "vue";
 import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
+import { FactoryFlow } from "../../api/servedList/FactoryFlow";
 import { editedWrittenFloorConfiguration } from "../editedConfiguration";
 import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import KeyField from "../key/KeyField.vue";
+import { KeyPrefix } from "../key/KeyPrefix";
 import { factoryNameRefusal } from "../key/keyRefusal";
-import { forgetRefusedKeysOfSection } from "../key/refusedKeys";
+import { clearRefusedKeysFromFieldsOfSection } from "../key/refusedKeysLeftInFields";
 import { unusedKey } from "../key/unusedKey";
 import LineList from "../line/LineList.vue";
 import { newLine } from "../line/newLine";
@@ -28,8 +30,8 @@ const props: Readonly<FactoryEditorProps> = defineProps<FactoryEditorProps>();
 
 const FLOW_FIELD_CHOICES: FieldChoice[] = [
   { writtenValue: undefined, label: "Right" },
-  { writtenValue: "down", label: "Down" },
-  { writtenValue: "up", label: "Up" },
+  { writtenValue: FactoryFlow.Down, label: "Down" },
+  { writtenValue: FactoryFlow.Up, label: "Up" },
 ];
 
 const factoryPlace: ComputedRef<Place> = computed(() => ["factories", props.factoryIndex]);
@@ -42,12 +44,12 @@ function renameFactory(newName: string): void {
 
 /** Its lines stay, shown as standing in no factory until each is given another. */
 function removeFactory(): void {
-  forgetRefusedKeysOfSection("factories");
+  clearRefusedKeysFromFieldsOfSection("factories");
   props.writtenFloorConfiguration.factories.splice(props.factoryIndex, 1);
 }
 
 async function addLine(): Promise<void> {
-  const lineKey: string = unusedKey("line", Object.keys(props.writtenFloorConfiguration.lines));
+  const lineKey: string = unusedKey(KeyPrefix.Line, Object.keys(props.writtenFloorConfiguration.lines));
   props.writtenFloorConfiguration.lines[lineKey] = newLine(props.writtenFactory.name);
   await showPlace(["lines", lineKey]);
 }
@@ -61,13 +63,13 @@ async function addLine(): Promise<void> {
         label="Factory"
         :current-key="writtenFactory.name"
         :place="[...factoryPlace, 'name']"
-        :refusal-of="(typedName) => factoryNameRefusal(typedName, otherFactoryNames)"
+        :refusal-message-of="(typedName) => factoryNameRefusal(typedName, otherFactoryNames)"
         @rename="renameFactory"
       />
       <TextField v-model="writtenFactory.zone" class="zone" label="Zone" placeholder="B2" :place="[...factoryPlace, 'zone']" />
       <!-- `right` is what is meant when nothing is written: shown as that. -->
       <ChoiceField
-        :model-value="writtenFactory.flows === 'right' ? undefined : writtenFactory.flows"
+        :model-value="writtenFactory.flows === FactoryFlow.Right ? undefined : writtenFactory.flows"
         label="Flows"
         :field-choices="FLOW_FIELD_CHOICES"
         :place="[...factoryPlace, 'flows']"

@@ -3,6 +3,8 @@
 // overflowing belts. Its columns have no exits.
 import type { Factory } from "../../../api/generated/Factory";
 import type { OrePatch } from "../../../api/generated/OrePatch";
+import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
+import { KeptMainFactory } from "./KeptMainFactory";
 import { COLUMN_FACTORIES, factoryOf, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY, strayWorkItems } from "./madeUpFloor";
 
 const MADE_UP_LINES: MadeUpLine[] = [
@@ -53,15 +55,15 @@ const MADE_UP_LINES: MadeUpLine[] = [
     storage: { capacity: 2, workItemCount: 5 },
     parkedWorkItemCounts: [2, 1],
     spilledWorkItemCount: 1,
-    column: "down",
+    column: FactoryFlow.Down,
     group: "From us",
     loadingCount: 3,
   },
-  { key: "renewals", steps: [{ places: 1, workItemCount: 2 }], parkedWorkItemCounts: [1, 1], spilledWorkItemCount: 2, column: "down", group: "From us" },
-  { key: "surveys", steps: [{ places: 3, workItemCount: 30 }], parkedWorkItemCounts: [0, 4], column: "down" },
-  { key: "invoices", steps: [{ places: 12, workItemCount: 13 }], storage: { capacity: null, workItemCount: 1 }, column: "down", group: "Accounts" },
+  { key: "renewals", steps: [{ places: 1, workItemCount: 2 }], parkedWorkItemCounts: [1, 1], spilledWorkItemCount: 2, column: FactoryFlow.Down, group: "From us" },
+  { key: "surveys", steps: [{ places: 3, workItemCount: 30 }], parkedWorkItemCounts: [0, 4], column: FactoryFlow.Down },
+  { key: "invoices", steps: [{ places: 12, workItemCount: 13 }], storage: { capacity: null, workItemCount: 1 }, column: FactoryFlow.Down, group: "Accounts" },
   // The columns flowing up.
-  { key: "questions", steps: [{ places: 1, workItemCount: 1 }], column: "up" },
+  { key: "questions", steps: [{ places: 1, workItemCount: 1 }], column: FactoryFlow.Up },
   {
     key: "mail",
     steps: [
@@ -72,26 +74,26 @@ const MADE_UP_LINES: MadeUpLine[] = [
     storage: { capacity: 3, workItemCount: 4 },
     parkedWorkItemCounts: [1, 1, 2],
     spilledWorkItemCount: 1,
-    column: "up",
+    column: FactoryFlow.Up,
     group: "By e-mail",
     byEmail: true,
     loadingCount: 2,
   },
-  { key: "calls", steps: [{ places: 2, workItemCount: 5 }], parkedWorkItemCounts: [1, 2], spilledWorkItemCount: 1, column: "up", group: "By e-mail" },
-  { key: "visits", steps: [{ places: 1, workItemCount: 0 }], storage: { capacity: null, workItemCount: 0 }, parkedWorkItemCounts: [3], column: "up", group: "By e-mail" },
+  { key: "calls", steps: [{ places: 2, workItemCount: 5 }], parkedWorkItemCounts: [1, 2], spilledWorkItemCount: 1, column: FactoryFlow.Up, group: "By e-mail" },
+  { key: "visits", steps: [{ places: 1, workItemCount: 0 }], storage: { capacity: null, workItemCount: 0 }, parkedWorkItemCounts: [3], column: FactoryFlow.Up, group: "By e-mail" },
 ];
 
 /** The made-up floor with only the factories the arguments keep. The ore lies in the main factory. */
-export function everyPartFloor(kept: { mainFactory: "withOre" | "withoutOre" | "absent"; columnsDown: boolean; columnsUp: boolean }): FloorConfigurationWithSnapshot {
+export function everyPartFloor(kept: { mainFactory: KeptMainFactory; columnsDown: boolean; columnsUp: boolean }): FloorConfigurationWithSnapshot {
   const factories: Factory[] = [];
-  if (kept.mainFactory !== "absent") {
+  if (kept.mainFactory !== KeptMainFactory.Absent) {
     factories.push(MAIN_FACTORY);
   }
   if (kept.columnsUp) {
-    factories.push(COLUMN_FACTORIES.up);
+    factories.push(COLUMN_FACTORIES[FactoryFlow.Up]);
   }
   if (kept.columnsDown) {
-    factories.push(COLUMN_FACTORIES.down);
+    factories.push(COLUMN_FACTORIES[FactoryFlow.Down]);
   }
   const keptLines: MadeUpLine[] = MADE_UP_LINES.filter((madeUpLine) => factories.includes(factoryOf(madeUpLine)));
   const orePatches: OrePatch[] = [
@@ -100,5 +102,5 @@ export function everyPartFloor(kept: { mainFactory: "withOre" | "withoutOre" | "
     { name: "web", work_item_count: 14, stray_work_items: [] },
     { name: "docs", work_item_count: 1, stray_work_items: strayWorkItems(3, 1) },
   ];
-  return madeUpFloor({ factories, madeUpLines: keptLines, orePatches: kept.mainFactory === "withOre" ? orePatches : [] });
+  return madeUpFloor({ factories, madeUpLines: keptLines, orePatches: kept.mainFactory === KeptMainFactory.WithOre ? orePatches : [] });
 }

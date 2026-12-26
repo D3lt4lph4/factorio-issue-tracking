@@ -1,9 +1,11 @@
 // Two factories of columns, one flowing down and one flowing up, whose columns have exits: one, two or three, with names of one line and of several,
 // beside a column without exits that parks work items on its left, in a group (the last of its columns included) and outside any.
+import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
+import type { ColumnFlow } from "../ColumnFlow";
 import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine } from "./madeUpFloor";
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
-function columnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
+function columnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
   const keyOf = (name: string): string => `${name}-${columnFlow}`;
   return [
     {
@@ -34,8 +36,8 @@ function columnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
 
 export function columnsWithExitsFloor(): FloorConfigurationWithSnapshot {
   return madeUpFloor({
-    factories: [COLUMN_FACTORIES.up, COLUMN_FACTORIES.down],
-    madeUpLines: [...columnsFlowing("down"), ...columnsFlowing("up")],
+    factories: [COLUMN_FACTORIES[FactoryFlow.Up], COLUMN_FACTORIES[FactoryFlow.Down]],
+    madeUpLines: [...columnsFlowing(FactoryFlow.Down), ...columnsFlowing(FactoryFlow.Up)],
     orePatches: [],
   });
 }

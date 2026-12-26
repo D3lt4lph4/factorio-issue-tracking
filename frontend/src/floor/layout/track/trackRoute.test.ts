@@ -1,7 +1,9 @@
 // The tracks as they lie on whole floors: the rules every floor must keep, whichever zones its factories stand in.
 import { beforeAll, describe, expect, it } from "vitest";
-import { factoriesInZones, type LinesDrawnAs } from "../fixtures/factoriesInZones";
+import { factoriesInZones } from "../fixtures/factoriesInZones";
+import { LinesDrawnAs } from "../fixtures/LinesDrawnAs";
 import type { FloorConfigurationWithSnapshot } from "../fixtures/madeUpFloor";
+import { TrackSideMeeting } from "../fixtures/TrackSideMeeting";
 import { groundOf, meetingOf } from "../fixtures/trackSides";
 import { type FloorLayout, layoutFloor } from "../floorLayout";
 import { overlaps } from "../geometry";
@@ -43,7 +45,7 @@ function trackFaults({ tracks, factories }: FloorLayout): string[] {
       trackSides.slice(sideIndex + 2, sideIndex === 0 ? -1 : undefined).map((otherSide) => ({ trackSide, otherSide })),
     );
     const pairsOfTwoTracks: SidePair[] = trackSides.flatMap((trackSide) => laterSides.map((otherSide) => ({ trackSide, otherSide })));
-    const sharesGround: boolean = [...pairsOfOneTrack, ...pairsOfTwoTracks].some(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === "sharedGround");
+    const sharesGround: boolean = [...pairsOfOneTrack, ...pairsOfTwoTracks].some(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === TrackSideMeeting.SharedGround);
     return sharesGround ? [...faults, `${trackName} shares ground with a track`] : faults;
   });
 }
@@ -55,7 +57,7 @@ function crossingCountOf(trackLayout: TrackLayout, otherTrackLayout: TrackLayout
       .slice(trackLayout === otherTrackLayout ? sideIndex + 1 : 0)
       .map((otherSide) => ({ trackSide, otherSide })),
   );
-  return pairsOfSides.filter(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === "crossing").length;
+  return pairsOfSides.filter(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === TrackSideMeeting.Crossing).length;
 }
 
 function tracksCrossingThemselves({ tracks }: FloorLayout): string[] {
@@ -78,30 +80,30 @@ function hasCrossing({ tracks }: FloorLayout): boolean {
 const FLOORS: Record<string, FloorOfTracks> = {
   "two factories side by side": {
     linesByZoneName: [
-      ["A1", "rows"],
-      ["B1", "columnsDown"],
+      ["A1", LinesDrawnAs.Rows],
+      ["B1", LinesDrawnAs.ColumnsDown],
     ],
     linkedFactoryKeys: [["A1", "B1"]],
   },
   "two factories one above the other": {
     linesByZoneName: [
-      ["A1", "rows"],
-      ["A2", "rows"],
+      ["A1", LinesDrawnAs.Rows],
+      ["A2", LinesDrawnAs.Rows],
     ],
     linkedFactoryKeys: [["A1", "A2"]],
   },
   "a factory alone in a far zone": {
     linesByZoneName: [
-      ["A1", "rows"],
-      ["C2", "columnsUp"],
+      ["A1", LinesDrawnAs.Rows],
+      ["C2", LinesDrawnAs.ColumnsUp],
     ],
     linkedFactoryKeys: [["A1", "C2"]],
   },
   "three factories in a line": {
     linesByZoneName: [
-      ["A1", "columnsDown"],
-      ["B1", "rows"],
-      ["C1", "columnsUp"],
+      ["A1", LinesDrawnAs.ColumnsDown],
+      ["B1", LinesDrawnAs.Rows],
+      ["C1", LinesDrawnAs.ColumnsUp],
     ],
     linkedFactoryKeys: [
       ["A1", "B1"],
@@ -110,9 +112,9 @@ const FLOORS: Record<string, FloorOfTracks> = {
   },
   "three factories in an L": {
     linesByZoneName: [
-      ["A1", "rows"],
-      ["B1", "columnsUp"],
-      ["B2", "columnsDown"],
+      ["A1", LinesDrawnAs.Rows],
+      ["B1", LinesDrawnAs.ColumnsUp],
+      ["B2", LinesDrawnAs.ColumnsDown],
     ],
     linkedFactoryKeys: [
       ["A1", "B1"],
@@ -121,10 +123,10 @@ const FLOORS: Record<string, FloorOfTracks> = {
   },
   "four factories in a square": {
     linesByZoneName: [
-      ["A1", "rows"],
-      ["B1", "columnsDown"],
-      ["A2", "columnsUp"],
-      ["B2", "columnsDown"],
+      ["A1", LinesDrawnAs.Rows],
+      ["B1", LinesDrawnAs.ColumnsDown],
+      ["A2", LinesDrawnAs.ColumnsUp],
+      ["B2", LinesDrawnAs.ColumnsDown],
     ],
     linkedFactoryKeys: [
       ["A1", "B1"],
@@ -168,7 +170,7 @@ describe.each([
   { factoryCount: 5, floorCountWithCrossing: 6 },
 ])("the tracks between any $factoryCount zones of a grid of three by three", ({ factoryCount, floorCountWithCrossing }) => {
   const zoneNames: string[] = ["A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3"];
-  const linesInTurn: LinesDrawnAs[] = ["rows", "columnsDown", "columnsUp"];
+  const linesInTurn: LinesDrawnAs[] = [LinesDrawnAs.Rows, LinesDrawnAs.ColumnsDown, LinesDrawnAs.ColumnsUp];
   const floorLayoutsByName: Map<string, FloorLayout> = new Map();
 
   beforeAll(() => {
@@ -207,52 +209,52 @@ describe("the two tracks of one factory", () => {
     {
       floorName: "an L around a factory of columns flowing down",
       linesByZoneName: [
-        ["A1", "rows"],
-        ["B1", "columnsDown"],
-        ["B2", "columnsUp"],
+        ["A1", LinesDrawnAs.Rows],
+        ["B1", LinesDrawnAs.ColumnsDown],
+        ["B2", LinesDrawnAs.ColumnsUp],
       ],
     },
     {
       floorName: "an L around a factory of columns flowing up",
       linesByZoneName: [
-        ["A1", "columnsDown"],
-        ["B1", "columnsUp"],
-        ["B2", "rows"],
+        ["A1", LinesDrawnAs.ColumnsDown],
+        ["B1", LinesDrawnAs.ColumnsUp],
+        ["B2", LinesDrawnAs.Rows],
       ],
     },
     {
       floorName: "an L around a factory of rows",
       linesByZoneName: [
-        ["A1", "columnsUp"],
-        ["B1", "rows"],
-        ["B2", "columnsDown"],
+        ["A1", LinesDrawnAs.ColumnsUp],
+        ["B1", LinesDrawnAs.Rows],
+        ["B2", LinesDrawnAs.ColumnsDown],
       ],
     },
     { floorName: "a square", linesByZoneName: FLOORS["four factories in a square"]!.linesByZoneName },
     {
       floorName: "a square starting with columns",
       linesByZoneName: [
-        ["A1", "columnsUp"],
-        ["B1", "rows"],
-        ["A2", "columnsDown"],
-        ["B2", "columnsUp"],
+        ["A1", LinesDrawnAs.ColumnsUp],
+        ["B1", LinesDrawnAs.Rows],
+        ["A2", LinesDrawnAs.ColumnsDown],
+        ["B2", LinesDrawnAs.ColumnsUp],
       ],
     },
     {
       floorName: "a square with rows at its two ends",
       linesByZoneName: [
-        ["A1", "rows"],
-        ["B1", "columnsDown"],
-        ["A2", "columnsUp"],
-        ["B2", "rows"],
+        ["A1", LinesDrawnAs.Rows],
+        ["B1", LinesDrawnAs.ColumnsDown],
+        ["A2", LinesDrawnAs.ColumnsUp],
+        ["B2", LinesDrawnAs.Rows],
       ],
     },
     {
       floorName: "a floor where one of them has to lead round a factory",
       linesByZoneName: [
-        ["A1", "columnsUp"],
-        ["C1", "rows"],
-        ["B2", "columnsDown"],
+        ["A1", LinesDrawnAs.ColumnsUp],
+        ["C1", LinesDrawnAs.Rows],
+        ["B2", LinesDrawnAs.ColumnsDown],
       ],
     },
   ])("do not cross each other on $floorName", ({ linesByZoneName }) => {
@@ -261,20 +263,20 @@ describe("the two tracks of one factory", () => {
 
   it("do not cross each other where the first search for their routes finds no way", () => {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = factoriesInZones([
-      { zoneName: "C1", linesDrawnAs: "columnsUp", lineCount: 1 },
-      { zoneName: "A3", linesDrawnAs: "rows", lineCount: 4 },
-      { zoneName: "B3", linesDrawnAs: "columnsUp", lineCount: 1 },
-      { zoneName: "D3", linesDrawnAs: "columnsDown", lineCount: 4 },
-      { zoneName: "C4", linesDrawnAs: "columnsUp", lineCount: 5 },
+      { zoneName: "C1", linesDrawnAs: LinesDrawnAs.ColumnsUp, lineCount: 1 },
+      { zoneName: "A3", linesDrawnAs: LinesDrawnAs.Rows, lineCount: 4 },
+      { zoneName: "B3", linesDrawnAs: LinesDrawnAs.ColumnsUp, lineCount: 1 },
+      { zoneName: "D3", linesDrawnAs: LinesDrawnAs.ColumnsDown, lineCount: 4 },
+      { zoneName: "C4", linesDrawnAs: LinesDrawnAs.ColumnsUp, lineCount: 5 },
     ]);
     expect(crossingTracksOfOneFactory(layoutFloor(floorConfiguration, floorSnapshot))).toEqual([]);
   });
 
   it("swap places inside it when they would cross in the order of the zones they lead to", () => {
     const floorLayout: FloorLayout = floorOf([
-      ["B1", "columnsUp"],
-      ["C1", "rows"],
-      ["A2", "columnsDown"],
+      ["B1", LinesDrawnAs.ColumnsUp],
+      ["C1", LinesDrawnAs.Rows],
+      ["A2", LinesDrawnAs.ColumnsDown],
     ]);
     const [stopXFromLeftZone, stopXFromRightZone]: number[] = ["A2", "B1"].map((otherFactoryKey) => {
       const trackLayout: TrackLayout = floorLayout.tracks.find(({ linkedFactoryKeys }) => linkedFactoryKeys.includes("C1") && linkedFactoryKeys.includes(otherFactoryKey))!;
@@ -286,5 +288,5 @@ describe("the two tracks of one factory", () => {
 });
 
 it("lays no track on a floor of one factory", () => {
-  expect(floorOf([["B3", "columnsDown"]]).tracks).toEqual([]);
+  expect(floorOf([["B3", LinesDrawnAs.ColumnsDown]]).tracks).toEqual([]);
 });

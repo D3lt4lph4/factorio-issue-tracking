@@ -1,5 +1,5 @@
 // How text is drawn on the floor: one font, rendered sharp enough to stay readable when zoomed in.
-import { Text } from "pixi.js";
+import { Text, type TextStyleAlign, type TextStyleFontWeight } from "pixi.js";
 import { FONT_FAMILY } from "./floorPalette";
 
 /** Text is drawn this much finer than the floor, to stay sharp when zoomed in. */
@@ -9,9 +9,9 @@ const LINE_HEIGHT_RATIO: number = 1.2;
 export interface FloorTextStyle {
   size: number;
   colour: number;
-  weight?: "400" | "600" | "700";
+  weight?: TextStyleFontWeight;
   wrapWidth?: number;
-  align?: "left" | "center";
+  align?: TextStyleAlign;
   letterSpacing?: number;
 }
 

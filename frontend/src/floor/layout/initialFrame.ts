@@ -1,5 +1,6 @@
 // The parts of the floor the view frames. It opens on the first factory of the floor, in the order of the zones; on a narrow (phone)
 // screen where that factory would not be legible whole, on its full height around its most troubled station.
+import { StationState } from "../../api/servedList/StationState";
 import type { FactoryLayout } from "./factory/factoryLayout";
 import type { FloorLayout } from "./floorLayout";
 import type { Rect, Size } from "./geometry";
@@ -16,7 +17,7 @@ const WALL_MARGIN: number = 2;
 function focusX(floorLayout: FloorLayout, { lineKeys, rect }: FactoryLayout): number {
   const stationLayouts: StationLayout[] = floorLayout.stations.filter(({ lineKey }) => lineKeys.includes(lineKey));
   const troubledStationLayout: StationLayout | undefined =
-    stationLayouts.find(({ station }) => station.station_state === "bottleneck") ?? stationLayouts.find(({ station }) => station.station_state === "blocked");
+    stationLayouts.find(({ station }) => station.station_state === StationState.Bottleneck) ?? stationLayouts.find(({ station }) => station.station_state === StationState.Blocked);
   return troubledStationLayout ? troubledStationLayout.rect.x + troubledStationLayout.rect.w / 2 : rect.x + rect.w / 2;
 }
 

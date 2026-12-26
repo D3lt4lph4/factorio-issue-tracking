@@ -9,7 +9,7 @@ import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import KeyField from "../key/KeyField.vue";
 import { keyRefusal } from "../key/keyRefusal";
-import { forgetRefusedKeyAt } from "../key/refusedKeys";
+import { clearRefusedKeyFromField } from "../key/refusedKeysLeftInFields";
 import PartList from "../list/PartList.vue";
 import { keyPlace } from "../place/place";
 import { showPlace } from "../place/showPlace";
@@ -49,7 +49,7 @@ async function moveToFactory(factoryName: string | undefined): Promise<void> {
 }
 
 function removeLine(): void {
-  forgetRefusedKeyAt(keyPlace(linePlace.value));
+  clearRefusedKeyFromField(keyPlace(linePlace.value));
   openedLineKeys.value.delete(props.lineKey);
   delete props.writtenFloorConfiguration.lines[props.lineKey];
 }
@@ -64,7 +64,7 @@ function removeLine(): void {
         hint="Names the line in messages and in factory.yaml."
         :current-key="lineKey"
         :place="keyPlace(linePlace)"
-        :refusal-of="(typedKey) => keyRefusal(typedKey, otherLineKeys)"
+        :refusal-message-of="(typedKey) => keyRefusal(typedKey, otherLineKeys)"
         @rename="renameLine"
       />
       <ChoiceField label="Factory" :model-value="writtenLine.factory?.trim()" :field-choices="factoryFieldChoices" :place="[...linePlace, 'factory']" @update:model-value="moveToFactory" />

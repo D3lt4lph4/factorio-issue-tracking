@@ -1,7 +1,7 @@
 // A station's status light. Each state differs in shape as well as colour: running a round lamp, bottleneck a warning triangle,
 // blocked a square with a bar, starved an unlit ring, idle a steady ring with a pause mark. A lit lamp breathes gently while motion is allowed.
 import { Container, Graphics } from "pixi.js";
-import type { StationState } from "../../api/generated/StationState";
+import { StationState } from "../../api/servedList/StationState";
 import { highlightColour, stateColour } from "./floorPalette";
 
 const RADIUS: number = 7;
@@ -57,7 +57,7 @@ export class StatusLight extends Container {
   update(stationState: StationState): void {
     const colour: number = stateColour[stationState];
     const radius: number = RADIUS;
-    this.lit = stationState !== "starved" && stationState !== "idle";
+    this.lit = stationState !== StationState.Starved && stationState !== StationState.Idle;
     this.glow.clear();
     if (this.lit) {
       this.glow.circle(0, 0, radius + GLOW_REACH).fill({ color: colour, alpha: GLOW_OPACITY });
@@ -65,11 +65,11 @@ export class StatusLight extends Container {
     this.glow.alpha = 1;
     const lamp: Graphics = this.lamp.clear();
     switch (stationState) {
-      case "running":
+      case StationState.Running:
         lamp.circle(0, 0, radius).fill(colour).stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
         lamp.circle(-HIGHLIGHT_OFFSET, -HIGHLIGHT_OFFSET, HIGHLIGHT_RADIUS).fill({ color: highlightColour, alpha: HIGHLIGHT_OPACITY });
         break;
-      case "bottleneck":
+      case StationState.Bottleneck:
         lamp
           .poly([
             0, -radius - TRIANGLE_OVERHANG_WIDTH,
@@ -81,17 +81,17 @@ export class StatusLight extends Container {
         lamp.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_STROKE_TOP, EXCLAMATION_MARK_WIDTH, EXCLAMATION_STROKE_HEIGHT).fill(INK_COLOUR);
         lamp.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(INK_COLOUR);
         break;
-      case "blocked":
+      case StationState.Blocked:
         lamp
           .rect(-radius + SQUARE_INSET_WIDTH, -radius + SQUARE_INSET_WIDTH, 2 * radius - 2 * SQUARE_INSET_WIDTH, 2 * radius - 2 * SQUARE_INSET_WIDTH)
           .fill(colour)
           .stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
         lamp.rect(-radius + SQUARE_BAR_INSET_WIDTH, -SQUARE_BAR_THICKNESS / 2, 2 * radius - 2 * SQUARE_BAR_INSET_WIDTH, SQUARE_BAR_THICKNESS).fill(INK_COLOUR);
         break;
-      case "starved":
+      case StationState.Starved:
         lamp.circle(0, 0, radius).fill(UNLIT_COLOUR).stroke({ width: RING_THICKNESS, color: colour });
         break;
-      case "idle":
+      case StationState.Idle:
         lamp.circle(0, 0, radius).fill(UNLIT_COLOUR).stroke({ width: RING_THICKNESS, color: colour });
         lamp.rect(-PAUSE_BAR_GAP / 2 - PAUSE_BAR_WIDTH, -PAUSE_BAR_HEIGHT / 2, PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT).fill(colour);
         lamp.rect(PAUSE_BAR_GAP / 2, -PAUSE_BAR_HEIGHT / 2, PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT).fill(colour);

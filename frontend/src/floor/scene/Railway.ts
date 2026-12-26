@@ -10,6 +10,7 @@ import { cubicEasedShare } from "./cubicEasedShare";
 import { highlightColour, railColour, shadowColour, TILE } from "./floorPalette";
 import { type GateSpot, gateSpots } from "./gates";
 import { type PathPoint, type TrackPath, trackPath } from "./trackPath";
+import { TrainCarKind } from "./TrainCarKind";
 import { type TrainCar, type TrainMakeup, CRATE_ROW_COUNT, ENGINE_LENGTH, trainMakeup, WAGON_LENGTH } from "./trainMakeup";
 
 /** Seconds a train stands along the platforms of a factory of columns and at a stop where it serves none, and takes from one stop to the next. */
@@ -255,11 +256,11 @@ interface Train {
 
 function drawnCar(trainCar: TrainCar): Graphics {
   switch (trainCar.kind) {
-    case "engine":
+    case TrainCarKind.Engine:
       return engine();
-    case "wagon":
+    case TrainCarKind.Wagon:
       return wagon(trainCar.crateRowCount);
-    case "tankWagon":
+    case TrainCarKind.TankWagon:
       return tankWagon(trainCar.length);
   }
 }
@@ -315,7 +316,7 @@ export class Railway extends Container {
     const { trainCars, stopDistances, servesPlatforms }: TrainMakeup = trainMakeup(trackLayout, trackPath);
     const [startDistance, secondStopDistance]: [number, number] = stopDistances;
     const distanceToSecond: number = (((secondStopDistance - startDistance) % trackPath.length) + trackPath.length) % trackPath.length;
-    const engineTrainCar: TrainCar = trainCars.find(({ kind }) => kind === "engine")!;
+    const engineTrainCar: TrainCar = trainCars.find(({ kind }) => kind === TrainCarKind.Engine)!;
     return {
       trackPath,
       cars: trainCars.map((trainCar) => ({ body: this.carLayer.addChild(drawnCar(trainCar)), distanceAhead: trainCar.distanceAhead })),

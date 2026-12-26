@@ -2,6 +2,8 @@
 // or the train as a caption under it, and the last launch or departure; and, at the end of a column, the places of its name and of that last one.
 import type { Text } from "pixi.js";
 import type { Rocket } from "../../api/generated/Rocket";
+import { FactoryFlow } from "../../api/servedList/FactoryFlow";
+import { Shipping } from "../../api/servedList/Shipping";
 import { launchName } from "../../silo/rocketWords";
 import type { ColumnLayout, SiloLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
@@ -54,7 +56,7 @@ export function writeTextsOnColumn({ nameText, lastLaunchText, siloLayout, colum
 }): void {
   const { rect: siloRect, silo, vehicle }: SiloLayout = siloLayout;
   const slabHeight: number = siloRect.h * TILE;
-  const flowsUp: boolean = columnLayout.flow === "up";
+  const flowsUp: boolean = columnLayout.flow === FactoryFlow.Up;
   writeNameBesideBelt({
     nameText,
     name: capitalised(siloLayout.label),
@@ -67,7 +69,7 @@ export function writeTextsOnColumn({ nameText, lastLaunchText, siloLayout, colum
   if (lastRocket) {
     writeBesideColumnPart({
       text: lastLaunchText,
-      words: launchName(lastRocket, vehicle === "train" ? "Departed" : "Launched"),
+      words: launchName(lastRocket, vehicle === Shipping.Train ? "Departed" : "Launched"),
       keptEnd: `:${NO_BREAK_SPACE}${lastRocket.work_item_count}`,
       roomHeight: slabHeight - LAST_LAUNCH_OFFSET_FROM_TRACK_SIDE,
     });

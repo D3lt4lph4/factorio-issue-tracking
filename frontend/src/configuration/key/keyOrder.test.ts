@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { KeyPrefix } from "./KeyPrefix";
 import { withMovedKey } from "./movedKey";
 import { withRenamedKey } from "./renamedKey";
 import { unusedKey } from "./unusedKey";
@@ -18,5 +19,5 @@ it("moves a key up past its neighbour and those between", () => {
 });
 
 it("gives a new line the first number not taken", () => {
-  expect(unusedKey("line", ["line-1", "line-3"])).toBe("line-2");
+  expect(unusedKey(KeyPrefix.Line, ["line-1", "line-3"])).toBe("line-2");
 });

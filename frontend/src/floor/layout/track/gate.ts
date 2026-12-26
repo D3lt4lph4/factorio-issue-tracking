@@ -2,7 +2,9 @@
 import type { Zone } from "../../../api/generated/Zone";
 import type { Point, Size } from "../geometry";
 import { factoryTopLeftPoint, gridPosition, type ZoneGrid } from "../zone/zoneGrid";
-import type { Corridor, CorridorSide } from "./corridor";
+import type { Corridor } from "./corridor";
+import { CorridorSide } from "./CorridorSide";
+import { TrackDirection } from "./TrackDirection";
 import type { TracksInsideFactory } from "./tracksInsideFactory";
 
 /** A factory as its tracks see it. */
@@ -27,15 +29,15 @@ export interface Gate {
 export function gatesOfTrack({ zone, tracksInsideFactory }: TrackedFactory, trackPosition: number, zoneGrid: ZoneGrid): [Gate, Gate] {
   const { x, y }: Point = factoryTopLeftPoint(zone, zoneGrid);
   const centreLinePosition: number = tracksInsideFactory.centreLinePositions[trackPosition]!;
-  if (tracksInsideFactory.direction === "level") {
-    return gatesOnBothSides("upright", gridPosition(zone.column_number, zoneGrid.columnZoneSpans), y + centreLinePosition);
+  if (tracksInsideFactory.direction === TrackDirection.Level) {
+    return gatesOnBothSides(TrackDirection.Upright, gridPosition(zone.column_number, zoneGrid.columnZoneSpans), y + centreLinePosition);
   }
-  return gatesOnBothSides("level", gridPosition(zone.row_number, zoneGrid.rowZoneSpans), x + centreLinePosition);
+  return gatesOnBothSides(TrackDirection.Level, gridPosition(zone.row_number, zoneGrid.rowZoneSpans), x + centreLinePosition);
 }
 
-function gatesOnBothSides(direction: Corridor["direction"], corridorNumberBefore: number, positionAlongCorridor: number): [Gate, Gate] {
+function gatesOnBothSides(direction: TrackDirection, corridorNumberBefore: number, positionAlongCorridor: number): [Gate, Gate] {
   return [
-    { corridor: { direction, corridorNumber: corridorNumberBefore }, corridorSide: "after", positionAlongCorridor },
-    { corridor: { direction, corridorNumber: corridorNumberBefore + 1 }, corridorSide: "before", positionAlongCorridor },
+    { corridor: { direction, corridorNumber: corridorNumberBefore }, corridorSide: CorridorSide.After, positionAlongCorridor },
+    { corridor: { direction, corridorNumber: corridorNumberBefore + 1 }, corridorSide: CorridorSide.Before, positionAlongCorridor },
   ];
 }

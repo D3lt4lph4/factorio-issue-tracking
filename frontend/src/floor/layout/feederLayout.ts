@@ -1,20 +1,23 @@
 // The lines feeding a line, stacked on its left, and what joins them in front of it: merger, corners, side inlets and collecting belts.
-import type { BeltState } from "../../api/generated/BeltState";
+import type { BeltState } from "../../api/servedList/BeltState";
+import { BeltJunctionKind } from "./BeltJunctionKind";
 import { BELT_WIDTH, HALF_TILE, LINE_NAME_AFTER_ROW_START, LINE_NAME_BELOW_ROW_TOP, MERGER_SIZE, ROW_ABOVE, ROW_BELOW } from "./floorMeasures";
 import type { Point, Rect, Size } from "./geometry";
+import { Flow } from "./line/Flow";
 import { type BeltLayout, layLine, type LineLayout, rowLength, shortestSiloDistance } from "./line/lineLayout";
 import type { LineNode } from "./lineTree";
 import type { LineWithFloor } from "./lineWithFloor";
+import { Side } from "./Side";
 
 /** A side of a merger a belt comes in from; it leaves by the east. */
-export type Side = "north" | "west" | "south";
+export type InletSide = Exclude<Side, typeof Side.East>;
 
 /** Where the belts of the lines feeding a line join, right before its storage or first belt. */
 export interface MergerLayout {
   intoLineKey: string;
   rect: Rect;
   /** The sides belts come in from, in the order north, west, south. */
-  inlets: Side[];
+  inlets: InletSide[];
   /** The state of the fed line's first belt, which the merger feeds. */
   state: BeltState;
 }
@@ -22,11 +25,11 @@ export interface MergerLayout {
 /** Where a feeder's row turns onto the belt collecting into a merger: a corner for the outermost feeders, a side inlet (tee) for those in between. */
 export interface BeltJunctionLayout {
   lineKey: string;
-  kind: "corner" | "tee";
+  kind: BeltJunctionKind;
   /** One tile. A corner tile is not part of any belt; a tee tile lies on the collecting belt. */
   rect: Rect;
   /** Where the collecting belt runs from this tile. */
-  turn: "south" | "north";
+  turn: Exclude<Flow, typeof Flow.East>;
   state: BeltState;
 }
 
@@ -124,9 +127,9 @@ function layLineEastwards({ lineWithFloor, startX, beltY, lastBeltState }: {
 }): LineLayout {
   return layLine({
     lineWithFloor,
-    lineAxis: { flow: "east", centreLine: beltY, startPosition: startX },
+    lineAxis: { flow: Flow.East, centreLine: beltY, startPosition: startX },
     namePoint: { x: startX + LINE_NAME_AFTER_ROW_START, y: beltY - ROW_ABOVE + LINE_NAME_BELOW_ROW_TOP },
-    siloDistance: shortestSiloDistance(lineWithFloor, "east"),
+    siloDistance: shortestSiloDistance(lineWithFloor, Flow.East),
     lastBeltState,
   });
 }
@@ -179,15 +182,15 @@ function layMerging(mergingPlace: MergingPlace): MergingLayout {
 }
 
 function layMerger({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: MergingPlace): MergerLayout {
-  const inletSides: Side[] = [];
+  const inletSides: InletSide[] = [];
   if (feederBeltYs.some((feederBeltY) => feederBeltY < beltY)) {
-    inletSides.push("north");
+    inletSides.push(Side.North);
   }
   if (feederBeltYs.includes(beltY)) {
-    inletSides.push("west");
+    inletSides.push(Side.West);
   }
   if (feederBeltYs.some((feederBeltY) => feederBeltY > beltY)) {
-    inletSides.push("south");
+    inletSides.push(Side.South);
   }
   return { intoLineKey, rect: { x: mergerX, y: beltY - MERGER_SIZE / 2, w: MERGER_SIZE, h: MERGER_SIZE }, inlets: inletSides, state: beltState };
 }
@@ -202,11 +205,11 @@ function layCollectingBelts({ intoLineKey, mergerX, beltY, feederBeltYs, beltSta
   const collectingBeltLayouts: BeltLayout[] = [];
   if (mergerTop > cornerBottom) {
     const rect: Rect = { x: mergerX, y: cornerBottom, w: BELT_WIDTH, h: mergerTop - cornerBottom };
-    collectingBeltLayouts.push({ ...collectingBelt, rect, flow: "south" });
+    collectingBeltLayouts.push({ ...collectingBelt, rect, flow: Flow.South });
   }
   if (cornerTop > mergerBottom) {
     const rect: Rect = { x: mergerX, y: mergerBottom, w: BELT_WIDTH, h: cornerTop - mergerBottom };
-    collectingBeltLayouts.push({ ...collectingBelt, rect, flow: "north" });
+    collectingBeltLayouts.push({ ...collectingBelt, rect, flow: Flow.North });
   }
   return collectingBeltLayouts;
 }
@@ -217,9 +220,9 @@ function layCorners({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: Me
     .filter((feederBeltY) => feederBeltY !== beltY)
     .map((feederBeltY) => ({
       lineKey: intoLineKey,
-      kind: "corner",
+      kind: BeltJunctionKind.Corner,
       rect: junctionTile(mergerX, feederBeltY),
-      turn: feederBeltY < beltY ? "south" : "north",
+      turn: feederBeltY < beltY ? Flow.South : Flow.North,
       state: beltState,
     }));
 }
@@ -231,9 +234,9 @@ function layTees({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: Mergi
     .filter((feederBeltY) => feederBeltY !== beltY)
     .map((feederBeltY) => ({
       lineKey: intoLineKey,
-      kind: "tee",
+      kind: BeltJunctionKind.Tee,
       rect: junctionTile(mergerX, feederBeltY),
-      turn: feederBeltY < beltY ? "south" : "north",
+      turn: feederBeltY < beltY ? Flow.South : Flow.North,
       state: beltState,
     }));
 }

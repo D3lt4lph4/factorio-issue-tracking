@@ -5,9 +5,13 @@ import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { BeltLayout, StationLayout, WorkItemLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
+import { LinePart } from "../layout/line/LinePart";
+import { ArrivalKind } from "./ArrivalKind";
+import { DepartureKind } from "./DepartureKind";
 import { pathLength } from "./pathPoint";
 import { type SnapshotDiff, type WorkItemMove, snapshotDiff } from "./snapshotDiff";
 import { SAME_PLACE_DISTANCE, travelPath, type TravelTarget } from "./travelPath";
+import { TravelTargetKind } from "./TravelTargetKind";
 
 export interface Travel {
   workItemId: number;
@@ -76,14 +80,14 @@ export function arrivalTravels(floorLayout: FloorLayout): Travel[] {
       return;
     }
     let startX: number;
-    if (workItemLayout.on === "belt") {
+    if (workItemLayout.on === LinePart.Belt) {
       const beltLayout: BeltLayout | undefined = floorLayout.belts.find((candidate) => candidate.lineKey === workItemLayout.lineKey && candidate.stepLabel === workItemLayout.stepLabel);
       startX = Math.max(beltLayout ? beltLayout.rect.x : workItemLayout.centre.x - ARRIVAL_RUN_LENGTH, workItemLayout.centre.x - ARRIVAL_RUN_LENGTH);
     } else {
       const stationLayout: StationLayout | undefined = floorLayout.stations.find((candidate) => candidate.lineKey === workItemLayout.lineKey && candidate.step.label === workItemLayout.stepLabel);
       startX = stationLayout ? stationLayout.rect.x - TURN_LENGTH_BEFORE_STATION : workItemLayout.centre.x - ARRIVAL_RUN_LENGTH;
     }
-    const turnX: number = workItemLayout.on === "belt" ? workItemLayout.centre.x : startX + TURN_LENGTH_BEFORE_STATION;
+    const turnX: number = workItemLayout.on === LinePart.Belt ? workItemLayout.centre.x : startX + TURN_LENGTH_BEFORE_STATION;
     travels.push({
       workItemId: workItemLayout.workItem.work_item_id,
       pathPoints: [{ x: startX, y }, { x: turnX, y }, workItemLayout.centre],
@@ -96,11 +100,11 @@ export function arrivalTravels(floorLayout: FloorLayout): Travel[] {
 }
 
 function spotTarget(workItemLayout: WorkItemLayout): TravelTarget {
-  return { kind: "spot", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, on: workItemLayout.on, centrePoint: workItemLayout.centre };
+  return { kind: TravelTargetKind.Spot, lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, on: workItemLayout.on, centrePoint: workItemLayout.centre };
 }
 
 function targetOfMove(workItemMove: WorkItemMove, nextWorkItemLayouts: Map<number, WorkItemLayout>): TravelTarget | null {
-  if (workItemMove.arrival.kind !== "station") {
+  if (workItemMove.arrival.kind !== ArrivalKind.Station) {
     return workItemMove.arrival;
   }
   const workItemLayout: WorkItemLayout | undefined = nextWorkItemLayouts.get(workItemMove.workItemId);
@@ -155,13 +159,13 @@ export function reloadTravels(
     const { workItemId, departure, arrival }: WorkItemMove = workItemMove;
     const travelTarget: TravelTarget | null = targetOfMove(workItemMove, nextWorkItemLayouts);
     const pathPoints: Point[] | null = travelTarget ? travelPath(next.floorLayout, departure, travelTarget) : null;
-    const leaves: boolean = arrival.kind !== "station";
+    const leaves: boolean = arrival.kind !== ArrivalKind.Station;
     if (!pathPoints) {
       (leaves ? vanish : appear).push(workItemId);
       continue;
     }
     const previousWorkItemLayout: WorkItemLayout | undefined = previousWorkItemLayouts.get(workItemId);
-    if (previousWorkItemLayout && departure.kind === "station") {
+    if (previousWorkItemLayout && departure.kind === DepartureKind.Station) {
       // Leave from the spot the item held, not from the middle of its machine.
       pathPoints[0] = { x: previousWorkItemLayout.centre.x, y: previousWorkItemLayout.centre.y };
     }

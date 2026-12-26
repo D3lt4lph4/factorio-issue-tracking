@@ -1,4 +1,5 @@
 // The one way the page calls the back end.
+import { HttpMethod } from "./HttpMethod";
 
 /** The back end answered with a failed status. The message is the back end's own when it sent one, else the call and the status. */
 export class FailedAnswerError extends Error {
@@ -16,7 +17,7 @@ export class FailedAnswerError extends Error {
 
 /** The back end's answer to `method path`, with `sentBody` sent as JSON when given. On a failed status, throws a `FailedAnswerError`. */
 export async function askBackEnd<Answer>(
-  method: "GET" | "POST" | "PUT",
+  method: HttpMethod,
   path: string,
   sentBody?: object,
 ): Promise<Answer> {
@@ -26,11 +27,11 @@ export async function askBackEnd<Answer>(
 
 /** The back end's answer to `GET path` when it is a text, not JSON. On a failed status, throws a `FailedAnswerError`. */
 export async function askBackEndForText(path: string): Promise<string> {
-  const response: Response = await succeededResponse(path, { method: "GET" });
+  const response: Response = await succeededResponse(path, { method: HttpMethod.GET });
   return response.text();
 }
 
-function requestWith(method: string, sentBody: object | undefined): RequestInit {
+function requestWith(method: HttpMethod, sentBody: object | undefined): RequestInit {
   if (sentBody === undefined) {
     return { method };
   }

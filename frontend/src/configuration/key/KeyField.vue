@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// The field of a key: taken when the cursor leaves it, not at each letter, since what refers to the thing follows its key.
+// The field where a thing is given another key: the key of a line or a client, or the name of a factory, which is its key.
 import { type ComputedRef, type EmitFn, computed } from "vue";
 import FieldFrame from "../field/FieldFrame.vue";
 import type { Place } from "../place/place";
-import { forgetRefusedKeyAt, refusedKeyAt, refuseKey } from "./refusedKeys";
+import { clearRefusedKeyFromField, leaveRefusedKeyInFieldWithMessage, refusedKeyLeftInField } from "./refusedKeysLeftInFields";
 
 interface KeyFieldProps {
   label: string;
   hint?: string;
   place: Place;
   currentKey: string;
-  refusalOf: (typedKey: string) => string | null;
+  /** Null when the thing can have the typed key. */
+  refusalMessageOf: (typedKey: string) => string | null;
 }
 const props: Readonly<KeyFieldProps> = defineProps<KeyFieldProps>();
 
@@ -19,24 +20,30 @@ interface KeyFieldEvents {
 }
 const emit: EmitFn<KeyFieldEvents> = defineEmits<KeyFieldEvents>();
 
-const shownKey: ComputedRef<string> = computed(() => refusedKeyAt(props.place)?.typedKey ?? props.currentKey);
+const refusedOrCurrentKey: ComputedRef<string> = computed(() => refusedKeyLeftInField(props.place)?.typedKey ?? props.currentKey);
 
-function takeTypedKey(changeEvent: Event): void {
+/** Not at each letter: everything that refers to the thing follows its key. */
+function renameOnLeavingFieldOrShowWhyNot(changeEvent: Event): void {
   const typedKey: string = (changeEvent.target as HTMLInputElement).value.trim();
-  const refusalMessage: string | null = props.refusalOf(typedKey);
-  if (refusalMessage !== null) {
-    refuseKey({ typedKey, placedFault: { message: refusalMessage, place: props.place } });
-    return;
+  const refusalMessage: string | null = props.refusalMessageOf(typedKey);
+  if (refusalMessage === null) {
+    renameThing(typedKey);
+  } else {
+    leaveRefusedKeyInFieldWithMessage({ typedKey, placedFault: { message: refusalMessage, place: props.place } });
   }
-  forgetRefusedKeyAt(props.place);
-  if (typedKey !== props.currentKey) {
-    emit("rename", typedKey);
+}
+
+function renameThing(newKey: string): void {
+  clearRefusedKeyFromField(props.place);
+  if (newKey !== props.currentKey) {
+    emit("rename", newKey);
   }
 }
 </script>
 
 <template>
   <FieldFrame v-slot="{ controlId }" :label="label" :hint="hint" :place="place">
-    <input :id="controlId" type="text" autocapitalize="off" spellcheck="false" :value="shownKey" @change="takeTypedKey" />
+    <!-- The browser tells of a `change` when the cursor leaves the field or Enter is pressed. -->
+    <input :id="controlId" type="text" autocapitalize="off" spellcheck="false" :value="refusedOrCurrentKey" @change="renameOnLeavingFieldOrShowWhyNot" />
   </FieldFrame>
 </template>

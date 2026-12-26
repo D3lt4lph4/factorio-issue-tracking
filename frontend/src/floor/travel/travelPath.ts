@@ -5,13 +5,16 @@ import type { MergerLayout } from "../layout/feederLayout";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { ChestLayout, RowLayout, SiloLayout, StationLayout, StorageLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
+import { LinePart } from "../layout/line/LinePart";
+import { DepartureKind } from "./DepartureKind";
 import type { Departure } from "./snapshotDiff";
+import { TravelTargetKind } from "./TravelTargetKind";
 
 /** A spot of the new layout (on a belt or in a station's place), or a chest. */
 export type TravelTarget =
-  | { kind: "spot"; lineKey: string; stepLabel: string; on: "belt" | "station"; centrePoint: Point }
-  | { kind: "released"; lineKey: string }
-  | { kind: "exit"; lineKey: string; exitLabel: string };
+  | { kind: typeof TravelTargetKind.Spot; lineKey: string; stepLabel: string; on: LinePart; centrePoint: Point }
+  | { kind: typeof TravelTargetKind.Released; lineKey: string }
+  | { kind: typeof TravelTargetKind.Exit; lineKey: string; exitLabel: string };
 
 /** Two points no farther apart than this, in tiles, are one place. */
 export const SAME_PLACE_DISTANCE: number = 1e-6;
@@ -33,8 +36,8 @@ interface Approach {
 
 function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Approach | null {
   switch (travelTarget.kind) {
-    case "spot": {
-      if (travelTarget.on === "belt") {
+    case TravelTargetKind.Spot: {
+      if (travelTarget.on === LinePart.Belt) {
         return { lineKey: travelTarget.lineKey, x: travelTarget.centrePoint.x, finishPoints: [travelTarget.centrePoint] };
       }
       const stationLayout: StationLayout | undefined = floorLayout.stations.find(
@@ -42,13 +45,13 @@ function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Appro
       );
       return stationLayout ? { lineKey: travelTarget.lineKey, x: stationLayout.rect.x, finishPoints: [travelTarget.centrePoint] } : null;
     }
-    case "released": {
+    case TravelTargetKind.Released: {
       const siloLayout: SiloLayout | undefined = floorLayout.silos.find((candidate) => candidate.lineKey === travelTarget.lineKey);
       return siloLayout
         ? { lineKey: travelTarget.lineKey, x: siloLayout.rect.x, finishPoints: [{ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 }] }
         : null;
     }
-    case "exit": {
+    case TravelTargetKind.Exit: {
       const chestLayoutsOfLine: ChestLayout[] = floorLayout.chests.filter((candidate) => candidate.lineKey === travelTarget.lineKey);
       const chestLayout: ChestLayout | undefined = chestLayoutsOfLine.find((candidate) => candidate.exitLabel === travelTarget.exitLabel);
       if (!chestLayout) {
@@ -71,7 +74,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
 
   const pathPoints: Point[] = [];
   let x: number;
-  if (departure.kind === "station") {
+  if (departure.kind === DepartureKind.Station) {
     const stationLayout: StationLayout | undefined = floorLayout.stations.find(
       (candidate) => candidate.lineKey === departure.lineKey && candidate.step.label === departure.stepLabel,
     );
@@ -80,7 +83,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
     }
     x = stationLayout.rect.x + stationLayout.rect.w;
     push(pathPoints, { x: stationLayout.rect.x + stationLayout.rect.w / 2, y: startRowLayout.y });
-  } else if (departure.kind === "storage") {
+  } else if (departure.kind === DepartureKind.Storage) {
     const storageLayout: StorageLayout | undefined = floorLayout.storages.find((candidate) => candidate.lineKey === departure.lineKey);
     if (!storageLayout) {
       return null;

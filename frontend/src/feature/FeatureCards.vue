@@ -8,6 +8,7 @@ import { configuredLine } from "../floor/configuredLine";
 import { cardProgress } from "./featureCounts";
 import { featureLink } from "./featureLink";
 import { featureStateWords } from "./featureStateWords";
+import { NO_FEATURE } from "./noFeature";
 import { selectedFeature, toggleFeature } from "./selectedFeature";
 
 interface FeatureCardsProps {
@@ -78,7 +79,7 @@ const cards: ComputedRef<FeatureCard[]> = computed(() =>
       </a>
     </div>
     <div class="card" :class="{ selected: selectedFeature === 'none' }">
-      <button type="button" class="select" :aria-pressed="selectedFeature === 'none'" @click="toggleFeature('none')">
+      <button type="button" class="select" :aria-pressed="selectedFeature === 'none'" @click="toggleFeature(NO_FEATURE)">
         <span class="top"><span class="title">No epic</span></span>
         <span class="progress">{{ openWorkItemCountWithoutFeature }} open</span>
       </button>

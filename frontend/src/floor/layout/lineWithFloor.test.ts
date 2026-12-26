@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LineFloor } from "../../api/generated/LineFloor";
 import { everyPartFloor } from "./fixtures/everyPartFloor";
+import { KeptMainFactory } from "./fixtures/KeptMainFactory";
 import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
 import { layoutFloor } from "./floorLayout";
 
@@ -11,7 +12,7 @@ describe("layoutFloor with a floor snapshot made from another configuration", ()
   }
 
   function floorWithDesignLine(): FloorWithDesignLine {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = everyPartFloor({ mainFactory: "withoutOre", columnsDown: false, columnsUp: false });
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = everyPartFloor({ mainFactory: KeptMainFactory.WithoutOre, columnsDown: false, columnsUp: false });
     return { floorConfiguration, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }) => key === "design")! };
   }
 

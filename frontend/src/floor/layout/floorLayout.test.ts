@@ -5,31 +5,44 @@ import type { FloorWorkItem } from "../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { LineFloor } from "../../api/generated/LineFloor";
 import type { ParkedTank } from "../../api/generated/ParkedTank";
-import type { WorkItemPlace } from "../../api/generated/WorkItemPlace";
 import type { Line } from "../../api/generated/Line";
 import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
 import type { StrayWorkItem } from "../../api/generated/StrayWorkItem";
+import { AgeTone } from "../../api/servedList/AgeTone";
+import { BeltState } from "../../api/servedList/BeltState";
+import { FactoryFlow } from "../../api/servedList/FactoryFlow";
+import { FeatureSourceKind } from "../../api/servedList/FeatureSourceKind";
+import { LineDestinationKind } from "../../api/servedList/LineDestinationKind";
+import { Shipping } from "../../api/servedList/Shipping";
+import { StationState } from "../../api/servedList/StationState";
+import { WorkItemDeadlineStatus } from "../../api/servedList/WorkItemDeadlineStatus";
+import { WorkItemPlace } from "../../api/servedList/WorkItemPlace";
+import { BeltJunctionKind } from "./BeltJunctionKind";
 import type { FactoryLayout } from "./factory/factoryLayout";
 import type { BeltJunctionLayout, MergerLayout } from "./feederLayout";
 import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
+import { RecordedFloorName } from "./fixtures/RecordedFloorName";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { recordedFloors } from "./fixtures/recordedFloors";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
+import { Flow } from "./line/Flow";
 import type { BeltLayout, ChestLayout, ColumnLayout, ParkedTankLayout, RowLayout, SiloLayout, SpillLayout, StationLayout, StorageLayout, WorkItemLayout } from "./line/lineLayout";
 import { CORRIDOR_BASE_WIDTH, EXIT_NAME_ROOM_HEIGHT, EXIT_NAME_WIDTH, PLATFORM_NAME_ROOM_HEIGHT, RAIL_WIDTH, STATION_NAME_ROOM_HEIGHT, TRACK_PITCH } from "./floorMeasures";
 import { groundOf } from "./fixtures/trackSides";
+import { LinePart } from "./line/LinePart";
+import { Side } from "./Side";
 import type { TrackLayout, TrackStop } from "./track/trackLayout";
 import { type TrackSide, sidesOf } from "./track/trackSide";
 import { contains, overlaps, type Point, type Rect } from "./geometry";
 
-const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 }, flows: "right" };
+const MAIN_FACTORY: Factory = { name: "Main", zone: { column_number: 1, row_number: 1 }, flows: FactoryFlow.Right };
 /** Holds the columns flowing up. */
-const CLIENTS_FACTORY: Factory = { name: "From clients", zone: { column_number: 2, row_number: 1 }, flows: "up" };
+const CLIENTS_FACTORY: Factory = { name: "From clients", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Up };
 /** Holds the columns flowing down. */
-const OWN_FACTORY: Factory = { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: "down" };
+const OWN_FACTORY: Factory = { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: FactoryFlow.Down };
 
 function line(key: string, stepCount: number, lineDestination: Line["destination"]): Line {
   return {
@@ -47,7 +60,7 @@ function line(key: string, stepCount: number, lineDestination: Line["destination
     storage: null,
     category: null,
     only: null,
-    ships_by: "rocket",
+    ships_by: Shipping.Rocket,
     group: null,
     parked: [],
     destination: lineDestination,
@@ -55,7 +68,7 @@ function line(key: string, stepCount: number, lineDestination: Line["destination
 }
 
 function byTrain(line: Line, group: string | null = null): Line {
-  return { ...line, factory_name: OWN_FACTORY.name, ships_by: "train", group };
+  return { ...line, factory_name: OWN_FACTORY.name, ships_by: Shipping.Train, group };
 }
 
 function byTrainUp(line: Line, group: string | null = null): Line {
@@ -79,12 +92,12 @@ function withStorage(line: Line, capacity: number | null = 20): Line {
   return { ...line, storage: { name: "Backlog", label: `${line.key}::backlog`, capacity, priority_prefix: "priority::" } };
 }
 
-const feeds = (target: string): Line["destination"] => ({ kind: "feeds", line: target });
-const endsLineDestination: Line["destination"] = { kind: "ends_at", state: "released" };
+const feeds = (target: string): Line["destination"] => ({ kind: LineDestinationKind.Feeds, line: target });
+const endsLineDestination: Line["destination"] = { kind: LineDestinationKind.EndsAt, state: "released" };
 
 function floorConfigurationOf(lines: Line[]): FloorConfiguration {
   const factories: Factory[] = [MAIN_FACTORY, CLIENTS_FACTORY, OWN_FACTORY].filter((factory) => lines.some((line) => line.factory_name === factory.name));
-  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: "epic" }, factories, lines, checks: [], clients: [],
+  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: FeatureSourceKind.Epic }, factories, lines, checks: [], clients: [],
     ore_factory_name: factories.includes(MAIN_FACTORY) ? MAIN_FACTORY.name : null };
 }
 
@@ -102,8 +115,8 @@ function newFloorWorkItem(workItemPlace: WorkItemPlace): FloorWorkItem {
     client_key: null,
     days_in_step: 1,
     expected_days: 2,
-    age_tone: "within",
-    work_item_deadline_status: "no_deadline",
+    age_tone: AgeTone.Within,
+    work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
     work_item_warnings: [],
     work_item_place: workItemPlace,
     work_item_merge_requests: [],
@@ -127,14 +140,14 @@ function snapshot(floorConfiguration: FloorConfiguration, held: (label: string) 
         const count: number = held(step.label);
         return {
           step_label: step.label,
-          station_state: count === 0 ? "starved" : "running",
-          belt_state: "moving",
-          floor_work_items: Array.from({ length: count }, (_, index) => newFloorWorkItem(index < step.places ? "in_work" : "waiting")),
+          station_state: count === 0 ? StationState.Starved : StationState.Running,
+          belt_state: BeltState.Moving,
+          floor_work_items: Array.from({ length: count }, (_, index) => newFloorWorkItem(index < step.places ? WorkItemPlace.InWork : WorkItemPlace.Waiting)),
           work_item_count_lacking_requirement: 0,
         };
       }),
       exit_counts: line.exits.map((exit) => ({ label: exit.label, work_item_count: 3 })),
-      released_work_item_count: line.destination.kind === "ends_at" ? 7 : 0,
+      released_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? 7 : 0,
       silo,
       spilled_work_items: [],
       parked_tank_floors: line.parked.map((tank) => ({ ...tank, stray_work_items: [] })),
@@ -169,7 +182,7 @@ function solidRects(floorLayout: FloorLayout): NamedRect[] {
     ...floorLayout.ores.map((each) => ({ name: `ore ${each.patch.name}`, rect: each.rect })),
     ...floorLayout.storages.map((storage) => ({ name: `storage of ${storage.lineKey}`, rect: storage.rect })),
     ...floorLayout.junctions
-      .filter((junction) => junction.kind === "corner")
+      .filter((junction) => junction.kind === BeltJunctionKind.Corner)
       .map((junction) => ({ name: `corner into ${junction.lineKey}`, rect: junction.rect })),
   ];
 }
@@ -204,7 +217,7 @@ function expectWorkItemsInPlace(floorLayout: FloorLayout): void {
   for (const workItemLayout of floorLayout.workItems) {
     const stationLayout: StationLayout = floorLayout.stations.find((candidate) => candidate.step.label === workItemLayout.stepLabel)!;
     const beltLayout: BeltLayout = floorLayout.belts.find((candidate) => candidate.stepLabel === workItemLayout.stepLabel)!;
-    const homeRect: Rect = workItemLayout.on === "station" ? stationLayout.rect : beltLayout.rect;
+    const homeRect: Rect = workItemLayout.on === LinePart.Station ? stationLayout.rect : beltLayout.rect;
     expect(contains(homeRect, workItemLayout.centre), `item ${workItemLayout.workItem.iid} on ${workItemLayout.on} of ${workItemLayout.stepLabel}`).toBe(true);
   }
 }
@@ -311,18 +324,18 @@ describe("layoutFloor", () => {
 
     it("joins the rows of the feeders to the merger by collecting belts", () => {
       // Collector belts join the rows of the feeders to the merger.
-      const collectingBeltLayouts: BeltLayout[] = floorLayout.belts.filter((belt) => belt.lineKey === "dev" && belt.flow !== "east");
-      expect(collectingBeltLayouts.map((belt) => belt.flow).sort()).toEqual(["north", "south"]);
+      const collectingBeltLayouts: BeltLayout[] = floorLayout.belts.filter((belt) => belt.lineKey === "dev" && belt.flow !== Flow.East);
+      expect(collectingBeltLayouts.map((belt) => belt.flow).sort()).toEqual([Flow.North, Flow.South]);
     });
 
     it("turns the outermost feeders onto the collecting belts through corners", () => {
       // The outermost feeders turn onto them through corners; the merger takes them in from both sides.
-      const cornerBeltJunctionLayouts: BeltJunctionLayout[] = floorLayout.junctions.filter((junction) => junction.lineKey === "dev" && junction.kind === "corner");
-      expect(cornerBeltJunctionLayouts.map((corner) => corner.turn).sort()).toEqual(["north", "south"]);
+      const cornerBeltJunctionLayouts: BeltJunctionLayout[] = floorLayout.junctions.filter((junction) => junction.lineKey === "dev" && junction.kind === BeltJunctionKind.Corner);
+      expect(cornerBeltJunctionLayouts.map((corner) => corner.turn).sort()).toEqual([Flow.North, Flow.South]);
       for (const cornerJunctionLayout of cornerBeltJunctionLayouts) {
         expect(cornerJunctionLayout.rect.x).toBe(developmentMergerLayout.rect.x);
       }
-      expect(developmentMergerLayout.inlets).toEqual(["north", "south"]);
+      expect(developmentMergerLayout.inlets).toEqual([Side.North, Side.South]);
     });
 
     it("lays a chest per exit", () => {
@@ -360,8 +373,8 @@ describe("layoutFloor", () => {
     it("joins the three feeders of development by one merger", () => {
       expect(floorLayout.mergers).toHaveLength(1);
       // Technical requirements meet development head on; the two other feeders come in through corners.
-      expect(floorLayout.mergers[0]!.inlets).toEqual(["north", "west", "south"]);
-      expect(floorLayout.junctions.map((junction) => junction.kind)).toEqual(["corner", "corner"]);
+      expect(floorLayout.mergers[0]!.inlets).toEqual([Side.North, Side.West, Side.South]);
+      expect(floorLayout.junctions.map((junction) => junction.kind)).toEqual([BeltJunctionKind.Corner, BeltJunctionKind.Corner]);
     });
 
     it("lays a row per line", () => {
@@ -618,10 +631,10 @@ describe("layoutFloor", () => {
       line("dev", 1, endsLineDestination),
     ]);
     const floorLayout: FloorLayout = layoutFloor(fourFeedersFloorConfiguration, snapshot(fourFeedersFloorConfiguration, () => 1));
-    expect(floorLayout.junctions.map((junction) => junction.kind).sort()).toEqual(["corner", "corner", "tee", "tee"]);
-    const teeBeltJunctionLayouts: BeltJunctionLayout[] = floorLayout.junctions.filter((junction) => junction.kind === "tee");
+    expect(floorLayout.junctions.map((junction) => junction.kind).sort()).toEqual([BeltJunctionKind.Corner, BeltJunctionKind.Corner, BeltJunctionKind.Tee, BeltJunctionKind.Tee]);
+    const teeBeltJunctionLayouts: BeltJunctionLayout[] = floorLayout.junctions.filter((junction) => junction.kind === BeltJunctionKind.Tee);
     for (const teeJunctionLayout of teeBeltJunctionLayouts) {
-      const collectingBeltLayout: BeltLayout | undefined = floorLayout.belts.find((belt) => belt.flow !== "east" && contains(belt.rect, { x: teeJunctionLayout.rect.x + 0.5, y: teeJunctionLayout.rect.y + 0.5 }));
+      const collectingBeltLayout: BeltLayout | undefined = floorLayout.belts.find((belt) => belt.flow !== Flow.East && contains(belt.rect, { x: teeJunctionLayout.rect.x + 0.5, y: teeJunctionLayout.rect.y + 0.5 }));
       expect(collectingBeltLayout?.flow).toBe(teeJunctionLayout.turn);
     }
     expectNothingOverlaps(floorLayout);
@@ -644,7 +657,7 @@ describe("layoutFloor", () => {
     const singleLineFloorConfiguration: FloorConfiguration = floorConfigurationOf([line("dev", 1, endsLineDestination)]);
     const floorLayout: FloorLayout = layoutFloor(singleLineFloorConfiguration, snapshot(singleLineFloorConfiguration, () => 60));
     const beltLayout: BeltLayout = floorLayout.belts.find((candidate) => candidate.stepLabel === "dev::0")!;
-    const workItemCountOnBelt: number = floorLayout.workItems.filter((placed) => placed.on === "belt").length;
+    const workItemCountOnBelt: number = floorLayout.workItems.filter((placed) => placed.on === LinePart.Belt).length;
     expect(beltLayout.overflow).not.toBeNull();
     expect(workItemCountOnBelt + beltLayout.overflow!.count).toBe(58);
     expect(contains(beltLayout.rect, beltLayout.overflow!.at)).toBe(true);
@@ -655,7 +668,7 @@ describe("layoutFloor", () => {
     const singleLineFloorConfiguration: FloorConfiguration = floorConfigurationOf([line("dev", 1, endsLineDestination)]);
     const floorSnapshot: FloorSnapshot = snapshot(singleLineFloorConfiguration, () => 6);
     const floorLayout: FloorLayout = layoutFloor(singleLineFloorConfiguration, floorSnapshot);
-    const waitingFloorWorkItems: FloorWorkItem[] = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === "waiting");
+    const waitingFloorWorkItems: FloorWorkItem[] = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === WorkItemPlace.Waiting);
     const xOf = (id: number): number => floorLayout.workItems.find((placed) => placed.workItem.work_item_id === id)!.centre.x;
     expect(xOf(waitingFloorWorkItems[0]!.work_item_id)).toBeGreaterThan(xOf(waitingFloorWorkItems[3]!.work_item_id));
   });
@@ -852,15 +865,15 @@ describe("layoutFloor", () => {
     const axisX: number = centreX(storageRect);
 
     it("ends at the platform of a train", () => {
-      expect(platformSiloLayout.vehicle).toBe("train");
+      expect(platformSiloLayout.vehicle).toBe(Shipping.Train);
       expect(platformSiloLayout.silo).toEqual(silo);
     });
 
     it("has belts flowing south only", () => {
       expect(beltLayouts.map((belt) => [belt.flow, belt.stepLabel])).toEqual([
-        ["south", "support::0"],
-        ["south", "support::1"],
-        ["south", null],
+        [Flow.South, "support::0"],
+        [Flow.South, "support::1"],
+        [Flow.South, null],
       ]);
     });
 
@@ -869,7 +882,7 @@ describe("layoutFloor", () => {
       for (const rect of [firstRect!, secondRect!, platformSiloLayout.rect, ...beltLayouts.map((belt) => belt.rect)]) {
         expect(centreX(rect)).toBe(axisX);
       }
-      expect(floorLayout.columns).toEqual([{ lineKey: "support", x: axisX, top: storageRect.y, bottom: bottom(platformSiloLayout.rect), left: axisX - 1.5, right: axisX + 3, byEmail: false, flow: "down" }]);
+      expect(floorLayout.columns).toEqual([{ lineKey: "support", x: axisX, top: storageRect.y, bottom: bottom(platformSiloLayout.rect), left: axisX - 1.5, right: axisX + 3, byEmail: false, flow: FactoryFlow.Down }]);
     });
 
     it("runs across no row", () => {
@@ -899,7 +912,7 @@ describe("layoutFloor", () => {
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const stationRect: Rect = stationsOf(floorLayout, "support")[0]!.rect;
     const beltRect: Rect = floorLayout.belts.find((each) => each.stepLabel === "support::0")!.rect;
-    const waitingFloorWorkItems: FloorWorkItem[] = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === "waiting");
+    const waitingFloorWorkItems: FloorWorkItem[] = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === WorkItemPlace.Waiting);
     const workItemLayoutOf = (id: number): WorkItemLayout => floorLayout.workItems.find((placed) => placed.workItem.work_item_id === id)!;
     const depths: number[] = waitingFloorWorkItems.map((each) => workItemLayoutOf(each.work_item_id).centre.y);
 
@@ -910,7 +923,7 @@ describe("layoutFloor", () => {
 
     it("are piled on the belt above their station", () => {
       for (const waitingFloorWorkItem of waitingFloorWorkItems) {
-        expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).on).toBe("belt");
+        expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).on).toBe(LinePart.Belt);
         expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).centre.y).toBeLessThan(stationRect.y);
         expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).centre.y).toBeGreaterThan(beltRect.y);
       }
@@ -971,8 +984,8 @@ describe("layoutFloor", () => {
   });
 
   describe.each([
-    ["down", byTrain],
-    ["up", byTrainUp],
+    [FactoryFlow.Down, byTrain],
+    [FactoryFlow.Up, byTrainUp],
   ])("two parked tanks of a column that flows %s", (_flow, column) => {
     const floorConfiguration: FloorConfiguration = floorConfigurationOf([column(withParked(withStorage(line("support", 2, endsLineDestination)), 2)), column(withStorage(line("other", 2, endsLineDestination)))]);
     const floorSnapshot: FloorSnapshot = snapshot(floorConfiguration);
@@ -1046,8 +1059,8 @@ describe("layoutFloor", () => {
     nameRoomRect: Rect;
   }
 
-  describe.each(["down", "up"] as const)("the exit chests of a column that flows %s", (columnFlow) => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors.columnsWithExits;
+  describe.each([FactoryFlow.Down, FactoryFlow.Up] as const)("the exit chests of a column that flows %s", (columnFlow) => {
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnKeys: string[] = floorLayout.columns.filter((column) => column.flow === columnFlow).map((column) => column.lineKey);
     const chestLayouts: ChestLayout[] = floorLayout.chests.filter((chest) => columnKeys.includes(chest.lineKey));
@@ -1097,7 +1110,7 @@ describe("layoutFloor", () => {
     });
 
     it("have names that stay inside their factory", () => {
-      const factoryRect: Rect = factoryLayoutOf(floorLayout, columnFlow === "down" ? "From us" : "From clients").rect;
+      const factoryRect: Rect = factoryLayoutOf(floorLayout, columnFlow === FactoryFlow.Down ? "From us" : "From clients").rect;
       for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
         expect(right(nameRoomRect), chestLayout.exitLabel).toBeLessThanOrEqual(right(factoryRect));
       }
@@ -1113,7 +1126,7 @@ describe("layoutFloor", () => {
     it("leave the texts of the last station their room, above it and below it", () => {
       for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
         const stationRect: Rect = lastStationRectOf(chestLayout.lineKey);
-        const distanceToStation: number = columnFlow === "down" ? chestLayout.rect.y - bottom(stationRect) : stationRect.y - bottom(nameRoomRect);
+        const distanceToStation: number = columnFlow === FactoryFlow.Down ? chestLayout.rect.y - bottom(stationRect) : stationRect.y - bottom(nameRoomRect);
         expect(distanceToStation, chestLayout.exitLabel).toBeGreaterThanOrEqual(STATION_NAME_ROOM_HEIGHT);
       }
     });
@@ -1121,7 +1134,7 @@ describe("layoutFloor", () => {
     it("leave the name of the platform its room", () => {
       for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
         const platformRect: Rect = platformRectOf(chestLayout.lineKey);
-        const distanceToPlatform: number = columnFlow === "down" ? platformRect.y - bottom(nameRoomRect) : chestLayout.rect.y - bottom(platformRect);
+        const distanceToPlatform: number = columnFlow === FactoryFlow.Down ? platformRect.y - bottom(nameRoomRect) : chestLayout.rect.y - bottom(platformRect);
         expect(distanceToPlatform, chestLayout.exitLabel).toBeGreaterThanOrEqual(PLATFORM_NAME_ROOM_HEIGHT);
       }
     });
@@ -1135,12 +1148,12 @@ describe("layoutFloor", () => {
     });
   });
 
-  describe.each(["down", "up"] as const)("a rocket column that flows %s, alone in its factory", (columnFlow) => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = columnFlow === "down" ? recordedFloors.rocketColumnDownAlone : recordedFloors.rocketColumnUpAlone;
+  describe.each([FactoryFlow.Down, FactoryFlow.Up] as const)("a rocket column that flows %s, alone in its factory", (columnFlow) => {
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = columnFlow === FactoryFlow.Down ? recordedFloors[RecordedFloorName.RocketColumnDownAlone] : recordedFloors[RecordedFloorName.RocketColumnUpAlone];
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     it("ends at a large rocket silo", () => {
-      expect(floorLayout.silos.map(({ vehicle, small }) => [vehicle, small])).toEqual([["rocket", false]]);
+      expect(floorLayout.silos.map(({ vehicle, small }) => [vehicle, small])).toEqual([[Shipping.Rocket, false]]);
     });
 
     it("keeps its parts apart inside the floor", () => {
@@ -1150,16 +1163,16 @@ describe("layoutFloor", () => {
   });
 
   describe.each([
-    { columnFlow: "down", factoryKey: "From us" },
-    { columnFlow: "up", factoryKey: "From clients" },
+    { columnFlow: FactoryFlow.Down, factoryKey: "From us" },
+    { columnFlow: FactoryFlow.Up, factoryKey: "From clients" },
   ])("rocket and train columns side by side that flow $columnFlow", ({ factoryKey }) => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors.rocketAndTrainColumns;
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketAndTrainColumns];
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const { lineKeys }: FactoryLayout = factoryLayoutOf(floorLayout, factoryKey);
     const siloLayouts: SiloLayout[] = floorLayout.silos.filter(({ lineKey }) => lineKeys.includes(lineKey));
 
     it("end each at what its line ships by", () => {
-      expect(siloLayouts.map(({ vehicle }) => vehicle)).toEqual(["train", "rocket", "train", "rocket", "rocket", "rocket"]);
+      expect(siloLayouts.map(({ vehicle }) => vehicle)).toEqual([Shipping.Train, Shipping.Rocket, Shipping.Train, Shipping.Rocket, Shipping.Rocket, Shipping.Rocket]);
     });
 
     it("end level", () => {
@@ -1168,7 +1181,7 @@ describe("layoutFloor", () => {
 
     it("have a wagon stop at the platforms only", () => {
       const { wagonStops }: TrackStop = floorLayout.tracks[0]!.stops.find((stop) => stop.factoryKey === factoryKey)!;
-      const platformSiloLayouts: SiloLayout[] = siloLayouts.filter(({ vehicle }) => vehicle === "train");
+      const platformSiloLayouts: SiloLayout[] = siloLayouts.filter(({ vehicle }) => vehicle === Shipping.Train);
       expect(wagonStops.map(({ centreX: wagonX }) => wagonX)).toEqual(platformSiloLayouts.map(({ rect }) => centreX(rect)));
     });
 
@@ -1183,7 +1196,7 @@ describe("layoutFloor", () => {
   });
 
   describe("a factory of columns that all ship by rocket, linked to two others", () => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors.rocketColumnsLinked;
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketColumnsLinked];
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const factoryRect: Rect = factoryLayoutOf(floorLayout, "From clients").rect;
     const trackStops: TrackStop[] = floorLayout.tracks.flatMap((track) => track.stops).filter((stop) => stop.factoryKey === "From clients");
@@ -1277,7 +1290,7 @@ describe("layoutFloor", () => {
     });
 
     it("are not given to a line that ships by rocket", () => {
-      expect(floorLayout.silos.find((each) => each.lineKey === "dev")!.vehicle).toBe("rocket");
+      expect(floorLayout.silos.find((each) => each.lineKey === "dev")!.vehicle).toBe(Shipping.Rocket);
     });
   });
 
@@ -1327,18 +1340,18 @@ describe("layoutFloor", () => {
     const axisX: number = centreX(storageRect);
 
     it("ends at the platform of a train", () => {
-      expect(platformSiloLayout.vehicle).toBe("train");
+      expect(platformSiloLayout.vehicle).toBe(Shipping.Train);
     });
 
     it("has belts flowing north only", () => {
-      expect(beltLayouts.map((belt) => belt.flow)).toEqual(["north", "north", "north"]);
+      expect(beltLayouts.map((belt) => belt.flow)).toEqual([Flow.North, Flow.North, Flow.North]);
     });
 
     it("stands on one vertical axis", () => {
       for (const rect of [firstRect!, secondRect!, platformSiloLayout.rect, ...beltLayouts.map((belt) => belt.rect)]) {
         expect(centreX(rect)).toBe(axisX);
       }
-      expect(floorLayout.columns).toEqual([{ lineKey: "mail", x: axisX, top: platformSiloLayout.rect.y, bottom: bottom(storageRect), left: axisX - 1.5, right: axisX + 3, byEmail: false, flow: "up" }]);
+      expect(floorLayout.columns).toEqual([{ lineKey: "mail", x: axisX, top: platformSiloLayout.rect.y, bottom: bottom(storageRect), left: axisX - 1.5, right: axisX + 3, byEmail: false, flow: FactoryFlow.Up }]);
     });
 
     it("runs bottom to top, each belt reaching what is above it", () => {
@@ -1363,7 +1376,7 @@ describe("layoutFloor", () => {
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const stationRect: Rect = stationsOf(floorLayout, "mail")[0]!.rect;
     const beltRect: Rect = floorLayout.belts.find((each) => each.stepLabel === "mail::0")!.rect;
-    const waitingFloorWorkItems: FloorWorkItem[] = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === "waiting");
+    const waitingFloorWorkItems: FloorWorkItem[] = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === WorkItemPlace.Waiting);
     const workItemLayoutOf = (id: number): WorkItemLayout => floorLayout.workItems.find((placed) => placed.workItem.work_item_id === id)!;
     const depths: number[] = waitingFloorWorkItems.map((each) => workItemLayoutOf(each.work_item_id).centre.y);
 

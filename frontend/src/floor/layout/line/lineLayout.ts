@@ -1,6 +1,5 @@
 // One line laid along its flow, east, south or north: its name, storage tank, parked tanks, spilled items, belts, stations with their work
 // items, exit chests, and the silo or platform at its end.
-import type { BeltState } from "../../../api/generated/BeltState";
 import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
 import type { Line } from "../../../api/generated/Line";
 import type { Silo } from "../../../api/generated/Silo";
@@ -8,6 +7,12 @@ import type { StationFloor } from "../../../api/generated/StationFloor";
 import type { Step } from "../../../api/generated/Step";
 import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StrayWorkItem } from "../../../api/generated/StrayWorkItem";
+import type { BeltState } from "../../../api/servedList/BeltState";
+import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
+import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind";
+import { Shipping } from "../../../api/servedList/Shipping";
+import { WorkItemPlace } from "../../../api/servedList/WorkItemPlace";
+import type { ColumnFlow } from "../ColumnFlow";
 import {
   BELT_MIN_LENGTH,
   BELT_WIDTH,
@@ -37,7 +42,10 @@ import {
 } from "../floorMeasures";
 import type { Point, Rect, Size } from "../geometry";
 import { type BeltPile, type BeltSpot, beltLength, beltPile } from "./beltPile";
-import { type Flow, lengthAlongFlow, type LineAxis, type PlaceOnAxis, placeOnCentreLine, pointOnAxis, rectOnAxis } from "./lineFlow";
+import { Flow } from "./Flow";
+import { lengthAlongFlow, type LineAxis, type PlaceOnAxis, placeOnCentreLine, pointOnAxis, rectOnAxis } from "./lineFlow";
+import { LinePart } from "./LinePart";
+import { PipeSide } from "./PipeSide";
 import { machineWidth, stationPlaces } from "./stationPlaces";
 import type { LineWithFloor, ParkedTankWithWorkItems, StepWithFloor } from "../lineWithFloor";
 
@@ -71,7 +79,7 @@ export interface ParkedTankLayout {
   tone: number;
   rect: Rect;
   /** The side of the tank its pipe leaves from, towards the storage of the line or, without one, its first belt. */
-  pipe: "left" | "right" | "top" | "bottom";
+  pipe: PipeSide;
   workItems: StrayWorkItem[];
 }
 
@@ -114,7 +122,7 @@ export interface WorkItemLayout {
   lineKey: string;
   stepLabel: string;
   centre: Point;
-  on: "station" | "belt";
+  on: LinePart;
 }
 
 /** A small chest beside a line's last station, counting the items that left the line by one of its exits. */
@@ -137,7 +145,7 @@ export interface SiloLayout {
   /** True for the silo of a line that feeds another. */
   small: boolean;
   /** What carries the items away: the rocket of a silo, or the train stopping at a platform. */
-  vehicle: "rocket" | "train";
+  vehicle: Shipping;
   /** At the end of a column that flows up: the tracks of the factory run above it, not under it. */
   trackAbove: boolean;
   /** The `ends_at` state of a line that ends; "closed" for a line that feeds another. */
@@ -171,7 +179,7 @@ export interface ColumnLayout {
   /** The line takes only work items created by e-mail. */
   byEmail: boolean;
   /** Down: the storage on top and the platform or silo at the bottom. Up: the other way round. */
-  flow: "down" | "up";
+  flow: ColumnFlow;
 }
 
 /** One line and all its parts, laid on the floor. */
@@ -238,8 +246,8 @@ export function shortestSiloDistance(lineWithFloor: LineWithFloor, flow: Flow): 
 
 /** The length of a line flowing east, its silo included: a small silo stands beside the last belt and adds nothing. */
 export function rowLength(lineWithFloor: LineWithFloor): number {
-  const siloDistance: number = shortestSiloDistance(lineWithFloor, "east");
-  return lineWithFloor.line.destination.kind === "ends_at" ? siloDistance + SILO_SIZE : siloDistance;
+  const siloDistance: number = shortestSiloDistance(lineWithFloor, Flow.East);
+  return lineWithFloor.line.destination.kind === LineDestinationKind.EndsAt ? siloDistance + SILO_SIZE : siloDistance;
 }
 
 /** How far a column reaches left and right of its axis. */
@@ -291,7 +299,7 @@ function layStorageTank({ line, storageFloor, takesOnlyEmail }: LineWithFloor, l
     storage: storageFloor,
     rect: rectOnAxis(lineAxis, STORAGE_SIZE, placeOnCentreLine(lineAxis.flow, STORAGE_SIZE, 0)),
     byEmail: takesOnlyEmail,
-    nameBelow: lineAxis.flow === "north",
+    nameBelow: lineAxis.flow === Flow.North,
   };
 }
 
@@ -312,24 +320,24 @@ interface ParkedTanksRoom {
 
 /** Under the storage of a line flowing east, right of the storage of the others, as long as the storage. */
 function roomBesideStorage(lineAxis: LineAxis): ParkedTanksRoom {
-  if (lineAxis.flow === "east") {
+  if (lineAxis.flow === Flow.East) {
     const roomSize: Size = { width: TANK_WIDTH, height: PARKED_HEIGHT };
     const offsetFromCentreLine: number = TANK_HEIGHT / 2 + PARKED_PIPE_LENGTH_ON_ROW;
-    return { roomRect: rectOnAxis(lineAxis, roomSize, { distanceFromStart: 0, offsetFromCentreLine }), pipe: "top" };
+    return { roomRect: rectOnAxis(lineAxis, roomSize, { distanceFromStart: 0, offsetFromCentreLine }), pipe: PipeSide.Top };
   }
   const roomSize: Size = { width: PARKED_WIDTH, height: TANK_HEIGHT };
   const offsetFromCentreLine: number = TANK_WIDTH / 2 + PARKED_PIPE_LENGTH;
-  return { roomRect: rectOnAxis(lineAxis, roomSize, { distanceFromStart: 0, offsetFromCentreLine }), pipe: "left" };
+  return { roomRect: rectOnAxis(lineAxis, roomSize, { distanceFromStart: 0, offsetFromCentreLine }), pipe: PipeSide.Left };
 }
 
 /** Above the first belt of a line flowing east, left of the first belt of the others, no longer than the shortest belt. */
 function roomBesideFirstBelt(lineAxis: LineAxis): ParkedTanksRoom {
-  if (lineAxis.flow === "east") {
+  if (lineAxis.flow === Flow.East) {
     const offsetFromCentreLine: number = -(BELT_WIDTH / 2 + PARKED_PIPE_LENGTH_ON_ROW + PARKED_HEIGHT);
-    return { roomRect: rectOnAxis(lineAxis, PARKED_TANK_SIZE, { distanceFromStart: 0, offsetFromCentreLine }), pipe: "bottom" };
+    return { roomRect: rectOnAxis(lineAxis, PARKED_TANK_SIZE, { distanceFromStart: 0, offsetFromCentreLine }), pipe: PipeSide.Bottom };
   }
   const offsetFromCentreLine: number = -(BELT_WIDTH / 2 + PARKED_PIPE_LENGTH + PARKED_WIDTH);
-  return { roomRect: rectOnAxis(lineAxis, PARKED_TANK_SIZE, { distanceFromStart: 0, offsetFromCentreLine }), pipe: "right" };
+  return { roomRect: rectOnAxis(lineAxis, PARKED_TANK_SIZE, { distanceFromStart: 0, offsetFromCentreLine }), pipe: PipeSide.Right };
 }
 
 /**
@@ -343,7 +351,7 @@ function layParkedTanks(lineWithFloor: LineWithFloor, lineAxis: LineAxis): Parke
     return [];
   }
   const { roomRect, pipe }: ParkedTanksRoom = line.storage ? roomBesideStorage(lineAxis) : roomBesideFirstBelt(lineAxis);
-  const roomLength: number = lineAxis.flow === "east" ? roomRect.w : roomRect.h;
+  const roomLength: number = lineAxis.flow === Flow.East ? roomRect.w : roomRect.h;
   const gapsLength: number = PARKED_GAP * (filledParkedTanksWithWorkItems.length - 1);
   // lean: the tanks share the room, three or more get narrow; give them rows of two if a line ever parks that many.
   const tankLength: number = Math.min(lengthAlongFlow(lineAxis.flow, PARKED_TANK_SIZE), (roomLength - gapsLength) / filledParkedTanksWithWorkItems.length);
@@ -352,7 +360,7 @@ function layParkedTanks(lineWithFloor: LineWithFloor, lineAxis: LineAxis): Parke
   return filledParkedTanksWithWorkItems.map(({ parkedTank, position, strayWorkItems }, index) => {
     const tankOffset: number = firstTankOffset + index * (tankLength + PARKED_GAP);
     let rect: Rect = { x: roomRect.x, y: roomRect.y + tankOffset, w: PARKED_WIDTH, h: tankLength };
-    if (lineAxis.flow === "east") {
+    if (lineAxis.flow === Flow.East) {
       rect = { x: roomRect.x + tankOffset, y: roomRect.y, w: tankLength, h: PARKED_HEIGHT };
     }
     return {
@@ -399,7 +407,7 @@ interface StepOnAxis extends StepWithFloor {
 
 /** On a column flowing down, the spilled items and the name of the first station, written above its machine, share the room beside the first belt. */
 function shortestFirstBeltLength({ spilledStrayWorkItems }: LineWithFloor, flow: Flow): number {
-  if (flow === "south" && spilledStrayWorkItems.length > 0) {
+  if (flow === Flow.South && spilledStrayWorkItems.length > 0) {
     return SPILL_HEIGHT + STATION_NAME_ROOM_HEIGHT;
   }
   return BELT_MIN_LENGTH;
@@ -410,7 +418,7 @@ function placeSteps(lineWithFloor: LineWithFloor, flow: Flow): StepOnAxis[] {
   const stepsOnAxis: StepOnAxis[] = [];
   let beltDistance: number = distanceOfFirstBelt(lineWithFloor, flow);
   for (const [stepIndex, { step, stationFloor }] of lineWithFloor.stepsWithFloor.entries()) {
-    const waitingFloorWorkItems: FloorWorkItem[] = stationFloor.floor_work_items.filter((floorWorkItem) => floorWorkItem.work_item_place === "waiting");
+    const waitingFloorWorkItems: FloorWorkItem[] = stationFloor.floor_work_items.filter((floorWorkItem) => floorWorkItem.work_item_place === WorkItemPlace.Waiting);
     let lengthOfBelt: number = beltLength(waitingFloorWorkItems.length);
     if (stepIndex === 0) {
       lengthOfBelt = Math.max(lengthOfBelt, shortestFirstBeltLength(lineWithFloor, flow));
@@ -434,20 +442,20 @@ function distanceOfLastBelt(lineWithFloor: LineWithFloor, flow: Flow): number {
  * platform or silo on a column, the small silo of a line that feeds another on a row.
  */
 function shortestLastBeltLength(line: Line, flow: Flow): number {
-  if (flow !== "east") {
+  if (flow !== Flow.East) {
     return STATION_NAME_ROOM_HEIGHT + line.exits.length * EXIT_SLOT_LENGTH_ON_COLUMN + PLATFORM_NAME_ROOM_HEIGHT;
   }
-  if (line.exits.length === 0 && line.destination.kind === "ends_at") {
+  if (line.exits.length === 0 && line.destination.kind === LineDestinationKind.EndsAt) {
     return OUT_BELT_MIN_LENGTH;
   }
-  const smallSiloCount: number = line.destination.kind === "feeds" ? 1 : 0;
+  const smallSiloCount: number = line.destination.kind === LineDestinationKind.Feeds ? 1 : 0;
   return (line.exits.length + smallSiloCount) * EXIT_SLOT_LENGTH;
 }
 
 /** The ground of a belt: the one part of a line that is turned to run along the flow. */
 function beltRect(lineAxis: LineAxis, distanceFromStart: number, lengthOfBelt: number): Rect {
   let beltSize: Size = { width: BELT_WIDTH, height: lengthOfBelt };
-  if (lineAxis.flow === "east") {
+  if (lineAxis.flow === Flow.East) {
     beltSize = { width: lengthOfBelt, height: BELT_WIDTH };
   }
   return rectOnAxis(lineAxis, beltSize, placeOnCentreLine(lineAxis.flow, beltSize, distanceFromStart));
@@ -480,7 +488,7 @@ function layWaitingWorkItems(line: Line, stepOnAxis: StepOnAxis, lineAxis: LineA
     lineKey: line.key,
     stepLabel: stepOnAxis.step.label,
     centre: pointOnBelt(lineAxis, stepOnAxis, beltSpot),
-    on: "belt",
+    on: LinePart.Belt,
   }));
 }
 
@@ -504,9 +512,9 @@ function layStation(
 function layWorkItemsInWork(stationLayout: StationLayout): WorkItemLayout[] {
   const { station, slots, step, lineKey }: StationLayout = stationLayout;
   return station.floor_work_items
-    .filter((floorWorkItem) => floorWorkItem.work_item_place === "in_work")
+    .filter((floorWorkItem) => floorWorkItem.work_item_place === WorkItemPlace.InWork)
     .slice(0, slots.length)
-    .map((floorWorkItem, index) => ({ workItem: floorWorkItem, lineKey, stepLabel: step.label, centre: slots[index]!, on: "station" }));
+    .map((floorWorkItem, index) => ({ workItem: floorWorkItem, lineKey, stepLabel: step.label, centre: slots[index]!, on: LinePart.Station }));
 }
 
 function layLastBelt({ lineWithFloor, lineAxis, siloDistance, lastBeltState }: {
@@ -529,18 +537,18 @@ function layLastBelt({ lineWithFloor, lineAxis, siloDistance, lastBeltState }: {
 /** From the last station of a line to its first exit chest. The name of a chest is under it: on a line flowing north, between the two. */
 function gapBeforeFirstExitChest(flow: Flow): number {
   switch (flow) {
-    case "east":
+    case Flow.East:
       return GAP_AFTER_LAST_STATION;
-    case "south":
+    case Flow.South:
       return STATION_NAME_ROOM_HEIGHT;
-    case "north":
+    case Flow.North:
       return STATION_NAME_ROOM_HEIGHT + EXIT_NAME_ROOM_HEIGHT;
   }
 }
 
 /** The place beside the last belt of a line at one of the slots shared by its exit chests and then its small silo. */
 function placeOfExitSlot(lineWithFloor: LineWithFloor, flow: Flow, slotIndex: number): PlaceOnAxis {
-  const slotLength: number = flow === "east" ? EXIT_SLOT_LENGTH : EXIT_SLOT_LENGTH_ON_COLUMN;
+  const slotLength: number = flow === Flow.East ? EXIT_SLOT_LENGTH : EXIT_SLOT_LENGTH_ON_COLUMN;
   return {
     distanceFromStart: distanceOfLastBelt(lineWithFloor, flow) + gapBeforeFirstExitChest(flow) + slotIndex * slotLength,
     offsetFromCentreLine: BELT_WIDTH / 2 + GAP_BESIDE_BELT,
@@ -560,7 +568,7 @@ function layExitChests(lineWithFloor: LineWithFloor, lineAxis: LineAxis): ChestL
 
 function laySilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis, siloDistance: number): SiloLayout {
   const { line, silo, releasedWorkItemCount }: LineWithFloor = lineWithFloor;
-  if (line.destination.kind === "feeds") {
+  if (line.destination.kind === LineDestinationKind.Feeds) {
     return laySmallSilo(lineWithFloor, lineAxis);
   }
   return {
@@ -568,7 +576,7 @@ function laySilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis, siloDistance:
     rect: rectOnAxis(lineAxis, LARGE_SILO_SIZE, placeOnCentreLine(lineAxis.flow, LARGE_SILO_SIZE, siloDistance)),
     small: false,
     vehicle: line.ships_by,
-    trackAbove: lineAxis.flow === "north",
+    trackAbove: lineAxis.flow === Flow.North,
     label: line.destination.state,
     released: releasedWorkItemCount,
     silo,
@@ -583,7 +591,7 @@ function laySmallSilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis): SiloLay
     lineKey: line.key,
     rect: rectOnAxis(lineAxis, smallSiloSize, placeOfExitSlot(lineWithFloor, lineAxis.flow, line.exits.length)),
     small: true,
-    vehicle: "rocket",
+    vehicle: Shipping.Rocket,
     trackAbove: false,
     label: "closed",
     released: silo.closed_work_item_count,
@@ -592,7 +600,7 @@ function laySmallSilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis): SiloLay
 }
 
 function layRow({ line, takesOnlyEmail }: LineWithFloor, lineAxis: LineAxis, siloDistance: number): RowLayout | null {
-  if (lineAxis.flow !== "east") {
+  if (lineAxis.flow !== Flow.East) {
     return null;
   }
   return {
@@ -600,7 +608,7 @@ function layRow({ line, takesOnlyEmail }: LineWithFloor, lineAxis: LineAxis, sil
     y: lineAxis.centreLine,
     startX: lineAxis.startPosition,
     endX: lineAxis.startPosition + siloDistance,
-    feeds: line.destination.kind === "feeds" ? line.destination.line : null,
+    feeds: line.destination.kind === LineDestinationKind.Feeds ? line.destination.line : null,
     byEmail: takesOnlyEmail,
   };
 }
@@ -608,14 +616,14 @@ function layRow({ line, takesOnlyEmail }: LineWithFloor, lineAxis: LineAxis, sil
 function layColumn(lineWithFloor: LineWithFloor, lineAxis: LineAxis, siloDistance: number): ColumnLayout | null {
   const { line, takesOnlyEmail }: LineWithFloor = lineWithFloor;
   const { flow, centreLine, startPosition }: LineAxis = lineAxis;
-  if (flow === "east") {
+  if (flow === Flow.East) {
     return null;
   }
   const columnLength: number = siloDistance + SILO_SIZE;
   const reach: ColumnReach = columnReach(lineWithFloor);
   const column: Omit<ColumnLayout, "top" | "bottom" | "flow"> = { lineKey: line.key, x: centreLine, left: centreLine - reach.left, right: centreLine + reach.right, byEmail: takesOnlyEmail };
-  if (flow === "south") {
-    return { ...column, top: startPosition, bottom: startPosition + columnLength, flow: "down" };
+  if (flow === Flow.South) {
+    return { ...column, top: startPosition, bottom: startPosition + columnLength, flow: FactoryFlow.Down };
   }
-  return { ...column, top: startPosition - columnLength, bottom: startPosition, flow: "up" };
+  return { ...column, top: startPosition - columnLength, bottom: startPosition, flow: FactoryFlow.Up };
 }

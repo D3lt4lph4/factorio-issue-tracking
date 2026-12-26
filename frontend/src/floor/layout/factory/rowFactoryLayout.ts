@@ -1,16 +1,18 @@
 // A factory of rows: its lines one under the other, the ore on their left and, on a floor with tracks, the yard on their right.
 import type { OrePatch } from "../../../api/generated/OrePatch";
 import type { Zone } from "../../../api/generated/Zone";
+import { BeltState } from "../../../api/servedList/BeltState";
 import { type FedLineLayout, layLineNode, type MeasuredLineNode, measureLineNode, stackedHeight, widestOf } from "../feederLayout";
 import { FLOOR_MARGIN, ORE_STRIP_WIDTH } from "../floorMeasures";
 import type { Point, Size } from "../geometry";
 import { layOrePatches, type OreLayout, orePatchesHeight } from "../oreLayout";
 import { layYard, type TracksInsideFactory, yardWidth } from "../track/tracksInsideFactory";
 import type { FormedRowFactory } from "./factoryFormation";
+import { FactoryKind } from "./FactoryKind";
 
 /** A factory of rows with the ground it needs. */
 export interface MeasuredRowFactory {
-  kind: "rows";
+  kind: typeof FactoryKind.Rows;
   factoryKey: string;
   zone: Zone;
   size: Size;
@@ -31,7 +33,7 @@ export function measureRowFactory(formedRowFactory: FormedRowFactory, { orePatch
     width: 2 * FLOOR_MARGIN + oreStripWidth(orePatchesOfFactory) + widestOf(measuredLineNodes) + yardWidth(trackCount),
     height: 2 * FLOOR_MARGIN + Math.max(stackedHeight(measuredLineNodes), orePatchesHeight(orePatchesOfFactory)),
   };
-  return { kind: "rows", factoryKey, zone, size, tracksInsideFactory: layYard(size, trackCount), formedRowFactory, measuredLineNodes, orePatches: orePatchesOfFactory };
+  return { kind: FactoryKind.Rows, factoryKey, zone, size, tracksInsideFactory: layYard(size, trackCount), formedRowFactory, measuredLineNodes, orePatches: orePatchesOfFactory };
 }
 
 /** A factory of rows laid out, with all it holds. */
@@ -49,7 +51,7 @@ export function layRowFactory({ measuredLineNodes, orePatches }: MeasuredRowFact
   let lineNodeTop: number = contentTop;
   for (const measuredLineNode of measuredLineNodes) {
     const topLeftPoint: Point = { x: linesLeft, y: lineNodeTop };
-    fedLineLayouts.push(...layLineNode({ measuredLineNode, topLeftPoint, lastBeltState: "moving" }).fedLineLayouts);
+    fedLineLayouts.push(...layLineNode({ measuredLineNode, topLeftPoint, lastBeltState: BeltState.Moving }).fedLineLayouts);
     lineNodeTop += measuredLineNode.size.height;
   }
   return { fedLineLayouts, oreLayouts: layOrePatches(orePatches, { x: contentLeft, y: contentTop }) };

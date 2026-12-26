@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { TRACK_PITCH } from "../floorMeasures";
 import { type Corridor, runLength } from "./corridor";
+import { CorridorSide } from "./CorridorSide";
 import { type DirectRun, directRunBetween, directRunsInLaneOrder } from "./directRun";
 import type { Gate } from "./gate";
+import { TrackDirection } from "./TrackDirection";
 
-const corridor: Corridor = { direction: "upright", corridorNumber: 1 };
-const gateBefore = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: "before", positionAlongCorridor });
-const gateAfter = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: "after", positionAlongCorridor });
+const corridor: Corridor = { direction: TrackDirection.Upright, corridorNumber: 1 };
+const gateBefore = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: CorridorSide.Before, positionAlongCorridor });
+const gateAfter = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: CorridorSide.After, positionAlongCorridor });
 const directRun = ({ positionBefore, positionAfter }: { positionBefore: number; positionAfter: number }): DirectRun => directRunBetween(gateBefore(positionBefore), gateAfter(positionAfter))!;
 
 describe("directRunBetween", () => {

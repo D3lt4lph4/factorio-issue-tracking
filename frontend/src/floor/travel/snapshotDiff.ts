@@ -6,18 +6,21 @@ import type { FloorConfiguration } from "../../api/generated/FloorConfiguration"
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
+import { LineDestinationKind } from "../../api/servedList/LineDestinationKind";
+import { ArrivalKind } from "./ArrivalKind";
+import { DepartureKind } from "./DepartureKind";
 
 /** Where a travelling item comes from: a station, the storage of a line (the item was started), or the start of a line for an item new on the floor. */
 export type Departure =
-  | { kind: "station"; lineKey: string; stepLabel: string }
-  | { kind: "storage"; lineKey: string }
-  | { kind: "line_start"; lineKey: string };
+  | { kind: typeof DepartureKind.Station; lineKey: string; stepLabel: string }
+  | { kind: typeof DepartureKind.Storage; lineKey: string }
+  | { kind: typeof DepartureKind.LineStart; lineKey: string };
 
 /** Where a travelling item goes: a station, the released chest of a line that ends, or an exit chest of a line. */
 export type Arrival =
-  | { kind: "station"; lineKey: string; stepLabel: string }
-  | { kind: "released"; lineKey: string }
-  | { kind: "exit"; lineKey: string; exitLabel: string };
+  | { kind: typeof ArrivalKind.Station; lineKey: string; stepLabel: string }
+  | { kind: typeof ArrivalKind.Released; lineKey: string }
+  | { kind: typeof ArrivalKind.Exit; lineKey: string; exitLabel: string };
 
 export interface WorkItemMove {
   workItemId: number;
@@ -66,7 +69,7 @@ function endingLineOf(floorConfiguration: FloorConfiguration, lineKey: string): 
   let currentLine: Line | undefined = floorConfiguration.lines.find((line) => line.key === lineKey);
   while (currentLine && !seen.has(currentLine.key)) {
     seen.add(currentLine.key);
-    if (currentLine.destination.kind === "ends_at") {
+    if (currentLine.destination.kind === LineDestinationKind.EndsAt) {
       return currentLine.key;
     }
     const fed: string = currentLine.destination.line;
@@ -114,30 +117,30 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
 
   for (const [workItemId, place] of nextPlaces) {
     const previousPlace: Place | undefined = previousPlaces.get(workItemId);
-    const arrival: Arrival = { kind: "station", lineKey: place.lineKey, stepLabel: place.stepLabel };
+    const arrival: Arrival = { kind: ArrivalKind.Station, lineKey: place.lineKey, stepLabel: place.stepLabel };
     const storage: string | undefined = storedBefore.get(workItemId);
     if (!previousPlace && storage !== undefined) {
-      workItemMoves.push({ workItemId, departure: { kind: "storage", lineKey: storage }, arrival });
+      workItemMoves.push({ workItemId, departure: { kind: DepartureKind.Storage, lineKey: storage }, arrival });
     } else if (!previousPlace) {
-      workItemMoves.push({ workItemId, departure: { kind: "line_start", lineKey: place.lineKey }, arrival });
+      workItemMoves.push({ workItemId, departure: { kind: DepartureKind.LineStart, lineKey: place.lineKey }, arrival });
     } else if (previousPlace.lineKey !== place.lineKey || previousPlace.stepLabel !== place.stepLabel) {
-      workItemMoves.push({ workItemId, departure: { kind: "station", ...previousPlace }, arrival });
+      workItemMoves.push({ workItemId, departure: { kind: DepartureKind.Station, ...previousPlace }, arrival });
     }
   }
 
   const budget: Map<string, number> = increases(previousFloorSnapshot, nextFloorSnapshot);
   const left: [number, Place][] = [...previousPlaces].filter(([workItemId]) => !nextPlaces.has(workItemId)).reverse();
   for (const [workItemId, previousPlace] of left) {
-    const departure: Departure = { kind: "station", ...previousPlace };
+    const departure: Departure = { kind: DepartureKind.Station, ...previousPlace };
     const line: Line | undefined = floorConfiguration.lines.find((candidate) => candidate.key === previousPlace.lineKey);
     const exit: Exit | undefined = line?.exits.find((candidate) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
-      workItemMoves.push({ workItemId, departure, arrival: { kind: "exit", lineKey: previousPlace.lineKey, exitLabel: exit.label } });
+      workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Exit, lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;
     }
     const ending: string | null = endingLineOf(floorConfiguration, previousPlace.lineKey);
     if (ending && take(budget, releasedKey(ending))) {
-      workItemMoves.push({ workItemId, departure, arrival: { kind: "released", lineKey: ending } });
+      workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Released, lineKey: ending } });
     } else {
       vanished.push(workItemId);
     }

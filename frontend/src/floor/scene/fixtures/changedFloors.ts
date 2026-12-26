@@ -1,12 +1,14 @@
 // Floors made from another by changing what its parts say about themselves, to draw the looks the recorded floors do not have.
-import type { AgeTone } from "../../../api/generated/AgeTone";
 import type { Factory } from "../../../api/generated/Factory";
 import type { Line } from "../../../api/generated/Line";
 import type { LineFloor } from "../../../api/generated/LineFloor";
-import type { StationState } from "../../../api/generated/StationState";
+import { AgeTone } from "../../../api/servedList/AgeTone";
+import type { StationState } from "../../../api/servedList/StationState";
+import { StepRequirement } from "../../../api/servedList/StepRequirement";
+import { WorkItemWarningKind } from "../../../api/servedList/WorkItemWarningKind";
 import type { FloorConfigurationWithSnapshot } from "../../layout/fixtures/madeUpFloor";
 
-const AGE_TONES: AgeTone[] = ["within", "up_to_twice", "beyond"];
+const AGE_TONES: AgeTone[] = [AgeTone.Within, AgeTone.UpToTwice, AgeTone.Beyond];
 /** Wider than the room any part of the floor has for a count. */
 const WIDE_WORK_ITEM_COUNT: number = 1234567;
 const WIDE_NAME: string = "A name much wider than the part of the floor it is written on";
@@ -33,7 +35,7 @@ export function withTroubledStations(floor: FloorConfigurationWithSnapshot): Flo
         ...floorWorkItem,
         age_tone: AGE_TONES[index % AGE_TONES.length]!,
         days_in_step: 12,
-        work_item_warnings: index % 2 === 0 ? [{ kind: "no_merge_request" as const }] : [],
+        work_item_warnings: index % 2 === 0 ? [{ kind: WorkItemWarningKind.NoMergeRequest }] : [],
       })),
     })),
   }));
@@ -42,7 +44,7 @@ export function withTroubledStations(floor: FloorConfigurationWithSnapshot): Flo
     name: WIDE_NAME,
     factory_name: wideFactoryName(line.factory_name),
     group: line.group && `${WIDE_NAME} ${line.group}`,
-    steps: line.steps.map((step) => ({ ...step, name: WIDE_NAME, requires: ["reviewer" as const] })),
+    steps: line.steps.map((step) => ({ ...step, name: WIDE_NAME, requires: [StepRequirement.Reviewer] })),
   }));
   const factories: Factory[] = floorConfiguration.factories.map((factory) => ({ ...factory, name: wideFactoryName(factory.name) }));
   const ore_factory_name: string | null = floorConfiguration.ore_factory_name && wideFactoryName(floorConfiguration.ore_factory_name);

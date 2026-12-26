@@ -6,9 +6,10 @@ import { editedWrittenFloorConfiguration } from "../editedConfiguration";
 import PathListField from "../field/PathListField.vue";
 import TextField from "../field/TextField.vue";
 import KeyField from "../key/KeyField.vue";
+import { KeyPrefix } from "../key/KeyPrefix";
 import { keyRefusal } from "../key/keyRefusal";
 import { withMovedKey } from "../key/movedKey";
-import { forgetRefusedKeyAt } from "../key/refusedKeys";
+import { clearRefusedKeyFromField } from "../key/refusedKeysLeftInFields";
 import { unusedKey } from "../key/unusedKey";
 import { identityOf } from "../list/identityOf";
 import PartControls from "../list/PartControls.vue";
@@ -24,13 +25,13 @@ const props: Readonly<ClientListProps> = defineProps<ClientListProps>();
 
 const clientKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.clients));
 
-function refusalOfClientKey(typedKey: string, earlierKey: string): string | null {
+function refusalMessageOfClientKey(typedKey: string, earlierKey: string): string | null {
   const otherClientKeys: string[] = clientKeys.value.filter((clientKey) => clientKey !== earlierKey);
   return keyRefusal(typedKey, otherClientKeys);
 }
 
 function addClient(): void {
-  props.writtenFloorConfiguration.clients[unusedKey("client", clientKeys.value)] = { name: "", projects: [] };
+  props.writtenFloorConfiguration.clients[unusedKey(KeyPrefix.Client, clientKeys.value)] = { name: "", projects: [] };
 }
 
 function moveClient(movedKey: string, neighbourIndex: number): void {
@@ -38,7 +39,7 @@ function moveClient(movedKey: string, neighbourIndex: number): void {
 }
 
 function removeClient(clientKey: string): void {
-  forgetRefusedKeyAt(keyPlace(["clients", clientKey]));
+  clearRefusedKeyFromField(keyPlace(["clients", clientKey]));
   delete props.writtenFloorConfiguration.clients[clientKey];
 }
 </script>
@@ -56,7 +57,7 @@ function removeClient(clientKey: string): void {
           label="Key"
           :current-key="String(clientKey)"
           :place="keyPlace(['clients', clientKey])"
-          :refusal-of="(typedKey) => refusalOfClientKey(typedKey, String(clientKey))"
+          :refusal-message-of="(typedKey) => refusalMessageOfClientKey(typedKey, String(clientKey))"
           @rename="(newKey) => (editedWrittenFloorConfiguration = withRenamedClient(writtenFloorConfiguration, { earlierKey: String(clientKey), newKey }))"
         />
         <TextField v-model="writtenClient.label" label="GitLab label" optional :place="['clients', clientKey, 'label']" />

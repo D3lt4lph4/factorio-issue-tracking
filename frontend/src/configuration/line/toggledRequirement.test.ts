@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
+import { StepRequirement } from "../../api/servedList/StepRequirement";
 import { withToggledRequirement } from "./toggledRequirement";
 
 it("adds a requirement the step did not have", () => {
-  expect(withToggledRequirement(["reviewer"], "merge_request")).toEqual(["reviewer", "merge_request"]);
+  expect(withToggledRequirement([StepRequirement.Reviewer], StepRequirement.MergeRequest)).toEqual([StepRequirement.Reviewer, StepRequirement.MergeRequest]);
 });
 
 it("takes out a requirement the step had", () => {
-  expect(withToggledRequirement(["merge_request", "reviewer"], "merge_request")).toEqual(["reviewer"]);
+  expect(withToggledRequirement([StepRequirement.MergeRequest, StepRequirement.Reviewer], StepRequirement.MergeRequest)).toEqual([StepRequirement.Reviewer]);
 });

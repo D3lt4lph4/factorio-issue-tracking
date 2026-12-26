@@ -1,12 +1,13 @@
 // The written configuration being edited, what is known to be wrong in it, and its saving. The fields of the page change it in place.
 import { type ComputedRef, type Ref, type ShallowRef, computed, ref, shallowRef } from "vue";
+import { ConfigurationSaveState } from "../api/ConfigurationSaveState";
 import type { PlacedFault } from "../api/generated/PlacedFault";
 import type { WrittenConfigurationInForce } from "../api/generated/WrittenConfigurationInForce";
 import type { WrittenFloorConfiguration } from "../api/generated/WrittenFloorConfiguration";
 import { type ConfigurationSaveOutcome, fetchWrittenFloorConfiguration, saveWrittenFloorConfiguration } from "../api/writtenFloorConfiguration";
 import { errorMessage } from "../errorMessage";
 import { configurationDocument, copiedConfiguration } from "./configurationDocument";
-import { refusedKeys } from "./key/refusedKeys";
+import { refusedKeysLeftInFields } from "./key/refusedKeysLeftInFields";
 import { openedLineKeys } from "./line/openedLineKeys";
 import { faultyLineKeys } from "./place/faultsAtPlace";
 import { type FoundFaults, standingFaults } from "./place/standingFaults";
@@ -26,14 +27,14 @@ const wasSaved: Ref<boolean> = ref(false);
 export const configurationProblem: Ref<string | null> = ref(null);
 
 export const hasUnsavedChanges: ComputedRef<boolean> = computed(
-  () => refusedKeys.value.length > 0 || configurationDocument(editedWrittenFloorConfiguration.value) !== configurationDocument(storedWrittenFloorConfiguration.value),
+  () => refusedKeysLeftInFields.value.length > 0 || configurationDocument(editedWrittenFloorConfiguration.value) !== configurationDocument(storedWrittenFloorConfiguration.value),
 );
 
 /** The last save went well and nothing was changed since. */
 export const isJustSaved: ComputedRef<boolean> = computed(() => wasSaved.value && !hasUnsavedChanges.value);
 
 export const shownPlacedFaults: ComputedRef<PlacedFault[]> = computed(() => {
-  const refusedKeyFaults: PlacedFault[] = refusedKeys.value.map(({ placedFault }) => placedFault);
+  const refusedKeyFaults: PlacedFault[] = refusedKeysLeftInFields.value.map(({ placedFault }) => placedFault);
   if (foundFaults.value === null || editedWrittenFloorConfiguration.value === null) {
     return refusedKeyFaults;
   }
@@ -63,7 +64,7 @@ function forgetEditing(): void {
   storedWrittenFloorConfiguration.value = null;
   foundFaults.value = null;
   placedFaultsOfUnreadableDocument.value = [];
-  refusedKeys.value = [];
+  refusedKeysLeftInFields.value = [];
   openedLineKeys.value = new Set();
   wasSaved.value = false;
   configurationProblem.value = null;
@@ -104,7 +105,7 @@ export async function saveEditedConfiguration(): Promise<boolean> {
 
 async function sendConfiguration(sentWrittenFloorConfiguration: WrittenFloorConfiguration): Promise<boolean> {
   const configurationSaveOutcome: ConfigurationSaveOutcome = await saveWrittenFloorConfiguration(sentWrittenFloorConfiguration);
-  if (configurationSaveOutcome.state === "refused") {
+  if (configurationSaveOutcome.state === ConfigurationSaveState.Refused) {
     showFoundFaults(configurationSaveOutcome.configurationRefusal.placed_faults);
     return false;
   }

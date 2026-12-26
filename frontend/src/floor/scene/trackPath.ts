@@ -3,6 +3,7 @@
 import { TRACK_CORNER_RADIUS } from "../layout/floorMeasures";
 import type { Point } from "../layout/geometry";
 import { TILE } from "./floorPalette";
+import { TurnDirection } from "./TurnDirection";
 
 export interface PathPoint {
   x: number;
@@ -43,17 +44,14 @@ interface Side extends Heading {
 /** What the corners leave straight of a side; it starts at `x`, `y`. */
 interface Straight extends Piece, Heading, Point {}
 
-/** Which way the track turns at a corner, as seen on screen. */
-type TurnDirection = "clockwise" | "anticlockwise";
-
 /** The two sides meet at a right angle: a track has no corner that turns nothing. */
 function turnDirectionBetween(heading: Heading, nextHeading: Heading): TurnDirection {
-  return heading.dx * nextHeading.dy - heading.dy * nextHeading.dx > 0 ? "clockwise" : "anticlockwise";
+  return heading.dx * nextHeading.dy - heading.dy * nextHeading.dx > 0 ? TurnDirection.Clockwise : TurnDirection.Anticlockwise;
 }
 
 /** An angle grows clockwise on screen, where y grows downwards. */
-function angleSignOf(turnDirection: TurnDirection): 1 | -1 {
-  return turnDirection === "clockwise" ? 1 : -1;
+function angleSignOf(turnDirection: TurnDirection): number {
+  return turnDirection === TurnDirection.Clockwise ? 1 : -1;
 }
 
 /** `cornerPoints` are those of the centre line, in tiles, in the order a train runs them. */
@@ -93,7 +91,7 @@ export function trackPath(cornerPoints: Point[]): TrackPath {
 
     // The quarter turn into the next side.
     const next: Side = sides[(index + 1) % sides.length]!;
-    const turnSign: 1 | -1 = angleSignOf(turnDirectionBetween(side, next));
+    const turnSign: number = angleSignOf(turnDirectionBetween(side, next));
     const end: Point = corner(index + 1);
     const centreX: number = end.x - dx * nextRadius + next.dx * nextRadius;
     const centreY: number = end.y - dy * nextRadius + next.dy * nextRadius;

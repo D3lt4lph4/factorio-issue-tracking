@@ -1,13 +1,17 @@
 // A written configuration for the tests: two factories, three lines with every kind of part, two clients, a check and the ore.
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
+import { FactoryFlow } from "../../api/servedList/FactoryFlow";
+import { FeatureSourceKind } from "../../api/servedList/FeatureSourceKind";
+import { Shipping } from "../../api/servedList/Shipping";
+import { StepRequirement } from "../../api/servedList/StepRequirement";
 
 export function twoFactoryConfiguration(): WrittenFloorConfiguration {
   return {
     gitlab: { groups: ["acme"], projects: ["acme/tools/deploy"] },
-    features: { source: "epic" },
+    features: { source: FeatureSourceKind.Epic },
     factories: [
       { name: "Main", zone: "A1" },
-      { name: "Clients", zone: "B1", flows: "down" },
+      { name: "Clients", zone: "B1", flows: FactoryFlow.Down },
     ],
     lines: {
       bugs: {
@@ -22,7 +26,7 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
         name: "Support",
         factory: "Clients",
         only: { client: "north", no_other_category: false },
-        ships_by: "train",
+        ships_by: Shipping.Train,
         steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1.5, requires: [] }],
         exits: [],
         parked: [],
@@ -34,7 +38,7 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
         storage: { name: "Backlog", label: "dev::backlog", capacity: 150 },
         steps: [
           { name: "Doing", label: "dev::doing", places: 4, expected_days: 4, requires: [] },
-          { name: "Review", label: "dev::review", places: 2, expected_days: 2, requires: ["merge_request", "reviewer"] },
+          { name: "Review", label: "dev::review", places: 2, expected_days: 2, requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] },
         ],
         exits: [],
         parked: [{ name: "On hold", label: "dev::on-hold" }],

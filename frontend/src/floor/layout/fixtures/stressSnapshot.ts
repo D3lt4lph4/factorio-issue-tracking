@@ -1,21 +1,26 @@
 // A floor snapshot crowded with made-up work items, for measuring the layout and the drawn scene under load (300 items by default),
 // with every configured storage holding as many again, which overflows it when its capacity is smaller.
-import type { AgeTone } from "../../../api/generated/AgeTone";
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
-import type { StationState } from "../../../api/generated/StationState";
 import type { Step } from "../../../api/generated/Step";
 import type { StoredWorkItem } from "../../../api/generated/StoredWorkItem";
+import { AgeTone } from "../../../api/servedList/AgeTone";
+import { BeltState } from "../../../api/servedList/BeltState";
+import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind";
+import { StationState } from "../../../api/servedList/StationState";
+import { WorkItemDeadlineStatus } from "../../../api/servedList/WorkItemDeadlineStatus";
+import { WorkItemPlace } from "../../../api/servedList/WorkItemPlace";
+import { WorkItemWarningKind } from "../../../api/servedList/WorkItemWarningKind";
 
-const TONES: AgeTone[] = ["within", "within", "up_to_twice", "beyond"];
+const TONES: AgeTone[] = [AgeTone.Within, AgeTone.Within, AgeTone.UpToTwice, AgeTone.Beyond];
 
 function stationState(workItemCount: number, waitingWorkItemCount: number, places: number): StationState {
   if (workItemCount === 0) {
-    return "starved";
+    return StationState.Starved;
   }
-  return waitingWorkItemCount >= places ? "bottleneck" : "running";
+  return waitingWorkItemCount >= places ? StationState.Bottleneck : StationState.Running;
 }
 
 interface StepOfLine {
@@ -42,9 +47,9 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count: nu
       days_in_step: (index % 9) + 0.5,
       expected_days: step.expected_days,
       age_tone: TONES[index % TONES.length]!,
-      work_item_deadline_status: "no_deadline",
-      work_item_warnings: index % 11 === 0 ? [{ kind: "no_merge_request" }] : [],
-      work_item_place: held[at]!.length < step.places ? "in_work" : "waiting",
+      work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
+      work_item_warnings: index % 11 === 0 ? [{ kind: WorkItemWarningKind.NoMergeRequest }] : [],
+      work_item_place: held[at]!.length < step.places ? WorkItemPlace.InWork : WorkItemPlace.Waiting,
       work_item_merge_requests: [],
     });
   }
@@ -60,14 +65,14 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count: nu
         return {
           step_label: step.label,
           station_state: currentStationState,
-          belt_state: currentStationState === "bottleneck" ? "stopped" : "moving",
+          belt_state: currentStationState === StationState.Bottleneck ? BeltState.Stopped : BeltState.Moving,
           floor_work_items: floorWorkItems,
           work_item_count_lacking_requirement: floorWorkItems.filter((workItem) => workItem.work_item_warnings.length > 0).length,
         };
       }),
       exit_counts: line.exits.map((exit) => ({ label: exit.label, work_item_count: 4 })),
-      released_work_item_count: line.destination.kind === "ends_at" ? 40 : 0,
-      silo: { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: line.destination.kind === "ends_at" ? 40 : 0 },
+      released_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? 40 : 0,
+      silo: { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? 40 : 0 },
       spilled_work_items: [],
       parked_tank_floors: line.parked.map((parkedTank) => ({ ...parkedTank, stray_work_items: [] })),
       storage_floor: line.storage

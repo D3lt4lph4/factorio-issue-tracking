@@ -4,10 +4,11 @@ import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
 import { RAIL_WIDTH } from "../layout/floorMeasures";
 import type { Point, Rect } from "../layout/geometry";
+import { Side } from "../layout/Side";
 
 export interface GateSpot {
   factoryLayout: FactoryLayout;
-  wall: "north" | "south" | "west" | "east";
+  wall: Side;
   /** Where the centre line of the track crosses the wall, in tiles. */
   crossingPoint: Point;
   /** The index in `FloorLayout.tracks` of the track passing through: only its trains open this gate. */
@@ -21,15 +22,15 @@ function crossings(rect: Rect, fromPoint: Point, toPoint: Point): Pick<GateSpot,
     if (!between(fromPoint.y, rect.y, rect.y + rect.h)) {
       return [];
     }
-    return (["west", "east"] as const)
-      .map((wall) => ({ wall, crossingPoint: { x: wall === "west" ? rect.x : rect.x + rect.w, y: fromPoint.y } }))
+    return ([Side.West, Side.East] as const)
+      .map((wall) => ({ wall, crossingPoint: { x: wall === Side.West ? rect.x : rect.x + rect.w, y: fromPoint.y } }))
       .filter(({ crossingPoint }) => between(crossingPoint.x, fromPoint.x, toPoint.x));
   }
   if (!between(fromPoint.x, rect.x, rect.x + rect.w)) {
     return [];
   }
-  return (["north", "south"] as const)
-    .map((wall) => ({ wall, crossingPoint: { x: fromPoint.x, y: wall === "north" ? rect.y : rect.y + rect.h } }))
+  return ([Side.North, Side.South] as const)
+    .map((wall) => ({ wall, crossingPoint: { x: fromPoint.x, y: wall === Side.North ? rect.y : rect.y + rect.h } }))
     .filter(({ crossingPoint }) => between(crossingPoint.y, fromPoint.y, toPoint.y));
 }
 
@@ -45,6 +46,6 @@ export function gateSpots(floorLayout: FloorLayout): GateSpot[] {
 
 /** How wide the north wall of a factory is from its left to the ground of the first track passing it, in tiles; the whole wall without any. */
 export function wallWidthBeforeNorthGates({ factoryKey, rect }: FactoryLayout, factoryGateSpots: GateSpot[]): number {
-  const northGateXs: number[] = factoryGateSpots.filter(({ factoryLayout, wall }) => factoryLayout.factoryKey === factoryKey && wall === "north").map(({ crossingPoint }) => crossingPoint.x);
+  const northGateXs: number[] = factoryGateSpots.filter(({ factoryLayout, wall }) => factoryLayout.factoryKey === factoryKey && wall === Side.North).map(({ crossingPoint }) => crossingPoint.x);
   return Math.min(rect.w, ...northGateXs.map((northGateX) => northGateX - RAIL_WIDTH / 2 - rect.x));
 }

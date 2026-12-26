@@ -1,5 +1,6 @@
 // What a tap on the floor touches: a work item (and so its station), a station, the belt leading into a station, a storage tank, a rocket silo,
 // the items spilled beside a line, its parked tank, or an ore patch.
+import { FloorHitKind } from "./FloorHitKind";
 import { WORK_ITEM_SIZE } from "./floorMeasures";
 import type { FloorLayout } from "./floorLayout";
 import { contains, type Point, type Rect } from "./geometry";
@@ -8,27 +9,27 @@ import type { OreLayout } from "./oreLayout";
 
 export type FloorHit =
   | {
-      kind: "station";
+      kind: typeof FloorHitKind.Station;
       lineKey: string;
       stepLabel: string;
       /** Set when the tap touched a work item. */
       workItemId: number | null;
     }
-  | { kind: "storage"; lineKey: string }
-  | { kind: "silo"; lineKey: string }
-  | { kind: "spill"; lineKey: string }
-  | { kind: "parked"; lineKey: string; label: string }
-  | { kind: "ore"; name: string };
+  | { kind: typeof FloorHitKind.Storage; lineKey: string }
+  | { kind: typeof FloorHitKind.Silo; lineKey: string }
+  | { kind: typeof FloorHitKind.Spill; lineKey: string }
+  | { kind: typeof FloorHitKind.Parked; lineKey: string; label: string }
+  | { kind: typeof FloorHitKind.Ore; name: string };
 
 /** What tells two hits apart as targets: a tap on another item of the same station is the same target. */
 export function targetKey(floorHit: FloorHit): string {
   switch (floorHit.kind) {
-    case "station":
-      return `station|${floorHit.lineKey}|${floorHit.stepLabel}`;
-    case "ore":
-      return `ore|${floorHit.name}`;
-    case "parked":
-      return `parked|${floorHit.lineKey}|${floorHit.label}`;
+    case FloorHitKind.Station:
+      return `${floorHit.kind}|${floorHit.lineKey}|${floorHit.stepLabel}`;
+    case FloorHitKind.Ore:
+      return `${floorHit.kind}|${floorHit.name}`;
+    case FloorHitKind.Parked:
+      return `${floorHit.kind}|${floorHit.lineKey}|${floorHit.label}`;
     default:
       return `${floorHit.kind}|${floorHit.lineKey}`;
   }
@@ -56,7 +57,7 @@ function workItemHit(floorLayout: FloorLayout, point: Point, tolerance: number):
       const distance: number = Math.hypot(distanceX, distanceY);
       if (!nearest || distance < nearest.distance) {
         nearest = {
-          floorHit: { kind: "station", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: workItemLayout.workItem.work_item_id },
+          floorHit: { kind: FloorHitKind.Station, lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: workItemLayout.workItem.work_item_id },
           distance,
         };
       }
@@ -67,39 +68,39 @@ function workItemHit(floorLayout: FloorLayout, point: Point, tolerance: number):
 
 function storageHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const storageLayout: StorageLayout | undefined = floorLayout.storages.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
-  return storageLayout ? { kind: "storage", lineKey: storageLayout.lineKey } : null;
+  return storageLayout ? { kind: FloorHitKind.Storage, lineKey: storageLayout.lineKey } : null;
 }
 
 function spillHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const spillLayout: SpillLayout | undefined = floorLayout.spills.find(({ rect }) => contains(rect, point, tolerance));
-  return spillLayout ? { kind: "spill", lineKey: spillLayout.lineKey } : null;
+  return spillLayout ? { kind: FloorHitKind.Spill, lineKey: spillLayout.lineKey } : null;
 }
 
 function parkedTankHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const parkedTankLayout: ParkedTankLayout | undefined = floorLayout.parkedTanks.find(({ rect }) => contains(rect, point, tolerance));
-  return parkedTankLayout ? { kind: "parked", lineKey: parkedTankLayout.lineKey, label: parkedTankLayout.label } : null;
+  return parkedTankLayout ? { kind: FloorHitKind.Parked, lineKey: parkedTankLayout.lineKey, label: parkedTankLayout.label } : null;
 }
 
 function oreHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const oreLayout: OreLayout | undefined = floorLayout.ores.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
-  return oreLayout ? { kind: "ore", name: oreLayout.patch.name } : null;
+  return oreLayout ? { kind: FloorHitKind.Ore, name: oreLayout.patch.name } : null;
 }
 
 function siloHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const siloLayout: SiloLayout | undefined = floorLayout.silos.find(({ rect }) => contains(rect, point, tolerance));
-  return siloLayout ? { kind: "silo", lineKey: siloLayout.lineKey } : null;
+  return siloLayout ? { kind: FloorHitKind.Silo, lineKey: siloLayout.lineKey } : null;
 }
 
 function stationHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   const stationLayout: StationLayout | undefined = floorLayout.stations.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
-  return stationLayout ? { kind: "station", lineKey: stationLayout.lineKey, stepLabel: stationLayout.step.label, workItemId: null } : null;
+  return stationLayout ? { kind: FloorHitKind.Station, lineKey: stationLayout.lineKey, stepLabel: stationLayout.step.label, workItemId: null } : null;
 }
 
 /** The belt leading into a station counts as the station. */
 function beltHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
   for (const belt of floorLayout.belts) {
     if (belt.stepLabel !== null && contains(belt.rect, point, tolerance)) {
-      return { kind: "station", lineKey: belt.lineKey, stepLabel: belt.stepLabel, workItemId: null };
+      return { kind: FloorHitKind.Station, lineKey: belt.lineKey, stepLabel: belt.stepLabel, workItemId: null };
     }
   }
   return null;

@@ -1,7 +1,8 @@
 // A straight belt: a rubber band of slats between two steel rails with roller ends, and a chevron pointing the way items go.
 // A moving belt's slats run; a stopped belt stands still, tinted red, with a stop bar at the station it backs up into.
 import { Container, Graphics, Rectangle, type Renderer, type Text, type Texture, TilingSprite } from "pixi.js";
-import type { BeltState } from "../../api/generated/BeltState";
+import { BeltState } from "../../api/servedList/BeltState";
+import { Flow } from "../layout/line/Flow";
 import type { BeltLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
@@ -75,7 +76,7 @@ export function createBeltTextures(renderer: Renderer): BeltTextures {
     g.destroy();
     return texture;
   };
-  return { moving: make("moving"), stopped: make("stopped") };
+  return { moving: make(BeltState.Moving), stopped: make(BeltState.Stopped) };
 }
 
 export class Belt extends Container {
@@ -94,17 +95,17 @@ export class Belt extends Container {
 
   update(beltLayout: BeltLayout): void {
     const { rect, flow, state }: BeltLayout = beltLayout;
-    this.moving = state === "moving";
-    const length: number = (flow === "east" ? rect.w : rect.h) * TILE;
+    this.moving = state === BeltState.Moving;
+    const length: number = (flow === Flow.East ? rect.w : rect.h) * TILE;
     this.surface.texture = this.beltTextures[state];
     this.surface.width = length;
     this.surface.height = TILE;
     this.edge.clear().rect(0, 0, length, TILE).stroke({ width: EDGE_THICKNESS, color: EDGE_COLOUR, alpha: EDGE_OPACITY });
 
-    if (flow === "east") {
+    if (flow === Flow.East) {
       this.position.set(rect.x * TILE, rect.y * TILE);
       this.rotation = 0;
-    } else if (flow === "south") {
+    } else if (flow === Flow.South) {
       this.position.set((rect.x + rect.w) * TILE, rect.y * TILE);
       this.rotation = Math.PI / 2;
     } else {

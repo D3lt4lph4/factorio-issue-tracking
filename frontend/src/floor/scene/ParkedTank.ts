@@ -4,6 +4,7 @@ import { Container, Graphics, type Text } from "pixi.js";
 import { PARKED_PIPE_LENGTH } from "../layout/floorMeasures";
 import type { Rect } from "../layout/geometry";
 import type { ParkedTankLayout } from "../layout/line/lineLayout";
+import { PipeSide } from "../layout/line/PipeSide";
 import { countBesideLineText, OF_TOTAL_BESIDE_LINE_OFFSET_Y, ofTotalBesideLineText } from "./countBesideLine";
 import { parkedColour, TILE } from "./floorPalette";
 import { CLOSE_OUTLINE_GAPS, outlineBox } from "./outlines";
@@ -59,10 +60,10 @@ export class ParkedTank extends Container {
     const g: Graphics = this.body.clear();
     // The pipe first, so the tank covers its end.
     const reach: number = PARKED_PIPE_LENGTH * TILE + PIPE_OVERLAP_ON_STORAGE_LENGTH;
-    const across: boolean = pipe === "left" || pipe === "right";
+    const across: boolean = pipe === PipeSide.Left || pipe === PipeSide.Right;
     const pipeRect: Rect = across
-      ? { x: pipe === "left" ? -reach : width - PIPE_OVERLAP_ON_TANK_LENGTH, y: (height - PIPE_WIDTH) / 2, w: reach + PIPE_OVERLAP_ON_TANK_LENGTH, h: PIPE_WIDTH }
-      : { x: (width - PIPE_WIDTH) / 2, y: pipe === "top" ? -reach : height - PIPE_OVERLAP_ON_TANK_LENGTH, w: PIPE_WIDTH, h: reach + PIPE_OVERLAP_ON_TANK_LENGTH };
+      ? { x: pipe === PipeSide.Left ? -reach : width - PIPE_OVERLAP_ON_TANK_LENGTH, y: (height - PIPE_WIDTH) / 2, w: reach + PIPE_OVERLAP_ON_TANK_LENGTH, h: PIPE_WIDTH }
+      : { x: (width - PIPE_WIDTH) / 2, y: pipe === PipeSide.Top ? -reach : height - PIPE_OVERLAP_ON_TANK_LENGTH, w: PIPE_WIDTH, h: reach + PIPE_OVERLAP_ON_TANK_LENGTH };
     g.rect(pipeRect.x, pipeRect.y, pipeRect.w, pipeRect.h).fill(parkedColour.pipe).stroke({ width: PIPE_EDGE_THICKNESS, color: parkedColour.pipeDark });
 
     const radius: number = (height - 2 * SHELL_INSET_WIDTH) / 2;

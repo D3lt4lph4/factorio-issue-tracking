@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The sync button with the time of the last successful sync, or the back end's message when a run cannot start or failed. Emits `synced` when a run finishes well.
 import { type ComputedRef, type EmitFn, computed, onBeforeUnmount, onMounted } from "vue";
+import { SyncRunState } from "../api/servedList/SyncRunState";
 import { lastSucceededAt, latestSyncRun, loadLatestRun, startRun, stopFollowing, syncProblem } from "./syncRun";
 
 interface SyncControlEvents {
@@ -8,7 +9,7 @@ interface SyncControlEvents {
 }
 const emit: EmitFn<SyncControlEvents> = defineEmits<SyncControlEvents>();
 
-const running: ComputedRef<boolean> = computed(() => latestSyncRun.value?.state === "running");
+const running: ComputedRef<boolean> = computed(() => latestSyncRun.value?.state === SyncRunState.Running);
 const syncedAt: ComputedRef<string | null> = computed(() =>
   lastSucceededAt.value
     ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastSucceededAt.value))

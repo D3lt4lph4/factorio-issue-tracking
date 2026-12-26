@@ -4,6 +4,8 @@ import type { TrackLayout, TrackStop } from "../layout/track/trackLayout";
 import type { WagonStop } from "../layout/track/tracksInsideFactory";
 import { TILE } from "./floorPalette";
 import type { PathPoint, TrackPath } from "./trackPath";
+import { TrainCarKind } from "./TrainCarKind";
+import { TravelDirection } from "./TravelDirection";
 
 export const WAGON_LENGTH: number = 3.6 * TILE;
 export const ENGINE_LENGTH: number = 4.8 * TILE;
@@ -17,9 +19,9 @@ const TANK_WAGON_LENGTH_SHARE: number = 0.8;
 
 /** `distanceAhead` is how far ahead of the train's middle the car's centre is, along the track. */
 export type TrainCar =
-  | { kind: "engine"; distanceAhead: number }
-  | { kind: "wagon"; distanceAhead: number; crateRowCount: number }
-  | { kind: "tankWagon"; distanceAhead: number; length: number };
+  | { kind: typeof TrainCarKind.Engine; distanceAhead: number }
+  | { kind: typeof TrainCarKind.Wagon; distanceAhead: number; crateRowCount: number }
+  | { kind: typeof TrainCarKind.TankWagon; distanceAhead: number; length: number };
 
 /** A train and its two stops, the one it starts from first. */
 export interface TrainMakeup {
@@ -30,9 +32,6 @@ export interface TrainMakeup {
   /** The stop is along the platforms of a factory of columns, not in a yard nor in a factory of columns that all ship by rocket. */
   servesPlatforms: [boolean, boolean];
 }
-
-/** Which way a train travels along the platforms of a factory of columns: they stand side by side, along a level track. */
-type TravelDirection = "right" | "left";
 
 /** The wagons serving the platforms of one stop, with the tank wagons between them. */
 interface WagonSection {
@@ -58,7 +57,7 @@ export function trainMakeup({ stops }: TrackLayout, trackPath: TrackPath): Train
     return { trainCars: freightCars(), stopDistances: [firstPointDistance, secondPointDistance], servesPlatforms: [false, false] };
   }
   const firstWagonSection: WagonSection = wagonSection(firstTrackStop, trackPath);
-  const engineTrainCar: TrainCar = { kind: "engine", distanceAhead: firstWagonSection.frontDistance + WAGON_LENGTH / 2 + COUPLING_LENGTH + ENGINE_LENGTH / 2 };
+  const engineTrainCar: TrainCar = { kind: TrainCarKind.Engine, distanceAhead: firstWagonSection.frontDistance + WAGON_LENGTH / 2 + COUPLING_LENGTH + ENGINE_LENGTH / 2 };
   if (secondTrackStop.wagonStops.length === 0) {
     return {
       trainCars: fromBackToFront([...firstWagonSection.sectionTrainCars, engineTrainCar]),
@@ -88,21 +87,21 @@ function fromBackToFront(trainCars: TrainCar[]): TrainCar[] {
 function freightCars(): TrainCar[] {
   const trainLength: number = FREIGHT_WAGON_COUNT * (WAGON_LENGTH + COUPLING_LENGTH) + ENGINE_LENGTH;
   const freightTrainCars: TrainCar[] = Array.from({ length: FREIGHT_WAGON_COUNT }, (_, wagonPosition): TrainCar => ({
-    kind: "wagon",
+    kind: TrainCarKind.Wagon,
     distanceAhead: -trainLength / 2 + WAGON_LENGTH / 2 + wagonPosition * (WAGON_LENGTH + COUPLING_LENGTH),
     crateRowCount: 0,
   }));
-  return [...freightTrainCars, { kind: "engine", distanceAhead: trainLength / 2 - ENGINE_LENGTH / 2 }];
+  return [...freightTrainCars, { kind: TrainCarKind.Engine, distanceAhead: trainLength / 2 - ENGINE_LENGTH / 2 }];
 }
 
 function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection {
   const { at, wagonStops }: TrackStop = trackStop;
   const travelDirection: TravelDirection = travelDirectionAlongPlatforms(trackStop, trackPath);
   const distanceAheadOf = ({ centreX }: WagonStop): number => distanceAheadOfMiddle({ centreX, middleX: at.x, travelDirection }) * TILE;
-  const wagonStopsFromBack: WagonStop[] = travelDirection === "right" ? wagonStops : [...wagonStops].reverse();
+  const wagonStopsFromBack: WagonStop[] = travelDirection === TravelDirection.Right ? wagonStops : [...wagonStops].reverse();
   const largestLoadedCount: number = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }) => loadedWorkItemCount));
   const wagonTrainCars: TrainCar[] = wagonStopsFromBack.map((wagonStop): TrainCar => ({
-    kind: "wagon",
+    kind: TrainCarKind.Wagon,
     distanceAhead: distanceAheadOf(wagonStop),
     crateRowCount: crateRowCount(wagonStop.loadedWorkItemCount, largestLoadedCount),
   }));
@@ -113,12 +112,12 @@ function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection 
 
 function travelDirectionAlongPlatforms(trackStop: TrackStop, trackPath: TrackPath): TravelDirection {
   const { angle }: PathPoint = trackPath.at(distanceOfPoint(trackStop, trackPath));
-  return Math.cos(angle) < 0 ? "left" : "right";
+  return Math.cos(angle) < 0 ? TravelDirection.Left : TravelDirection.Right;
 }
 
 /** How far ahead of the middle of the platforms a wagon is, for a train travelling that way; negative behind it. */
 function distanceAheadOfMiddle({ centreX, middleX, travelDirection }: { centreX: number; middleX: number; travelDirection: TravelDirection }): number {
-  return travelDirection === "right" ? centreX - middleX : middleX - centreX;
+  return travelDirection === TravelDirection.Right ? centreX - middleX : middleX - centreX;
 }
 
 /** The fullest wagon is full, and a wagon that carries anything shows it. */
@@ -133,7 +132,7 @@ function tankWagonsBetween(wagonDistanceBehind: number, wagonDistanceAhead: numb
   const tankWagonCount: number = Math.round((roomLength - COUPLING_LENGTH) / (WAGON_LENGTH * TANK_WAGON_LENGTH_SHARE + COUPLING_LENGTH));
   const length: number = (roomLength - (tankWagonCount + 1) * COUPLING_LENGTH) / tankWagonCount;
   return Array.from({ length: tankWagonCount }, (_, tankPosition) => ({
-    kind: "tankWagon",
+    kind: TrainCarKind.TankWagon,
     distanceAhead: roomStartDistance + COUPLING_LENGTH + tankPosition * (length + COUPLING_LENGTH) + length / 2,
     length,
   }));

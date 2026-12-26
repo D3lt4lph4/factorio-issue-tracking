@@ -3,14 +3,18 @@ import type { FloorConfiguration } from "../../api/generated/FloorConfiguration"
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { MergerLayout } from "../layout/feederLayout";
 import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
 import { type Point, type Rect, contains } from "../layout/geometry";
 import type { ChestLayout, RowLayout, SiloLayout, StationLayout, StorageLayout, WorkItemLayout } from "../layout/line/lineLayout";
+import { LinePart } from "../layout/line/LinePart";
+import { DepartureKind } from "./DepartureKind";
 import type { Departure } from "./snapshotDiff";
 import { travelPath } from "./travelPath";
+import { TravelTargetKind } from "./TravelTargetKind";
 
 const floorLayout: FloorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 const station = (label: string): StationLayout => floorLayout.stations.find((candidate) => candidate.step.label === label)!;
@@ -41,11 +45,11 @@ describe("travelPath", () => {
     const storageLayout: StorageLayout = floorLayout.storages.find((each) => each.lineKey === "development")!;
     const doingStationLayout: StationLayout = station("dev::doing");
     const target: Point = { x: doingStationLayout.slots[0]!.x, y: doingStationLayout.slots[0]!.y };
-    const pathPoints: Point[] = travelPath(floorLayout, { kind: "storage", lineKey: "development" }, {
-      kind: "spot",
+    const pathPoints: Point[] = travelPath(floorLayout, { kind: DepartureKind.Storage, lineKey: "development" }, {
+      kind: TravelTargetKind.Spot,
       lineKey: "development",
       stepLabel: "dev::doing",
-      on: "station",
+      on: LinePart.Station,
       centrePoint: target,
     })!;
     expect(pathPoints[0]).toEqual({ x: storageLayout.rect.x + storageLayout.rect.w / 2, y: row("development").y });
@@ -55,12 +59,12 @@ describe("travelPath", () => {
 
 
   it("runs forward along a row from a station's output to a spot on a later belt", () => {
-    const targetWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((placed) => placed.stepLabel === "dev::review" && placed.on === "belt")!;
-    const pathPoints: Point[] = travelPath(floorLayout, { kind: "station", lineKey: "development", stepLabel: "dev::doing" }, {
-      kind: "spot",
+    const targetWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((placed) => placed.stepLabel === "dev::review" && placed.on === LinePart.Belt)!;
+    const pathPoints: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::doing" }, {
+      kind: TravelTargetKind.Spot,
       lineKey: "development",
       stepLabel: "dev::review",
-      on: "belt",
+      on: LinePart.Belt,
       centrePoint: targetWorkItemLayout.centre,
     })!;
     const doingStationLayout: StationLayout = station("dev::doing");
@@ -71,11 +75,11 @@ describe("travelPath", () => {
   it("goes from a feeder through its corner, then the merger, into the line it feeds", () => {
     const testStationLayout: StationLayout = station("dev::test");
     const centre: Point = { x: testStationLayout.rect.x + 1, y: testStationLayout.rect.y + 2 };
-    const pathPoints: Point[] = travelPath(floorLayout, { kind: "station", lineKey: "functional", stepLabel: "functional::validation" }, {
-      kind: "spot",
+    const pathPoints: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "functional", stepLabel: "functional::validation" }, {
+      kind: TravelTargetKind.Spot,
       lineKey: "development",
       stepLabel: "dev::test",
-      on: "station",
+      on: LinePart.Station,
       centrePoint: centre,
     })!;
     const mergerLayout: MergerLayout = floorLayout.mergers[0]!;
@@ -87,42 +91,42 @@ describe("travelPath", () => {
   });
 
   it("brings a new work item from the start of its line", () => {
-    const pathPoints: Point[] = travelPath(floorLayout, { kind: "line_start", lineKey: "bugs" }, { kind: "spot", lineKey: "bugs", stepLabel: "bug::triage", on: "station", centrePoint: station("bug::triage").slots[0]! })!;
+    const pathPoints: Point[] = travelPath(floorLayout, { kind: DepartureKind.LineStart, lineKey: "bugs" }, { kind: TravelTargetKind.Spot, lineKey: "bugs", stepLabel: "bug::triage", on: LinePart.Station, centrePoint: station("bug::triage").slots[0]! })!;
     expect(pathPoints[0]).toEqual({ x: row("bugs").startX, y: row("bugs").y });
   });
 
   it("ends in the silo or an exit chest", () => {
     const siloLayout: SiloLayout = floorLayout.silos.find((silo) => silo.lineKey === "development")!;
-    const pathPointsToRelease: Point[] = travelPath(floorLayout, { kind: "station", lineKey: "development", stepLabel: "dev::release" }, { kind: "released", lineKey: "development" })!;
+    const pathPointsToRelease: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::release" }, { kind: TravelTargetKind.Released, lineKey: "development" })!;
     expect(pathPointsToRelease.at(-1)).toEqual({ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 });
 
     const chestLayout: ChestLayout = floorLayout.chests.find((chest) => chest.exitLabel === "bug::not-a-bug")!;
-    const pathPointsToExit: Point[] = travelPath(floorLayout, { kind: "station", lineKey: "bugs", stepLabel: "bug::triage" }, { kind: "exit", lineKey: "bugs", exitLabel: "bug::not-a-bug" })!;
+    const pathPointsToExit: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "bugs", stepLabel: "bug::triage" }, { kind: TravelTargetKind.Exit, lineKey: "bugs", exitLabel: "bug::not-a-bug" })!;
     expect(pathPointsToExit.at(-1)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 });
     expect(pathPointsToExit.at(-2)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: row("bugs").y });
   });
 
   it("finds no way to the exit chest of a column: its work items do not travel", () => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors.columnsWithExits;
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
     const columnsLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
-    const departure: Departure = { kind: "station", lineKey: "repairs-down", stepLabel: "repairs-down::0" };
-    expect(travelPath(columnsLayout, departure, { kind: "exit", lineKey: "repairs-down", exitLabel: "repairs-down::exit-0" })).toBeNull();
+    const departure: Departure = { kind: DepartureKind.Station, lineKey: "repairs-down", stepLabel: "repairs-down::0" };
+    expect(travelPath(columnsLayout, departure, { kind: TravelTargetKind.Exit, lineKey: "repairs-down", exitLabel: "repairs-down::exit-0" })).toBeNull();
   });
 
   it("finds no way backwards along a line or into a line not downstream", () => {
-    const backPathPoints: Point[] | null = travelPath(floorLayout, { kind: "station", lineKey: "development", stepLabel: "dev::test" }, {
-      kind: "spot",
+    const backPathPoints: Point[] | null = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::test" }, {
+      kind: TravelTargetKind.Spot,
       lineKey: "development",
       stepLabel: "dev::doing",
-      on: "station",
+      on: LinePart.Station,
       centrePoint: station("dev::doing").slots[0]!,
     });
     expect(backPathPoints).toBeNull();
-    const sidewaysPathPoints: Point[] | null = travelPath(floorLayout, { kind: "station", lineKey: "bugs", stepLabel: "bug::triage" }, {
-      kind: "spot",
+    const sidewaysPathPoints: Point[] | null = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "bugs", stepLabel: "bug::triage" }, {
+      kind: TravelTargetKind.Spot,
       lineKey: "technical",
       stepLabel: "technical::draft",
-      on: "station",
+      on: LinePart.Station,
       centrePoint: station("technical::draft").slots[0]!,
     });
     expect(sidewaysPathPoints).toBeNull();

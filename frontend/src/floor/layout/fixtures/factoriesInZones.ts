@@ -1,13 +1,16 @@
 // Floors made only to place factories and link them by tracks: each factory stands in a given zone and holds lines of one step, with nothing on them.
-import type { FactoryFlow } from "../../../api/generated/FactoryFlow";
 import type { Line } from "../../../api/generated/Line";
 import type { Zone } from "../../../api/generated/Zone";
+import { BeltState } from "../../../api/servedList/BeltState";
+import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
+import { FeatureSourceKind } from "../../../api/servedList/FeatureSourceKind";
+import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind";
+import { Shipping } from "../../../api/servedList/Shipping";
+import { StationState } from "../../../api/servedList/StationState";
+import { LinesDrawnAs } from "./LinesDrawnAs";
 import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
 
-/** How the lines of a factory are drawn. */
-export type LinesDrawnAs = "rows" | "columnsDown" | "columnsUp";
-
-const FACTORY_FLOWS: Record<LinesDrawnAs, FactoryFlow> = { rows: "right", columnsDown: "down", columnsUp: "up" };
+const FACTORY_FLOWS: Record<LinesDrawnAs, FactoryFlow> = { [LinesDrawnAs.Rows]: FactoryFlow.Right, [LinesDrawnAs.ColumnsDown]: FactoryFlow.Down, [LinesDrawnAs.ColumnsUp]: FactoryFlow.Up };
 
 export interface MadeUpFactory {
   /** As in the configuration: letters for the column, then the number of the row. It is the name of the factory too. */
@@ -22,7 +25,7 @@ export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigu
   return {
     floorConfiguration: {
       gitlab: { groups: [], projects: [] },
-      feature_source: { kind: "epic" },
+      feature_source: { kind: FeatureSourceKind.Epic },
       factories: madeUpFactories.map(({ zoneName, linesDrawnAs }) => ({ name: zoneName, zone: zoneNamed(zoneName), flows: FACTORY_FLOWS[linesDrawnAs] })),
       lines,
       checks: [],
@@ -32,7 +35,7 @@ export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigu
     floorSnapshot: {
       line_floors: lines.map((line) => ({
         key: line.key,
-        station_floors: line.steps.map((step) => ({ step_label: step.label, station_state: "idle", belt_state: "moving", floor_work_items: [], work_item_count_lacking_requirement: 0 })),
+        station_floors: line.steps.map((step) => ({ step_label: step.label, station_state: StationState.Idle, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 })),
         exit_counts: [],
         released_work_item_count: 0,
         silo: { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: 0 },
@@ -66,9 +69,9 @@ function lineOfFactory(factoryName: string, linesDrawnAs: LinesDrawnAs, lineInde
     storage: null,
     category: null,
     only: null,
-    ships_by: linesDrawnAs === "rows" ? "rocket" : "train",
+    ships_by: linesDrawnAs === LinesDrawnAs.Rows ? Shipping.Rocket : Shipping.Train,
     group: null,
     parked: [],
-    destination: { kind: "ends_at", state: "done" },
+    destination: { kind: LineDestinationKind.EndsAt, state: "done" },
   };
 }

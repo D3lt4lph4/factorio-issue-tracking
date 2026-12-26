@@ -5,8 +5,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
 import type { Rocket } from "../../api/generated/Rocket";
+import { FactoryFlow } from "../../api/servedList/FactoryFlow";
+import { StationState } from "../../api/servedList/StationState";
+import { StepRequirement } from "../../api/servedList/StepRequirement";
 import { closeColumnsFloor } from "../layout/fixtures/closeColumnsFloor";
 import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { groundOf } from "../layout/fixtures/trackSides";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
@@ -88,10 +92,10 @@ type LastLaunch = Pick<Rocket, "title" | "work_item_count">;
 
 /** Every station has a long name, a closed output gate, and work items lacking what its step requires; the last rocket or train of every line left as given. */
 function withStationTextsAndLastLaunch({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, lastLaunch: LastLaunch): FloorConfigurationWithSnapshot {
-  const lines: Line[] = floorConfiguration.lines.map((line) => ({ ...line, steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer by the client", requires: ["merge_request" as const, "reviewer" as const] })) }));
+  const lines: Line[] = floorConfiguration.lines.map((line) => ({ ...line, steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer by the client", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })) }));
   const line_floors: LineFloor[] = floorSnapshot.line_floors.map((lineFloor) => ({
     ...lineFloor,
-    station_floors: lineFloor.station_floors.map((stationFloor) => ({ ...stationFloor, station_state: "blocked" as const, work_item_count_lacking_requirement: 12 })),
+    station_floors: lineFloor.station_floors.map((stationFloor) => ({ ...stationFloor, station_state: StationState.Blocked, work_item_count_lacking_requirement: 12 })),
     silo: { ...lineFloor.silo, launched_rockets: lineFloor.silo.launched_rockets.map((rocket) => ({ ...rocket, ...lastLaunch })) },
   }));
   return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot: { ...floorSnapshot, line_floors } };
@@ -156,11 +160,10 @@ async function drawColumns({ floorConfiguration, floorSnapshot }: FloorConfigura
 
 const TEXT_FLOORS: Record<string, FloorConfigurationWithSnapshot> = {
   "close columns with long names": closeColumnsFloor(),
-  "columns with exits": recordedFloors.columnsWithExits,
-  "columns with parked tanks and spilled items": recordedFloors.rocketAndTrainColumns,
+  "columns with exits": recordedFloors[RecordedFloorName.ColumnsWithExits],
+  "columns with parked tanks and spilled items": recordedFloors[RecordedFloorName.RocketAndTrainColumns],
 };
-type LaunchName = "dated" | "dated, with a wide count" | "with a title" | "with a title of one long word" | "with a title of many words";
-const LAST_LAUNCHES: Record<LaunchName, LastLaunch> = {
+const LAST_LAUNCHES: Record<string, LastLaunch> = {
   dated: { title: "", work_item_count: 0 },
   "dated, with a wide count": { title: "", work_item_count: 1234567 },
   "with a title": { title: "Second sprint of November", work_item_count: 141 },
@@ -210,7 +213,7 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
     }
   });
 
-  describe.each(["down", "up"] as const)("of the columns flowing %s", (columnFlow) => {
+  describe.each([FactoryFlow.Down, FactoryFlow.Up] as const)("of the columns flowing %s", (columnFlow) => {
     const flowing = (drawnParts: DrawnPart[]): DrawnPart[] => drawnParts.filter(({ lineKey }) => lineKey.endsWith(`-${columnFlow}`));
 
     /** Of each text, the parts it touches. */
@@ -360,7 +363,7 @@ describe("the last departure of a train", () => {
 });
 
 it("a machine drawn on a column, then on a row, is written as one drawn on a row from the start", () => {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withStationTextsAndLastLaunch(recordedFloors.rocketColumnDownAlone, LAST_LAUNCHES.dated);
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withStationTextsAndLastLaunch(recordedFloors[RecordedFloorName.RocketColumnDownAlone], LAST_LAUNCHES.dated!);
   const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
   const stationLayout: StationLayout = floorLayout.stations[0]!;
   const movedMachine: Machine = new Machine(stationLayout, floorLayout.columns[0]!);
@@ -369,7 +372,7 @@ it("a machine drawn on a column, then on a row, is written as one drawn on a row
 });
 
 it("a silo drawn on a column, then on a row, is written as one drawn on a row from the start", () => {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors.rocketColumnDownAlone;
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketColumnDownAlone];
   const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
   const siloLayout: SiloLayout = floorLayout.silos[0]!;
   const movedRocketSilo: RocketSilo = new RocketSilo(siloLayout, floorLayout.columns[0]!);

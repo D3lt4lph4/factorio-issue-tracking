@@ -9,7 +9,8 @@ import type { Line } from "../api/generated/Line";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { Step } from "../api/generated/Step";
 import type { StorageFloor } from "../api/generated/StorageFloor";
-import type { WorkItemDeadlineStatus } from "../api/generated/WorkItemDeadlineStatus";
+import { WorkItemDeadlineStatus } from "../api/servedList/WorkItemDeadlineStatus";
+import { WorkItemPlace } from "../api/servedList/WorkItemPlace";
 import { configuredLine } from "../floor/configuredLine";
 import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
@@ -31,10 +32,10 @@ interface StationPanelEvents {
 const emit: EmitFn<StationPanelEvents> = defineEmits<StationPanelEvents>();
 
 const DEADLINE_STATUS_WORDS: Record<WorkItemDeadlineStatus, string> = {
-  late: "Late",
-  at_risk: "At risk",
-  on_track: "On track",
-  no_deadline: "No deadline",
+  [WorkItemDeadlineStatus.Late]: "Late",
+  [WorkItemDeadlineStatus.AtRisk]: "At risk",
+  [WorkItemDeadlineStatus.OnTrack]: "On track",
+  [WorkItemDeadlineStatus.NoDeadline]: "No deadline",
 };
 
 function daysText(dayCount: number): string {
@@ -85,7 +86,7 @@ const stationDescription: ComputedRef<StationDescription | null> = computed(() =
     .map((floorWorkItem: FloorWorkItem) => ({
       workItem: floorWorkItem,
       assignees: floorWorkItem.assignees.length > 0 ? floorWorkItem.assignees.join(", ") : "Unassigned",
-      place: floorWorkItem.work_item_place === "in_work" ? "In work" : "Waiting",
+      place: floorWorkItem.work_item_place === WorkItemPlace.InWork ? "In work" : "Waiting",
       age: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
       deadlineStatus: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
       features: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],

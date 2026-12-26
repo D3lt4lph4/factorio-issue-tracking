@@ -7,6 +7,8 @@ import type { StorageFloor } from "../../api/generated/StorageFloor";
 import type { StoredWorkItem } from "../../api/generated/StoredWorkItem";
 import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
+import { ArrivalKind } from "./ArrivalKind";
+import { DepartureKind } from "./DepartureKind";
 import { type SnapshotDiff, snapshotDiff } from "./snapshotDiff";
 
 const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
@@ -32,8 +34,8 @@ describe("snapshotDiff", () => {
     expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot).workItemMoves).toEqual([
       {
         workItemId: floorWorkItem.work_item_id,
-        departure: { kind: "station", lineKey: "technical", stepLabel: "technical::validation" },
-        arrival: { kind: "station", lineKey: "development", stepLabel: "dev::doing" },
+        departure: { kind: DepartureKind.Station, lineKey: "technical", stepLabel: "technical::validation" },
+        arrival: { kind: ArrivalKind.Station, lineKey: "development", stepLabel: "dev::doing" },
       },
     ]);
   });
@@ -43,7 +45,7 @@ describe("snapshotDiff", () => {
     const newFloorWorkItem: FloorWorkItem = { ...station(nextFloorSnapshot, "bug::analysis").floor_work_items[0]!, work_item_id: 1 };
     station(nextFloorSnapshot, "bug::triage").floor_work_items.push(newFloorWorkItem);
     expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot).workItemMoves).toEqual([
-      { workItemId: 1, departure: { kind: "line_start", lineKey: "bugs" }, arrival: { kind: "station", lineKey: "bugs", stepLabel: "bug::triage" } },
+      { workItemId: 1, departure: { kind: DepartureKind.LineStart, lineKey: "bugs" }, arrival: { kind: ArrivalKind.Station, lineKey: "bugs", stepLabel: "bug::triage" } },
     ]);
   });
 
@@ -60,7 +62,7 @@ describe("snapshotDiff", () => {
 
     it("brings the first one from its storage", () => {
       expect(snapshotDiffOfReload.workItemMoves).toEqual([
-        { workItemId: startedStoredWorkItem.work_item_id, departure: { kind: "storage", lineKey: "development" }, arrival: { kind: "station", lineKey: "development", stepLabel: "dev::doing" } },
+        { workItemId: startedStoredWorkItem.work_item_id, departure: { kind: DepartureKind.Storage, lineKey: "development" }, arrival: { kind: ArrivalKind.Station, lineKey: "development", stepLabel: "dev::doing" } },
       ]);
     });
 
@@ -76,8 +78,8 @@ describe("snapshotDiff", () => {
     expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, nextFloorSnapshot).workItemMoves).toEqual([
       {
         workItemId: floorWorkItem.work_item_id,
-        departure: { kind: "station", lineKey: "functional", stepLabel: "functional::validation" },
-        arrival: { kind: "exit", lineKey: "functional", exitLabel: "functional::no-dev" },
+        departure: { kind: DepartureKind.Station, lineKey: "functional", stepLabel: "functional::validation" },
+        arrival: { kind: ArrivalKind.Exit, lineKey: "functional", exitLabel: "functional::no-dev" },
       },
     ]);
   });
@@ -93,8 +95,8 @@ describe("snapshotDiff", () => {
     expect(snapshotDiffOfReload.workItemMoves).toEqual([
       {
         workItemId: floorWorkItemFromTest.work_item_id,
-        departure: { kind: "station", lineKey: "development", stepLabel: "dev::test" },
-        arrival: { kind: "released", lineKey: "development" },
+        departure: { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::test" },
+        arrival: { kind: ArrivalKind.Released, lineKey: "development" },
       },
     ]);
     expect(snapshotDiffOfReload.vanished).toEqual([floorWorkItemFromDraft.work_item_id]);

@@ -3,11 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import type { WrittenFloorConfiguration } from "../api/generated/WrittenFloorConfiguration";
+import { HttpMethod } from "../api/HttpMethod";
+import { FactoryFlow } from "../api/servedList/FactoryFlow";
+import { Shipping } from "../api/servedList/Shipping";
 import App from "../app/App.vue";
 import type { PlacedFault } from "../api/generated/PlacedFault";
 import { editedWrittenFloorConfiguration, saveEditedConfiguration } from "./editedConfiguration";
 import { twoFactoryConfiguration } from "./fixtures/twoFactoryConfiguration";
-import { refuseKey } from "./key/refusedKeys";
+import { leaveRefusedKeyInFieldWithMessage } from "./key/refusedKeysLeftInFields";
 import { openedLineKeys } from "./line/openedLineKeys";
 import { closeConfiguration, openConfiguration } from "./openedConfiguration";
 
@@ -21,7 +24,7 @@ let sentDocument: string | null = null;
 /** Makes the back end hold the configuration of the tests, with these faults, and answer a save with this response. */
 function backEndHolds({ placedFaults = [], saveResponse = Response.json({}) }: { placedFaults?: PlacedFault[]; saveResponse?: Response }): void {
   vi.stubGlobal("fetch", async (_path: string, request: RequestInit) => {
-    if (request.method === "PUT") {
+    if (request.method === HttpMethod.PUT) {
       sentDocument = String(request.body);
       return saveResponse;
     }
@@ -110,9 +113,9 @@ describe("editing a field", () => {
   it("sends the changed direction of a factory", async () => {
     backEndHolds({});
     await openConfiguration();
-    editedWrittenFloorConfiguration.value!.factories[1]!.flows = "up";
+    editedWrittenFloorConfiguration.value!.factories[1]!.flows = FactoryFlow.Up;
     await saveEditedConfiguration();
-    expect(JSON.parse(sentDocument!).factories[1]).toEqual({ name: "Clients", zone: "B1", flows: "up" });
+    expect(JSON.parse(sentDocument!).factories[1]).toEqual({ name: "Clients", zone: "B1", flows: FactoryFlow.Up });
   });
 
   it("tells beside the vehicle that a factory of rows has no train", async () => {
@@ -139,14 +142,14 @@ describe("editing a field", () => {
   it("shows a refused key as it was typed, with the reason", async () => {
     backEndHolds({ placedFaults: [PLACES_FAULT] });
     await openConfiguration();
-    refuseKey({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
+    leaveRefusedKeyInFieldWithMessage({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
     expect(await renderedField("place/lines/development/key")).toMatch(/value="10".*a key cannot be a whole number/s);
   });
 
   it("sends nothing while a key is refused", async () => {
     backEndHolds({});
     await openConfiguration();
-    refuseKey({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
+    leaveRefusedKeyInFieldWithMessage({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
     await saveEditedConfiguration();
     expect(sentDocument).toBeNull();
   });
@@ -178,7 +181,7 @@ describe("a factory of columns turned into one of rows", () => {
 
   it("sends the train of its line for the back end to judge", async () => {
     await saveEditedConfiguration();
-    expect(JSON.parse(sentDocument!).lines.support.ships_by).toBe("train");
+    expect(JSON.parse(sentDocument!).lines.support.ships_by).toBe(Shipping.Train);
   });
 
   it("shows the refused train beside its field, in its opened line", async () => {

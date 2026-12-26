@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
+import { Shipping } from "../../api/servedList/Shipping";
 import type { FieldChoice } from "../field/fieldChoice";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { changeFedLine, feedsFieldChoices } from "./lineDestination";
@@ -20,5 +21,5 @@ it("takes the final state and the vehicle away from a line that feeds another", 
 it("leaves the vehicle of a line that goes on feeding none", () => {
   const writtenSupportLine: WrittenLine = twoFactoryConfiguration().lines.support!;
   changeFedLine(writtenSupportLine, undefined);
-  expect(writtenSupportLine.ships_by).toBe("train");
+  expect(writtenSupportLine.ships_by).toBe(Shipping.Train);
 });

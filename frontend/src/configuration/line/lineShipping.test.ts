@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
+import { Shipping } from "../../api/servedList/Shipping";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { showsGroup, showsVehicle, shownVehicle, vehicleFieldChoices, vehicleHint } from "./lineShipping";
 import { newLine } from "./newLine";
@@ -27,7 +28,7 @@ describe("the vehicle", () => {
   });
 
   it("stays readable when it is a train and the factory became one of rows", () => {
-    expect(offeredVehicles(rowLine({ ships_by: "train" }))).toEqual(["Rocket", "Train"]);
+    expect(offeredVehicles(rowLine({ ships_by: Shipping.Train }))).toEqual(["Rocket", "Train"]);
   });
 
   it("is not shown for a line that feeds another", () => {
@@ -35,8 +36,8 @@ describe("the vehicle", () => {
   });
 
   it.each([
-    ["rocket", "Rocket"],
-    ["train", "Train"],
+    [Shipping.Rocket, "Rocket"],
+    [Shipping.Train, "Train"],
   ])("can be taken away when a line that feeds another says %s", (writtenVehicle, label) => {
     const writtenLine: WrittenLine = columnLine({ feeds: "development", ships_by: writtenVehicle });
     expect(showsVehicle(writtenLine)).toBe(true);
@@ -44,7 +45,7 @@ describe("the vehicle", () => {
   });
 
   it("is shown as the rocket meant by default when a line that ends says so", () => {
-    expect(shownVehicle(rowLine({ ships_by: "rocket" }))).toBeUndefined();
+    expect(shownVehicle(rowLine({ ships_by: Shipping.Rocket }))).toBeUndefined();
   });
 });
 
@@ -59,7 +60,7 @@ describe("the reason beside the vehicle", () => {
 });
 
 describe("the group", () => {
-  it.each([undefined, "train"])("is offered for a column whose vehicle is written as %s", (writtenVehicle) => {
+  it.each([undefined, Shipping.Train])("is offered for a column whose vehicle is written as %s", (writtenVehicle) => {
     expect(showsGroup(twoFactoryConfiguration(), columnLine({ ships_by: writtenVehicle }))).toBe(true);
   });
 

@@ -1,6 +1,6 @@
 // A station in the simplified (zoomed-out) floor: a large block in its state's colour with the step name, how many items it holds, and the state's light shape.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { StationState } from "../../api/generated/StationState";
+import { StationState } from "../../api/servedList/StationState";
 import type { StationLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
@@ -77,7 +77,7 @@ export class StationBlock extends Container {
     this.block
       .roundRect(0, 0, width, height, BLOCK_CORNER_RADIUS)
       .fill(stateBlockColour[stationState])
-      .stroke({ width: stationState === "running" ? RUNNING_BLOCK_EDGE_THICKNESS : BLOCK_EDGE_THICKNESS, color: stateColour[stationState] });
+      .stroke({ width: stationState === StationState.Running ? RUNNING_BLOCK_EDGE_THICKNESS : BLOCK_EDGE_THICKNESS, color: stateColour[stationState] });
 
     this.nameText.text = step.name;
     shrinkToWidth(this.nameText, width - 2 * NAME_MARGIN_WIDTH);

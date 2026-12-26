@@ -7,6 +7,7 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { RocketWorkItem } from "../api/generated/RocketWorkItem";
+import { Shipping } from "../api/servedList/Shipping";
 import { configuredLine } from "../floor/configuredLine";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import { dayAndMonth, launchLines, siloHeadline } from "./rocketWords";
@@ -48,7 +49,7 @@ const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
   if (!line || !lineFloor) {
     return null;
   }
-  const shipsByTrain: boolean = line.ships_by === "train";
+  const shipsByTrain: boolean = line.ships_by === Shipping.Train;
   const placeName: string = shipsByTrain ? "Train platform" : "Rocket silo";
   return {
     placeName,

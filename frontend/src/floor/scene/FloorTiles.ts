@@ -1,6 +1,7 @@
 // The floor under everything: bare ground, inside the factories dark steel plates with seams and corner bolts, a painted bay with dashed safety lines under each line's row,
 // a painted bay under each column, and a frame around the columns of a group.
 import { Container, Graphics, Rectangle, type Renderer, type Texture, TilingSprite } from "pixi.js";
+import { FactoryFlow } from "../../api/servedList/FactoryFlow";
 import type { GroupLayout } from "../layout/factory/columnFactoryLayout";
 import { COLUMN_NAME_ROOM_HEIGHT, ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
 import type { FloorLayout } from "../layout/floorLayout";
@@ -154,9 +155,9 @@ export class FloorTiles extends Container {
       const left: number = (column.x - COLUMN_BAY_REACH_LEFT_OF_AXIS) * TILE;
       // The names are above a column that flows down, under one that flows up.
       const top: number =
-        (column.flow === "down" ? column.top - COLUMN_NAME_ROOM_HEIGHT + COLUMN_BAY_GAP_INSIDE_NAME_ROOM : column.top - COLUMN_BAY_REACH_ABOVE_PLATFORM) * TILE;
+        (column.flow === FactoryFlow.Down ? column.top - COLUMN_NAME_ROOM_HEIGHT + COLUMN_BAY_GAP_INSIDE_NAME_ROOM : column.top - COLUMN_BAY_REACH_ABOVE_PLATFORM) * TILE;
       const bottom: number =
-        (column.flow === "down" ? column.bottom + COLUMN_BAY_REACH_BELOW_PLATFORM : column.bottom + COLUMN_NAME_ROOM_HEIGHT - COLUMN_BAY_GAP_INSIDE_NAME_ROOM) * TILE;
+        (column.flow === FactoryFlow.Down ? column.bottom + COLUMN_BAY_REACH_BELOW_PLATFORM : column.bottom + COLUMN_NAME_ROOM_HEIGHT - COLUMN_BAY_GAP_INSIDE_NAME_ROOM) * TILE;
       g.roundRect(left, top, COLUMN_BAY_WIDTH * TILE, bottom - top, BAY_CORNER_RADIUS).fill(
         column.byEmail ? { color: mailColour.bay, alpha: MAIL_BAY_OPACITY } : { color: floorColour.bay, alpha: BAY_OPACITY },
       );

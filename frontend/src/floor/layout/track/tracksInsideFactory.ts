@@ -2,6 +2,7 @@
 // inside the east wall of a factory of rows. Every place is measured from the top left corner of the factory.
 import { FLOOR_MARGIN, PLATFORM_GAP, RAIL_WIDTH, SILO_SIZE, TRACK_PITCH, YARD_TRACK_PITCH, YARD_WIDTH } from "../floorMeasures";
 import type { Point, Rect, Size } from "../geometry";
+import { TrackDirection } from "./TrackDirection";
 
 /** Where a wagon stops for a line: the x of the middle of its platform, and how many work items its train carries so far. */
 export interface WagonStop {
@@ -12,7 +13,7 @@ export interface WagonStop {
 /** The tracks of one factory; each runs straight from one wall to the opposite one. */
 export interface TracksInsideFactory {
   /** Level through a train station, from the west wall to the east one; upright through a yard, from the north wall to the south one. */
-  direction: "level" | "upright";
+  direction: TrackDirection;
   /** The centre line of each track: its y in a train station, from top to bottom, its x in a yard, from left to right. */
   centreLinePositions: number[];
   /** Where the trains stop on each track, in the same order. */
@@ -30,7 +31,7 @@ export function layTrainStation({ factoryWidth, topTrackCentreY, trackCount, wag
   if (wagonStops.length > 0) {
     stopX = (wagonStops[0]!.centreX + wagonStops.at(-1)!.centreX) / 2;
   }
-  return { direction: "level", centreLinePositions, stopPoints: centreLinePositions.map((y) => ({ x: stopX, y })), wagonStops, yardPlatformRects: [] };
+  return { direction: TrackDirection.Level, centreLinePositions, stopPoints: centreLinePositions.map((y) => ({ x: stopX, y })), wagonStops, yardPlatformRects: [] };
 }
 
 /** The ground a yard adds to a factory of rows. */
@@ -44,7 +45,7 @@ export function layYard(factorySize: Size, trackCount: number): TracksInsideFact
   const stopY: number = factorySize.height / 2;
   const centreLinePositions: number[] = Array.from({ length: trackCount }, (_, trackPosition) => lastCentreX - (trackCount - 1 - trackPosition) * YARD_TRACK_PITCH);
   return {
-    direction: "upright",
+    direction: TrackDirection.Upright,
     centreLinePositions,
     stopPoints: centreLinePositions.map((x) => ({ x, y: stopY })),
     wagonStops: [],

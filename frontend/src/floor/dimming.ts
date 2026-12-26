@@ -1,12 +1,14 @@
 // Whether a work item matches the selected feature, client and team member.
 import type { WorkItemMergeRequest } from "../api/generated/WorkItemMergeRequest";
+import { NO_FEATURE } from "../feature/noFeature";
+import { ClientChoiceKind } from "./ClientChoiceKind";
 
 /** Which clients the filter keeps: the work items of any client, or those of one client, named by its key. */
-export type ClientChoice = { kind: "any" } | { kind: "one"; key: string };
+export type ClientChoice = { kind: typeof ClientChoiceKind.Any } | { kind: typeof ClientChoiceKind.One; key: string };
 
 export interface WorkItemFilters {
-  /** The id of a feature, `"none"` for the work items belonging to no feature, null for all of them. */
-  featureId: number | "none" | null;
+  /** The id of a feature, `NO_FEATURE` for the work items belonging to no feature, null for all of them. */
+  featureId: number | typeof NO_FEATURE | null;
   teamMember: string | null;
   clientChoice: ClientChoice | null;
 }
@@ -32,7 +34,7 @@ function matchesFeature(filteredWorkItem: FilteredWorkItem, featureId: WorkItemF
   if (featureId === null) {
     return true;
   }
-  if (featureId === "none") {
+  if (featureId === NO_FEATURE) {
     return filteredWorkItem.feature_ids.length === 0;
   }
   return filteredWorkItem.feature_ids.includes(featureId);
@@ -42,7 +44,7 @@ function matchesClient(filteredWorkItem: FilteredWorkItem, clientChoice: ClientC
   if (clientChoice === null) {
     return true;
   }
-  if (clientChoice.kind === "any") {
+  if (clientChoice.kind === ClientChoiceKind.Any) {
     return filteredWorkItem.client_key !== null;
   }
   return filteredWorkItem.client_key === clientChoice.key;

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
+import { StationState } from "../../api/servedList/StationState";
 import type { FactoryLayout } from "./factory/factoryLayout";
 import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
+import type { RecordedFloorName } from "./fixtures/RecordedFloorName";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
-import { type RecordedFloorName, recordedFloors } from "./fixtures/recordedFloors";
+import { recordedFloors } from "./fixtures/recordedFloors";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
 import { type Rect, type Size, contains } from "./geometry";
@@ -65,7 +67,7 @@ describe("initialFrame", () => {
     });
 
     it("holds the first bottleneck", () => {
-      const reviewStationLayout: StationLayout = floorLayout.stations.find((station) => station.station.station_state === "bottleneck")!;
+      const reviewStationLayout: StationLayout = floorLayout.stations.find((station) => station.station.station_state === StationState.Bottleneck)!;
       expect(frameRect.x).toBeLessThan(reviewStationLayout.rect.x);
       expect(frameRect.x + frameRect.w).toBeGreaterThan(reviewStationLayout.rect.x + reviewStationLayout.rect.w);
     });
@@ -78,11 +80,11 @@ describe("initialFrame", () => {
   it("falls back to the first blocked station, else the middle of the floor", () => {
     const blockedFloorLayout: FloorLayout = structuredClone(floorLayout);
     for (const station of blockedFloorLayout.stations) {
-      if (station.station.station_state === "bottleneck") {
-        station.station = { ...station.station, station_state: "running" };
+      if (station.station.station_state === StationState.Bottleneck) {
+        station.station = { ...station.station, station_state: StationState.Running };
       }
     }
-    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station) => station.station.station_state === "blocked")!;
+    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station) => station.station.station_state === StationState.Blocked)!;
     const frameRect: Rect = initialFrame(blockedFloorLayout, PHONE_VIEW);
     expect(frameRect.x + frameRect.w / 2).toBeCloseTo(Math.min(blockedFloorLayout.width - frameRect.w / 2, doingStationLayout.rect.x + doingStationLayout.rect.w / 2));
   });

@@ -1,13 +1,14 @@
 // What the page offers for the vehicle and the group of a line, by the factory it stands in and by where its work items go.
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
+import { Shipping } from "../../api/servedList/Shipping";
 import { standsInFactoryOfColumns } from "../factory/factoryOfColumns";
 import type { FieldChoice } from "../field/fieldChoice";
 
 const ROCKET_BY_DEFAULT: FieldChoice = { writtenValue: undefined, label: "Rocket" };
 const NO_VEHICLE: FieldChoice = { writtenValue: undefined, label: "None" };
-const WRITTEN_ROCKET: FieldChoice = { writtenValue: "rocket", label: "Rocket" };
-const TRAIN: FieldChoice = { writtenValue: "train", label: "Train" };
+const WRITTEN_ROCKET: FieldChoice = { writtenValue: Shipping.Rocket, label: "Rocket" };
+const TRAIN: FieldChoice = { writtenValue: Shipping.Train, label: "Train" };
 
 /** Only a line that ends chooses its vehicle. One written on a line that feeds another is shown all the same, so that it can be taken away. */
 export function showsVehicle(writtenLine: WrittenLine): boolean {
@@ -21,7 +22,7 @@ export function showsGroup(writtenFloorConfiguration: WrittenFloorConfiguration,
 
 /** The vehicle as the field shows it: on a line that ends, `rocket` is what is meant when nothing is written, and is shown as that. */
 export function shownVehicle(writtenLine: WrittenLine): string | undefined {
-  const isRocketOfEndingLine: boolean = writtenLine.ships_by === "rocket" && !feedsAnother(writtenLine);
+  const isRocketOfEndingLine: boolean = writtenLine.ships_by === Shipping.Rocket && !feedsAnother(writtenLine);
   return isRocketOfEndingLine ? undefined : writtenLine.ships_by;
 }
 

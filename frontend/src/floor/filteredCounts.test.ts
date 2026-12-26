@@ -6,6 +6,13 @@ import type { LineFloor } from "../api/generated/LineFloor";
 import type { Silo } from "../api/generated/Silo";
 import type { StoredWorkItem } from "../api/generated/StoredWorkItem";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import { AgeTone } from "../api/servedList/AgeTone";
+import { BeltState } from "../api/servedList/BeltState";
+import { StationState } from "../api/servedList/StationState";
+import { WorkItemDeadlineStatus } from "../api/servedList/WorkItemDeadlineStatus";
+import { WorkItemPlace } from "../api/servedList/WorkItemPlace";
+import { NO_FEATURE } from "../feature/noFeature";
+import { ClientChoiceKind } from "./ClientChoiceKind";
 import type { WorkItemFilters } from "./dimming";
 import { filterName, loadedCount, matchedCount, openCounts } from "./filteredCounts";
 
@@ -25,10 +32,10 @@ function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] 
     client_key: null,
     days_in_step: 1,
     expected_days: 2,
-    age_tone: "within",
-    work_item_deadline_status: "no_deadline",
+    age_tone: AgeTone.Within,
+    work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
     work_item_warnings: [],
-    work_item_place: "in_work",
+    work_item_place: WorkItemPlace.InWork,
     work_item_merge_requests: reviewers.length > 0 ? [{ repository: "api", web_url: "https://gitlab.example/mr", reviewers }] : [],
   };
 }
@@ -52,9 +59,9 @@ const clients: Client[] = [
   { key: "haropa", name: "Haropa", label: "Haropa", projects: [] },
   { key: "rouen", name: "Rouen", label: "Rouen", projects: [] },
 ];
-const withoutFeature: WorkItemFilters = { featureId: "none", teamMember: null, clientChoice: null };
-const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: "any" } };
-const ofHaropa: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: "one", key: "haropa" } };
+const withoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
+const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
+const ofHaropa: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key: "haropa" } };
 
 /** The floor where item 1 (at the station) and item 20 (spilled) are of Haropa, and item 10 (stored) of Rouen. */
 function floorWithClients(): FloorSnapshot {
@@ -88,8 +95,8 @@ function floor(): FloorSnapshot {
     station_floors: [
       {
         step_label: "dev::doing",
-        station_state: "running",
-        belt_state: "moving",
+        station_state: StationState.Running,
+        belt_state: BeltState.Moving,
         floor_work_items: [floorWorkItem(1, { assignees: ["alice"], featureIds: [7] }), floorWorkItem(2, { assignees: ["bruno"], featureIds: [7], reviewers: ["alice"] }), floorWorkItem(3, { assignees: ["bruno"] })],
         work_item_count_lacking_requirement: 0,
       },

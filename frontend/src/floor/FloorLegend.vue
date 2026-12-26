@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // What the colours and the mark of a work item on the floor mean; the colours come from the scene's palette.
+import { AgeTone } from "../api/servedList/AgeTone";
 import { cssColour, workItemColour, toneColour } from "./scene/floorPalette";
 
 /** A colour of the work items on the floor, and what it means. */
@@ -9,9 +10,9 @@ interface ToneMeaning {
 }
 
 const tones: ToneMeaning[] = [
-  { colour: cssColour(toneColour.within), text: "Within expected time" },
-  { colour: cssColour(toneColour.up_to_twice), text: "Up to twice that" },
-  { colour: cssColour(toneColour.beyond), text: "Beyond" },
+  { colour: cssColour(toneColour[AgeTone.Within]), text: "Within expected time" },
+  { colour: cssColour(toneColour[AgeTone.UpToTwice]), text: "Up to twice that" },
+  { colour: cssColour(toneColour[AgeTone.Beyond]), text: "Beyond" },
 ];
 const warning: string = cssColour(workItemColour.warning);
 </script>

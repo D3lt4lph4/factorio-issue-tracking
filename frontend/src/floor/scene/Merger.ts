@@ -1,6 +1,8 @@
 // A merger: the housing where the belts of the lines feeding a line join onto that line's first belt; its diverter turns while that belt moves.
 import { Container, Graphics } from "pixi.js";
-import type { MergerLayout, Side } from "../layout/feederLayout";
+import { BeltState } from "../../api/servedList/BeltState";
+import type { MergerLayout } from "../layout/feederLayout";
+import { Side } from "../layout/Side";
 import { RAIL_THICKNESS } from "./Belt";
 import { FLOOR_SHADOW_OPACITY } from "./castShadow";
 import { type BeltColours, beltColour, machineColour, shadowColour, TILE } from "./floorPalette";
@@ -76,7 +78,7 @@ export class Merger extends Container {
     const { rect }: MergerLayout = mergerLayout;
     const size: number = rect.w * TILE;
     const colour: BeltColours = beltColour[mergerLayout.state];
-    this.moving = mergerLayout.state === "moving";
+    this.moving = mergerLayout.state === BeltState.Moving;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g: Graphics = this.housing.clear();
@@ -92,19 +94,19 @@ export class Merger extends Container {
       cutSize: PLATE_CUT_SIZE,
     }).fill(machineColour.bodyDark);
     // Mouths: the inlets and, on the east, the outlet onto the fed line.
-    const mouth = (side: Side | "east"): void => {
+    const mouth = (side: Side): void => {
       const mouthWidth: number = TILE - 2 * RAIL_THICKNESS;
       switch (side) {
-        case "north":
+        case Side.North:
           g.rect(RAIL_THICKNESS, -RIM_WIDTH, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
           break;
-        case "south":
+        case Side.South:
           g.rect(RAIL_THICKNESS, size - MOUTH_REACH_INSIDE_RIM, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
           break;
-        case "west":
+        case Side.West:
           g.rect(-RIM_WIDTH, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
           break;
-        case "east":
+        case Side.East:
           g.rect(size - MOUTH_REACH_INSIDE_RIM, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
           break;
       }
@@ -112,7 +114,7 @@ export class Merger extends Container {
     for (const side of mergerLayout.inlets) {
       mouth(side);
     }
-    mouth("east");
+    mouth(Side.East);
     g.circle(size / 2, size / 2, size / 2 - WELL_GAP_INSIDE_TILE).fill(colour.surface).stroke({ width: WELL_EDGE_THICKNESS, color: machineColour.slotEdge });
     for (const [x, y] of [
       [-RIM_WIDTH + BOLT_INSET_WIDTH, size / 2],

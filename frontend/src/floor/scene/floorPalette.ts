@@ -1,7 +1,7 @@
 // The colours and the tile size of the drawn floor. The legend and the station panel read the item colours from here too.
-import type { AgeTone } from "../../api/generated/AgeTone";
-import type { BeltState } from "../../api/generated/BeltState";
-import type { StationState } from "../../api/generated/StationState";
+import { AgeTone } from "../../api/servedList/AgeTone";
+import { BeltState } from "../../api/servedList/BeltState";
+import { StationState } from "../../api/servedList/StationState";
 
 /** Pixels per tile in world space, before the camera's zoom. */
 export const TILE: number = 40;
@@ -32,7 +32,7 @@ export interface BeltColours {
 }
 
 export const beltColour: Record<BeltState, BeltColours> = {
-  moving: {
+  [BeltState.Moving]: {
     surface: 0x24282e,
     slat: 0x2e333a,
     seam: 0x181b1f,
@@ -42,7 +42,7 @@ export const beltColour: Record<BeltState, BeltColours> = {
     railDark: 0x363c45,
     roller: 0x1d2025,
   },
-  stopped: {
+  [BeltState.Stopped]: {
     surface: 0x2b2023,
     slat: 0x35272a,
     seam: 0x1c1416,
@@ -84,29 +84,29 @@ export const machineColour: Record<
 export const silhouetteAccent: number[] = [0x5a7fa8, 0x8a6aa6, 0x4f9a94, 0xa8835a];
 
 export const stateColour: Record<StationState, number> = {
-  running: 0x4cc985,
-  bottleneck: 0xff5b47,
-  blocked: 0xf2b134,
-  starved: 0x8a93a0,
-  idle: 0x6fa8dc,
+  [StationState.Running]: 0x4cc985,
+  [StationState.Bottleneck]: 0xff5b47,
+  [StationState.Blocked]: 0xf2b134,
+  [StationState.Starved]: 0x8a93a0,
+  [StationState.Idle]: 0x6fa8dc,
 };
 
 /** The simplified station block's body, a darker shade of the state colour. */
 export const stateBlockColour: Record<StationState, number> = {
-  running: 0x1d4a33,
-  bottleneck: 0x5c1f19,
-  blocked: 0x5a4215,
-  starved: 0x2a2f36,
-  idle: 0x1f3347,
+  [StationState.Running]: 0x1d4a33,
+  [StationState.Bottleneck]: 0x5c1f19,
+  [StationState.Blocked]: 0x5a4215,
+  [StationState.Starved]: 0x2a2f36,
+  [StationState.Idle]: 0x1f3347,
 };
 
 export const hazardColour: Record<"stripe" | "dark", number> = { stripe: 0xf2b134, dark: 0x1a1a1a };
 
 /** Differ in lightness as well as hue: light blue, mid amber, dark red. */
 export const toneColour: Record<AgeTone, number> = {
-  within: 0x93cff2,
-  up_to_twice: 0xd88a1c,
-  beyond: 0x9c2a1e,
+  [AgeTone.Within]: 0x93cff2,
+  [AgeTone.UpToTwice]: 0xd88a1c,
+  [AgeTone.Beyond]: 0x9c2a1e,
 };
 
 export const workItemColour: Record<"edge" | "warning" | "warningEdge", number> = {
