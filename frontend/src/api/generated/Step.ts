@@ -8,4 +8,4 @@ export type Step = { name: string, label: string,
 /**
  * How many items can be worked on at once; items beyond this wait on the belt.
  */
-places: number, expected_days: number, requires: Array<StepRequirement>, };
+place_count: number, expected_days: number, requires: Array<StepRequirement>, };

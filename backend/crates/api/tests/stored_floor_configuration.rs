@@ -62,7 +62,7 @@ fn configuration_naming_development(line_name: &str) -> WrittenFloorConfiguratio
 /// A configuration that an earlier version could have saved and that the checks refuse: a step without a place.
 fn faulty_document() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places =
+    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].place_count =
         NO_PLACE_COUNT;
     document_of(&written_floor_configuration)
 }
@@ -271,12 +271,18 @@ async fn a_stored_configuration_that_fails_the_checks_is_served_with_its_faults(
     let (status, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        body["written_floor_configuration"]["lines"]["development"]["steps"][REVIEW_STEP_INDEX]["places"],
+        body["written_floor_configuration"]["lines"]["development"]["steps"][REVIEW_STEP_INDEX]["place_count"],
         NO_PLACE_COUNT
     );
     assert_eq!(
         body["placed_faults"][0]["place"],
-        serde_json::json!(["lines", "development", "steps", REVIEW_STEP_INDEX, "places"])
+        serde_json::json!([
+            "lines",
+            "development",
+            "steps",
+            REVIEW_STEP_INDEX,
+            "place_count"
+        ])
     );
     test_database.drop_schema().await;
 }
@@ -290,8 +296,11 @@ async fn a_stored_configuration_that_fails_the_checks_gives_no_floor_but_a_clear
     for route_path in ["/api/floor", "/api/floor-configuration"] {
         let (status, body): (StatusCode, Value) = get(&app, route_path).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-        let message: &str = body["error"].as_str().unwrap();
-        assert!(message.contains("no longer passes the checks"), "{message}");
+        let error_message: &str = body["error_message"].as_str().unwrap();
+        assert!(
+            error_message.contains("no longer passes the checks"),
+            "{error_message}"
+        );
     }
     test_database.drop_schema().await;
 }
@@ -348,7 +357,7 @@ async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
 fn faulty_document_with_flows_on_a_line() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration =
         configuration_with_flows_on_a_line();
-    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places =
+    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].place_count =
         NO_PLACE_COUNT;
     document_of(&written_floor_configuration)
 }
@@ -371,7 +380,13 @@ async fn a_faulty_configuration_with_flows_on_its_lines_is_served_converted_for_
     assert_eq!(placed_faults.len(), 1, "{placed_faults:?}");
     assert_eq!(
         placed_faults[0]["place"],
-        serde_json::json!(["lines", "development", "steps", REVIEW_STEP_INDEX, "places"])
+        serde_json::json!([
+            "lines",
+            "development",
+            "steps",
+            REVIEW_STEP_INDEX,
+            "place_count"
+        ])
     );
     test_database.drop_schema().await;
 }
@@ -443,6 +458,32 @@ async fn a_configuration_with_categories_is_saved_again_once_with_main_labels() 
             .last()
             .map(String::as_str),
         Some("cat::bug")
+    );
+    test_database.drop_schema().await;
+}
+
+/// The repository's configuration as the version before stored it: the same but for the names of two of its keys.
+fn document_with_earlier_keys() -> String {
+    document_of(&repository_configuration())
+        .replace("\"place_count\"", "\"places\"")
+        .replace("\"parked_tanks\"", "\"parked\"")
+}
+
+#[tokio::test]
+async fn a_configuration_with_earlier_keys_is_saved_again_once_with_the_current_ones() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let earlier_document: String = document_with_earlier_keys();
+    floor_configuration::save(&test_database.pool, &earlier_document)
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        let _app: Router = started_app(&test_database).await;
+    }
+    assert_eq!(
+        saved_documents(&test_database).await,
+        [earlier_document, document_of(&repository_configuration())]
     );
     test_database.drop_schema().await;
 }
@@ -578,8 +619,8 @@ async fn a_refused_configuration_is_answered_with_its_faults() {
     assert_eq!(
         body["placed_faults"],
         serde_json::json!([{
-            "message": "step `Review` of line `development` has places = 0; places must be at least 1",
-            "place": ["lines", "development", "steps", REVIEW_STEP_INDEX, "places"],
+            "message": "step `Review` of line `development` has place_count = 0; place_count must be at least 1",
+            "place": ["lines", "development", "steps", REVIEW_STEP_INDEX, "place_count"],
         }])
     );
     test_database.drop_schema().await;
@@ -642,7 +683,7 @@ async fn the_log_of_a_refused_save_tells_its_route_with_the_place_of_the_fault()
     put_document(&app, faulty_document()).await;
     let log: String = captured_log.text();
     assert!(
-        log.contains("PUT /api/floor-configuration/written: checking the configuration to save, not saved: lines.development.steps[1].places: step `Review`"),
+        log.contains("PUT /api/floor-configuration/written: checking the configuration to save, not saved: lines.development.steps[1].place_count: step `Review`"),
         "{log}"
     );
     test_database.drop_schema().await;

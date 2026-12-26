@@ -97,7 +97,7 @@ pub struct WrittenGitlabScope {
     pub projects: Vec<String>,
 }
 
-/// How features are found in GitLab: `epic`, `parent`, or `label_prefix` with a prefix.
+/// How features are found in GitLab: `epic`, `parent`, or `label_prefix` with a label prefix.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -105,7 +105,7 @@ pub struct WrittenFeatureSource {
     pub source: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub prefix: Option<String>,
+    pub label_prefix: Option<String>,
 }
 
 /// A line with its parts; its key is the one it is listed under.
@@ -144,7 +144,7 @@ pub struct WrittenLine {
     #[ts(optional)]
     pub storage: Option<WrittenStorage>,
     #[serde(default)]
-    pub parked: Vec<WrittenParkedTank>,
+    pub parked_tanks: Vec<WrittenParkedTank>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub feeds: Option<String>,
@@ -160,7 +160,7 @@ pub struct WrittenLine {
 pub struct WrittenStep {
     pub name: String,
     pub label: String,
-    pub places: u32,
+    pub place_count: u32,
     pub expected_days: f64,
     #[serde(default)]
     pub requires: Vec<String>,

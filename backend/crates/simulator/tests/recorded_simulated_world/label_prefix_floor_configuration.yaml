@@ -4,7 +4,7 @@ gitlab:
   groups: ["example-group"]
 features:
   source: label_prefix
-  prefix: "feature::"
+  label_prefix: "feature::"
 factories:
   - { name: Main, zone: A1 }
 lines:
@@ -13,8 +13,8 @@ lines:
     factory: Main
     main_label: "cat::functional"
     steps:
-      - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
-      - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
+      - { name: Drafting,   label: "functional::draft",      place_count: 2, expected_days: 5 }
+      - { name: Validation, label: "functional::validation", place_count: 2, expected_days: 3 }
     feeds: development
     exits:
       - { name: Closed without development, label: "functional::no-dev" }
@@ -23,9 +23,9 @@ lines:
     factory: Main
     main_label: "cat::support"
     steps:
-      - { name: Answering, label: "support::answer", places: 3, expected_days: 0.2 }
-      - { name: Checking,  label: "support::check",  places: 2, expected_days: 8 }
-      - { name: Closing,   label: "support::close",  places: 2, expected_days: 1 }
+      - { name: Answering, label: "support::answer", place_count: 3, expected_days: 0.2 }
+      - { name: Checking,  label: "support::check",  place_count: 2, expected_days: 8 }
+      - { name: Closing,   label: "support::close",  place_count: 2, expected_days: 1 }
     ends_at: answered
   development:
     name: Development
@@ -33,8 +33,8 @@ lines:
     main_label: "cat::dev"
     storage: { name: Backlog, label: "dev::backlog" }
     steps:
-      - { name: Doing,  label: "dev::doing",  places: 4, expected_days: 4 }
-      - { name: Review, label: "dev::review", places: 2, expected_days: 2, requires: [merge_request] }
-      - { name: Test,   label: "dev::test",   places: 2, expected_days: 2 }
+      - { name: Doing,  label: "dev::doing",  place_count: 4, expected_days: 4 }
+      - { name: Review, label: "dev::review", place_count: 2, expected_days: 2, requires: [merge_request] }
+      - { name: Test,   label: "dev::test",   place_count: 2, expected_days: 2 }
     ends_at: released
 checks: []

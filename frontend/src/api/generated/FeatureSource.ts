@@ -3,4 +3,4 @@
 /**
  * How the work items of one feature are found in GitLab.
  */
-export type FeatureSource = { "kind": "epic" } | { "kind": "label_prefix", prefix: string, } | { "kind": "parent" };
+export type FeatureSource = { "kind": "epic" } | { "kind": "label_prefix", label_prefix: string, } | { "kind": "parent" };

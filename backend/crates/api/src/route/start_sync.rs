@@ -20,7 +20,7 @@ pub async fn start_sync(
             tracing::warn!("POST /api/sync: no sync started: {refusal}");
             Err(ApiError {
                 status: StatusCode::SERVICE_UNAVAILABLE,
-                message: refusal.to_string(),
+                error_message: refusal.to_string(),
             })
         }
         Err(SyncStartError::FaultyConfiguration(error)) => {

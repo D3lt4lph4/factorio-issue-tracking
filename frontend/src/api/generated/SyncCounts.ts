@@ -3,4 +3,4 @@
 /**
  * What a succeeded run wrote.
  */
-export type SyncCounts = { work_items: number, label_changes: number, merge_requests: number, };
+export type SyncCounts = { work_item_count: number, label_change_count: number, merge_request_count: number, };

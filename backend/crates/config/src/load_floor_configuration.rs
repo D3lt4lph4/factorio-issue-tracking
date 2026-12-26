@@ -3,6 +3,7 @@ use std::path::Path;
 use factory_domain::floor_configuration::FloorConfiguration;
 
 use crate::config_error::ConfigError;
+use crate::earlier_keys_renamed::yaml_with_renamed_keys;
 use crate::validate_floor_configuration::validate_floor_configuration;
 use crate::written_floor_configuration::WrittenFloorConfiguration;
 
@@ -15,7 +16,15 @@ pub fn load_written_floor_configuration(
             path: path.to_path_buf(),
             source,
         })?;
-    Ok(serde_yaml_ng::from_str(&text)?)
+    written_in_yaml(&text)
+}
+
+/// The configuration written in the text of a `factory.yaml`, that of an earlier version with other keys included.
+fn written_in_yaml(text: &str) -> Result<WrittenFloorConfiguration, ConfigError> {
+    let Some(text_with_renamed_keys): Option<String> = yaml_with_renamed_keys(text) else {
+        return Ok(serde_yaml_ng::from_str(text)?);
+    };
+    serde_yaml_ng::from_str(&text_with_renamed_keys).map_err(ConfigError::ParseWithRenamedKeys)
 }
 
 /// Reads and validates the configuration file at `path`.
@@ -27,7 +36,7 @@ pub fn load_floor_configuration(path: &Path) -> Result<FloorConfiguration, Confi
 
 /// Parses and validates configuration text.
 pub fn parse_floor_configuration(text: &str) -> Result<FloorConfiguration, ConfigError> {
-    let written_floor_configuration: WrittenFloorConfiguration = serde_yaml_ng::from_str(text)?;
+    let written_floor_configuration: WrittenFloorConfiguration = written_in_yaml(text)?;
     validate_floor_configuration(&written_floor_configuration).map_err(ConfigError::Faulty)
 }
 
@@ -58,7 +67,7 @@ lines:
     factory: Main
     main_label: "cat::dev"
     steps:
-      - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
+      - { name: Doing, label: "dev::doing", place_count: 1, expected_days: 1 }
     ends_at: released
 "#;
 
@@ -108,7 +117,7 @@ lines:
             }: &Self = self;
             writeln!(
                 formatter,
-                "  {line_key}: {{ name: {line_key}, factory: Main, main_label: \"{main_label}\", {other_keys}, steps: [{{ name: Doing, label: \"{step_label}\", places: 1, expected_days: 1 }}] }}"
+                "  {line_key}: {{ name: {line_key}, factory: Main, main_label: \"{main_label}\", {other_keys}, steps: [{{ name: Doing, label: \"{step_label}\", place_count: 1, expected_days: 1 }}] }}"
             )
         }
     }
@@ -377,7 +386,7 @@ lines:
     fn a_line_naming_no_parked_tank_has_none() {
         assert!(
             parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0]
-                .parked
+                .parked_tanks
                 .is_empty()
         );
     }
@@ -386,7 +395,7 @@ lines:
     fn the_parked_tanks_of_a_line_keep_the_order_of_the_file() {
         let document_with_parked_tanks: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
-            "    parked:
+            "    parked_tanks:
       - { name: Out of scope, label: \"dev::out-of-scope\" }
       - { name: Waiting for the client, label: \"waiting::client\" }
     ends_at: released",
@@ -395,7 +404,7 @@ lines:
             parse_floor_configuration(&document_with_parked_tanks)
                 .unwrap()
                 .lines[0]
-                .parked,
+                .parked_tanks,
             vec![
                 ParkedTank {
                     name: "Out of scope".to_string(),
@@ -409,11 +418,65 @@ lines:
         );
     }
 
+    /// The minimal file with a parked tank and features told by a label prefix, as written with the keys of this version.
+    fn document_with_every_renamed_key() -> String {
+        MINIMAL_DOCUMENT
+            .replace(
+                "  source: epic",
+                "  source: label_prefix\n  label_prefix: \"feature::\"",
+            )
+            .replace(
+                "    ends_at: released",
+                "    parked_tanks: [{ name: On hold, label: \"dev::on-hold\" }]
+    ends_at: released",
+            )
+    }
+
+    /// The same file as written with the keys of the version before.
+    fn document_with_earlier_keys() -> String {
+        document_with_every_renamed_key()
+            .replace("  label_prefix:", "  prefix:")
+            .replace("parked_tanks:", "parked:")
+            .replace("place_count:", "places:")
+    }
+
+    #[test]
+    fn a_file_with_earlier_keys_gives_the_same_configuration_as_with_the_current_ones() {
+        assert_eq!(
+            parse_floor_configuration(&document_with_earlier_keys()).unwrap(),
+            parse_floor_configuration(&document_with_every_renamed_key()).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_name_written_as_a_bare_number_is_kept_in_a_file_with_earlier_keys() {
+        let text: String = document_with_earlier_keys().replace("name: Development", "name: 2024");
+        assert_eq!(
+            parse_floor_configuration(&text).unwrap().lines[0].name,
+            "2024"
+        );
+    }
+
+    #[test]
+    fn an_unknown_key_in_a_file_with_earlier_keys_is_refused_naming_it() {
+        let text: String =
+            document_with_earlier_keys().replace("expected_days: 1", "expected_days: 1, size: 3");
+        let config_error: ConfigError = parse_floor_configuration(&text).unwrap_err();
+        assert!(config_error.to_string().contains("`size`"));
+    }
+
+    #[test]
+    fn a_step_with_both_places_and_a_place_count_is_refused() {
+        let text: String = MINIMAL_DOCUMENT.replace("place_count: 1", "places: 1, place_count: 1");
+        let config_error: ConfigError = parse_floor_configuration(&text).unwrap_err();
+        assert!(config_error.to_string().contains("`places`"));
+    }
+
     #[test]
     fn two_parked_tanks_of_a_line_with_the_same_label_are_rejected() {
         let text: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
-            "    parked:
+            "    parked_tanks:
       - { name: Out of scope, label: \"dev::later\" }
       - { name: Waiting, label: \"dev::later\" }
     ends_at: released",
@@ -434,7 +497,7 @@ lines:
     fn a_parked_label_used_by_a_step_of_the_line_is_rejected() {
         let text: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
-            "    parked: [{ name: Out of scope, label: \"dev::doing\" }]
+            "    parked_tanks: [{ name: Out of scope, label: \"dev::doing\" }]
     ends_at: released",
         );
         let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
@@ -477,7 +540,7 @@ lines:
     fn belts_document_sharing_a_parked_label() -> String {
         belts_document().replace(
             "steps:",
-            r#"parked: [{ name: Stale, label: "support::stale" }], steps:"#,
+            r#"parked_tanks: [{ name: Stale, label: "support::stale" }], steps:"#,
         )
     }
 
@@ -489,7 +552,7 @@ lines:
             floor_configuration
                 .lines
                 .iter()
-                .all(|line: &Line| !line.parked.is_empty())
+                .all(|line: &Line| !line.parked_tanks.is_empty())
         );
     }
 
@@ -714,10 +777,10 @@ lines:
     #[test]
     fn the_error_about_several_faults_tells_every_message() {
         let text: String = MINIMAL_DOCUMENT
-            .replace("places: 1", "places: 0")
+            .replace("place_count: 1", "place_count: 0")
             .replace("source: epic", "source: tarot");
         let fault_message: String = parse_floor_configuration(&text).unwrap_err().to_string();
         assert!(fault_message.starts_with("the configuration has 2 faults:"));
-        assert!(fault_message.contains("`tarot`") && fault_message.contains("places = 0"));
+        assert!(fault_message.contains("`tarot`") && fault_message.contains("place_count = 0"));
     }
 }

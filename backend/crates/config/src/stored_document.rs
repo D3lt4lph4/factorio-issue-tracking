@@ -117,11 +117,11 @@ mod tests {
     fn places_of_a_step_that_are_not_a_number_are_refused_at_the_places() {
         let mut document: serde_json::Value =
             serde_json::to_value(repository_configuration()).unwrap();
-        document["lines"]["functional"]["steps"][0]["places"] = serde_json::Value::Null;
+        document["lines"]["functional"]["steps"][0]["place_count"] = serde_json::Value::Null;
         let placed_fault: PlacedFault = written_in_document(&document.to_string()).unwrap_err();
         assert_eq!(
             placed_fault.configuration_place.to_string(),
-            "lines.functional.steps[0].places"
+            "lines.functional.steps[0].place_count"
         );
     }
 

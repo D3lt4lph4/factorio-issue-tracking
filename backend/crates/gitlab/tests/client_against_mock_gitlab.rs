@@ -331,7 +331,7 @@ async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
 async fn a_label_with_the_configured_prefix_becomes_the_feature() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
     let feature_source: FeatureSource = FeatureSource::LabelPrefix {
-        prefix: "feature::".to_string(),
+        label_prefix: "feature::".to_string(),
     };
     let issues: Vec<Issue> = client
         .changed_issues(&[whole_group("example-group")], &feature_source)

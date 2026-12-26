@@ -6,7 +6,7 @@ pub fn step(label: &str) -> Step {
     Step {
         name: label.to_string(),
         label: Label::from(label),
-        places: 1,
+        place_count: 1,
         expected_days: 1.0,
         requires: vec![],
     }

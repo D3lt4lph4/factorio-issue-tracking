@@ -9,7 +9,7 @@ export type StationFloor = { step_label: string, station_state: StationState,
  */
 belt_state: BeltState, 
 /**
- * Oldest entry first; the first `places` are in work, the rest wait on the belt.
+ * Oldest entry first; the first `place_count` are in work, the rest wait on the belt.
  */
 floor_work_items: Array<FloorWorkItem>, 
 /**

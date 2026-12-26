@@ -27,7 +27,7 @@ impl WorldBeingFilled<'_> {
                 step_index,
             };
             if Some(step_index) == bottleneck_step_index {
-                let issue_count: u32 = step.places + ISSUE_COUNT_QUEUED_BEFORE_BOTTLENECK;
+                let issue_count: u32 = step.place_count + ISSUE_COUNT_QUEUED_BEFORE_BOTTLENECK;
                 for _ in 0..issue_count {
                     self.add_started_issue(step_address, LONGEST_STAY_RATIO_AT_BOTTLENECK);
                 }
@@ -41,7 +41,7 @@ impl WorldBeingFilled<'_> {
 
     /// The places of the step, sometimes less one. The first step and a step with a single place are always filled.
     fn random_issue_count(&mut self, step_address: StepAddress) -> u32 {
-        let place_count: u32 = self.gitlab_layout.step_at(step_address).places;
+        let place_count: u32 = self.gitlab_layout.step_at(step_address).place_count;
         if step_address.step_index == 0 || place_count == 1 {
             return place_count;
         }
@@ -91,7 +91,7 @@ mod tests {
     }
 
     fn place_count_at(step_address: StepAddress) -> usize {
-        example_layout().step_at(step_address).places as usize
+        example_layout().step_at(step_address).place_count as usize
     }
 
     #[test]

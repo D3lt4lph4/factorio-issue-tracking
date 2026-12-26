@@ -62,7 +62,7 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
         only: line_only?,
         ships_by: ships_by?,
         group: written_line.group.clone(),
-        parked: parked_tanks?,
+        parked_tanks: parked_tanks?,
         destination: destination?,
     };
     validate_labels_of_line(&line)?;
@@ -107,12 +107,12 @@ fn validated_destination(line_key: &str, written_line: &WrittenLine) -> Validate
     let keys_given: &str = match (&written_line.feeds, &written_line.ends_at) {
         (Some(target_line_key), None) => {
             return Ok(LineDestination::Feeds {
-                line: target_line_key.clone(),
+                line_key: target_line_key.clone(),
             });
         }
-        (None, Some(state)) => {
+        (None, Some(final_state)) => {
             return Ok(LineDestination::EndsAt {
-                state: state.clone(),
+                final_state: final_state.clone(),
             });
         }
         (Some(_), Some(_)) => "both",
@@ -268,8 +268,9 @@ fn validated_parked_tanks(
     line_key: &str,
     written_line: &WrittenLine,
 ) -> Validated<Vec<ParkedTank>> {
-    let parked_place: ConfigurationPlace = ConfigurationPlace::line(line_key).key("parked");
-    all_sound(written_line.parked.iter().enumerate().map(
+    let parked_tanks_place: ConfigurationPlace =
+        ConfigurationPlace::line(line_key).key("parked_tanks");
+    all_sound(written_line.parked_tanks.iter().enumerate().map(
         |(parked_tank_index, written_parked_tank): (usize, &WrittenParkedTank)| {
             let label: Label = Label::from(written_parked_tank.label.as_str());
             let named_label: NamedLabel = NamedLabel {
@@ -278,7 +279,7 @@ fn validated_parked_tanks(
                 list_position: parked_tank_index,
                 name: &written_parked_tank.name,
                 label: &label,
-                configuration_place: parked_place.clone().list_position(parked_tank_index),
+                configuration_place: parked_tanks_place.clone().list_position(parked_tank_index),
             };
             sound_unless(named_label.faults())?;
             Ok(ParkedTank {
@@ -303,7 +304,7 @@ mod tests {
         WrittenStep {
             name: "Doing".to_string(),
             label: "dev::doing".to_string(),
-            places: 1,
+            place_count: 1,
             expected_days: 1.0,
             requires: vec![],
         }
@@ -321,7 +322,7 @@ mod tests {
             only: None,
             group: None,
             flows: None,
-            parked: vec![],
+            parked_tanks: vec![],
             ships_by: None,
             steps: vec![written_doing_step()],
             exits: vec![],
@@ -408,7 +409,7 @@ mod tests {
         parked_tank_of(&mut written_line).name = " ".to_string();
         assert_eq!(
             place_of_only_fault(&written_line),
-            "lines.development.parked[0].name"
+            "lines.development.parked_tanks[0].name"
         );
     }
 
@@ -418,7 +419,7 @@ mod tests {
         parked_tank_of(&mut written_line).label = String::new();
         assert_eq!(
             place_of_only_fault(&written_line),
-            "lines.development.parked[0].label"
+            "lines.development.parked_tanks[0].label"
         );
     }
 
@@ -470,14 +471,14 @@ mod tests {
     #[test]
     fn a_step_without_a_place_is_rejected_naming_it() {
         let written_line: WrittenLine = written_development_line_with_step(WrittenStep {
-            places: 0,
+            place_count: 0,
             ..written_doing_step()
         });
         let configuration_fault: ConfigurationFault =
             validated_development(&written_line).only_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::PlacesBelowOne { .. }
+            ConfigurationFault::PlaceCountBelowOne { .. }
         ));
         assert!(
             configuration_fault
@@ -744,7 +745,7 @@ mod tests {
                 Self::NoStep => written_line.steps.clear(),
                 Self::StepWithoutName => written_line.steps[0].name = String::new(),
                 Self::StepWithoutLabel => written_line.steps[0].label = String::new(),
-                Self::NoPlace => written_line.steps[0].places = 0,
+                Self::NoPlace => written_line.steps[0].place_count = 0,
                 Self::NoExpectedDays => written_line.steps[0].expected_days = 0.0,
                 Self::UnknownRequirement => {
                     written_line.steps[0].requires = vec!["coffee".to_string()];
@@ -802,7 +803,7 @@ mod tests {
                     "exit" => Self::ExitWithoutLabel,
                     _ => Self::ParkedTankWithoutLabel,
                 },
-                ConfigurationFault::PlacesBelowOne { .. } => Self::NoPlace,
+                ConfigurationFault::PlaceCountBelowOne { .. } => Self::NoPlace,
                 ConfigurationFault::ExpectedDaysNotPositive { .. } => Self::NoExpectedDays,
                 ConfigurationFault::UnknownRequirement { .. } => Self::UnknownRequirement,
                 ConfigurationFault::StorageWithoutName { .. } => Self::StorageWithoutName,
@@ -848,13 +849,13 @@ mod tests {
 
     /// The first parked tank of the line, a valid one being added when it has none.
     fn parked_tank_of(written_line: &mut WrittenLine) -> &mut WrittenParkedTank {
-        if written_line.parked.is_empty() {
-            written_line.parked.push(WrittenParkedTank {
+        if written_line.parked_tanks.is_empty() {
+            written_line.parked_tanks.push(WrittenParkedTank {
                 name: "On hold".to_string(),
                 label: "dev::on-hold".to_string(),
             });
         }
-        &mut written_line.parked[0]
+        &mut written_line.parked_tanks[0]
     }
 
     #[test]
@@ -885,7 +886,7 @@ mod tests {
                     ..written_doing_step()
                 },
                 WrittenStep {
-                    places: 0,
+                    place_count: 0,
                     ..written_doing_step()
                 },
             ],

@@ -42,13 +42,13 @@ fn functional_line() -> Line {
         steps: vec![
             Step {
                 name: "Drafting".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 5.0,
                 ..step("functional::draft")
             },
             Step {
                 name: "Validation".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 3.0,
                 ..step("functional::validation")
             },
@@ -67,13 +67,13 @@ fn technical_line() -> Line {
         steps: vec![
             Step {
                 name: "Drafting".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 5.0,
                 ..step("technical::draft")
             },
             Step {
                 name: "Validation".to_string(),
-                places: 1,
+                place_count: 1,
                 expected_days: 3.0,
                 ..step("technical::validation")
             },
@@ -88,13 +88,13 @@ fn bugs_line() -> Line {
         steps: vec![
             Step {
                 name: "Qualifying".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 2.0,
                 ..step("support::qualifying")
             },
             Step {
                 name: "Reproducing".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 2.0,
                 ..step("support::reproducing")
             },
@@ -109,32 +109,32 @@ fn development_line() -> Line {
         steps: vec![
             Step {
                 name: "Doing".to_string(),
-                places: 4,
+                place_count: 4,
                 expected_days: 4.0,
                 ..step("dev::doing")
             },
             Step {
                 name: "Review".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 2.0,
                 requires: vec![StepRequirement::MergeRequest, StepRequirement::Reviewer],
                 ..step("dev::review")
             },
             Step {
                 name: "Test".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 3.0,
                 ..step("dev::test")
             },
             Step {
                 name: "Release".to_string(),
-                places: 2,
+                place_count: 2,
                 expected_days: 2.0,
                 ..step("dev::to-release")
             },
         ],
         destination: LineDestination::EndsAt {
-            state: "released".to_string(),
+            final_state: "released".to_string(),
         },
         ..line_feeding_development("development")
     }
@@ -145,7 +145,7 @@ fn step(label: &str) -> Step {
     Step {
         name: String::new(),
         label: Label::from(label),
-        places: 1,
+        place_count: 1,
         expected_days: 1.0,
         requires: vec![],
     }
@@ -164,10 +164,10 @@ fn line_feeding_development(key: &str) -> Line {
         main_label: Label::from(format!("cat::{key}")),
         only: None,
         group: None,
-        parked: vec![],
+        parked_tanks: vec![],
         ships_by: Shipping::Rocket,
         destination: LineDestination::Feeds {
-            line: "development".to_string(),
+            line_key: "development".to_string(),
         },
     }
 }

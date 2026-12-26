@@ -66,7 +66,7 @@ fn fed_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault
         .iter()
         .filter_map(|feeder_line: &&Line| {
             let LineDestination::Feeds {
-                line: target_line_key,
+                line_key: target_line_key,
             }: &LineDestination = &feeder_line.destination
             else {
                 return None;

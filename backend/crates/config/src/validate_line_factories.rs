@@ -57,7 +57,7 @@ fn feeds_between_factories(lines: &[Line]) -> Vec<PlacedFault> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let LineDestination::Feeds {
-            line: target_line_key,
+            line_key: target_line_key,
         } = &line.destination
             && let Some(target_line) = lines
                 .iter()

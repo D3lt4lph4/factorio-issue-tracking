@@ -3,7 +3,7 @@ use std::fmt;
 use serde::Serialize;
 
 /// Where in a written configuration something stands: the keys and list positions leading to it from the top, with the
-/// keys of `factory.yaml`. For example `["lines", "development", "steps", 1, "places"]`; the empty list is the whole
+/// keys of `factory.yaml`. For example `["lines", "development", "steps", 1, "place_count"]`; the empty list is the whole
 /// configuration.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ConfigurationPlace(Vec<PathPart>);
@@ -43,7 +43,7 @@ impl ConfigurationPlace {
     }
 }
 
-/// As in the log, for example `lines.development.steps[1].places`.
+/// As in the log, for example `lines.development.steps[1].place_count`.
 impl fmt::Display for ConfigurationPlace {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.0.is_empty() {
@@ -68,14 +68,14 @@ mod tests {
         ConfigurationPlace::line("development")
             .key("steps")
             .list_position(1)
-            .key("places")
+            .key("place_count")
     }
 
     #[test]
     fn a_place_is_served_as_the_list_of_its_keys_and_positions() {
         assert_eq!(
             serde_json::to_string(&places_of_second_step()).unwrap(),
-            r#"["lines","development","steps",1,"places"]"#
+            r#"["lines","development","steps",1,"place_count"]"#
         );
     }
 
@@ -83,7 +83,7 @@ mod tests {
     fn a_place_is_logged_as_a_path() {
         assert_eq!(
             places_of_second_step().to_string(),
-            "lines.development.steps[1].places"
+            "lines.development.steps[1].place_count"
         );
     }
 }

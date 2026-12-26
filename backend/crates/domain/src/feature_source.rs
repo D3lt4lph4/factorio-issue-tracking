@@ -7,6 +7,6 @@ use ts_rs::TS;
 #[ts(export)]
 pub enum FeatureSource {
     Epic,
-    LabelPrefix { prefix: String },
+    LabelPrefix { label_prefix: String },
     Parent,
 }

@@ -19,7 +19,7 @@ pub enum WorkItemWarning {
     /// The item carries two or more step labels.
     SeveralSteps,
     CheckFailed {
-        check: String,
+        check_name: String,
     },
     /// The step requires a merge request and the item has none.
     NoMergeRequest,
@@ -90,7 +90,7 @@ pub fn failed_check_warnings(
     compiled_checks
         .failed_by(line_key, work_item)
         .map(|check_name: &str| WorkItemWarning::CheckFailed {
-            check: check_name.to_string(),
+            check_name: check_name.to_string(),
         })
         .collect()
 }
@@ -177,7 +177,7 @@ mod tests {
             vec![
                 WorkItemWarning::SeveralSteps,
                 WorkItemWarning::CheckFailed {
-                    check: "Task".to_string()
+                    check_name: "Task".to_string()
                 }
             ]
         );

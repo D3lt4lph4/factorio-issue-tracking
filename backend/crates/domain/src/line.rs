@@ -28,7 +28,7 @@ pub struct Line {
     /// The name under which the line is drawn with its neighbours of the same group, for example `From clients`; `None` for none.
     pub group: Option<String>,
     /// The tanks for the work items of the line set aside, in the order of the file; empty when the line has none.
-    pub parked: Vec<ParkedTank>,
+    pub parked_tanks: Vec<ParkedTank>,
     pub destination: LineDestination,
 }
 
@@ -69,9 +69,9 @@ pub struct LineOnly {
 #[ts(export)]
 pub enum LineDestination {
     /// The items continue on another line, named by its key.
-    Feeds { line: String },
+    Feeds { line_key: String },
     /// The items are finished; the text names the final state, for example `released`.
-    EndsAt { state: String },
+    EndsAt { final_state: String },
 }
 
 /// A legitimate way out of a line that is not its last step, for example closed without development.

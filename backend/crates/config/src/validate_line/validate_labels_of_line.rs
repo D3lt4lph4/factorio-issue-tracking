@@ -92,7 +92,7 @@ fn storage_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
 }
 
 fn parked_tank_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
-    line.parked
+    line.parked_tanks
         .iter()
         .enumerate()
         .map(
@@ -100,7 +100,7 @@ fn parked_tank_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
                 label: &parked_tank.label,
                 description: format!("parked tank `{}` of line `{}`", parked_tank.name, line.key),
                 configuration_place: ConfigurationPlace::line(&line.key)
-                    .key("parked")
+                    .key("parked_tanks")
                     .list_position(parked_tank_index),
             },
         )

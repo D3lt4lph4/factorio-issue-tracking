@@ -24,7 +24,7 @@ pub fn pull_from_storages(world: &mut World, gitlab_layout: &GitlabLayout, now: 
             .open_issue_ids_at_step(gitlab_layout, first_step_address)
             .len();
         let free_place_count: usize =
-            (first_step.places as usize).saturating_sub(issue_count_at_first_step);
+            (first_step.place_count as usize).saturating_sub(issue_count_at_first_step);
         let mut stored_issue_ids: Vec<i64> =
             world.open_issue_ids_in_storage(gitlab_layout, line_index);
         stored_issue_ids.sort_by_key(|&issue_id: &i64| PullRank::of(world, storage, issue_id));

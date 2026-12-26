@@ -8,26 +8,26 @@ use crate::step_address::StepAddress;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StationLoad {
     pub held_work_item_count: usize,
-    pub places: u32,
+    pub place_count: u32,
 }
 
 impl StationLoad {
     pub fn waiting_work_item_count(&self) -> usize {
         self.held_work_item_count
-            .saturating_sub(self.places as usize)
+            .saturating_sub(self.place_count as usize)
     }
 
     pub fn is_bottleneck(&self) -> bool {
         let waiting_work_item_count: usize = self.waiting_work_item_count();
-        waiting_work_item_count > 0 && waiting_work_item_count >= self.places as usize
+        waiting_work_item_count > 0 && waiting_work_item_count >= self.place_count as usize
     }
 }
 
 pub fn station_load(positioned_floor: &PositionedFloor, step_address: StepAddress) -> StationLoad {
     StationLoad {
         held_work_item_count: work_items_at_step(positioned_floor, step_address).count(),
-        places: step_address
+        place_count: step_address
             .step_in(positioned_floor.floor_configuration)
-            .places,
+            .place_count,
     }
 }

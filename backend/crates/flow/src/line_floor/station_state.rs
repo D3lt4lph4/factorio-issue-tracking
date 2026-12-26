@@ -71,7 +71,7 @@ mod tests {
     fn station_load_of_two_places(held_work_item_count: usize) -> StationLoad {
         StationLoad {
             held_work_item_count,
-            places: 2,
+            place_count: 2,
         }
     }
 
@@ -113,7 +113,7 @@ mod tests {
     fn a_station_with_fewer_work_items_waiting_than_places_is_running() {
         let station_load_with_one_waiting_for_four_places: StationLoad = StationLoad {
             held_work_item_count: 5,
-            places: 4,
+            place_count: 4,
         };
         assert_eq!(
             state_alone(station_load_with_one_waiting_for_four_places),

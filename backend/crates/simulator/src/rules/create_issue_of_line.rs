@@ -51,11 +51,13 @@ pub fn create_issue_of_line(
         &gitlab_layout.line_at(line_index).main_label,
         created_at,
     );
-    if let (Some(feature_index), FeatureSource::LabelPrefix { prefix }) =
+    if let (Some(feature_index), FeatureSource::LabelPrefix { label_prefix }) =
         (feature_index, &gitlab_layout.feature_source)
     {
-        let feature_label: Label =
-            Label::from(format!("{prefix}{}", world.features[feature_index].title));
+        let feature_label: Label = Label::from(format!(
+            "{label_prefix}{}",
+            world.features[feature_index].title
+        ));
         world.add_label(issue_id, &feature_label, created_at);
     }
     issue_id

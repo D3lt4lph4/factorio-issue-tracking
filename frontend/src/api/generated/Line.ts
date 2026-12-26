@@ -43,4 +43,4 @@ group: string | null,
 /**
  * The tanks for the work items of the line set aside, in the order of the file; empty when the line has none.
  */
-parked: Array<ParkedTank>, destination: LineDestination, };
+parked_tanks: Array<ParkedTank>, destination: LineDestination, };

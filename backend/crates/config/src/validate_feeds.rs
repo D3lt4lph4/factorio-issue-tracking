@@ -15,7 +15,7 @@ fn refuse_invalid_targets(lines: &[Line]) -> Validated<()> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let LineDestination::Feeds {
-            line: target_line_key,
+            line_key: target_line_key,
         } = &line.destination
         {
             let feeds_place: ConfigurationPlace = ConfigurationPlace::line(&line.key).key("feeds");
@@ -82,7 +82,7 @@ fn feeds_loop<'a>(start_line: &'a Line, lines: &'a [Line]) -> Option<FeedsLoop<'
     let mut line_keys_followed: Vec<&str> = vec![start_line.key.as_str()];
     let mut followed_line: &Line = start_line;
     while let LineDestination::Feeds {
-        line: target_line_key,
+        line_key: target_line_key,
     } = &followed_line.destination
     {
         let loops_back: bool = line_keys_followed.contains(&target_line_key.as_str());

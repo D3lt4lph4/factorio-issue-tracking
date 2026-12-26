@@ -296,9 +296,9 @@ async fn a_sync_run_that_succeeds_is_finished_with_its_counts() {
     let pool: &PgPool = &test_database.pool;
     let started_sync_run: SyncRun = started_sync_run(pool).await;
     let sync_counts: SyncCounts = SyncCounts {
-        work_items: 2,
-        label_changes: 5,
-        merge_requests: 1,
+        work_item_count: 2,
+        label_change_count: 5,
+        merge_request_count: 1,
     };
     let succeeded_sync_run: SyncRun =
         sync_run::finish_succeeded(pool, started_sync_run.id, sync_counts)
@@ -378,8 +378,8 @@ async fn the_sync_status_of_a_database_never_synced_is_empty() {
         return;
     };
     let sync_status: Value = get_json(&test_database, "/api/sync").await;
-    assert_eq!(sync_status["latest"], Value::Null);
-    assert_eq!(sync_status["last_succeeded"], Value::Null);
+    assert_eq!(sync_status["latest_sync_run"], Value::Null);
+    assert_eq!(sync_status["last_succeeded_sync_run"], Value::Null);
     test_database.drop_schema().await;
 }
 
@@ -391,9 +391,12 @@ async fn the_sync_status_tells_the_latest_run_even_when_it_failed() {
     let [_, failed_sync_run]: [SyncRun; 2] =
         succeeded_then_failed_sync_runs(&test_database.pool).await;
     let sync_status: Value = get_json(&test_database, "/api/sync").await;
-    assert_eq!(sync_status["latest"]["id"], failed_sync_run.id);
-    assert_eq!(sync_status["latest"]["state"], "failed");
-    assert_eq!(sync_status["latest"]["error_message"], FAILURE_MESSAGE);
+    assert_eq!(sync_status["latest_sync_run"]["id"], failed_sync_run.id);
+    assert_eq!(sync_status["latest_sync_run"]["state"], "failed");
+    assert_eq!(
+        sync_status["latest_sync_run"]["error_message"],
+        FAILURE_MESSAGE
+    );
     test_database.drop_schema().await;
 }
 
@@ -405,8 +408,11 @@ async fn the_sync_status_tells_the_last_run_that_succeeded() {
     let [succeeded_sync_run, _]: [SyncRun; 2] =
         succeeded_then_failed_sync_runs(&test_database.pool).await;
     let sync_status: Value = get_json(&test_database, "/api/sync").await;
-    assert_eq!(sync_status["last_succeeded"]["id"], succeeded_sync_run.id);
-    assert_eq!(sync_status["last_succeeded"]["state"], "succeeded");
+    assert_eq!(
+        sync_status["last_succeeded_sync_run"]["id"],
+        succeeded_sync_run.id
+    );
+    assert_eq!(sync_status["last_succeeded_sync_run"]["state"], "succeeded");
     test_database.drop_schema().await;
 }
 
@@ -457,9 +463,9 @@ async fn a_sync_saves_in_postgres_as_many_work_items_as_it_counts() {
     assert_eq!(
         sync_run.counts,
         Some(SyncCounts {
-            work_items: 2,
-            label_changes: 2,
-            merge_requests: 2
+            work_item_count: 2,
+            label_change_count: 2,
+            merge_request_count: 2
         })
     );
     assert_eq!(work_item::count(&test_database.pool).await.unwrap(), 2);

@@ -9,7 +9,7 @@ work_item_count: number,
 /**
  * It holds more than its capacity; never when no capacity is set.
  */
-overflowing: boolean, 
+is_overflowing: boolean, 
 /**
  * Highest priority first (items without a priority last), then the longest stored, then by work item id.
  */

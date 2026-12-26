@@ -6,7 +6,7 @@
 export type PlacedFault = { message: string, 
 /**
  * The keys and list positions (from 0) leading to the place from the top of the written configuration, for example
- * `["lines", "development", "steps", 1, "places"]`. A fault between two things is at the one written later; a
+ * `["lines", "development", "steps", 1, "place_count"]`. A fault between two things is at the one written later; a
  * fault of no single field is at the thing itself, and one of the whole configuration at the empty list.
  */
 place: (string | number)[], };

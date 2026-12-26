@@ -3,4 +3,4 @@
 /**
  * Where the items of a line go once they leave its last step.
  */
-export type LineDestination = { "kind": "feeds", line: string, } | { "kind": "ends_at", state: string, };
+export type LineDestination = { "kind": "feeds", line_key: string, } | { "kind": "ends_at", final_state: string, };

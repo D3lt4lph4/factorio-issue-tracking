@@ -17,10 +17,10 @@ pub fn line(key: &str) -> Line {
         main_label: Label::from(format!("cat::{key}")),
         only: None,
         group: None,
-        parked: vec![],
+        parked_tanks: vec![],
         ships_by: Shipping::Rocket,
         destination: LineDestination::EndsAt {
-            state: "done".to_string(),
+            final_state: "done".to_string(),
         },
     }
 }
@@ -44,7 +44,7 @@ impl LineBuilder for Line {
         self.steps.push(Step {
             name: "Step".to_string(),
             label: Label::from(label),
-            places: 1,
+            place_count: 1,
             expected_days: 1.0,
             requires: vec![],
         });
@@ -76,7 +76,7 @@ impl LineBuilder for Line {
 
     fn feeding(mut self, target_line_key: &str) -> Line {
         self.destination = LineDestination::Feeds {
-            line: target_line_key.to_string(),
+            line_key: target_line_key.to_string(),
         };
         self
     }

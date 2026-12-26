@@ -13,10 +13,10 @@ pub enum WorkItemPlace {
     Waiting,
 }
 
-/// The work items of a station with their place: the oldest entry first (then by id), the first `places` in work.
+/// The work items of a station with their place: the oldest entry first (then by id), the first `place_count` in work.
 pub fn work_items_with_place(
     mut work_items_at_step: Vec<WorkItemAtStep>,
-    places: u32,
+    place_count: u32,
 ) -> Vec<(WorkItemAtStep, WorkItemPlace)> {
     work_items_at_step.sort_by_key(|work_item_at_step: &WorkItemAtStep<'_>| {
         let work_item_id: i64 = work_item_at_step.work_item_with_history.work_item.id;
@@ -27,7 +27,7 @@ pub fn work_items_with_place(
         .enumerate()
         .map(
             |(arrival_index, work_item_at_step): (usize, WorkItemAtStep<'_>)| {
-                let work_item_place: WorkItemPlace = if arrival_index < places as usize {
+                let work_item_place: WorkItemPlace = if arrival_index < place_count as usize {
                     WorkItemPlace::InWork
                 } else {
                     WorkItemPlace::Waiting
@@ -50,7 +50,7 @@ mod tests {
     type Arrival = (i64, DateTime<Utc>);
 
     /// The ids and places at a station with that many places.
-    fn places_of(arrivals: &[Arrival], places: u32) -> Vec<(i64, WorkItemPlace)> {
+    fn places_of(arrivals: &[Arrival], place_count: u32) -> Vec<(i64, WorkItemPlace)> {
         let work_items: Vec<WorkItem> = arrivals
             .iter()
             .map(|&(work_item_id, _): &(i64, DateTime<Utc>)| work_item(work_item_id))
@@ -67,7 +67,7 @@ mod tests {
                 )| { at_first_step(work_item_with_history, entered_at) },
             )
             .collect();
-        work_items_with_place(work_items_at_step, places)
+        work_items_with_place(work_items_at_step, place_count)
             .into_iter()
             .map(
                 |(work_item_at_step, work_item_place): (WorkItemAtStep<'_>, WorkItemPlace)| {
@@ -89,9 +89,9 @@ mod tests {
             (FIRST_ID, december(8)),
             (SECOND_ID, december(9)),
         ];
-        let places: u32 = 2;
+        let place_count: u32 = 2;
         assert_eq!(
-            places_of(&arrivals, places),
+            places_of(&arrivals, place_count),
             vec![
                 (FIRST_ID, WorkItemPlace::InWork),
                 (SECOND_ID, WorkItemPlace::InWork),
@@ -106,11 +106,11 @@ mod tests {
         const HIGHER_ID: i64 = 5;
 
         let same_instant: DateTime<Utc> = december(8);
-        let places: u32 = 1;
+        let place_count: u32 = 1;
         assert_eq!(
             places_of(
                 &[(HIGHER_ID, same_instant), (LOWER_ID, same_instant)],
-                places
+                place_count
             ),
             vec![
                 (LOWER_ID, WorkItemPlace::InWork),
@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn a_station_without_work_items_places_none() {
-        let places: u32 = 2;
-        assert!(places_of(&[], places).is_empty());
+        let place_count: u32 = 2;
+        assert!(places_of(&[], place_count).is_empty());
     }
 }

@@ -17,8 +17,8 @@ pub async fn sync_status(State(app_state): State<AppState>) -> Result<Json<SyncS
             .await
             .map_err(sync_status_not_loaded)?;
     Ok(Json(SyncStatus {
-        latest: latest_sync_run,
-        last_succeeded: last_succeeded_sync_run,
+        latest_sync_run,
+        last_succeeded_sync_run,
     }))
 }
 

@@ -37,7 +37,9 @@ impl SimulatedLine {
 
 fn fed_line_index(floor_configuration: &FloorConfiguration, line: &Line) -> Option<usize> {
     match &line.destination {
-        LineDestination::Feeds { line: fed_line_key } => floor_configuration
+        LineDestination::Feeds {
+            line_key: fed_line_key,
+        } => floor_configuration
             .lines
             .iter()
             .position(|other_line: &Line| &other_line.key == fed_line_key),

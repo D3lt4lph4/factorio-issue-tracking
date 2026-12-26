@@ -13,7 +13,7 @@ pub enum SyncRunStart {
     AlreadyRunning(SyncRun),
 }
 
-const SYNC_RUN_COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_items_synced, label_changes_synced, merge_requests_synced";
+const SYNC_RUN_COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_item_count, label_change_count, merge_request_count";
 
 /// Records a run as running, unless one is already running (then that one is returned).
 pub async fn start(database: &PgPool) -> Result<SyncRunStart, StoreError> {
@@ -48,14 +48,14 @@ pub async fn finish_succeeded(
     let while_recording =
         || StoreError::while_doing(format!("recording sync run {sync_run_id} as succeeded"));
     let work_item_count: i32 =
-        count_as_sql_integer(sync_counts.work_items).map_err(while_recording())?;
+        count_as_sql_integer(sync_counts.work_item_count).map_err(while_recording())?;
     let label_change_count: i32 =
-        count_as_sql_integer(sync_counts.label_changes).map_err(while_recording())?;
+        count_as_sql_integer(sync_counts.label_change_count).map_err(while_recording())?;
     let merge_request_count: i32 =
-        count_as_sql_integer(sync_counts.merge_requests).map_err(while_recording())?;
+        count_as_sql_integer(sync_counts.merge_request_count).map_err(while_recording())?;
     sqlx::query(&format!(
         "UPDATE sync_run SET state = $5, finished_at = now(), error_message = NULL,
-             work_items_synced = $2, label_changes_synced = $3, merge_requests_synced = $4
+             work_item_count = $2, label_change_count = $3, merge_request_count = $4
          WHERE id = $1 RETURNING {SYNC_RUN_COLUMNS}"
     ))
     .bind(sync_run_id)
@@ -147,15 +147,17 @@ fn from_row(row: PgRow) -> Result<SyncRun, sqlx::Error> {
 
 /// A run has its three counts once it succeeded, and none before.
 fn counts_of_row(row: &PgRow) -> Result<Option<SyncCounts>, sqlx::Error> {
-    let work_item_count: Option<u32> = count_in_column(row, "work_items_synced")?;
-    let label_change_count: Option<u32> = count_in_column(row, "label_changes_synced")?;
-    let merge_request_count: Option<u32> = count_in_column(row, "merge_requests_synced")?;
+    let work_item_count: Option<u32> = count_in_column(row, "work_item_count")?;
+    let label_change_count: Option<u32> = count_in_column(row, "label_change_count")?;
+    let merge_request_count: Option<u32> = count_in_column(row, "merge_request_count")?;
     match (work_item_count, label_change_count, merge_request_count) {
-        (Some(work_items), Some(label_changes), Some(merge_requests)) => Ok(Some(SyncCounts {
-            work_items,
-            label_changes,
-            merge_requests,
-        })),
+        (Some(work_item_count), Some(label_change_count), Some(merge_request_count)) => {
+            Ok(Some(SyncCounts {
+                work_item_count,
+                label_change_count,
+                merge_request_count,
+            }))
+        }
         (None, None, None) => Ok(None),
         _ => Err(sqlx::Error::Decode(
             "the sync run holds only some of its three counts".into(),

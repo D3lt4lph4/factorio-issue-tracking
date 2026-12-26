@@ -8,8 +8,8 @@ export type SyncStatus = {
 /**
  * `None` when no run started yet.
  */
-latest: SyncRun | null, 
+latest_sync_run: SyncRun | null, 
 /**
  * `None` when no run succeeded yet.
  */
-last_succeeded: SyncRun | null, };
+last_succeeded_sync_run: SyncRun | null, };

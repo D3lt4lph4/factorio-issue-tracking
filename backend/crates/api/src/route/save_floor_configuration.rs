@@ -22,7 +22,7 @@ const ROUTE: &str = "PUT /api/floor-configuration/written";
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct ConfigurationRefusal {
-    pub error: String,
+    pub error_message: String,
     /// At least one.
     pub placed_faults: Vec<PlacedFault>,
 }
@@ -65,7 +65,7 @@ fn refused(placed_faults: Vec<PlacedFault>) -> SaveConfigurationError {
         tracing::warn!("{ROUTE}: checking the configuration to save, not saved: {placed_fault}");
     }
     SaveConfigurationError::Refused(ConfigurationRefusal {
-        error: "The configuration was not saved: it has faults.".to_string(),
+        error_message: "The configuration was not saved: it has faults.".to_string(),
         placed_faults,
     })
 }

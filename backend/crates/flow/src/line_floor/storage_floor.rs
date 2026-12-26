@@ -27,7 +27,7 @@ pub struct StorageFloor {
     /// How many items it holds.
     pub work_item_count: u32,
     /// It holds more than its capacity; never when no capacity is set.
-    pub overflowing: bool,
+    pub is_overflowing: bool,
     /// Highest priority first (items without a priority last), then the longest stored, then by work item id.
     pub stored_work_items: Vec<StoredWorkItem>,
 }
@@ -78,7 +78,7 @@ pub fn storage_floor(
         label: storage.label.clone(),
         capacity: storage.capacity,
         work_item_count: stored_work_item_count,
-        overflowing: storage
+        is_overflowing: storage
             .capacity
             .is_some_and(|capacity: u32| stored_work_item_count > capacity),
         stored_work_items,
@@ -292,7 +292,7 @@ mod tests {
             &floor_configuration(vec![line]),
             &synced_floor_with_two_stored,
         )
-        .overflowing
+        .is_overflowing
     }
 
     #[test]
@@ -331,7 +331,7 @@ mod tests {
         assert_eq!(
             storage_floor.stored_work_items[0].work_item_warnings,
             vec![WorkItemWarning::CheckFailed {
-                check: "Task".to_string()
+                check_name: "Task".to_string()
             }]
         );
     }

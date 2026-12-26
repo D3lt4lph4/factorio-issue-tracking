@@ -103,7 +103,7 @@ mod tests {
         "factories": [{ "name": "Main", "zone": "A1" }],
         "lines": { "development": {
             "name": "Development", "factory": "Main", "main_label": "cat::dev", "ends_at": "released",
-            "steps": [{ "name": "Doing", "label": "dev::doing", "places": 1, "expected_days": 1 }]
+            "steps": [{ "name": "Doing", "label": "dev::doing", "place_count": 1, "expected_days": 1 }]
         } }
     }"#;
 

@@ -335,10 +335,10 @@ mod tests {
             main_label: Label::from("cat::development"),
             only: None,
             group: None,
-            parked: vec![],
+            parked_tanks: vec![],
             ships_by: Shipping::Rocket,
             destination: LineDestination::EndsAt {
-                state: "released".to_string(),
+                final_state: "released".to_string(),
             },
         }
     }

@@ -25,7 +25,7 @@ pub struct StationFloor {
     pub station_state: StationState,
     /// The belt before the station.
     pub belt_state: BeltState,
-    /// Oldest entry first; the first `places` are in work, the rest wait on the belt.
+    /// Oldest entry first; the first `place_count` are in work, the rest wait on the belt.
     pub floor_work_items: Vec<FloorWorkItem>,
     /// Items lacking a merge request or a reviewer the step requires.
     pub work_item_count_lacking_requirement: u32,
@@ -90,7 +90,7 @@ fn floor_work_items(
         work_items_at_step(positioned_floor, step_address).collect(),
         step_address
             .step_in(positioned_floor.floor_configuration)
-            .places,
+            .place_count,
     )
     .into_iter()
     .map(
@@ -226,7 +226,7 @@ mod tests {
         let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
         let storage_floor: &StorageFloor = dev_line_floor.storage_floor.as_ref().unwrap();
         assert_eq!(Some(storage_floor.work_item_count), storage_floor.capacity);
-        assert!(!storage_floor.overflowing);
+        assert!(!storage_floor.is_overflowing);
     }
 
     #[test]
@@ -277,7 +277,13 @@ mod tests {
             &synced_floor_of(&work_items),
         );
         let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
-        assert!(dev_line_floor.storage_floor.as_ref().unwrap().overflowing);
+        assert!(
+            dev_line_floor
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .is_overflowing
+        );
         assert_eq!(
             station_of_step(&floor_snapshot, "spec::draft").station_state,
             StationState::Running

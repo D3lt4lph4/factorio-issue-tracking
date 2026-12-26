@@ -88,15 +88,15 @@ mod tests {
         ],
         "lines": {
             "zeta": { "name": "Zeta", "main_label": "cat::zeta", "factory": "Down", "ships_by": "train", "ends_at": "done", "group": "Ours",
-                "steps": [{ "name": "Doing", "label": "zeta::doing", "places": 1, "expected_days": 1 }] },
+                "steps": [{ "name": "Doing", "label": "zeta::doing", "place_count": 1, "expected_days": 1 }] },
             "mail": { "name": "Mail", "main_label": "cat::mail", "factory": "Up", "ships_by": "train", "flows": "up", "ends_at": "done",
-                "steps": [{ "name": "Doing", "label": "mail::doing", "places": 1, "expected_days": 1 }] },
+                "steps": [{ "name": "Doing", "label": "mail::doing", "place_count": 1, "expected_days": 1 }] },
             "development": { "name": "Development", "main_label": "cat::development", "factory": "Main", "ends_at": "released",
-                "steps": [{ "name": "Doing", "label": "dev::doing", "places": 1, "expected_days": 1 }] },
+                "steps": [{ "name": "Doing", "label": "dev::doing", "place_count": 1, "expected_days": 1 }] },
             "calls": { "name": "Calls", "main_label": "cat::calls", "factory": " Up ", "ships_by": "train", "flows": "up", "ends_at": "done",
-                "steps": [{ "name": "Doing", "label": "calls::doing", "places": 1, "expected_days": 1 }] },
+                "steps": [{ "name": "Doing", "label": "calls::doing", "place_count": 1, "expected_days": 1 }] },
             "alpha": { "name": "Alpha", "main_label": "cat::alpha", "factory": "Down", "ships_by": "train", "flows": "down", "ends_at": "done",
-                "steps": [{ "name": "Doing", "label": "alpha::doing", "places": 1, "expected_days": 1 }] }
+                "steps": [{ "name": "Doing", "label": "alpha::doing", "place_count": 1, "expected_days": 1 }] }
         }
     }"#;
 

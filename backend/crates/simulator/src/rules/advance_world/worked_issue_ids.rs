@@ -9,7 +9,7 @@ pub fn worked_issue_ids(
     step_address: StepAddress,
 ) -> Vec<i64> {
     let mut issue_ids: Vec<i64> = world.open_issue_ids_at_step(gitlab_layout, step_address);
-    issue_ids.truncate(gitlab_layout.step_at(step_address).places as usize);
+    issue_ids.truncate(gitlab_layout.step_at(step_address).place_count as usize);
     issue_ids
 }
 

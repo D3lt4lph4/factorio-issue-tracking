@@ -4,7 +4,7 @@ import type { PlacedFault } from "./PlacedFault";
 /**
  * Why a configuration was not saved: its faults, each with its place.
  */
-export type ConfigurationRefusal = { error: string, 
+export type ConfigurationRefusal = { error_message: string, 
 /**
  * At least one.
  */

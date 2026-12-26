@@ -51,7 +51,7 @@ impl ConfiguredLine<'_> {
 
     pub fn parked_tank_index(&self, parked_label: &str) -> usize {
         self.line
-            .parked
+            .parked_tanks
             .iter()
             .position(|parked_tank: &ParkedTank| parked_tank.label.as_str() == parked_label)
             .unwrap()

@@ -32,7 +32,7 @@ pub enum SyncState {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SyncCounts {
-    pub work_items: u32,
-    pub label_changes: u32,
-    pub merge_requests: u32,
+    pub work_item_count: u32,
+    pub label_change_count: u32,
+    pub merge_request_count: u32,
 }

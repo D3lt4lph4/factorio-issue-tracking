@@ -10,7 +10,7 @@ use crate::configuration_in_force::FaultyConfiguration;
 #[derive(Debug)]
 pub struct ApiError {
     pub status: StatusCode,
-    pub message: String,
+    pub error_message: String,
 }
 
 /// What a route was doing when it failed, for the log, and what the user is told about it.
@@ -35,7 +35,7 @@ impl ApiError {
         tracing::error!("{route}: {action}: {cause}");
         Self {
             status: StatusCode::INTERNAL_SERVER_ERROR,
-            message: format!(
+            error_message: format!(
                 "{user_message} (see the server log at {} UTC).",
                 Utc::now().format("%H:%M:%S")
             ),
@@ -47,13 +47,17 @@ impl ApiError {
         tracing::warn!("{route}: reading the configuration in force: {faulty_configuration}");
         Self {
             status: StatusCode::SERVICE_UNAVAILABLE,
-            message: faulty_configuration.to_string(),
+            error_message: faulty_configuration.to_string(),
         }
     }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.status, Json(json!({ "error": self.message }))).into_response()
+        (
+            self.status,
+            Json(json!({ "error_message": self.error_message })),
+        )
+            .into_response()
     }
 }

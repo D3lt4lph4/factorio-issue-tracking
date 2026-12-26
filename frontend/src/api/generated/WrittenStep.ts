@@ -3,4 +3,4 @@
 /**
  * One stage of a line.
  */
-export type WrittenStep = { name: string, label: string, places: number, expected_days: number, requires: Array<string>, };
+export type WrittenStep = { name: string, label: string, place_count: number, expected_days: number, requires: Array<string>, };

@@ -146,7 +146,7 @@ lines:
     name: Development
     factory: Main
     main_label: "cat::dev"
-    steps: [{ name: Doing, label: "dev::doing", places: 1, expected_days: 1, requires: [reviewer] }]
+    steps: [{ name: Doing, label: "dev::doing", place_count: 1, expected_days: 1, requires: [reviewer] }]
     ends_at: released
   support:
     name: Support
@@ -154,7 +154,7 @@ lines:
     main_label: "cat::support"
     only: { client: haropa }
     storage: { name: Backlog, label: "support::backlog", capacity: 3 }
-    steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }]
+    steps: [{ name: Doing, label: "support::doing", place_count: 1, expected_days: 1 }]
     ends_at: resolved
 checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
 "#;
@@ -186,7 +186,10 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
                 ("groups: [acme]", "groups: [acme, /acme]"),
                 ("source: epic", "source: tarot"),
                 ("zone: B1", "zone: 1B"),
-                ("places: 1, expected_days: 1", "places: 0, expected_days: 0"),
+                (
+                    "place_count: 1, expected_days: 1",
+                    "place_count: 0, expected_days: 0"
+                ),
                 ("capacity: 3", "capacity: 0"),
                 (", label: Haropa", ""),
                 ("pattern: \"TASK\"", "pattern: \"(\""),
@@ -195,7 +198,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
                 "gitlab.groups[1]",
                 "features.source",
                 "factories[1].zone",
-                "lines.development.steps[0].places",
+                "lines.development.steps[0].place_count",
                 "lines.development.steps[0].expected_days",
                 "lines.support.storage.capacity",
                 "clients.haropa",

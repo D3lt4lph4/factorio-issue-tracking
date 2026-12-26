@@ -12,12 +12,13 @@ pub fn validate_feature_source(
     match written_feature_source.source.as_str() {
         "epic" => Ok(FeatureSource::Epic),
         "parent" => Ok(FeatureSource::Parent),
-        "label_prefix" => match &written_feature_source.prefix {
-            Some(prefix) if !prefix.is_empty() => Ok(FeatureSource::LabelPrefix {
-                prefix: prefix.clone(),
+        "label_prefix" => match &written_feature_source.label_prefix {
+            Some(label_prefix) if !label_prefix.is_empty() => Ok(FeatureSource::LabelPrefix {
+                label_prefix: label_prefix.clone(),
             }),
             _ => Err(vec![
-                ConfigurationFault::LabelPrefixWithoutPrefix.at(features_place.key("prefix")),
+                ConfigurationFault::FeatureSourceWithoutLabelPrefix
+                    .at(features_place.key("label_prefix")),
             ]),
         },
         unknown_feature_source => Err(vec![
@@ -34,11 +35,11 @@ mod tests {
     use super::*;
     use crate::test_refused_configuration::RefusedConfiguration;
 
-    /// A feature source of that name, without a prefix.
+    /// A feature source of that name, without a label prefix.
     fn written_feature_source(source: &str) -> WrittenFeatureSource {
         WrittenFeatureSource {
             source: source.to_string(),
-            prefix: None,
+            label_prefix: None,
         }
     }
 
@@ -51,25 +52,25 @@ mod tests {
     }
 
     #[test]
-    fn features_told_by_a_label_prefix_without_the_prefix_are_rejected() {
+    fn features_told_by_a_label_prefix_without_naming_it_are_rejected() {
         let configuration_fault: ConfigurationFault =
             validate_feature_source(&written_feature_source("label_prefix")).only_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::LabelPrefixWithoutPrefix
+            ConfigurationFault::FeatureSourceWithoutLabelPrefix
         ));
     }
 
     #[test]
-    fn features_told_by_a_label_prefix_keep_the_prefix() {
+    fn features_told_by_a_label_prefix_keep_it() {
         let written_feature_source: WrittenFeatureSource = WrittenFeatureSource {
-            prefix: Some("feature::".to_string()),
+            label_prefix: Some("feature::".to_string()),
             ..written_feature_source("label_prefix")
         };
         assert_eq!(
             validate_feature_source(&written_feature_source).unwrap(),
             FeatureSource::LabelPrefix {
-                prefix: "feature::".to_string()
+                label_prefix: "feature::".to_string()
             }
         );
     }

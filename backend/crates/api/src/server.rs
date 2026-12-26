@@ -60,7 +60,7 @@ mod tests {
                 "factories": [{ "name": "Main", "zone": "A1" }],
                 "lines": { "development": {
                     "name": "Development", "factory": "Main", "main_label": "cat::dev", "ends_at": "released",
-                    "steps": [{ "name": "Doing", "label": "dev::doing", "places": 1, "expected_days": 1 }]
+                    "steps": [{ "name": "Doing", "label": "dev::doing", "place_count": 1, "expected_days": 1 }]
                 } }
             }"#
             .to_string(),
@@ -101,7 +101,7 @@ mod tests {
         let (status, body): (StatusCode, Value) = answer_to(request).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert!(
-            body["error"]
+            body["error_message"]
                 .as_str()
                 .unwrap()
                 .contains("GitLab is not configured")

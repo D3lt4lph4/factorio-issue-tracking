@@ -16,4 +16,4 @@ factory?: string,
 /**
  * Required; left out, it is reported with the name of the line.
  */
-main_label?: string, only?: WrittenLineOnly, ships_by?: string, group?: string, steps: Array<WrittenStep>, exits: Array<WrittenExit>, storage?: WrittenStorage, parked: Array<WrittenParkedTank>, feeds?: string, ends_at?: string, };
+main_label?: string, only?: WrittenLineOnly, ships_by?: string, group?: string, steps: Array<WrittenStep>, exits: Array<WrittenExit>, storage?: WrittenStorage, parked_tanks: Array<WrittenParkedTank>, feeds?: string, ends_at?: string, };

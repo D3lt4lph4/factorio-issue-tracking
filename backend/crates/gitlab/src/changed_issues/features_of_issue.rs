@@ -24,13 +24,13 @@ impl<'a> ReadableFeatureSource<'a> {
     pub(crate) fn of(feature_source: &'a FeatureSource) -> Result<Self, GitlabError> {
         match feature_source {
             FeatureSource::Epic => Ok(Self::Epic),
-            FeatureSource::LabelPrefix { prefix } => Ok(Self::LabelPrefix(prefix)),
+            FeatureSource::LabelPrefix { label_prefix } => Ok(Self::LabelPrefix(label_prefix)),
             FeatureSource::Parent => Err(GitlabError::ParentFeatureSourceNotSupported),
         }
     }
 }
 
-/// The features of an issue: its epic, or its labels starting with the prefix (the title is the rest of the label).
+/// The features of an issue: its epic, or its labels starting with the label prefix (the title is the rest of the label).
 pub(crate) fn features_of_issue(
     readable_feature_source: &ReadableFeatureSource,
     epic_json: Option<&EpicJson>,
@@ -38,9 +38,9 @@ pub(crate) fn features_of_issue(
 ) -> Vec<FeatureAtSource> {
     match readable_feature_source {
         ReadableFeatureSource::Epic => epic_json.map(feature_of_epic).into_iter().collect(),
-        ReadableFeatureSource::LabelPrefix(prefix) => labels
+        ReadableFeatureSource::LabelPrefix(label_prefix) => labels
             .iter()
-            .filter_map(|label: &Label| feature_of_label(label, prefix))
+            .filter_map(|label: &Label| feature_of_label(label, label_prefix))
             .collect(),
     }
 }
@@ -54,9 +54,9 @@ fn feature_of_epic(epic_json: &EpicJson) -> FeatureAtSource {
     }
 }
 
-/// `None` for a label without the prefix, or holding nothing after it.
-fn feature_of_label(label: &Label, prefix: &str) -> Option<FeatureAtSource> {
-    let title: &str = label.after_prefix(prefix)?;
+/// `None` for a label without the label prefix, or holding nothing after it.
+fn feature_of_label(label: &Label, label_prefix: &str) -> Option<FeatureAtSource> {
+    let title: &str = label.after_prefix(label_prefix)?;
     if title.is_empty() {
         return None;
     }

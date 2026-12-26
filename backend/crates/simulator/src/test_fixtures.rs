@@ -25,8 +25,8 @@ lines:
     factory: Main
     main_label: "cat::functional"
     steps:
-      - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
-      - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
+      - { name: Drafting,   label: "functional::draft",      place_count: 2, expected_days: 5 }
+      - { name: Validation, label: "functional::validation", place_count: 2, expected_days: 3 }
     feeds: development
     exits:
       - { name: Closed without development, label: "functional::no-dev" }
@@ -35,15 +35,15 @@ lines:
     factory: Main
     main_label: "cat::bug"
     steps:
-      - { name: Triage,   label: "bug::triage",   places: 2, expected_days: 1 }
-      - { name: Analysis, label: "bug::analysis", places: 2, expected_days: 2 }
+      - { name: Triage,   label: "bug::triage",   place_count: 2, expected_days: 1 }
+      - { name: Analysis, label: "bug::analysis", place_count: 2, expected_days: 2 }
     feeds: development
   technical:
     name: Technical requirements
     factory: Main
     main_label: "cat::technical"
     steps:
-      - { name: Drafting, label: "technical::draft", places: 2, expected_days: 4 }
+      - { name: Drafting, label: "technical::draft", place_count: 2, expected_days: 4 }
     feeds: development
   development:
     name: Development
@@ -51,10 +51,10 @@ lines:
     main_label: "cat::dev"
     storage: { name: Backlog, label: "dev::backlog", capacity: 150 }
     steps:
-      - { name: Doing,   label: "dev::doing",   places: 4, expected_days: 4 }
-      - { name: Review,  label: "dev::review",  places: 2, expected_days: 2, requires: [merge_request, reviewer] }
-      - { name: Test,    label: "dev::test",    places: 2, expected_days: 2 }
-      - { name: Release, label: "dev::release", places: 1, expected_days: 1 }
+      - { name: Doing,   label: "dev::doing",   place_count: 4, expected_days: 4 }
+      - { name: Review,  label: "dev::review",  place_count: 2, expected_days: 2, requires: [merge_request, reviewer] }
+      - { name: Test,    label: "dev::test",    place_count: 2, expected_days: 2 }
+      - { name: Release, label: "dev::release", place_count: 1, expected_days: 1 }
     ends_at: released
 checks:
   - { name: Task identifier, applies_to: all, pattern: "TASK-\\d+" }
@@ -106,7 +106,7 @@ pub fn example_layout() -> GitlabLayout {
 pub fn example_layout_with_label_prefix_features() -> GitlabLayout {
     layout_from_yaml(&FLOOR_CONFIGURATION_YAML.replace(
         "source: epic",
-        "source: label_prefix\n  prefix: \"feature::\"",
+        "source: label_prefix\n  label_prefix: \"feature::\"",
     ))
 }
 

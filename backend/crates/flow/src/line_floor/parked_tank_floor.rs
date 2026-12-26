@@ -26,7 +26,7 @@ pub fn parked_tank_floors(
     line_index: usize,
 ) -> Vec<ParkedFloor> {
     positioned_floor.floor_configuration.lines[line_index]
-        .parked
+        .parked_tanks
         .iter()
         .enumerate()
         .map(|(parked_tank_index, parked_tank): (usize, &ParkedTank)| {

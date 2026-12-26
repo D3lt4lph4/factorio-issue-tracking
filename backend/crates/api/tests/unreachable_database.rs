@@ -63,8 +63,8 @@ fn get(route_path: &str) -> Request<Body> {
 /// The whole answer is compared, but for the time: it holds no text of the database driver.
 fn assert_tells_only(body: &Value, user_message: &str) {
     let keys: Vec<&String> = body.as_object().unwrap().keys().collect();
-    assert_eq!(keys, ["error"]);
-    let user_message_with_time_as_zeros: String = body["error"]
+    assert_eq!(keys, ["error_message"]);
+    let user_message_with_time_as_zeros: String = body["error_message"]
         .as_str()
         .unwrap()
         .replace(|character: char| character.is_ascii_digit(), "0");

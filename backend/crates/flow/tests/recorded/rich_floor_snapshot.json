@@ -190,11 +190,11 @@
               "work_item_warnings": [
                 {
                   "kind": "check_failed",
-                  "check": "Task identifier"
+                  "check_name": "Task identifier"
                 },
                 {
                   "kind": "check_failed",
-                  "check": "Repository named"
+                  "check_name": "Repository named"
                 },
                 {
                   "kind": "no_due_date"
@@ -551,7 +551,7 @@
         "label": "dev::backlog",
         "capacity": 3,
         "work_item_count": 5,
-        "overflowing": true,
+        "is_overflowing": true,
         "stored_work_items": [
           {
             "work_item_id": 304,
@@ -610,7 +610,7 @@
             "work_item_warnings": [
               {
                 "kind": "check_failed",
-                "check": "Task identifier"
+                "check_name": "Task identifier"
               }
             ]
           },
@@ -759,7 +759,7 @@
         "label": "support::inbox",
         "capacity": 10,
         "work_item_count": 0,
-        "overflowing": false,
+        "is_overflowing": false,
         "stored_work_items": []
       }
     },
@@ -859,7 +859,7 @@
         "label": "support::inbox",
         "capacity": 10,
         "work_item_count": 1,
-        "overflowing": false,
+        "is_overflowing": false,
         "stored_work_items": [
           {
             "work_item_id": 403,
@@ -956,7 +956,7 @@
         "label": "support::inbox",
         "capacity": 10,
         "work_item_count": 1,
-        "overflowing": false,
+        "is_overflowing": false,
         "stored_work_items": [
           {
             "work_item_id": 405,
@@ -1079,7 +1079,7 @@
         "label": "ops::planned",
         "capacity": null,
         "work_item_count": 1,
-        "overflowing": false,
+        "is_overflowing": false,
         "stored_work_items": [
           {
             "work_item_id": 503,

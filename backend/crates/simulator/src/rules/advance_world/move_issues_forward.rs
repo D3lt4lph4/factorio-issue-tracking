@@ -25,7 +25,7 @@ pub fn move_issues_forward(world: &mut World, gitlab_layout: &GitlabLayout, now:
             };
             let move_chance_percent: usize = move_chance_percent(&line.steps[step_index]);
             let maximum_issue_count_at_next_step: usize =
-                line.steps[step_index + 1].places as usize + MAXIMUM_ISSUE_COUNT_ON_BELT;
+                line.steps[step_index + 1].place_count as usize + MAXIMUM_ISSUE_COUNT_ON_BELT;
             let mut issue_count_at_next_step: usize = world
                 .open_issue_ids_at_step(gitlab_layout, to_step_address)
                 .len();

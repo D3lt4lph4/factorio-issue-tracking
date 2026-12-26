@@ -19,12 +19,12 @@ pub enum ConfigurationFault {
         second_use: String,
     },
     #[error(
-        "step `{step_name}` of line `{line_key}` has places = {places}; places must be at least 1"
+        "step `{step_name}` of line `{line_key}` has place_count = {place_count}; place_count must be at least 1"
     )]
-    PlacesBelowOne {
+    PlaceCountBelowOne {
         line_key: String,
         step_name: String,
-        places: u32,
+        place_count: u32,
     },
     #[error(
         "step `{step_name}` of line `{line_key}` has expected_days = {expected_days}; expected_days must be greater than 0"
@@ -122,9 +122,9 @@ pub enum ConfigurationFault {
     )]
     UnknownFeatureSource { feature_source: String },
     #[error(
-        "features source `label_prefix` requires a `prefix`, for example prefix: \"feature::\""
+        "features source `label_prefix` requires a `label_prefix`, for example label_prefix: \"feature::\""
     )]
-    LabelPrefixWithoutPrefix,
+    FeatureSourceWithoutLabelPrefix,
     #[error(
         "gitlab {section}: `{path}` is not a full path; use names separated by single slashes, for example example-group/sub-group"
     )]

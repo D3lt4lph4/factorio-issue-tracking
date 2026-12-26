@@ -31,7 +31,7 @@ pub fn validate_step(
     sound_unless(
         [
             named_label.faults(),
-            places_below_one(line_key, &step_place, written_step),
+            place_count_below_one(line_key, &step_place, written_step),
             expected_days_not_positive(line_key, &step_place, written_step),
             faults_of(&requires),
         ]
@@ -40,27 +40,27 @@ pub fn validate_step(
     Ok(Step {
         name: written_step.name.clone(),
         label,
-        places: written_step.places,
+        place_count: written_step.place_count,
         expected_days: written_step.expected_days,
         requires: requires?,
     })
 }
 
-fn places_below_one(
+fn place_count_below_one(
     line_key: &str,
     step_place: &ConfigurationPlace,
     written_step: &WrittenStep,
 ) -> Vec<PlacedFault> {
-    if written_step.places >= 1 {
+    if written_step.place_count >= 1 {
         return vec![];
     }
     vec![
-        ConfigurationFault::PlacesBelowOne {
+        ConfigurationFault::PlaceCountBelowOne {
             line_key: line_key.to_string(),
             step_name: written_step.name.clone(),
-            places: written_step.places,
+            place_count: written_step.place_count,
         }
-        .at(step_place.clone().key("places")),
+        .at(step_place.clone().key("place_count")),
     ]
 }
 

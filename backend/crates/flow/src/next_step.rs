@@ -20,7 +20,7 @@ pub fn next_step(
     }
     match &line.destination {
         LineDestination::EndsAt { .. } => None,
-        LineDestination::Feeds { line: line_key } => {
+        LineDestination::Feeds { line_key } => {
             let fed_line_index: usize = floor_configuration
                 .lines
                 .iter()

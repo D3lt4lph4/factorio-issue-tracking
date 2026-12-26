@@ -95,7 +95,7 @@ fn position_in_parked_tank(
 ) -> Option<WorkItemPosition> {
     let parked_tank_index: usize = holding_line
         .line
-        .parked
+        .parked_tanks
         .iter()
         .position(|parked_tank: &ParkedTank| work_item.labels.contains(&parked_tank.label))?;
     Some(WorkItemPosition::Parked {

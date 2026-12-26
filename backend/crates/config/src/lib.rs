@@ -7,10 +7,12 @@ mod config_error;
 mod configuration_fault;
 mod configuration_place;
 mod document_converted_to_this_version;
+mod earlier_keys_renamed;
 mod flows_moved_to_factories;
 mod gitlab_path;
 mod load_floor_configuration;
 mod placed_fault;
+mod renamed_key;
 mod stored_document;
 #[cfg(test)]
 mod test_factory;

@@ -129,7 +129,7 @@ fn specification_line() -> Line {
             label: Label::from("spec::no-dev"),
         }],
         destination: LineDestination::Feeds {
-            line: "development".to_string(),
+            line_key: "development".to_string(),
         },
         ..line_with_steps("specification", vec![step("spec::draft")])
     }
@@ -154,7 +154,7 @@ fn development_line() -> Line {
                 label: Label::from("dev::duplicate"),
             },
         ],
-        parked: vec![
+        parked_tanks: vec![
             ParkedTank {
                 name: "On hold".to_string(),
                 label: Label::from("dev::on-hold"),
@@ -169,7 +169,7 @@ fn development_line() -> Line {
             vec![
                 step("dev::doing"),
                 Step {
-                    places: 3,
+                    place_count: 3,
                     requires: vec![StepRequirement::MergeRequest, StepRequirement::Reviewer],
                     ..step("dev::review")
                 },
@@ -220,7 +220,7 @@ fn support_line() -> Line {
             capacity: Some(10),
             priority_prefix: "urgency::".to_string(),
         }),
-        parked: vec![ParkedTank {
+        parked_tanks: vec![ParkedTank {
             name: "Stale".to_string(),
             label: Label::from("support::stale"),
         }],
@@ -268,9 +268,9 @@ fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
         only: None,
         ships_by: Shipping::Rocket,
         group: None,
-        parked: vec![],
+        parked_tanks: vec![],
         destination: LineDestination::EndsAt {
-            state: "released".to_string(),
+            final_state: "released".to_string(),
         },
     }
 }
@@ -280,7 +280,7 @@ fn step(label: &str) -> Step {
     Step {
         name: format!("Step {label}"),
         label: Label::from(label),
-        places: 1,
+        place_count: 1,
         expected_days: 2.0,
         requires: vec![],
     }

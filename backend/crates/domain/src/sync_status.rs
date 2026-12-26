@@ -8,7 +8,7 @@ use crate::sync_run::SyncRun;
 #[ts(export)]
 pub struct SyncStatus {
     /// `None` when no run started yet.
-    pub latest: Option<SyncRun>,
+    pub latest_sync_run: Option<SyncRun>,
     /// `None` when no run succeeded yet.
-    pub last_succeeded: Option<SyncRun>,
+    pub last_succeeded_sync_run: Option<SyncRun>,
 }

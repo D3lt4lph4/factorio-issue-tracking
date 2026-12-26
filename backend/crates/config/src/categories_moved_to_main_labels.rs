@@ -3,6 +3,8 @@
 
 use serde_yaml_ng::{Mapping, Value};
 
+use crate::renamed_key::rename_key;
+
 const CATEGORY_KEY: &str = "category";
 const MAIN_LABEL_KEY: &str = "main_label";
 const ONLY_KEY: &str = "only";
@@ -22,7 +24,7 @@ pub fn document_with_main_labels(document: &str) -> Option<String> {
     }
     let main_label_priority: Vec<Value> = main_label_priority(written_lines);
     for written_line in written_lines.values_mut().filter_map(Value::as_mapping_mut) {
-        move_category_to_main_label(written_line);
+        rename_key(written_line, CATEGORY_KEY, MAIN_LABEL_KEY);
         remove_no_other_category(written_line);
     }
     if !main_label_priority.is_empty() {
@@ -70,21 +72,6 @@ fn main_label_priority(written_lines: &Mapping) -> Vec<Value> {
     main_label_priority
 }
 
-/// The main label takes the place of the category among the keys of the line.
-fn move_category_to_main_label(written_line: &mut Mapping) {
-    *written_line = std::mem::take(written_line)
-        .into_iter()
-        .map(|(key, written_value): (Value, Value)| {
-            let current_key: Value = if key.as_str() == Some(CATEGORY_KEY) {
-                MAIN_LABEL_KEY.into()
-            } else {
-                key
-            };
-            (current_key, written_value)
-        })
-        .collect();
-}
-
 /// Removes the whole `only` when it restricts nothing else.
 fn remove_no_other_category(written_line: &mut Mapping) {
     let Some(written_line_only): Option<&mut Mapping> = written_line
@@ -117,7 +104,7 @@ mod tests {
             .map(|(line_key, own_keys): &(&str, &str)| {
                 format!(
                     r#""{line_key}": {{ "name": "{line_key}", "factory": "Main", {own_keys} "ends_at": "done",
-                    "steps": [{{ "name": "Doing", "label": "{line_key}::doing", "places": 1, "expected_days": 0.5 }}] }}"#
+                    "steps": [{{ "name": "Doing", "label": "{line_key}::doing", "place_count": 1, "expected_days": 0.5 }}] }}"#
                 )
             })
             .collect();
@@ -290,10 +277,10 @@ mod tests {
     fn everything_else_is_left_as_it_was_in_the_same_order() {
         assert_eq!(
             document_with_main_labels(
-                r#"{"lines":{"zeta":{"name":"Zeta","category":"cat::zeta","steps":[{"expected_days":0.5,"places":1}]},"alpha":{"only":{"by_email":true,"no_other_category":false},"name":"Alpha"}},"features":{"source":"epic"}}"#
+                r#"{"lines":{"zeta":{"name":"Zeta","category":"cat::zeta","steps":[{"expected_days":0.5,"place_count":1}]},"alpha":{"only":{"by_email":true,"no_other_category":false},"name":"Alpha"}},"features":{"source":"epic"}}"#
             )
             .unwrap(),
-            r#"{"lines":{"zeta":{"name":"Zeta","main_label":"cat::zeta","steps":[{"expected_days":0.5,"places":1}]},"alpha":{"only":{"by_email":true},"name":"Alpha"}},"features":{"source":"epic"}}"#
+            r#"{"lines":{"zeta":{"name":"Zeta","main_label":"cat::zeta","steps":[{"expected_days":0.5,"place_count":1}]},"alpha":{"only":{"by_email":true},"name":"Alpha"}},"features":{"source":"epic"}}"#
         );
     }
 

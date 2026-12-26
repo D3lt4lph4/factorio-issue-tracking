@@ -46,9 +46,9 @@ pub async fn run_sync<S: IssueSource, T: SyncStore>(
         Ok(sync_counts) => {
             tracing::info!(
                 "sync run {sync_run_id} saved {} work items, {} label changes, {} merge requests",
-                sync_counts.work_items,
-                sync_counts.label_changes,
-                sync_counts.merge_requests
+                sync_counts.work_item_count,
+                sync_counts.label_change_count,
+                sync_counts.merge_request_count
             );
             sync_store.finish_succeeded(sync_run_id, sync_counts).await
         }
@@ -112,9 +112,9 @@ async fn issues_to_read<T: SyncStore>(
 }
 
 fn add_to_counts(sync_counts: &mut SyncCounts, synced_work_item: &SyncedWorkItem) {
-    sync_counts.work_items += 1;
-    sync_counts.label_changes += synced_work_item.label_changes.len() as u32;
-    sync_counts.merge_requests += synced_work_item.merge_requests.len() as u32;
+    sync_counts.work_item_count += 1;
+    sync_counts.label_change_count += synced_work_item.label_changes.len() as u32;
+    sync_counts.merge_request_count += synced_work_item.merge_requests.len() as u32;
 }
 
 async fn read_synced_work_item<S: IssueSource>(
@@ -205,9 +205,9 @@ mod tests {
         assert_eq!(
             sync_run.counts,
             Some(SyncCounts {
-                work_items: ISSUE_COUNT,
-                label_changes: ISSUE_COUNT,
-                merge_requests: ISSUE_COUNT
+                work_item_count: ISSUE_COUNT,
+                label_change_count: ISSUE_COUNT,
+                merge_request_count: ISSUE_COUNT
             })
         );
         assert!(sync_run.finished_at.is_some());
@@ -380,6 +380,6 @@ mod tests {
         let fake_source: FakeSource = FakeSource::with_issues(issues);
         let fake_store: FakeStore = FakeStore::default();
         let sync_run: SyncRun = sync_now(&fake_source, &fake_store).await.unwrap();
-        assert_eq!(sync_run.counts.unwrap().work_items, issue_count);
+        assert_eq!(sync_run.counts.unwrap().work_item_count, issue_count);
     }
 }
