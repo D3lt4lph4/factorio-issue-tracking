@@ -1,5 +1,5 @@
-//! A configuration using everything a floor can have: several factories, a line feeding another, storages, exits, parked tanks, categories,
-//! clients, lines restricted to some work items, a line shipping by train, checks and ore.
+//! A configuration using everything a floor can have: several factories, a line feeding another, storages, exits, parked tanks, a priority between main
+//! labels, clients, lines restricted to some work items, a line shipping by train, checks and ore.
 
 use factory_domain::check::Check;
 use factory_domain::client::Client;
@@ -59,6 +59,9 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
             bugs_line(),
             operations_line(),
         ],
+        main_label_priority: ["cat::dev", "cat::spec", "cat::support", "kind::bug"]
+            .map(Label::from)
+            .to_vec(),
         checks: vec![
             Check {
                 name: "Task identifier".to_string(),
@@ -120,7 +123,7 @@ pub fn rich_features() -> Vec<Feature> {
 /// Feeds the development line, whose first station is a bottleneck: its own station is blocked.
 fn specification_line() -> Line {
     Line {
-        category: Some(Label::from("cat::spec")),
+        main_label: Label::from("cat::spec"),
         exits: vec![Exit {
             name: "Closed without development".to_string(),
             label: Label::from("spec::no-dev"),
@@ -134,7 +137,7 @@ fn specification_line() -> Line {
 
 fn development_line() -> Line {
     Line {
-        category: Some(Label::from("cat::dev")),
+        main_label: Label::from("cat::dev"),
         storage: Some(Storage {
             name: "Backlog".to_string(),
             label: Label::from("dev::backlog"),
@@ -180,7 +183,7 @@ fn development_line() -> Line {
     }
 }
 
-/// The first of three belts of one process: only the e-mails of one client.
+/// The first of three lines of the main label `cat::support`: only the e-mails of one client.
 fn haropa_email_line() -> Line {
     Line {
         key: "haropa_email".to_string(),
@@ -189,30 +192,28 @@ fn haropa_email_line() -> Line {
         only: Some(LineOnly {
             client: Some("haropa".to_string()),
             by_email: Some(true),
-            no_other_category: false,
         }),
         ..support_line()
     }
 }
 
-/// The second belt: what the first leaves of the same client.
+/// The second: what is not an e-mail of the same client.
 fn haropa_line() -> Line {
     Line {
         key: "haropa".to_string(),
         name: "Haropa".to_string(),
         only: Some(LineOnly {
             client: Some("haropa".to_string()),
-            by_email: None,
-            no_other_category: false,
+            by_email: Some(false),
         }),
         ..support_line()
     }
 }
 
-/// The last belt: takes every support request the first two leave.
+/// The last: takes every support request the first two leave.
 fn support_line() -> Line {
     Line {
-        category: Some(Label::from("cat::support")),
+        main_label: Label::from("cat::support"),
         storage: Some(Storage {
             name: "Inbox".to_string(),
             label: Label::from("support::inbox"),
@@ -233,20 +234,15 @@ fn support_line() -> Line {
     }
 }
 
-/// Takes only the bugs that carry no category of another line.
+/// Its main label is the last of the priority: a bug that is also of another line is on that line.
 fn bugs_line() -> Line {
     Line {
-        category: Some(Label::from("kind::bug")),
-        only: Some(LineOnly {
-            client: None,
-            by_email: None,
-            no_other_category: true,
-        }),
+        main_label: Label::from("kind::bug"),
         ..line_with_steps("bugs", vec![step("bug::triage")])
     }
 }
 
-/// Names no category: holds any work item carrying one of its labels.
+/// Its main label is not in the priority.
 fn operations_line() -> Line {
     Line {
         storage: Some(Storage {
@@ -259,7 +255,7 @@ fn operations_line() -> Line {
     }
 }
 
-/// A line of the main factory that ends, with nothing optional.
+/// A line of the main factory that ends, with nothing optional. Its main label is `cat::` and its key.
 fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
     Line {
         key: key.to_string(),
@@ -268,7 +264,7 @@ fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
         steps,
         exits: vec![],
         storage: None,
-        category: None,
+        main_label: Label::from(format!("cat::{key}")),
         only: None,
         ships_by: Shipping::Rocket,
         group: None,

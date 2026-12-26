@@ -471,14 +471,14 @@ mod tests {
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
                 work_item(CLOSED_ON_DEV_ID)
-                    .labelled(&["dev::review"])
+                    .labelled(&["cat::dev", "dev::review"])
                     .planned_in(december_iteration())
                     .closed_on(december(8)),
                 work_item(OPEN_ON_DEV_ID)
-                    .labelled(&["dev::doing"])
+                    .labelled(&["cat::dev", "dev::doing"])
                     .planned_in(december_iteration()),
                 work_item(CLOSED_ON_SPEC_ID)
-                    .labelled(&["spec::draft"])
+                    .labelled(&["cat::spec", "spec::draft"])
                     .closed_on(december(8)),
             ]),
         )
@@ -538,7 +538,9 @@ mod tests {
             &spec_and_dev_floor_configuration(),
             &SyncedFloor {
                 label_changes: vec![
+                    added(work_item.id, "cat::spec", december(8)),
                     added(work_item.id, "spec::draft", december(8)),
+                    added(work_item.id, "cat::dev", december(9)),
                     added(work_item.id, "dev::doing", december(9)),
                 ],
                 ..synced_work_items(&[work_item])
@@ -549,7 +551,7 @@ mod tests {
     #[test]
     fn an_open_work_item_that_moved_on_to_the_next_line_is_in_no_rocket() {
         let open_work_item: WorkItem = any_work_item()
-            .labelled(&["dev::doing"])
+            .labelled(&["cat::dev", "dev::doing"])
             .planned_in(december_iteration());
         let floor_snapshot: FloorSnapshot = floor_after_moving_from_spec_to_dev(open_work_item);
         assert!(no_line_closed_a_work_item(&floor_snapshot));
@@ -563,7 +565,7 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_work_item_without_labels_is_only_in_the_rocket_of_the_line_of_its_last_step() {
+    fn a_closed_work_item_without_labels_is_only_in_the_rocket_of_the_last_line_it_was_on() {
         let closed_work_item: WorkItem = any_work_item()
             .planned_in(december_iteration())
             .closed_on(december(10));
@@ -582,7 +584,7 @@ mod tests {
     #[test]
     fn a_work_item_closed_through_an_exit_is_in_no_rocket() {
         let work_item_closed_through_exit: WorkItem = any_work_item()
-            .labelled(&["spec::draft", "spec::no-dev"])
+            .labelled(&["cat::spec", "spec::draft", "spec::no-dev"])
             .planned_in(december_iteration())
             .closed_on(december(8));
         assert!(no_line_closed_a_work_item(&floor_snapshot_of(
@@ -594,7 +596,7 @@ mod tests {
     #[test]
     fn a_work_item_closed_in_the_storage_is_in_no_rocket() {
         let work_item_closed_before_it_started: WorkItem = any_work_item()
-            .labelled(&["dev::backlog"])
+            .labelled(&["cat::dev", "dev::backlog"])
             .planned_in(december_iteration())
             .closed_on(december(8));
         assert!(no_line_closed_a_work_item(&floor_snapshot_of(
@@ -618,11 +620,11 @@ mod tests {
             &floor_configuration,
             &synced_work_items(&[
                 work_item(REFUSED_ID)
-                    .labelled(&["support::doing", "support::refused"])
+                    .labelled(&["cat::support", "support::doing", "support::refused"])
                     .planned_in(december_iteration())
                     .closed_on(december(8)),
                 work_item(ANSWERED_ID)
-                    .labelled(&["support::doing"])
+                    .labelled(&["cat::support", "support::doing"])
                     .planned_in(december_iteration())
                     .closed_on(december(8)),
             ]),
@@ -655,7 +657,7 @@ mod tests {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[any_work_item()
-                .labelled(&["dev::review"])
+                .labelled(&["cat::dev", "dev::review"])
                 .closed_on(december(8))]),
         );
         line_floor_of(&floor_snapshot, "dev").clone()

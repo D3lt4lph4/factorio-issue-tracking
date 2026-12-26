@@ -35,7 +35,7 @@ pub fn work_items_at_step<'a>(
         move |positioned_work_item: &PositionedWorkItem<'_>| match positioned_work_item
             .open_work_item_position()
         {
-            Some(WorkItemPosition::AtStep {
+            Some(&WorkItemPosition::AtStep {
                 step_address: work_item_step_address,
                 entered_at,
                 several_steps,

@@ -87,15 +87,15 @@ mod tests {
             { "name": "Main", "zone": "A1" }, { "name": "Up", "zone": "B1" }, { "name": "Down", "zone": "B2" }
         ],
         "lines": {
-            "zeta": { "name": "Zeta", "factory": "Down", "ships_by": "train", "ends_at": "done", "group": "Ours",
+            "zeta": { "name": "Zeta", "main_label": "cat::zeta", "factory": "Down", "ships_by": "train", "ends_at": "done", "group": "Ours",
                 "steps": [{ "name": "Doing", "label": "zeta::doing", "places": 1, "expected_days": 1 }] },
-            "mail": { "name": "Mail", "factory": "Up", "ships_by": "train", "flows": "up", "ends_at": "done",
+            "mail": { "name": "Mail", "main_label": "cat::mail", "factory": "Up", "ships_by": "train", "flows": "up", "ends_at": "done",
                 "steps": [{ "name": "Doing", "label": "mail::doing", "places": 1, "expected_days": 1 }] },
-            "development": { "name": "Development", "factory": "Main", "ends_at": "released",
+            "development": { "name": "Development", "main_label": "cat::development", "factory": "Main", "ends_at": "released",
                 "steps": [{ "name": "Doing", "label": "dev::doing", "places": 1, "expected_days": 1 }] },
-            "calls": { "name": "Calls", "factory": " Up ", "ships_by": "train", "flows": "up", "ends_at": "done",
+            "calls": { "name": "Calls", "main_label": "cat::calls", "factory": " Up ", "ships_by": "train", "flows": "up", "ends_at": "done",
                 "steps": [{ "name": "Doing", "label": "calls::doing", "places": 1, "expected_days": 1 }] },
-            "alpha": { "name": "Alpha", "factory": "Down", "ships_by": "train", "flows": "down", "ends_at": "done",
+            "alpha": { "name": "Alpha", "main_label": "cat::alpha", "factory": "Down", "ships_by": "train", "flows": "down", "ends_at": "done",
                 "steps": [{ "name": "Doing", "label": "alpha::doing", "places": 1, "expected_days": 1 }] }
         }
     }"#;

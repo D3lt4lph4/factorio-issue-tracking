@@ -2,23 +2,23 @@
 //! warnings, deadline statuses, feature progress and releases, assembled into one floor snapshot.
 //! It must not contain I/O of any kind (no database, network or clock: the current time is a parameter) and may depend on `factory-domain` only.
 
+mod chosen_main_label;
 mod client_of;
 mod compiled_checks;
 mod feature_progress;
 mod floor_snapshot;
 mod label_added_at;
-mod last_step;
 mod line_floor;
-mod line_labels;
-mod line_taking_work_item;
+mod line_holding_work_item;
+mod line_that_held_closed_work_item;
 mod next_step;
+mod no_line_reason;
 mod ore_patches;
 mod path_below;
 mod positioned_floor;
 mod positioned_work_item;
 mod released;
 mod snapshot_period;
-mod spilled;
 mod step_address;
 mod stray_work_item;
 mod work_item_position;
@@ -42,6 +42,8 @@ pub use line_floor::work_item_age::AgeTone;
 pub use line_floor::work_item_deadline_status::WorkItemDeadlineStatus;
 pub use line_floor::work_item_place::WorkItemPlace;
 pub use line_floor::work_item_warnings::WorkItemWarning;
+pub use no_line_reason::NoLineReason;
 pub use ore_patches::OrePatch;
+pub use ore_patches::ore_work_item::OreWorkItem;
 pub use snapshot_period::SnapshotPeriod;
 pub use stray_work_item::StrayWorkItem;

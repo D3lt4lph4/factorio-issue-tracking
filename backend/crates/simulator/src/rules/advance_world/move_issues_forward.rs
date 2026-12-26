@@ -76,7 +76,9 @@ mod tests {
         let gitlab_layout: GitlabLayout = example_layout();
         let mut world: World = World::new(seed);
         for _ in 0..ISSUE_COUNT_AT_DOING {
-            example_issue().labelled(&["dev::doing"]).add_to(&mut world);
+            example_issue()
+                .labelled(&["cat::dev", "dev::doing"])
+                .add_to(&mut world);
         }
         for _ in 0..MOVE_COUNT {
             move_issues_forward(&mut world, &gitlab_layout, moved_at());
@@ -103,7 +105,9 @@ mod tests {
     fn an_issue_moves_at_most_one_step_at_a_time() {
         let gitlab_layout: GitlabLayout = example_layout();
         let mut world: World = empty_world();
-        let issue_id: i64 = example_issue().labelled(&["dev::doing"]).add_to(&mut world);
+        let issue_id: i64 = example_issue()
+            .labelled(&["cat::dev", "dev::doing"])
+            .add_to(&mut world);
         // Moved until it leaves the first step: it is then at the second, not further.
         while position_of(&gitlab_layout, world.issue(issue_id))
             == IssuePosition::AtStep(DOING_ADDRESS)

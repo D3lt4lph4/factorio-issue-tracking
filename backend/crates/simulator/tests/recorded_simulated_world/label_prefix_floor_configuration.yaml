@@ -11,6 +11,7 @@ lines:
   functional:
     name: Functional requirements
     factory: Main
+    main_label: "cat::functional"
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
       - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
@@ -20,6 +21,7 @@ lines:
   support:
     name: Support
     factory: Main
+    main_label: "cat::support"
     steps:
       - { name: Answering, label: "support::answer", places: 3, expected_days: 0.2 }
       - { name: Checking,  label: "support::check",  places: 2, expected_days: 8 }
@@ -28,6 +30,7 @@ lines:
   development:
     name: Development
     factory: Main
+    main_label: "cat::dev"
     storage: { name: Backlog, label: "dev::backlog" }
     steps:
       - { name: Doing,  label: "dev::doing",  places: 4, expected_days: 4 }

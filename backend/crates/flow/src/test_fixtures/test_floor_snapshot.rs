@@ -10,6 +10,7 @@ use crate::line_floor::floor_work_item::FloorWorkItem;
 use crate::line_floor::silo::RocketWorkItem;
 use crate::line_floor::station_floor::StationFloor;
 use crate::line_floor::storage_floor::StoredWorkItem;
+use crate::ore_patches::ore_work_item::OreWorkItem;
 use crate::positioned_floor::PositionedFloor;
 use crate::positioned_work_item::positioned_work_items;
 use crate::snapshot_period::SnapshotPeriod;
@@ -72,6 +73,12 @@ impl HasWorkItemId for StoredWorkItem {
 impl HasWorkItemId for StrayWorkItem {
     fn work_item_id(&self) -> i64 {
         self.work_item_id
+    }
+}
+
+impl HasWorkItemId for OreWorkItem {
+    fn work_item_id(&self) -> i64 {
+        self.stray_work_item.work_item_id
     }
 }
 

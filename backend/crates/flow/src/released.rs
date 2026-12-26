@@ -1,15 +1,13 @@
-//! On which line a closed work item ended (the line of its last step), and whether that counts as released: the line `ends_at`.
+//! On which line a closed work item ended (the line that held it last), and whether that counts as released: the line `ends_at`.
 
-use crate::step_address::StepAddress;
 use chrono::{DateTime, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label_change::LabelChange;
-use factory_domain::line::Exit;
-use factory_domain::line::Line;
 use factory_domain::line::LineDestination;
 use factory_domain::work_item::WorkItem;
 
-use crate::last_step::last_step;
+use crate::line_holding_work_item::HoldingLine;
+use crate::line_that_held_closed_work_item::line_that_held_closed_work_item;
 use crate::work_item_state::is_open;
 use crate::work_item_with_history::WorkItemWithHistory;
 
@@ -23,23 +21,18 @@ pub fn closed_since(work_item: &WorkItem, released_since: Option<DateTime<Utc>>)
     }
 }
 
-/// The index of the line a closed item was on last: the line of the step it entered most recently.
-/// `None` for an open item, one that never was at a step, and one carrying an exit label (it left its line another way).
+/// The index of the line a closed item was on last. `None` for an open item, one that never was at a step of that line,
+/// and one that left the line through an exit.
 pub fn closed_on_line(
     floor_configuration: &FloorConfiguration,
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<usize> {
-    let left_by_exit: bool = floor_configuration
-        .lines
-        .iter()
-        .flat_map(|line: &Line| &line.exits)
-        .any(|exit: &Exit| work_item.labels.contains(&exit.label));
-    if is_open(work_item) || left_by_exit {
+    if is_open(work_item) {
         return None;
     }
-    last_step(floor_configuration, work_item, label_changes)
-        .map(|step_address: StepAddress| step_address.line_index)
+    line_that_held_closed_work_item(floor_configuration, work_item, label_changes)
+        .map(|holding_line: HoldingLine| holding_line.line_index)
 }
 
 /// The index of the line whose end released the item: the line it was closed on, when that line `ends_at`.
@@ -86,10 +79,12 @@ mod tests {
         any_work_item().labelled(labels).closed_on(december(10))
     }
 
-    /// Adds the label `spec::draft` to the work item, then `dev::release`.
-    fn moved_from_draft_to_release(work_item: &WorkItem) -> [LabelChange; 2] {
+    /// The work item goes to `spec::draft` on the line `spec`, then to `dev::release` on the line `dev`.
+    fn moved_from_draft_to_release(work_item: &WorkItem) -> [LabelChange; 4] {
         [
+            added(work_item.id, "cat::spec", december(7)),
             added(work_item.id, "spec::draft", december(7)),
+            added(work_item.id, "cat::dev", december(9)),
             added(work_item.id, "dev::release", december(9)),
         ]
     }
@@ -105,7 +100,10 @@ mod tests {
     #[test]
     fn a_work_item_closed_at_the_end_of_an_ending_line_is_released_from_it() {
         assert_eq!(
-            line_key_releasing(&work_item_closed_on_december_10(&["dev::release"])),
+            line_key_releasing(&work_item_closed_on_december_10(&[
+                "cat::dev",
+                "dev::release"
+            ])),
             Some("dev".to_string())
         );
     }
@@ -113,21 +111,24 @@ mod tests {
     #[test]
     fn each_ending_line_releases_its_own_work_items() {
         assert_eq!(
-            line_key_releasing(&work_item_closed_on_december_10(&["ops::done"])),
+            line_key_releasing(&work_item_closed_on_december_10(&["cat::ops", "ops::done"])),
             Some("ops".to_string())
         );
     }
 
     #[test]
     fn an_open_work_item_is_not_released() {
-        let open_work_item: WorkItem = any_work_item().labelled(&["dev::release"]);
+        let open_work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::release"]);
         assert_eq!(line_key_releasing(&open_work_item), None);
     }
 
     #[test]
     fn a_work_item_closed_on_a_feeding_line_is_not_released() {
         assert_eq!(
-            line_key_releasing(&work_item_closed_on_december_10(&["spec::draft"])),
+            line_key_releasing(&work_item_closed_on_december_10(&[
+                "cat::spec",
+                "spec::draft"
+            ])),
             None
         );
     }
@@ -136,6 +137,7 @@ mod tests {
     fn a_work_item_closed_through_an_exit_is_not_released() {
         assert_eq!(
             line_key_releasing(&work_item_closed_on_december_10(&[
+                "cat::dev",
                 "dev::release",
                 "dev::wont-do"
             ])),
@@ -155,7 +157,7 @@ mod tests {
     fn a_work_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
         let floor_configuration: FloorConfiguration = floor_configuration_with_a_feeding_line();
         let closed_work_item: WorkItem = work_item_closed_on_december_10(&[]);
-        let label_changes: [LabelChange; 2] = moved_from_draft_to_release(&closed_work_item);
+        let label_changes: [LabelChange; 4] = moved_from_draft_to_release(&closed_work_item);
         let work_item_with_history: WorkItemWithHistory<'_> = WorkItemWithHistory {
             label_changes: label_changes.iter().collect(),
             ..without_history(&closed_work_item)
@@ -169,7 +171,10 @@ mod tests {
     fn is_released_in_period_from(period_start: DateTime<Utc>) -> bool {
         released_from_line(
             &floor_configuration_with_a_feeding_line(),
-            &without_history(&work_item_closed_on_december_10(&["dev::release"])),
+            &without_history(&work_item_closed_on_december_10(&[
+                "cat::dev",
+                "dev::release",
+            ])),
             Some(period_start),
         )
         .is_some()
@@ -199,7 +204,7 @@ mod tests {
         assert_eq!(
             line_key_ending(
                 &floor_configuration_with_a_feeding_line(),
-                &work_item_closed_on_december_10(&["spec::draft"])
+                &work_item_closed_on_december_10(&["cat::spec", "spec::draft"])
             ),
             Some("spec".to_string())
         );
@@ -210,29 +215,28 @@ mod tests {
         assert_eq!(
             line_key_ending(
                 &floor_configuration_with_a_feeding_line(),
-                &work_item_closed_on_december_10(&["dev::release"])
+                &work_item_closed_on_december_10(&["cat::dev", "dev::release"])
             ),
             Some("dev".to_string())
         );
     }
 
     #[test]
-    fn a_closed_work_item_without_labels_ended_on_the_line_of_the_last_step_of_its_history() {
+    fn a_closed_work_item_without_labels_ended_on_the_last_line_of_its_history() {
         let floor_configuration: FloorConfiguration = floor_configuration_with_a_feeding_line();
         let closed_work_item: WorkItem = work_item_closed_on_december_10(&[]);
-        let [into_draft, into_release]: [LabelChange; 2] =
-            moved_from_draft_to_release(&closed_work_item);
+        let label_changes: [LabelChange; 4] = moved_from_draft_to_release(&closed_work_item);
         let line_index: Option<usize> = closed_on_line(
             &floor_configuration,
             &closed_work_item,
-            &[&into_draft, &into_release],
+            &label_changes.iter().collect::<Vec<&LabelChange>>(),
         );
         assert_eq!(line_key_at(&floor_configuration, line_index), Some("dev"));
     }
 
     #[test]
     fn an_open_work_item_ended_on_no_line() {
-        let open_work_item: WorkItem = any_work_item().labelled(&["spec::draft"]);
+        let open_work_item: WorkItem = any_work_item().labelled(&["cat::spec", "spec::draft"]);
         assert_eq!(
             line_key_ending(&floor_configuration_with_a_feeding_line(), &open_work_item),
             None
@@ -254,13 +258,26 @@ mod tests {
     #[test]
     fn a_work_item_closed_through_an_exit_ended_on_no_line() {
         let work_item_that_left_by_exit: WorkItem =
-            work_item_closed_on_december_10(&["dev::release", "dev::wont-do"]);
+            work_item_closed_on_december_10(&["cat::dev", "dev::release", "dev::wont-do"]);
         assert_eq!(
             line_key_ending(
                 &floor_configuration_with_a_feeding_line(),
                 &work_item_that_left_by_exit
             ),
             None
+        );
+    }
+
+    #[test]
+    fn a_closed_work_item_with_the_exit_label_of_another_line_ended_on_its_own_line() {
+        let work_item_of_ops: WorkItem =
+            work_item_closed_on_december_10(&["cat::ops", "ops::done", "dev::wont-do"]);
+        assert_eq!(
+            line_key_ending(
+                &floor_configuration_with_a_feeding_line(),
+                &work_item_of_ops
+            ),
+            Some("ops".to_string())
         );
     }
 

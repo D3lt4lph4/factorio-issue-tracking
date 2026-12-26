@@ -24,11 +24,12 @@ factory_name: string, steps: Array<Step>, exits: Array<Exit>,
  */
 storage: Storage | null, 
 /**
- * The label every work item of this line should carry, for example `cat::dev`; `None` when the line names none.
+ * The label that puts a work item on this line, for example `cat::dev`. Lines may share one when their restrictions
+ * never take the same work item, with at most one line without a restriction.
  */
-category: string | null, 
+main_label: string, 
 /**
- * Which work items the line takes among those carrying its labels; `None` takes them all.
+ * Which work items the line takes among those of its main label; `None` takes those no restricted line takes.
  */
 only: LineOnly | null, 
 /**

@@ -19,6 +19,9 @@ pub struct WrittenFloorConfiguration {
     /// Order-preserving: lines appear in the order written.
     #[ts(as = "HashMap<String, WrittenLine>")]
     pub lines: IndexMap<String, WrittenLine>,
+    /// Main labels of lines, the first wins: which one decides the line of a work item that carries several.
+    #[serde(default)]
+    pub main_label_priority: Vec<String>,
     #[serde(default)]
     pub checks: Vec<WrittenCheck>,
     /// The ore is shown only when this key is written.
@@ -70,7 +73,7 @@ pub struct WrittenClient {
     pub projects: Vec<String>,
 }
 
-/// Which work items a line takes, among those carrying its labels.
+/// Which work items a line takes, among those carrying its main label.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
@@ -81,8 +84,6 @@ pub struct WrittenLineOnly {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub by_email: Option<bool>,
-    #[serde(default)]
-    pub no_other_category: bool,
 }
 
 /// The full paths of the groups and of the extra projects read from GitLab.
@@ -117,9 +118,10 @@ pub struct WrittenLine {
     #[serde(rename = "factory", skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub factory_name: Option<String>,
+    /// Required; left out, it is reported with the name of the line.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub category: Option<String>,
+    pub main_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub only: Option<WrittenLineOnly>,

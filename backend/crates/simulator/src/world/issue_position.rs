@@ -24,7 +24,8 @@ pub enum IssuePosition {
     OffFloor,
 }
 
-/// An exit label wins, then a step label (the later step when there are two), then a storage label.
+/// Only on the lines whose main label the issue carries. An exit label wins, then a step label (the later step when there
+/// are two), then a storage label.
 pub fn position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> IssuePosition {
     exit_position_of(gitlab_layout, issue)
         .or_else(|| step_position_of(gitlab_layout, issue))
@@ -32,9 +33,18 @@ pub fn position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> IssuePosition
         .unwrap_or(IssuePosition::OffFloor)
 }
 
+fn lines_of_main_label<'a>(
+    gitlab_layout: &'a GitlabLayout,
+    issue: &'a Issue,
+) -> impl DoubleEndedIterator<Item = (usize, &'a Line)> {
+    gitlab_layout
+        .lines()
+        .enumerate()
+        .filter(|(_, line): &(usize, &Line)| issue.has_label(&line.main_label))
+}
+
 fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    let mut lines = gitlab_layout.lines().enumerate();
-    lines.find_map(|(line_index, line): (usize, &Line)| {
+    lines_of_main_label(gitlab_layout, issue).find_map(|(line_index, line): (usize, &Line)| {
         let exit_index: usize = line
             .exits
             .iter()
@@ -47,7 +57,7 @@ fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 }
 
 fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    let mut lines_from_the_last = gitlab_layout.lines().enumerate().rev();
+    let mut lines_from_the_last = lines_of_main_label(gitlab_layout, issue).rev();
     lines_from_the_last.find_map(|(line_index, line): (usize, &Line)| {
         let step_index: usize = line
             .steps
@@ -61,11 +71,12 @@ fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 }
 
 fn storage_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    let line_index: usize = gitlab_layout.lines().position(|line: &Line| {
-        line.storage
-            .as_ref()
-            .is_some_and(|storage: &Storage| issue.has_label(&storage.label))
-    })?;
+    let (line_index, _): (usize, &Line) =
+        lines_of_main_label(gitlab_layout, issue).find(|(_, line): &(usize, &Line)| {
+            line.storage
+                .as_ref()
+                .is_some_and(|storage: &Storage| issue.has_label(&storage.label))
+        })?;
     Some(IssuePosition::InStorage { line_index })
 }
 
@@ -161,7 +172,7 @@ mod tests {
     #[test]
     fn an_issue_with_a_storage_label_is_in_the_storage() {
         assert_eq!(
-            position_with_labels(&["dev::backlog"]),
+            position_with_labels(&["cat::dev", "dev::backlog"]),
             IssuePosition::InStorage {
                 line_index: DEVELOPMENT_LINE_INDEX
             }
@@ -171,7 +182,7 @@ mod tests {
     #[test]
     fn a_step_label_wins_over_a_storage_label() {
         assert_eq!(
-            position_with_labels(&["dev::backlog", "dev::doing"]),
+            position_with_labels(&["cat::dev", "dev::backlog", "dev::doing"]),
             IssuePosition::AtStep(DOING_ADDRESS)
         );
     }
@@ -179,7 +190,7 @@ mod tests {
     #[test]
     fn of_two_step_labels_the_later_step_wins() {
         assert_eq!(
-            position_with_labels(&["dev::review", "dev::doing"]),
+            position_with_labels(&["cat::dev", "dev::review", "dev::doing"]),
             IssuePosition::AtStep(REVIEW_ADDRESS)
         );
     }
@@ -187,7 +198,7 @@ mod tests {
     #[test]
     fn an_exit_label_wins_over_a_step_label() {
         assert_eq!(
-            position_with_labels(&["functional::draft", "functional::no-dev"]),
+            position_with_labels(&["cat::functional", "functional::draft", "functional::no-dev"]),
             NO_DEVELOPMENT_EXIT_POSITION
         );
     }
@@ -195,5 +206,13 @@ mod tests {
     #[test]
     fn an_issue_without_a_label_of_the_lines_is_off_the_floor() {
         assert_eq!(position_with_labels(&["other"]), IssuePosition::OffFloor);
+    }
+
+    #[test]
+    fn a_step_label_without_the_main_label_of_its_line_is_off_the_floor() {
+        assert_eq!(
+            position_with_labels(&["dev::doing"]),
+            IssuePosition::OffFloor
+        );
     }
 }

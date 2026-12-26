@@ -26,6 +26,7 @@ use crate::line_floor::station_floor::{StationFloor, station_floors};
 use crate::line_floor::storage_floor::{StorageFloor, storage_floor};
 use crate::positioned_floor::PositionedFloor;
 use crate::stray_work_item::{StrayWorkItem, stray_work_items};
+use crate::work_item_position::WorkItemPosition;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
@@ -39,8 +40,8 @@ pub struct LineFloor {
     pub released_work_item_count: u32,
     /// The rockets of this line, one per iteration, carrying the work items closed after a last step on this line.
     pub silo: Silo,
-    /// Open work items that fell off this line (its category and none of its labels, or one of its labels without its
-    /// category), the longest untouched first.
+    /// Open work items that this line holds, carrying none of its step, storage, exit and parked labels; the longest
+    /// untouched first.
     pub spilled_work_items: Vec<StrayWorkItem>,
     /// One per parked tank of this line, in order.
     pub parked_tank_floors: Vec<ParkedFloor>,
@@ -86,7 +87,8 @@ fn spilled_work_items(positioned_floor: &PositionedFloor, line_index: usize) -> 
             .positioned_work_items
             .iter()
             .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
-                positioned_work_item.spilled_from_line_index == Some(line_index)
+                positioned_work_item.open_work_item_position()
+                    == Some(&WorkItemPosition::Spilled { line_index })
             })
             .map(|positioned_work_item: &PositionedWorkItem<'_>| {
                 &positioned_work_item.work_item_with_history
@@ -102,29 +104,27 @@ mod tests {
     use crate::line_floor::storage_floor::StorageFloor;
     use crate::test_fixtures::*;
 
-    const DOING_WITHOUT_CATEGORY_ID: i64 = 1;
+    const DOING_WITHOUT_MAIN_LABEL_ID: i64 = 1;
     const DOING_ID: i64 = 2;
-    const STORED_WITHOUT_CATEGORY_ID: i64 = 3;
+    const STORED_WITHOUT_MAIN_LABEL_ID: i64 = 3;
     const STORED_ID: i64 = 4;
-    const ON_LINE_WITHOUT_CATEGORY_ID: i64 = 5;
 
-    /// Work items carrying a label of the line `dev` with its category or without, and one on `ops`, which has no category.
-    fn floor_of_work_items_with_or_without_category() -> FloorSnapshot {
+    /// Work items carrying a label of the line `dev`, with its main label or without.
+    fn floor_of_work_items_with_or_without_main_label() -> FloorSnapshot {
         floor_snapshot_of(
-            &floor_configuration_with_categories(),
+            &floor_configuration_with_ore(),
             &synced_work_items(&[
-                work_item(DOING_WITHOUT_CATEGORY_ID).labelled(&["dev::doing"]),
+                work_item(DOING_WITHOUT_MAIN_LABEL_ID).labelled(&["dev::doing"]),
                 work_item(DOING_ID).labelled(&["dev::doing", "cat::dev"]),
-                work_item(STORED_WITHOUT_CATEGORY_ID).labelled(&["dev::backlog"]),
+                work_item(STORED_WITHOUT_MAIN_LABEL_ID).labelled(&["dev::backlog"]),
                 work_item(STORED_ID).labelled(&["dev::backlog", "cat::dev"]),
-                work_item(ON_LINE_WITHOUT_CATEGORY_ID).labelled(&["ops::doing"]),
             ]),
         )
     }
 
     #[test]
-    fn the_stations_of_a_line_with_a_category_hold_only_the_work_items_carrying_it() {
-        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
+    fn the_stations_of_a_line_hold_only_the_work_items_carrying_its_main_label() {
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_main_label();
         assert_eq!(
             work_item_ids(&station_of_step(&floor_snapshot, "dev::doing").floor_work_items),
             vec![DOING_ID]
@@ -132,8 +132,8 @@ mod tests {
     }
 
     #[test]
-    fn the_storage_of_a_line_with_a_category_holds_only_the_work_items_carrying_it() {
-        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
+    fn the_storage_of_a_line_holds_only_the_work_items_carrying_its_main_label() {
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_main_label();
         let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
         let storage_floor: &StorageFloor = dev_line_floor.storage_floor.as_ref().unwrap();
         assert_eq!(storage_floor.work_item_count, 1);
@@ -144,36 +144,10 @@ mod tests {
     }
 
     #[test]
-    fn a_line_without_a_category_holds_a_work_item_by_its_step_label_alone() {
-        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
-        assert_eq!(
-            work_item_ids(&station_of_step(&floor_snapshot, "ops::doing").floor_work_items),
-            vec![ON_LINE_WITHOUT_CATEGORY_ID]
-        );
-    }
-
-    #[test]
-    fn a_work_item_with_a_label_of_a_line_without_its_category_is_spilled_beside_it() {
-        assert_eq!(
-            spilled_work_item_ids(&floor_of_work_items_with_or_without_category(), "dev"),
-            vec![DOING_WITHOUT_CATEGORY_ID, STORED_WITHOUT_CATEGORY_ID]
-        );
-    }
-
-    #[test]
-    fn the_spilled_work_items_are_in_no_ore_patch() {
+    fn a_work_item_with_a_label_of_a_line_without_its_main_label_is_not_spilled_beside_it() {
         assert!(
-            floor_of_work_items_with_or_without_category()
-                .ore_patches
+            spilled_work_item_ids(&floor_of_work_items_with_or_without_main_label(), "dev")
                 .is_empty()
-        );
-    }
-
-    #[test]
-    fn the_spilled_work_items_count_as_on_no_line() {
-        assert_eq!(
-            floor_of_work_items_with_or_without_category().off_floor_work_item_count,
-            2
         );
     }
 
@@ -181,12 +155,11 @@ mod tests {
     const OF_DEV_LONGEST_UNTOUCHED_ID: i64 = 2;
     const OF_DEV_AT_STEP_ID: i64 = 3;
     const OF_DEV_CLOSED_ID: i64 = 4;
-    const OF_DEV_AND_SPEC_ID: i64 = 5;
 
-    /// Work items carrying the category `cat::dev`, among them one on its line, one closed and one of two categories.
-    fn floor_of_work_items_of_the_dev_category() -> FloorSnapshot {
+    /// Work items carrying the main label `cat::dev`: two without a step, one at a step and one closed.
+    fn floor_of_work_items_of_dev() -> FloorSnapshot {
         floor_snapshot_of(
-            &floor_configuration_with_categories(),
+            &floor_configuration_with_ore(),
             &synced_work_items(&[
                 work_item(OF_DEV_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "unrelated"])
@@ -198,32 +171,31 @@ mod tests {
                 work_item(OF_DEV_CLOSED_ID)
                     .labelled(&["cat::dev"])
                     .closed_on(december(8)),
-                work_item(OF_DEV_AND_SPEC_ID).labelled(&["cat::dev", "cat::spec"]),
             ]),
         )
     }
 
     #[test]
-    fn an_open_work_item_of_a_line_category_with_none_of_its_labels_is_spilled_beside_it() {
+    fn the_open_work_items_a_line_holds_at_none_of_its_labels_are_spilled_beside_it() {
         assert_eq!(
-            spilled_work_item_ids(&floor_of_work_items_of_the_dev_category(), "dev"),
+            spilled_work_item_ids(&floor_of_work_items_of_dev(), "dev"),
             vec![OF_DEV_LONGEST_UNTOUCHED_ID, OF_DEV_TOUCHED_LAST_ID]
         );
     }
 
     #[test]
-    fn a_work_item_of_two_categories_is_spilled_beside_the_first_line_in_file_order() {
-        assert_eq!(
-            spilled_work_item_ids(&floor_of_work_items_of_the_dev_category(), "spec"),
-            vec![OF_DEV_AND_SPEC_ID]
-        );
+    fn nothing_is_spilled_beside_the_other_lines() {
+        assert!(spilled_work_item_ids(&floor_of_work_items_of_dev(), "ops").is_empty());
     }
 
     #[test]
-    fn nothing_is_spilled_beside_a_line_without_a_category() {
-        assert!(
-            spilled_work_item_ids(&floor_of_work_items_of_the_dev_category(), "ops").is_empty()
-        );
+    fn the_spilled_work_items_are_in_no_ore_patch() {
+        assert!(floor_of_work_items_of_dev().ore_patches.is_empty());
+    }
+
+    #[test]
+    fn the_spilled_work_items_count_as_off_the_floor() {
+        assert_eq!(floor_of_work_items_of_dev().off_floor_work_item_count, 2);
     }
 
     const DOING_OF_HAROPA_ID: i64 = 1;

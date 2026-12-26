@@ -77,20 +77,6 @@
       },
       "spilled_work_items": [
         {
-          "work_item_id": 605,
-          "iid": 505,
-          "project_path": "acme/product/api",
-          "title": "TASK-605 an exit label without the category",
-          "web_url": "https://gitlab.example/issues/605",
-          "assignees": [],
-          "feature_ids": [],
-          "client_key": null,
-          "labels": [
-            "spec::no-dev"
-          ],
-          "updated_at": "2026-12-01T09:00:00Z"
-        },
-        {
           "work_item_id": 607,
           "iid": 507,
           "project_path": "acme/product/api",
@@ -141,7 +127,7 @@
               "work_item_id": 210,
               "iid": 110,
               "project_path": "acme/product/api",
-              "title": "TASK-210 carries the step labels of two lines",
+              "title": "TASK-210 carries the main labels and the step labels of two lines",
               "web_url": "https://gitlab.example/issues/210",
               "assignees": [],
               "feature_ids": [],
@@ -150,11 +136,7 @@
               "expected_days": 2.0,
               "age_tone": "beyond",
               "work_item_deadline_status": "at_risk",
-              "work_item_warnings": [
-                {
-                  "kind": "several_steps"
-                }
-              ],
+              "work_item_warnings": [],
               "work_item_place": "waiting",
               "work_item_merge_requests": []
             },
@@ -469,38 +451,10 @@
       },
       "spilled_work_items": [
         {
-          "work_item_id": 602,
-          "iid": 502,
-          "project_path": "acme/product/api",
-          "title": "TASK-602 a step label without the category",
-          "web_url": "https://gitlab.example/issues/602",
-          "assignees": [],
-          "feature_ids": [],
-          "client_key": null,
-          "labels": [
-            "dev::doing"
-          ],
-          "updated_at": "2026-12-04T09:00:00Z"
-        },
-        {
-          "work_item_id": 603,
-          "iid": 503,
-          "project_path": "acme/product/api",
-          "title": "TASK-603 a parked label without the category",
-          "web_url": "https://gitlab.example/issues/603",
-          "assignees": [],
-          "feature_ids": [],
-          "client_key": null,
-          "labels": [
-            "waiting::client"
-          ],
-          "updated_at": "2026-12-04T09:00:00Z"
-        },
-        {
           "work_item_id": 601,
           "iid": 501,
           "project_path": "acme/product/api",
-          "title": "TASK-601 a category and no label of its line",
+          "title": "TASK-601 a main label and no other label of its line",
           "web_url": "https://gitlab.example/issues/601",
           "assignees": [],
           "feature_ids": [
@@ -781,7 +735,7 @@
           "work_item_id": 606,
           "iid": 506,
           "project_path": "acme/product/api",
-          "title": "TASK-606 the category of three belts, of the client of the first",
+          "title": "TASK-606 the main label of three lines, of the client of the first",
           "web_url": "https://gitlab.example/issues/606",
           "assignees": [],
           "feature_ids": [],
@@ -989,22 +943,7 @@
         ],
         "closed_work_item_count": 0
       },
-      "spilled_work_items": [
-        {
-          "work_item_id": 604,
-          "iid": 504,
-          "project_path": "acme/product/api",
-          "title": "TASK-604 a storage label without the category",
-          "web_url": "https://gitlab.example/issues/604",
-          "assignees": [],
-          "feature_ids": [],
-          "client_key": null,
-          "labels": [
-            "support::inbox"
-          ],
-          "updated_at": "2026-12-01T09:00:00Z"
-        }
-      ],
+      "spilled_work_items": [],
       "parked_tank_floors": [
         {
           "name": "Stale",
@@ -1049,7 +988,7 @@
               "work_item_id": 501,
               "iid": 401,
               "project_path": "acme/product/api",
-              "title": "TASK-501 a bug of no other category",
+              "title": "TASK-501 a bug of no other main label",
               "web_url": "https://gitlab.example/issues/501",
               "assignees": [],
               "feature_ids": [],
@@ -1139,27 +1078,14 @@
         "name": "Planned",
         "label": "ops::planned",
         "capacity": null,
-        "work_item_count": 2,
+        "work_item_count": 1,
         "overflowing": false,
         "stored_work_items": [
-          {
-            "work_item_id": 504,
-            "iid": 404,
-            "project_path": "acme/product/api",
-            "title": "TASK-504 planned, carrying the category of another line",
-            "web_url": "https://gitlab.example/issues/504",
-            "assignees": [],
-            "feature_ids": [],
-            "client_key": null,
-            "priority": null,
-            "days_in_storage": 2.25,
-            "work_item_warnings": []
-          },
           {
             "work_item_id": 503,
             "iid": 403,
             "project_path": "acme/product/api",
-            "title": "TASK-503 planned on a line without category",
+            "title": "TASK-503 planned on the operations line",
             "web_url": "https://gitlab.example/issues/503",
             "assignees": [],
             "feature_ids": [],
@@ -1210,12 +1136,12 @@
   "released_work_item_count": 9,
   "open_work_item_count": 45,
   "parked_work_item_count": 5,
-  "off_floor_work_item_count": 13,
+  "off_floor_work_item_count": 14,
   "ore_patches": [
     {
       "name": "api",
-      "work_item_count": 2,
-      "stray_work_items": [
+      "work_item_count": 7,
+      "ore_work_items": [
         {
           "work_item_id": 702,
           "iid": 602,
@@ -1228,7 +1154,67 @@
           "labels": [
             "idea"
           ],
-          "updated_at": "2026-11-09T09:00:00Z"
+          "updated_at": "2026-11-09T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
+        },
+        {
+          "work_item_id": 504,
+          "iid": 404,
+          "project_path": "acme/product/api",
+          "title": "TASK-504 two main labels, one not in the priority",
+          "web_url": "https://gitlab.example/issues/504",
+          "assignees": [],
+          "feature_ids": [],
+          "client_key": null,
+          "labels": [
+            "cat::support",
+            "cat::operations",
+            "ops::planned"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "main_labels_without_priority",
+            "main_labels": [
+              "cat::support",
+              "cat::operations"
+            ]
+          }
+        },
+        {
+          "work_item_id": 604,
+          "iid": 504,
+          "project_path": "acme/product/api",
+          "title": "TASK-604 a storage label without a main label",
+          "web_url": "https://gitlab.example/issues/604",
+          "assignees": [],
+          "feature_ids": [],
+          "client_key": null,
+          "labels": [
+            "support::inbox"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
+        },
+        {
+          "work_item_id": 605,
+          "iid": 505,
+          "project_path": "acme/product/api",
+          "title": "TASK-605 an exit label without a main label",
+          "web_url": "https://gitlab.example/issues/605",
+          "assignees": [],
+          "feature_ids": [],
+          "client_key": null,
+          "labels": [
+            "spec::no-dev"
+          ],
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
         },
         {
           "work_item_id": 701,
@@ -1242,14 +1228,51 @@
           ],
           "client_key": null,
           "labels": [],
-          "updated_at": "2026-12-01T09:00:00Z"
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
+        },
+        {
+          "work_item_id": 602,
+          "iid": 502,
+          "project_path": "acme/product/api",
+          "title": "TASK-602 a step label without a main label",
+          "web_url": "https://gitlab.example/issues/602",
+          "assignees": [],
+          "feature_ids": [],
+          "client_key": null,
+          "labels": [
+            "dev::doing"
+          ],
+          "updated_at": "2026-12-04T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
+        },
+        {
+          "work_item_id": 603,
+          "iid": 503,
+          "project_path": "acme/product/api",
+          "title": "TASK-603 a parked label without a main label",
+          "web_url": "https://gitlab.example/issues/603",
+          "assignees": [],
+          "feature_ids": [],
+          "client_key": null,
+          "labels": [
+            "waiting::client"
+          ],
+          "updated_at": "2026-12-04T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
         }
       ]
     },
     {
       "name": "app",
       "work_item_count": 1,
-      "stray_work_items": [
+      "ore_work_items": [
         {
           "work_item_id": 703,
           "iid": 603,
@@ -1260,14 +1283,17 @@
           "feature_ids": [],
           "client_key": null,
           "labels": [],
-          "updated_at": "2026-12-01T09:00:00Z"
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
         }
       ]
     },
     {
       "name": "haropa",
       "work_item_count": 1,
-      "stray_work_items": [
+      "ore_work_items": [
         {
           "work_item_id": 706,
           "iid": 606,
@@ -1278,14 +1304,17 @@
           "feature_ids": [],
           "client_key": "haropa",
           "labels": [],
-          "updated_at": "2026-12-01T09:00:00Z"
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
         }
       ]
     },
     {
       "name": "mobile",
       "work_item_count": 1,
-      "stray_work_items": [
+      "ore_work_items": [
         {
           "work_item_id": 704,
           "iid": 604,
@@ -1296,14 +1325,17 @@
           "feature_ids": [],
           "client_key": null,
           "labels": [],
-          "updated_at": "2026-12-01T09:00:00Z"
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
         }
       ]
     },
     {
       "name": "tools/scripts",
       "work_item_count": 1,
-      "stray_work_items": [
+      "ore_work_items": [
         {
           "work_item_id": 705,
           "iid": 605,
@@ -1314,7 +1346,10 @@
           "feature_ids": [],
           "client_key": null,
           "labels": [],
-          "updated_at": "2026-12-01T09:00:00Z"
+          "updated_at": "2026-12-01T09:00:00Z",
+          "no_line_reason": {
+            "kind": "no_main_label"
+          }
         }
       ]
     }

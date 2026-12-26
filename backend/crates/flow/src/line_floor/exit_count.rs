@@ -91,9 +91,9 @@ mod tests {
     #[test]
     fn each_exit_of_a_line_counts_its_own_work_items() {
         let work_items: [WorkItem; 3] = [
-            any_work_item().labelled(&["spec::duplicate"]),
-            any_work_item().labelled(&["spec::duplicate"]),
-            any_work_item().labelled(&["spec::no-dev"]),
+            any_work_item().labelled(&["cat::spec", "spec::duplicate"]),
+            any_work_item().labelled(&["cat::spec", "spec::duplicate"]),
+            any_work_item().labelled(&["cat::spec", "spec::no-dev"]),
         ];
         assert_eq!(
             exit_counts_of_line("spec", &floor_configuration_with_two_exits(), &work_items),
@@ -112,7 +112,8 @@ mod tests {
 
     #[test]
     fn a_line_without_exits_has_no_exit_count() {
-        let work_item_in_exit_of_spec: WorkItem = any_work_item().labelled(&["spec::duplicate"]);
+        let work_item_in_exit_of_spec: WorkItem =
+            any_work_item().labelled(&["cat::spec", "spec::duplicate"]);
         assert_eq!(
             exit_counts_of_line(
                 "dev",
@@ -132,7 +133,7 @@ mod tests {
                 .shipping_by_train(),
         ]);
         let refused_work_item: WorkItem = any_work_item()
-            .labelled(&["support::doing", "support::refused"])
+            .labelled(&["cat::support", "support::doing", "support::refused"])
             .closed_on(december(10));
         assert_eq!(
             exit_counts_of_line("support", &floor_configuration, &[refused_work_item]),

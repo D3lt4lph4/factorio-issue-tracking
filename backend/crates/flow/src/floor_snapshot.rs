@@ -27,9 +27,9 @@ pub struct FloorSnapshot {
     pub open_work_item_count: u32,
     /// Open work items set aside in the parked tanks of the lines, all together; they count neither on the lines nor in `off_floor_work_item_count`.
     pub parked_work_item_count: u32,
-    /// Open work items that no line holds: the spilled ones and the ore together.
+    /// The strays: the open work items spilled beside their line and those that no line holds, together.
     pub off_floor_work_item_count: u32,
-    /// The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
+    /// The open work items that no line holds, grouped into patches; empty when the configuration shows no ore.
     pub ore_patches: Vec<OrePatch>,
 }
 
@@ -102,7 +102,10 @@ fn off_floor_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u3
     positioned_work_items
         .iter()
         .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
-            positioned_work_item.open_work_item_position() == Some(WorkItemPosition::OffFloor)
+            matches!(
+                positioned_work_item.open_work_item_position(),
+                Some(WorkItemPosition::Spilled { .. } | WorkItemPosition::OnNoLine { .. })
+            )
         })
         .count() as u32
 }
@@ -185,9 +188,9 @@ mod tests {
             any_work_item()
                 .labelled(&["unrelated"])
                 .closed_on(december(8)),
-            any_work_item().labelled(&["spec::no-dev"]),
+            any_work_item().labelled(&["cat::spec", "spec::no-dev"]),
             any_work_item()
-                .labelled(&["spec::no-dev"])
+                .labelled(&["cat::spec", "spec::no-dev"])
                 .closed_on(december(8)),
         ])
     }
@@ -238,14 +241,14 @@ mod tests {
     fn two_released_and_one_open_member() -> SyncedFloor {
         let feature: Feature = feature(FEATURE_ID);
         let work_item_released_on_december_8: WorkItem = any_work_item()
-            .labelled(&["dev::review"])
+            .labelled(&["cat::dev", "dev::review"])
             .closed_on(december(8));
         let work_item_released_on_december_10: WorkItem = any_work_item()
-            .labelled(&["dev::review"])
+            .labelled(&["cat::dev", "dev::review"])
             .closed_on(december(10));
-        let open_member_work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let open_member_work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::doing"]);
         let work_item_closed_on_the_feeding_line: WorkItem = any_work_item()
-            .labelled(&["spec::draft"])
+            .labelled(&["cat::spec", "spec::draft"])
             .closed_on(december(10));
         SyncedFloor {
             feature_memberships: feature.memberships_of(&[
@@ -358,7 +361,7 @@ mod tests {
             .labelled(&["cat::dev", "dev::doing"])
             .closed_on(december(8));
         floor_snapshot_of(
-            &floor_configuration_with_categories(),
+            &floor_configuration_with_ore(),
             &synced_work_items(&[
                 work_item_at_step,
                 stored_work_item,

@@ -19,7 +19,11 @@ factories: Array<WrittenFactory>,
 /**
  * Order-preserving: lines appear in the order written.
  */
-lines: { [key in string]: WrittenLine }, checks: Array<WrittenCheck>, 
+lines: { [key in string]: WrittenLine }, 
+/**
+ * Main labels of lines, the first wins: which one decides the line of a work item that carries several.
+ */
+main_label_priority: Array<string>, checks: Array<WrittenCheck>, 
 /**
  * The ore is shown only when this key is written.
  */

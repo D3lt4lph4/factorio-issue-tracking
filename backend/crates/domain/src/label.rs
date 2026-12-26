@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 /// A GitLab label, by its whole name as GitLab shows it, for example `dev::review`. It says where a work item is (at a
-/// step, in an exit, a storage or a parked tank), which line or client it is for, or its priority. Two labels are the
-/// same when their names are, capitals included.
+/// step, in an exit, a storage or a parked tank), which line holds it (its main label), which client it is for, or its
+/// priority. Two labels are the same when their names are, capitals included.
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Label(String);
 

@@ -1,5 +1,5 @@
-//! An open work item at no station and in no storage, as the floor lists it: spilled beside a line, set aside in a parked tank, or
-//! in an ore patch.
+//! An open work item at no station and in no storage, as the floor lists it: spilled beside the line that holds it, set aside in a
+//! parked tank, or in an ore patch.
 
 use chrono::{DateTime, Utc};
 use factory_domain::label::Label;
@@ -33,20 +33,21 @@ pub struct StrayWorkItem {
 }
 
 /// The longest untouched first.
-pub fn stray_work_items(
-    mut work_items_with_history: Vec<&WorkItemWithHistory>,
-) -> Vec<StrayWorkItem> {
-    work_items_with_history.sort_by_key(|work_item_with_history: &&WorkItemWithHistory<'_>| {
-        let work_item: &WorkItem = work_item_with_history.work_item;
-        (work_item.updated_at, work_item.id)
-    });
-    work_items_with_history
+pub fn stray_work_items(work_items_with_history: Vec<&WorkItemWithHistory>) -> Vec<StrayWorkItem> {
+    let mut stray_work_items: Vec<StrayWorkItem> = work_items_with_history
         .into_iter()
         .map(stray_work_item)
-        .collect()
+        .collect();
+    stray_work_items.sort_by_key(longest_untouched_first);
+    stray_work_items
 }
 
-fn stray_work_item(work_item_with_history: &WorkItemWithHistory) -> StrayWorkItem {
+/// To sort strays by: when they were last touched, then their id.
+pub fn longest_untouched_first(stray_work_item: &StrayWorkItem) -> (DateTime<Utc>, i64) {
+    (stray_work_item.updated_at, stray_work_item.work_item_id)
+}
+
+pub fn stray_work_item(work_item_with_history: &WorkItemWithHistory) -> StrayWorkItem {
     let work_item: &WorkItem = work_item_with_history.work_item;
     StrayWorkItem {
         work_item_id: work_item.id,
@@ -67,6 +68,7 @@ mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
     use crate::line_floor::parked_tank_floor::ParkedFloor;
+    use crate::ore_patches::ore_work_item::OreWorkItem;
     use crate::test_fixtures::*;
     use factory_domain::feature::Feature;
     use factory_domain::synced_floor::SyncedFloor;
@@ -178,8 +180,13 @@ mod tests {
     #[test]
     fn a_work_item_of_the_ore_lists_the_features_it_belongs_to() {
         let floor_snapshot: FloorSnapshot = floor_with_strays_of_a_feature();
+        let stray_work_items_of_ore: Vec<StrayWorkItem> = floor_snapshot.ore_patches[0]
+            .ore_work_items
+            .iter()
+            .map(|ore_work_item: &OreWorkItem| ore_work_item.stray_work_item.clone())
+            .collect();
         assert_eq!(
-            ids_and_feature_ids(&floor_snapshot.ore_patches[0].stray_work_items),
+            ids_and_feature_ids(&stray_work_items_of_ore),
             vec![
                 (ORE_OF_FEATURE_ID, vec![FEATURE_ID]),
                 (ORE_OF_NO_FEATURE_ID, vec![])

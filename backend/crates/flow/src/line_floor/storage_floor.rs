@@ -98,7 +98,7 @@ fn work_items_in_storage<'a>(
         move |positioned_work_item: &PositionedWorkItem<'_>| match positioned_work_item
             .open_work_item_position()
         {
-            Some(WorkItemPosition::InStorage {
+            Some(&WorkItemPosition::InStorage {
                 line_index: storage_line_index,
                 entered_at,
             }) if storage_line_index == line_index => Some(WorkItemInStorage {
@@ -221,11 +221,19 @@ mod tests {
                 stored_since(UNPRIORITISED_STORED_FIRST_ID, december(8)),
             ],
             ..synced_work_items(&[
-                work_item(UNPRIORITISED_STORED_LAST_ID).labelled(&["dev::backlog"]),
-                work_item(PRIORITY_2_STORED_LAST_ID).labelled(&["dev::backlog", "priority::2"]),
-                work_item(PRIORITY_1_ID).labelled(&["dev::backlog", "priority::1"]),
-                work_item(PRIORITY_2_STORED_FIRST_ID).labelled(&["dev::backlog", "priority::2"]),
-                work_item(UNPRIORITISED_STORED_FIRST_ID).labelled(&["dev::backlog"]),
+                work_item(UNPRIORITISED_STORED_LAST_ID).labelled(&["cat::dev", "dev::backlog"]),
+                work_item(PRIORITY_2_STORED_LAST_ID).labelled(&[
+                    "cat::dev",
+                    "dev::backlog",
+                    "priority::2",
+                ]),
+                work_item(PRIORITY_1_ID).labelled(&["cat::dev", "dev::backlog", "priority::1"]),
+                work_item(PRIORITY_2_STORED_FIRST_ID).labelled(&[
+                    "cat::dev",
+                    "dev::backlog",
+                    "priority::2",
+                ]),
+                work_item(UNPRIORITISED_STORED_FIRST_ID).labelled(&["cat::dev", "dev::backlog"]),
             ])
         };
         storage_floor_of_dev(&floor_configuration_with_storage(), &synced_floor)
@@ -247,7 +255,8 @@ mod tests {
 
     #[test]
     fn a_stored_work_item_tells_its_priority() {
-        let stored_work_item: WorkItem = any_work_item().labelled(&["dev::backlog", "priority::1"]);
+        let stored_work_item: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::backlog", "priority::1"]);
         let storage_floor: StorageFloor = storage_floor_of_dev(
             &floor_configuration_with_storage(),
             &synced_work_items(&[stored_work_item]),
@@ -257,7 +266,7 @@ mod tests {
 
     #[test]
     fn a_stored_work_item_tells_its_working_days_in_the_storage() {
-        let stored_work_item: WorkItem = any_work_item().labelled(&["dev::backlog"]);
+        let stored_work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::backlog"]);
         let label_change_on_tuesday: LabelChange =
             added(stored_work_item.id, "dev::backlog", december(8));
         let storage_floor_on_friday: StorageFloor = storage_floor_of_dev(
@@ -276,8 +285,8 @@ mod tests {
     /// Whether the storage of that line overflows while it holds two work items.
     fn overflows_with_two_work_items(line: Line) -> bool {
         let synced_floor_with_two_stored: SyncedFloor = synced_work_items(&[
-            any_work_item().labelled(&["dev::backlog"]),
-            any_work_item().labelled(&["dev::backlog"]),
+            any_work_item().labelled(&["cat::dev", "dev::backlog"]),
+            any_work_item().labelled(&["cat::dev", "dev::backlog"]),
         ]);
         storage_floor_of_dev(
             &floor_configuration(vec![line]),
@@ -315,7 +324,7 @@ mod tests {
             ..floor_configuration_with_storage()
         };
         let stored_work_item: WorkItem = any_work_item()
-            .labelled(&["dev::backlog"])
+            .labelled(&["cat::dev", "dev::backlog"])
             .without_due_date();
         let storage_floor: StorageFloor = storage_floor_of_dev(
             &floor_configuration,
@@ -334,7 +343,7 @@ mod tests {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[any_work_item()
-                .labelled(&["dev::backlog"])
+                .labelled(&["cat::dev", "dev::backlog"])
                 .closed_on(december(8))]),
         );
         line_floor_of(&floor_snapshot, "dev").clone()

@@ -101,6 +101,24 @@ async fn a_stored_configuration_with_flows_on_its_lines_is_simulated() {
 }
 
 #[tokio::test]
+async fn a_stored_configuration_with_categories_is_simulated() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let pool: &PgPool = &test_database.pool;
+    let earlier_document: String =
+        document_of(&configuration_to_store()).replace("\"main_label\"", "\"category\"");
+    floor_configuration::save(pool, &earlier_document)
+        .await
+        .unwrap();
+    let gitlab_layout: GitlabLayout = configured_gitlab_layout(Some(pool), &repository_file())
+        .await
+        .unwrap();
+    assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_DATABASE);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
 async fn simulating_a_stored_configuration_with_flows_on_its_lines_leaves_it_stored_as_it_was() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;

@@ -19,13 +19,14 @@ mod tests {
 
     #[test]
     fn the_priority_is_the_number_after_the_prefix() {
-        let work_item: WorkItem = any_work_item().labelled(&["dev::backlog", "priority::2"]);
+        let work_item: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::backlog", "priority::2"]);
         assert_eq!(work_item_priority(&work_item, "priority::"), Some(2));
     }
 
     #[test]
     fn a_work_item_without_a_priority_label_has_no_priority() {
-        let work_item: WorkItem = any_work_item().labelled(&["dev::backlog"]);
+        let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::backlog"]);
         assert_eq!(work_item_priority(&work_item, "priority::"), None);
     }
 

@@ -81,7 +81,7 @@ fn work_item_of(id: i64) -> WorkItem {
         created_at: december(1),
         updated_at: december(2),
         closed_at: None,
-        labels: vec![Label::from("dev::doing")],
+        labels: vec![Label::from("cat::development"), Label::from("dev::doing")],
         created_by_email: false,
     }
 }
@@ -772,7 +772,8 @@ fn released_work_item_of(
     let mut synced_work_item: SyncedWorkItem = synced_work_item_of(id);
     synced_work_item.work_item.state = "closed".to_string();
     synced_work_item.work_item.closed_at = Some(closed_at);
-    synced_work_item.work_item.labels = vec![Label::from("dev::release")];
+    synced_work_item.work_item.labels =
+        vec![Label::from("cat::development"), Label::from("dev::release")];
     synced_work_item.work_item.iteration = Some(iteration.clone());
     synced_work_item.label_changes[0].label = Label::from("dev::release");
     synced_work_item
@@ -1002,28 +1003,27 @@ fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
     synced_work_item
 }
 
-const DOING_WITHOUT_CATEGORY_ID: i64 = 1;
-const CATEGORY_AT_UNKNOWN_STEP_ID: i64 = 2;
-const OF_ANOTHER_CATEGORY_ID: i64 = 3;
+const DOING_WITHOUT_MAIN_LABEL_ID: i64 = 1;
+const AT_UNKNOWN_STEP_ID: i64 = 2;
+const OF_AN_UNKNOWN_LABEL_ID: i64 = 3;
 const WITHOUT_LABEL_ID: i64 = 4;
-const CATEGORY_AT_DOING_ID: i64 = 5;
+const AT_DOING_ID: i64 = 5;
 
-/// A floor that shows the ore and whose development line has a category, with one work item at a station,
-/// two spilled beside the line and two of the ore.
+/// A floor that shows the ore, with one work item at a station of the development line, one spilled beside the line and three
+/// of the ore.
 async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
     let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines["development"].category = Some("cat::dev".to_string());
     written_floor_configuration.written_ore = Some(WrittenOre {
         factory_name: "Main".to_string(),
     });
     save_all(
         test_database,
         &[
-            work_item_with_labels(DOING_WITHOUT_CATEGORY_ID, &["dev::doing"]),
-            work_item_with_labels(CATEGORY_AT_UNKNOWN_STEP_ID, &["cat::dev", "dev::stale"]),
-            work_item_with_labels(OF_ANOTHER_CATEGORY_ID, &["cat::support"]),
+            work_item_with_labels(DOING_WITHOUT_MAIN_LABEL_ID, &["dev::doing"]),
+            work_item_with_labels(AT_UNKNOWN_STEP_ID, &["cat::development", "dev::stale"]),
+            work_item_with_labels(OF_AN_UNKNOWN_LABEL_ID, &["cat::support"]),
             work_item_with_labels(WITHOUT_LABEL_ID, &[]),
-            work_item_with_labels(CATEGORY_AT_DOING_ID, &["cat::dev", "dev::doing"]),
+            work_item_with_labels(AT_DOING_ID, &["cat::development", "dev::doing"]),
         ],
     )
     .await;
@@ -1040,7 +1040,7 @@ fn work_item_ids(work_item_list: &Value) -> Vec<i64> {
 }
 
 #[tokio::test]
-async fn a_work_item_carrying_the_category_of_its_line_is_at_its_station() {
+async fn a_work_item_carrying_the_main_label_of_its_line_is_at_its_station() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
@@ -1048,7 +1048,7 @@ async fn a_work_item_carrying_the_category_of_its_line_is_at_its_station() {
     let doing_station: &Value = &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["station_floors"][0];
     assert_eq!(
         work_item_ids(&doing_station["floor_work_items"]),
-        [CATEGORY_AT_DOING_ID]
+        [AT_DOING_ID]
     );
     test_database.drop_schema().await;
 }
@@ -1059,13 +1059,9 @@ async fn the_floor_shows_the_spilled_work_items_beside_their_line() {
         return;
     };
     let floor: Value = get_floor_with_ore(&test_database).await;
-    let mut spilled_work_item_ids: Vec<i64> =
+    let spilled_work_item_ids: Vec<i64> =
         work_item_ids(&floor["line_floors"][DEVELOPMENT_LINE_INDEX]["spilled_work_items"]);
-    spilled_work_item_ids.sort();
-    assert_eq!(
-        spilled_work_item_ids,
-        [DOING_WITHOUT_CATEGORY_ID, CATEGORY_AT_UNKNOWN_STEP_ID]
-    );
+    assert_eq!(spilled_work_item_ids, [AT_UNKNOWN_STEP_ID]);
     test_database.drop_schema().await;
 }
 
@@ -1078,7 +1074,18 @@ async fn the_floor_shows_the_ore_when_the_configuration_asks_for_it() {
     // Every work item is in the project `example-group/connectors`, read through the group `example-group`.
     assert_eq!(floor["ore_patches"].as_array().unwrap().len(), 1);
     assert_eq!(floor["ore_patches"][0]["name"], "connectors");
-    assert_eq!(floor["ore_patches"][0]["work_item_count"], 2);
+    assert_eq!(floor["ore_patches"][0]["work_item_count"], 3);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_work_item_of_the_ore_is_served_with_the_reason_why_no_line_holds_it() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_floor_with_ore(&test_database).await;
+    let ore_work_item: &Value = &floor["ore_patches"][0]["ore_work_items"][0];
+    assert_eq!(ore_work_item["no_line_reason"]["kind"], "no_main_label");
     test_database.drop_schema().await;
 }
 
@@ -1137,6 +1144,7 @@ const STORED_PRIORITY: u32 = 2;
 async fn get_floor_with_a_stored_work_item(test_database: &TestDatabase) -> Value {
     let mut synced_work_item: SyncedWorkItem = synced_work_item_of(STORED_WORK_ITEM_ID);
     synced_work_item.work_item.labels = vec![
+        Label::from("cat::development"),
         Label::from("dev::backlog"),
         Label::from(format!("priority::{STORED_PRIORITY}")),
     ];

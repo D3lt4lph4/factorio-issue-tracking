@@ -1,4 +1,5 @@
 mod named_label;
+mod validate_labels_of_line;
 mod validate_step;
 mod validate_storage;
 
@@ -16,6 +17,7 @@ use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
 use crate::placed_fault::PlacedFault;
 use crate::validate_line::named_label::NamedLabel;
+use crate::validate_line::validate_labels_of_line::validate_labels_of_line;
 use crate::validate_line::validate_step::validate_step;
 use crate::validate_line::validate_storage::validate_storage;
 use crate::validated::{Validated, all_sound, faults_of, sound_unless};
@@ -28,7 +30,7 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
     let storage: Validated<Option<Storage>> = validated_storage(line_key, written_line);
     let parked_tanks: Validated<Vec<ParkedTank>> = validated_parked_tanks(line_key, written_line);
     let destination: Validated<LineDestination> = validated_destination(line_key, written_line);
-    let category: Validated<Option<Label>> = validated_category(line_key, written_line);
+    let main_label: Validated<Label> = validated_main_label(line_key, written_line);
     let line_only: Validated<Option<LineOnly>> = validated_only(line_key, written_line);
     let ships_by: Validated<Shipping> = validated_shipping(line_key, written_line);
     let factory_name: Validated<String> = validated_factory_name(line_key, written_line);
@@ -40,7 +42,7 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
             faults_of(&storage),
             faults_of(&parked_tanks),
             faults_of(&destination),
-            faults_of(&category),
+            faults_of(&main_label),
             faults_of(&line_only),
             faults_of(&ships_by),
             vehicle_of_feeding_line(line_key, written_line),
@@ -49,20 +51,22 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
         ]
         .concat(),
     )?;
-    Ok(Line {
+    let line: Line = Line {
         key: line_key.to_string(),
         name: written_line.name.clone(),
         factory_name: factory_name?,
         steps: steps?,
         exits: exits?,
         storage: storage?,
-        category: category?,
+        main_label: main_label?,
         only: line_only?,
         ships_by: ships_by?,
         group: written_line.group.clone(),
         parked: parked_tanks?,
         destination: destination?,
-    })
+    };
+    validate_labels_of_line(&line)?;
+    Ok(line)
 }
 
 /// A check could not name a line keyed `all`: it would apply to every line instead.
@@ -124,17 +128,20 @@ fn validated_destination(line_key: &str, written_line: &WrittenLine) -> Validate
     ])
 }
 
-fn validated_category(line_key: &str, written_line: &WrittenLine) -> Validated<Option<Label>> {
-    let category: Option<Label> = written_line.category.as_deref().map(Label::from);
-    if category.as_ref().is_some_and(Label::is_blank) {
-        return Err(vec![
-            ConfigurationFault::CategoryEmpty {
-                line_key: line_key.to_string(),
-            }
-            .at(ConfigurationPlace::line(line_key).key("category")),
-        ]);
-    }
-    Ok(category)
+fn validated_main_label(line_key: &str, written_line: &WrittenLine) -> Validated<Label> {
+    written_line
+        .main_label
+        .as_deref()
+        .map(Label::from)
+        .filter(|main_label: &Label| !main_label.is_blank())
+        .ok_or_else(|| {
+            vec![
+                ConfigurationFault::LineWithoutMainLabel {
+                    line_key: line_key.to_string(),
+                }
+                .at(ConfigurationPlace::line(line_key).key("main_label")),
+            ]
+        })
 }
 
 fn validated_shipping(line_key: &str, written_line: &WrittenLine) -> Validated<Shipping> {
@@ -236,7 +243,8 @@ fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<
     ))
 }
 
-/// The labels checks take any `only` for a restriction, so one that restricts nothing would let two lines share a label.
+/// The check of the main labels takes any `only` for a restriction, so one that restricts nothing would let two lines take
+/// the same work item.
 fn validated_only(line_key: &str, written_line: &WrittenLine) -> Validated<Option<LineOnly>> {
     let Some(written_line_only): &Option<WrittenLineOnly> = &written_line.only else {
         return Ok(None);
@@ -244,9 +252,8 @@ fn validated_only(line_key: &str, written_line: &WrittenLine) -> Validated<Optio
     let line_only: LineOnly = LineOnly {
         client: written_line_only.client.clone(),
         by_email: written_line_only.by_email,
-        no_other_category: written_line_only.no_other_category,
     };
-    if line_only.client.is_none() && line_only.by_email.is_none() && !line_only.no_other_category {
+    if line_only.client.is_none() && line_only.by_email.is_none() {
         return Err(vec![
             ConfigurationFault::OnlyWithoutRestriction {
                 line_key: line_key.to_string(),
@@ -310,7 +317,7 @@ mod tests {
         WrittenLine {
             name: "Development".to_string(),
             factory_name: Some("Main".to_string()),
-            category: None,
+            main_label: Some("cat::dev".to_string()),
             only: None,
             group: None,
             flows: None,
@@ -418,7 +425,6 @@ mod tests {
     const NO_RESTRICTION: WrittenLineOnly = WrittenLineOnly {
         client: None,
         by_email: None,
-        no_other_category: false,
     };
 
     #[test]
@@ -521,40 +527,29 @@ mod tests {
     }
 
     #[test]
-    fn a_line_keeps_the_category_it_names() {
-        let written_line: WrittenLine = WrittenLine {
-            category: Some("cat::dev".to_string()),
-            ..written_development_line()
-        };
-        assert_eq!(
-            validated_development(&written_line).unwrap().category,
-            Some(Label::from("cat::dev"))
-        );
-    }
-
-    #[test]
-    fn a_line_naming_no_category_has_none() {
+    fn a_line_keeps_the_main_label_it_names() {
         assert_eq!(
             validated_development(&written_development_line())
                 .unwrap()
-                .category,
-            None
+                .main_label,
+            Label::from("cat::dev")
         );
     }
 
     #[test]
-    fn an_empty_category_is_rejected() {
-        let written_line: WrittenLine = WrittenLine {
-            category: Some(" ".to_string()),
-            ..written_development_line()
-        };
-        let configuration_fault: ConfigurationFault =
-            validated_development(&written_line).only_fault();
-        assert!(matches!(
-            configuration_fault,
-            ConfigurationFault::CategoryEmpty { .. }
-        ));
-        assert!(configuration_fault.to_string().contains("`development`"));
+    fn a_line_without_a_main_label_or_with_a_blank_one_is_refused_at_its_main_label() {
+        for main_label in [None, Some(" ".to_string())] {
+            let written_line: WrittenLine = WrittenLine {
+                main_label,
+                ..written_development_line()
+            };
+            let placed_fault: PlacedFault =
+                validated_development(&written_line).only_placed_fault();
+            assert_eq!(
+                placed_fault.to_string(),
+                "lines.development.main_label: line `development` has no main label; write the GitLab label that puts a work item on this line, for example main_label: \"cat::development\""
+            );
+        }
     }
 
     #[test]
@@ -707,16 +702,17 @@ mod tests {
         ParkedTankWithoutLabel,
         TwoDestinations,
         NoDestination,
-        EmptyCategory,
+        NoMainLabel,
         EmptyOnly,
         UnknownShipping,
         TrainOnFeedingLine,
         RocketOnFeedingLine,
         FlowsOnLine,
         NoFactory,
+        LabelUsedTwice,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 22] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 23] = [
         LineFault::NoStep,
         LineFault::StepWithoutName,
         LineFault::StepWithoutLabel,
@@ -732,13 +728,14 @@ mod tests {
         LineFault::ParkedTankWithoutLabel,
         LineFault::TwoDestinations,
         LineFault::NoDestination,
-        LineFault::EmptyCategory,
+        LineFault::NoMainLabel,
         LineFault::EmptyOnly,
         LineFault::UnknownShipping,
         LineFault::TrainOnFeedingLine,
         LineFault::RocketOnFeedingLine,
         LineFault::FlowsOnLine,
         LineFault::NoFactory,
+        LineFault::LabelUsedTwice,
     ];
 
     impl LineFault {
@@ -773,7 +770,7 @@ mod tests {
                     written_line.feeds = None;
                     written_line.ends_at = None;
                 }
-                Self::EmptyCategory => written_line.category = Some(String::new()),
+                Self::NoMainLabel => written_line.main_label = None,
                 Self::EmptyOnly => written_line.only = Some(NO_RESTRICTION),
                 Self::UnknownShipping => written_line.ships_by = Some("boat".to_string()),
                 Self::TrainOnFeedingLine => {
@@ -788,6 +785,7 @@ mod tests {
                 }
                 Self::FlowsOnLine => written_line.flows = Some("up".to_string()),
                 Self::NoFactory => written_line.factory_name = None,
+                Self::LabelUsedTwice => exit_of(written_line).label = "dev::doing".to_string(),
             }
         }
 
@@ -814,13 +812,14 @@ mod tests {
                     keys_given: "both", ..
                 } => Self::TwoDestinations,
                 ConfigurationFault::LineDestination { .. } => Self::NoDestination,
-                ConfigurationFault::CategoryEmpty { .. } => Self::EmptyCategory,
+                ConfigurationFault::LineWithoutMainLabel { .. } => Self::NoMainLabel,
                 ConfigurationFault::OnlyWithoutRestriction { .. } => Self::EmptyOnly,
                 ConfigurationFault::UnknownShipping { .. } => Self::UnknownShipping,
                 ConfigurationFault::FeedingLineShipsByTrain { .. } => Self::TrainOnFeedingLine,
                 ConfigurationFault::FeedingLineShipsByRocket { .. } => Self::RocketOnFeedingLine,
                 ConfigurationFault::FlowsOnLine { .. } => Self::FlowsOnLine,
                 ConfigurationFault::LineWithoutFactory { .. } => Self::NoFactory,
+                ConfigurationFault::DuplicateLabel { .. } => Self::LabelUsedTwice,
                 other => panic!("not a fault of one line: {other}"),
             }
         }

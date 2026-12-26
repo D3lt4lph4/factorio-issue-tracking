@@ -11,7 +11,7 @@ pub enum ConfigurationFault {
     #[error("line `{line_key}` has no step; each line needs at least one step")]
     LineWithoutSteps { line_key: String },
     #[error(
-        "label `{label}` is used twice: by {first_use} and by {second_use}; labels must be unique"
+        "label `{label}` is used twice: by {first_use} and by {second_use}; a label puts a work item in one place of its line: give one of them another label"
     )]
     DuplicateLabel {
         label: Label,
@@ -131,16 +131,32 @@ pub enum ConfigurationFault {
     InvalidGitlabPath { section: &'static str, path: String },
     #[error("gitlab {section}: `{path}` is listed twice")]
     DuplicateGitlabPath { section: &'static str, path: String },
-    #[error("line `{line_key}` has an empty category; leave it out when the line has none")]
-    CategoryEmpty { line_key: String },
     #[error(
-        "category `{category}` is declared by two lines, `{first_line_key}` and `{second_line_key}`; a category names one line"
+        "line `{line_key}` has no main label; write the GitLab label that puts a work item on this line, for example main_label: \"cat::development\""
     )]
-    DuplicateCategory {
-        category: Label,
-        first_line_key: String,
-        second_line_key: String,
+    LineWithoutMainLabel { line_key: String },
+    #[error(
+        "lines `{earlier_line_key}` and `{later_line_key}` both have the main label `{main_label}` and no `only`, so a work item could be on either; restrict one of them with `only`, or give it another main label"
+    )]
+    TwoUnrestrictedLinesOfMainLabel {
+        main_label: Label,
+        earlier_line_key: String,
+        later_line_key: String,
     },
+    #[error(
+        "lines `{earlier_line_key}` and `{later_line_key}` both have the main label `{main_label}`, and what they are `only` for can be the same work item; let them name different clients, or write by_email: true on one and by_email: false on the other"
+    )]
+    OverlappingRestrictionsOfMainLabel {
+        main_label: Label,
+        earlier_line_key: String,
+        later_line_key: String,
+    },
+    #[error(
+        "main_label_priority lists `{main_label}`, which is the main label of no line; write the main label of a line exactly, or remove it from the list"
+    )]
+    UnknownMainLabelInPriority { main_label: Label },
+    #[error("main_label_priority lists `{main_label}` twice; keep it once")]
+    DuplicateMainLabelInPriority { main_label: Label },
     #[error(
         "line `{line_key}` is only for the client `{client_key}`, which the `clients` section does not list"
     )]
@@ -149,7 +165,7 @@ pub enum ConfigurationFault {
         client_key: String,
     },
     #[error(
-        "line `{line_key}` has an `only` that restricts nothing; name a client, by_email or no_other_category: true in it, or leave it out"
+        "line `{line_key}` has an `only` that restricts nothing; name a client or by_email in it, or leave it out"
     )]
     OnlyWithoutRestriction { line_key: String },
     #[error(

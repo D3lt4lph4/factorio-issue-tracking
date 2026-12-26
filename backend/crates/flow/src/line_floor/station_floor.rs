@@ -133,9 +133,9 @@ mod tests {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
-                any_work_item().labelled(&["spec::draft"]),
-                any_work_item().labelled(&["dev::doing"]),
-                any_work_item().labelled(&["dev::doing"]),
+                any_work_item().labelled(&["cat::spec", "spec::draft"]),
+                any_work_item().labelled(&["cat::dev", "dev::doing"]),
+                any_work_item().labelled(&["cat::dev", "dev::doing"]),
             ]),
         )
     }
@@ -189,9 +189,17 @@ mod tests {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
-                work_item(STORED_WITHOUT_PRIORITY_ID).labelled(&["dev::backlog"]),
-                work_item(STORED_WITH_PRIORITY_ID).labelled(&["dev::backlog", "priority::1"]),
-                work_item(STARTED_WITH_STORAGE_LABEL_ID).labelled(&["dev::backlog", "dev::review"]),
+                work_item(STORED_WITHOUT_PRIORITY_ID).labelled(&["cat::dev", "dev::backlog"]),
+                work_item(STORED_WITH_PRIORITY_ID).labelled(&[
+                    "cat::dev",
+                    "dev::backlog",
+                    "priority::1",
+                ]),
+                work_item(STARTED_WITH_STORAGE_LABEL_ID).labelled(&[
+                    "cat::dev",
+                    "dev::backlog",
+                    "dev::review",
+                ]),
             ]),
         )
     }
@@ -257,11 +265,12 @@ mod tests {
         const STORED_WORK_ITEM_COUNT: usize = 5;
 
         let mut work_items: Vec<WorkItem> = vec![
-            any_work_item().labelled(&["spec::draft"]),
-            any_work_item().labelled(&["dev::doing"]),
+            any_work_item().labelled(&["cat::spec", "spec::draft"]),
+            any_work_item().labelled(&["cat::dev", "dev::doing"]),
         ];
         work_items.extend(
-            (0..STORED_WORK_ITEM_COUNT).map(|_: usize| any_work_item().labelled(&["dev::backlog"])),
+            (0..STORED_WORK_ITEM_COUNT)
+                .map(|_: usize| any_work_item().labelled(&["cat::dev", "dev::backlog"])),
         );
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
@@ -294,8 +303,10 @@ mod tests {
 
     #[test]
     fn the_work_item_that_entered_first_is_in_work_while_the_next_waits() {
-        let work_item_entered_next: WorkItem = any_work_item().labelled(&["dev::doing"]);
-        let work_item_entered_first: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let work_item_entered_next: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::doing"]);
+        let work_item_entered_first: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::doing"]);
         let label_changes: [LabelChange; 2] = [
             added(work_item_entered_next.id, "dev::doing", december(10)),
             added(work_item_entered_first.id, "dev::doing", december(9)),
@@ -324,7 +335,7 @@ mod tests {
 
     /// On Friday 11 December, a work item at `dev::doing`, which expects two days, since Wednesday.
     fn work_item_two_days_at_step() -> FloorWorkItem {
-        let work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::doing"]);
         let label_change_on_wednesday: LabelChange = added(work_item.id, "dev::doing", december(9));
         let floor_snapshot: FloorSnapshot =
             floor_with_label_changes(&[work_item], &[label_change_on_wednesday]);
@@ -341,11 +352,12 @@ mod tests {
         assert_eq!(work_item_two_days_at_step().age_tone, AgeTone::Within);
     }
 
-    /// A work item carrying the labels of `spec::draft` and, added a day later, `dev::doing`.
+    /// A work item of the line `dev` carrying the labels `dev::review` and, added a day later, `dev::doing`.
     fn floor_with_a_work_item_with_two_step_labels() -> FloorSnapshot {
-        let work_item: WorkItem = any_work_item().labelled(&["spec::draft", "dev::doing"]);
+        let work_item: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::review", "dev::doing"]);
         let label_changes: [LabelChange; 2] = [
-            added(work_item.id, "spec::draft", december(8)),
+            added(work_item.id, "dev::review", december(8)),
             added(work_item.id, "dev::doing", december(9)),
         ];
         floor_with_label_changes(&[work_item], &label_changes)
@@ -359,7 +371,7 @@ mod tests {
                 .floor_work_items
                 .len()
         };
-        assert_eq!(work_item_count_at("spec::draft"), 0);
+        assert_eq!(work_item_count_at("dev::review"), 0);
         assert_eq!(work_item_count_at("dev::doing"), 1);
     }
 
@@ -374,7 +386,7 @@ mod tests {
 
     /// The floor work item of a work item at `dev::review`, which requires a merge request and a reviewer.
     fn in_review_with(merge_requests: Vec<MergeRequest>) -> FloorWorkItem {
-        let work_item: WorkItem = any_work_item().labelled(&["dev::review"]);
+        let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::review"]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &SyncedFloor {
@@ -390,9 +402,12 @@ mod tests {
 
     #[test]
     fn a_station_counts_its_work_items_lacking_a_requirement() {
-        let work_item_without_merge_request: WorkItem = any_work_item().labelled(&["dev::review"]);
-        let work_item_without_reviewer: WorkItem = any_work_item().labelled(&["dev::review"]);
-        let work_item_lacking_nothing: WorkItem = any_work_item().labelled(&["dev::review"]);
+        let work_item_without_merge_request: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::review"]);
+        let work_item_without_reviewer: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::review"]);
+        let work_item_lacking_nothing: WorkItem =
+            any_work_item().labelled(&["cat::dev", "dev::review"]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &SyncedFloor {

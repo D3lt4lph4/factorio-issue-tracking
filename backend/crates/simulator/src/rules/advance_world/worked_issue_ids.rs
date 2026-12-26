@@ -28,7 +28,7 @@ mod tests {
         let [newest_issue_id, oldest_issue_id, middle_issue_id]: [i64; 3] =
             [1, 30, 20].map(|hours_at_step: i64| {
                 issue_created_at(example_now() - Duration::hours(hours_at_step))
-                    .labelled(&["dev::review"])
+                    .labelled(&["cat::dev", "dev::review"])
                     .add_to(&mut world)
             });
         let worked_issue_ids: Vec<i64> =

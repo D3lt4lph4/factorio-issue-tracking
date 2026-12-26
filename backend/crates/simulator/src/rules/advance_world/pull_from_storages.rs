@@ -89,7 +89,9 @@ mod tests {
         fn with_taken_places(taken_place_count: usize) -> Self {
             let mut world: World = empty_world();
             for _ in 0..taken_place_count {
-                example_issue().labelled(&["dev::doing"]).add_to(&mut world);
+                example_issue()
+                    .labelled(&["cat::dev", "dev::doing"])
+                    .add_to(&mut world);
             }
             Self { world }
         }
@@ -101,7 +103,7 @@ mod tests {
 
         fn store_hours_ago(&mut self, hours_stored: i64, priority_labels: &[&str]) -> i64 {
             issue_created_at(example_now() - Duration::hours(hours_stored))
-                .labelled(&["dev::backlog"])
+                .labelled(&["cat::dev", "dev::backlog"])
                 .labelled(priority_labels)
                 .add_to(&mut self.world)
         }
@@ -163,7 +165,7 @@ mod tests {
         development_line.pull();
         assert_eq!(
             development_line.world.issue(issue_id).labels,
-            [Label::from("dev::doing")]
+            [Label::from("cat::dev"), Label::from("dev::doing")]
         );
     }
 

@@ -43,7 +43,7 @@ pub fn parked_tank_floors(
                         .iter()
                         .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
                             positioned_work_item.open_work_item_position()
-                                == Some(work_item_position_in_tank)
+                                == Some(&work_item_position_in_tank)
                         })
                         .map(|positioned_work_item: &PositionedWorkItem<'_>| {
                             &positioned_work_item.work_item_with_history
@@ -140,7 +140,7 @@ mod tests {
     const PARKED_TOUCHED_LAST_ID: i64 = 1;
     const PARKED_WITH_STEP_LABEL_ID: i64 = 2;
     const PARKED_WITH_STORAGE_LABEL_ID: i64 = 3;
-    const WITHOUT_CATEGORY_ID: i64 = 4;
+    const WITHOUT_MAIN_LABEL_ID: i64 = 4;
     const CLOSED_ID: i64 = 5;
     const AT_STEP_ID: i64 = 6;
 
@@ -162,7 +162,8 @@ mod tests {
                     "dev::stale",
                     "dev::backlog",
                 ]),
-                work_item(WITHOUT_CATEGORY_ID).labelled(&["dev::stale"]),
+                // On no line: the parked label alone parks nothing.
+                work_item(WITHOUT_MAIN_LABEL_ID).labelled(&["dev::stale"]),
                 work_item(CLOSED_ID)
                     .labelled(&["cat::dev", "dev::stale"])
                     .closed_on(december(8)),
@@ -213,14 +214,6 @@ mod tests {
                 .unwrap()
                 .work_item_count,
             0
-        );
-    }
-
-    #[test]
-    fn a_work_item_with_a_parked_label_without_the_category_is_spilled() {
-        assert_eq!(
-            spilled_work_item_ids(&floor_with_parked_and_other_work_items(), "dev"),
-            vec![WITHOUT_CATEGORY_ID]
         );
     }
 }

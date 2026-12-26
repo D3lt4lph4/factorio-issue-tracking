@@ -17,8 +17,8 @@ pub struct NewIssueOfLine {
     pub created_at: DateTime<Utc>,
 }
 
-/// Creates the issue with a made-up title and deadline, and returns its id. It carries no label of the line yet; when
-/// features are told by a label prefix, it carries the label of its feature.
+/// Creates the issue with a made-up title and deadline, and returns its id. It carries the main label of the line
+/// and none of its other labels yet; when features are told by a label prefix, it also carries the label of its feature.
 pub fn create_issue_of_line(
     world: &mut World,
     gitlab_layout: &GitlabLayout,
@@ -46,6 +46,11 @@ pub fn create_issue_of_line(
         created_at,
     });
     world.give_issue_deadline(issue_id, created_at);
+    world.add_label(
+        issue_id,
+        &gitlab_layout.line_at(line_index).main_label,
+        created_at,
+    );
     if let (Some(feature_index), FeatureSource::LabelPrefix { prefix }) =
         (feature_index, &gitlab_layout.feature_source)
     {
@@ -95,12 +100,18 @@ mod tests {
             &example_layout_with_label_prefix_features(),
             "Invoice export",
         );
-        assert_eq!(issue.labels, [Label::from("feature::Invoice export")]);
+        assert_eq!(
+            issue.labels,
+            [
+                Label::from("cat::functional"),
+                Label::from("feature::Invoice export")
+            ]
+        );
     }
 
     #[test]
-    fn with_features_told_by_epic_an_issue_carries_no_label_for_its_feature() {
+    fn with_features_told_by_epic_an_issue_carries_only_the_main_label_of_its_line() {
         let issue: Issue = issue_created_in_feature(&example_layout(), "Invoice export");
-        assert!(issue.labels.is_empty());
+        assert_eq!(issue.labels, [Label::from("cat::functional")]);
     }
 }

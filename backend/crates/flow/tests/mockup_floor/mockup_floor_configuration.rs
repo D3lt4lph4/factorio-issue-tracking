@@ -29,6 +29,7 @@ pub fn mockup_floor_configuration() -> FloorConfiguration {
             bugs_line(),
             development_line(),
         ],
+        main_label_priority: vec![],
         checks: vec![],
         ore_factory_name: None,
         clients: vec![],
@@ -37,7 +38,6 @@ pub fn mockup_floor_configuration() -> FloorConfiguration {
 
 fn functional_line() -> Line {
     Line {
-        key: "functional".to_string(),
         name: "Functional requirements".to_string(),
         steps: vec![
             Step {
@@ -57,13 +57,12 @@ fn functional_line() -> Line {
             name: "Closed without development".to_string(),
             label: Label::from("functional::no-dev"),
         }],
-        ..line_feeding_development()
+        ..line_feeding_development("functional")
     }
 }
 
 fn technical_line() -> Line {
     Line {
-        key: "technical".to_string(),
         name: "Technical requirements".to_string(),
         steps: vec![
             Step {
@@ -79,13 +78,12 @@ fn technical_line() -> Line {
                 ..step("technical::validation")
             },
         ],
-        ..line_feeding_development()
+        ..line_feeding_development("technical")
     }
 }
 
 fn bugs_line() -> Line {
     Line {
-        key: "bugs".to_string(),
         name: "Client bugs".to_string(),
         steps: vec![
             Step {
@@ -101,13 +99,12 @@ fn bugs_line() -> Line {
                 ..step("support::reproducing")
             },
         ],
-        ..line_feeding_development()
+        ..line_feeding_development("bugs")
     }
 }
 
 fn development_line() -> Line {
     Line {
-        key: "development".to_string(),
         name: "Development".to_string(),
         steps: vec![
             Step {
@@ -139,7 +136,7 @@ fn development_line() -> Line {
         destination: LineDestination::EndsAt {
             state: "released".to_string(),
         },
-        ..line_feeding_development()
+        ..line_feeding_development("development")
     }
 }
 
@@ -154,16 +151,17 @@ fn step(label: &str) -> Step {
     }
 }
 
-/// A line of the factory `Main` without a key, a name nor a step yet, that feeds the line `development`.
-fn line_feeding_development() -> Line {
+/// A line of the factory `Main` without a name nor a step yet, that feeds the line `development`. Its main label is
+/// `cat::` and its key.
+fn line_feeding_development(key: &str) -> Line {
     Line {
-        key: String::new(),
+        key: key.to_string(),
         name: String::new(),
         factory_name: "Main".to_string(),
         steps: vec![],
         exits: vec![],
         storage: None,
-        category: None,
+        main_label: Label::from(format!("cat::{key}")),
         only: None,
         group: None,
         parked: vec![],

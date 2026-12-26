@@ -92,7 +92,7 @@ fn open_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u3
     at_step_member_count + not_started_member_count(positioned_member_work_items)
 }
 
-/// A member set aside in a parked tank is not started for its feature, like one on no line, whatever step it was at.
+/// A member set aside in a parked tank is not started for its feature, like one spilled or on no line, whatever step it was at.
 fn not_started_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u32 {
     positioned_member_work_items
         .iter()
@@ -102,7 +102,8 @@ fn not_started_member_count(positioned_member_work_items: &[&PositionedWorkItem]
                 Some(
                     WorkItemPosition::InStorage { .. }
                         | WorkItemPosition::Parked { .. }
-                        | WorkItemPosition::OffFloor
+                        | WorkItemPosition::Spilled { .. }
+                        | WorkItemPosition::OnNoLine { .. }
                 )
             )
         })
@@ -210,7 +211,7 @@ mod tests {
     }
 
     fn member_at_step_since(step_label: &str, entered_at: DateTime<Utc>) -> Member {
-        let work_item: WorkItem = any_work_item().labelled(&[step_label]);
+        let work_item: WorkItem = any_work_item().labelled(&["cat::dev", step_label]);
         Member {
             label_changes: vec![added(work_item.id, step_label, entered_at)],
             work_item,
@@ -219,7 +220,7 @@ mod tests {
 
     fn stored_member() -> Member {
         Member {
-            work_item: any_work_item().labelled(&["dev::backlog"]),
+            work_item: any_work_item().labelled(&["cat::dev", "dev::backlog"]),
             label_changes: vec![],
         }
     }
@@ -227,7 +228,7 @@ mod tests {
     fn released_member() -> Member {
         Member {
             work_item: any_work_item()
-                .labelled(&["dev::test"])
+                .labelled(&["cat::dev", "dev::test"])
                 .closed_on(december(10)),
             label_changes: vec![],
         }
@@ -417,7 +418,7 @@ mod tests {
             feature(CLOSED_FEATURE_ID).in_state(FeatureState::Closed),
             feature(FEATURE_WITHOUT_STATE_ID),
         ];
-        let work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::doing"]);
         floor_snapshot_of(
             &dev_floor_configuration(),
             &SyncedFloor {
@@ -478,7 +479,7 @@ mod tests {
     fn a_spilled_member_counts_as_open_but_not_started() {
         let work_item_spilled_beside_dev: WorkItem = any_work_item().labelled(&["cat::dev"]);
         let feature_progress: FeatureProgress = progress_with_members(
-            &floor_configuration_with_categories(),
+            &floor_configuration_with_ore(),
             &[work_item_spilled_beside_dev],
         );
         assert_eq!(feature_progress.open_work_item_count, 1);
@@ -489,7 +490,7 @@ mod tests {
     fn a_member_that_is_ore_counts_as_open_but_not_started() {
         let ore_work_item: WorkItem = any_work_item().labelled(&["cat::support"]);
         let feature_progress: FeatureProgress =
-            progress_with_members(&floor_configuration_with_categories(), &[ore_work_item]);
+            progress_with_members(&floor_configuration_with_ore(), &[ore_work_item]);
         assert_eq!(feature_progress.open_work_item_count, 1);
         assert_eq!(feature_progress.not_started_work_item_count, 1);
     }
@@ -500,7 +501,7 @@ mod tests {
             .labelled(&["cat::dev"])
             .closed_on(december(8));
         let feature_progress: FeatureProgress = progress_with_members(
-            &floor_configuration_with_categories(),
+            &floor_configuration_with_ore(),
             &[work_item_closed_on_no_line],
         );
         assert_eq!(feature_progress.open_work_item_count, 0);

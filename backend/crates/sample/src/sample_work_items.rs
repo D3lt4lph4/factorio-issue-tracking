@@ -50,15 +50,16 @@ fn started_work_items(
     let mut started_work_items: Vec<SyncedWorkItem> = Vec::new();
     let mut last_merge_request_number: i64 = 0;
     for started in STARTED {
-        let line: Option<&Line> = line_with_key(floor_configuration, started.line_key);
-        let Some(step): Option<&Step> =
-            line.and_then(|line: &Line| line.steps.get(started.step_index))
-        else {
+        let Some(line): Option<&Line> = line_with_key(floor_configuration, started.line_key) else {
+            continue;
+        };
+        let Some(step): Option<&Step> = line.steps.get(started.step_index) else {
             continue;
         };
         let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
             issue_number: started.issue_number,
             title: started.title,
+            main_label: &line.main_label,
             label: &step.label,
             label_added_at: working_days_before(now, started.working_days_in_step),
             sample_feature: started.sample_feature,
@@ -82,8 +83,10 @@ fn stored_work_items(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let line: Option<&Line> = line_with_key(floor_configuration, "development");
-    let Some(storage): Option<&Storage> = line.and_then(|line: &Line| line.storage.as_ref()) else {
+    let Some(line): Option<&Line> = line_with_key(floor_configuration, "development") else {
+        return vec![];
+    };
+    let Some(storage): &Option<Storage> = &line.storage else {
         return vec![];
     };
     STORED
@@ -92,6 +95,7 @@ fn stored_work_items(
             let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
                 issue_number: stored.issue_number,
                 title: stored.title,
+                main_label: &line.main_label,
                 label: &storage.label,
                 label_added_at: working_days_before(now, stored.working_days_stored),
                 sample_feature: stored.sample_feature,
@@ -113,8 +117,10 @@ fn released_work_items(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let line: Option<&Line> = line_with_key(floor_configuration, "development");
-    let Some(last_step): Option<&Step> = line.and_then(|line: &Line| line.steps.last()) else {
+    let Some(line): Option<&Line> = line_with_key(floor_configuration, "development") else {
+        return vec![];
+    };
+    let Some(last_step): Option<&Step> = line.steps.last() else {
         return vec![];
     };
     RELEASED
@@ -123,6 +129,7 @@ fn released_work_items(
             LabelledWorkItem {
                 issue_number: released.issue_number,
                 title: CLOSED_WORK_ITEM_TITLE,
+                main_label: &line.main_label,
                 label: &last_step.label,
                 label_added_at: working_days_before(now, WORKING_DAYS_SINCE_CLOSING),
                 sample_feature: Some(released.sample_feature),
@@ -136,8 +143,10 @@ fn work_items_closed_through_exit(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let line: Option<&Line> = line_with_key(floor_configuration, "functional");
-    let Some(first_exit): Option<&Exit> = line.and_then(|line: &Line| line.exits.first()) else {
+    let Some(line): Option<&Line> = line_with_key(floor_configuration, "functional") else {
+        return vec![];
+    };
+    let Some(first_exit): Option<&Exit> = line.exits.first() else {
         return vec![];
     };
     CLOSED_THROUGH_EXIT
@@ -146,6 +155,7 @@ fn work_items_closed_through_exit(
             LabelledWorkItem {
                 issue_number: *issue_number,
                 title: CLOSED_WORK_ITEM_TITLE,
+                main_label: &line.main_label,
                 label: &first_exit.label,
                 label_added_at: working_days_before(now, WORKING_DAYS_SINCE_CLOSING),
                 sample_feature: None,
@@ -165,10 +175,11 @@ fn line_with_key<'a>(
         .find(|line: &&Line| line.key == line_key)
 }
 
-/// A sample work item carrying one label, that of its step, storage or exit.
+/// A sample work item carrying the main label of its line, since it was created, and the label of its step, storage or exit.
 struct LabelledWorkItem<'a> {
     issue_number: i64,
     title: &'a str,
+    main_label: &'a Label,
     label: &'a Label,
     label_added_at: DateTime<Utc>,
     sample_feature: Option<SampleFeature>,
@@ -179,6 +190,7 @@ impl LabelledWorkItem<'_> {
     fn synced(&self, now: DateTime<Utc>) -> SyncedWorkItem {
         let issue_number: i64 = self.issue_number;
         let work_item_id: i64 = WORK_ITEM_ID_BASE + issue_number;
+        let created_at: DateTime<Utc> = working_days_before(now, WORKING_DAYS_SINCE_CREATION);
         SyncedWorkItem {
             work_item: WorkItem {
                 id: work_item_id,
@@ -192,10 +204,10 @@ impl LabelledWorkItem<'_> {
                 iteration: None,
                 start_date: None,
                 due_date: DUE_DATE,
-                created_at: working_days_before(now, WORKING_DAYS_SINCE_CREATION),
+                created_at,
                 updated_at: self.label_added_at,
                 closed_at: None,
-                labels: vec![self.label.clone()],
+                labels: vec![self.main_label.clone(), self.label.clone()],
                 created_by_email: false,
             },
             features: self
@@ -203,12 +215,20 @@ impl LabelledWorkItem<'_> {
                 .map(feature_at_source)
                 .into_iter()
                 .collect(),
-            label_changes: vec![LabelChange {
-                work_item_id,
-                label: self.label.clone(),
-                action: LabelAction::Added,
-                changed_at: self.label_added_at,
-            }],
+            label_changes: vec![
+                LabelChange {
+                    work_item_id,
+                    label: self.main_label.clone(),
+                    action: LabelAction::Added,
+                    changed_at: created_at,
+                },
+                LabelChange {
+                    work_item_id,
+                    label: self.label.clone(),
+                    action: LabelAction::Added,
+                    changed_at: self.label_added_at,
+                },
+            ],
             merge_requests: vec![],
         }
     }
@@ -287,6 +307,7 @@ mod tests {
                 flows: FactoryFlow::Right,
             }],
             lines,
+            main_label_priority: vec![],
             checks: vec![],
             ore_factory_name: None,
             clients: vec![],
@@ -302,7 +323,7 @@ mod tests {
             steps: vec![],
             exits: vec![],
             storage,
-            category: None,
+            main_label: Label::from("cat::development"),
             only: None,
             group: None,
             parked: vec![],
@@ -333,12 +354,13 @@ mod tests {
     }
 
     #[test]
-    fn every_stored_work_item_carries_the_storage_label() {
+    fn every_stored_work_item_carries_the_main_label_of_its_line_and_the_storage_label() {
         assert!(
             stored_work_items()
                 .iter()
                 .all(|stored_work_item: &SyncedWorkItem| {
-                    stored_work_item.work_item.labels[0] == Label::from("dev::backlog")
+                    stored_work_item.work_item.labels[..2]
+                        == [Label::from("cat::development"), Label::from("dev::backlog")]
                 })
         );
     }
@@ -348,10 +370,13 @@ mod tests {
         assert!(
             stored_work_items()
                 .iter()
-                .any(
-                    |stored_work_item: &SyncedWorkItem| stored_work_item.work_item.labels.len()
-                        == 1
-                )
+                .any(|stored_work_item: &SyncedWorkItem| {
+                    !stored_work_item
+                        .work_item
+                        .labels
+                        .iter()
+                        .any(|label: &Label| label.as_str().starts_with("priority::"))
+                })
         );
     }
 

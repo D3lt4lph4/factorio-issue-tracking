@@ -102,7 +102,7 @@ mod tests {
         "features": { "source": "epic" },
         "factories": [{ "name": "Main", "zone": "A1" }],
         "lines": { "development": {
-            "name": "Development", "factory": "Main", "ends_at": "released",
+            "name": "Development", "factory": "Main", "main_label": "cat::dev", "ends_at": "released",
             "steps": [{ "name": "Doing", "label": "dev::doing", "places": 1, "expected_days": 1 }]
         } }
     }"#;

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use factory_config::WrittenFloorConfiguration;
 use factory_config::{
-    ConfigError, document_of, document_with_flows_on_factories, load_written_floor_configuration,
+    ConfigError, document_converted_to_this_version, document_of, load_written_floor_configuration,
     validate_floor_configuration,
 };
 use factory_store::floor_configuration::SavedFloorConfiguration;
@@ -39,7 +39,7 @@ pub async fn stored_or_imported_configuration(
         file_path.display()
     );
     let checked_configuration: CheckedConfiguration =
-        configuration_with_flows_on_factories(database, saved_floor_configuration).await?;
+        configuration_of_this_version(database, saved_floor_configuration).await?;
     for placed_fault in checked_configuration.placed_faults() {
         tracing::error!(
             "checking the stored configuration {}: {placed_fault}; there is no floor until a repaired one is saved",
@@ -49,15 +49,15 @@ pub async fn stored_or_imported_configuration(
     Ok(checked_configuration)
 }
 
-/// Moves the direction of the lines to their factories in a configuration saved before a factory said it. The converted
-/// configuration is saved as the newest one, once; the earlier ones stay as they are. One with other faults is not
-/// saved: it is served converted, so that it can be repaired on the page, and the next save stores it so.
-async fn configuration_with_flows_on_factories(
+/// Converts a configuration saved by an earlier version. The converted configuration is saved as the newest one, once; the
+/// earlier ones stay as they are. One with other faults is not saved: it is served converted, so that it can be repaired
+/// on the page, and the next save stores it so.
+async fn configuration_of_this_version(
     database: &PgPool,
     saved_floor_configuration: SavedFloorConfiguration,
 ) -> Result<CheckedConfiguration, StoreError> {
     let Some(converted_document): Option<String> =
-        document_with_flows_on_factories(&saved_floor_configuration.document)
+        document_converted_to_this_version(&saved_floor_configuration.document)
     else {
         return Ok(CheckedConfiguration::of(saved_floor_configuration));
     };
@@ -74,7 +74,7 @@ async fn configuration_with_flows_on_factories(
     let newest_floor_configuration: SavedFloorConfiguration =
         floor_configuration::save(database, converted_document).await?;
     tracing::info!(
-        "the stored configuration {earlier_id} says on its lines which way they run: saved it as {} with the direction on the factories",
+        "the stored configuration {earlier_id} was written by an earlier version: saved it converted, as {}",
         newest_floor_configuration.id
     );
     Ok(CheckedConfiguration::of(newest_floor_configuration))

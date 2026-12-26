@@ -18,9 +18,10 @@ pub struct Line {
     pub exits: Vec<Exit>,
     /// Where items wait before the first step until they are started; `None` when the line has none.
     pub storage: Option<Storage>,
-    /// The label every work item of this line should carry, for example `cat::dev`; `None` when the line names none.
-    pub category: Option<Label>,
-    /// Which work items the line takes among those carrying its labels; `None` takes them all.
+    /// The label that puts a work item on this line, for example `cat::dev`. Lines may share one when their restrictions
+    /// never take the same work item, with at most one line without a restriction.
+    pub main_label: Label,
+    /// Which work items the line takes among those of its main label; `None` takes those no restricted line takes.
     pub only: Option<LineOnly>,
     /// What carries away the finished work items of a line that ends.
     pub ships_by: Shipping,
@@ -52,8 +53,7 @@ pub enum Shipping {
     Train,
 }
 
-/// A restriction of a line: lines sharing the same labels are told apart by it, and a work item goes to the first
-/// line in file order that takes it.
+/// A restriction of a line: it tells lines of the same main label apart. It restricts at least one of the two.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct LineOnly {
@@ -61,9 +61,6 @@ pub struct LineOnly {
     pub client: Option<String>,
     /// `Some(true)` takes only the work items created by e-mail, `Some(false)` only the others, `None` both.
     pub by_email: Option<bool>,
-    /// `true` takes only the work items carrying no category of another line: a ticket that is also a development
-    /// or a support request belongs to that line, not to this one.
-    pub no_other_category: bool,
 }
 
 /// Where the items of a line go once they leave its last step.

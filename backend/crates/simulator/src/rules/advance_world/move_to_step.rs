@@ -84,7 +84,9 @@ mod tests {
         let mut world: World = empty_world();
         for _ in 0..MOVED_ISSUE_COUNT {
             let step_move: StepMove = StepMove {
-                issue_id: example_issue().labelled(&["dev::doing"]).add_to(&mut world),
+                issue_id: example_issue()
+                    .labelled(&["cat::dev", "dev::doing"])
+                    .add_to(&mut world),
                 from_step_address: DOING_ADDRESS,
                 to_step_address: REVIEW_ADDRESS,
                 moved_at: example_now() + Duration::hours(1),
@@ -95,10 +97,10 @@ mod tests {
     }
 
     #[test]
-    fn a_moved_issue_carries_the_label_of_the_entered_step_only() {
+    fn a_moved_issue_carries_the_main_label_and_of_the_steps_the_entered_one_only() {
         assert_eq!(
             world_moved_to_review().issues[0].labels,
-            [Label::from("dev::review")]
+            [Label::from("cat::dev"), Label::from("dev::review")]
         );
     }
 

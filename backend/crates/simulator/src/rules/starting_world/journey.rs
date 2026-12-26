@@ -257,7 +257,7 @@ mod tests {
         let walked_journey: WalkedJourney = WalkedJourney::to_test_step(before_history());
         assert_eq!(
             walked_journey.label_change_instants()[0],
-            history_starts_at() + one_second()
+            history_starts_at()
         );
     }
 
@@ -277,7 +277,7 @@ mod tests {
             .map(Label::as_str)
             .filter(|label: &&str| !label.starts_with("priority::"))
             .collect();
-        assert_eq!(labels_beside_priority, ["dev::backlog"]);
+        assert_eq!(labels_beside_priority, ["cat::dev", "dev::backlog"]);
     }
 
     #[test]

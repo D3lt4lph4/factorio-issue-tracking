@@ -23,6 +23,7 @@ lines:
   functional:
     name: Functional requirements
     factory: Main
+    main_label: "cat::functional"
     steps:
       - { name: Drafting,   label: "functional::draft",      places: 2, expected_days: 5 }
       - { name: Validation, label: "functional::validation", places: 2, expected_days: 3 }
@@ -32,6 +33,7 @@ lines:
   bugs:
     name: Client bugs
     factory: Main
+    main_label: "cat::bug"
     steps:
       - { name: Triage,   label: "bug::triage",   places: 2, expected_days: 1 }
       - { name: Analysis, label: "bug::analysis", places: 2, expected_days: 2 }
@@ -39,12 +41,14 @@ lines:
   technical:
     name: Technical requirements
     factory: Main
+    main_label: "cat::technical"
     steps:
       - { name: Drafting, label: "technical::draft", places: 2, expected_days: 4 }
     feeds: development
   development:
     name: Development
     factory: Main
+    main_label: "cat::dev"
     storage: { name: Backlog, label: "dev::backlog", capacity: 150 }
     steps:
       - { name: Doing,   label: "dev::doing",   places: 4, expected_days: 4 }
@@ -149,7 +153,7 @@ pub fn empty_world() -> World {
     World::new(EXAMPLE_SEED)
 }
 
-/// An issue to add to a world: `example_issue().labelled(&["dev::doing"]).add_to(&mut world)`.
+/// An issue to add to a world: `example_issue().labelled(&["cat::dev", "dev::doing"]).add_to(&mut world)`.
 pub struct ExampleIssue {
     created_at: DateTime<Utc>,
     project_path: String,

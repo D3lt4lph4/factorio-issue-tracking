@@ -2,15 +2,19 @@
 
 use chrono::{NaiveDate, TimeZone, Utc};
 use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
+use factory_domain::line::{Exit, Line};
 use factory_domain::merge_request::MergeRequest;
+use factory_domain::step::Step;
 use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 
 use crate::mockup_features::{
     BILLING_FEATURE_ID, ERP_FEATURE_ID, PORTAL_FEATURE_ID, mockup_features,
 };
+use crate::mockup_floor_configuration::mockup_floor_configuration;
 use crate::mockup_instants::{now, working_days_before};
 use crate::mockup_issues::{MockupIssue, MockupMergeRequest, mockup_issues};
 
@@ -114,9 +118,24 @@ fn work_item(id: i64, title: &str, label: &str) -> WorkItem {
         created_at: Utc.with_ymd_and_hms(2026, 9, 1, 0, 0, 0).unwrap(),
         updated_at: now(),
         closed_at: None,
-        labels: vec![Label::from(label)],
+        labels: vec![main_label_beside(label), Label::from(label)],
         created_by_email: false,
     }
+}
+
+/// The main label of the line that has this step or exit label.
+fn main_label_beside(step_or_exit_label: &str) -> Label {
+    let label: Label = Label::from(step_or_exit_label);
+    let floor_configuration: FloorConfiguration = mockup_floor_configuration();
+    let line: &Line = floor_configuration
+        .lines
+        .iter()
+        .find(|line: &&Line| {
+            line.steps.iter().any(|step: &Step| step.label == label)
+                || line.exits.iter().any(|exit: &Exit| exit.label == label)
+        })
+        .unwrap();
+    line.main_label.clone()
 }
 
 fn merge_request(

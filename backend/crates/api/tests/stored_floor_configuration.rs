@@ -388,6 +388,88 @@ async fn a_faulty_configuration_with_flows_on_its_lines_stays_stored_as_it_is() 
     test_database.drop_schema().await;
 }
 
+/// The repository's configuration as an earlier version stored it: with categories, the line `bugs` being only for the work
+/// items of no other category. `category_of_technical` stands as it was written on the line `technical`.
+fn document_with_categories(category_of_technical: Option<&str>) -> String {
+    let mut document: Value = serde_json::to_value(repository_configuration()).unwrap();
+    document
+        .as_object_mut()
+        .unwrap()
+        .remove("main_label_priority");
+    for (line_key, written_line) in document["lines"].as_object_mut().unwrap() {
+        let written_line: &mut serde_json::Map<String, Value> =
+            written_line.as_object_mut().unwrap();
+        let main_label: Value = written_line.remove("main_label").unwrap();
+        if line_key != "technical" {
+            written_line.insert("category".to_string(), main_label);
+        } else if let Some(category) = category_of_technical {
+            written_line.insert("category".to_string(), category.into());
+        }
+    }
+    document["lines"]["bugs"]["only"] = serde_json::json!({ "no_other_category": true });
+    document.to_string()
+}
+
+#[tokio::test]
+async fn a_configuration_with_categories_is_saved_again_once_with_main_labels() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let earlier_document: String = document_with_categories(Some("cat::technical"));
+    floor_configuration::save(&test_database.pool, &earlier_document)
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        let _app: Router = started_app(&test_database).await;
+    }
+    let saved_documents: Vec<String> = saved_documents(&test_database).await;
+    let [first_document, converted_document]: &[String] = saved_documents.as_slice() else {
+        panic!("two configurations are expected, not {saved_documents:?}");
+    };
+    assert_eq!(first_document, &earlier_document);
+    let converted_configuration: WrittenFloorConfiguration =
+        written_in_document(converted_document).unwrap();
+    assert_eq!(
+        converted_configuration.lines["development"]
+            .main_label
+            .as_deref(),
+        Some("cat::development")
+    );
+    assert_eq!(
+        converted_configuration
+            .main_label_priority
+            .last()
+            .map(String::as_str),
+        Some("cat::bug")
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_configuration_with_a_line_without_a_category_is_served_converted_for_repair() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let earlier_document: String = document_with_categories(None);
+    floor_configuration::save(&test_database.pool, &earlier_document)
+        .await
+        .unwrap();
+    let app: Router = started_app(&test_database).await;
+    let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
+    assert_eq!(
+        body["written_floor_configuration"]["lines"]["development"]["main_label"],
+        "cat::development"
+    );
+    let placed_faults: &Vec<Value> = body["placed_faults"].as_array().unwrap();
+    assert_eq!(placed_faults.len(), 1, "{placed_faults:?}");
+    assert_eq!(
+        placed_faults[0]["place"],
+        serde_json::json!(["lines", "technical", "main_label"])
+    );
+    assert_eq!(saved_documents(&test_database).await, [earlier_document]);
+    test_database.drop_schema().await;
+}
+
 #[tokio::test]
 async fn no_sync_starts_while_the_stored_configuration_fails_the_checks() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {

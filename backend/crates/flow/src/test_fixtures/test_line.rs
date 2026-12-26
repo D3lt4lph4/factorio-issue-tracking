@@ -3,7 +3,8 @@ use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Sh
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
 
-/// A line of the factory `Main`, named after its key, that ends, without any step yet.
+/// A line of the factory `Main`, named after its key, that ends, without any step yet. Its main label is `cat::` and its
+/// key: `cat::dev` for the line `dev`.
 pub fn line(key: &str) -> Line {
     Line {
         key: key.to_string(),
@@ -12,7 +13,7 @@ pub fn line(key: &str) -> Line {
         steps: vec![],
         exits: vec![],
         storage: None,
-        category: None,
+        main_label: Label::from(format!("cat::{key}")),
         only: None,
         group: None,
         parked: vec![],
@@ -33,15 +34,15 @@ pub trait LineBuilder {
     fn with_storage_of_capacity(self, label: &str, capacity: u32) -> Self;
     /// One more parked tank, after those the line has.
     fn with_parked_tank(self, label: &str) -> Self;
-    fn in_category(self, category: &str) -> Self;
+    fn of_main_label(self, main_label: &str) -> Self;
     fn feeding(self, fed_line_key: &str) -> Self;
     fn shipping_by_train(self) -> Self;
     /// Restricts the line to the work items of a client, by its key.
     fn only_for_client(self, client_key: &str) -> Self;
     /// Restricts the line to the work items created by e-mail.
     fn only_for_emails(self) -> Self;
-    /// Restricts the line to the work items carrying no category of another line.
-    fn only_without_other_category(self) -> Self;
+    /// Restricts the line to the work items not created by e-mail.
+    fn only_for_no_email(self) -> Self;
 }
 
 impl LineBuilder for Line {
@@ -79,8 +80,8 @@ impl LineBuilder for Line {
         self
     }
 
-    fn in_category(mut self, category: &str) -> Self {
-        self.category = Some(Label::from(category));
+    fn of_main_label(mut self, main_label: &str) -> Self {
+        self.main_label = Label::from(main_label);
         self
     }
 
@@ -108,9 +109,9 @@ impl LineBuilder for Line {
         self
     }
 
-    fn only_without_other_category(mut self) -> Self {
+    fn only_for_no_email(mut self) -> Self {
         let line_only: &mut LineOnly = self.only.get_or_insert(NO_RESTRICTION);
-        line_only.no_other_category = true;
+        line_only.by_email = Some(false);
         self
     }
 }
@@ -118,7 +119,6 @@ impl LineBuilder for Line {
 const NO_RESTRICTION: LineOnly = LineOnly {
     client: None,
     by_email: None,
-    no_other_category: false,
 };
 
 fn storage(label: &str) -> Storage {

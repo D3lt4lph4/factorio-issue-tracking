@@ -21,10 +21,10 @@ open_work_item_count: number,
  */
 parked_work_item_count: number, 
 /**
- * Open work items that no line holds: the spilled ones and the ore together.
+ * The strays: the open work items spilled beside their line and those that no line holds, together.
  */
 off_floor_work_item_count: number, 
 /**
- * The open work items on no line that no line spilled, grouped into patches; empty when the configuration shows no ore.
+ * The open work items that no line holds, grouped into patches; empty when the configuration shows no ore.
  */
 ore_patches: Array<OrePatch>, };

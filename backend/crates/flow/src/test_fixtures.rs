@@ -23,7 +23,7 @@ pub use test_configured_line::{ConfiguredLine, line_in, line_key_at};
 pub use test_feature::{FeatureBuilder, any_feature, feature};
 pub use test_floor_configurations::{
     FloorConfigurationBuilder, bugs_dev_and_support_floor_configuration, floor_configuration,
-    floor_configuration_with_categories, floor_configuration_with_parked_tanks,
+    floor_configuration_with_ore, floor_configuration_with_parked_tanks,
     spec_and_dev_floor_configuration, support_belts_floor_configuration,
 };
 pub use test_floor_snapshot::{

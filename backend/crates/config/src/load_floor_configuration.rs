@@ -56,16 +56,19 @@ lines:
   development:
     name: Development
     factory: Main
+    main_label: "cat::dev"
     steps:
       - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
     ends_at: released
 "#;
 
-    /// A line of the factory `Main` as the file writes it, with the one step `Doing`.
+    /// A line of the factory `Main` as the file writes it, with the one step `Doing`. Its main label is `cat::` and its key,
+    /// unless another is given.
     struct LineText {
         line_key: &'static str,
+        main_label: String,
         step_label: String,
-        /// The keys of the line beside its name, its factory and its steps.
+        /// The keys of the line beside its name, its factory, its main label and its steps.
         other_keys: &'static str,
     }
 
@@ -73,12 +76,20 @@ lines:
     fn line_text(line_key: &'static str, other_keys: &'static str) -> LineText {
         LineText {
             line_key,
+            main_label: format!("cat::{line_key}"),
             step_label: format!("{line_key}::doing"),
             other_keys,
         }
     }
 
     impl LineText {
+        fn of_main_label(self, main_label: &str) -> Self {
+            Self {
+                main_label: main_label.to_string(),
+                ..self
+            }
+        }
+
         fn with_step_label(self, step_label: &str) -> Self {
             Self {
                 step_label: step_label.to_string(),
@@ -91,12 +102,13 @@ lines:
         fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
             let Self {
                 line_key,
+                main_label,
                 step_label,
                 other_keys,
             }: &Self = self;
             writeln!(
                 formatter,
-                "  {line_key}: {{ name: {line_key}, factory: Main, {other_keys}, steps: [{{ name: Doing, label: \"{step_label}\", places: 1, expected_days: 1 }}] }}"
+                "  {line_key}: {{ name: {line_key}, factory: Main, main_label: \"{main_label}\", {other_keys}, steps: [{{ name: Doing, label: \"{step_label}\", places: 1, expected_days: 1 }}] }}"
             )
         }
     }
@@ -160,23 +172,36 @@ lines:
     }
 
     #[test]
-    fn the_category_of_a_line_is_read() {
-        let text: String = MINIMAL.replace(
-            "    name: Development",
-            "    name: Development\n    category: \"cat::dev\"",
-        );
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
+    fn the_main_label_of_a_line_is_read() {
         assert_eq!(
-            floor_configuration.lines[0].category,
-            Some(Label::from("cat::dev"))
+            parse_floor_configuration(MINIMAL).unwrap().lines[0].main_label,
+            Label::from("cat::dev")
         );
     }
 
     #[test]
-    fn a_line_naming_no_category_is_read_without_one() {
+    fn a_file_naming_no_priority_between_main_labels_has_none() {
+        assert!(
+            parse_floor_configuration(MINIMAL)
+                .unwrap()
+                .main_label_priority
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn the_priority_between_main_labels_keeps_the_order_of_the_file() {
+        let lines_text: String = configuration_of_lines(&[
+            line_text("dev", "ends_at: released"),
+            line_text("support", "ends_at: resolved"),
+        ]);
+        let text: String =
+            format!("main_label_priority: [\"cat::support\", \"cat::dev\"]\n{lines_text}");
         assert_eq!(
-            parse_floor_configuration(MINIMAL).unwrap().lines[0].category,
-            None
+            parse_floor_configuration(&text)
+                .unwrap()
+                .main_label_priority,
+            [Label::from("cat::support"), Label::from("cat::dev")]
         );
     }
 
@@ -252,19 +277,6 @@ lines:
             .map(|line: &Line| line.ships_by)
             .collect();
         assert_eq!(shippings, [Shipping::Train, Shipping::Rocket]);
-    }
-
-    #[test]
-    fn the_same_category_on_two_lines_is_rejected() {
-        let text: String = configuration_of_lines(&[
-            line_text("spec", r#"category: "cat::dev", ends_at: specified"#),
-            line_text("dev", r#"category: "cat::dev", ends_at: released"#),
-        ]);
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
-        assert!(matches!(
-            configuration_fault,
-            ConfigurationFault::DuplicateCategory { .. }
-        ));
     }
 
     #[test]
@@ -430,20 +442,22 @@ lines:
         );
     }
 
-    /// Three support belts sharing a category and a step: Haropa by e-mail, Haropa, everything else.
+    /// Three support belts sharing a main label and a step: Haropa by e-mail, Haropa otherwise, everything else.
     fn belts() -> String {
         let belts_without_clients: String = configuration_of_lines(&[
             line_text(
                 "haropa-email",
-                r#"category: "cat::support", only: { client: haropa, by_email: true }, ends_at: resolved"#,
+                "only: { client: haropa, by_email: true }, ends_at: resolved",
             )
+            .of_main_label("cat::support")
             .with_step_label("support::doing"),
             line_text(
                 "haropa",
-                r#"category: "cat::support", only: { client: haropa }, ends_at: resolved"#,
+                "only: { client: haropa, by_email: false }, ends_at: resolved",
             )
+            .of_main_label("cat::support")
             .with_step_label("support::doing"),
-            line_text("support", r#"category: "cat::support", ends_at: resolved"#),
+            line_text("support", "ends_at: resolved"),
         ]);
         format!(
             r#"clients:
@@ -473,20 +487,17 @@ lines:
     }
 
     #[test]
-    fn a_parked_label_shared_with_an_earlier_line_that_takes_every_work_item_is_rejected() {
-        let line_taking_every_work_item: LineText = line_text(
-            "every-request",
-            r#"category: "cat::support", parked: [{ name: Stale, label: "support::stale" }], ends_at: resolved"#,
-        );
-        let text: String = belts_sharing_a_parked_label().replace(
+    fn a_line_taking_every_work_item_of_a_main_label_beside_another_that_does_is_rejected() {
+        let line_taking_every_work_item: LineText =
+            line_text("every-request", "ends_at: resolved").of_main_label("cat::support");
+        let text: String = belts().replace(
             "lines:\n",
             &format!("lines:\n{line_taking_every_work_item}"),
         );
-        let configuration_fault: ConfigurationFault =
-            parse_floor_configuration(&text).first_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::DuplicateLabel { .. }
+            ConfigurationFault::TwoUnrestrictedLinesOfMainLabel { .. }
         ));
     }
 
@@ -525,12 +536,10 @@ lines:
                 Some(LineOnly {
                     client: haropa.clone(),
                     by_email: Some(true),
-                    no_other_category: false,
                 }),
                 Some(LineOnly {
                     client: haropa,
-                    by_email: None,
-                    no_other_category: false,
+                    by_email: Some(false),
                 }),
                 None,
             ]
@@ -538,36 +547,20 @@ lines:
     }
 
     #[test]
-    fn a_line_only_for_work_items_of_no_other_category_is_read() {
-        let text: String = configuration_of_lines(&[line_text(
-            "bugs",
-            r#"category: "kind::bug", only: { no_other_category: true }, ends_at: analyzed"#,
-        )]);
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
-        assert_eq!(
-            floor_configuration.lines[0].only,
-            Some(LineOnly {
-                client: None,
-                by_email: None,
-                no_other_category: true,
-            })
-        );
-    }
-
-    #[test]
-    fn lines_naming_different_categories_may_share_a_step_label() {
+    fn lines_of_different_main_labels_may_share_a_step_label() {
         let text: String = configuration_of_lines(&[
-            line_text("dev", r#"category: "cat::dev", ends_at: released"#)
-                .with_step_label("dev::go-prod"),
-            line_text("support", r#"category: "cat::support", ends_at: resolved"#)
-                .with_step_label("dev::go-prod"),
+            line_text("dev", "ends_at: released").with_step_label("dev::go-prod"),
+            line_text("support", "ends_at: resolved").with_step_label("dev::go-prod"),
         ]);
         assert!(parse_floor_configuration(&text).is_ok());
     }
 
     #[test]
     fn a_line_only_for_a_client_that_is_not_listed_is_rejected() {
-        let text: String = belts().replace("only: { client: haropa },", "only: { client: rouen },");
+        let text: String = belts().replace(
+            "only: { client: haropa, by_email: false }",
+            "only: { client: rouen }",
+        );
         let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
@@ -593,13 +586,12 @@ lines:
     }
 
     #[test]
-    fn two_lines_sharing_a_label_are_rejected_when_the_earlier_takes_every_work_item() {
-        let text: String = belts().replace("only: { client: haropa },", "");
-        let configuration_fault: ConfigurationFault =
-            parse_floor_configuration(&text).first_fault();
+    fn two_lines_of_a_main_label_whose_restrictions_overlap_are_rejected() {
+        let text: String = belts().replace("by_email: false", "by_email: true");
+        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
-            ConfigurationFault::DuplicateLabel { .. }
+            ConfigurationFault::OverlappingRestrictionsOfMainLabel { .. }
         ));
     }
 

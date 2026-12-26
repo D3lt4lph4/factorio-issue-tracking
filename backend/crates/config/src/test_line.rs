@@ -5,7 +5,7 @@ use factory_domain::line::{Exit, Line, LineDestination, Shipping};
 use factory_domain::step::Step;
 use factory_domain::storage::Storage;
 
-/// A line of the factory `Main` that ends, with no step and nothing optional.
+/// A line of the factory `Main` that ends, with no step and nothing optional. Its main label is `cat::` and its key.
 pub fn line(key: &str) -> Line {
     Line {
         key: key.to_string(),
@@ -14,7 +14,7 @@ pub fn line(key: &str) -> Line {
         steps: vec![],
         exits: vec![],
         storage: None,
-        category: None,
+        main_label: Label::from(format!("cat::{key}")),
         only: None,
         group: None,
         parked: vec![],
@@ -32,7 +32,7 @@ pub trait LineBuilder {
     fn with_exit_label(self, label: &str) -> Line;
     /// Gives the line the storage `Backlog` of that label.
     fn with_storage_label(self, label: &str) -> Line;
-    fn in_category(self, category: &str) -> Line;
+    fn of_main_label(self, main_label: &str) -> Line;
     fn feeding(self, target_line_key: &str) -> Line;
     fn in_factory(self, factory_name: &str) -> Line;
     fn shipping_by_train(self) -> Line;
@@ -69,8 +69,8 @@ impl LineBuilder for Line {
         self
     }
 
-    fn in_category(mut self, category: &str) -> Line {
-        self.category = Some(Label::from(category));
+    fn of_main_label(mut self, main_label: &str) -> Line {
+        self.main_label = Label::from(main_label);
         self
     }
 

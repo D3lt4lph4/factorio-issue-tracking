@@ -168,11 +168,14 @@ fn at_the_steps_of_development() -> Vec<WorkItemWithHistory> {
         )
         .with_labels(&["cat::dev", "dev::backlog"])
         .label_added("dev::release", december(16)),
-        work_item(210, "TASK-210 carries the step labels of two lines")
-            .with_labels(&["cat::spec", "cat::dev"])
-            .label_added("spec::draft", december(7))
-            .label_added("dev::doing", december(9))
-            .due_on(day_of_december(16)),
+        work_item(
+            210,
+            "TASK-210 carries the main labels and the step labels of two lines",
+        )
+        .with_labels(&["cat::spec", "cat::dev"])
+        .label_added("spec::draft", december(7))
+        .label_added("dev::doing", december(9))
+        .due_on(day_of_december(16)),
     ]
 }
 
@@ -271,43 +274,28 @@ fn on_the_support_belts() -> Vec<WorkItemWithHistory> {
 
 fn on_the_bugs_and_operations_lines() -> Vec<WorkItemWithHistory> {
     vec![
-        work_item(501, "TASK-501 a bug of no other category")
+        work_item(501, "TASK-501 a bug of no other main label")
             .with_labels(&["kind::bug"])
             .label_added("bug::triage", december(14))
             .due_on(day_of_december(17)),
         work_item(502, "TASK-502 a bug that is also a development")
             .with_labels(&["kind::bug", "cat::dev", "bug::triage"])
             .label_added("dev::release", december(15)),
-        work_item(503, "TASK-503 planned on a line without category")
+        work_item(503, "TASK-503 planned on the operations line")
+            .with_labels(&["cat::operations"])
             .label_added("ops::planned", december(15)),
-        work_item(
-            504,
-            "TASK-504 planned, carrying the category of another line",
-        )
-        .with_labels(&["cat::support"])
-        .label_added("ops::planned", december(14)),
     ]
 }
 
 fn spilled() -> Vec<WorkItemWithHistory> {
     vec![
-        work_item(601, "TASK-601 a category and no label of its line")
+        work_item(601, "TASK-601 a main label and no other label of its line")
             .with_labels(&["cat::dev"])
             .last_touched_at(december(10))
             .of_feature(BILLING_ID),
-        work_item(602, "TASK-602 a step label without the category")
-            .with_labels(&["dev::doing"])
-            .last_touched_at(december(4)),
-        work_item(603, "TASK-603 a parked label without the category")
-            .with_labels(&["waiting::client"])
-            .last_touched_at(december(4)),
-        work_item(604, "TASK-604 a storage label without the category")
-            .with_labels(&["support::inbox"]),
-        work_item(605, "TASK-605 an exit label without the category")
-            .with_labels(&["spec::no-dev"]),
         work_item(
             606,
-            "TASK-606 the category of three belts, of the client of the first",
+            "TASK-606 the main label of three lines, of the client of the first",
         )
         .with_labels(&["cat::support", "Haropa"])
         .created_by_email(),
@@ -318,6 +306,19 @@ fn spilled() -> Vec<WorkItemWithHistory> {
 
 fn ore() -> Vec<WorkItemWithHistory> {
     vec![
+        work_item(504, "TASK-504 two main labels, one not in the priority")
+            .with_labels(&["cat::support", "cat::operations"])
+            .label_added("ops::planned", december(14)),
+        work_item(602, "TASK-602 a step label without a main label")
+            .with_labels(&["dev::doing"])
+            .last_touched_at(december(4)),
+        work_item(603, "TASK-603 a parked label without a main label")
+            .with_labels(&["waiting::client"])
+            .last_touched_at(december(4)),
+        work_item(604, "TASK-604 a storage label without a main label")
+            .with_labels(&["support::inbox"]),
+        work_item(605, "TASK-605 an exit label without a main label")
+            .with_labels(&["spec::no-dev"]),
         work_item(701, "TASK-701 without label, in the largest patch")
             .in_project("acme/product/api")
             .of_feature(PORTAL_ID),
@@ -392,8 +393,10 @@ fn closed_on_a_line() -> Vec<WorkItemWithHistory> {
             .created_by_email()
             .label_added("support::answer", december(10))
             .closed_at(december(14)),
-        work_item(817, "TASK-817 closed on the line without category")
+        work_item(817, "TASK-817 closed after all its labels were removed")
+            .label_added("cat::operations", december(2))
             .label_added("ops::doing", december(2))
+            .label_removed("cat::operations", december(3))
             .label_removed("ops::doing", december(3))
             .closed_at(december(3)),
     ]

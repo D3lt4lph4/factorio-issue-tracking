@@ -24,8 +24,8 @@ released_work_item_count: number,
  */
 silo: Silo, 
 /**
- * Open work items that fell off this line (its category and none of its labels, or one of its labels without its
- * category), the longest untouched first.
+ * Open work items that this line holds, carrying none of its step, storage, exit and parked labels; the longest
+ * untouched first.
  */
 spilled_work_items: Array<StrayWorkItem>, 
 /**

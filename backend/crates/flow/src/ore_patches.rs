@@ -1,4 +1,6 @@
-//! The ore: the open work items on no line that no line spilled, grouped by where their projects are.
+//! The ore: the open work items that no line holds, grouped by where their projects are.
+
+pub mod ore_work_item;
 
 use crate::positioned_work_item::PositionedWorkItem;
 use std::collections::BTreeMap;
@@ -6,11 +8,10 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::ore_patches::ore_work_item::{OreWorkItem, ore_work_item};
 use crate::path_below::path_below;
 use crate::positioned_floor::PositionedFloor;
-use crate::stray_work_item::{StrayWorkItem, stray_work_items};
-use crate::work_item_position::WorkItemPosition;
-use crate::work_item_with_history::WorkItemWithHistory;
+use crate::stray_work_item::longest_untouched_first;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
@@ -19,7 +20,7 @@ pub struct OrePatch {
     pub name: String,
     pub work_item_count: u32,
     /// The longest untouched first.
-    pub stray_work_items: Vec<StrayWorkItem>,
+    pub ore_work_items: Vec<OreWorkItem>,
 }
 
 /// `acme/product/mobile/app` read through the group `acme/product` gives `mobile`; a project inside no group gives its full path.
@@ -42,46 +43,39 @@ pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
     {
         return Vec::new();
     }
-    let ore_work_items_with_history: Vec<&WorkItemWithHistory<'_>> = positioned_floor
+    let ore_work_items: Vec<OreWorkItem> = positioned_floor
         .positioned_work_items
         .iter()
-        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
-            positioned_work_item.open_work_item_position() == Some(WorkItemPosition::OffFloor)
-                && positioned_work_item.spilled_from_line_index.is_none()
-        })
-        .map(|positioned_work_item: &PositionedWorkItem<'_>| {
-            &positioned_work_item.work_item_with_history
-        })
+        .filter_map(|positioned_work_item: &PositionedWorkItem| ore_work_item(positioned_work_item))
         .collect();
     patches_of_ore(
         &positioned_floor.floor_configuration.gitlab.groups,
-        ore_work_items_with_history,
+        ore_work_items,
     )
 }
 
 /// The largest patch first, then by name. `group_paths` are those of the groups the sync reads, for example
-/// `["acme/product"]`; `ore_work_items_with_history` holds the open work items on no line that no line spilled.
-fn patches_of_ore(
-    group_paths: &[String],
-    ore_work_items_with_history: Vec<&WorkItemWithHistory>,
-) -> Vec<OrePatch> {
-    let mut work_items_with_history_per_patch_name: BTreeMap<&str, Vec<&WorkItemWithHistory>> =
-        BTreeMap::new();
-    for work_item_with_history in ore_work_items_with_history {
-        let project_path: &String = &work_item_with_history.work_item.project_path;
-        work_items_with_history_per_patch_name
-            .entry(patch_name(group_paths, project_path))
+/// `["acme/product"]`.
+fn patches_of_ore(group_paths: &[String], ore_work_items: Vec<OreWorkItem>) -> Vec<OrePatch> {
+    let mut ore_work_items_per_patch_name: BTreeMap<String, Vec<OreWorkItem>> = BTreeMap::new();
+    for ore_work_item in ore_work_items {
+        let project_path: &str = &ore_work_item.stray_work_item.project_path;
+        ore_work_items_per_patch_name
+            .entry(patch_name(group_paths, project_path).to_string())
             .or_default()
-            .push(work_item_with_history);
+            .push(ore_work_item);
     }
-    let mut ore_patches: Vec<OrePatch> = work_items_with_history_per_patch_name
+    let mut ore_patches: Vec<OrePatch> = ore_work_items_per_patch_name
         .into_iter()
         .map(
-            |(patch_name, work_items_with_history): (&str, Vec<&WorkItemWithHistory<'_>>)| {
+            |(patch_name, mut ore_work_items): (String, Vec<OreWorkItem>)| {
+                ore_work_items.sort_by_key(|ore_work_item: &OreWorkItem| {
+                    longest_untouched_first(&ore_work_item.stray_work_item)
+                });
                 OrePatch {
-                    name: patch_name.to_string(),
-                    work_item_count: work_items_with_history.len() as u32,
-                    stray_work_items: stray_work_items(work_items_with_history),
+                    name: patch_name,
+                    work_item_count: ore_work_items.len() as u32,
+                    ore_work_items,
                 }
             },
         )
@@ -95,8 +89,10 @@ fn patches_of_ore(
 mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
+    use crate::no_line_reason::NoLineReason;
     use crate::test_fixtures::*;
     use factory_domain::floor_configuration::FloorConfiguration;
+    use factory_domain::label::Label;
     use factory_domain::work_item::WorkItem;
 
     fn names_and_counts(ore_patches: &[OrePatch]) -> Vec<(&str, u32)> {
@@ -110,11 +106,11 @@ mod tests {
         vec!["acme/product".to_string()]
     }
 
-    /// The patches of these work items, all of them ore, read through `read_groups`.
-    fn patches_of(ore_work_items: &[WorkItem]) -> Vec<OrePatch> {
-        let ore_work_items_with_history: Vec<WorkItemWithHistory> =
-            ore_work_items.iter().map(without_history).collect();
-        patches_of_ore(&read_groups(), ore_work_items_with_history.iter().collect())
+    /// The patches of these work items, read through `read_groups`: they carry no main label, so all are ore.
+    fn patches_of(work_items: &[WorkItem]) -> Vec<OrePatch> {
+        let mut floor_configuration: FloorConfiguration = floor_configuration_with_ore();
+        floor_configuration.gitlab.groups = read_groups();
+        floor_snapshot_of(&floor_configuration, &synced_work_items(work_items)).ore_patches
     }
 
     #[test]
@@ -176,10 +172,7 @@ mod tests {
             vec![longest_untouched_work_item.id, work_item_touched_last.id];
         let ore_patches: Vec<OrePatch> =
             patches_of(&[work_item_touched_last, longest_untouched_work_item]);
-        assert_eq!(
-            work_item_ids(&ore_patches[0].stray_work_items),
-            expected_ids
-        );
+        assert_eq!(work_item_ids(&ore_patches[0].ore_work_items), expected_ids);
     }
 
     #[test]
@@ -206,7 +199,7 @@ mod tests {
             .map(|ore_patch: &OrePatch| {
                 (
                     ore_patch.name.as_str(),
-                    work_item_ids(&ore_patch.stray_work_items),
+                    work_item_ids(&ore_patch.ore_work_items),
                 )
             })
             .collect()
@@ -218,7 +211,7 @@ mod tests {
         const OF_MOBILE_PROXY_ID: i64 = 2;
         const OF_ROADMAP_ID: i64 = 3;
 
-        let mut floor_configuration: FloorConfiguration = floor_configuration_with_categories();
+        let mut floor_configuration: FloorConfiguration = floor_configuration_with_ore();
         floor_configuration.gitlab.groups = read_groups();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration,
@@ -238,20 +231,20 @@ mod tests {
     }
 
     #[test]
-    fn only_the_open_work_items_on_no_line_that_no_line_spilled_are_ore() {
+    fn only_the_open_work_items_that_no_line_holds_are_ore() {
         const WITHOUT_LABEL_ID: i64 = 1;
-        const OF_NO_LINE_CATEGORY_ID: i64 = 2;
+        const OF_NO_MAIN_LABEL_ID: i64 = 2;
         const SPILLED_ID: i64 = 3;
         const ON_LINE_ID: i64 = 4;
         const CLOSED_ID: i64 = 5;
 
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &floor_configuration_with_categories(),
+            &floor_configuration_with_ore(),
             &synced_work_items(&[
                 work_item(WITHOUT_LABEL_ID),
-                work_item(OF_NO_LINE_CATEGORY_ID).labelled(&["cat::support"]),
+                work_item(OF_NO_MAIN_LABEL_ID).labelled(&["cat::support"]),
                 work_item(SPILLED_ID).labelled(&["cat::dev"]),
-                work_item(ON_LINE_ID).labelled(&["ops::doing"]),
+                work_item(ON_LINE_ID).labelled(&["cat::ops", "ops::doing"]),
                 work_item(CLOSED_ID)
                     .labelled(&["cat::support"])
                     .closed_on(december(8)),
@@ -260,11 +253,81 @@ mod tests {
         let ore_work_item_ids: Vec<i64> = floor_snapshot
             .ore_patches
             .iter()
-            .flat_map(|ore_patch: &OrePatch| work_item_ids(&ore_patch.stray_work_items))
+            .flat_map(|ore_patch: &OrePatch| work_item_ids(&ore_patch.ore_work_items))
             .collect();
         assert_eq!(
             ore_work_item_ids,
-            vec![WITHOUT_LABEL_ID, OF_NO_LINE_CATEGORY_ID]
+            vec![WITHOUT_LABEL_ID, OF_NO_MAIN_LABEL_ID]
+        );
+    }
+
+    /// Why the only work item of the ore is on no line, on the floor of that configuration.
+    fn reason_of_ore(floor_configuration: FloorConfiguration, work_item: WorkItem) -> NoLineReason {
+        let floor_configuration_with_ore: FloorConfiguration = FloorConfiguration {
+            ore_factory_name: Some("Main".to_string()),
+            ..floor_configuration
+        };
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
+            &floor_configuration_with_ore,
+            &synced_work_items(&[work_item]),
+        );
+        floor_snapshot.ore_patches[0].ore_work_items[0]
+            .no_line_reason
+            .clone()
+    }
+
+    #[test]
+    fn a_work_item_of_the_ore_with_only_a_step_label_tells_that_it_has_no_main_label() {
+        assert_eq!(
+            reason_of_ore(
+                spec_and_dev_floor_configuration(),
+                any_work_item().labelled(&["dev::doing"])
+            ),
+            NoLineReason::NoMainLabel
+        );
+    }
+
+    #[test]
+    fn a_work_item_of_the_ore_with_two_main_labels_without_priority_names_both() {
+        assert_eq!(
+            reason_of_ore(
+                spec_and_dev_floor_configuration(),
+                any_work_item().labelled(&["cat::dev", "cat::spec", "dev::doing"])
+            ),
+            NoLineReason::MainLabelsWithoutPriority {
+                main_labels: vec![Label::from("cat::spec"), Label::from("cat::dev")]
+            }
+        );
+    }
+
+    #[test]
+    fn a_work_item_of_the_ore_that_no_line_of_its_main_label_takes_names_that_label() {
+        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+            line("mails")
+                .of_main_label("cat::support")
+                .only_for_emails(),
+        ]);
+        assert_eq!(
+            reason_of_ore(
+                floor_configuration,
+                any_work_item().labelled(&["cat::support"])
+            ),
+            NoLineReason::NotTakenByLinesOfMainLabel {
+                main_label: Label::from("cat::support")
+            }
+        );
+    }
+
+    #[test]
+    fn a_work_item_of_the_ore_is_served_as_a_stray_with_its_reason() {
+        let ore_patches: Vec<OrePatch> =
+            patches_of(&[any_work_item().in_project("acme/product/roadmap")]);
+        let ore_work_item: serde_json::Value =
+            serde_json::to_value(&ore_patches[0].ore_work_items[0]).unwrap();
+        assert_eq!(ore_work_item["project_path"], "acme/product/roadmap");
+        assert_eq!(
+            ore_work_item["no_line_reason"],
+            serde_json::json!({ "kind": "no_main_label" })
         );
     }
 
@@ -272,7 +335,7 @@ mod tests {
     fn floor_without_ore() -> FloorSnapshot {
         let floor_configuration: FloorConfiguration = FloorConfiguration {
             ore_factory_name: None,
-            ..floor_configuration_with_categories()
+            ..floor_configuration_with_ore()
         };
         floor_snapshot_of(
             &floor_configuration,

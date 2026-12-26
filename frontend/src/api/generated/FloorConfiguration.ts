@@ -7,13 +7,18 @@ import type { GitlabScope } from "./GitlabScope";
 import type { Line } from "./Line";
 
 /**
- * The whole validated configuration: what is read from GitLab, how features are found, the factories and the lines in file order, the checks, and whether and where the ore is shown.
+ * The whole validated configuration: what is read from GitLab, how features are found, the factories and the lines in file order, which main label wins, the checks, and whether and where the ore is shown.
  */
 export type FloorConfiguration = { gitlab: GitlabScope, feature_source: FeatureSource, 
 /**
  * Each holds at least one line; the lines name the one they stand in.
  */
-factories: Array<Factory>, lines: Array<Line>, checks: Array<Check>, 
+factories: Array<Factory>, lines: Array<Line>, 
+/**
+ * Main labels of lines, none twice: on a work item carrying several, one wins over those after it here. A main
+ * label that is not listed neither wins nor loses.
+ */
+main_label_priority: Array<string>, checks: Array<Check>, 
 /**
  * The clients the lines may be restricted to, in file order.
  */

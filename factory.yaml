@@ -27,15 +27,20 @@ factories:
 # above. The factory is one of rows.
 # ore: { factory: Main }
 
+# Optional: which main label decides the line of a work item that carries several, the first wins. Such a work item is on no line when
+# the list does not order all of them.
+# main_label_priority: ["cat::development", "cat::bug"]
+
 lines:
   functional:
     name: Functional requirements
     factory: Main             # required: the name of a factory of the list above; a line feeds only a line of its own factory
-    # Optional: `category: "cat::func"` names the label every item of the line carries: an item is on the line only with it and
-    # a label of the line. An open item carrying one without the other is shown spilled beside the line.
+    main_label: "cat::functional"   # required: the label of the work items of the line; the labels below only say where on it they are
+    # An open work item with the main label and no step, storage, exit or parked label of the line is shown spilled beside it.
+    # Lines may share their step, storage, exit and parked labels.
     # Optional: `only: { client: acme, by_email: true }` restricts the line to the work items of a client, to those created by
-    # e-mail (or `false`: to the others), or both. Lines may then share a category and labels: a work item goes to the first
-    # line, in file order, that takes it, so the last of them has no `only`.
+    # e-mail (or `false`: to the others), or both. Lines may have the same main label when their `only` can never take the same
+    # work item; one more, without `only`, may take the others.
     # Optional, only on a line that ends: `ships_by` is its vehicle, and decides nothing else. `rocket`, the default, ends the line at
     # a rocket silo; `train`, only in a factory of columns, at a platform beside the tracks that cross the factory.
     # Optional, only in a factory of columns: `group: "From us"` draws the consecutive lines naming the same group together in a
@@ -51,6 +56,7 @@ lines:
   technical:
     name: Technical requirements
     factory: Main
+    main_label: "cat::technical"
     storage: { name: Backlog, label: "technical::backlog", capacity: 30 }
     steps:
       - { name: Drafting,   label: "technical::draft",      places: 2, expected_days: 4 }
@@ -62,6 +68,7 @@ lines:
   bugs:
     name: Client bugs
     factory: Main
+    main_label: "cat::bug"
     storage: { name: Backlog, label: "bug::backlog", capacity: 30 }
     steps:
       - { name: Triage,    label: "bug::triage",    places: 2, expected_days: 1 }
@@ -73,6 +80,7 @@ lines:
   development:
     name: Development
     factory: Main
+    main_label: "cat::development"
     storage: { name: Backlog, label: "dev::backlog", capacity: 150 }   # not started yet; capacity and priority_prefix (default "priority::") are optional
     parked: [{ name: On hold, label: "dev::on-hold" }]                   # optional: set aside to be handled later, kept open; drawn as a second tank
     steps:

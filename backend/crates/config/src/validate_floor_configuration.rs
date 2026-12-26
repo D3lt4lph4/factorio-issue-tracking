@@ -4,12 +4,12 @@ use factory_domain::factory::Factory;
 use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::label::Label;
 use factory_domain::line::Line;
 use indexmap::IndexMap;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
-use crate::validate_categories::validate_categories;
 use crate::validate_checks::{validate_check_scopes, validate_checks};
 use crate::validate_clients::{validate_clients, validate_line_clients};
 use crate::validate_drawing_limits::validate_drawing_limits;
@@ -17,16 +17,17 @@ use crate::validate_factories::validate_factories;
 use crate::validate_feature_source::validate_feature_source;
 use crate::validate_feeds::validate_feeds;
 use crate::validate_gitlab_scope::validate_gitlab_scope;
-use crate::validate_labels::validate_labels;
 use crate::validate_line::validate_line;
 use crate::validate_line_factories::validate_line_factories;
+use crate::validate_main_label_priority::validate_main_label_priority;
+use crate::validate_main_labels::validate_main_labels;
 use crate::validate_ore::validate_ore;
 use crate::validated::{Validated, all_sound, faults_of, sound_unless};
 use crate::written_floor_configuration::{WrittenFloorConfiguration, WrittenLine, WrittenOre};
 
 /// Runs every check on a written configuration and makes the floor configuration of it. The faults come in two rounds:
-/// first those of each part alone; once every part is sound, those between parts (a label used twice, a line feeding
-/// one that does not exist), which cannot be told from a part that is itself faulty.
+/// first those of each part alone; once every part is sound, those between parts (two lines that could take the same work
+/// item, a line feeding one that does not exist), which cannot be told from a part that is itself faulty.
 pub fn validate_floor_configuration(
     written_floor_configuration: &WrittenFloorConfiguration,
 ) -> Validated<FloorConfiguration> {
@@ -70,6 +71,11 @@ fn validate_each_part(
         feature_source: feature_source?,
         factories: factories?,
         lines: lines?,
+        main_label_priority: written_floor_configuration
+            .main_label_priority
+            .iter()
+            .map(|main_label: &String| Label::from(main_label.as_str()))
+            .collect(),
         checks: checks?,
         ore_factory_name: None,
         clients: clients?,
@@ -99,6 +105,7 @@ fn validate_between_parts(
     let FloorConfiguration {
         factories,
         lines,
+        main_label_priority,
         checks,
         clients,
         ..
@@ -107,8 +114,8 @@ fn validate_between_parts(
     sound_unless(
         [
             faults_of(&validate_line_clients(lines, clients)),
-            faults_of(&validate_labels(lines)),
-            faults_of(&validate_categories(lines)),
+            faults_of(&validate_main_labels(lines)),
+            faults_of(&validate_main_label_priority(main_label_priority, lines)),
             faults_of(&validate_feeds(lines)),
             faults_of(&validate_line_factories(lines, factories)),
             faults_of(&validate_drawing_limits(lines, factories)),
@@ -133,16 +140,18 @@ factories: [{ name: Main, zone: A1 }, { name: Clients, zone: B1 }]
 clients:
   haropa: { name: Haropa, label: Haropa }
 ore: { factory: Main }
+main_label_priority: ["cat::dev"]
 lines:
   development:
     name: Development
     factory: Main
-    category: "cat::dev"
+    main_label: "cat::dev"
     steps: [{ name: Doing, label: "dev::doing", places: 1, expected_days: 1, requires: [reviewer] }]
     ends_at: released
   support:
     name: Support
     factory: Clients
+    main_label: "cat::support"
     only: { client: haropa }
     storage: { name: Backlog, label: "support::backlog", capacity: 3 }
     steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }]
@@ -200,7 +209,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
         assert_eq!(
             places_of_faults(&[
                 ("client: haropa", "client: rouen"),
-                ("support::backlog", "dev::doing"),
+                ("priority: [\"cat::dev\"]", "priority: [\"cat::nothing\"]"),
                 ("ends_at: resolved", "feeds: nowhere"),
                 ("zone: B1 }]", "zone: B1 }, { name: Empty, zone: C1 }]"),
                 ("ore: { factory: Main }", "ore: { factory: Elsewhere }"),
@@ -208,7 +217,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
             ]),
             [
                 "lines.support.only.client",
-                "lines.support.storage.label",
+                "main_label_priority[0]",
                 "lines.support.feeds",
                 "factories[2]",
                 "ore.factory",
