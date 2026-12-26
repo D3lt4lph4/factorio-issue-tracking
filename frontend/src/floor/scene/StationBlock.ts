@@ -66,8 +66,8 @@ export class StationBlock extends Container {
 
   update(stationLayout: StationLayout): void {
     this.stationLayout = stationLayout;
-    const { rect, station, step }: StationLayout = stationLayout;
-    const stationState: StationState = station.station_state;
+    const { rect, stationFloor, step }: StationLayout = stationLayout;
+    const stationState: StationState = stationFloor.station_state;
     const width: number = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
     const height: number = (rect.h + NAME_ROOM_HEIGHT) * TILE;
     this.position.set(rect.x * TILE - BLOCK_OVERHANG_WIDTH, (rect.y - NAME_ROOM_HEIGHT) * TILE);
@@ -113,11 +113,11 @@ export class StationBlock extends Container {
   }
 
   private writeCount(): void {
-    const { rect, station }: StationLayout = this.stationLayout;
+    const { rect, stationFloor }: StationLayout = this.stationLayout;
     const width: number = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
     const height: number = (rect.h + NAME_ROOM_HEIGHT) * TILE;
-    this.countText.text = String(this.matchedWorkItemCount ?? station.floor_work_items.length);
-    this.ofText.text = this.matchedWorkItemCount === null ? "" : `of ${station.floor_work_items.length}`;
+    this.countText.text = String(this.matchedWorkItemCount ?? stationFloor.floor_work_items.length);
+    this.ofText.text = this.matchedWorkItemCount === null ? "" : `of ${stationFloor.floor_work_items.length}`;
     // The two together stay centred on the block.
     const gap: number = this.matchedWorkItemCount === null ? 0 : OF_TEXT_GAP;
     const left: number = (width - this.countText.width - gap - this.ofText.width) / 2;

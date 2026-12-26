@@ -71,7 +71,7 @@ const floorTargets: ComputedRef<FloorTarget[]> = computed((): FloorTarget[] => [
   ...props.floorLayout.storages.map((storage: StorageLayout): FloorTarget => ({
     floorHit: { kind: FloorHitKind.Storage, lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
-    name: `${storage.lineName} ${storage.storage.name}`,
+    name: `${storage.lineName} ${storage.storageFloor.name}`,
   })),
   ...props.floorLayout.stations.map((station: StationLayout): FloorTarget => ({
     floorHit: { kind: FloorHitKind.Station, lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,

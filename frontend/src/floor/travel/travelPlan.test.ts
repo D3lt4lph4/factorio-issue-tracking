@@ -102,7 +102,7 @@ describe("reloadTravels", (): void => {
 
     it("are counted by the silo of their line in the new layout when they were released", (): void => {
       const siloLayout: SiloLayout = nextFloorLayout.silos.find((each: SiloLayout): boolean => each.lineKey === "development")!;
-      expect(siloLayout.released).toBe(floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.released_work_item_count + 1);
+      expect(siloLayout.releasedWorkItemCount).toBe(floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.released_work_item_count + 1);
     });
   });
 });

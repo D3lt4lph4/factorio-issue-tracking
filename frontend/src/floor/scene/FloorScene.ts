@@ -768,10 +768,10 @@ export class FloorScene {
       drawnWorkItem.setDimmed(this.dimmed(drawnWorkItem.workItemLayout.workItem));
     }
     for (const storageTank of this.storageTanks.values()) {
-      storageTank.setMatchedWorkItemCount(this.matchedWorkItemCountOf(storageTank.layout.storage.stored_work_items));
+      storageTank.setMatchedWorkItemCount(this.matchedWorkItemCountOf(storageTank.layout.storageFloor.stored_work_items));
     }
     for (const stationBlock of this.stationBlocks.values()) {
-      stationBlock.setMatchedWorkItemCount(this.matchedWorkItemCountOf(stationBlock.stationLayout.station.floor_work_items));
+      stationBlock.setMatchedWorkItemCount(this.matchedWorkItemCountOf(stationBlock.stationLayout.stationFloor.floor_work_items));
     }
     for (const spill of this.spills.values()) {
       spill.setMatchedWorkItemCount(this.matchedWorkItemCountOf(spill.layout.workItems));

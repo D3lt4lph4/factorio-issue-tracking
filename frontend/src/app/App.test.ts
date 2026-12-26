@@ -46,7 +46,7 @@ function oreWorkItem(id: number, { noLineReason = { kind: NoLineReasonKind.NoMai
 function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
   const floorConfiguration: FloorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
   const developmentLine: Line = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!;
-  developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
+  developmentLine.parked_tanks = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.main_label = "cat::dev";
   floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Down });
   floorConfiguration.lines.push({
@@ -54,9 +54,9 @@ function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
     key: "support",
     name: "Support",
     factory_name: "By train",
-    steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1, requires: [] }],
+    steps: [{ name: "Answer", label: "support::answer", place_count: 1, expected_days: 1, requires: [] }],
     storage: null,
-    parked: [],
+    parked_tanks: [],
     ships_by: Shipping.Train,
   });
   floorConfiguration.ore_factory_name = "Main";

@@ -173,11 +173,11 @@
    "step": {
     "name": "Step 0",
     "label": "development::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "development::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -260,11 +260,11 @@
    "step": {
     "name": "Step 0",
     "label": "urgent-up::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "urgent-up::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -381,11 +381,11 @@
    "step": {
     "name": "Step 1",
     "label": "urgent-up::1",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "urgent-up::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -430,11 +430,11 @@
    "step": {
     "name": "Step 0",
     "label": "security-up::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "security-up::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -496,11 +496,11 @@
    "step": {
     "name": "Step 0",
     "label": "support-down::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "support-down::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -971,7 +971,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "development done",
-   "released": 10,
+   "releasedWorkItemCount": 10,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -998,7 +998,7 @@
    "vehicle": "rocket",
    "trackAbove": true,
    "label": "urgent-up done",
-   "released": 11,
+   "releasedWorkItemCount": 11,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -1030,7 +1030,7 @@
    "vehicle": "rocket",
    "trackAbove": true,
    "label": "security-up done",
-   "released": 12,
+   "releasedWorkItemCount": 12,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -1057,7 +1057,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "support-down done",
-   "released": 13,
+   "releasedWorkItemCount": 13,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -1115,12 +1115,12 @@
   {
    "lineKey": "urgent-up",
    "lineName": "Line urgent-up",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "urgent-up::backlog",
     "capacity": 10,
     "work_item_count": 2,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": [
      {
       "work_item_id": 21000,

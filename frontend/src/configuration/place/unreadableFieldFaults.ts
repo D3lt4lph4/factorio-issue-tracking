@@ -27,7 +27,7 @@ function unreadableNumberFaults(linePlace: Place, writtenLine: WrittenLine): Pla
   const placedFaultsOfSteps: PlacedFault[] = writtenLine.steps.flatMap((writtenStep: WrittenStep, stepIndex: number): PlacedFault[] => {
     const stepPlace: Place = [...linePlace, "steps", stepIndex];
     return [
-      ...(isReadableAmount(writtenStep.places) ? [] : [{ message: WHOLE_AMOUNT_MESSAGE, place: [...stepPlace, "places"] }]),
+      ...(isReadableAmount(writtenStep.place_count) ? [] : [{ message: WHOLE_AMOUNT_MESSAGE, place: [...stepPlace, "place_count"] }]),
       ...(Number.isFinite(writtenStep.expected_days) ? [] : [{ message: DAYS_MESSAGE, place: [...stepPlace, "expected_days"] }]),
     ];
   });

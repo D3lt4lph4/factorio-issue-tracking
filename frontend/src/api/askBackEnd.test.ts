@@ -33,7 +33,7 @@ describe("askBackEnd", (): void => {
 
   it("throws the back end's own message when it sent one", async (): Promise<void> => {
     const CONFLICT_STATUS: number = 409;
-    stubFetch(Response.json({ error: "GitLab is not configured" }, { status: CONFLICT_STATUS }));
+    stubFetch(Response.json({ error_message: "GitLab is not configured" }, { status: CONFLICT_STATUS }));
     await expect(askBackEnd(HttpMethod.POST, "/api/sync")).rejects.toThrow("GitLab is not configured");
   });
 

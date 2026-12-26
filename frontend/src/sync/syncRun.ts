@@ -16,9 +16,9 @@ const POLL_MS: number = 2000;
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
 function rememberStatus(syncStatus: SyncStatus): void {
-  remember(syncStatus.latest);
-  if (syncStatus.last_succeeded?.finished_at) {
-    lastSucceededAt.value = syncStatus.last_succeeded.finished_at;
+  remember(syncStatus.latest_sync_run);
+  if (syncStatus.last_succeeded_sync_run?.finished_at) {
+    lastSucceededAt.value = syncStatus.last_succeeded_sync_run.finished_at;
   }
 }
 

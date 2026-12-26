@@ -34,7 +34,7 @@ function storageSentence(storageFloor: StorageFloor): string {
   if (storageFloor.capacity === null) {
     return `${storageFloor.work_item_count} not started, highest priority first.`;
   }
-  if (storageFloor.overflowing) {
+  if (storageFloor.is_overflowing) {
     return `${storageFloor.work_item_count} not started: ${storageFloor.work_item_count - storageFloor.capacity} over its capacity of ${storageFloor.capacity}. Highest priority first.`;
   }
   return `${storageFloor.work_item_count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
@@ -57,7 +57,7 @@ interface StorageDescription {
   title: string;
   label: string;
   sentence: string;
-  overflowing: boolean;
+  isOverflowing: boolean;
   listedWorkItems: ListedStoredWorkItem[];
   hiddenWorkItemCount: number;
 }
@@ -82,7 +82,7 @@ const storageDescription: ComputedRef<StorageDescription | null> = computed((): 
     title: `${line.name} · ${storageFloor.name}`,
     label: storageFloor.label,
     sentence: storageSentence(storageFloor),
-    overflowing: storageFloor.overflowing,
+    isOverflowing: storageFloor.is_overflowing,
     listedWorkItems,
     hiddenWorkItemCount: storageFloor.stored_work_items.length - listedWorkItems.length,
   };
@@ -98,7 +98,7 @@ const storageDescription: ComputedRef<StorageDescription | null> = computed((): 
       </div>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
-    <p class="fill" :class="{ overflowing: storageDescription.overflowing }">{{ storageDescription.sentence }}</p>
+    <p class="fill" :class="{ overflowing: storageDescription.isOverflowing }">{{ storageDescription.sentence }}</p>
     <ul class="work-items">
       <li v-for="listedWorkItem in storageDescription.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">

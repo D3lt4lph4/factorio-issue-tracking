@@ -9,12 +9,12 @@ import { COLUMN_FACTORIES, factoryOf, type FloorConfigurationWithSnapshot, madeU
 
 const MADE_UP_LINES: MadeUpLine[] = [
   // The main factory: `design` is fed by one line, `development` by four, `support` stands alone.
-  { key: "ideas", steps: [{ places: 1, workItemCount: 0 }], fedLineKey: "design", exitNames: ["Exit 0"] },
+  { key: "ideas", steps: [{ placeCount: 1, workItemCount: 0 }], fedLineKey: "design", exitNames: ["Exit 0"] },
   {
     key: "design",
     steps: [
-      { places: 2, workItemCount: 5 },
-      { places: 3, workItemCount: 2 },
+      { placeCount: 2, workItemCount: 5 },
+      { placeCount: 3, workItemCount: 2 },
     ],
     fedLineKey: "development",
     exitNames: ["Exit 0", "Exit 1"],
@@ -22,15 +22,15 @@ const MADE_UP_LINES: MadeUpLine[] = [
     spilledWorkItemCount: 2,
     loadingCount: 1,
   },
-  { key: "studies", steps: [{ places: 5, workItemCount: 9 }], fedLineKey: "development", spilledWorkItemCount: 1 },
-  { key: "bugs", steps: [{ places: 1, workItemCount: 4 }], fedLineKey: "development", storage: { capacity: 10, workItemCount: 3 } },
-  { key: "audits", steps: [{ places: 2, workItemCount: 1 }], fedLineKey: "development", exitNames: ["Exit 0"], parkedWorkItemCounts: [1], byEmail: true },
+  { key: "studies", steps: [{ placeCount: 5, workItemCount: 9 }], fedLineKey: "development", spilledWorkItemCount: 1 },
+  { key: "bugs", steps: [{ placeCount: 1, workItemCount: 4 }], fedLineKey: "development", storage: { capacity: 10, workItemCount: 3 } },
+  { key: "audits", steps: [{ placeCount: 2, workItemCount: 1 }], fedLineKey: "development", exitNames: ["Exit 0"], parkedWorkItemCounts: [1], byEmail: true },
   {
     key: "development",
     steps: [
-      { places: 4, workItemCount: 40 },
-      { places: 2, workItemCount: 3 },
-      { places: 7, workItemCount: 11 },
+      { placeCount: 4, workItemCount: 40 },
+      { placeCount: 2, workItemCount: 3 },
+      { placeCount: 7, workItemCount: 11 },
     ],
     storage: { capacity: 4, workItemCount: 6 },
     parkedWorkItemCounts: [1, 3],
@@ -39,7 +39,7 @@ const MADE_UP_LINES: MadeUpLine[] = [
   },
   {
     key: "support",
-    steps: [{ places: 1, workItemCount: 2 }],
+    steps: [{ placeCount: 1, workItemCount: 2 }],
     storage: { capacity: null, workItemCount: 0 },
     parkedWorkItemCounts: [1, 0, 2, 1],
     spilledWorkItemCount: 1,
@@ -49,8 +49,8 @@ const MADE_UP_LINES: MadeUpLine[] = [
   {
     key: "contracts",
     steps: [
-      { places: 2, workItemCount: 7 },
-      { places: 6, workItemCount: 6 },
+      { placeCount: 2, workItemCount: 7 },
+      { placeCount: 6, workItemCount: 6 },
     ],
     storage: { capacity: 2, workItemCount: 5 },
     parkedWorkItemCounts: [2, 1],
@@ -59,17 +59,17 @@ const MADE_UP_LINES: MadeUpLine[] = [
     group: "From us",
     loadingCount: 3,
   },
-  { key: "renewals", steps: [{ places: 1, workItemCount: 2 }], parkedWorkItemCounts: [1, 1], spilledWorkItemCount: 2, column: FactoryFlow.Down, group: "From us" },
-  { key: "surveys", steps: [{ places: 3, workItemCount: 30 }], parkedWorkItemCounts: [0, 4], column: FactoryFlow.Down },
-  { key: "invoices", steps: [{ places: 12, workItemCount: 13 }], storage: { capacity: null, workItemCount: 1 }, column: FactoryFlow.Down, group: "Accounts" },
+  { key: "renewals", steps: [{ placeCount: 1, workItemCount: 2 }], parkedWorkItemCounts: [1, 1], spilledWorkItemCount: 2, column: FactoryFlow.Down, group: "From us" },
+  { key: "surveys", steps: [{ placeCount: 3, workItemCount: 30 }], parkedWorkItemCounts: [0, 4], column: FactoryFlow.Down },
+  { key: "invoices", steps: [{ placeCount: 12, workItemCount: 13 }], storage: { capacity: null, workItemCount: 1 }, column: FactoryFlow.Down, group: "Accounts" },
   // The columns flowing up.
-  { key: "questions", steps: [{ places: 1, workItemCount: 1 }], column: FactoryFlow.Up },
+  { key: "questions", steps: [{ placeCount: 1, workItemCount: 1 }], column: FactoryFlow.Up },
   {
     key: "mail",
     steps: [
-      { places: 2, workItemCount: 8 },
-      { places: 1, workItemCount: 30 },
-      { places: 4, workItemCount: 0 },
+      { placeCount: 2, workItemCount: 8 },
+      { placeCount: 1, workItemCount: 30 },
+      { placeCount: 4, workItemCount: 0 },
     ],
     storage: { capacity: 3, workItemCount: 4 },
     parkedWorkItemCounts: [1, 1, 2],
@@ -79,8 +79,8 @@ const MADE_UP_LINES: MadeUpLine[] = [
     byEmail: true,
     loadingCount: 2,
   },
-  { key: "calls", steps: [{ places: 2, workItemCount: 5 }], parkedWorkItemCounts: [1, 2], spilledWorkItemCount: 1, column: FactoryFlow.Up, group: "By e-mail" },
-  { key: "visits", steps: [{ places: 1, workItemCount: 0 }], storage: { capacity: null, workItemCount: 0 }, parkedWorkItemCounts: [3], column: FactoryFlow.Up, group: "By e-mail" },
+  { key: "calls", steps: [{ placeCount: 2, workItemCount: 5 }], parkedWorkItemCounts: [1, 2], spilledWorkItemCount: 1, column: FactoryFlow.Up, group: "By e-mail" },
+  { key: "visits", steps: [{ placeCount: 1, workItemCount: 0 }], storage: { capacity: null, workItemCount: 0 }, parkedWorkItemCounts: [3], column: FactoryFlow.Up, group: "By e-mail" },
 ];
 
 /** The made-up floor with only the factories the arguments keep. The ore lies in the main factory. */

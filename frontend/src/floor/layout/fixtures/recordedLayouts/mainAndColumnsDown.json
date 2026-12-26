@@ -585,11 +585,11 @@
    "step": {
     "name": "Step 0",
     "label": "ideas::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "ideas::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -616,11 +616,11 @@
    "step": {
     "name": "Step 0",
     "label": "design::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "design::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -737,11 +737,11 @@
    "step": {
     "name": "Step 1",
     "label": "design::1",
-    "places": 3,
+    "place_count": 3,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "design::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -811,11 +811,11 @@
    "step": {
     "name": "Step 0",
     "label": "studies::0",
-    "places": 5,
+    "place_count": 5,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "studies::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -1012,11 +1012,11 @@
    "step": {
     "name": "Step 0",
     "label": "bugs::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "bugs::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -1112,11 +1112,11 @@
    "step": {
     "name": "Step 0",
     "label": "audits::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "audits::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -1165,11 +1165,11 @@
    "step": {
     "name": "Step 0",
     "label": "development::0",
-    "places": 4,
+    "place_count": 4,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "development::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -1889,11 +1889,11 @@
    "step": {
     "name": "Step 1",
     "label": "development::1",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "development::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -1976,11 +1976,11 @@
    "step": {
     "name": "Step 2",
     "label": "development::2",
-    "places": 7,
+    "place_count": 7,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "development::2",
     "station_state": "running",
     "belt_state": "moving",
@@ -2219,11 +2219,11 @@
    "step": {
     "name": "Step 0",
     "label": "support::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "support::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -2285,11 +2285,11 @@
    "step": {
     "name": "Step 0",
     "label": "contracts::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "contracts::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -2440,11 +2440,11 @@
    "step": {
     "name": "Step 1",
     "label": "contracts::1",
-    "places": 6,
+    "place_count": 6,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "contracts::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -2594,11 +2594,11 @@
    "step": {
     "name": "Step 0",
     "label": "renewals::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "renewals::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -2660,11 +2660,11 @@
    "step": {
     "name": "Step 0",
     "label": "surveys::0",
-    "places": 3,
+    "place_count": 3,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "surveys::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -3210,11 +3210,11 @@
    "step": {
     "name": "Step 0",
     "label": "invoices::0",
-    "places": 12,
+    "place_count": 12,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "invoices::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -6507,7 +6507,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 20,
+   "releasedWorkItemCount": 20,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6534,7 +6534,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 21,
+   "releasedWorkItemCount": 21,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -6566,7 +6566,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 22,
+   "releasedWorkItemCount": 22,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6593,7 +6593,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 23,
+   "releasedWorkItemCount": 23,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6620,7 +6620,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 24,
+   "releasedWorkItemCount": 24,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6647,7 +6647,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "development done",
-   "released": 15,
+   "releasedWorkItemCount": 15,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -6679,7 +6679,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "support done",
-   "released": 16,
+   "releasedWorkItemCount": 16,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6706,7 +6706,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "contracts done",
-   "released": 17,
+   "releasedWorkItemCount": 17,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -6738,7 +6738,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "renewals done",
-   "released": 18,
+   "releasedWorkItemCount": 18,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6765,7 +6765,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "surveys done",
-   "released": 19,
+   "releasedWorkItemCount": 19,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6792,7 +6792,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "invoices done",
-   "released": 20,
+   "releasedWorkItemCount": 20,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -6882,12 +6882,12 @@
   {
    "lineKey": "bugs",
    "lineName": "Line bugs",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "bugs::backlog",
     "capacity": 10,
     "work_item_count": 3,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": [
      {
       "work_item_id": 41000,
@@ -6942,12 +6942,12 @@
   {
    "lineKey": "development",
    "lineName": "Line development",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "development::backlog",
     "capacity": 4,
     "work_item_count": 6,
-    "overflowing": true,
+    "is_overflowing": true,
     "stored_work_items": [
      {
       "work_item_id": 61000,
@@ -7041,12 +7041,12 @@
   {
    "lineKey": "support",
    "lineName": "Line support",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "support::backlog",
     "capacity": null,
     "work_item_count": 0,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": []
    },
    "rect": {
@@ -7061,12 +7061,12 @@
   {
    "lineKey": "contracts",
    "lineName": "Line contracts",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "contracts::backlog",
     "capacity": 2,
     "work_item_count": 5,
-    "overflowing": true,
+    "is_overflowing": true,
     "stored_work_items": [
      {
       "work_item_id": 81000,
@@ -7147,12 +7147,12 @@
   {
    "lineKey": "invoices",
    "lineName": "Line invoices",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "invoices::backlog",
     "capacity": null,
     "work_item_count": 1,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": [
      {
       "work_item_id": 111000,

@@ -131,8 +131,8 @@ export class TrainPlatform extends Container {
   }
 
   private writeCount(): void {
-    const { silo, released }: SiloLayout = this.layout;
-    let shownWorkItemCount: number = released;
+    const { silo, releasedWorkItemCount }: SiloLayout = this.layout;
+    let shownWorkItemCount: number = releasedWorkItemCount;
     let caption: string = "released";
     if (this.featureWorkItemCount !== null) {
       shownWorkItemCount = this.featureWorkItemCount;

@@ -20,7 +20,7 @@ const SOURCE_FIELD_CHOICES: FieldChoice[] = [
 function takeSource(chosenSource: string | undefined): void {
   props.writtenFeatureSource.source = chosenSource ?? "";
   if (chosenSource !== FeatureSourceKind.LabelPrefix) {
-    props.writtenFeatureSource.prefix = undefined;
+    props.writtenFeatureSource.label_prefix = undefined;
   }
 }
 </script>
@@ -28,11 +28,11 @@ function takeSource(chosenSource: string | undefined): void {
 <template>
   <ChoiceField label="Features are" :model-value="writtenFeatureSource.source" :field-choices="SOURCE_FIELD_CHOICES" :place="['features', 'source']" @update:model-value="takeSource" />
   <TextField
-    v-if="writtenFeatureSource.source === FeatureSourceKind.LabelPrefix || writtenFeatureSource.prefix !== undefined"
-    v-model="writtenFeatureSource.prefix"
+    v-if="writtenFeatureSource.source === FeatureSourceKind.LabelPrefix || writtenFeatureSource.label_prefix !== undefined"
+    v-model="writtenFeatureSource.label_prefix"
     label="Prefix"
     placeholder="feature::"
     optional
-    :place="['features', 'prefix']"
+    :place="['features', 'label_prefix']"
   />
 </template>

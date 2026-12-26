@@ -15,8 +15,8 @@ describe("what the back end could not read", (): void => {
 
   it("includes a number of places left empty", (): void => {
     const writtenFloorConfiguration: WrittenFloorConfiguration = twoFactoryConfiguration();
-    writtenFloorConfiguration.lines.bugs!.steps[0]!.places = Number.NaN;
-    expect(faultyPlaces(writtenFloorConfiguration)).toEqual([["lines", "bugs", "steps", 0, "places"]]);
+    writtenFloorConfiguration.lines.bugs!.steps[0]!.place_count = Number.NaN;
+    expect(faultyPlaces(writtenFloorConfiguration)).toEqual([["lines", "bugs", "steps", 0, "place_count"]]);
   });
 
   it("includes a number of expected days left empty", (): void => {
@@ -33,7 +33,7 @@ describe("what the back end could not read", (): void => {
 
   it("leaves a rule of the product, such as at least one place, to the back end", (): void => {
     const writtenFloorConfiguration: WrittenFloorConfiguration = twoFactoryConfiguration();
-    writtenFloorConfiguration.lines.bugs!.steps[0]!.places = 0;
+    writtenFloorConfiguration.lines.bugs!.steps[0]!.place_count = 0;
     expect(faultyPlaces(writtenFloorConfiguration)).toEqual([]);
   });
 

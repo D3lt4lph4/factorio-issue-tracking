@@ -97,7 +97,7 @@ function floor(): FloorSnapshot {
       label: "dev::backlog",
       capacity: null,
       work_item_count: 2,
-      overflowing: false,
+      is_overflowing: false,
       stored_work_items: [{ ...strayWorkItem(10, { assignees: ["alice"] }), priority: null, work_item_warnings: [] }, { ...strayWorkItem(11, { assignees: ["bruno"], featureIds: [BILLING_FEATURE_ID] }), priority: null, work_item_warnings: [] }] as unknown as StoredWorkItem[],
     },
   };

@@ -128,7 +128,7 @@ const OUTLINE_CORNER_RADIUS: number = 18;
 
 /** The fill shown in the gauge, 0 to 1. */
 function levelOf(storageLayout: StorageLayout): number {
-  const { work_item_count: workItemCount, capacity }: StorageFloor = storageLayout.storage;
+  const { work_item_count: workItemCount, capacity }: StorageFloor = storageLayout.storageFloor;
   if (capacity === null) {
     return workItemCount > 0 ? 1 : 0;
   }
@@ -303,12 +303,12 @@ export class StorageTank extends Container {
   }
 
   /** The tank behind its fluid; the storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag. */
-  private drawShell({ rect, storage, byEmail }: StorageLayout): void {
+  private drawShell({ rect, storageFloor, byEmail }: StorageLayout): void {
     const shellColours: ShellColours = byEmail ? mailColour : tankColour;
     const tankShell: TankShell = { width: rect.w * TILE, height: rect.h * TILE, shellColours };
-    const fluidColour: number = storage.overflowing ? tankColour.overflow : tankColour.fluid;
+    const fluidColour: number = storageFloor.is_overflowing ? tankColour.overflow : tankColour.fluid;
     const g: Graphics = this.shell.clear();
-    drawOutletPipe(g, { ...tankShell, pipeFluidColour: storage.work_item_count > 0 ? fluidColour : tankColour.glass });
+    drawOutletPipe(g, { ...tankShell, pipeFluidColour: storageFloor.work_item_count > 0 ? fluidColour : tankColour.glass });
     drawCylinder(g, tankShell);
     drawStripes(g, tankShell);
     drawCap(g, tankShell);
@@ -320,25 +320,25 @@ export class StorageTank extends Container {
   }
 
   /** What lies over the fluid; ticks only when there is a capacity to measure against. */
-  private drawGlassFront({ rect, storage }: StorageLayout): void {
+  private drawGlassFront({ rect, storageFloor }: StorageLayout): void {
     const front: Graphics = this.glassFront.clear();
-    if (storage.capacity !== null) {
+    if (storageFloor.capacity !== null) {
       drawTicks(front, rect.h * TILE);
     }
     drawReflection(front, rect.h * TILE);
   }
 
-  private drawSpill({ rect, storage }: StorageLayout): void {
+  private drawSpill({ rect, storageFloor }: StorageLayout): void {
     const spill: Graphics = this.spill.clear();
-    if (storage.overflowing) {
+    if (storageFloor.is_overflowing) {
       drawOverflow(spill, { width: rect.w * TILE, height: rect.h * TILE });
     }
   }
 
-  private placeCount({ rect, storage }: StorageLayout): void {
+  private placeCount({ rect, storageFloor }: StorageLayout): void {
     const textX: number = (GLASS_X + GLASS_WIDTH + rect.w * TILE) / 2 + TEXT_OFFSET_X;
     const countY: number = rect.h * TILE * COUNT_POSITION_SHARE;
-    this.countText.style.fill = storage.overflowing ? tankColour.overflowLight : textColour.strong;
+    this.countText.style.fill = storageFloor.is_overflowing ? tankColour.overflowLight : textColour.strong;
     this.countText.position.set(textX, countY);
     this.capacityText.position.set(textX, countY + COUNT_FONT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
     this.writeCount();
@@ -360,7 +360,7 @@ export class StorageTank extends Container {
   }
 
   private drawFluid(): void {
-    const { storage, rect }: StorageLayout = this.layout;
+    const { storageFloor, rect }: StorageLayout = this.layout;
     const height: number = rect.h * TILE;
     const glassHeight: number = glassHeightIn(height);
     const g: Graphics = this.fluid.clear();
@@ -369,9 +369,9 @@ export class StorageTank extends Container {
       return;
     }
     // Without a capacity the level says nothing: the fluid is shown pale.
-    const alpha: number = storage.capacity === null ? PALE_FLUID_OPACITY : 1;
-    const colour: number = storage.overflowing ? tankColour.overflow : tankColour.fluid;
-    const lightColour: number = storage.overflowing ? tankColour.overflowLight : tankColour.fluidLight;
+    const alpha: number = storageFloor.capacity === null ? PALE_FLUID_OPACITY : 1;
+    const colour: number = storageFloor.is_overflowing ? tankColour.overflow : tankColour.fluid;
+    const lightColour: number = storageFloor.is_overflowing ? tankColour.overflowLight : tankColour.fluidLight;
     const fluidHeight: number = (glassHeight - 2 * FLUID_INSET_WIDTH) * level;
     const top: number = GLASS_TOP + glassHeight - FLUID_INSET_WIDTH - fluidHeight;
     g.roundRect(GLASS_X + FLUID_INSET_WIDTH, top, GLASS_WIDTH - 2 * FLUID_INSET_WIDTH, fluidHeight, FLUID_CORNER_RADIUS).fill({ color: colour, alpha });
@@ -385,10 +385,10 @@ export class StorageTank extends Container {
   }
 
   private writeCount(): void {
-    const { rect, storage }: StorageLayout = this.layout;
-    this.countText.text = String(this.matchedWorkItemCount ?? storage.work_item_count);
+    const { rect, storageFloor }: StorageLayout = this.layout;
+    this.countText.text = String(this.matchedWorkItemCount ?? storageFloor.work_item_count);
     shrinkToWidth(this.countText, rect.w * TILE - GLASS_X - GLASS_WIDTH - COUNT_SIDE_GAPS_WIDTH);
-    const outOfWorkItemCount: number | null = this.matchedWorkItemCount !== null ? storage.work_item_count : storage.capacity;
+    const outOfWorkItemCount: number | null = this.matchedWorkItemCount !== null ? storageFloor.work_item_count : storageFloor.capacity;
     this.capacityText.visible = outOfWorkItemCount !== null;
     this.capacityText.text = outOfWorkItemCount !== null ? `of ${outOfWorkItemCount}` : "";
   }
@@ -412,7 +412,7 @@ export class StorageTank extends Container {
   }
 
   private writeName(): void {
-    fitName({ nameText: this.nameText, name: this.layout.storage.name, roomWidth: this.nameRoomWidth, fullScale: 1 + (1 - this.detailLevel) * NAME_GROWTH_SHARE });
+    fitName({ nameText: this.nameText, name: this.layout.storageFloor.name, roomWidth: this.nameRoomWidth, fullScale: 1 + (1 - this.detailLevel) * NAME_GROWTH_SHARE });
   }
 
   /** Eases the level towards the count: the tank fills and drains. */

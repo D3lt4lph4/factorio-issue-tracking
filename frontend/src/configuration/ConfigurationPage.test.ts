@@ -16,7 +16,7 @@ import { closeConfiguration, openConfiguration } from "./openedConfiguration";
 
 const SHARED_ZONE_FAULT: PlacedFault = { message: "both in the zone A1", place: ["factories", 1, "zone"] };
 const TRAIN_IN_ROWS_FAULT: PlacedFault = { message: "ships by train but its factory is a factory of rows", place: ["lines", "support", "ships_by"] };
-const PLACES_FAULT: PlacedFault = { message: "places must be at least 1", place: ["lines", "development", "steps", 0, "places"] };
+const PLACE_COUNT_FAULT: PlacedFault = { message: "place_count must be at least 1", place: ["lines", "development", "steps", 0, "place_count"] };
 
 const CLIENTS_FACTORY_INDEX: number = 1;
 const UNPROCESSABLE_STATUS: number = 422;
@@ -39,7 +39,7 @@ function backEndHolds({ placedFaults = [], saveResponse = Response.json({}) }: {
 }
 
 function refusalOf(placedFaults: PlacedFault[]): Response {
-  return Response.json({ error: "The configuration was not saved: it has faults.", placed_faults: placedFaults }, { status: UNPROCESSABLE_STATUS });
+  return Response.json({ error_message: "The configuration was not saved: it has faults.", placed_faults: placedFaults }, { status: UNPROCESSABLE_STATUS });
 }
 
 async function renderedPage(): Promise<string> {
@@ -95,14 +95,14 @@ describe("opening the configuration", (): void => {
   });
 
   it("shows a fault the stored configuration already has beside its field, in its opened line", async (): Promise<void> => {
-    backEndHolds({ placedFaults: [PLACES_FAULT] });
+    backEndHolds({ placedFaults: [PLACE_COUNT_FAULT] });
     await openConfiguration();
-    expect(await renderedField("place/lines/development/steps/0/places")).toContain(PLACES_FAULT.message);
+    expect(await renderedField("place/lines/development/steps/0/place_count")).toContain(PLACE_COUNT_FAULT.message);
   });
 
   it("tells why the configuration could not be loaded", async (): Promise<void> => {
     vi.spyOn(console, "error").mockImplementationOnce((): void => {});
-    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error: "The configuration could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
+    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error_message: "The configuration could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
     await openConfiguration();
     expect(await renderedPage()).toContain("The configuration could not be loaded");
   });
@@ -146,7 +146,7 @@ describe("editing a field", (): void => {
   });
 
   it("shows a refused key as it was typed, with the reason", async (): Promise<void> => {
-    backEndHolds({ placedFaults: [PLACES_FAULT] });
+    backEndHolds({ placedFaults: [PLACE_COUNT_FAULT] });
     await openConfiguration();
     leaveRefusedKeyInFieldWithMessage({ typedKey: WHOLE_NUMBER_KEY, placedFault: WHOLE_NUMBER_KEY_FAULT });
     expect(await renderedField("place/lines/development/key")).toMatch(new RegExp(`value="${WHOLE_NUMBER_KEY}".*${WHOLE_NUMBER_KEY_FAULT.message}`, "s"));

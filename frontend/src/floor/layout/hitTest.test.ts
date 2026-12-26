@@ -76,7 +76,7 @@ describe("hitTest", (): void => {
       { name: "Stale", label: "dev::stale" },
       { name: "Waiting", label: "waiting::client" },
     ];
-    floorConfiguration.lines.find((line: Line): boolean => line.key === "development")!.parked = tanks;
+    floorConfiguration.lines.find((line: Line): boolean => line.key === "development")!.parked_tanks = tanks;
     floorSnapshot.line_floors.find((line: LineFloor): boolean => line.key === "development")!.parked_tank_floors = tanks.map((tank: ParkedTank): ParkedFloor => ({ ...tank, stray_work_items: [parkedStrayWorkItem] }));
     const floorLayoutWithTanks: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 

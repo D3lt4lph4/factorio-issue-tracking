@@ -42,7 +42,7 @@ describe("saveWrittenFloorConfiguration", (): void => {
 
   it("returns the faults of a refused configuration", async (): Promise<void> => {
     const configurationRefusal: ConfigurationRefusal = {
-      error: "The configuration was not saved: it has faults.",
+      error_message: "The configuration was not saved: it has faults.",
       placed_faults: [{ message: "the configuration has no line", place: ["lines"] }],
     };
     stubFetch(Response.json(configurationRefusal, { status: UNPROCESSABLE_STATUS }));
@@ -50,7 +50,7 @@ describe("saveWrittenFloorConfiguration", (): void => {
   });
 
   it("throws when the back end could not store the configuration", async (): Promise<void> => {
-    stubFetch(Response.json({ error: "The configuration could not be saved" }, { status: INTERNAL_ERROR_STATUS }));
+    stubFetch(Response.json({ error_message: "The configuration could not be saved" }, { status: INTERNAL_ERROR_STATUS }));
     await expect(saveWrittenFloorConfiguration(writtenFloorConfiguration)).rejects.toThrow("could not be saved");
   });
 });

@@ -123,10 +123,10 @@ export class Machine extends Container {
   /** `columnLayout` is that of the line of the station; null when the line is a row. */
   update(stationLayout: StationLayout, columnLayout: ColumnLayout | null): void {
     this.layout = stationLayout;
-    const { rect, station }: StationLayout = stationLayout;
+    const { rect, stationFloor }: StationLayout = stationLayout;
     const width: number = rect.w * TILE;
     const height: number = rect.h * TILE;
-    this.stationState = station.station_state;
+    this.stationState = stationFloor.station_state;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     this.drawBody(stationLayout);
@@ -184,7 +184,7 @@ export class Machine extends Container {
   }
 
   private writeTexts(columnLayout: ColumnLayout | null): void {
-    this.lacking.visible = this.layout.station.work_item_count_lacking_requirement > 0;
+    this.lacking.visible = this.layout.stationFloor.work_item_count_lacking_requirement > 0;
     if (columnLayout === null) {
       this.writeTextsOnRow();
     } else {
@@ -216,8 +216,8 @@ export class Machine extends Container {
   }
 
   private lackingSentence(): string {
-    const { station, step }: StationLayout = this.layout;
-    return `⚠ ${station.work_item_count_lacking_requirement} ${lackingWords(step)}`;
+    const { stationFloor, step }: StationLayout = this.layout;
+    return `⚠ ${stationFloor.work_item_count_lacking_requirement} ${lackingWords(step)}`;
   }
 
   setSelected(selected: boolean): void {

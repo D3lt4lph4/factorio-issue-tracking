@@ -373,11 +373,11 @@
    "step": {
     "name": "Drafting",
     "label": "functional::draft",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 5,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "functional::draft",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -935,11 +935,11 @@
    "step": {
     "name": "Validation",
     "label": "functional::validation",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 3,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "functional::validation",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -1489,11 +1489,11 @@
    "step": {
     "name": "Drafting",
     "label": "technical::draft",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 4,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "technical::draft",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -2051,11 +2051,11 @@
    "step": {
     "name": "Validation",
     "label": "technical::validation",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 3,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "technical::validation",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -2605,11 +2605,11 @@
    "step": {
     "name": "Triage",
     "label": "bug::triage",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 1,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "bug::triage",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -3163,11 +3163,11 @@
    "step": {
     "name": "Analysis",
     "label": "bug::analysis",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "bug::analysis",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -3717,11 +3717,11 @@
    "step": {
     "name": "Doing",
     "label": "dev::doing",
-    "places": 4,
+    "place_count": 4,
     "expected_days": 4,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "dev::doing",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -4283,14 +4283,14 @@
    "step": {
     "name": "Review",
     "label": "dev::review",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": [
      "merge_request",
      "reviewer"
     ]
    },
-   "station": {
+   "stationFloor": {
     "step_label": "dev::review",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -4840,11 +4840,11 @@
    "step": {
     "name": "Test",
     "label": "dev::test",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "dev::test",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -5402,11 +5402,11 @@
    "step": {
     "name": "Release",
     "label": "dev::release",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 1,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "dev::release",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -11842,7 +11842,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 0,
+   "releasedWorkItemCount": 0,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -11862,7 +11862,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 0,
+   "releasedWorkItemCount": 0,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -11882,7 +11882,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "closed",
-   "released": 0,
+   "releasedWorkItemCount": 0,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -11902,7 +11902,7 @@
    "vehicle": "rocket",
    "trackAbove": false,
    "label": "released",
-   "released": 40,
+   "releasedWorkItemCount": 40,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -11917,12 +11917,12 @@
   {
    "lineKey": "development",
    "lineName": "Development",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "dev::backlog",
     "capacity": 150,
     "work_item_count": 300,
-    "overflowing": true,
+    "is_overflowing": true,
     "stored_work_items": [
      {
       "work_item_id": 200000,

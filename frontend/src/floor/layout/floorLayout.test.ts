@@ -54,7 +54,7 @@ const CLIENTS_FACTORY: Factory = { name: "From clients", zone: { column_number: 
 const OWN_FACTORY: Factory = { name: "From us", zone: { column_number: 2, row_number: 2 }, flows: FactoryFlow.Down };
 
 /** The places of every step of a made-up line. */
-const STEP_PLACES: number = 2;
+const STEP_PLACE_COUNT: number = 2;
 const STORAGE_CAPACITY: number = 20;
 
 function madeUpLine(key: string, lineDestination: Line["destination"], stepCount: number): Line {
@@ -65,7 +65,7 @@ function madeUpLine(key: string, lineDestination: Line["destination"], stepCount
     steps: Array.from({ length: stepCount }, (_: undefined, index: number): Step => ({
       name: `Step ${index}`,
       label: `${key}::${index}`,
-      places: STEP_PLACES,
+      place_count: STEP_PLACE_COUNT,
       expected_days: 2,
       requires: [],
     })),
@@ -75,18 +75,18 @@ function madeUpLine(key: string, lineDestination: Line["destination"], stepCount
     only: null,
     ships_by: Shipping.Rocket,
     group: null,
-    parked: [],
+    parked_tanks: [],
     destination: lineDestination,
   };
 }
 
 /** A row of the main factory, shipping by rocket, of one step unless the test says how many. */
 function endingLine(key: string, { stepCount = 1 }: { stepCount?: number } = {}): Line {
-  return madeUpLine(key, { kind: LineDestinationKind.EndsAt, state: "released" }, stepCount);
+  return madeUpLine(key, { kind: LineDestinationKind.EndsAt, final_state: "released" }, stepCount);
 }
 
 function feedingLine(key: string, fedLineKey: string, { stepCount = 1 }: { stepCount?: number } = {}): Line {
-  return madeUpLine(key, { kind: LineDestinationKind.Feeds, line: fedLineKey }, stepCount);
+  return madeUpLine(key, { kind: LineDestinationKind.Feeds, line_key: fedLineKey }, stepCount);
 }
 
 function byTrain(line: Line, group: string | null = null): Line {
@@ -110,12 +110,12 @@ function parkedTanksOf(lineKey: string): ParkedTank[] {
 
 /** The line with the parked tank `Stale`. */
 function withParkedTank(line: Line): Line {
-  return { ...line, parked: parkedTanksOf(line.key).slice(0, 1) };
+  return { ...line, parked_tanks: parkedTanksOf(line.key).slice(0, 1) };
 }
 
 /** The line with the parked tanks `Stale` and `Waiting`. */
 function withTwoParkedTanks(line: Line): Line {
-  return { ...line, parked: parkedTanksOf(line.key) };
+  return { ...line, parked_tanks: parkedTanksOf(line.key) };
 }
 
 function withStorage(line: Line): Line {
@@ -143,8 +143,8 @@ function strays(workItemCount: number): StrayWorkItem[] {
 }
 
 /** How many work items stand at each station, in the tests that need some: one more than a station takes in work, so that one waits on the belt. */
-const ONE_WAITING_WORK_ITEM_COUNT: number = STEP_PLACES + 1;
-const TWO_WAITING_WORK_ITEM_COUNT: number = STEP_PLACES + 2;
+const ONE_WAITING_WORK_ITEM_COUNT: number = STEP_PLACE_COUNT + 1;
+const TWO_WAITING_WORK_ITEM_COUNT: number = STEP_PLACE_COUNT + 2;
 /** Every station holds one work item, in work. */
 const ONE_WORK_ITEM_COUNT: number = 1;
 
@@ -171,7 +171,7 @@ function snapshot(floorConfiguration: FloorConfiguration, workItemCountAtEachSta
         station_state: workItemCountAtEachStation === 0 ? StationState.Starved : StationState.Running,
         belt_state: BeltState.Moving,
         floor_work_items: Array.from({ length: workItemCountAtEachStation }, (_: undefined, index: number): FloorWorkItem =>
-          madeUpFloorWorkItem(newWorkItemId(), { work_item_place: index < step.places ? WorkItemPlace.InWork : WorkItemPlace.Waiting }),
+          madeUpFloorWorkItem(newWorkItemId(), { work_item_place: index < step.place_count ? WorkItemPlace.InWork : WorkItemPlace.Waiting }),
         ),
         work_item_count_lacking_requirement: 0,
       })),
@@ -179,9 +179,9 @@ function snapshot(floorConfiguration: FloorConfiguration, workItemCountAtEachSta
       released_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? RELEASED_WORK_ITEM_COUNT : 0,
       silo,
       spilled_work_items: [],
-      parked_tank_floors: line.parked.map((tank: ParkedTank): ParkedFloor => ({ ...tank, stray_work_items: [] })),
+      parked_tank_floors: line.parked_tanks.map((tank: ParkedTank): ParkedFloor => ({ ...tank, stray_work_items: [] })),
       storage_floor: line.storage
-        ? { name: line.storage.name, label: line.storage.label, capacity: line.storage.capacity, work_item_count: STORED_WORK_ITEM_COUNT, overflowing: false, stored_work_items: [] }
+        ? { name: line.storage.name, label: line.storage.label, capacity: line.storage.capacity, work_item_count: STORED_WORK_ITEM_COUNT, is_overflowing: false, stored_work_items: [] }
         : null,
     })),
     feature_progresses: [],
@@ -293,7 +293,7 @@ describe("layoutFloor", (): void => {
       expect(floorLayout.silos).toHaveLength(1);
       expect(endSiloLayout.lineKey).toBe("dev");
       expect(endSiloLayout.label).toBe("released");
-      expect(endSiloLayout.released).toBe(RELEASED_WORK_ITEM_COUNT);
+      expect(endSiloLayout.releasedWorkItemCount).toBe(RELEASED_WORK_ITEM_COUNT);
       expect(endSiloLayout.silo).toEqual(silo);
     });
 
@@ -433,7 +433,7 @@ describe("layoutFloor", (): void => {
     });
 
     it("lays the storage of development", (): void => {
-      expect(floorLayout.storages.map((storage: StorageLayout): (string | boolean)[] => [storage.lineKey, storage.storage.work_item_count > 0])).toEqual([["development", true]]);
+      expect(floorLayout.storages.map((storage: StorageLayout): (string | boolean)[] => [storage.lineKey, storage.storageFloor.work_item_count > 0])).toEqual([["development", true]]);
     });
 
     it("keeps its parts apart inside the floor", (): void => {
@@ -454,7 +454,7 @@ describe("layoutFloor", (): void => {
     it("is laid once, with its count", (): void => {
       expect(floorLayout.storages).toHaveLength(1);
       expect(storageLayout.lineKey).toBe("dev");
-      expect(storageLayout.storage.work_item_count).toBe(STORED_WORK_ITEM_COUNT);
+      expect(storageLayout.storageFloor.work_item_count).toBe(STORED_WORK_ITEM_COUNT);
     });
 
     it("stands right after the merger, on the row of the line", (): void => {
@@ -487,7 +487,7 @@ describe("layoutFloor", (): void => {
     lineFloorOf(floorSnapshot, "b")!.released_work_item_count = WORK_ITEM_COUNT_RELEASED_BY_B;
     lineFloorOf(floorSnapshot, "b")!.silo = { ...silo, loading_rocket: null };
     const floorLayout: FloorLayout = layoutFloor(twoLinesFloorConfiguration, floorSnapshot);
-    expect(floorLayout.silos.map((each: SiloLayout): (string | number | null)[] => [each.lineKey, each.released, each.silo.loading_rocket?.work_item_count ?? null])).toEqual([
+    expect(floorLayout.silos.map((each: SiloLayout): (string | number | null)[] => [each.lineKey, each.releasedWorkItemCount, each.silo.loading_rocket?.work_item_count ?? null])).toEqual([
       ["a", WORK_ITEM_COUNT_RELEASED_BY_A, LOADING_WORK_ITEM_COUNT],
       ["b", WORK_ITEM_COUNT_RELEASED_BY_B, null],
     ]);
@@ -510,7 +510,7 @@ describe("layoutFloor", (): void => {
     });
 
     it("holds what its line released", (): void => {
-      expect(smallSiloLayout.released).toBe(WORK_ITEM_COUNT_CLOSED_BY_SPEC);
+      expect(smallSiloLayout.releasedWorkItemCount).toBe(WORK_ITEM_COUNT_CLOSED_BY_SPEC);
       expect(smallSiloLayout.silo.loading_rocket?.work_item_count).toBe(LOADING_WORK_ITEM_COUNT);
     });
 
@@ -744,7 +744,7 @@ describe("layoutFloor", (): void => {
     it("shows a count instead of the work items that do not fit", (): void => {
       const workItemCountOnBelt: number = floorLayout.workItems.filter((placed: WorkItemLayout): boolean => placed.on === LinePart.Belt).length;
       expect(beltLayout.overflow).not.toBeNull();
-      expect(workItemCountOnBelt + beltLayout.overflow!.count).toBe(WORK_ITEM_COUNT_OVER_A_BELT - STEP_PLACES);
+      expect(workItemCountOnBelt + beltLayout.overflow!.count).toBe(WORK_ITEM_COUNT_OVER_A_BELT - STEP_PLACE_COUNT);
     });
 
     it("writes the count on the belt", (): void => {
@@ -757,7 +757,7 @@ describe("layoutFloor", (): void => {
   });
 
   it("piles the oldest waiting work item nearest the station entrance", (): void => {
-    const SEVERAL_WAITING_WORK_ITEM_COUNT: number = STEP_PLACES + 4;
+    const SEVERAL_WAITING_WORK_ITEM_COUNT: number = STEP_PLACE_COUNT + 4;
     const singleLineFloorConfiguration: FloorConfiguration = floorConfigurationOf([endingLine("dev")]);
     const floorSnapshot: FloorSnapshot = snapshot(singleLineFloorConfiguration, SEVERAL_WAITING_WORK_ITEM_COUNT);
     const floorLayout: FloorLayout = layoutFloor(singleLineFloorConfiguration, floorSnapshot);
@@ -1005,7 +1005,7 @@ describe("layoutFloor", (): void => {
     });
   });
 
-  const THREE_WAITING_WORK_ITEM_COUNT: number = STEP_PLACES + 3;
+  const THREE_WAITING_WORK_ITEM_COUNT: number = STEP_PLACE_COUNT + 3;
 
   describe("the waiting work items of a column", (): void => {
     const floorConfiguration: FloorConfiguration = floorConfigurationOf([byTrain(endingLine("support"))]);

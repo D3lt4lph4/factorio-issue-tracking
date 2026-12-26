@@ -10,14 +10,14 @@ import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, typ
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
 function closeColumnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
-  const narrowColumn: Omit<MadeUpLine, "key"> = { steps: [{ places: 1, workItemCount: 1 }], storage: { capacity: 10, workItemCount: 2 }, column: columnFlow, loadingCount: 3 };
+  const narrowColumn: Omit<MadeUpLine, "key"> = { steps: [{ placeCount: 1, workItemCount: 1 }], storage: { capacity: 10, workItemCount: 2 }, column: columnFlow, loadingCount: 3 };
   const keyOf = (name: string): string => `${name}-${columnFlow}`;
   return [
     { ...narrowColumn, key: keyOf("letters"), group: "Daily work" },
     { ...narrowColumn, key: keyOf("orders"), group: "Daily work", shipsBy: Shipping.Rocket },
     { ...narrowColumn, key: keyOf("claims"), group: "Daily work" },
     { ...narrowColumn, key: keyOf("audits"), group: "Reviews", shipsBy: Shipping.Rocket },
-    { ...narrowColumn, key: keyOf("refunds"), group: "Reviews", shipsBy: Shipping.Rocket, steps: [{ places: 12, workItemCount: 1 }] },
+    { ...narrowColumn, key: keyOf("refunds"), group: "Reviews", shipsBy: Shipping.Rocket, steps: [{ placeCount: 12, workItemCount: 1 }] },
     { ...narrowColumn, key: keyOf("returns") },
   ];
 }
@@ -36,7 +36,7 @@ export function closeColumnsFloor(): FloorConfigurationWithSnapshot {
     ...line,
     name: `${line.key}, the requests of the operations department`,
     storage: line.storage && { ...line.storage, name: storageNameOf(line.key) },
-    destination: { kind: LineDestinationKind.EndsAt, state: line.key.startsWith("returns") ? "done" : `answered and confirmed, ${line.key}` },
+    destination: { kind: LineDestinationKind.EndsAt, final_state: line.key.startsWith("returns") ? "done" : `answered and confirmed, ${line.key}` },
   }));
   const line_floors: LineFloor[] = floorSnapshot.line_floors.map((lineFloor: LineFloor): LineFloor => ({
     ...lineFloor,

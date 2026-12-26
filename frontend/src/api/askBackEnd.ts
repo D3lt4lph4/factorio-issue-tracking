@@ -40,14 +40,14 @@ function requestWith(method: HttpMethod, sentBody: object | undefined): RequestI
 
 /** What the back end sends with a failed status, when it says why. */
 interface FailedAnswer {
-  error?: string;
+  error_message?: string;
 }
 
 async function succeededResponse(path: string, request: RequestInit): Promise<Response> {
   const response: Response = await fetch(path, request);
   if (!response.ok) {
     const failure: FailedAnswer | null = (await response.json().catch((): null => null)) as FailedAnswer | null;
-    const message: string = failure?.error ?? `${request.method} ${path} answered ${response.status}`;
+    const message: string = failure?.error_message ?? `${request.method} ${path} answered ${response.status}`;
     throw new FailedAnswerError(message, response.status, failure);
   }
   return response;

@@ -73,7 +73,7 @@ function lineWithFloor(line: Line, lineIndex: number, lineFloor: LineFloor): Lin
       const exitCount: ExitCount | undefined = lineFloor.exit_counts.find(({ label }: ExitCount): boolean => label === exit.label);
       return { exit, workItemCount: sentFor(line, `exit "${exit.label}"`, exitCount).work_item_count };
     }),
-    parkedTanksWithWorkItems: line.parked.map((parkedTank: ParkedTank, position: number): ParkedTankWithWorkItems => {
+    parkedTanksWithWorkItems: line.parked_tanks.map((parkedTank: ParkedTank, position: number): ParkedTankWithWorkItems => {
       const parkedFloor: ParkedFloor | undefined = lineFloor.parked_tank_floors.find(({ label }: ParkedFloor): boolean => label === parkedTank.label);
       return { parkedTank, position, strayWorkItems: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_work_items };
     }),

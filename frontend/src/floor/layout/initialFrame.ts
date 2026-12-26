@@ -17,7 +17,7 @@ const WALL_MARGIN: number = 2;
 function focusX(floorLayout: FloorLayout, { lineKeys, rect }: FactoryLayout): number {
   const stationLayouts: StationLayout[] = floorLayout.stations.filter(({ lineKey }: StationLayout): boolean => lineKeys.includes(lineKey));
   const troubledStationLayout: StationLayout | undefined =
-    stationLayouts.find(({ station }: StationLayout): boolean => station.station_state === StationState.Bottleneck) ?? stationLayouts.find(({ station }: StationLayout): boolean => station.station_state === StationState.Blocked);
+    stationLayouts.find(({ stationFloor }: StationLayout): boolean => stationFloor.station_state === StationState.Bottleneck) ?? stationLayouts.find(({ stationFloor }: StationLayout): boolean => stationFloor.station_state === StationState.Blocked);
   return troubledStationLayout ? troubledStationLayout.rect.x + troubledStationLayout.rect.w / 2 : rect.x + rect.w / 2;
 }
 

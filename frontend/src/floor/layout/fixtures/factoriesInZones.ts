@@ -69,14 +69,14 @@ function lineOfFactory(factoryName: string, linesDrawnAs: LinesDrawnAs, lineInde
     key,
     name: `Line ${lineIndex} of ${factoryName}`,
     factory_name: factoryName,
-    steps: [{ name: "Doing", label: `${key}::doing`, places: 2, expected_days: 2, requires: [] }],
+    steps: [{ name: "Doing", label: `${key}::doing`, place_count: 2, expected_days: 2, requires: [] }],
     exits: [],
     storage: null,
     main_label: `cat::${key}`,
     only: null,
     ships_by: linesDrawnAs === LinesDrawnAs.Rows ? Shipping.Rocket : Shipping.Train,
     group: null,
-    parked: [],
-    destination: { kind: LineDestinationKind.EndsAt, state: "done" },
+    parked_tanks: [],
+    destination: { kind: LineDestinationKind.EndsAt, final_state: "done" },
   };
 }

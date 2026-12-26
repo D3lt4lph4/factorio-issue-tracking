@@ -67,7 +67,7 @@ describe("initialFrame", (): void => {
     });
 
     it("holds the first bottleneck", (): void => {
-      const reviewStationLayout: StationLayout = floorLayout.stations.find((station: StationLayout): boolean => station.station.station_state === StationState.Bottleneck)!;
+      const reviewStationLayout: StationLayout = floorLayout.stations.find((station: StationLayout): boolean => station.stationFloor.station_state === StationState.Bottleneck)!;
       expect(frameRect.x).toBeLessThan(reviewStationLayout.rect.x);
       expect(frameRect.x + frameRect.w).toBeGreaterThan(reviewStationLayout.rect.x + reviewStationLayout.rect.w);
     });
@@ -80,11 +80,11 @@ describe("initialFrame", (): void => {
   it("centres a phone on the first blocked station when no station is a bottleneck, without leaving the floor", (): void => {
     const blockedFloorLayout: FloorLayout = structuredClone(floorLayout);
     for (const station of blockedFloorLayout.stations) {
-      if (station.station.station_state === StationState.Bottleneck) {
-        station.station = { ...station.station, station_state: StationState.Running };
+      if (station.stationFloor.station_state === StationState.Bottleneck) {
+        station.stationFloor = { ...station.stationFloor, station_state: StationState.Running };
       }
     }
-    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station: StationLayout): boolean => station.station.station_state === StationState.Blocked)!;
+    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station: StationLayout): boolean => station.stationFloor.station_state === StationState.Blocked)!;
     const frameRect: Rect = initialFrame(blockedFloorLayout, PHONE_VIEW);
     expect(frameRect.x + frameRect.w / 2).toBeCloseTo(Math.min(blockedFloorLayout.width - frameRect.w / 2, doingStationLayout.rect.x + doingStationLayout.rect.w / 2));
   });

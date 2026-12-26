@@ -95,11 +95,11 @@ function removeLine(): void {
     </PartList>
     <PartList
       v-slot="{ part, partPlace }"
-      v-model="writtenLine.parked"
+      v-model="writtenLine.parked_tanks"
       title="Parked tanks"
       part-noun="parked tank"
       :new-part="() => ({ name: '', label: '' })"
-      :place="[...linePlace, 'parked']"
+      :place="[...linePlace, 'parked_tanks']"
     >
       <NamedLabelFields :named-label="part" :place="partPlace" />
     </PartList>

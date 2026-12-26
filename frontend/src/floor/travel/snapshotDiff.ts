@@ -73,7 +73,7 @@ function endingLineKeyOf(floorConfiguration: FloorConfiguration, lineKey: string
     if (currentLine.destination.kind === LineDestinationKind.EndsAt) {
       return currentLine.key;
     }
-    const fedLineKey: string = currentLine.destination.line;
+    const fedLineKey: string = currentLine.destination.line_key;
     currentLine = floorConfiguration.lines.find((line: Line): boolean => line.key === fedLineKey);
   }
   return null;

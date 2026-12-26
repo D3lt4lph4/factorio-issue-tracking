@@ -4,8 +4,8 @@ import { heldAtPlace, placeElementId, placeWithParents } from "./place";
 
 describe("a place in the configuration", (): void => {
   it("leads through keys and list positions to what is held there", (): void => {
-    const REVIEW_STEP_PLACES: number = 2;
-    expect(heldAtPlace(twoFactoryConfiguration(), ["lines", "development", "steps", 1, "places"])).toBe(REVIEW_STEP_PLACES);
+    const REVIEW_STEP_PLACE_COUNT: number = 2;
+    expect(heldAtPlace(twoFactoryConfiguration(), ["lines", "development", "steps", 1, "place_count"])).toBe(REVIEW_STEP_PLACE_COUNT);
   });
 
   it("holds nothing below something that does not exist", (): void => {

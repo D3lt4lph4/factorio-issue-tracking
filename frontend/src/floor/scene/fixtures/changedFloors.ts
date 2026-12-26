@@ -78,7 +78,7 @@ export function withWideCounts(floor: FloorConfigurationWithSnapshot): FloorConf
 export function withEmptyStorages(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
   return withLineFloors(floor, (lineFloor: LineFloor): LineFloor => ({
     ...lineFloor,
-    storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, work_item_count: 0, overflowing: false, stored_work_items: [] },
+    storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, work_item_count: 0, is_overflowing: false, stored_work_items: [] },
   }));
 }
 

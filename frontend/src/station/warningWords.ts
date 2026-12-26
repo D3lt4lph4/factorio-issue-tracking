@@ -7,7 +7,7 @@ export function warningWords(workItemWarning: WorkItemWarning): string {
     case WorkItemWarningKind.SeveralSteps:
       return "On several steps at once";
     case WorkItemWarningKind.CheckFailed:
-      return `Fails the check “${workItemWarning.check}”`;
+      return `Fails the check “${workItemWarning.check_name}”`;
     case WorkItemWarningKind.NoMergeRequest:
       return "No merge request";
     case WorkItemWarningKind.NoReviewer:

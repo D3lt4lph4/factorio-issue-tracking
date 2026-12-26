@@ -35,8 +35,8 @@ export const FIRST_EXIT_WORK_ITEM_COUNT: number = 3;
 /** A line of a made-up floor, with how many work items stand at each of its parts. */
 export interface MadeUpLine {
   key: string;
-  /** Per step: its places, and how many work items are at it. */
-  steps: { places: number; workItemCount: number }[];
+  /** Per step: how many places it has, and how many work items are at it. */
+  steps: { placeCount: number; workItemCount: number }[];
   /** The line it feeds; it ends when absent. */
   fedLineKey?: string;
   /** By an exit of each of these names, `FIRST_EXIT_WORK_ITEM_COUNT` work items left the line, then one more, then one more... */
@@ -71,15 +71,15 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     key,
     name: `Line ${key}`,
     factory_name: factoryOf(madeUpLine).name,
-    steps: steps.map(({ places }: MadeUpLine["steps"][number], index: number): Step => ({ name: `Step ${index}`, label: `${key}::${index}`, places, expected_days: 2, requires: [] })),
+    steps: steps.map(({ placeCount }: MadeUpLine["steps"][number], index: number): Step => ({ name: `Step ${index}`, label: `${key}::${index}`, place_count: placeCount, expected_days: 2, requires: [] })),
     exits: exitNames.map((exitName: string, index: number): Exit => ({ name: exitName, label: `${key}::exit-${index}` })),
     storage: storage ? { name: "Backlog", label: `${key}::backlog`, capacity: storage.capacity, priority_prefix: "priority::" } : null,
     main_label: `cat::${key}`,
     only: byEmail ? { client: null, by_email: true } : null,
     ships_by: shipsBy,
     group: group ?? null,
-    parked: parkedWorkItemCounts.map((_: number, index: number): ParkedTank => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
-    destination: fedLineKey ? { kind: LineDestinationKind.Feeds, line: fedLineKey } : { kind: LineDestinationKind.EndsAt, state: `${key} done` },
+    parked_tanks: parkedWorkItemCounts.map((_: number, index: number): ParkedTank => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
+    destination: fedLineKey ? { kind: LineDestinationKind.Feeds, line_key: fedLineKey } : { kind: LineDestinationKind.EndsAt, final_state: `${key} done` },
   };
 }
 
@@ -107,9 +107,9 @@ export function oreWorkItems(firstWorkItemId: number, workItemCount: number): Or
   return Array.from({ length: workItemCount }, (_: undefined, index: number): OreWorkItem => madeUpOreWorkItem(firstWorkItemId + index));
 }
 
-function floorWorkItems(firstWorkItemId: number, workItemCount: number, places: number): FloorWorkItem[] {
+function floorWorkItems(firstWorkItemId: number, workItemCount: number, placeCount: number): FloorWorkItem[] {
   return Array.from({ length: workItemCount }, (_: undefined, index: number): FloorWorkItem =>
-    madeUpFloorWorkItem(firstWorkItemId + index, { work_item_place: index < places ? WorkItemPlace.InWork : WorkItemPlace.Waiting }),
+    madeUpFloorWorkItem(firstWorkItemId + index, { work_item_place: index < placeCount ? WorkItemPlace.InWork : WorkItemPlace.Waiting }),
   );
 }
 
@@ -127,13 +127,13 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
   const line: Line = lineOf(madeUpLine);
   // Every line numbers its work items in its own ten thousand, every part of it in its own hundred.
   const firstWorkItemId: number = (lineIndex + 1) * 10000;
-  const stationFloors: StationFloor[] = steps.map(({ places, workItemCount }: MadeUpLine["steps"][number], index: number): StationFloor => {
-    const isBottleneck: boolean = workItemCount >= 2 * places;
+  const stationFloors: StationFloor[] = steps.map(({ placeCount, workItemCount }: MadeUpLine["steps"][number], index: number): StationFloor => {
+    const isBottleneck: boolean = workItemCount >= 2 * placeCount;
     return {
       step_label: `${key}::${index}`,
       station_state: isBottleneck ? StationState.Bottleneck : StationState.Running,
       belt_state: isBottleneck ? BeltState.Stopped : BeltState.Moving,
-      floor_work_items: floorWorkItems(firstWorkItemId + index * 100, workItemCount, places),
+      floor_work_items: floorWorkItems(firstWorkItemId + index * 100, workItemCount, placeCount),
       work_item_count_lacking_requirement: 0,
     };
   });
@@ -144,7 +144,7 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
       label: `${key}::backlog`,
       capacity: storage.capacity,
       work_item_count: storage.workItemCount,
-      overflowing: storage.capacity !== null && storage.workItemCount > storage.capacity,
+      is_overflowing: storage.capacity !== null && storage.workItemCount > storage.capacity,
       stored_work_items: storedWorkItems(firstWorkItemId + 1000, storage.workItemCount),
     };
   }
@@ -160,7 +160,7 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
       closed_work_item_count: 20 + lineIndex,
     },
     spilled_work_items: strayWorkItems(firstWorkItemId + 2000, spilledWorkItemCount),
-    parked_tank_floors: line.parked.map((parkedTank: ParkedTank, index: number): ParkedFloor => ({
+    parked_tank_floors: line.parked_tanks.map((parkedTank: ParkedTank, index: number): ParkedFloor => ({
       ...parkedTank,
       stray_work_items: strayWorkItems(firstWorkItemId + 3000 + index * 100, parkedWorkItemCounts[index]!),
     })),

@@ -32,7 +32,7 @@ export function nextStep(floorConfiguration: FloorConfiguration, { lineKey, step
   if (line.destination.kind !== LineDestinationKind.Feeds) {
     return null;
   }
-  const fedLine: Line | undefined = configuredLine(floorConfiguration, line.destination.line);
+  const fedLine: Line | undefined = configuredLine(floorConfiguration, line.destination.line_key);
   const firstStepOfFedLine: Step | undefined = fedLine?.steps[0];
   return fedLine && firstStepOfFedLine ? { lineName: fedLine.name, step: firstStepOfFedLine, sameLine: false } : null;
 }
@@ -46,7 +46,7 @@ export function stationExplanation(
   const waitingWorkItemCount: number = stationFloor.floor_work_items.length - inWorkItemCount;
   switch (stationFloor.station_state) {
     case StationState.Bottleneck:
-      return `It takes ${step.places} at a time and ${waitingWorkItemCount} more are waiting. Everything before it backs up.`;
+      return `It takes ${step.place_count} at a time and ${waitingWorkItemCount} more are waiting. Everything before it backs up.`;
     case StationState.Blocked:
       return `Work finished here has nowhere to go: ${fullStationName(nextStep(floorConfiguration, { lineKey, stepLabel: step.label }))} is full.`;
     case StationState.Starved:
@@ -56,7 +56,7 @@ export function stationExplanation(
       return `Nothing in work, although ${storageFloor?.name ?? "the storage"} holds ${storedWorkItemCount} not started.`;
     }
     case StationState.Running:
-      return `${inWorkItemCount} of ${step.places} places in use, ${waitingWorkItemCount === 0 ? "nothing" : waitingWorkItemCount} waiting on the belt.`;
+      return `${inWorkItemCount} of ${step.place_count} places in use, ${waitingWorkItemCount === 0 ? "nothing" : waitingWorkItemCount} waiting on the belt.`;
   }
 }
 

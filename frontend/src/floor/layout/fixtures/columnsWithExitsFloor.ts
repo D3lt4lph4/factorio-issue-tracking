@@ -11,8 +11,8 @@ function columnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
     {
       key: keyOf("claims"),
       steps: [
-        { places: 2, workItemCount: 4 },
-        { places: 1, workItemCount: 1 },
+        { placeCount: 2, workItemCount: 4 },
+        { placeCount: 1, workItemCount: 1 },
       ],
       exitNames: ["Refused", "Closed without development", "Handed over to another team before any work"],
       storage: { capacity: 10, workItemCount: 3 },
@@ -21,16 +21,16 @@ function columnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
       group: "From clients",
       loadingCount: 3,
     },
-    { key: keyOf("orders"), steps: [{ places: 1, workItemCount: 2 }], parkedWorkItemCounts: [2], column: columnFlow, group: "From clients" },
+    { key: keyOf("orders"), steps: [{ placeCount: 1, workItemCount: 2 }], parkedWorkItemCounts: [2], column: columnFlow, group: "From clients" },
     {
       key: keyOf("returns"),
-      steps: [{ places: 6, workItemCount: 7 }],
+      steps: [{ placeCount: 6, workItemCount: 7 }],
       exitNames: ["Closed without development", "Duplicate"],
       parkedWorkItemCounts: [1],
       column: columnFlow,
       group: "From clients",
     },
-    { key: keyOf("repairs"), steps: [{ places: 1, workItemCount: 0 }], exitNames: ["Not a defect"], column: columnFlow },
+    { key: keyOf("repairs"), steps: [{ placeCount: 1, workItemCount: 0 }], exitNames: ["Not a defect"], column: columnFlow },
   ];
 }
 

@@ -13,7 +13,7 @@ defineProps<{ writtenStep: WrittenStep; stepPlace: Place }>();
   <div class="step">
     <TextField v-model="writtenStep.name" class="name" label="Name" :place="[...stepPlace, 'name']" />
     <TextField v-model="writtenStep.label" class="gitlab-label" label="GitLab label" :place="[...stepPlace, 'label']" />
-    <NumberField v-model="writtenStep.places" label="Places" :place="[...stepPlace, 'places']" />
+    <NumberField v-model="writtenStep.place_count" label="Places" :place="[...stepPlace, 'place_count']" />
     <NumberField v-model="writtenStep.expected_days" label="Expected days" :place="[...stepPlace, 'expected_days']" />
     <StepRequirementsField v-model="writtenStep.requires" class="requirements" :place="[...stepPlace, 'requires']" />
   </div>

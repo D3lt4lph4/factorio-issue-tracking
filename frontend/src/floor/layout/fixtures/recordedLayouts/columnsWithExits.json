@@ -313,11 +313,11 @@
    "step": {
     "name": "Step 0",
     "label": "claims-up::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "claims-up::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -417,11 +417,11 @@
    "step": {
     "name": "Step 1",
     "label": "claims-up::1",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "claims-up::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -466,11 +466,11 @@
    "step": {
     "name": "Step 0",
     "label": "orders-up::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "orders-up::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -532,11 +532,11 @@
    "step": {
     "name": "Step 0",
     "label": "returns-up::0",
-    "places": 6,
+    "place_count": 6,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "returns-up::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -703,11 +703,11 @@
    "step": {
     "name": "Step 0",
     "label": "repairs-up::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "repairs-up::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -734,11 +734,11 @@
    "step": {
     "name": "Step 0",
     "label": "claims-down::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "claims-down::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -838,11 +838,11 @@
    "step": {
     "name": "Step 1",
     "label": "claims-down::1",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "claims-down::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -887,11 +887,11 @@
    "step": {
     "name": "Step 0",
     "label": "orders-down::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "orders-down::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -953,11 +953,11 @@
    "step": {
     "name": "Step 0",
     "label": "returns-down::0",
-    "places": 6,
+    "place_count": 6,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "returns-down::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -1124,11 +1124,11 @@
    "step": {
     "name": "Step 0",
     "label": "repairs-down::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "repairs-down::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -2039,7 +2039,7 @@
    "vehicle": "train",
    "trackAbove": true,
    "label": "claims-up done",
-   "released": 14,
+   "releasedWorkItemCount": 14,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -2071,7 +2071,7 @@
    "vehicle": "train",
    "trackAbove": true,
    "label": "orders-up done",
-   "released": 15,
+   "releasedWorkItemCount": 15,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2098,7 +2098,7 @@
    "vehicle": "train",
    "trackAbove": true,
    "label": "returns-up done",
-   "released": 16,
+   "releasedWorkItemCount": 16,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2125,7 +2125,7 @@
    "vehicle": "train",
    "trackAbove": true,
    "label": "repairs-up done",
-   "released": 17,
+   "releasedWorkItemCount": 17,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2152,7 +2152,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "claims-down done",
-   "released": 10,
+   "releasedWorkItemCount": 10,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -2184,7 +2184,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "orders-down done",
-   "released": 11,
+   "releasedWorkItemCount": 11,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2211,7 +2211,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "returns-down done",
-   "released": 12,
+   "releasedWorkItemCount": 12,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2238,7 +2238,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "repairs-down done",
-   "released": 13,
+   "releasedWorkItemCount": 13,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2368,12 +2368,12 @@
   {
    "lineKey": "claims-up",
    "lineName": "Line claims-up",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "claims-up::backlog",
     "capacity": 10,
     "work_item_count": 3,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": [
      {
       "work_item_id": 51000,
@@ -2428,12 +2428,12 @@
   {
    "lineKey": "claims-down",
    "lineName": "Line claims-down",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "claims-down::backlog",
     "capacity": 10,
     "work_item_count": 3,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": [
      {
       "work_item_id": 11000,

@@ -121,7 +121,7 @@ export class Arm extends Container {
 
   update(stationLayout: StationLayout): void {
     this.stationLayout = stationLayout;
-    const { station, lineIndex }: StationLayout = stationLayout;
+    const { stationFloor, lineIndex }: StationLayout = stationLayout;
     const accentColour: number = silhouetteAccent[silhouetteIndexOf(lineIndex)] ?? silhouetteAccent[0]!;
     this.placeShoulder(stationLayout);
     this.drawBase(accentColour);
@@ -129,8 +129,8 @@ export class Arm extends Container {
     this.drawForearm();
     this.drawGripper();
 
-    const stationState: StationState = station.station_state;
-    this.swinging = (stationState === StationState.Running || stationState === StationState.Bottleneck) && station.floor_work_items.length > 0;
+    const stationState: StationState = stationFloor.station_state;
+    this.swinging = (stationState === StationState.Running || stationState === StationState.Bottleneck) && stationFloor.floor_work_items.length > 0;
     this.rest();
   }
 
@@ -196,7 +196,7 @@ export class Arm extends Container {
 
   /** The pose at rest: extended over the belt when blocked, folded otherwise; mid-swing when working but motion is reduced. */
   rest(): void {
-    const stationState: StationState = this.stationLayout.station.station_state;
+    const stationState: StationState = this.stationLayout.stationFloor.station_state;
     if (this.swinging) {
       this.pose(PICK, PLACE, MID_SWING_SHARE);
     } else if (stationState === StationState.Blocked) {

@@ -59,7 +59,7 @@ export interface LineNameLayout {
 export interface StorageLayout {
   lineKey: string;
   lineName: string;
-  storage: StorageFloor;
+  storageFloor: StorageFloor;
   rect: Rect;
   /** The line takes only work items created by e-mail: the storage is drawn as a mailbox. */
   byEmail: boolean;
@@ -109,7 +109,7 @@ export interface StationLayout {
   /** Position of the line in the configuration. */
   lineIndex: number;
   step: Step;
-  station: StationFloor;
+  stationFloor: StationFloor;
   /** The machine body. */
   rect: Rect;
   /** Centres of its places, as many as the step has. */
@@ -151,7 +151,7 @@ export interface SiloLayout {
   /** The `ends_at` state of a line that ends; "closed" for a line that feeds another. */
   label: string;
   /** Everything the line ever released (closed, for a line that feeds another); what the silo shows when it has no rocket. */
-  released: number;
+  releasedWorkItemCount: number;
   /** The line's rockets: the one being loaded, its items and the launched ones. */
   silo: Silo;
 }
@@ -263,7 +263,7 @@ export interface ColumnReach {
  */
 export function columnReach(lineWithFloor: LineWithFloor): ColumnReach {
   const { line }: LineWithFloor = lineWithFloor;
-  const halfWidthOfWidestMachine: number = Math.max(...line.steps.map((step: Step): number => machineWidth(step.places))) / 2;
+  const halfWidthOfWidestMachine: number = Math.max(...line.steps.map((step: Step): number => machineWidth(step.place_count))) / 2;
   const halfWidthOfWidestPart: number = Math.max(TANK_WIDTH / 2, SILO_SIZE / 2, halfWidthOfWidestMachine);
   const hasParkedTanks: boolean = filledParkedTanks(lineWithFloor).length > 0;
   const parkedTankWidthWithPipe: number = PARKED_PIPE_LENGTH + PARKED_WIDTH;
@@ -296,7 +296,7 @@ function layStorageTank({ line, storageFloor, takesOnlyEmail }: LineWithFloor, l
   return {
     lineKey: line.key,
     lineName: line.name,
-    storage: storageFloor,
+    storageFloor,
     rect: rectOnAxis(lineAxis, STORAGE_SIZE, placeOnCentreLine(lineAxis.flow, STORAGE_SIZE, 0)),
     byEmail: takesOnlyEmail,
     nameBelow: lineAxis.flow === Flow.North,
@@ -424,7 +424,7 @@ function placeSteps(lineWithFloor: LineWithFloor, flow: Flow): StepOnAxis[] {
       lengthOfBelt = Math.max(lengthOfBelt, shortestFirstBeltLength(lineWithFloor, flow));
     }
     const machineDistance: number = beltDistance + lengthOfBelt;
-    const machineSize: Size = { width: machineWidth(step.places), height: MACHINE_HEIGHT };
+    const machineSize: Size = { width: machineWidth(step.place_count), height: MACHINE_HEIGHT };
     stepsOnAxis.push({ step, stationFloor, waitingFloorWorkItems, beltDistance, beltLength: lengthOfBelt, machineDistance, machineSize });
     beltDistance = machineDistance + lengthAlongFlow(flow, machineSize);
   }
@@ -503,15 +503,15 @@ function layStation(
     lineName: line.name,
     lineIndex,
     step,
-    station: stationFloor,
+    stationFloor,
     rect: machineRect,
-    slots: stationPlaces(step.places, machineRect),
+    slots: stationPlaces(step.place_count, machineRect),
   };
 }
 
 function layWorkItemsInWork(stationLayout: StationLayout): WorkItemLayout[] {
-  const { station, slots, step, lineKey }: StationLayout = stationLayout;
-  return station.floor_work_items
+  const { stationFloor, slots, step, lineKey }: StationLayout = stationLayout;
+  return stationFloor.floor_work_items
     .filter((floorWorkItem: FloorWorkItem): boolean => floorWorkItem.work_item_place === WorkItemPlace.InWork)
     .slice(0, slots.length)
     .map((floorWorkItem: FloorWorkItem, index: number): WorkItemLayout => ({ workItem: floorWorkItem, lineKey, stepLabel: step.label, centre: slots[index]!, on: LinePart.Station }));
@@ -577,8 +577,8 @@ function laySilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis, siloDistance:
     small: false,
     vehicle: line.ships_by,
     trackAbove: lineAxis.flow === Flow.North,
-    label: line.destination.state,
-    released: releasedWorkItemCount,
+    label: line.destination.final_state,
+    releasedWorkItemCount,
     silo,
   };
 }
@@ -594,7 +594,7 @@ function laySmallSilo(lineWithFloor: LineWithFloor, lineAxis: LineAxis): SiloLay
     vehicle: Shipping.Rocket,
     trackAbove: false,
     label: "closed",
-    released: silo.closed_work_item_count,
+    releasedWorkItemCount: silo.closed_work_item_count,
     silo,
   };
 }
@@ -608,7 +608,7 @@ function layRow({ line, takesOnlyEmail }: LineWithFloor, lineAxis: LineAxis, sil
     y: lineAxis.centreLine,
     startX: lineAxis.startPosition,
     endX: lineAxis.startPosition + siloDistance,
-    feeds: line.destination.kind === LineDestinationKind.Feeds ? line.destination.line : null,
+    feeds: line.destination.kind === LineDestinationKind.Feeds ? line.destination.line_key : null,
     byEmail: takesOnlyEmail,
   };
 }

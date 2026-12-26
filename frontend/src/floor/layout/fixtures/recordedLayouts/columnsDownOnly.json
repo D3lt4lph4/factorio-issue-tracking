@@ -170,11 +170,11 @@
    "step": {
     "name": "Step 0",
     "label": "contracts::0",
-    "places": 2,
+    "place_count": 2,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "contracts::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -325,11 +325,11 @@
    "step": {
     "name": "Step 1",
     "label": "contracts::1",
-    "places": 6,
+    "place_count": 6,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "contracts::1",
     "station_state": "running",
     "belt_state": "moving",
@@ -479,11 +479,11 @@
    "step": {
     "name": "Step 0",
     "label": "renewals::0",
-    "places": 1,
+    "place_count": 1,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "renewals::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -545,11 +545,11 @@
    "step": {
     "name": "Step 0",
     "label": "surveys::0",
-    "places": 3,
+    "place_count": 3,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "surveys::0",
     "station_state": "bottleneck",
     "belt_state": "stopped",
@@ -1095,11 +1095,11 @@
    "step": {
     "name": "Step 0",
     "label": "invoices::0",
-    "places": 12,
+    "place_count": 12,
     "expected_days": 2,
     "requires": []
    },
-   "station": {
+   "stationFloor": {
     "step_label": "invoices::0",
     "station_state": "running",
     "belt_state": "moving",
@@ -2729,7 +2729,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "contracts done",
-   "released": 10,
+   "releasedWorkItemCount": 10,
    "silo": {
     "loading_rocket": {
      "title": "Sprint",
@@ -2761,7 +2761,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "renewals done",
-   "released": 11,
+   "releasedWorkItemCount": 11,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2788,7 +2788,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "surveys done",
-   "released": 12,
+   "releasedWorkItemCount": 12,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2815,7 +2815,7 @@
    "vehicle": "train",
    "trackAbove": false,
    "label": "invoices done",
-   "released": 13,
+   "releasedWorkItemCount": 13,
    "silo": {
     "loading_rocket": null,
     "loading_rocket_work_items": [],
@@ -2905,12 +2905,12 @@
   {
    "lineKey": "contracts",
    "lineName": "Line contracts",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "contracts::backlog",
     "capacity": 2,
     "work_item_count": 5,
-    "overflowing": true,
+    "is_overflowing": true,
     "stored_work_items": [
      {
       "work_item_id": 11000,
@@ -2991,12 +2991,12 @@
   {
    "lineKey": "invoices",
    "lineName": "Line invoices",
-   "storage": {
+   "storageFloor": {
     "name": "Backlog",
     "label": "invoices::backlog",
     "capacity": null,
     "work_item_count": 1,
-    "overflowing": false,
+    "is_overflowing": false,
     "stored_work_items": [
      {
       "work_item_id": 41000,

@@ -58,13 +58,13 @@ describe("loading the floor", (): void => {
   });
 
   it("tells that there is no floor because of the configuration when the back end answers so", async (): Promise<void> => {
-    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error: "the stored configuration has faults" }, { status: SERVICE_UNAVAILABLE_STATUS }));
+    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error_message: "the stored configuration has faults" }, { status: SERVICE_UNAVAILABLE_STATUS }));
     await loadFloor();
     expect(configurationIsFaulty.value).toBe(true);
   });
 
   it("does not blame the configuration for another failure", async (): Promise<void> => {
-    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error: "The floor could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
+    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error_message: "The floor could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
     await loadFloor();
     expect(configurationIsFaulty.value).toBe(false);
   });
