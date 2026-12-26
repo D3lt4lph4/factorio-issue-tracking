@@ -12,44 +12,16 @@ const DEFAULT_PRIORITY_PREFIX: &str = "priority::";
 
 /// A storage needs a name, a label, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
 pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Validated<Storage> {
-    let storage_place: ConfigurationPlace = ConfigurationPlace::line(line_key).key("storage");
-    let mut placed_faults: Vec<PlacedFault> = vec![];
-    if written_storage.name.trim().is_empty() {
-        placed_faults.push(
-            ConfigurationFault::StorageWithoutName {
-                line_key: line_key.to_string(),
-            }
-            .at(storage_place.clone().key("name")),
-        );
-    }
     let label: Label = Label::from(written_storage.label.as_str());
-    if label.is_blank() {
-        placed_faults.push(
-            ConfigurationFault::StorageWithoutLabel {
-                line_key: line_key.to_string(),
-            }
-            .at(storage_place.clone().key("label")),
-        );
-    }
-    if written_storage.capacity == Some(0) {
-        placed_faults.push(
-            ConfigurationFault::StorageCapacityZero {
-                line_key: line_key.to_string(),
-                storage_name: written_storage.name.clone(),
-            }
-            .at(storage_place.clone().key("capacity")),
-        );
-    }
-    if written_storage.priority_prefix.as_deref() == Some("") {
-        placed_faults.push(
-            ConfigurationFault::StoragePriorityPrefixEmpty {
-                line_key: line_key.to_string(),
-                storage_name: written_storage.name.clone(),
-            }
-            .at(storage_place.key("priority_prefix")),
-        );
-    }
-    sound_unless(placed_faults)?;
+    sound_unless(
+        [
+            storage_without_name(line_key, written_storage),
+            storage_without_label(line_key, &label),
+            storage_capacity_of_zero(line_key, written_storage),
+            empty_priority_prefix(line_key, written_storage),
+        ]
+        .concat(),
+    )?;
     Ok(Storage {
         name: written_storage.name.clone(),
         label,
@@ -59,6 +31,60 @@ pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Val
             .clone()
             .unwrap_or_else(|| DEFAULT_PRIORITY_PREFIX.to_string()),
     })
+}
+
+fn storage_without_name(line_key: &str, written_storage: &WrittenStorage) -> Vec<PlacedFault> {
+    if !written_storage.name.trim().is_empty() {
+        return vec![];
+    }
+    vec![
+        ConfigurationFault::StorageWithoutName {
+            line_key: line_key.to_string(),
+        }
+        .at(storage_place(line_key).key("name")),
+    ]
+}
+
+fn storage_without_label(line_key: &str, label: &Label) -> Vec<PlacedFault> {
+    if !label.is_blank() {
+        return vec![];
+    }
+    vec![
+        ConfigurationFault::StorageWithoutLabel {
+            line_key: line_key.to_string(),
+        }
+        .at(storage_place(line_key).key("label")),
+    ]
+}
+
+fn storage_capacity_of_zero(line_key: &str, written_storage: &WrittenStorage) -> Vec<PlacedFault> {
+    if written_storage.capacity != Some(0) {
+        return vec![];
+    }
+    vec![
+        ConfigurationFault::StorageCapacityZero {
+            line_key: line_key.to_string(),
+            storage_name: written_storage.name.clone(),
+        }
+        .at(storage_place(line_key).key("capacity")),
+    ]
+}
+
+fn empty_priority_prefix(line_key: &str, written_storage: &WrittenStorage) -> Vec<PlacedFault> {
+    if written_storage.priority_prefix.as_deref() != Some("") {
+        return vec![];
+    }
+    vec![
+        ConfigurationFault::StoragePriorityPrefixEmpty {
+            line_key: line_key.to_string(),
+            storage_name: written_storage.name.clone(),
+        }
+        .at(storage_place(line_key).key("priority_prefix")),
+    ]
+}
+
+fn storage_place(line_key: &str) -> ConfigurationPlace {
+    ConfigurationPlace::line(line_key).key("storage")
 }
 
 #[cfg(test)]

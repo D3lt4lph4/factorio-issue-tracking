@@ -18,39 +18,83 @@ pub fn validate_step(
         .key("steps")
         .list_position(step_index);
     let label: Label = Label::from(written_step.label.as_str());
-    let mut placed_faults: Vec<PlacedFault> = NamedLabel {
+    let named_label: NamedLabel = NamedLabel {
         line_key,
         line_part: "step",
         list_position: step_index,
         name: &written_step.name,
         label: &label,
         configuration_place: step_place.clone(),
-    }
-    .faults();
-    if written_step.places < 1 {
-        placed_faults.push(
-            ConfigurationFault::PlacesBelowOne {
-                line_key: line_key.to_string(),
-                step_name: written_step.name.clone(),
-                places: written_step.places,
-            }
-            .at(step_place.clone().key("places")),
-        );
-    }
-    // Not `<= 0.0`: NaN must be rejected too.
-    if written_step.expected_days.is_nan() || written_step.expected_days <= 0.0 {
-        placed_faults.push(
-            ConfigurationFault::ExpectedDaysNotPositive {
-                line_key: line_key.to_string(),
-                step_name: written_step.name.clone(),
-                expected_days: written_step.expected_days,
-            }
-            .at(step_place.clone().key("expected_days")),
-        );
-    }
+    };
     let requires: Validated<Vec<StepRequirement>> =
-        all_sound(written_step.requires.iter().enumerate().map(
-            |(requirement_index, requirement)| {
+        validated_requirements(line_key, &step_place, written_step);
+    sound_unless(
+        [
+            named_label.faults(),
+            places_below_one(line_key, &step_place, written_step),
+            expected_days_not_positive(line_key, &step_place, written_step),
+            faults_of(&requires),
+        ]
+        .concat(),
+    )?;
+    Ok(Step {
+        name: written_step.name.clone(),
+        label,
+        places: written_step.places,
+        expected_days: written_step.expected_days,
+        requires: requires?,
+    })
+}
+
+fn places_below_one(
+    line_key: &str,
+    step_place: &ConfigurationPlace,
+    written_step: &WrittenStep,
+) -> Vec<PlacedFault> {
+    if written_step.places >= 1 {
+        return vec![];
+    }
+    vec![
+        ConfigurationFault::PlacesBelowOne {
+            line_key: line_key.to_string(),
+            step_name: written_step.name.clone(),
+            places: written_step.places,
+        }
+        .at(step_place.clone().key("places")),
+    ]
+}
+
+fn expected_days_not_positive(
+    line_key: &str,
+    step_place: &ConfigurationPlace,
+    written_step: &WrittenStep,
+) -> Vec<PlacedFault> {
+    // False for NaN, which is therefore refused too.
+    if written_step.expected_days > 0.0 {
+        return vec![];
+    }
+    vec![
+        ConfigurationFault::ExpectedDaysNotPositive {
+            line_key: line_key.to_string(),
+            step_name: written_step.name.clone(),
+            expected_days: written_step.expected_days,
+        }
+        .at(step_place.clone().key("expected_days")),
+    ]
+}
+
+/// Each unknown requirement is refused at its own place in the list.
+fn validated_requirements(
+    line_key: &str,
+    step_place: &ConfigurationPlace,
+    written_step: &WrittenStep,
+) -> Validated<Vec<StepRequirement>> {
+    all_sound(
+        written_step
+            .requires
+            .iter()
+            .enumerate()
+            .map(|(requirement_index, requirement)| {
                 StepRequirement::from_config_name(requirement).ok_or_else(|| {
                     let requires_place: ConfigurationPlace = step_place.clone().key("requires");
                     vec![
@@ -62,15 +106,6 @@ pub fn validate_step(
                         .at(requires_place.list_position(requirement_index)),
                     ]
                 })
-            },
-        ));
-    placed_faults.extend(faults_of(&requires));
-    sound_unless(placed_faults)?;
-    Ok(Step {
-        name: written_step.name.clone(),
-        label,
-        places: written_step.places,
-        expected_days: written_step.expected_days,
-        requires: requires?,
-    })
+            }),
+    )
 }

@@ -21,11 +21,7 @@ use crate::written_floor_configuration::{WrittenLine, WrittenLineOnly};
 pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Line> {
     let steps: Validated<Vec<Step>> = validated_steps(line_key, written_line);
     let exits: Validated<Vec<Exit>> = validated_exits(line_key, written_line);
-    let storage: Validated<Option<Storage>> = written_line
-        .storage
-        .as_ref()
-        .map(|written_storage| validate_storage(line_key, written_storage))
-        .transpose();
+    let storage: Validated<Option<Storage>> = validated_storage(line_key, written_line);
     let parked_tanks: Validated<Vec<ParkedTank>> = validated_parked_tanks(line_key, written_line);
     let destination: Validated<LineDestination> = validated_destination(line_key, written_line);
     let category: Validated<Option<Label>> = validated_category(line_key, written_line);
@@ -90,6 +86,15 @@ fn validated_steps(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<
             .enumerate()
             .map(|(step_index, written_step)| validate_step(line_key, step_index, written_step)),
     )
+}
+
+/// A line need not have a storage.
+fn validated_storage(line_key: &str, written_line: &WrittenLine) -> Validated<Option<Storage>> {
+    written_line
+        .storage
+        .as_ref()
+        .map(|written_storage| validate_storage(line_key, written_storage))
+        .transpose()
 }
 
 fn validated_destination(line_key: &str, written_line: &WrittenLine) -> Validated<LineDestination> {

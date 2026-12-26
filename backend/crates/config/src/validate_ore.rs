@@ -13,28 +13,43 @@ pub fn validate_ore(
     let Some(written_ore): Option<&WrittenOre> = written_ore else {
         return Ok(None);
     };
-    let factory_place: ConfigurationPlace = ConfigurationPlace::section("ore").key("factory");
-    let ore_factory_name: &str = written_ore.factory_name.trim();
-    let Some(ore_factory): Option<&Factory> = factories
+    let ore_factory: &Factory = listed_ore_factory(written_ore.factory_name.trim(), factories)?;
+    refuse_ore_in_factory_of_columns(ore_factory)?;
+    Ok(Some(ore_factory.name.clone()))
+}
+
+/// The factory of the list that the ore is said to lie in.
+fn listed_ore_factory<'a>(
+    ore_factory_name: &str,
+    factories: &'a [Factory],
+) -> Validated<&'a Factory> {
+    factories
         .iter()
         .find(|factory| factory.name == ore_factory_name)
-    else {
-        return Err(vec![
-            ConfigurationFault::OreInUnknownFactory {
-                factory_name: ore_factory_name.to_string(),
-            }
-            .at(factory_place),
-        ]);
-    };
-    if ore_factory.has_columns() {
-        return Err(vec![
-            ConfigurationFault::OreInFactoryOfColumns {
-                factory_name: ore_factory_name.to_string(),
-            }
-            .at(factory_place),
-        ]);
+        .ok_or_else(|| {
+            vec![
+                ConfigurationFault::OreInUnknownFactory {
+                    factory_name: ore_factory_name.to_string(),
+                }
+                .at(ore_factory_place()),
+            ]
+        })
+}
+
+fn refuse_ore_in_factory_of_columns(ore_factory: &Factory) -> Validated<()> {
+    if !ore_factory.has_columns() {
+        return Ok(());
     }
-    Ok(Some(ore_factory_name.to_string()))
+    Err(vec![
+        ConfigurationFault::OreInFactoryOfColumns {
+            factory_name: ore_factory.name.clone(),
+        }
+        .at(ore_factory_place()),
+    ])
+}
+
+fn ore_factory_place() -> ConfigurationPlace {
+    ConfigurationPlace::section("ore").key("factory")
 }
 
 #[cfg(test)]

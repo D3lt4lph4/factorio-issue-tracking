@@ -43,39 +43,72 @@ pub fn validate_labels(lines: &[Line]) -> Validated<()> {
 
 /// Every use of a label by the line: its steps, then its exits, its storage and its parked tanks.
 fn label_uses(line: &Line) -> Vec<LabelUse<'_>> {
-    let line_place: ConfigurationPlace = ConfigurationPlace::line(&line.key);
-    let steps = line.steps.iter().enumerate().map(|(index, step)| LabelUse {
-        label: &step.label,
-        description: format!("step `{}` of line `{}`", step.name, line.key),
-        configuration_place: line_place.clone().key("steps").list_position(index),
-        line,
-    });
-    let exits = line.exits.iter().enumerate().map(|(index, exit)| LabelUse {
-        label: &exit.label,
-        description: format!("exit `{}` of line `{}`", exit.name, line.key),
-        configuration_place: line_place.clone().key("exits").list_position(index),
-        line,
-    });
-    let storages = line.storage.iter().map(|storage| LabelUse {
-        label: &storage.label,
-        description: format!("storage `{}` of line `{}`", storage.name, line.key),
-        configuration_place: line_place.clone().key("storage"),
-        line,
-    });
-    let parked_tanks = line
-        .parked
+    [
+        step_label_uses(line),
+        exit_label_uses(line),
+        storage_label_uses(line),
+        parked_tank_label_uses(line),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+fn step_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+    line.steps
         .iter()
         .enumerate()
-        .map(|(index, tank)| LabelUse {
-            label: &tank.label,
-            description: format!("parked tank `{}` of line `{}`", tank.name, line.key),
-            configuration_place: line_place.clone().key("parked").list_position(index),
+        .map(|(step_index, step)| LabelUse {
+            label: &step.label,
+            description: format!("step `{}` of line `{}`", step.name, line.key),
+            configuration_place: ConfigurationPlace::line(&line.key)
+                .key("steps")
+                .list_position(step_index),
             line,
-        });
-    steps
-        .chain(exits)
-        .chain(storages)
-        .chain(parked_tanks)
+        })
+        .collect()
+}
+
+fn exit_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+    line.exits
+        .iter()
+        .enumerate()
+        .map(|(exit_index, exit)| LabelUse {
+            label: &exit.label,
+            description: format!("exit `{}` of line `{}`", exit.name, line.key),
+            configuration_place: ConfigurationPlace::line(&line.key)
+                .key("exits")
+                .list_position(exit_index),
+            line,
+        })
+        .collect()
+}
+
+/// None for a line without a storage.
+fn storage_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+    line.storage
+        .iter()
+        .map(|storage| LabelUse {
+            label: &storage.label,
+            description: format!("storage `{}` of line `{}`", storage.name, line.key),
+            configuration_place: ConfigurationPlace::line(&line.key).key("storage"),
+            line,
+        })
+        .collect()
+}
+
+fn parked_tank_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+    line.parked
+        .iter()
+        .enumerate()
+        .map(|(parked_tank_index, parked_tank)| LabelUse {
+            label: &parked_tank.label,
+            description: format!("parked tank `{}` of line `{}`", parked_tank.name, line.key),
+            configuration_place: ConfigurationPlace::line(&line.key)
+                .key("parked")
+                .list_position(parked_tank_index),
+            line,
+        })
         .collect()
 }
 

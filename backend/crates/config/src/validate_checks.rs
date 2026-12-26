@@ -26,28 +26,45 @@ fn validate_check(
     check_number: usize,
     written_check: &WrittenCheck,
 ) -> Validated<Check> {
-    let mut placed_faults: Vec<PlacedFault> = vec![];
-    if written_check.name.trim().is_empty() {
-        placed_faults.push(
-            ConfigurationFault::CheckWithoutName { check_number }
-                .at(check_place.clone().key("name")),
-        );
-    }
-    if let Err(source) = Regex::new(&written_check.pattern) {
-        placed_faults.push(
-            ConfigurationFault::InvalidPattern {
-                check_name: written_check.name.clone(),
-                source,
-            }
-            .at(check_place.key("pattern")),
-        );
-    }
-    sound_unless(placed_faults)?;
+    sound_unless(
+        [
+            check_without_name(&check_place, check_number, written_check),
+            invalid_pattern(&check_place, written_check),
+        ]
+        .concat(),
+    )?;
     Ok(Check {
         name: written_check.name.clone(),
         applies_to: written_check.applies_to.clone(),
         pattern: written_check.pattern.clone(),
     })
+}
+
+fn check_without_name(
+    check_place: &ConfigurationPlace,
+    check_number: usize,
+    written_check: &WrittenCheck,
+) -> Vec<PlacedFault> {
+    if !written_check.name.trim().is_empty() {
+        return vec![];
+    }
+    vec![ConfigurationFault::CheckWithoutName { check_number }.at(check_place.clone().key("name"))]
+}
+
+fn invalid_pattern(
+    check_place: &ConfigurationPlace,
+    written_check: &WrittenCheck,
+) -> Vec<PlacedFault> {
+    let Err(source): Result<Regex, regex::Error> = Regex::new(&written_check.pattern) else {
+        return vec![];
+    };
+    vec![
+        ConfigurationFault::InvalidPattern {
+            check_name: written_check.name.clone(),
+            source,
+        }
+        .at(check_place.clone().key("pattern")),
+    ]
 }
 
 /// A check applies to all lines or to one that exists.

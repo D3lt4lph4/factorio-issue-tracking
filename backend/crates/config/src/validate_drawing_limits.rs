@@ -19,10 +19,11 @@ pub fn validate_drawing_limits(lines: &[Line], factories: &[Factory]) -> Validat
             if factory.has_columns() {
                 fed_columns(factory, &lines_of_factory)
             } else {
-                let mut placed_faults: Vec<PlacedFault> =
-                    train_lines_in_rows(factory, &lines_of_factory);
-                placed_faults.extend(groups_in_rows(factory, &lines_of_factory));
-                placed_faults
+                [
+                    train_lines_in_rows(factory, &lines_of_factory),
+                    groups_in_rows(factory, &lines_of_factory),
+                ]
+                .concat()
             }
         })
         .collect();

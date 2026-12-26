@@ -30,6 +30,22 @@ use crate::written_floor_configuration::{WrittenFloorConfiguration, WrittenLine,
 pub fn validate_floor_configuration(
     written_floor_configuration: &WrittenFloorConfiguration,
 ) -> Validated<FloorConfiguration> {
+    let floor_configuration_without_ore: FloorConfiguration =
+        validate_each_part(written_floor_configuration)?;
+    let ore_factory_name: Option<String> = validate_between_parts(
+        &floor_configuration_without_ore,
+        written_floor_configuration.written_ore.as_ref(),
+    )?;
+    Ok(FloorConfiguration {
+        ore_factory_name,
+        ..floor_configuration_without_ore
+    })
+}
+
+/// The first round: each part on its own. The ore is left out, since it is checked against the factories.
+fn validate_each_part(
+    written_floor_configuration: &WrittenFloorConfiguration,
+) -> Validated<FloorConfiguration> {
     let gitlab: Validated<GitlabScope> = validate_gitlab_scope(&written_floor_configuration.gitlab);
     let feature_source: Validated<FeatureSource> =
         validate_feature_source(&written_floor_configuration.features);
@@ -49,7 +65,7 @@ pub fn validate_floor_configuration(
         ]
         .concat(),
     )?;
-    let floor_configuration_without_ore: FloorConfiguration = FloorConfiguration {
+    Ok(FloorConfiguration {
         gitlab: gitlab?,
         feature_source: feature_source?,
         factories: factories?,
@@ -57,14 +73,6 @@ pub fn validate_floor_configuration(
         checks: checks?,
         ore_factory_name: None,
         clients: clients?,
-    };
-    let ore_factory_name: Option<String> = validate_between_parts(
-        &floor_configuration_without_ore,
-        written_floor_configuration.written_ore.as_ref(),
-    )?;
-    Ok(FloorConfiguration {
-        ore_factory_name,
-        ..floor_configuration_without_ore
     })
 }
 

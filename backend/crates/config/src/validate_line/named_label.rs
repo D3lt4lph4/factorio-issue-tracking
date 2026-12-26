@@ -19,29 +19,40 @@ pub struct NamedLabel<'a> {
 
 impl NamedLabel<'_> {
     pub fn faults(&self) -> Vec<PlacedFault> {
-        let line_part_number: usize = self.list_position + 1;
-        let mut placed_faults: Vec<PlacedFault> = vec![];
-        if self.name.trim().is_empty() {
-            placed_faults.push(
-                ConfigurationFault::LinePartWithoutName {
-                    line_key: self.line_key.to_string(),
-                    line_part: self.line_part,
-                    line_part_number,
-                }
-                .at(self.configuration_place.clone().key("name")),
-            );
+        [self.without_name(), self.without_label()].concat()
+    }
+
+    fn without_name(&self) -> Vec<PlacedFault> {
+        if !self.name.trim().is_empty() {
+            return vec![];
         }
-        if self.label.is_blank() {
-            placed_faults.push(
-                ConfigurationFault::LinePartWithoutLabel {
-                    line_key: self.line_key.to_string(),
-                    line_part: self.line_part,
-                    line_part_number,
-                }
-                .at(self.configuration_place.clone().key("label")),
-            );
+        vec![
+            ConfigurationFault::LinePartWithoutName {
+                line_key: self.line_key.to_string(),
+                line_part: self.line_part,
+                line_part_number: self.line_part_number(),
+            }
+            .at(self.configuration_place.clone().key("name")),
+        ]
+    }
+
+    fn without_label(&self) -> Vec<PlacedFault> {
+        if !self.label.is_blank() {
+            return vec![];
         }
-        placed_faults
+        vec![
+            ConfigurationFault::LinePartWithoutLabel {
+                line_key: self.line_key.to_string(),
+                line_part: self.line_part,
+                line_part_number: self.line_part_number(),
+            }
+            .at(self.configuration_place.clone().key("label")),
+        ]
+    }
+
+    /// The number the user counts the step, exit or parked tank by, from 1.
+    fn line_part_number(&self) -> usize {
+        self.list_position + 1
     }
 }
 
