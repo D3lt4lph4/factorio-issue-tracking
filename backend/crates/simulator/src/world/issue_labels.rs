@@ -67,7 +67,7 @@ mod tests {
     use chrono::Duration;
 
     use super::*;
-    use crate::test_fixtures::{example_now, issue_created_at};
+    use crate::test_fixtures::{empty_world, example_now, issue_created_at};
 
     /// An instant of the tests, by how long after the issue was created it is.
     fn hours_after_creation(hour_count: i64) -> DateTime<Utc> {
@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn a_label_the_issue_already_has_is_not_added_again() {
-        let mut world: World = World::new(1);
+        let mut world: World = empty_world();
         let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.add_label(issue_id, &doing_label(), hours_after_creation(2));
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn a_label_the_issue_no_longer_has_is_not_removed_again() {
-        let mut world: World = World::new(1);
+        let mut world: World = empty_world();
         let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn an_issue_is_updated_at_its_last_label_change() {
-        let mut world: World = World::new(1);
+        let mut world: World = empty_world();
         let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
@@ -115,7 +115,7 @@ mod tests {
 
     #[test]
     fn a_label_received_twice_counts_from_the_second_time() {
-        let mut world: World = World::new(1);
+        let mut world: World = empty_world();
         let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(2));

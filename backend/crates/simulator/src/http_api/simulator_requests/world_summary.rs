@@ -45,7 +45,9 @@ impl WorldSummary {
 mod tests {
     use super::*;
     use crate::http_api::simulator_requests::world_summary::line_summary::LabelCount;
-    use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, example_layout, example_world};
+    use crate::test_fixtures::{
+        DEVELOPMENT_LINE_INDEX, FEATURE_COUNT, STORED_ISSUE_COUNT, example_layout, example_world,
+    };
     use factory_domain::label::Label;
 
     fn example_summary() -> WorldSummary {
@@ -74,7 +76,7 @@ mod tests {
             .as_ref()
             .unwrap();
         assert_eq!(stored_label_count.label, Label::from("dev::backlog"));
-        assert_eq!(stored_label_count.issue_count, 300);
+        assert_eq!(stored_label_count.issue_count, STORED_ISSUE_COUNT);
     }
 
     #[test]
@@ -107,6 +109,6 @@ mod tests {
 
     #[test]
     fn the_features_are_counted() {
-        assert_eq!(example_summary().feature_count, 6);
+        assert_eq!(example_summary().feature_count, FEATURE_COUNT);
     }
 }

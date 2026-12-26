@@ -134,7 +134,10 @@ mod tests {
     use super::*;
     use crate::gitlab_layout::GitlabLayout;
     use crate::rules::starting_world::history_window::HistoryWindow;
-    use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, TEST_ADDRESS, example_layout, example_now};
+    use crate::test_fixtures::{
+        DEVELOPMENT_LINE_INDEX, HISTORY_DAYS, TEST_ADDRESS, empty_world, example_layout,
+        example_now,
+    };
     use crate::world::World;
     use crate::world::issue::Issue;
 
@@ -143,7 +146,6 @@ mod tests {
         world: World,
         issue_id: i64,
         journey: Journey,
-        history_starts_at: DateTime<Utc>,
     }
 
     impl WalkedJourney {
@@ -160,19 +162,18 @@ mod tests {
             Self::walk(Journey {
                 line_index: DEVELOPMENT_LINE_INDEX,
                 last_step_index: None,
-                last_stop_entered_at: example_now() - Duration::days(10),
+                last_stop_entered_at: yesterday(),
                 feature_index: None,
             })
         }
 
         fn walk(journey: Journey) -> Self {
-            let history_starts_at: DateTime<Utc> = example_now() - Duration::days(60);
             let gitlab_layout: GitlabLayout = example_layout();
             let mut world_being_filled: WorldBeingFilled<'_> = WorldBeingFilled {
-                world: World::new(5),
+                world: empty_world(),
                 gitlab_layout: &gitlab_layout,
                 history_window: HistoryWindow {
-                    starts_at: history_starts_at,
+                    starts_at: history_starts_at(),
                     ends_at: example_now(),
                 },
             };
@@ -181,7 +182,6 @@ mod tests {
                 world: world_being_filled.world,
                 issue_id,
                 journey,
-                history_starts_at,
             }
         }
 
@@ -196,6 +196,19 @@ mod tests {
                 .map(|label_change| label_change.changed_at)
                 .collect()
         }
+    }
+
+    /// How long after an issue enters a stop the label of the stop is added.
+    fn one_second() -> Duration {
+        Duration::seconds(1)
+    }
+
+    fn history_starts_at() -> DateTime<Utc> {
+        example_now() - Duration::days(HISTORY_DAYS)
+    }
+
+    fn before_history() -> DateTime<Utc> {
+        history_starts_at() - Duration::days(10)
     }
 
     fn yesterday() -> DateTime<Utc> {
@@ -228,26 +241,29 @@ mod tests {
     }
 
     #[test]
-    fn the_last_step_is_entered_when_the_journey_says() {
+    fn the_label_of_the_last_step_is_added_one_second_after_the_step_is_entered() {
         let walked_journey: WalkedJourney = WalkedJourney::to_test_step(yesterday());
         assert_eq!(
             walked_journey
                 .world
                 .label_added_at(walked_journey.issue_id, &Label::from("dev::test")),
-            walked_journey.journey.last_stop_entered_at + Duration::seconds(1)
+            walked_journey.journey.last_stop_entered_at + one_second()
         );
     }
 
     #[test]
-    fn stops_older_than_the_history_are_moved_to_its_start_in_their_order() {
-        let before_history: DateTime<Utc> = example_now() - Duration::days(70);
-        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(before_history);
-        let label_change_instants: Vec<DateTime<Utc>> = walked_journey.label_change_instants();
-        assert!(label_change_instants.is_sorted());
+    fn a_journey_older_than_the_history_begins_at_the_start_of_the_history() {
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(before_history());
         assert_eq!(
-            label_change_instants[0],
-            walked_journey.history_starts_at + Duration::seconds(1)
+            walked_journey.label_change_instants()[0],
+            history_starts_at() + one_second()
         );
+    }
+
+    #[test]
+    fn the_label_changes_of_a_journey_older_than_the_history_stay_in_their_order() {
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(before_history());
+        assert!(walked_journey.label_change_instants().is_sorted());
     }
 
     #[test]

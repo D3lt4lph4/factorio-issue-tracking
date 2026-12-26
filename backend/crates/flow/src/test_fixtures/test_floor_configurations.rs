@@ -29,6 +29,28 @@ pub fn floor_configuration(lines: Vec<Line>) -> FloorConfiguration {
     }
 }
 
+pub trait FloorConfigurationBuilder {
+    /// Replaces the line of that key by what `changed_line` makes of it.
+    fn changing_line(self, line_key: &str, changed_line: fn(Line) -> Line) -> Self;
+}
+
+impl FloorConfigurationBuilder for FloorConfiguration {
+    fn changing_line(mut self, line_key: &str, changed_line: fn(Line) -> Line) -> Self {
+        self.lines = self
+            .lines
+            .into_iter()
+            .map(|line| {
+                if line.key == line_key {
+                    changed_line(line)
+                } else {
+                    line
+                }
+            })
+            .collect();
+        self
+    }
+}
+
 /// Lines without a category: `spec` (step `spec::draft`, exit `spec::no-dev`) feeds `dev` (storage `dev::backlog` of
 /// capacity 2, steps `dev::doing` and `dev::review`, which requires a merge request and a reviewer); `empty` has no step.
 pub fn spec_and_dev_floor_configuration() -> FloorConfiguration {
@@ -70,12 +92,10 @@ pub fn floor_configuration_with_categories() -> FloorConfiguration {
 
 /// `floor_configuration_with_categories`, whose line `dev` parks `dev::stale`, then `waiting::client`.
 pub fn floor_configuration_with_parked_tanks() -> FloorConfiguration {
-    let mut floor_configuration: FloorConfiguration = floor_configuration_with_categories();
-    floor_configuration.lines[1] = floor_configuration.lines[1]
-        .clone()
-        .with_parked_tank("dev::stale")
-        .with_parked_tank("waiting::client");
-    floor_configuration
+    floor_configuration_with_categories().changing_line("dev", |line| {
+        line.with_parked_tank("dev::stale")
+            .with_parked_tank("waiting::client")
+    })
 }
 
 /// Three lines where the category decides: `bugs` (category `kind::bug`, only for work items of no other category,

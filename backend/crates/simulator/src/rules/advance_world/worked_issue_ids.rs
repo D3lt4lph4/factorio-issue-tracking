@@ -18,11 +18,13 @@ mod tests {
     use chrono::Duration;
 
     use super::*;
-    use crate::test_fixtures::{REVIEW_ADDRESS, example_layout, example_now, issue_created_at};
+    use crate::test_fixtures::{
+        REVIEW_ADDRESS, empty_world, example_layout, example_now, issue_created_at,
+    };
 
     #[test]
-    fn the_issues_there_longest_take_the_places_of_the_step() {
-        let mut world: World = World::new(1);
+    fn at_a_step_of_two_places_the_two_issues_there_longest_are_worked_on() {
+        let mut world: World = empty_world();
         let [newest_issue_id, oldest_issue_id, middle_issue_id]: [i64; 3] =
             [1, 30, 20].map(|hours_at_step| {
                 issue_created_at(example_now() - Duration::hours(hours_at_step))

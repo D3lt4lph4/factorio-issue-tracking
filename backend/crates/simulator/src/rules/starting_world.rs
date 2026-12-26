@@ -101,7 +101,8 @@ mod tests {
 
     use super::*;
     use crate::test_fixtures::{
-        BUGS_LINE_INDEX, DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, TECHNICAL_LINE_INDEX,
+        BUGS_LINE_INDEX, DEVELOPMENT_LINE_INDEX, EXAMPLE_SEED, FUNCTIONAL_LINE_INDEX, HISTORY_DAYS,
+        OPEN_ISSUE_COUNT_PER_FEEDING_LINE, OTHER_SEED, STORED_ISSUE_COUNT, TECHNICAL_LINE_INDEX,
         example_layout, example_layout_with_functional_storage, example_now, example_world,
         example_world_start,
     };
@@ -122,33 +123,33 @@ mod tests {
     }
 
     #[test]
-    fn the_storage_of_a_line_that_ends_holds_the_stored_issues_of_the_size() {
+    fn the_storage_of_a_line_that_ends_holds_as_many_issues_as_the_starting_size_says() {
         let gitlab_layout: GitlabLayout = example_layout();
         let stored_issue_ids: Vec<i64> = example_world(&gitlab_layout)
             .open_issue_ids_in_storage(&gitlab_layout, DEVELOPMENT_LINE_INDEX);
-        assert_eq!(stored_issue_ids.len(), 300);
+        assert_eq!(stored_issue_ids.len(), STORED_ISSUE_COUNT);
     }
 
     #[test]
-    fn each_feeding_line_has_the_open_issues_of_the_size() {
+    fn each_feeding_line_has_as_many_open_issues_as_the_starting_size_says() {
         let gitlab_layout: GitlabLayout = example_layout();
         let world: World = example_world(&gitlab_layout);
         for line_index in [FUNCTIONAL_LINE_INDEX, BUGS_LINE_INDEX, TECHNICAL_LINE_INDEX] {
             assert_eq!(
                 open_issue_count_of_line(&gitlab_layout, &world, line_index),
-                20,
+                OPEN_ISSUE_COUNT_PER_FEEDING_LINE,
                 "line {line_index}"
             );
         }
     }
 
     #[test]
-    fn a_feeding_line_with_a_storage_has_the_open_issues_of_the_size() {
+    fn a_feeding_line_with_a_storage_has_as_many_open_issues_as_the_starting_size_says() {
         let gitlab_layout: GitlabLayout = example_layout_with_functional_storage();
         let world: World = example_world(&gitlab_layout);
         assert_eq!(
             open_issue_count_of_line(&gitlab_layout, &world, FUNCTIONAL_LINE_INDEX),
-            20
+            OPEN_ISSUE_COUNT_PER_FEEDING_LINE
         );
     }
 
@@ -159,24 +160,36 @@ mod tests {
         let stored_issue_count: usize = world
             .open_issue_ids_in_storage(&gitlab_layout, FUNCTIONAL_LINE_INDEX)
             .len();
-        // 2 at Drafting, and at Validation its 2 places plus the 3 waiting before the bottleneck.
-        assert_eq!(stored_issue_count, 20 - 7);
+        let place_count_of_drafting: usize = 2;
+        let place_count_of_validation: usize = 2;
+        let issue_count_queued_before_validation: usize = 3;
+        let started_issue_count: usize = place_count_of_drafting
+            + place_count_of_validation
+            + issue_count_queued_before_validation;
+        assert_eq!(
+            stored_issue_count,
+            OPEN_ISSUE_COUNT_PER_FEEDING_LINE - started_issue_count
+        );
+    }
+
+    fn history_starts_at() -> DateTime<Utc> {
+        example_now() - Duration::days(HISTORY_DAYS)
     }
 
     #[test]
     fn no_label_change_is_older_than_the_history() {
-        let history_starts_at: DateTime<Utc> = example_now() - Duration::days(60);
         assert!(
             example_world(&example_layout())
                 .label_changes
                 .iter()
-                .all(|label_change| label_change.changed_at >= history_starts_at)
+                .all(|label_change| label_change.changed_at >= history_starts_at())
         );
     }
 
     #[test]
-    fn some_label_changes_are_from_the_beginning_of_the_history() {
-        let first_quarter_ends_at: DateTime<Utc> = example_now() - Duration::days(45);
+    fn some_label_changes_are_from_the_first_quarter_of_the_history() {
+        let first_quarter_ends_at: DateTime<Utc> =
+            history_starts_at() + Duration::days(HISTORY_DAYS / 4);
         assert!(
             example_world(&example_layout())
                 .label_changes
@@ -205,14 +218,17 @@ mod tests {
 
     #[test]
     fn the_same_seed_gives_the_same_world() {
-        let world: World = world_from_seed(9);
-        let other_world: World = world_from_seed(9);
+        let world: World = world_from_seed(EXAMPLE_SEED);
+        let other_world: World = world_from_seed(EXAMPLE_SEED);
         assert_eq!(world.issues, other_world.issues);
         assert_eq!(world.merge_requests, other_world.merge_requests);
     }
 
     #[test]
     fn another_seed_gives_another_world() {
-        assert_ne!(world_from_seed(9).issues, world_from_seed(10).issues);
+        assert_ne!(
+            world_from_seed(EXAMPLE_SEED).issues,
+            world_from_seed(OTHER_SEED).issues
+        );
     }
 }

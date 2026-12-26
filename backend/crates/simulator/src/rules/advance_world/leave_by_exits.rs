@@ -46,6 +46,9 @@ mod tests {
     use crate::world::issue::Issue;
     use factory_domain::label::Label;
 
+    /// Enough for issues to leave.
+    const ADVANCE_COUNT: usize = 40;
+
     fn left_at() -> DateTime<Utc> {
         example_now() + Duration::hours(1)
     }
@@ -53,7 +56,7 @@ mod tests {
     fn issues_that_left() -> Vec<Issue> {
         let gitlab_layout: GitlabLayout = example_layout();
         let mut world: World = example_world(&gitlab_layout);
-        for _ in 0..40 {
+        for _ in 0..ADVANCE_COUNT {
             leave_by_exits(&mut world, &gitlab_layout, left_at());
         }
         world

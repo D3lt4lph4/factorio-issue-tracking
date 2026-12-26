@@ -70,10 +70,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_label_of_spaces_only_is_blank() {
+    fn a_label_that_is_empty_or_of_spaces_only_is_blank() {
         for blank_name in ["", "  "] {
             assert!(Label::from(blank_name).is_blank(), "{blank_name:?}");
         }
+    }
+
+    #[test]
+    fn a_label_with_a_text_is_not_blank() {
         assert!(!Label::from("dev::doing").is_blank());
     }
 
@@ -81,6 +85,11 @@ mod tests {
     fn what_follows_its_prefix_is_read_from_a_label() {
         let priority_label: Label = Label::from("priority::1");
         assert_eq!(priority_label.after_prefix("priority::"), Some("1"));
+    }
+
+    #[test]
+    fn nothing_is_read_from_a_label_after_a_prefix_it_does_not_have() {
+        let priority_label: Label = Label::from("priority::1");
         assert_eq!(priority_label.after_prefix("feature::"), None);
     }
 }

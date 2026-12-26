@@ -66,7 +66,7 @@ fn stray_work_item(work_item_with_history: &WorkItemWithHistory) -> StrayWorkIte
 mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
-    use crate::line_floor::LineFloor;
+    use crate::line_floor::parked_tank_floor::ParkedFloor;
     use crate::test_fixtures::*;
     use factory_domain::feature::Feature;
     use factory_domain::synced_floor::SyncedFloor;
@@ -74,67 +74,116 @@ mod tests {
 
     #[test]
     fn the_longest_untouched_comes_first() {
-        let recent_work_item: WorkItem = work_item(1)
-            .labelled(&["cat::dev"])
-            .last_touched_on(december(10));
-        let old_work_item: WorkItem = work_item(2)
-            .labelled(&["cat::dev"])
-            .last_touched_on(december(8));
+        let work_item_touched_last: WorkItem = any_work_item().last_touched_on(december(10));
+        let longest_untouched_work_item: WorkItem = any_work_item().last_touched_on(december(8));
         let stray_work_items: Vec<StrayWorkItem> = stray_work_items(vec![
-            &without_history(&recent_work_item),
-            &without_history(&old_work_item),
+            &without_history(&work_item_touched_last),
+            &without_history(&longest_untouched_work_item),
         ]);
-        assert_eq!(work_item_ids(&stray_work_items), vec![2, 1]);
-        assert_eq!(stray_work_items[0].labels, vec![Label::from("cat::dev")]);
-        assert_eq!(stray_work_items[0].updated_at, december(8));
+        assert_eq!(
+            work_item_ids(&stray_work_items),
+            vec![longest_untouched_work_item.id, work_item_touched_last.id]
+        );
     }
 
-    /// Two parked work items, two spilled ones and two of the ore; the first of each belongs to feature 7.
+    #[test]
+    fn a_stray_work_item_tells_all_its_labels() {
+        let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "kind::bug"]);
+        assert_eq!(
+            stray_work_item(&without_history(&work_item)).labels,
+            vec![Label::from("cat::dev"), Label::from("kind::bug")]
+        );
+    }
+
+    #[test]
+    fn a_stray_work_item_tells_when_it_was_last_touched() {
+        let work_item: WorkItem = any_work_item().last_touched_on(december(8));
+        assert_eq!(
+            stray_work_item(&without_history(&work_item)).updated_at,
+            december(8)
+        );
+    }
+
+    const FEATURE_ID: i64 = 7;
+    const PARKED_OF_FEATURE_ID: i64 = 1;
+    const SPILLED_OF_FEATURE_ID: i64 = 2;
+    const ORE_OF_FEATURE_ID: i64 = 3;
+    const PARKED_OF_NO_FEATURE_ID: i64 = 4;
+    const SPILLED_OF_NO_FEATURE_ID: i64 = 5;
+    const ORE_OF_NO_FEATURE_ID: i64 = 6;
+
+    /// Two work items parked on `dev`, two spilled beside it and two of the ore: one of each belongs to a feature.
     fn floor_with_strays_of_a_feature() -> FloorSnapshot {
-        let feature: Feature = feature(7);
+        let feature: Feature = feature(FEATURE_ID);
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &SyncedFloor {
-                feature_memberships: feature.memberships_of(&[1, 2, 3]),
+                feature_memberships: feature.memberships_of(&[
+                    PARKED_OF_FEATURE_ID,
+                    SPILLED_OF_FEATURE_ID,
+                    ORE_OF_FEATURE_ID,
+                ]),
                 features: vec![feature],
                 ..synced_work_items(&[
-                    work_item(1).labelled(&["cat::dev", "dev::stale"]),
-                    work_item(2).labelled(&["cat::dev"]),
-                    work_item(3).labelled(&["cat::support"]),
-                    work_item(4).labelled(&["cat::dev", "dev::stale"]),
-                    work_item(5).labelled(&["cat::dev"]),
-                    work_item(6).labelled(&["cat::support"]),
+                    work_item(PARKED_OF_FEATURE_ID).labelled(&["cat::dev", "dev::stale"]),
+                    work_item(SPILLED_OF_FEATURE_ID).labelled(&["cat::dev"]),
+                    work_item(ORE_OF_FEATURE_ID).labelled(&["cat::support"]),
+                    work_item(PARKED_OF_NO_FEATURE_ID).labelled(&["cat::dev", "dev::stale"]),
+                    work_item(SPILLED_OF_NO_FEATURE_ID).labelled(&["cat::dev"]),
+                    work_item(ORE_OF_NO_FEATURE_ID).labelled(&["cat::support"]),
                 ])
             },
         )
     }
 
+    /// The id of each work item with those of its features.
+    fn ids_and_feature_ids(stray_work_items: &[StrayWorkItem]) -> Vec<(i64, Vec<i64>)> {
+        stray_work_items
+            .iter()
+            .map(|stray_work_item| {
+                (
+                    stray_work_item.work_item_id,
+                    stray_work_item.feature_ids.clone(),
+                )
+            })
+            .collect()
+    }
+
     #[test]
-    fn a_parked_spilled_or_ore_work_item_lists_the_features_it_belongs_to() {
+    fn a_parked_work_item_lists_the_features_it_belongs_to() {
         let floor_snapshot: FloorSnapshot = floor_with_strays_of_a_feature();
-        let ids_and_feature_ids = |stray_work_items: &[StrayWorkItem]| -> Vec<(i64, Vec<i64>)> {
-            stray_work_items
-                .iter()
-                .map(|stray_work_item| {
-                    (
-                        stray_work_item.work_item_id,
-                        stray_work_item.feature_ids.clone(),
-                    )
-                })
-                .collect()
-        };
-        let dev_floor: &LineFloor = &floor_snapshot.line_floors[1];
+        let stale_parked_floor: &ParkedFloor =
+            &line_floor_of(&floor_snapshot, "dev").parked_tank_floors[0];
         assert_eq!(
-            ids_and_feature_ids(&dev_floor.parked_tank_floors[0].stray_work_items),
-            vec![(1, vec![7]), (4, vec![])]
+            ids_and_feature_ids(&stale_parked_floor.stray_work_items),
+            vec![
+                (PARKED_OF_FEATURE_ID, vec![FEATURE_ID]),
+                (PARKED_OF_NO_FEATURE_ID, vec![])
+            ]
         );
+    }
+
+    #[test]
+    fn a_spilled_work_item_lists_the_features_it_belongs_to() {
+        let floor_snapshot: FloorSnapshot = floor_with_strays_of_a_feature();
         assert_eq!(
-            ids_and_feature_ids(&dev_floor.spilled_work_items),
-            vec![(2, vec![7]), (5, vec![])]
+            ids_and_feature_ids(&line_floor_of(&floor_snapshot, "dev").spilled_work_items),
+            vec![
+                (SPILLED_OF_FEATURE_ID, vec![FEATURE_ID]),
+                (SPILLED_OF_NO_FEATURE_ID, vec![])
+            ]
         );
+    }
+
+    #[test]
+    fn a_work_item_of_the_ore_lists_the_features_it_belongs_to() {
+        let floor_snapshot: FloorSnapshot = floor_with_strays_of_a_feature();
         assert_eq!(
             ids_and_feature_ids(&floor_snapshot.ore_patches[0].stray_work_items),
-            vec![(3, vec![7]), (6, vec![])]
+            vec![
+                (ORE_OF_FEATURE_ID, vec![FEATURE_ID]),
+                (ORE_OF_NO_FEATURE_ID, vec![])
+            ]
         );
     }
 }

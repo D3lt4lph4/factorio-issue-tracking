@@ -52,6 +52,7 @@ mod tests {
     /// the database.
     fn test_router() -> Router {
         let saved_floor_configuration: SavedFloorConfiguration = SavedFloorConfiguration {
+            // Nothing here depends on the number under which it was saved.
             id: 1,
             saved_at: Utc::now(),
             document: r#"{
@@ -108,7 +109,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_floor_configuration_route_serves_the_lines_in_order() {
+    async fn the_floor_configuration_route_serves_each_line_with_its_steps() {
         let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["lines"][0]["key"], "development");

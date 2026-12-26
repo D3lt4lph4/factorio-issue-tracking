@@ -44,6 +44,7 @@ mod tests {
     use factory_domain::line::{Line, LineOnly, ParkedTank, Shipping};
     use factory_domain::storage::Storage;
     use factory_domain::zone::Zone;
+    use std::fmt;
     use std::path::PathBuf;
 
     const MINIMAL: &str = r#"
@@ -58,6 +59,54 @@ lines:
       - { name: Doing, label: "dev::doing", places: 1, expected_days: 1 }
     ends_at: released
 "#;
+
+    /// A line of the factory `Main` as the file writes it, with the one step `Doing`.
+    struct LineText {
+        line_key: &'static str,
+        step_label: String,
+        /// The keys of the line beside its name, its factory and its steps.
+        other_keys: &'static str,
+    }
+
+    /// The step is labelled after the line, for example `support::doing`.
+    fn line_text(line_key: &'static str, other_keys: &'static str) -> LineText {
+        LineText {
+            line_key,
+            step_label: format!("{line_key}::doing"),
+            other_keys,
+        }
+    }
+
+    impl LineText {
+        fn with_step_label(self, step_label: &str) -> Self {
+            Self {
+                step_label: step_label.to_string(),
+                ..self
+            }
+        }
+    }
+
+    impl fmt::Display for LineText {
+        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            let Self {
+                line_key,
+                step_label,
+                other_keys,
+            }: &Self = self;
+            writeln!(
+                formatter,
+                "  {line_key}: {{ name: {line_key}, factory: Main, {other_keys}, steps: [{{ name: Doing, label: \"{step_label}\", places: 1, expected_days: 1 }}] }}"
+            )
+        }
+    }
+
+    /// The configuration of these lines, in the order given, with nothing optional beside them.
+    fn configuration_of_lines(line_texts: &[LineText]) -> String {
+        let lines_section: String = line_texts.iter().map(ToString::to_string).collect();
+        format!(
+            "features: {{ source: epic }}\nfactories: [{{ name: Main, zone: A1 }}]\nlines:\n{lines_section}"
+        )
+    }
 
     #[test]
     fn a_configuration_of_one_line_with_one_step_loads() {
@@ -87,23 +136,23 @@ lines:
     }
 
     #[test]
-    fn the_gitlab_section_tells_what_is_read() {
+    fn the_groups_and_projects_of_the_gitlab_section_are_read() {
         let text: String = format!(
             "gitlab:
   groups: [\"example-group\"]
-  projects: [\"a/b\"]
+  projects: [\"acme/website\"]
 {MINIMAL}"
         );
         let gitlab_scope: GitlabScope = parse_floor_configuration(&text).unwrap().gitlab;
         assert_eq!(gitlab_scope.groups, ["example-group"]);
-        assert_eq!(gitlab_scope.projects, ["a/b"]);
+        assert_eq!(gitlab_scope.projects, ["acme/website"]);
     }
 
     #[test]
     fn an_unknown_gitlab_key_is_rejected() {
         let text: String = format!(
             "gitlab:
-  group: [\"x\"]
+  group: [\"example-group\"]
 {MINIMAL}"
         );
         assert!(parse_floor_configuration(&text).is_err());
@@ -120,6 +169,10 @@ lines:
             floor_configuration.lines[0].category,
             Some(Label::from("cat::dev"))
         );
+    }
+
+    #[test]
+    fn a_line_naming_no_category_is_read_without_one() {
         assert_eq!(
             parse_floor_configuration(MINIMAL).unwrap().lines[0].category,
             None
@@ -187,8 +240,9 @@ lines:
     #[test]
     fn a_rocket_line_beside_a_train_line_is_read() {
         let text: String = format!(
-            "{}  support: {{ name: S, factory: Main, steps: [{{ name: S, label: \"s::s\", places: 1, expected_days: 1 }}], ends_at: done }}\n",
-            minimal_shipping_by_train()
+            "{}{}",
+            minimal_shipping_by_train(),
+            line_text("support", "ends_at: resolved")
         );
         let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
         let shippings: Vec<Shipping> = floor_configuration
@@ -201,14 +255,11 @@ lines:
 
     #[test]
     fn the_same_category_on_two_lines_is_rejected() {
-        let text: &str = r#"
-features: { source: epic }
-factories: [{ name: Main, zone: A1 }]
-lines:
-  spec: { name: S, factory: Main, category: "cat::dev", steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: dev }
-  dev: { name: D, factory: Main, category: "cat::dev", steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done }
-"#;
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(text).only_fault();
+        let text: String = configuration_of_lines(&[
+            line_text("spec", r#"category: "cat::dev", ends_at: specified"#),
+            line_text("dev", r#"category: "cat::dev", ends_at: released"#),
+        ]);
+        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::DuplicateCategory { .. }
@@ -217,14 +268,11 @@ lines:
 
     #[test]
     fn the_lines_keep_the_order_of_the_file() {
-        let text: &str = r#"
-features: { source: parent }
-factories: [{ name: Main, zone: A1 }]
-lines:
-  zeta: { name: Z, factory: Main, steps: [{ name: S, label: "z::s", places: 1, expected_days: 1 }], feeds: alpha }
-  alpha: { name: A, factory: Main, steps: [{ name: S, label: "a::s", places: 1, expected_days: 1 }], ends_at: done }
-"#;
-        let line_keys: Vec<String> = parse_floor_configuration(text)
+        let text: String = configuration_of_lines(&[
+            line_text("zeta", "ends_at: done"),
+            line_text("alpha", "ends_at: done"),
+        ]);
+        let line_keys: Vec<String> = parse_floor_configuration(&text)
             .unwrap()
             .lines
             .into_iter()
@@ -240,10 +288,14 @@ lines:
         assert!(config_error.to_string().contains("does-not-exist.yaml"));
     }
 
-    #[test]
-    fn the_repository_floor_configuration_yaml_loads() {
+    fn repository_floor_configuration() -> FloorConfiguration {
         let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-        let floor_configuration: FloorConfiguration = load_floor_configuration(&path).unwrap();
+        load_floor_configuration(&path).unwrap()
+    }
+
+    #[test]
+    fn the_repository_factory_yaml_loads_with_its_lines_in_order() {
+        let floor_configuration: FloorConfiguration = repository_floor_configuration();
         let line_keys: Vec<&str> = floor_configuration
             .lines
             .iter()
@@ -253,11 +305,19 @@ lines:
             line_keys,
             ["functional", "technical", "bugs", "development"]
         );
-        let storage: &Storage = floor_configuration.lines[3].storage.as_ref().unwrap();
-        assert_eq!(
-            (storage.label.as_str(), storage.capacity),
-            ("dev::backlog", Some(150))
-        );
+    }
+
+    #[test]
+    fn the_development_line_of_the_repository_factory_yaml_has_a_storage_for_150_work_items() {
+        let floor_configuration: FloorConfiguration = repository_floor_configuration();
+        let development_line: &Line = floor_configuration
+            .lines
+            .iter()
+            .find(|line| line.key == "development")
+            .unwrap();
+        let storage: &Storage = development_line.storage.as_ref().unwrap();
+        assert_eq!(storage.label.as_str(), "dev::backlog");
+        assert_eq!(storage.capacity, Some(150));
     }
 
     fn minimal_with_storage() -> String {
@@ -369,43 +429,64 @@ lines:
         );
     }
 
+    /// Three support belts sharing a category and a step: Haropa by e-mail, Haropa, everything else.
+    fn belts() -> String {
+        let belts_without_clients: String = configuration_of_lines(&[
+            line_text(
+                "haropa-email",
+                r#"category: "cat::support", only: { client: haropa, by_email: true }, ends_at: resolved"#,
+            )
+            .with_step_label("support::doing"),
+            line_text(
+                "haropa",
+                r#"category: "cat::support", only: { client: haropa }, ends_at: resolved"#,
+            )
+            .with_step_label("support::doing"),
+            line_text("support", r#"category: "cat::support", ends_at: resolved"#),
+        ]);
+        format!(
+            r#"clients:
+  haropa: {{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }}
+{belts_without_clients}"#
+        )
+    }
+
+    /// The support belts, each with a parked tank of the same label.
+    fn belts_sharing_a_parked_label() -> String {
+        belts().replace(
+            "steps:",
+            r#"parked: [{ name: Stale, label: "support::stale" }], steps:"#,
+        )
+    }
+
     #[test]
-    fn lines_told_apart_may_share_a_parked_label_unless_the_earlier_takes_every_work_item() {
-        let parked: &str = r#"parked: [{ name: Stale, label: "support::stale" }], steps:"#;
-        let shared: String = belts().replace("steps:", parked);
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(&shared).unwrap();
+    fn lines_told_apart_by_what_they_are_only_for_may_share_a_parked_label() {
+        let floor_configuration: FloorConfiguration =
+            parse_floor_configuration(&belts_sharing_a_parked_label()).unwrap();
         assert!(
             floor_configuration
                 .lines
                 .iter()
                 .all(|line| !line.parked.is_empty())
         );
-        // The shared belt first: it takes every work item, the two after it could never park one.
-        let shared_first: String = shared.replace("  haropa-email:", "  first: { name: F, factory: Main, category: \"cat::support\", parked: [{ name: Stale, label: \"support::stale\" }], steps: [{ name: Other, label: \"support::other\", places: 1, expected_days: 1 }], ends_at: resolved }\n  haropa-email:");
+    }
+
+    #[test]
+    fn a_parked_label_shared_with_an_earlier_line_that_takes_every_work_item_is_rejected() {
+        let line_taking_every_work_item: LineText = line_text(
+            "every-request",
+            r#"category: "cat::support", parked: [{ name: Stale, label: "support::stale" }], ends_at: resolved"#,
+        );
+        let text: String = belts_sharing_a_parked_label().replace(
+            "lines:\n",
+            &format!("lines:\n{line_taking_every_work_item}"),
+        );
         let configuration_fault: ConfigurationFault =
-            parse_floor_configuration(&shared_first).first_fault();
+            parse_floor_configuration(&text).first_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::DuplicateLabel { .. }
         ));
-    }
-
-    const STEP: &str = r#"steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }], ends_at: resolved"#;
-
-    /// Three support belts sharing a category and a step: Haropa by e-mail, Haropa, everything else.
-    fn belts() -> String {
-        format!(
-            r#"
-features: {{ source: epic }}
-factories: [{{ name: Main, zone: A1 }}]
-clients:
-  haropa: {{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }}
-lines:
-  haropa-email: {{ name: E, factory: Main, category: "cat::support", only: {{ client: haropa, by_email: true }}, {STEP} }}
-  haropa: {{ name: H, factory: Main, category: "cat::support", only: {{ client: haropa }}, {STEP} }}
-  support: {{ name: S, factory: Main, category: "cat::support", {STEP} }}
-"#
-        )
     }
 
     #[test]
@@ -419,6 +500,10 @@ lines:
                 projects: vec!["acme/clients/haropa".to_string()],
             }]
         );
+    }
+
+    #[test]
+    fn a_configuration_without_a_clients_section_has_no_client() {
         assert!(
             parse_floor_configuration(MINIMAL)
                 .unwrap()
@@ -452,14 +537,11 @@ lines:
 
     #[test]
     fn a_line_only_for_work_items_of_no_other_category_is_read() {
-        let text: &str = r#"
-features: { source: epic }
-factories: [{ name: Main, zone: A1 }]
-lines:
-  bugs: { name: Bugs, factory: Main, category: "kind::bug", only: { no_other_category: true }, steps: [{ name: Analyze, label: "bug::analyze", places: 1, expected_days: 1 }], ends_at: analyzed }
-  dev: { name: Dev, factory: Main, category: "cat::dev", steps: [{ name: Doing, label: "dev::doing", places: 1, expected_days: 1 }], ends_at: released }
-"#;
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(text).unwrap();
+        let text: String = configuration_of_lines(&[line_text(
+            "bugs",
+            r#"category: "kind::bug", only: { no_other_category: true }, ends_at: analyzed"#,
+        )]);
+        let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
         assert_eq!(
             floor_configuration.lines[0].only,
             Some(LineOnly {
@@ -472,14 +554,13 @@ lines:
 
     #[test]
     fn lines_naming_different_categories_may_share_a_step_label() {
-        let text: &str = r#"
-features: { source: epic }
-factories: [{ name: Main, zone: A1 }]
-lines:
-  dev: { name: Dev, factory: Main, category: "cat::dev", steps: [{ name: Go prod, label: "dev::go-prod", places: 1, expected_days: 1 }], ends_at: released }
-  support: { name: Support, factory: Main, category: "cat::support", steps: [{ name: Doing, label: "support::doing", places: 1, expected_days: 1 }, { name: Go prod, label: "dev::go-prod", places: 1, expected_days: 1 }], ends_at: resolved }
-"#;
-        assert!(parse_floor_configuration(text).is_ok());
+        let text: String = configuration_of_lines(&[
+            line_text("dev", r#"category: "cat::dev", ends_at: released"#)
+                .with_step_label("dev::go-prod"),
+            line_text("support", r#"category: "cat::support", ends_at: resolved"#)
+                .with_step_label("dev::go-prod"),
+        ]);
+        assert!(parse_floor_configuration(&text).is_ok());
     }
 
     #[test]
@@ -530,7 +611,7 @@ lines:
     }
 
     #[test]
-    fn a_line_ships_by_what_it_names() {
+    fn a_line_naming_the_train_ships_by_train() {
         let floor_configuration: FloorConfiguration =
             parse_floor_configuration(&minimal_shipping_by_train()).unwrap();
         assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Train);
@@ -568,6 +649,10 @@ lines:
                 .as_deref(),
             Some("From us")
         );
+    }
+
+    #[test]
+    fn a_line_naming_no_group_has_none() {
         assert_eq!(
             parse_floor_configuration(MINIMAL).unwrap().lines[0].group,
             None
@@ -576,14 +661,13 @@ lines:
 
     #[test]
     fn a_line_shipping_by_train_that_another_line_feeds_is_rejected() {
-        let text: &str = r#"
-features: { source: epic }
-factories: [{ name: Main, zone: A1, flows: down }]
-lines:
-  spec: { name: S, factory: Main, steps: [{ name: S, label: "s::s", places: 1, expected_days: 1 }], feeds: support }
-  support: { name: D, factory: Main, steps: [{ name: S, label: "d::s", places: 1, expected_days: 1 }], ends_at: done, ships_by: train }
-"#;
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(text).first_fault();
+        let text: String = configuration_of_lines(&[
+            line_text("spec", "feeds: support"),
+            line_text("support", "ends_at: resolved, ships_by: train"),
+        ])
+        .replace("zone: A1", "zone: A1, flows: down");
+        let configuration_fault: ConfigurationFault =
+            parse_floor_configuration(&text).first_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::ColumnIsFed { .. }
@@ -605,7 +689,7 @@ lines:
     }
 
     #[test]
-    fn a_line_saying_which_way_it_flows_is_refused_there() {
+    fn a_line_saying_which_way_it_flows_is_refused_at_its_flows() {
         let text: String = format!("{}    flows: up\n", minimal_shipping_by_train());
         let placed_fault: PlacedFault = parse_floor_configuration(&text).only_placed_fault();
         assert!(matches!(

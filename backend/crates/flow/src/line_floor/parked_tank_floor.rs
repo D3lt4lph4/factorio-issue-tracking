@@ -55,31 +55,39 @@ pub fn parked_tank_floors(
 mod tests {
     use crate::floor_snapshot::FloorSnapshot;
     use crate::line_floor::LineFloor;
-    use crate::line_floor::parked_tank_floor::ParkedFloor;
     use crate::test_fixtures::*;
     use factory_domain::label::Label;
 
     /// The ids in each parked tank of the line, in order.
-    fn parked_work_item_ids(floor_snapshot: &FloorSnapshot, line_index: usize) -> Vec<Vec<i64>> {
-        floor_snapshot.line_floors[line_index]
+    fn parked_work_item_ids(floor_snapshot: &FloorSnapshot, line_key: &str) -> Vec<Vec<i64>> {
+        line_floor_of(floor_snapshot, line_key)
             .parked_tank_floors
             .iter()
             .map(|parked_floor| work_item_ids(&parked_floor.stray_work_items))
             .collect()
     }
 
-    /// Two work items in each of the two tanks of `dev`, one of them carrying the labels of both.
+    const WAITING_TOUCHED_LAST_ID: i64 = 1;
+    const WAITING_ID: i64 = 2;
+    const STALE_ID: i64 = 3;
+    const STALE_AND_WAITING_ID: i64 = 4;
+
+    /// Four work items, all in the two tanks of `dev`: `dev::stale`, then `waiting::client`.
     fn floor_with_two_filled_tanks() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
-                work_item(1)
+                work_item(WAITING_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "waiting::client"])
                     .last_touched_on(december(10)),
-                work_item(2).labelled(&["cat::dev", "waiting::client"]),
-                work_item(3).labelled(&["cat::dev", "dev::stale"]),
-                // Both labels: in the first tank only.
-                work_item(4).labelled(&["cat::dev", "waiting::client", "dev::stale"]),
+                work_item(WAITING_ID).labelled(&["cat::dev", "waiting::client"]),
+                work_item(STALE_ID).labelled(&["cat::dev", "dev::stale"]),
+                // In the first tank only.
+                work_item(STALE_AND_WAITING_ID).labelled(&[
+                    "cat::dev",
+                    "waiting::client",
+                    "dev::stale",
+                ]),
             ]),
         )
     }
@@ -87,76 +95,127 @@ mod tests {
     #[test]
     fn each_parked_tank_lists_its_own_work_items() {
         assert_eq!(
-            parked_work_item_ids(&floor_with_two_filled_tanks(), 1),
-            vec![vec![3, 4], vec![2, 1]]
+            parked_work_item_ids(&floor_with_two_filled_tanks(), "dev"),
+            vec![
+                vec![STALE_ID, STALE_AND_WAITING_ID],
+                vec![WAITING_ID, WAITING_TOUCHED_LAST_ID]
+            ]
         );
     }
 
     #[test]
     fn the_parked_tanks_of_a_line_are_in_the_order_of_the_configuration() {
         let floor_snapshot: FloorSnapshot = floor_with_two_filled_tanks();
-        let parked_tank_floors: &Vec<ParkedFloor> =
-            &floor_snapshot.line_floors[1].parked_tank_floors;
-        assert_eq!(parked_tank_floors[0].label, Label::from("dev::stale"));
-        assert_eq!(parked_tank_floors[1].label, Label::from("waiting::client"));
+        let parked_labels: Vec<&Label> = line_floor_of(&floor_snapshot, "dev")
+            .parked_tank_floors
+            .iter()
+            .map(|parked_tank_floor| &parked_tank_floor.label)
+            .collect();
+        assert_eq!(
+            parked_labels,
+            vec![&Label::from("dev::stale"), &Label::from("waiting::client")]
+        );
     }
 
     #[test]
     fn the_parked_count_of_the_floor_covers_every_tank() {
-        let floor_snapshot: FloorSnapshot = floor_with_two_filled_tanks();
-        assert_eq!(floor_snapshot.open_work_item_count, 4);
-        assert_eq!(floor_snapshot.parked_work_item_count, 4);
-        assert_eq!(floor_snapshot.off_floor_work_item_count, 0);
+        assert_eq!(floor_with_two_filled_tanks().parked_work_item_count, 4);
     }
 
-    /// Work items 1 to 3 are parked on `dev`, 2 and 3 although they carry a step label and a storage label.
+    #[test]
+    fn the_parked_work_items_count_as_open() {
+        assert_eq!(floor_with_two_filled_tanks().open_work_item_count, 4);
+    }
+
+    #[test]
+    fn the_parked_work_items_do_not_count_as_off_the_floor() {
+        assert_eq!(floor_with_two_filled_tanks().off_floor_work_item_count, 0);
+    }
+
+    const PARKED_TOUCHED_LAST_ID: i64 = 1;
+    const PARKED_WITH_STEP_LABEL_ID: i64 = 2;
+    const PARKED_WITH_STORAGE_LABEL_ID: i64 = 3;
+    const WITHOUT_CATEGORY_ID: i64 = 4;
+    const CLOSED_ID: i64 = 5;
+    const AT_STEP_ID: i64 = 6;
+
+    /// Three work items parked on `dev`, and three that are not.
     fn floor_with_parked_and_other_work_items() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
-                work_item(1)
+                work_item(PARKED_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "dev::stale"])
                     .last_touched_on(december(10)),
-                work_item(2).labelled(&["cat::dev", "dev::stale", "dev::doing"]),
-                work_item(3).labelled(&["cat::dev", "dev::stale", "dev::backlog"]),
-                // Without the category: spilled beside the line.
-                work_item(4).labelled(&["dev::stale"]),
-                // Closed: not parked.
-                work_item(5)
+                work_item(PARKED_WITH_STEP_LABEL_ID).labelled(&[
+                    "cat::dev",
+                    "dev::stale",
+                    "dev::doing",
+                ]),
+                work_item(PARKED_WITH_STORAGE_LABEL_ID).labelled(&[
+                    "cat::dev",
+                    "dev::stale",
+                    "dev::backlog",
+                ]),
+                work_item(WITHOUT_CATEGORY_ID).labelled(&["dev::stale"]),
+                work_item(CLOSED_ID)
                     .labelled(&["cat::dev", "dev::stale"])
                     .closed_on(december(8)),
-                work_item(6).labelled(&["cat::dev", "dev::doing"]),
+                work_item(AT_STEP_ID).labelled(&["cat::dev", "dev::doing"]),
             ]),
         )
     }
 
     #[test]
     fn the_open_work_items_set_aside_are_in_the_parked_tank_of_their_line() {
-        let floor_snapshot: FloorSnapshot = floor_with_parked_and_other_work_items();
-        assert!(parked_work_item_ids(&floor_snapshot, 0).is_empty());
         assert_eq!(
-            parked_work_item_ids(&floor_snapshot, 1),
-            vec![vec![2, 3, 1], vec![]]
+            parked_work_item_ids(&floor_with_parked_and_other_work_items(), "dev"),
+            vec![
+                vec![
+                    PARKED_WITH_STEP_LABEL_ID,
+                    PARKED_WITH_STORAGE_LABEL_ID,
+                    PARKED_TOUCHED_LAST_ID
+                ],
+                vec![]
+            ]
         );
-        assert!(parked_work_item_ids(&floor_snapshot, 2).is_empty());
     }
 
     #[test]
-    fn a_parked_work_item_is_neither_at_a_station_nor_in_the_storage() {
+    fn a_line_without_a_parked_tank_shows_none() {
         let floor_snapshot: FloorSnapshot = floor_with_parked_and_other_work_items();
-        let dev_floor: &LineFloor = &floor_snapshot.line_floors[1];
+        assert!(parked_work_item_ids(&floor_snapshot, "spec").is_empty());
+        assert!(parked_work_item_ids(&floor_snapshot, "ops").is_empty());
+    }
+
+    #[test]
+    fn a_parked_work_item_with_a_step_label_is_not_at_the_station() {
+        let floor_snapshot: FloorSnapshot = floor_with_parked_and_other_work_items();
         assert_eq!(
-            work_item_ids(&dev_floor.station_floors[0].floor_work_items),
-            vec![6]
+            work_item_ids(&station_of_step(&floor_snapshot, "dev::doing").floor_work_items),
+            vec![AT_STEP_ID]
         );
-        assert_eq!(dev_floor.storage_floor.as_ref().unwrap().work_item_count, 0);
+    }
+
+    #[test]
+    fn a_parked_work_item_with_the_storage_label_is_not_in_the_storage() {
+        let floor_snapshot: FloorSnapshot = floor_with_parked_and_other_work_items();
+        let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
+        assert_eq!(
+            dev_line_floor
+                .storage_floor
+                .as_ref()
+                .unwrap()
+                .work_item_count,
+            0
+        );
     }
 
     #[test]
     fn a_work_item_with_a_parked_label_without_the_category_is_spilled() {
         assert_eq!(
-            spilled_work_item_ids(&floor_with_parked_and_other_work_items(), 1),
-            vec![4]
+            spilled_work_item_ids(&floor_with_parked_and_other_work_items(), "dev"),
+            vec![WITHOUT_CATEGORY_ID]
         );
     }
 }

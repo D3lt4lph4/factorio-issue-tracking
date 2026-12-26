@@ -68,21 +68,23 @@ fn open_merge_request_now_and_then(
 #[cfg(test)]
 mod tests {
     use chrono::Duration;
+    use std::ops::Range;
 
     use super::*;
     use crate::test_fixtures::{
-        DOING_ADDRESS, REVIEW_ADDRESS, TEST_ADDRESS, example_layout, example_now, issue_created_at,
+        DOING_ADDRESS, REVIEW_ADDRESS, TEST_ADDRESS, empty_world, example_issue, example_layout,
+        example_now,
     };
     use factory_domain::label::Label;
 
-    /// A hundred issues moved from Doing to Review, an hour after they were created.
+    const MOVED_ISSUE_COUNT: usize = 100;
+
+    /// Issues moved from Doing to Review, an hour after they were created.
     fn world_moved_to_review() -> World {
-        let mut world: World = World::new(1);
-        for _ in 0..100 {
+        let mut world: World = empty_world();
+        for _ in 0..MOVED_ISSUE_COUNT {
             let step_move: StepMove = StepMove {
-                issue_id: issue_created_at(example_now())
-                    .labelled(&["dev::doing"])
-                    .add_to(&mut world),
+                issue_id: example_issue().labelled(&["dev::doing"]).add_to(&mut world),
                 from_step_address: DOING_ADDRESS,
                 to_step_address: REVIEW_ADDRESS,
                 moved_at: example_now() + Duration::hours(1),
@@ -101,15 +103,16 @@ mod tests {
     }
 
     #[test]
-    fn a_moved_issue_that_nobody_had_is_assigned() {
+    fn a_moved_issue_that_nobody_had_is_assigned_to_one_person() {
         assert_eq!(world_moved_to_review().issues[0].assignees.len(), 1);
     }
 
     #[test]
-    fn most_issues_entering_the_review_get_a_merge_request() {
+    fn most_issues_entering_the_review_get_a_merge_request_but_not_all() {
         let merge_request_count: usize = world_moved_to_review().merge_requests.len();
+        let most_but_not_all: Range<usize> = MOVED_ISSUE_COUNT * 3 / 4..MOVED_ISSUE_COUNT;
         assert!(
-            (75..100).contains(&merge_request_count),
+            most_but_not_all.contains(&merge_request_count),
             "{merge_request_count}"
         );
     }

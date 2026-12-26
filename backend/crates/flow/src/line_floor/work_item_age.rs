@@ -51,15 +51,14 @@ impl WorkItemAge {
 mod tests {
     use super::*;
 
-    /// At a step expecting two days.
-    fn after_days(days_in_step: f64) -> WorkItemAge {
+    fn after_days_of_two_expected(days_in_step: f64) -> WorkItemAge {
         WorkItemAge {
             days_in_step,
             expected_days: 2.0,
         }
     }
 
-    fn after_days_with_nothing_expected(days_in_step: f64) -> WorkItemAge {
+    fn after_days_of_none_expected(days_in_step: f64) -> WorkItemAge {
         WorkItemAge {
             days_in_step,
             expected_days: 0.0,
@@ -68,33 +67,52 @@ mod tests {
 
     #[test]
     fn a_work_item_is_within_its_expected_time_until_that_time_is_over() {
-        assert_eq!(after_days(0.0).age_tone(), AgeTone::Within);
-        assert_eq!(after_days(2.0).age_tone(), AgeTone::Within);
+        assert_eq!(after_days_of_two_expected(0.0).age_tone(), AgeTone::Within);
+        assert_eq!(after_days_of_two_expected(2.0).age_tone(), AgeTone::Within);
     }
 
     #[test]
     fn a_work_item_is_up_to_twice_its_expected_time_until_the_double_is_over() {
-        assert_eq!(after_days(2.1).age_tone(), AgeTone::UpToTwice);
-        assert_eq!(after_days(4.0).age_tone(), AgeTone::UpToTwice);
-        assert_eq!(after_days(4.1).age_tone(), AgeTone::Beyond);
+        assert_eq!(
+            after_days_of_two_expected(2.1).age_tone(),
+            AgeTone::UpToTwice
+        );
+        assert_eq!(
+            after_days_of_two_expected(4.0).age_tone(),
+            AgeTone::UpToTwice
+        );
+    }
+
+    #[test]
+    fn a_work_item_is_beyond_once_twice_its_expected_time_is_over() {
+        assert_eq!(after_days_of_two_expected(4.1).age_tone(), AgeTone::Beyond);
     }
 
     #[test]
     fn a_work_item_that_just_entered_is_within_even_where_nothing_was_expected() {
-        let just_entered: WorkItemAge = after_days_with_nothing_expected(0.0);
-        assert_eq!(just_entered.age_tone(), AgeTone::Within);
-        assert_eq!(just_entered.times_expected(), 0.0);
+        assert_eq!(after_days_of_none_expected(0.0).age_tone(), AgeTone::Within);
+    }
+
+    #[test]
+    fn a_work_item_that_just_entered_is_zero_times_over_even_where_nothing_was_expected() {
+        assert_eq!(after_days_of_none_expected(0.0).times_expected(), 0.0);
     }
 
     #[test]
     fn a_work_item_is_beyond_as_soon_as_time_passes_where_nothing_was_expected() {
-        let half_a_day_later: WorkItemAge = after_days_with_nothing_expected(0.5);
-        assert_eq!(half_a_day_later.age_tone(), AgeTone::Beyond);
-        assert_eq!(half_a_day_later.times_expected(), f64::INFINITY);
+        assert_eq!(after_days_of_none_expected(0.5).age_tone(), AgeTone::Beyond);
+    }
+
+    #[test]
+    fn a_work_item_is_infinitely_over_as_soon_as_time_passes_where_nothing_was_expected() {
+        assert_eq!(
+            after_days_of_none_expected(0.5).times_expected(),
+            f64::INFINITY
+        );
     }
 
     #[test]
     fn the_days_in_the_step_are_compared_with_those_expected() {
-        assert_eq!(after_days(3.0).times_expected(), 1.5);
+        assert_eq!(after_days_of_two_expected(3.0).times_expected(), 1.5);
     }
 }

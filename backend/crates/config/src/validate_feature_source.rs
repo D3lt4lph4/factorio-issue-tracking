@@ -34,17 +34,26 @@ mod tests {
     use super::*;
     use crate::test_refused_configuration::RefusedConfiguration;
 
-    fn written(source: &str, prefix: Option<&str>) -> WrittenFeatureSource {
+    /// A feature source of that name, without a prefix.
+    fn written_feature_source(source: &str) -> WrittenFeatureSource {
         WrittenFeatureSource {
             source: source.to_string(),
-            prefix: prefix.map(str::to_string),
+            prefix: None,
         }
     }
 
     #[test]
-    fn label_prefix_requires_a_prefix() {
+    fn features_may_be_the_parents_of_work_items() {
+        assert_eq!(
+            validate_feature_source(&written_feature_source("parent")).unwrap(),
+            FeatureSource::Parent
+        );
+    }
+
+    #[test]
+    fn features_told_by_a_label_prefix_without_the_prefix_are_rejected() {
         let configuration_fault: ConfigurationFault =
-            validate_feature_source(&written("label_prefix", None)).only_fault();
+            validate_feature_source(&written_feature_source("label_prefix")).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::LabelPrefixWithoutPrefix
@@ -52,11 +61,13 @@ mod tests {
     }
 
     #[test]
-    fn label_prefix_with_prefix_is_accepted() {
-        let source: FeatureSource =
-            validate_feature_source(&written("label_prefix", Some("feature::"))).unwrap();
+    fn features_told_by_a_label_prefix_keep_the_prefix() {
+        let written_feature_source: WrittenFeatureSource = WrittenFeatureSource {
+            prefix: Some("feature::".to_string()),
+            ..written_feature_source("label_prefix")
+        };
         assert_eq!(
-            source,
+            validate_feature_source(&written_feature_source).unwrap(),
             FeatureSource::LabelPrefix {
                 prefix: "feature::".to_string()
             }
@@ -64,9 +75,9 @@ mod tests {
     }
 
     #[test]
-    fn unknown_source_is_rejected() {
+    fn an_unknown_feature_source_is_rejected_naming_it() {
         let configuration_fault: ConfigurationFault =
-            validate_feature_source(&written("project", None)).only_fault();
+            validate_feature_source(&written_feature_source("project")).only_fault();
         assert!(configuration_fault.to_string().contains("`project`"));
     }
 }

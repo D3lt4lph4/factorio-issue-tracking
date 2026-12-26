@@ -283,7 +283,7 @@ mod tests {
     fn two_factories_in_one_zone_are_rejected_naming_both() {
         let written_factories: [WrittenFactory; 2] = [
             written_factory("Main").in_zone("B2"),
-            written_factory("From us").in_zone("b2"),
+            written_factory("From us").in_zone("B2"),
         ];
         let configuration_fault: ConfigurationFault =
             validate_factories(&written_factories).only_fault();
@@ -293,5 +293,19 @@ mod tests {
         ));
         let error_message: String = configuration_fault.to_string();
         assert!(error_message.contains("`Main`") && error_message.contains("`From us`"));
+    }
+
+    #[test]
+    fn a_zone_written_in_small_letters_is_the_same_zone_as_in_capitals() {
+        let written_factories: [WrittenFactory; 2] = [
+            written_factory("Main").in_zone("B2"),
+            written_factory("From us").in_zone("b2"),
+        ];
+        let configuration_fault: ConfigurationFault =
+            validate_factories(&written_factories).only_fault();
+        assert!(matches!(
+            configuration_fault,
+            ConfigurationFault::SharedZone { .. }
+        ));
     }
 }

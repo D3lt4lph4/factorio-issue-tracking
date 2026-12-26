@@ -89,12 +89,13 @@ impl WorldBeingFilled<'_> {
 mod tests {
     use crate::gitlab_layout::GitlabLayout;
     use crate::test_fixtures::{
-        DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, example_layout, example_world,
+        CLOSED_ISSUE_COUNT_PER_LINE, DEVELOPMENT_LINE_INDEX, NO_DEVELOPMENT_EXIT_POSITION,
+        example_layout, example_world,
     };
-    use crate::world::issue_position::{IssuePosition, position_of};
+    use crate::world::issue_position::position_of;
 
     #[test]
-    fn a_line_without_exits_has_the_closed_issues_of_the_size() {
+    fn a_line_without_exits_has_as_many_closed_issues_as_the_starting_size_says() {
         let gitlab_layout: GitlabLayout = example_layout();
         let closed_issue_count: usize = example_world(&gitlab_layout)
             .issues
@@ -105,22 +106,18 @@ mod tests {
                         == gitlab_layout.simulated_lines[DEVELOPMENT_LINE_INDEX].project_path
             })
             .count();
-        assert_eq!(closed_issue_count, 25);
+        assert_eq!(closed_issue_count, CLOSED_ISSUE_COUNT_PER_LINE);
     }
 
     #[test]
     fn four_issues_have_left_by_an_exit() {
         let gitlab_layout: GitlabLayout = example_layout();
-        let functional_exit_issue_position: IssuePosition = IssuePosition::InExit {
-            line_index: FUNCTIONAL_LINE_INDEX,
-            exit_index: 0,
-        };
         let gone_issue_count: usize = example_world(&gitlab_layout)
             .issues
             .iter()
             .filter(|issue| {
                 issue.is_closed()
-                    && position_of(&gitlab_layout, issue) == functional_exit_issue_position
+                    && position_of(&gitlab_layout, issue) == NO_DEVELOPMENT_EXIT_POSITION
             })
             .count();
         assert_eq!(gone_issue_count, 4);

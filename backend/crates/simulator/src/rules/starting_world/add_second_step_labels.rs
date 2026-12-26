@@ -64,12 +64,15 @@ mod tests {
     use crate::world::issue::Issue;
 
     fn step_label_count(gitlab_layout: &GitlabLayout, issue: &Issue) -> usize {
-        let steps = gitlab_layout.lines().flat_map(|line| &line.steps);
-        steps.filter(|step| issue.has_label(&step.label)).count()
+        gitlab_layout
+            .lines()
+            .flat_map(|line| &line.steps)
+            .filter(|step| issue.has_label(&step.label))
+            .count()
     }
 
     #[test]
-    fn a_couple_of_open_issues_carry_two_step_labels() {
+    fn one_or_two_open_issues_carry_two_step_labels() {
         let gitlab_layout: GitlabLayout = example_layout();
         let issue_count_with_two_step_labels: usize = example_world(&gitlab_layout)
             .issues

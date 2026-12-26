@@ -21,27 +21,39 @@ pub fn move_chance_percent(step: &Step) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use crate::gitlab_layout::GitlabLayout;
     use factory_domain::step::StepRequirement;
 
     use super::*;
-    use crate::test_fixtures::{DOING_ADDRESS, TEST_ADDRESS, example_layout};
+    use crate::test_fixtures::{TEST_ADDRESS, example_layout};
+
+    const CHANCE_PERCENT_OF_TWO_DAY_STEP: usize = 80;
+
+    /// A step that requires nothing.
+    fn step_of_expected_days(expected_days: f64) -> Step {
+        let mut step: Step = example_layout().step_at(TEST_ADDRESS).clone();
+        step.expected_days = expected_days;
+        step
+    }
 
     #[test]
-    fn a_longer_expected_stay_lowers_the_chance() {
-        let gitlab_layout: GitlabLayout = example_layout();
-        // Four days expected at Doing, two at Test.
+    fn a_stay_expected_to_be_twice_as_long_halves_the_chance() {
         assert_eq!(
-            move_chance_percent(gitlab_layout.step_at(DOING_ADDRESS)),
-            40
+            move_chance_percent(&step_of_expected_days(2.0)),
+            CHANCE_PERCENT_OF_TWO_DAY_STEP
         );
-        assert_eq!(move_chance_percent(gitlab_layout.step_at(TEST_ADDRESS)), 80);
+        assert_eq!(
+            move_chance_percent(&step_of_expected_days(4.0)),
+            CHANCE_PERCENT_OF_TWO_DAY_STEP / 2
+        );
     }
 
     #[test]
     fn a_requirement_halves_the_chance() {
-        let mut step: Step = example_layout().step_at(TEST_ADDRESS).clone();
+        let mut step: Step = step_of_expected_days(2.0);
         step.requires = vec![StepRequirement::Reviewer];
-        assert_eq!(move_chance_percent(&step), 40);
+        assert_eq!(
+            move_chance_percent(&step),
+            CHANCE_PERCENT_OF_TWO_DAY_STEP / 2
+        );
     }
 }

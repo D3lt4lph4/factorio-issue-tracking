@@ -42,6 +42,15 @@ use tower::ServiceExt;
 
 use crate::test_database::TestDatabase;
 
+const WORK_ITEM_ID: i64 = 7;
+/// The number under which the served configuration was saved: nothing here depends on it.
+const ANY_SAVED_ID: i64 = 1;
+/// What a run that fails says went wrong.
+const FAILURE_MESSAGE: &str = "boom";
+/// The places in `factory.yaml` of the first of the lines that feed and of the line that releases.
+const FUNCTIONAL_LINE_INDEX: usize = 0;
+const DEVELOPMENT_LINE_INDEX: usize = 3;
+
 fn repository_configuration() -> WrittenFloorConfiguration {
     let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
     load_written_floor_configuration(&path).unwrap()
@@ -116,21 +125,35 @@ async fn save_all(test_database: &TestDatabase, synced_work_items: &[SyncedWorkI
     }
 }
 
-#[tokio::test]
-async fn a_saved_work_item_comes_back_unchanged() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let synced_work_item: SyncedWorkItem = synced_work_item_of(7);
-    // Saving again is an update, not a duplicate.
-    for _ in 0..2 {
-        save_all(&test_database, std::slice::from_ref(&synced_work_item)).await;
+/// Saves `WORK_ITEM_ID` that many times and checks that it is loaded as it was saved.
+async fn assert_comes_back_unchanged_after_saves(test_database: &TestDatabase, save_count: usize) {
+    let synced_work_item: SyncedWorkItem = synced_work_item_of(WORK_ITEM_ID);
+    for _ in 0..save_count {
+        save_all(test_database, std::slice::from_ref(&synced_work_item)).await;
     }
 
     let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
     assert_eq!(synced_floor.work_items, vec![synced_work_item.work_item]);
     assert_eq!(synced_floor.label_changes, synced_work_item.label_changes);
     assert_eq!(synced_floor.merge_requests, synced_work_item.merge_requests);
+}
+
+#[tokio::test]
+async fn a_saved_work_item_comes_back_unchanged() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    assert_comes_back_unchanged_after_saves(&test_database, 1).await;
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_work_item_saved_twice_comes_back_unchanged() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let save_count: usize = 2;
+    assert_comes_back_unchanged_after_saves(&test_database, save_count).await;
     test_database.drop_schema().await;
 }
 
@@ -139,11 +162,14 @@ async fn a_saved_work_item_comes_back_in_its_feature() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    save_all(&test_database, &[synced_work_item_of(7)]).await;
+    save_all(&test_database, &[synced_work_item_of(WORK_ITEM_ID)]).await;
 
     let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
     assert_eq!(synced_floor.features[0].title, "Billing");
-    assert_eq!(synced_floor.feature_memberships[0].work_item_id, 7);
+    assert_eq!(
+        synced_floor.feature_memberships[0].work_item_id,
+        WORK_ITEM_ID
+    );
     test_database.drop_schema().await;
 }
 
@@ -154,7 +180,10 @@ async fn saving_a_work_item_again_adds_no_duplicate() {
     };
     save_all(
         &test_database,
-        &[synced_work_item_of(7), synced_work_item_of(7)],
+        &[
+            synced_work_item_of(WORK_ITEM_ID),
+            synced_work_item_of(WORK_ITEM_ID),
+        ],
     )
     .await;
 
@@ -165,13 +194,13 @@ async fn saving_a_work_item_again_adds_no_duplicate() {
     test_database.drop_schema().await;
 }
 
-/// Work item 7 after it was renamed, left its feature and lost its label.
+/// `WORK_ITEM_ID` after it was renamed, left its feature and lost its label.
 fn changed_synced_work_item() -> SyncedWorkItem {
-    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(7);
+    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(WORK_ITEM_ID);
     synced_work_item.work_item.title = "TASK-7 Renamed".to_string();
     synced_work_item.features.clear();
     synced_work_item.label_changes.push(LabelChange {
-        work_item_id: 7,
+        work_item_id: WORK_ITEM_ID,
         label: Label::from("dev::doing"),
         action: LabelAction::Removed,
         changed_at: december(5),
@@ -179,19 +208,35 @@ fn changed_synced_work_item() -> SyncedWorkItem {
     synced_work_item
 }
 
+/// Saves `WORK_ITEM_ID`, then the same work item changed, and loads the floor.
+async fn floor_after_saving_a_change(test_database: &TestDatabase) -> SyncedFloor {
+    save_all(
+        test_database,
+        &[
+            synced_work_item_of(WORK_ITEM_ID),
+            changed_synced_work_item(),
+        ],
+    )
+    .await;
+    synced_floor::load(&test_database.pool).await.unwrap()
+}
+
 #[tokio::test]
-async fn saving_a_changed_work_item_replaces_its_title_with_its_features() {
+async fn saving_a_changed_work_item_replaces_its_title() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    save_all(
-        &test_database,
-        &[synced_work_item_of(7), changed_synced_work_item()],
-    )
-    .await;
-
-    let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
+    let synced_floor: SyncedFloor = floor_after_saving_a_change(&test_database).await;
     assert_eq!(synced_floor.work_items[0].title, "TASK-7 Renamed");
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn saving_a_work_item_that_left_its_feature_removes_it_from_the_feature() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let synced_floor: SyncedFloor = floor_after_saving_a_change(&test_database).await;
     assert!(synced_floor.feature_memberships.is_empty());
     test_database.drop_schema().await;
 }
@@ -201,13 +246,7 @@ async fn saving_a_changed_work_item_keeps_its_history() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    save_all(
-        &test_database,
-        &[synced_work_item_of(7), changed_synced_work_item()],
-    )
-    .await;
-
-    let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
+    let synced_floor: SyncedFloor = floor_after_saving_a_change(&test_database).await;
     assert_eq!(synced_floor.label_changes.len(), 2);
     assert_eq!(synced_floor.label_changes[1].action, LabelAction::Removed);
     test_database.drop_schema().await;
@@ -271,7 +310,7 @@ async fn a_sync_run_that_succeeds_is_finished_with_its_counts() {
     test_database.drop_schema().await;
 }
 
-/// Starts a first run that succeeds, then a second that fails with the message `boom`.
+/// Starts a first run that succeeds, then a second that fails with `FAILURE_MESSAGE`.
 async fn succeeded_then_failed_sync_runs(pool: &PgPool) -> [SyncRun; 2] {
     let first_sync_run: SyncRun = started_sync_run(pool).await;
     let succeeded_sync_run: SyncRun =
@@ -279,9 +318,10 @@ async fn succeeded_then_failed_sync_runs(pool: &PgPool) -> [SyncRun; 2] {
             .await
             .unwrap();
     let second_sync_run: SyncRun = started_sync_run(pool).await;
-    let failed_sync_run: SyncRun = sync_run::finish_failed(pool, second_sync_run.id, "boom")
-        .await
-        .unwrap();
+    let failed_sync_run: SyncRun =
+        sync_run::finish_failed(pool, second_sync_run.id, FAILURE_MESSAGE)
+            .await
+            .unwrap();
     [succeeded_sync_run, failed_sync_run]
 }
 
@@ -293,7 +333,10 @@ async fn a_sync_run_that_fails_is_the_latest_with_its_message() {
     let pool: &PgPool = &test_database.pool;
     let [_, failed_sync_run]: [SyncRun; 2] = succeeded_then_failed_sync_runs(pool).await;
     assert_eq!(failed_sync_run.state, SyncState::Failed);
-    assert_eq!(failed_sync_run.error_message.as_deref(), Some("boom"));
+    assert_eq!(
+        failed_sync_run.error_message.as_deref(),
+        Some(FAILURE_MESSAGE)
+    );
     assert_eq!(
         sync_run::latest(pool).await.unwrap().unwrap().id,
         failed_sync_run.id
@@ -350,7 +393,7 @@ async fn the_sync_status_tells_the_latest_run_even_when_it_failed() {
     let sync_status: Value = get_json(&test_database, "/api/sync").await;
     assert_eq!(sync_status["latest"]["id"], failed_sync_run.id);
     assert_eq!(sync_status["latest"]["state"], "failed");
-    assert_eq!(sync_status["latest"]["error_message"], "boom");
+    assert_eq!(sync_status["latest"]["error_message"], FAILURE_MESSAGE);
     test_database.drop_schema().await;
 }
 
@@ -373,6 +416,8 @@ fn example_group() -> GitlabScopePart {
     }
 }
 
+const TWO_ISSUE_IDS: [i64; 2] = [1, 2];
+
 /// A source with two fixed issues, to run the real `sync_now` against the Postgres store.
 struct TwoIssues;
 
@@ -385,7 +430,7 @@ impl IssueSource for TwoIssues {
         &self,
         _issues_to_read: &[IssuesToRead],
     ) -> Result<Vec<Issue>, GitlabError> {
-        Ok([1, 2]
+        Ok(TWO_ISSUE_IDS
             .map(|id| Issue {
                 work_item: work_item_of(id),
                 features: vec![],
@@ -471,7 +516,7 @@ async fn get_json_of(
 ) -> Value {
     let checked_configuration: CheckedConfiguration =
         CheckedConfiguration::of(SavedFloorConfiguration {
-            id: 1,
+            id: ANY_SAVED_ID,
             saved_at: Utc::now(),
             document: document_of(written_floor_configuration),
         });
@@ -490,13 +535,25 @@ async fn get_json_of(
 }
 
 #[tokio::test]
-async fn an_empty_database_gives_an_empty_floor() {
+async fn an_empty_database_gives_a_floor_with_nothing_released() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     let floor: Value = get_floor(&test_database).await;
     assert_eq!(floor["released_work_item_count"], 0);
-    assert_eq!(floor["line_floors"].as_array().unwrap().len(), 4);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn an_empty_database_still_shows_every_configured_line() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_floor(&test_database).await;
+    assert_eq!(
+        floor["line_floors"].as_array().unwrap().len(),
+        repository_configuration().lines.len()
+    );
     test_database.drop_schema().await;
 }
 
@@ -512,32 +569,111 @@ async fn seed(test_database: &TestDatabase) -> usize {
 }
 
 #[tokio::test]
-async fn the_sample_work_items_fill_an_empty_database_only() {
+async fn the_sample_work_items_fill_an_empty_database() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    assert!(seed(&test_database).await > 20);
-    // A database that holds work items is left alone.
-    assert_eq!(seed(&test_database).await, 0);
+    // The samples are many: the development storage alone holds forty.
+    let fewer_than_the_samples: usize = 20;
+    assert!(seed(&test_database).await > fewer_than_the_samples);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
-async fn the_sample_floor_has_the_counts_of_the_mockup() {
+async fn a_database_that_holds_work_items_gets_no_sample_work_item() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     seed(&test_database).await;
-    let floor: Value = get_floor(&test_database).await;
+    assert_eq!(seed(&test_database).await, 0);
+    test_database.drop_schema().await;
+}
+
+/// The floor of the sample work items in a database that was empty.
+async fn get_sample_floor(test_database: &TestDatabase) -> Value {
+    seed(test_database).await;
+    get_floor(test_database).await
+}
+
+#[tokio::test]
+async fn the_sample_floor_has_the_six_released_work_items_of_the_mockup() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_sample_floor(&test_database).await;
     assert_eq!(floor["released_work_item_count"], 6);
-    assert_eq!(floor["line_floors"][3]["released_work_item_count"], 6);
-    assert_eq!(floor["line_floors"][0]["released_work_item_count"], 0);
-    assert_eq!(floor["off_floor_work_item_count"], 0);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_released_work_items_of_the_sample_floor_are_all_of_the_development_line() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_sample_floor(&test_database).await;
     assert_eq!(
-        floor["line_floors"][0]["exit_counts"][0]["work_item_count"],
+        floor["line_floors"][DEVELOPMENT_LINE_INDEX]["released_work_item_count"],
+        6
+    );
+    assert_eq!(
+        floor["line_floors"][FUNCTIONAL_LINE_INDEX]["released_work_item_count"],
+        0
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_sample_floor_has_no_work_item_off_the_floor() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_sample_floor(&test_database).await;
+    assert_eq!(floor["off_floor_work_item_count"], 0);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn two_sample_work_items_left_the_functional_line_by_its_first_exit() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_sample_floor(&test_database).await;
+    assert_eq!(
+        floor["line_floors"][FUNCTIONAL_LINE_INDEX]["exit_counts"][0]["work_item_count"],
         2
     );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_sample_floor_has_three_feature_cards() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_sample_floor(&test_database).await;
     assert_eq!(floor["feature_progresses"].as_array().unwrap().len(), 3);
+    test_database.drop_schema().await;
+}
+
+/// The review station of the development line on the sample floor.
+async fn get_sample_review_station(test_database: &TestDatabase) -> Value {
+    let floor: Value = get_sample_floor(test_database).await;
+    let review_station: Value =
+        floor["line_floors"][DEVELOPMENT_LINE_INDEX]["station_floors"][1].clone();
+    assert_eq!(review_station["step_label"], "dev::review");
+    review_station
+}
+
+#[tokio::test]
+async fn the_review_of_the_sample_floor_has_seven_work_items() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let review_station: Value = get_sample_review_station(&test_database).await;
+    assert_eq!(
+        review_station["floor_work_items"].as_array().unwrap().len(),
+        7
+    );
     test_database.drop_schema().await;
 }
 
@@ -546,14 +682,7 @@ async fn the_review_of_the_sample_floor_has_three_work_items_lacking_a_requireme
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    seed(&test_database).await;
-    let floor: Value = get_floor(&test_database).await;
-    let review_station: &Value = &floor["line_floors"][3]["station_floors"][1];
-    assert_eq!(review_station["step_label"], "dev::review");
-    assert_eq!(
-        review_station["floor_work_items"].as_array().unwrap().len(),
-        7
-    );
+    let review_station: Value = get_sample_review_station(&test_database).await;
     assert_eq!(review_station["work_item_count_lacking_requirement"], 3);
     test_database.drop_schema().await;
 }
@@ -563,14 +692,38 @@ async fn the_ages_on_the_sample_floor_are_relative_to_now() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    seed(&test_database).await;
-    let floor: Value = get_floor(&test_database).await;
-    // The oldest item of "doing" is about 11 working days in.
-    let days_in_step: f64 =
-        floor["line_floors"][3]["station_floors"][0]["floor_work_items"][0]["days_in_step"]
-            .as_f64()
-            .unwrap();
+    let floor: Value = get_sample_floor(&test_database).await;
+    let oldest_doing_work_item: &Value =
+        &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["station_floors"][0]["floor_work_items"][0];
+    let days_in_step: f64 = oldest_doing_work_item["days_in_step"].as_f64().unwrap();
+    // The samples put it about 11 working days in, whenever they are made.
     assert!(days_in_step > 10.0 && days_in_step < 12.0, "{days_in_step}");
+    test_database.drop_schema().await;
+}
+
+/// The storage of the development line on the sample floor.
+async fn get_sample_storage_floor(test_database: &TestDatabase) -> Value {
+    let floor: Value = get_sample_floor(test_database).await;
+    floor["line_floors"][DEVELOPMENT_LINE_INDEX]["storage_floor"].clone()
+}
+
+#[tokio::test]
+async fn the_storage_of_the_sample_floor_holds_forty_work_items() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let storage_floor: Value = get_sample_storage_floor(&test_database).await;
+    assert_eq!(storage_floor["work_item_count"], 40);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_storage_of_the_sample_floor_tells_the_capacity_the_configuration_gives_it() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let storage_floor: Value = get_sample_storage_floor(&test_database).await;
+    assert_eq!(storage_floor["capacity"], 150);
     test_database.drop_schema().await;
 }
 
@@ -579,12 +732,12 @@ async fn the_storage_of_the_sample_floor_shows_the_highest_priority_first() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    seed(&test_database).await;
-    let floor: Value = get_floor(&test_database).await;
-    let storage_floor: &Value = &floor["line_floors"][3]["storage_floor"];
-    assert_eq!(storage_floor["work_item_count"], 40);
-    assert_eq!(storage_floor["capacity"], 150);
-    assert_eq!(storage_floor["stored_work_items"][0]["priority"], 1);
+    let storage_floor: Value = get_sample_storage_floor(&test_database).await;
+    let highest_priority: u32 = 1;
+    assert_eq!(
+        storage_floor["stored_work_items"][0]["priority"],
+        highest_priority
+    );
     test_database.drop_schema().await;
 }
 
@@ -652,7 +805,7 @@ async fn the_loading_rocket_carries_the_work_items_released_in_the_current_itera
         .await
         .current_iteration;
     let floor: Value = get_floor(&test_database).await;
-    let silo: &Value = &floor["line_floors"][3]["silo"];
+    let silo: &Value = &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["silo"];
     assert_eq!(
         silo["loading_rocket"],
         serde_json::json!({
@@ -678,7 +831,8 @@ async fn the_rocket_of_the_previous_iteration_is_launched() {
         .await
         .previous_iteration;
     let floor: Value = get_floor(&test_database).await;
-    let launched_rockets: &Value = &floor["line_floors"][3]["silo"]["launched_rockets"];
+    let launched_rockets: &Value =
+        &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["silo"]["launched_rockets"];
     assert_eq!(launched_rockets.as_array().unwrap().len(), 1);
     assert_eq!(launched_rockets[0]["work_item_count"], 1);
     assert_eq!(
@@ -696,9 +850,28 @@ async fn each_line_counts_the_work_items_closed_on_it() {
     save_released_work_items(&test_database).await;
     let floor: Value = get_floor(&test_database).await;
     // A feeding line has its own silo; nothing was closed on it.
-    assert_eq!(floor["line_floors"][0]["silo"]["closed_work_item_count"], 0);
-    assert_eq!(floor["line_floors"][3]["silo"]["closed_work_item_count"], 3);
-    assert_eq!(floor["line_floors"][3]["released_work_item_count"], 3);
+    assert_eq!(
+        floor["line_floors"][FUNCTIONAL_LINE_INDEX]["silo"]["closed_work_item_count"],
+        0
+    );
+    assert_eq!(
+        floor["line_floors"][DEVELOPMENT_LINE_INDEX]["silo"]["closed_work_item_count"],
+        3
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_line_that_ends_counts_as_released_the_work_items_closed_on_it() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    save_released_work_items(&test_database).await;
+    let floor: Value = get_floor(&test_database).await;
+    assert_eq!(
+        floor["line_floors"][DEVELOPMENT_LINE_INDEX]["released_work_item_count"],
+        3
+    );
     test_database.drop_schema().await;
 }
 
@@ -723,20 +896,33 @@ fn open_epic(source_ref: &str) -> FeatureAtSource {
     }
 }
 
-/// Work item 1 names the epic 41, work item 2 the epic 52.
+const EPIC_NAMED_BY_FIRST: &str = "41";
+const EPIC_NAMED_BY_SECOND: &str = "52";
+/// An epic that is open and that no work item names.
+const EPIC_NAMED_BY_NONE: &str = "77";
+
+/// Work item 1 names the epic `EPIC_NAMED_BY_FIRST`, work item 2 the epic `EPIC_NAMED_BY_SECOND`.
 fn work_items_naming_epics() -> [SyncedWorkItem; 2] {
-    [(1, "41"), (2, "52")].map(|(work_item_id, source_ref)| SyncedWorkItem {
-        features: vec![epic_named_by_issue(source_ref)],
-        ..synced_work_item_of(work_item_id)
+    [(1, EPIC_NAMED_BY_FIRST), (2, EPIC_NAMED_BY_SECOND)].map(|(work_item_id, source_ref)| {
+        SyncedWorkItem {
+            features: vec![epic_named_by_issue(source_ref)],
+            ..synced_work_item_of(work_item_id)
+        }
     })
 }
 
-/// Saves the work items, then what the source says: the epic 41 is open, and so is 77, which no work item names yet.
+/// Saves the work items, then what the source says: `EPIC_NAMED_BY_FIRST` is open, and so is `EPIC_NAMED_BY_NONE`.
 async fn save_work_items_then_open_epics(test_database: &TestDatabase) {
     save_all(test_database, &work_items_naming_epics()).await;
-    factory_store::feature::save_open(&test_database.pool, &[open_epic("41"), open_epic("77")])
-        .await
-        .unwrap();
+    factory_store::feature::save_open(
+        &test_database.pool,
+        &[
+            open_epic(EPIC_NAMED_BY_FIRST),
+            open_epic(EPIC_NAMED_BY_NONE),
+        ],
+    )
+    .await
+    .unwrap();
 }
 
 #[tokio::test]
@@ -764,10 +950,30 @@ async fn only_the_features_open_at_their_source_have_a_card() {
         .map(|feature_progress| feature_progress["title"].as_str().unwrap())
         .collect();
     assert_eq!(feature_titles, ["Epic 41", "Epic 77"]);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_card_of_an_open_feature_links_to_the_address_the_list_of_open_epics_told() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    save_work_items_then_open_epics(&test_database).await;
+    let floor: Value = get_floor(&test_database).await;
     assert_eq!(
         floor["feature_progresses"][0]["web_url"],
         "https://gitlab.example/groups/example-group/-/epics/41"
     );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn an_open_feature_no_work_item_names_has_a_card_with_nothing_open() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    save_work_items_then_open_epics(&test_database).await;
+    let floor: Value = get_floor(&test_database).await;
     assert_eq!(floor["feature_progresses"][1]["open_work_item_count"], 0);
     test_database.drop_schema().await;
 }
@@ -796,6 +1002,12 @@ fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
     synced_work_item
 }
 
+const DOING_WITHOUT_CATEGORY_ID: i64 = 1;
+const CATEGORY_AT_UNKNOWN_STEP_ID: i64 = 2;
+const OF_ANOTHER_CATEGORY_ID: i64 = 3;
+const WITHOUT_LABEL_ID: i64 = 4;
+const CATEGORY_AT_DOING_ID: i64 = 5;
+
 /// A floor that shows the ore and whose development line has a category, with one work item at a station,
 /// two spilled beside the line and two of the ore.
 async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
@@ -807,11 +1019,11 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
     save_all(
         test_database,
         &[
-            work_item_with_labels(1, &["dev::doing"]),
-            work_item_with_labels(2, &["cat::dev", "dev::stale"]),
-            work_item_with_labels(3, &["cat::support"]),
-            work_item_with_labels(4, &[]),
-            work_item_with_labels(5, &["cat::dev", "dev::doing"]),
+            work_item_with_labels(DOING_WITHOUT_CATEGORY_ID, &["dev::doing"]),
+            work_item_with_labels(CATEGORY_AT_UNKNOWN_STEP_ID, &["cat::dev", "dev::stale"]),
+            work_item_with_labels(OF_ANOTHER_CATEGORY_ID, &["cat::support"]),
+            work_item_with_labels(WITHOUT_LABEL_ID, &[]),
+            work_item_with_labels(CATEGORY_AT_DOING_ID, &["cat::dev", "dev::doing"]),
         ],
     )
     .await;
@@ -828,20 +1040,32 @@ fn work_item_ids(work_item_list: &Value) -> Vec<i64> {
 }
 
 #[tokio::test]
+async fn a_work_item_carrying_the_category_of_its_line_is_at_its_station() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_floor_with_ore(&test_database).await;
+    let doing_station: &Value = &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["station_floors"][0];
+    assert_eq!(
+        work_item_ids(&doing_station["floor_work_items"]),
+        [CATEGORY_AT_DOING_ID]
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
 async fn the_floor_shows_the_spilled_work_items_beside_their_line() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     let floor: Value = get_floor_with_ore(&test_database).await;
-    let development_floor: &Value = &floor["line_floors"][3];
-    assert_eq!(
-        work_item_ids(&development_floor["station_floors"][0]["floor_work_items"]),
-        [5]
-    );
     let mut spilled_work_item_ids: Vec<i64> =
-        work_item_ids(&development_floor["spilled_work_items"]);
+        work_item_ids(&floor["line_floors"][DEVELOPMENT_LINE_INDEX]["spilled_work_items"]);
     spilled_work_item_ids.sort();
-    assert_eq!(spilled_work_item_ids, [1, 2]);
+    assert_eq!(
+        spilled_work_item_ids,
+        [DOING_WITHOUT_CATEGORY_ID, CATEGORY_AT_UNKNOWN_STEP_ID]
+    );
     test_database.drop_schema().await;
 }
 
@@ -864,8 +1088,19 @@ async fn the_spilled_work_items_count_as_off_the_floor_like_the_ore() {
         return;
     };
     let floor: Value = get_floor_with_ore(&test_database).await;
-    assert_eq!(floor["off_floor_work_item_count"], 4);
-    assert_eq!(floor["open_work_item_count"], 5);
+    let spilled_and_ore_count: u32 = 4;
+    assert_eq!(floor["off_floor_work_item_count"], spilled_and_ore_count);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_work_items_off_the_floor_still_count_as_open() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_floor_with_ore(&test_database).await;
+    let saved_work_item_count: u32 = 5;
+    assert_eq!(floor["open_work_item_count"], saved_work_item_count);
     test_database.drop_schema().await;
 }
 
@@ -874,9 +1109,12 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut created_by_email: SyncedWorkItem = synced_work_item_of(1);
+    let emailed_id: i64 = 1;
+    let not_emailed_id: i64 = 2;
+    let mut created_by_email: SyncedWorkItem = synced_work_item_of(emailed_id);
     created_by_email.work_item.created_by_email = true;
-    let synced_work_items: [SyncedWorkItem; 2] = [created_by_email, synced_work_item_of(2)];
+    let synced_work_items: [SyncedWorkItem; 2] =
+        [created_by_email, synced_work_item_of(not_emailed_id)];
     save_all(&test_database, &synced_work_items).await;
     save_all(&test_database, &synced_work_items).await;
     let ids_and_created_by_email: Vec<(i64, bool)> = work_item::all(&test_database.pool)
@@ -885,15 +1123,23 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
         .into_iter()
         .map(|work_item| (work_item.id, work_item.created_by_email))
         .collect();
-    assert_eq!(ids_and_created_by_email, vec![(1, true), (2, false)]);
+    assert_eq!(
+        ids_and_created_by_email,
+        vec![(emailed_id, true), (not_emailed_id, false)]
+    );
     test_database.drop_schema().await;
 }
 
-/// The floor with one work item, of priority 2, in the storage of the development line.
+const STORED_WORK_ITEM_ID: i64 = 9;
+const STORED_PRIORITY: u32 = 2;
+
+/// The floor with one work item, of priority `STORED_PRIORITY`, in the storage of the development line.
 async fn get_floor_with_a_stored_work_item(test_database: &TestDatabase) -> Value {
-    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(9);
-    synced_work_item.work_item.labels =
-        vec![Label::from("dev::backlog"), Label::from("priority::2")];
+    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(STORED_WORK_ITEM_ID);
+    synced_work_item.work_item.labels = vec![
+        Label::from("dev::backlog"),
+        Label::from(format!("priority::{STORED_PRIORITY}")),
+    ];
     synced_work_item.label_changes[0].label = Label::from("dev::backlog");
     save_all(test_database, &[synced_work_item]).await;
     get_floor(test_database).await
@@ -905,10 +1151,26 @@ async fn a_work_item_carrying_only_the_storage_label_is_stored_on_the_floor() {
         return;
     };
     let floor: Value = get_floor_with_a_stored_work_item(&test_database).await;
-    let storage_floor: &Value = &floor["line_floors"][3]["storage_floor"];
+    let storage_floor: &Value = &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["storage_floor"];
     assert_eq!(storage_floor["work_item_count"], 1);
-    assert_eq!(storage_floor["stored_work_items"][0]["work_item_id"], 9);
-    assert_eq!(storage_floor["stored_work_items"][0]["priority"], 2);
+    assert_eq!(
+        storage_floor["stored_work_items"][0]["work_item_id"],
+        STORED_WORK_ITEM_ID
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_stored_work_item_shows_the_priority_of_its_label() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let floor: Value = get_floor_with_a_stored_work_item(&test_database).await;
+    let storage_floor: &Value = &floor["line_floors"][DEVELOPMENT_LINE_INDEX]["storage_floor"];
+    assert_eq!(
+        storage_floor["stored_work_items"][0]["priority"],
+        STORED_PRIORITY
+    );
     test_database.drop_schema().await;
 }
 
@@ -919,7 +1181,7 @@ async fn a_stored_work_item_is_on_the_floor_but_not_started() {
     };
     let floor: Value = get_floor_with_a_stored_work_item(&test_database).await;
     assert_eq!(
-        floor["line_floors"][3]["station_floors"][0]["station_state"],
+        floor["line_floors"][DEVELOPMENT_LINE_INDEX]["station_floors"][0]["station_state"],
         "idle"
     );
     assert_eq!(floor["off_floor_work_item_count"], 0);

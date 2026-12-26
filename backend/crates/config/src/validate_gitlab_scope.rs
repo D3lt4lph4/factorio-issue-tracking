@@ -55,14 +55,14 @@ mod tests {
     }
 
     #[test]
-    fn full_paths_are_accepted() {
+    fn the_full_paths_of_groups_and_projects_are_kept() {
         let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
-            groups: paths(&["example-group", "a/b"]),
-            projects: paths(&["a/b/c"]),
+            groups: paths(&["example-group", "acme/sub-group"]),
+            projects: paths(&["acme/clients/haropa"]),
         };
         let gitlab_scope: GitlabScope = validate_gitlab_scope(&written_gitlab_scope).unwrap();
-        assert_eq!(gitlab_scope.groups, ["example-group", "a/b"]);
-        assert_eq!(gitlab_scope.projects, ["a/b/c"]);
+        assert_eq!(gitlab_scope.groups, ["example-group", "acme/sub-group"]);
+        assert_eq!(gitlab_scope.projects, ["acme/clients/haropa"]);
     }
 
     #[test]
@@ -82,7 +82,7 @@ mod tests {
         for invalid_path in ["/group", "group/", "my group", "", "a//b"] {
             let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
                 groups: paths(&[invalid_path]),
-                projects: vec![],
+                ..WrittenGitlabScope::default()
             };
             let configuration_fault: ConfigurationFault =
                 validate_gitlab_scope(&written_gitlab_scope).only_fault();
@@ -97,15 +97,15 @@ mod tests {
     }
 
     #[test]
-    fn a_path_listed_twice_is_rejected() {
+    fn a_project_listed_twice_is_rejected_naming_it_and_its_section() {
         let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
-            groups: vec![],
-            projects: paths(&["a/b", "a/b"]),
+            projects: paths(&["acme/website", "acme/website"]),
+            ..WrittenGitlabScope::default()
         };
         let error_message: String = validate_gitlab_scope(&written_gitlab_scope)
             .only_fault()
             .to_string();
-        assert!(error_message.contains("`a/b`"));
+        assert!(error_message.contains("`acme/website`"));
         assert!(error_message.contains("projects"));
     }
 }

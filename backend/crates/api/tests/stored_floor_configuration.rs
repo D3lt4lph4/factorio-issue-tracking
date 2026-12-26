@@ -36,6 +36,13 @@ use crate::test_database::TestDatabase;
 /// Nothing listens on port 1.
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const WRITTEN_ROUTE: &str = "/api/floor-configuration/written";
+/// The places in `factory.yaml`: the development line, its review step, and the factory added by
+/// `configuration_with_flows_on_a_line`.
+const DEVELOPMENT_LINE_INDEX: usize = 3;
+const REVIEW_STEP_INDEX: usize = 1;
+const ADDED_FACTORY_INDEX: usize = 1;
+/// One step place too few: the fault the checks find in `faulty_document`.
+const NO_PLACE: u32 = 0;
 
 fn repository_file() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml")
@@ -55,7 +62,7 @@ fn configuration_naming_development(line_name: &str) -> WrittenFloorConfiguratio
 /// A configuration that an earlier version could have saved and that the checks refuse: a step without a place.
 fn faulty_document() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines["development"].steps[1].places = 0;
+    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places = NO_PLACE;
     document_of(&written_floor_configuration)
 }
 
@@ -141,19 +148,38 @@ async fn a_database_without_a_saved_configuration_has_no_newest_one() {
 }
 
 #[tokio::test]
-async fn the_newest_configuration_is_the_one_saved_last_exactly_as_written() {
+async fn the_newest_configuration_is_the_one_saved_last() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     let pool: &PgPool = &test_database.pool;
-    floor_configuration::save(pool, "{}").await.unwrap();
-    let document: &str = r#"{"lines": {"zeta": 1, "alpha": 2}}"#;
+    floor_configuration::save(pool, r#"{"saved": "first"}"#)
+        .await
+        .unwrap();
     let last_saved: SavedFloorConfiguration =
-        floor_configuration::save(pool, document).await.unwrap();
-    assert_eq!(last_saved.document, document);
+        floor_configuration::save(pool, r#"{"saved": "last"}"#)
+            .await
+            .unwrap();
     let newest_configuration: Option<SavedFloorConfiguration> =
         floor_configuration::newest(pool).await.unwrap();
     assert_eq!(newest_configuration, Some(last_saved));
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_configuration_is_saved_exactly_as_written() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let document_with_keys_out_of_order: &str = r#"{"lines": {"zeta": 1, "alpha": 2}}"#;
+    let saved_floor_configuration: SavedFloorConfiguration =
+        floor_configuration::save(&test_database.pool, document_with_keys_out_of_order)
+            .await
+            .unwrap();
+    assert_eq!(
+        saved_floor_configuration.document,
+        document_with_keys_out_of_order
+    );
     test_database.drop_schema().await;
 }
 
@@ -162,12 +188,13 @@ async fn saving_a_configuration_keeps_the_earlier_ones() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    for _ in 0..2 {
+    let save_count: i64 = 2;
+    for _ in 0..save_count {
         floor_configuration::save(&test_database.pool, "{}")
             .await
             .unwrap();
     }
-    assert_eq!(saved_configuration_count(&test_database).await, 2);
+    assert_eq!(saved_configuration_count(&test_database).await, save_count);
     test_database.drop_schema().await;
 }
 
@@ -211,7 +238,7 @@ async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() 
 }
 
 #[tokio::test]
-async fn a_first_start_with_a_faulty_file_stops_with_nothing_stored() {
+async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
@@ -243,12 +270,12 @@ async fn a_stored_configuration_that_fails_the_checks_is_served_with_its_faults(
     let (status, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        body["written_floor_configuration"]["lines"]["development"]["steps"][1]["places"],
-        0
+        body["written_floor_configuration"]["lines"]["development"]["steps"][REVIEW_STEP_INDEX]["places"],
+        NO_PLACE
     );
     assert_eq!(
         body["placed_faults"][0]["place"],
-        serde_json::json!(["lines", "development", "steps", 1, "places"])
+        serde_json::json!(["lines", "development", "steps", REVIEW_STEP_INDEX, "places"])
     );
     test_database.drop_schema().await;
 }
@@ -281,10 +308,13 @@ async fn a_start_saves_a_configuration_with_flows_on_its_lines_again_with_them_o
     let app: Router = started_app(&test_database).await;
     let (_, served_configuration): (StatusCode, Value) =
         get(&app, "/api/floor-configuration").await;
-    assert_eq!(served_configuration["factories"][1]["flows"], "up");
+    assert_eq!(
+        served_configuration["factories"][ADDED_FACTORY_INDEX]["flows"],
+        "up"
+    );
     let mut converted_configuration: WrittenFloorConfiguration =
         configuration_with_flows_on_a_line();
-    converted_configuration.written_factories[1].flows = Some("up".to_string());
+    converted_configuration.written_factories[ADDED_FACTORY_INDEX].flows = Some("up".to_string());
     converted_configuration.lines["bugs"].flows = None;
     assert_eq!(
         saved_documents(&test_database).await,
@@ -305,7 +335,11 @@ async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
     for _ in 0..2 {
         let _app: Router = started_app(&test_database).await;
     }
-    assert_eq!(saved_configuration_count(&test_database).await, 2);
+    let earlier_and_converted: i64 = 2;
+    assert_eq!(
+        saved_configuration_count(&test_database).await,
+        earlier_and_converted
+    );
     test_database.drop_schema().await;
 }
 
@@ -313,7 +347,7 @@ async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
 fn faulty_document_with_flows_on_a_line() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration =
         configuration_with_flows_on_a_line();
-    written_floor_configuration.lines["development"].steps[1].places = 0;
+    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places = NO_PLACE;
     document_of(&written_floor_configuration)
 }
 
@@ -328,14 +362,14 @@ async fn a_faulty_configuration_with_flows_on_its_lines_is_served_converted_for_
     let app: Router = started_app(&test_database).await;
     let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
     assert_eq!(
-        body["written_floor_configuration"]["factories"][1]["flows"],
+        body["written_floor_configuration"]["factories"][ADDED_FACTORY_INDEX]["flows"],
         "up"
     );
     let placed_faults: &Vec<Value> = body["placed_faults"].as_array().unwrap();
     assert_eq!(placed_faults.len(), 1, "{placed_faults:?}");
     assert_eq!(
         placed_faults[0]["place"],
-        serde_json::json!(["lines", "development", "steps", 1, "places"])
+        serde_json::json!(["lines", "development", "steps", REVIEW_STEP_INDEX, "places"])
     );
     test_database.drop_schema().await;
 }
@@ -404,23 +438,30 @@ async fn a_saved_configuration_is_answered_validated() {
     let app: Router = started_app(&test_database).await;
     let document: String = document_of(&configuration_naming_development("Renamed"));
     let (_, saved_answer): (StatusCode, Value) = put_document(&app, document).await;
-    assert_eq!(saved_answer["lines"][3]["name"], "Renamed");
+    assert_eq!(
+        saved_answer["lines"][DEVELOPMENT_LINE_INDEX]["name"],
+        "Renamed"
+    );
     let (_, floor_configuration): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
     assert_eq!(saved_answer, floor_configuration);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
-async fn the_next_floor_after_a_save_follows_the_new_configuration() {
+async fn the_floor_no_longer_shows_a_line_once_a_configuration_without_it_is_saved() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     let app: Router = started_app(&test_database).await;
     let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
     written_floor_configuration.lines.shift_remove("bugs");
+    let remaining_line_count: usize = written_floor_configuration.lines.len();
     put_document(&app, document_of(&written_floor_configuration)).await;
     let (_, floor): (StatusCode, Value) = get(&app, "/api/floor").await;
-    assert_eq!(floor["line_floors"].as_array().unwrap().len(), 3);
+    assert_eq!(
+        floor["line_floors"].as_array().unwrap().len(),
+        remaining_line_count
+    );
     test_database.drop_schema().await;
 }
 
@@ -435,7 +476,10 @@ async fn a_saved_configuration_is_the_one_of_the_next_start() {
     let second_app: Router = started_app(&test_database).await;
     let (_, floor_configuration): (StatusCode, Value) =
         get(&second_app, "/api/floor-configuration").await;
-    assert_eq!(floor_configuration["lines"][3]["name"], "Renamed");
+    assert_eq!(
+        floor_configuration["lines"][DEVELOPMENT_LINE_INDEX]["name"],
+        "Renamed"
+    );
     test_database.drop_schema().await;
 }
 
@@ -451,7 +495,7 @@ async fn a_refused_configuration_is_answered_with_its_faults() {
         body["placed_faults"],
         serde_json::json!([{
             "message": "step `Review` of line `development` has places = 0; places must be at least 1",
-            "place": ["lines", "development", "steps", 1, "places"],
+            "place": ["lines", "development", "steps", REVIEW_STEP_INDEX, "places"],
         }])
     );
     test_database.drop_schema().await;
@@ -464,7 +508,11 @@ async fn a_refused_configuration_is_not_stored() {
     };
     let app: Router = started_app(&test_database).await;
     put_document(&app, faulty_document()).await;
-    assert_eq!(saved_configuration_count(&test_database).await, 1);
+    let the_one_imported_at_start: i64 = 1;
+    assert_eq!(
+        saved_configuration_count(&test_database).await,
+        the_one_imported_at_start
+    );
     test_database.drop_schema().await;
 }
 
@@ -522,8 +570,9 @@ async fn the_exported_yaml_read_back_gives_the_configuration_in_force() {
         return;
     };
     let app: Router = started_app(&test_database).await;
+    let name_that_yaml_must_quote: &str = "Renamed: \"now\"";
     let written_floor_configuration: WrittenFloorConfiguration =
-        configuration_naming_development("Renamed: \"now\"");
+        configuration_naming_development(name_that_yaml_must_quote);
     put_document(&app, document_of(&written_floor_configuration)).await;
     let request: Request<Body> = Request::get("/api/floor-configuration/factory.yaml")
         .body(Body::empty())

@@ -13,10 +13,20 @@ mod tests {
     use crate::test_fixtures::*;
 
     #[test]
-    fn closed_state_is_not_open() {
-        let mut work_item: WorkItem = work_item(1);
-        assert!(is_open(&work_item));
-        work_item.state = "closed".to_string();
-        assert!(!is_open(&work_item));
+    fn a_work_item_in_state_opened_is_open() {
+        let opened_work_item: WorkItem = WorkItem {
+            state: "opened".to_string(),
+            ..any_work_item()
+        };
+        assert!(is_open(&opened_work_item));
+    }
+
+    #[test]
+    fn a_work_item_in_state_closed_is_not_open() {
+        let closed_work_item: WorkItem = WorkItem {
+            state: "closed".to_string(),
+            ..any_work_item()
+        };
+        assert!(!is_open(&closed_work_item));
     }
 }

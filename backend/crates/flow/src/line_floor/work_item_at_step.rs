@@ -58,17 +58,12 @@ mod tests {
 
     #[test]
     fn the_days_in_a_step_are_working_days() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::doing"]);
-        let work_item_at_step: WorkItemAtStep<'_> = WorkItemAtStep {
-            work_item_with_history: &without_history(&work_item),
-            step_address: StepAddress {
-                line_index: 0,
-                step_index: 0,
-            },
-            entered_at: december_noon(10),
-            several_steps: false,
-        };
-        // Thursday noon to Monday noon.
-        assert_eq!(work_item_at_step.days_in_step(december_noon(14)), 2.0);
+        let thursday_noon: DateTime<Utc> = december_noon(10);
+        let monday_noon: DateTime<Utc> = december_noon(14);
+        let work_item: WorkItem = any_work_item();
+        let work_item_with_history: WorkItemWithHistory<'_> = without_history(&work_item);
+        let work_item_at_step: WorkItemAtStep<'_> =
+            at_first_step(&work_item_with_history, thursday_noon);
+        assert_eq!(work_item_at_step.days_in_step(monday_noon), 2.0);
     }
 }

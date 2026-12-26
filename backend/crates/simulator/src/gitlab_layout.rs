@@ -169,6 +169,11 @@ mod tests {
             simulated_lines[FUNCTIONAL_LINE_INDEX].fed_line_index,
             Some(DEVELOPMENT_LINE_INDEX)
         );
+    }
+
+    #[test]
+    fn a_line_that_ends_feeds_no_line() {
+        let simulated_lines: Vec<SimulatedLine> = example_layout().simulated_lines;
         assert_eq!(simulated_lines[DEVELOPMENT_LINE_INDEX].fed_line_index, None);
     }
 
@@ -181,12 +186,20 @@ mod tests {
     #[test]
     fn a_configured_group_is_known() {
         assert!(example_layout().knows_group("example-group"));
-        assert!(!example_layout().knows_group("other"));
+    }
+
+    #[test]
+    fn a_group_that_is_not_configured_is_unknown() {
+        assert!(!example_layout().knows_group("other-group"));
     }
 
     #[test]
     fn a_repository_is_a_known_project() {
         assert!(example_layout().knows_project("example-group/repo-web"));
+    }
+
+    #[test]
+    fn a_project_that_is_neither_of_a_line_nor_a_repository_is_unknown() {
         assert!(!example_layout().knows_project("example-group/other"));
     }
 

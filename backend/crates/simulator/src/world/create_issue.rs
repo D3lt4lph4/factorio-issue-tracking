@@ -43,15 +43,13 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{example_now, issue_created_at};
+    use crate::test_fixtures::{empty_world, example_issue};
 
     #[test]
     fn issues_are_numbered_within_their_project() {
-        let mut world: World = World::new(1);
-        let issue_iids: [i64; 3] = ["g/p", "g/q", "g/p"].map(|project_path| {
-            let issue_id: i64 = issue_created_at(example_now())
-                .in_project(project_path)
-                .add_to(&mut world);
+        let mut world: World = empty_world();
+        let issue_iids: [i64; 3] = ["acme/app", "acme/site", "acme/app"].map(|project_path| {
+            let issue_id: i64 = example_issue().in_project(project_path).add_to(&mut world);
             world.issue(issue_id).iid
         });
         assert_eq!(issue_iids, [1, 1, 2]);
@@ -59,20 +57,18 @@ mod tests {
 
     #[test]
     fn an_issue_is_found_by_its_project_and_number() {
-        let mut world: World = World::new(1);
-        let issue_id: i64 = issue_created_at(example_now())
-            .in_project("g/p")
-            .add_to(&mut world);
-        let found_issue: &Issue = world.issue_in_project("g/p", 1).unwrap();
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().in_project("acme/app").add_to(&mut world);
+        let issue_iid: i64 = world.issue(issue_id).iid;
+        let found_issue: &Issue = world.issue_in_project("acme/app", issue_iid).unwrap();
         assert_eq!(found_issue.id, issue_id);
     }
 
     #[test]
     fn no_issue_is_found_under_a_number_not_given_yet() {
-        let mut world: World = World::new(1);
-        issue_created_at(example_now())
-            .in_project("g/p")
-            .add_to(&mut world);
-        assert!(world.issue_in_project("g/p", 2).is_none());
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().in_project("acme/app").add_to(&mut world);
+        let next_issue_iid: i64 = world.issue(issue_id).iid + 1;
+        assert!(world.issue_in_project("acme/app", next_issue_iid).is_none());
     }
 }

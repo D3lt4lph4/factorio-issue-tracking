@@ -20,7 +20,8 @@ mod tests {
     #[tokio::test]
     async fn the_cause_of_a_refused_connection_is_told() {
         // Nothing listens on port 1.
-        let error: reqwest::Error = reqwest::get("http://127.0.0.1:1/").await.unwrap_err();
+        let unanswered_url: &str = "http://127.0.0.1:1/";
+        let error: reqwest::Error = reqwest::get(unanswered_url).await.unwrap_err();
         let text: String = error_with_causes(&error);
         assert!(text.starts_with(&error.to_string()));
         assert!(text.contains("tcp connect error"), "{text}");

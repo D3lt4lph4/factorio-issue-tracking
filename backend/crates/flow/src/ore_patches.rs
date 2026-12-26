@@ -99,16 +99,11 @@ mod tests {
             .collect()
     }
 
-    fn in_project(work_item_id: i64, project_path: &str) -> WorkItem {
-        work_item(work_item_id)
-            .labelled(&["cat::support"])
-            .in_project(project_path)
-    }
-
     fn read_groups() -> Vec<String> {
         vec!["acme/product".to_string()]
     }
 
+    /// The patches of these work items, all of them ore, read through `read_groups`.
     fn patches_of(ore_work_items: &[WorkItem]) -> Vec<OrePatch> {
         let ore_work_items_with_history: Vec<WorkItemWithHistory> =
             ore_work_items.iter().map(without_history).collect();
@@ -117,44 +112,45 @@ mod tests {
 
     #[test]
     fn a_work_item_is_in_the_patch_of_the_subgroup_of_its_project() {
-        let work_items: [WorkItem; 2] = [
-            in_project(1, "acme/product/mobile/app"),
-            in_project(2, "acme/product/mobile/docker/app-image"),
-        ];
-        let ore_patches: Vec<OrePatch> = patches_of(&work_items);
+        let ore_patches: Vec<OrePatch> = patches_of(&[
+            any_work_item().in_project("acme/product/mobile/app"),
+            any_work_item().in_project("acme/product/mobile/docker/app-image"),
+        ]);
         assert_eq!(names_and_counts(&ore_patches), vec![("mobile", 2)]);
     }
 
     #[test]
     fn a_project_directly_in_the_group_is_its_own_patch() {
-        let work_item: WorkItem = in_project(1, "acme/product/roadmap");
-        let ore_patches: Vec<OrePatch> = patches_of(&[work_item]);
+        let ore_patches: Vec<OrePatch> =
+            patches_of(&[any_work_item().in_project("acme/product/roadmap")]);
         assert_eq!(names_and_counts(&ore_patches), vec![("roadmap", 1)]);
     }
 
     #[test]
     fn a_project_inside_no_read_group_is_a_patch_named_by_its_full_path() {
-        let work_items: [WorkItem; 2] = [
-            in_project(1, "other/tools/api"),
-            // Only whole path segments count: `acme/products` is not inside `acme/product`.
-            in_project(2, "acme/products/app"),
-        ];
-        let ore_patches: Vec<OrePatch> = patches_of(&work_items);
+        let ore_patches: Vec<OrePatch> =
+            patches_of(&[any_work_item().in_project("other/tools/api")]);
+        assert_eq!(names_and_counts(&ore_patches), vec![("other/tools/api", 1)]);
+    }
+
+    #[test]
+    fn a_project_whose_path_only_starts_with_the_letters_of_a_read_group_is_not_inside_it() {
+        let ore_patches: Vec<OrePatch> =
+            patches_of(&[any_work_item().in_project("acme/products/app")]);
         assert_eq!(
             names_and_counts(&ore_patches),
-            vec![("acme/products/app", 1), ("other/tools/api", 1)]
+            vec![("acme/products/app", 1)]
         );
     }
 
     #[test]
-    fn the_largest_group_patch_comes_first_then_by_name() {
-        let work_items: [WorkItem; 4] = [
-            in_project(1, "acme/product/web/front"),
-            in_project(2, "acme/product/roadmap"),
-            in_project(3, "acme/product/web/api"),
-            in_project(4, "acme/product/mobile/app"),
-        ];
-        let ore_patches: Vec<OrePatch> = patches_of(&work_items);
+    fn the_largest_patch_comes_first_then_by_name() {
+        let ore_patches: Vec<OrePatch> = patches_of(&[
+            any_work_item().in_project("acme/product/web/front"),
+            any_work_item().in_project("acme/product/roadmap"),
+            any_work_item().in_project("acme/product/web/api"),
+            any_work_item().in_project("acme/product/mobile/app"),
+        ]);
         assert_eq!(
             names_and_counts(&ore_patches),
             vec![("web", 2), ("mobile", 1), ("roadmap", 1)]
@@ -162,16 +158,25 @@ mod tests {
     }
 
     #[test]
-    fn a_group_patch_lists_its_work_items_the_longest_untouched_first() {
-        let recent: WorkItem =
-            in_project(1, "acme/product/web/front").last_touched_on(december(10));
-        let old: WorkItem = in_project(2, "acme/product/web/api").last_touched_on(december(8));
-        let ore_patches: Vec<OrePatch> = patches_of(&[recent, old]);
-        assert_eq!(work_item_ids(&ore_patches[0].stray_work_items), vec![2, 1]);
+    fn a_patch_lists_its_work_items_the_longest_untouched_first() {
+        let work_item_touched_last: WorkItem = any_work_item()
+            .in_project("acme/product/web/front")
+            .last_touched_on(december(10));
+        let longest_untouched_work_item: WorkItem = any_work_item()
+            .in_project("acme/product/web/api")
+            .last_touched_on(december(8));
+        let expected_ids: Vec<i64> =
+            vec![longest_untouched_work_item.id, work_item_touched_last.id];
+        let ore_patches: Vec<OrePatch> =
+            patches_of(&[work_item_touched_last, longest_untouched_work_item]);
+        assert_eq!(
+            work_item_ids(&ore_patches[0].stray_work_items),
+            expected_ids
+        );
     }
 
     #[test]
-    fn no_work_item_gives_no_group_patch() {
+    fn without_ore_there_is_no_patch() {
         assert!(patches_of(&[]).is_empty());
     }
 
@@ -183,33 +188,8 @@ mod tests {
 
     #[test]
     fn a_project_at_the_path_of_a_read_group_is_named_from_the_group_around_it() {
-        let groups: [String; 2] = ["acme".to_string(), "acme/product".to_string()];
-        assert_eq!(patch_name(&groups, "acme/product"), "product");
-    }
-
-    #[test]
-    fn the_ore_is_one_patch_per_subgroup_or_project_of_the_read_group() {
-        let mut floor_configuration: FloorConfiguration = floor_configuration_with_categories();
-        floor_configuration.gitlab.groups = vec!["acme/product".to_string()];
-        let work_items: [WorkItem; 4] = [
-            work_item(1)
-                .labelled(&["cat::support"])
-                .in_project("acme/product/mobile/app"),
-            work_item(2).in_project("acme/product/mobile/proxy"),
-            work_item(3)
-                .labelled(&["cat::prospection"])
-                .in_project("acme/product/roadmap"),
-            // Spilled beside dev: in no patch.
-            work_item(4)
-                .labelled(&["cat::dev"])
-                .in_project("acme/product/mobile/app"),
-        ];
-        let floor_snapshot: FloorSnapshot =
-            floor_snapshot_of(&floor_configuration, &synced_work_items(&work_items));
-        assert_eq!(
-            work_item_ids_per_patch(&floor_snapshot),
-            vec![("mobile", vec![1, 2]), ("roadmap", vec![3])]
-        );
+        let nested_groups: [String; 2] = ["acme".to_string(), "acme/product".to_string()];
+        assert_eq!(patch_name(&nested_groups, "acme/product"), "product");
     }
 
     fn work_item_ids_per_patch(floor_snapshot: &FloorSnapshot) -> Vec<(&str, Vec<i64>)> {
@@ -226,30 +206,59 @@ mod tests {
     }
 
     #[test]
-    fn every_other_open_work_item_on_no_line_is_ore() {
-        let work_items: [WorkItem; 7] = [
-            work_item(1).labelled(&["cat::support"]),
-            work_item(2).labelled(&["cat::support"]),
-            work_item(3),
-            work_item(4).labelled(&["cat::prospection"]),
-            // Spilled, on a line, closed: no ore.
-            work_item(5).labelled(&["cat::dev"]),
-            work_item(6).labelled(&["ops::doing"]),
-            work_item(7)
-                .labelled(&["cat::support"])
-                .closed_on(december(8)),
-        ];
+    fn the_ore_is_one_patch_per_subgroup_or_project_of_the_read_group() {
+        const OF_MOBILE_APP_ID: i64 = 1;
+        const OF_MOBILE_PROXY_ID: i64 = 2;
+        const OF_ROADMAP_ID: i64 = 3;
+
+        let mut floor_configuration: FloorConfiguration = floor_configuration_with_categories();
+        floor_configuration.gitlab.groups = read_groups();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &floor_configuration_with_categories(),
-            &synced_work_items(&work_items),
+            &floor_configuration,
+            &synced_work_items(&[
+                work_item(OF_MOBILE_APP_ID).in_project("acme/product/mobile/app"),
+                work_item(OF_MOBILE_PROXY_ID).in_project("acme/product/mobile/proxy"),
+                work_item(OF_ROADMAP_ID).in_project("acme/product/roadmap"),
+            ]),
         );
         assert_eq!(
             work_item_ids_per_patch(&floor_snapshot),
-            vec![("group/project", vec![1, 2, 3, 4])]
+            vec![
+                ("mobile", vec![OF_MOBILE_APP_ID, OF_MOBILE_PROXY_ID]),
+                ("roadmap", vec![OF_ROADMAP_ID])
+            ]
         );
-        assert_eq!(floor_snapshot.ore_patches[0].work_item_count, 4);
-        // Spilled and ore together.
-        assert_eq!(floor_snapshot.off_floor_work_item_count, 5);
+    }
+
+    #[test]
+    fn only_the_open_work_items_on_no_line_that_no_line_spilled_are_ore() {
+        const WITHOUT_LABEL_ID: i64 = 1;
+        const OF_NO_LINE_CATEGORY_ID: i64 = 2;
+        const SPILLED_ID: i64 = 3;
+        const ON_LINE_ID: i64 = 4;
+        const CLOSED_ID: i64 = 5;
+
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
+            &floor_configuration_with_categories(),
+            &synced_work_items(&[
+                work_item(WITHOUT_LABEL_ID),
+                work_item(OF_NO_LINE_CATEGORY_ID).labelled(&["cat::support"]),
+                work_item(SPILLED_ID).labelled(&["cat::dev"]),
+                work_item(ON_LINE_ID).labelled(&["ops::doing"]),
+                work_item(CLOSED_ID)
+                    .labelled(&["cat::support"])
+                    .closed_on(december(8)),
+            ]),
+        );
+        let ore_work_item_ids: Vec<i64> = floor_snapshot
+            .ore_patches
+            .iter()
+            .flat_map(|ore_patch| work_item_ids(&ore_patch.stray_work_items))
+            .collect();
+        assert_eq!(
+            ore_work_item_ids,
+            vec![WITHOUT_LABEL_ID, OF_NO_LINE_CATEGORY_ID]
+        );
     }
 
     /// Two work items on no line, on a floor that does not show the ore.
@@ -258,8 +267,10 @@ mod tests {
             ore_factory_name: None,
             ..floor_configuration_with_categories()
         };
-        let work_items: [WorkItem; 2] = [work_item(1).labelled(&["cat::support"]), work_item(2)];
-        floor_snapshot_of(&floor_configuration, &synced_work_items(&work_items))
+        floor_snapshot_of(
+            &floor_configuration,
+            &synced_work_items(&[any_work_item(), any_work_item()]),
+        )
     }
 
     #[test]

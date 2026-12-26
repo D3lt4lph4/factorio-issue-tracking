@@ -30,7 +30,8 @@ mod tests {
     fn a_literal_prefix_followed_by_digits_is_understood() {
         let task_identifier_shape: TaskIdentifierShape =
             TaskIdentifierShape::from_pattern("TASK-\\d+").unwrap();
-        assert_eq!(task_identifier_shape.identifier(42), "TASK-42");
+        let task_number: u32 = 42;
+        assert_eq!(task_identifier_shape.identifier(task_number), "TASK-42");
     }
 
     #[test]
@@ -50,6 +51,6 @@ mod tests {
 
     #[test]
     fn a_pattern_without_digits_is_not_understood() {
-        assert_eq!(TaskIdentifierShape::from_pattern("nothing"), None);
+        assert_eq!(TaskIdentifierShape::from_pattern("TASK-"), None);
     }
 }

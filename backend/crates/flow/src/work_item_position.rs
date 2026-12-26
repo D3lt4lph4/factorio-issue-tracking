@@ -135,6 +135,36 @@ mod tests {
     use super::*;
     use crate::test_fixtures::*;
 
+    /// Where a work item is that carries these labels since its creation.
+    fn position_with_labels(
+        floor_configuration: &FloorConfiguration,
+        labels: &[&str],
+    ) -> WorkItemPosition {
+        work_item_position(floor_configuration, &any_work_item().labelled(labels), &[])
+    }
+
+    /// The position at the step, of a work item that carries its label since its creation and that of no other step.
+    fn at_step_since_creation(step_address: StepAddress) -> WorkItemPosition {
+        WorkItemPosition::AtStep {
+            step_address,
+            entered_at: any_work_item().created_at,
+            several_steps: false,
+        }
+    }
+
+    /// The position in the storage of the line, of a work item that carries its label since its creation.
+    fn stored_since_creation(
+        floor_configuration: &FloorConfiguration,
+        line_key: &str,
+    ) -> WorkItemPosition {
+        WorkItemPosition::InStorage {
+            line_index: line_in(floor_configuration, line_key).line_index,
+            entered_at: any_work_item().created_at,
+        }
+    }
+
+    /// `spec` (step `spec::draft`, exit `spec::no-dev`) feeds `dev` (storage `dev::backlog`, steps `dev::doing` and
+    /// `dev::review`).
     fn spec_and_two_step_dev_floor_configuration() -> FloorConfiguration {
         floor_configuration(vec![
             line("spec")
@@ -148,50 +178,41 @@ mod tests {
         ])
     }
 
+    /// The position in the only exit of `spec`, in the configurations that have one.
+    fn in_exit_of_spec(floor_configuration: &FloorConfiguration) -> WorkItemPosition {
+        let spec_configured_line: ConfiguredLine<'_> = line_in(floor_configuration, "spec");
+        WorkItemPosition::InExit {
+            line_index: spec_configured_line.line_index,
+            exit_index: spec_configured_line.exit_index("spec::no-dev"),
+        }
+    }
+
     #[test]
     fn a_work_item_with_one_step_label_is_at_that_step() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::review", "bug"]);
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
-            work_item_position(
-                &spec_and_two_step_dev_floor_configuration(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::AtStep {
-                step_address: StepAddress {
-                    line_index: 1,
-                    step_index: 1
-                },
-                entered_at: work_item.created_at,
-                several_steps: false,
-            }
+            position_with_labels(&floor_configuration, &["dev::review", "unrelated"]),
+            at_step_since_creation(
+                line_in(&floor_configuration, "dev").step_address("dev::review")
+            )
         );
     }
 
     #[test]
-    fn a_work_item_with_an_exit_label_is_in_that_exit() {
-        let work_item: WorkItem = work_item(1).labelled(&["spec::no-dev", "spec::draft"]);
+    fn an_exit_label_wins_over_a_step_label() {
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
-            work_item_position(
-                &spec_and_two_step_dev_floor_configuration(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::InExit {
-                line_index: 0,
-                exit_index: 0
-            }
+            position_with_labels(&floor_configuration, &["spec::no-dev", "spec::draft"]),
+            in_exit_of_spec(&floor_configuration)
         );
     }
 
     #[test]
     fn a_work_item_with_no_label_of_a_line_is_off_the_floor() {
-        let work_item: WorkItem = work_item(1).labelled(&["bug", "priority::high"]);
         assert_eq!(
-            work_item_position(
+            position_with_labels(
                 &spec_and_two_step_dev_floor_configuration(),
-                &work_item,
-                &[]
+                &["unrelated", "priority::high"]
             ),
             WorkItemPosition::OffFloor
         );
@@ -199,16 +220,18 @@ mod tests {
 
     #[test]
     fn a_work_item_with_the_storage_label_alone_is_stored_since_the_label_was_added() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::backlog", "priority::2"]);
-        let into_storage: LabelChange = added(1, "dev::backlog", december(9));
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let work_item: WorkItem = any_work_item().labelled(&["dev::backlog"]);
+        let label_change_into_storage: LabelChange =
+            added(work_item.id, "dev::backlog", december(9));
         assert_eq!(
             work_item_position(
-                &spec_and_two_step_dev_floor_configuration(),
+                &floor_configuration,
                 &work_item,
-                &[&into_storage]
+                &[&label_change_into_storage]
             ),
             WorkItemPosition::InStorage {
-                line_index: 1,
+                line_index: line_in(&floor_configuration, "dev").line_index,
                 entered_at: december(9)
             }
         );
@@ -216,49 +239,38 @@ mod tests {
 
     #[test]
     fn a_step_label_wins_over_the_storage_label() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::backlog", "spec::draft"]);
-        assert!(matches!(
-            work_item_position(
-                &spec_and_two_step_dev_floor_configuration(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::AtStep { .. }
-        ));
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["dev::backlog", "spec::draft"]),
+            at_step_since_creation(
+                line_in(&floor_configuration, "spec").step_address("spec::draft")
+            )
+        );
     }
 
     #[test]
     fn an_exit_label_wins_over_the_storage_label() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::backlog", "spec::no-dev"]);
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
-            work_item_position(
-                &spec_and_two_step_dev_floor_configuration(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::InExit {
-                line_index: 0,
-                exit_index: 0
-            }
+            position_with_labels(&floor_configuration, &["dev::backlog", "spec::no-dev"]),
+            in_exit_of_spec(&floor_configuration)
         );
     }
 
     #[test]
     fn two_step_labels_place_the_work_item_at_the_most_recent() {
-        let work_item: WorkItem = work_item(1).labelled(&["spec::draft", "dev::doing"]);
-        let into_draft: LabelChange = added(1, "spec::draft", december(9));
-        let into_doing: LabelChange = added(1, "dev::doing", december(8));
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let work_item: WorkItem = any_work_item().labelled(&["spec::draft", "dev::doing"]);
+        let label_change_into_doing: LabelChange = added(work_item.id, "dev::doing", december(8));
+        let label_change_into_draft: LabelChange = added(work_item.id, "spec::draft", december(9));
         assert_eq!(
             work_item_position(
-                &spec_and_two_step_dev_floor_configuration(),
+                &floor_configuration,
                 &work_item,
-                &[&into_draft, &into_doing]
+                &[&label_change_into_draft, &label_change_into_doing]
             ),
             WorkItemPosition::AtStep {
-                step_address: StepAddress {
-                    line_index: 0,
-                    step_index: 0
-                },
+                step_address: line_in(&floor_configuration, "spec").step_address("spec::draft"),
                 entered_at: december(9),
                 several_steps: true,
             }
@@ -283,212 +295,169 @@ mod tests {
 
     #[test]
     fn on_a_line_with_a_category_the_step_label_and_the_category_place_the_work_item() {
-        let work_item: WorkItem = work_item(1).labelled(&["cat::dev", "dev::doing"]);
-        assert!(matches!(
-            work_item_position(
-                &floor_configuration_with_a_line_without_category(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::AtStep {
-                step_address: StepAddress {
-                    line_index: 2,
-                    step_index: 0
-                },
-                ..
-            }
-        ));
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_a_line_without_category();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["cat::dev", "dev::doing"]),
+            at_step_since_creation(line_in(&floor_configuration, "dev").step_address("dev::doing"))
+        );
     }
 
     #[test]
     fn on_a_line_with_a_category_the_step_label_alone_does_not_place_the_work_item() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::doing"]);
         assert_eq!(
-            work_item_position(
+            position_with_labels(
                 &floor_configuration_with_a_line_without_category(),
-                &work_item,
-                &[]
+                &["dev::doing"]
             ),
             WorkItemPosition::OffFloor
+        );
+    }
+
+    #[test]
+    fn on_a_line_with_a_category_the_storage_label_and_the_category_store_the_work_item() {
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_a_line_without_category();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["cat::dev", "dev::backlog"]),
+            stored_since_creation(&floor_configuration, "dev")
         );
     }
 
     #[test]
     fn on_a_line_with_a_category_the_storage_label_alone_does_not_store_the_work_item() {
         assert_eq!(
-            work_item_position(
+            position_with_labels(
                 &floor_configuration_with_a_line_without_category(),
-                &work_item(1).labelled(&["dev::backlog"]),
-                &[]
+                &["dev::backlog"]
             ),
             WorkItemPosition::OffFloor
         );
-        assert!(matches!(
-            work_item_position(
-                &floor_configuration_with_a_line_without_category(),
-                &work_item(2).labelled(&["cat::dev", "dev::backlog"]),
-                &[]
-            ),
-            WorkItemPosition::InStorage { line_index: 2, .. }
-        ));
+    }
+
+    #[test]
+    fn on_a_line_with_a_category_the_exit_label_and_the_category_count_in_the_exit() {
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_a_line_without_category();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["cat::spec", "spec::no-dev"]),
+            in_exit_of_spec(&floor_configuration)
+        );
     }
 
     #[test]
     fn on_a_line_with_a_category_the_exit_label_alone_does_not_count_in_the_exit() {
         assert_eq!(
-            work_item_position(
+            position_with_labels(
                 &floor_configuration_with_a_line_without_category(),
-                &work_item(1).labelled(&["spec::no-dev"]),
-                &[]
+                &["spec::no-dev"]
             ),
             WorkItemPosition::OffFloor
-        );
-        assert_eq!(
-            work_item_position(
-                &floor_configuration_with_a_line_without_category(),
-                &work_item(2).labelled(&["cat::spec", "spec::no-dev"]),
-                &[]
-            ),
-            WorkItemPosition::InExit {
-                line_index: 0,
-                exit_index: 0
-            }
         );
     }
 
     #[test]
     fn on_a_line_without_a_category_the_step_label_alone_places_the_work_item() {
-        let work_item: WorkItem = work_item(1).labelled(&["split::todo"]);
-        assert!(matches!(
-            work_item_position(
-                &floor_configuration_with_a_line_without_category(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::AtStep {
-                step_address: StepAddress {
-                    line_index: 1,
-                    step_index: 0
-                },
-                ..
-            }
-        ));
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_a_line_without_category();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["split::todo"]),
+            at_step_since_creation(
+                line_in(&floor_configuration, "split").step_address("split::todo")
+            )
+        );
     }
 
     #[test]
     fn a_step_label_without_its_category_does_not_count_as_a_second_step() {
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_a_line_without_category();
         // The category of spec and a step of each line: only the step of spec places the item.
         let work_item: WorkItem =
-            work_item(1).labelled(&["cat::spec", "spec::draft", "dev::doing"]);
-        let into_doing: LabelChange = added(1, "dev::doing", december(9));
+            any_work_item().labelled(&["cat::spec", "spec::draft", "dev::doing"]);
+        let label_change_into_doing: LabelChange = added(work_item.id, "dev::doing", december(9));
         assert_eq!(
             work_item_position(
-                &floor_configuration_with_a_line_without_category(),
+                &floor_configuration,
                 &work_item,
-                &[&into_doing]
+                &[&label_change_into_doing]
             ),
-            WorkItemPosition::AtStep {
-                step_address: StepAddress {
-                    line_index: 0,
-                    step_index: 0
-                },
-                entered_at: work_item.created_at,
-                several_steps: false,
-            }
+            at_step_since_creation(
+                line_in(&floor_configuration, "spec").step_address("spec::draft")
+            )
         );
     }
 
     #[test]
     fn a_work_item_that_is_only_a_bug_is_on_the_bugs_line() {
-        let work_item: WorkItem = work_item(1).labelled(&["kind::bug", "bug::new"]);
-        assert!(matches!(
-            work_item_position(&bugs_dev_and_support_floor_configuration(), &work_item, &[]),
-            WorkItemPosition::InStorage { line_index: 0, .. }
-        ));
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["kind::bug", "bug::new"]),
+            stored_since_creation(&floor_configuration, "bugs")
+        );
     }
 
     #[test]
     fn a_bug_carrying_the_category_of_another_line_is_not_on_the_bugs_line() {
         // A development ticket that is also a bug: its `bug::new` label does not store it with the bugs.
-        let work_item: WorkItem = work_item(1).labelled(&["kind::bug", "cat::dev", "bug::new"]);
         assert_eq!(
-            work_item_position(&bugs_dev_and_support_floor_configuration(), &work_item, &[]),
+            position_with_labels(
+                &bugs_dev_and_support_floor_configuration(),
+                &["kind::bug", "cat::dev", "bug::new"]
+            ),
             WorkItemPosition::OffFloor
         );
     }
 
     #[test]
     fn a_bug_carrying_the_category_of_another_line_is_at_its_step_on_that_line() {
-        let work_item: WorkItem = work_item(1).labelled(&["kind::bug", "cat::dev", "dev::doing"]);
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
         assert_eq!(
-            work_item_position(&bugs_dev_and_support_floor_configuration(), &work_item, &[]),
-            WorkItemPosition::AtStep {
-                step_address: StepAddress {
-                    line_index: 1,
-                    step_index: 0
-                },
-                entered_at: work_item.created_at,
-                several_steps: false,
-            }
+            position_with_labels(
+                &floor_configuration,
+                &["kind::bug", "cat::dev", "dev::doing"]
+            ),
+            at_step_since_creation(line_in(&floor_configuration, "dev").step_address("dev::doing"))
+        );
+    }
+
+    // dev and support share the step label `dev::go-prod`.
+
+    #[test]
+    fn a_support_request_at_the_step_shared_with_dev_is_on_the_support_line() {
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        // It waits for the release that fixes it.
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["cat::support", "dev::go-prod"]),
+            at_step_since_creation(
+                line_in(&floor_configuration, "support").step_address("dev::go-prod")
+            )
         );
     }
 
     #[test]
-    fn a_step_label_shared_by_two_lines_places_the_work_item_on_the_line_of_its_category() {
-        let step_of: fn(&[&str]) -> Option<StepAddress> = |labels: &[&str]| match work_item_position(
-            &bugs_dev_and_support_floor_configuration(),
-            &work_item(1).labelled(labels),
-            &[],
-        ) {
-            WorkItemPosition::AtStep {
-                step_address,
-                several_steps,
-                ..
-            } => {
-                assert!(!several_steps);
-                Some(step_address)
-            }
-            _ => None,
-        };
-        // A support request waiting for the release that fixes it.
+    fn a_development_at_the_step_shared_with_support_is_on_the_dev_line() {
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
         assert_eq!(
-            step_of(&["cat::support", "dev::go-prod"]),
-            Some(StepAddress {
-                line_index: 2,
-                step_index: 1
-            })
-        );
-        assert_eq!(
-            step_of(&["cat::dev", "dev::go-prod"]),
-            Some(StepAddress {
-                line_index: 1,
-                step_index: 1
-            })
-        );
-        // Both categories: the first of the two lines in file order.
-        assert_eq!(
-            step_of(&["cat::support", "cat::dev", "dev::go-prod"]),
-            Some(StepAddress {
-                line_index: 1,
-                step_index: 1
-            })
+            position_with_labels(&floor_configuration, &["cat::dev", "dev::go-prod"]),
+            at_step_since_creation(
+                line_in(&floor_configuration, "dev").step_address("dev::go-prod")
+            )
         );
     }
 
-    fn belt_of(work_item: &WorkItem) -> Option<usize> {
-        match work_item_position(&support_belts_floor_configuration(), work_item, &[]) {
-            WorkItemPosition::AtStep {
-                step_address,
-                several_steps,
-                ..
-            } => {
-                // One line only takes the item, although three carry the label.
-                assert!(!several_steps);
-                Some(step_address.line_index)
-            }
-            WorkItemPosition::InStorage { line_index, .. } => Some(line_index),
-            _ => None,
-        }
+    #[test]
+    fn a_work_item_of_both_categories_at_a_shared_step_is_on_the_first_line_in_file_order() {
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        assert_eq!(
+            position_with_labels(
+                &floor_configuration,
+                &["cat::support", "cat::dev", "dev::go-prod"]
+            ),
+            at_step_since_creation(
+                line_in(&floor_configuration, "dev").step_address("dev::go-prod")
+            )
+        );
     }
 
     /// dev names the category `cat::dev` and parks `dev::stale`, then `waiting::client`; ops names no category and parks `ops::later`.
@@ -506,82 +475,74 @@ mod tests {
         ])
     }
 
-    #[test]
-    fn a_work_item_with_the_category_and_the_parked_label_of_a_line_is_parked_on_it() {
-        let work_item: WorkItem = work_item(1).labelled(&["cat::dev", "dev::stale"]);
-        assert_eq!(
-            work_item_position(
-                &floor_configuration_with_three_parked_tanks(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::Parked {
-                line_index: 0,
-                parked_tank_index: 0
-            }
-        );
-    }
-
-    #[test]
-    fn the_parked_label_wins_over_a_step_or_storage_label_of_the_line() {
-        let at_step: WorkItem = work_item(1).labelled(&["cat::dev", "dev::stale", "dev::doing"]);
-        let stored: WorkItem = work_item(2).labelled(&["cat::dev", "dev::stale", "dev::backlog"]);
-        for work_item in [at_step, stored] {
-            assert_eq!(
-                work_item_position(
-                    &floor_configuration_with_three_parked_tanks(),
-                    &work_item,
-                    &[]
-                ),
-                WorkItemPosition::Parked {
-                    line_index: 0,
-                    parked_tank_index: 0
-                }
-            );
+    /// The position in the parked tank of that label.
+    fn parked_in_tank(configured_line: ConfiguredLine, parked_label: &str) -> WorkItemPosition {
+        WorkItemPosition::Parked {
+            line_index: configured_line.line_index,
+            parked_tank_index: configured_line.parked_tank_index(parked_label),
         }
     }
 
     #[test]
-    fn a_work_item_with_the_label_of_the_second_tank_of_a_line_is_parked_in_that_tank() {
-        let work_item: WorkItem = work_item(1).labelled(&["cat::dev", "waiting::client"]);
+    fn a_work_item_with_the_category_and_the_parked_label_of_a_line_is_parked_on_it() {
+        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
         assert_eq!(
-            work_item_position(
-                &floor_configuration_with_three_parked_tanks(),
-                &work_item,
-                &[]
+            position_with_labels(&floor_configuration, &["cat::dev", "dev::stale"]),
+            parked_in_tank(line_in(&floor_configuration, "dev"), "dev::stale")
+        );
+    }
+
+    #[test]
+    fn the_parked_label_wins_over_a_step_label_of_the_line() {
+        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        assert_eq!(
+            position_with_labels(
+                &floor_configuration,
+                &["cat::dev", "dev::stale", "dev::doing"]
             ),
-            WorkItemPosition::Parked {
-                line_index: 0,
-                parked_tank_index: 1
-            }
+            parked_in_tank(line_in(&floor_configuration, "dev"), "dev::stale")
+        );
+    }
+
+    #[test]
+    fn the_parked_label_wins_over_the_storage_label_of_the_line() {
+        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        assert_eq!(
+            position_with_labels(
+                &floor_configuration,
+                &["cat::dev", "dev::stale", "dev::backlog"]
+            ),
+            parked_in_tank(line_in(&floor_configuration, "dev"), "dev::stale")
+        );
+    }
+
+    #[test]
+    fn a_work_item_with_the_label_of_the_second_tank_of_a_line_is_parked_in_that_tank() {
+        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        assert_eq!(
+            position_with_labels(&floor_configuration, &["cat::dev", "waiting::client"]),
+            parked_in_tank(line_in(&floor_configuration, "dev"), "waiting::client")
         );
     }
 
     #[test]
     fn a_work_item_with_the_labels_of_two_tanks_of_a_line_is_parked_in_the_first() {
-        let work_item: WorkItem =
-            work_item(1).labelled(&["waiting::client", "cat::dev", "dev::stale"]);
+        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
         assert_eq!(
-            work_item_position(
-                &floor_configuration_with_three_parked_tanks(),
-                &work_item,
-                &[]
+            position_with_labels(
+                &floor_configuration,
+                &["waiting::client", "cat::dev", "dev::stale"]
             ),
-            WorkItemPosition::Parked {
-                line_index: 0,
-                parked_tank_index: 0
-            }
+            parked_in_tank(line_in(&floor_configuration, "dev"), "dev::stale")
         );
     }
 
     #[test]
     fn the_parked_label_without_the_category_of_the_line_parks_nothing() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::stale"]);
         assert_eq!(
-            work_item_position(
+            position_with_labels(
                 &floor_configuration_with_three_parked_tanks(),
-                &work_item,
-                &[]
+                &["dev::stale"]
             ),
             WorkItemPosition::OffFloor
         );
@@ -589,94 +550,150 @@ mod tests {
 
     #[test]
     fn a_line_naming_no_category_parks_on_its_parked_label_alone() {
-        let work_item: WorkItem = work_item(1).labelled(&["ops::later"]);
+        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
         assert_eq!(
-            work_item_position(
-                &floor_configuration_with_three_parked_tanks(),
-                &work_item,
-                &[]
-            ),
-            WorkItemPosition::Parked {
-                line_index: 1,
-                parked_tank_index: 0
+            position_with_labels(&floor_configuration, &["ops::later"]),
+            parked_in_tank(line_in(&floor_configuration, "ops"), "ops::later")
+        );
+    }
+
+    // The three support belts share the category `cat::support`, the storage and the step.
+
+    fn support_request_of_haropa(step_storage_or_parked_label: &str) -> WorkItem {
+        any_work_item().labelled(&["cat::support", step_storage_or_parked_label, "Haropa"])
+    }
+
+    fn support_request_of_nobody(step_storage_or_parked_label: &str) -> WorkItem {
+        any_work_item().labelled(&["cat::support", step_storage_or_parked_label])
+    }
+
+    /// The key of the belt that parks the work item, when all three park `support::stale`.
+    fn belt_parking(work_item: &WorkItem) -> Option<String> {
+        let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        for line_key in ["haropa-email", "haropa", "support"] {
+            floor_configuration = floor_configuration
+                .changing_line(line_key, |line| line.with_parked_tank("support::stale"));
+        }
+        match work_item_position(&floor_configuration, work_item, &[]) {
+            WorkItemPosition::Parked { line_index, .. } => {
+                line_key_at(&floor_configuration, Some(line_index)).map(str::to_string)
             }
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_work_item_of_a_client_is_parked_on_the_belt_of_that_client() {
+        assert_eq!(
+            belt_parking(&support_request_of_haropa("support::stale")),
+            Some("haropa".to_string())
         );
     }
 
     #[test]
-    fn among_belts_sharing_a_parked_label_a_work_item_is_parked_on_the_first_that_takes_it() {
-        let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
-        floor_configuration.lines = floor_configuration
-            .lines
-            .into_iter()
-            .map(|belt| belt.with_parked_tank("support::stale"))
-            .collect();
-        let parked_on =
-            |work_item: &WorkItem| work_item_position(&floor_configuration, work_item, &[]);
-        let of_haropa: WorkItem =
-            work_item(1).labelled(&["cat::support", "support::stale", "Haropa"]);
+    fn a_work_item_of_a_client_created_by_email_is_parked_on_the_email_belt() {
         assert_eq!(
-            parked_on(&of_haropa),
-            WorkItemPosition::Parked {
-                line_index: 1,
-                parked_tank_index: 0
-            }
+            belt_parking(&support_request_of_haropa("support::stale").created_by_email()),
+            Some("haropa-email".to_string())
         );
+    }
+
+    #[test]
+    fn a_work_item_of_no_listed_client_is_parked_on_the_shared_belt() {
         assert_eq!(
-            parked_on(&of_haropa.created_by_email()),
-            WorkItemPosition::Parked {
-                line_index: 0,
-                parked_tank_index: 0
-            }
+            belt_parking(&support_request_of_nobody("support::stale")),
+            Some("support".to_string())
         );
-        let of_nobody: WorkItem = work_item(2).labelled(&["cat::support", "support::stale"]);
-        assert_eq!(
-            parked_on(&of_nobody),
-            WorkItemPosition::Parked {
-                line_index: 2,
-                parked_tank_index: 0
+    }
+
+    /// The key of the belt with the work item at its step.
+    fn belt_working_on(work_item: &WorkItem) -> Option<String> {
+        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        match work_item_position(&floor_configuration, work_item, &[]) {
+            WorkItemPosition::AtStep {
+                step_address,
+                // One line only takes the item, although three carry the label.
+                several_steps: false,
+                ..
+            } => {
+                line_key_at(&floor_configuration, Some(step_address.line_index)).map(str::to_string)
             }
-        );
+            _ => None,
+        }
     }
 
     #[test]
     fn a_work_item_of_a_client_is_on_the_belt_of_that_client() {
-        let work_item: WorkItem =
-            work_item(1).labelled(&["cat::support", "support::doing", "Haropa"]);
-        assert_eq!(belt_of(&work_item), Some(1));
+        assert_eq!(
+            belt_working_on(&support_request_of_haropa("support::doing")),
+            Some("haropa".to_string())
+        );
     }
 
     #[test]
-    fn the_client_is_also_told_by_the_project() {
-        let work_item: WorkItem = work_item(1)
-            .labelled(&["cat::support", "support::doing"])
-            .in_project("acme/clients/haropa/support");
-        assert_eq!(belt_of(&work_item), Some(1));
+    fn a_work_item_in_a_project_of_a_client_is_on_the_belt_of_that_client() {
+        assert_eq!(
+            belt_working_on(
+                &support_request_of_nobody("support::doing")
+                    .in_project("acme/clients/haropa/support")
+            ),
+            Some("haropa".to_string())
+        );
     }
 
     #[test]
     fn a_work_item_of_a_client_created_by_email_is_on_the_email_belt() {
-        let work_item: WorkItem = work_item(1)
-            .labelled(&["cat::support", "support::doing", "Haropa"])
-            .created_by_email();
-        assert_eq!(belt_of(&work_item), Some(0));
+        assert_eq!(
+            belt_working_on(&support_request_of_haropa("support::doing").created_by_email()),
+            Some("haropa-email".to_string())
+        );
     }
 
     #[test]
     fn a_work_item_of_no_listed_client_is_on_the_shared_belt_by_email_or_not() {
-        let work_item: WorkItem = work_item(1).labelled(&["cat::support", "support::doing"]);
-        assert_eq!(belt_of(&work_item), Some(2));
-        assert_eq!(belt_of(&work_item.created_by_email()), Some(2));
+        let work_item_of_nobody: WorkItem = support_request_of_nobody("support::doing");
+        assert_eq!(
+            belt_working_on(&work_item_of_nobody),
+            Some("support".to_string())
+        );
+        assert_eq!(
+            belt_working_on(&work_item_of_nobody.created_by_email()),
+            Some("support".to_string())
+        );
+    }
+
+    /// The key of the belt with the work item in its storage.
+    fn belt_storing(work_item: &WorkItem) -> Option<String> {
+        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        match work_item_position(&floor_configuration, work_item, &[]) {
+            WorkItemPosition::InStorage { line_index, .. } => {
+                line_key_at(&floor_configuration, Some(line_index)).map(str::to_string)
+            }
+            _ => None,
+        }
     }
 
     #[test]
-    fn the_storage_of_a_belt_takes_the_same_work_items_as_its_steps() {
-        let stored: WorkItem = work_item(1).labelled(&["cat::support", "support::new", "Haropa"]);
-        assert_eq!(belt_of(&stored), Some(1));
-        assert_eq!(belt_of(&stored.created_by_email()), Some(0));
+    fn a_work_item_of_a_client_is_stored_on_the_belt_of_that_client() {
         assert_eq!(
-            belt_of(&work_item(2).labelled(&["cat::support", "support::new"])),
-            Some(2)
+            belt_storing(&support_request_of_haropa("support::new")),
+            Some("haropa".to_string())
+        );
+    }
+
+    #[test]
+    fn a_work_item_of_a_client_created_by_email_is_stored_on_the_email_belt() {
+        assert_eq!(
+            belt_storing(&support_request_of_haropa("support::new").created_by_email()),
+            Some("haropa-email".to_string())
+        );
+    }
+
+    #[test]
+    fn a_work_item_of_no_listed_client_is_stored_on_the_shared_belt() {
+        assert_eq!(
+            belt_storing(&support_request_of_nobody("support::new")),
+            Some("support".to_string())
         );
     }
 }

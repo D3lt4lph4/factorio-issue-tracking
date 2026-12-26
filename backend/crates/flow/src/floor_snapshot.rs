@@ -108,13 +108,13 @@ mod tests {
     use super::*;
     use crate::line_floor::exit_count::ExitCount;
     use crate::line_floor::station_state::StationState;
-    use crate::line_floor::storage_floor::StorageFloor;
     use crate::test_fixtures::*;
     use factory_domain::feature::Feature;
     use factory_domain::label::Label;
+    use factory_domain::work_item::WorkItem;
 
-    fn nothing_synced() -> SyncedFloor {
-        SyncedFloor::default()
+    fn floor_with_nothing_synced() -> FloorSnapshot {
+        floor_snapshot_of(&spec_and_dev_floor_configuration(), &SyncedFloor::default())
     }
 
     /// The floor on Friday 11 December, counting only what was closed since Wednesday 9 December.
@@ -132,18 +132,28 @@ mod tests {
 
     #[test]
     fn every_line_is_on_the_floor_even_when_nothing_is_synced() {
-        let floor_snapshot: FloorSnapshot =
-            floor_snapshot_of(&spec_and_dev_floor_configuration(), &nothing_synced());
-        assert_eq!(floor_snapshot.line_floors.len(), 3);
-        assert!(floor_snapshot.line_floors[2].station_floors.is_empty());
+        let floor_snapshot: FloorSnapshot = floor_with_nothing_synced();
+        let line_keys: Vec<&str> = floor_snapshot
+            .line_floors
+            .iter()
+            .map(|line_floor| line_floor.key.as_str())
+            .collect();
+        assert_eq!(line_keys, vec!["spec", "dev", "empty"]);
+    }
+
+    #[test]
+    fn a_line_without_steps_has_no_station() {
+        assert!(
+            line_floor_of(&floor_with_nothing_synced(), "empty")
+                .station_floors
+                .is_empty()
+        );
     }
 
     #[test]
     fn every_station_is_starved_when_nothing_is_synced() {
-        let floor_snapshot: FloorSnapshot =
-            floor_snapshot_of(&spec_and_dev_floor_configuration(), &nothing_synced());
         assert!(
-            floor_snapshot
+            floor_with_nothing_synced()
                 .line_floors
                 .iter()
                 .flat_map(|line_floor| &line_floor.station_floors)
@@ -153,22 +163,24 @@ mod tests {
 
     #[test]
     fn every_count_is_zero_when_nothing_is_synced() {
-        let floor_snapshot: FloorSnapshot =
-            floor_snapshot_of(&spec_and_dev_floor_configuration(), &nothing_synced());
+        let floor_snapshot: FloorSnapshot = floor_with_nothing_synced();
         assert_eq!(floor_snapshot.released_work_item_count, 0);
-        assert_eq!(floor_snapshot.off_floor_work_item_count, 0);
         assert_eq!(floor_snapshot.open_work_item_count, 0);
+        assert_eq!(floor_snapshot.parked_work_item_count, 0);
+        assert_eq!(floor_snapshot.off_floor_work_item_count, 0);
     }
 
     /// Two work items on no line and two in the exit of `spec`, one of each closed on 8 December.
     fn off_floor_or_in_an_exit() -> SyncedFloor {
         synced_work_items(&[
-            work_item(1).labelled(&["unrelated"]),
-            work_item(2).labelled(&["spec::no-dev"]),
-            work_item(3)
+            any_work_item().labelled(&["unrelated"]),
+            any_work_item()
+                .labelled(&["unrelated"])
+                .closed_on(december(8)),
+            any_work_item().labelled(&["spec::no-dev"]),
+            any_work_item()
                 .labelled(&["spec::no-dev"])
                 .closed_on(december(8)),
-            work_item(4).labelled(&["unrelated"]).closed_on(december(8)),
         ])
     }
 
@@ -181,6 +193,14 @@ mod tests {
         assert_eq!(floor_snapshot.off_floor_work_item_count, 1);
     }
 
+    /// The only exit of `spec`, holding that many work items.
+    fn exit_of_spec_counting(work_item_count: u32) -> Vec<ExitCount> {
+        vec![ExitCount {
+            label: Label::from("spec::no-dev"),
+            work_item_count,
+        }]
+    }
+
     #[test]
     fn an_exit_counts_its_open_work_items_with_its_closed_ones() {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
@@ -188,11 +208,8 @@ mod tests {
             &off_floor_or_in_an_exit(),
         );
         assert_eq!(
-            floor_snapshot.line_floors[0].exit_counts,
-            vec![ExitCount {
-                label: Label::from("spec::no-dev"),
-                work_item_count: 2
-            }]
+            line_floor_of(&floor_snapshot, "spec").exit_counts,
+            exit_of_spec_counting(2)
         );
     }
 
@@ -201,48 +218,64 @@ mod tests {
         let floor_snapshot: FloorSnapshot =
             floor_snapshot_since_december_9(&off_floor_or_in_an_exit());
         assert_eq!(
-            floor_snapshot.line_floors[0].exit_counts[0].work_item_count,
-            1
+            line_floor_of(&floor_snapshot, "spec").exit_counts,
+            exit_of_spec_counting(1)
         );
     }
 
-    /// Feature 7 has two work items released on 8 and 10 December, and one open. A fourth was closed on the feeding line.
+    const FEATURE_ID: i64 = 7;
+
+    /// A feature has two work items released on 8 and 10 December, and one open. Another work item, of no feature, was
+    /// closed on the feeding line.
     fn two_released_and_one_open_member() -> SyncedFloor {
-        let feature: Feature = feature(7);
+        let feature: Feature = feature(FEATURE_ID);
+        let work_item_released_on_december_8: WorkItem = any_work_item()
+            .labelled(&["dev::review"])
+            .closed_on(december(8));
+        let work_item_released_on_december_10: WorkItem = any_work_item()
+            .labelled(&["dev::review"])
+            .closed_on(december(10));
+        let open_member_work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let work_item_closed_on_the_feeding_line: WorkItem = any_work_item()
+            .labelled(&["spec::draft"])
+            .closed_on(december(10));
         SyncedFloor {
-            work_items: vec![
-                work_item(1)
-                    .labelled(&["dev::review"])
-                    .closed_on(december(8)),
-                work_item(2)
-                    .labelled(&["dev::review"])
-                    .closed_on(december(10)),
-                work_item(3)
-                    .labelled(&["spec::draft"])
-                    .closed_on(december(10)),
-                work_item(4).labelled(&["dev::doing"]),
-            ],
-            feature_memberships: feature.memberships_of(&[1, 2, 4]),
+            feature_memberships: feature.memberships_of(&[
+                work_item_released_on_december_8.id,
+                work_item_released_on_december_10.id,
+                open_member_work_item.id,
+            ]),
             features: vec![feature],
-            ..nothing_synced()
+            ..synced_work_items(&[
+                work_item_released_on_december_8,
+                work_item_released_on_december_10,
+                open_member_work_item,
+                work_item_closed_on_the_feeding_line,
+            ])
         }
     }
 
     #[test]
-    fn the_work_items_closed_on_a_line_that_ends_are_released() {
+    fn the_floor_counts_as_released_the_work_items_closed_on_a_line_that_ends() {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &two_released_and_one_open_member(),
         );
         assert_eq!(floor_snapshot.released_work_item_count, 2);
-        assert_eq!(
-            floor_snapshot
-                .line_floors
-                .iter()
-                .map(|line_floor| line_floor.released_work_item_count)
-                .collect::<Vec<_>>(),
-            vec![0, 2, 0]
+    }
+
+    #[test]
+    fn each_line_counts_only_the_work_items_released_at_its_own_end() {
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
+            &spec_and_dev_floor_configuration(),
+            &two_released_and_one_open_member(),
         );
+        let released_count_of = |line_key: &str| -> u32 {
+            line_floor_of(&floor_snapshot, line_key).released_work_item_count
+        };
+        assert_eq!(released_count_of("spec"), 0);
+        assert_eq!(released_count_of("dev"), 2);
+        assert_eq!(released_count_of("empty"), 0);
     }
 
     #[test]
@@ -263,16 +296,22 @@ mod tests {
             &two_released_and_one_open_member(),
         );
         assert_eq!(
-            floor_snapshot.line_floors[1].station_floors[0].floor_work_items[0].feature_ids,
-            vec![7]
+            station_of_step(&floor_snapshot, "dev::doing").floor_work_items[0].feature_ids,
+            vec![FEATURE_ID]
         );
     }
 
     #[test]
-    fn the_work_items_closed_before_the_period_are_not_counted_as_released() {
+    fn the_floor_does_not_count_as_released_the_work_items_closed_before_the_period() {
         let floor_snapshot: FloorSnapshot =
             floor_snapshot_since_december_9(&two_released_and_one_open_member());
         assert_eq!(floor_snapshot.released_work_item_count, 1);
+    }
+
+    #[test]
+    fn a_feature_does_not_count_as_released_its_work_items_closed_before_the_period() {
+        let floor_snapshot: FloorSnapshot =
+            floor_snapshot_since_december_9(&two_released_and_one_open_member());
         assert_eq!(
             floor_snapshot.feature_progresses[0].released_work_item_count,
             1
@@ -280,64 +319,83 @@ mod tests {
     }
 
     #[test]
-    fn the_parked_work_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
+    fn the_open_parked_work_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
-                work_item(1).labelled(&["cat::dev", "dev::doing"]),
-                work_item(2).labelled(&["cat::dev", "dev::stale"]),
-                work_item(3).labelled(&["cat::dev", "dev::stale"]),
-                work_item(4).labelled(&["cat::dev"]),
-                work_item(5)
+                // At a step.
+                any_work_item().labelled(&["cat::dev", "dev::doing"]),
+                // Parked.
+                any_work_item().labelled(&["cat::dev", "dev::stale"]),
+                any_work_item().labelled(&["cat::dev", "dev::stale"]),
+                // On no line.
+                any_work_item().labelled(&["cat::dev"]),
+                // Closed.
+                any_work_item()
                     .labelled(&["cat::dev", "dev::stale"])
                     .closed_on(december(8)),
             ]),
         );
-        assert_eq!(floor_snapshot.open_work_item_count, 4);
         assert_eq!(floor_snapshot.parked_work_item_count, 2);
         assert_eq!(floor_snapshot.off_floor_work_item_count, 1);
     }
 
-    #[test]
-    fn the_open_count_is_every_open_work_item_on_a_line_or_not() {
-        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
+    /// Five work items: at a step, stored, spilled, ore and closed.
+    fn floor_with_one_work_item_closed() -> FloorSnapshot {
+        let work_item_at_step: WorkItem = any_work_item().labelled(&["cat::dev", "dev::doing"]);
+        let stored_work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::backlog"]);
+        let spilled_work_item: WorkItem = any_work_item().labelled(&["cat::dev"]);
+        let ore_work_item: WorkItem = any_work_item().labelled(&["cat::support"]);
+        let closed_work_item: WorkItem = any_work_item()
+            .labelled(&["cat::dev", "dev::doing"])
+            .closed_on(december(8));
+        floor_snapshot_of(
             &floor_configuration_with_categories(),
             &synced_work_items(&[
-                work_item(1).labelled(&["cat::dev", "dev::doing"]),
-                work_item(2).labelled(&["cat::dev", "dev::backlog"]),
-                work_item(3).labelled(&["cat::dev"]),
-                work_item(4).labelled(&["cat::support"]),
-                work_item(5)
-                    .labelled(&["cat::dev", "dev::doing"])
-                    .closed_on(december(8)),
+                work_item_at_step,
+                stored_work_item,
+                spilled_work_item,
+                ore_work_item,
+                closed_work_item,
             ]),
+        )
+    }
+
+    #[test]
+    fn the_open_count_is_every_open_work_item_on_a_line_or_not() {
+        assert_eq!(floor_with_one_work_item_closed().open_work_item_count, 4);
+    }
+
+    #[test]
+    fn the_spilled_work_items_and_the_ore_together_are_off_the_floor() {
+        assert_eq!(
+            floor_with_one_work_item_closed().off_floor_work_item_count,
+            2
         );
-        assert_eq!(floor_snapshot.open_work_item_count, 4);
-        assert_eq!(floor_snapshot.off_floor_work_item_count, 2);
     }
 
     /// The support belts with a parked tank on the belt `haropa`, and work items of Haropa and of nobody in every place.
     fn floor_with_clients_everywhere() -> FloorSnapshot {
-        let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
-        floor_configuration.lines[1] = floor_configuration.lines[1]
-            .clone()
-            .with_parked_tank("support::stale");
         floor_snapshot_of(
-            &floor_configuration,
+            &support_belts_floor_configuration()
+                .changing_line("haropa", |line| line.with_parked_tank("support::stale")),
             &synced_work_items(&[
-                work_item(1).labelled(&["cat::support", "support::doing", "Haropa"]),
-                // Told by its project.
-                work_item(2)
+                // At a station: of Haropa told by its label, of Haropa told by its project, of nobody.
+                any_work_item().labelled(&["cat::support", "support::doing", "Haropa"]),
+                any_work_item()
                     .labelled(&["cat::support", "support::doing"])
                     .in_project("acme/clients/haropa/support"),
-                work_item(3).labelled(&["cat::support", "support::doing"]),
-                work_item(4)
+                any_work_item().labelled(&["cat::support", "support::doing"]),
+                // Stored: of Haropa by e-mail, of nobody.
+                any_work_item()
                     .labelled(&["cat::support", "support::new", "Haropa"])
                     .created_by_email(),
-                work_item(5).labelled(&["cat::support", "support::new"]),
-                work_item(6).labelled(&["cat::support", "support::stale", "Haropa"]),
-                work_item(7).labelled(&["cat::support", "Haropa"]),
-                work_item(8).labelled(&["cat::support"]),
+                any_work_item().labelled(&["cat::support", "support::new"]),
+                // Parked.
+                any_work_item().labelled(&["cat::support", "support::stale", "Haropa"]),
+                // Spilled: of Haropa, of nobody.
+                any_work_item().labelled(&["cat::support", "Haropa"]),
+                any_work_item().labelled(&["cat::support"]),
             ]),
         )
     }
@@ -347,52 +405,51 @@ mod tests {
     }
 
     #[test]
-    fn a_work_item_at_a_station_names_its_client() {
+    fn a_work_item_at_a_station_names_its_client_if_it_has_one() {
         let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
-        let client_keys_at_station = |line_index: usize| -> Vec<Option<String>> {
-            floor_snapshot.line_floors[line_index].station_floors[0]
+        let client_keys_at_station = |line_key: &str| -> Vec<Option<String>> {
+            station_at(line_floor_of(&floor_snapshot, line_key), "support::doing")
                 .floor_work_items
                 .iter()
                 .map(|floor_work_item| floor_work_item.client_key.clone())
                 .collect()
         };
-        assert_eq!(client_keys_at_station(1), vec![haropa(), haropa()]);
-        assert_eq!(client_keys_at_station(2), vec![None]);
+        assert_eq!(client_keys_at_station("haropa"), vec![haropa(), haropa()]);
+        assert_eq!(client_keys_at_station("support"), vec![None]);
     }
 
     #[test]
-    fn a_stored_work_item_names_its_client() {
+    fn a_stored_work_item_names_its_client_if_it_has_one() {
         let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
-        let first_stored_client_key = |line_index: usize| {
-            let storage_floor: Option<&StorageFloor> = floor_snapshot.line_floors[line_index]
-                .storage_floor
-                .as_ref();
-            storage_floor.unwrap().stored_work_items[0]
+        let first_stored_client_key = |line_key: &str| -> Option<String> {
+            let line_floor: &LineFloor = line_floor_of(&floor_snapshot, line_key);
+            line_floor.storage_floor.as_ref().unwrap().stored_work_items[0]
                 .client_key
                 .clone()
         };
-        assert_eq!(first_stored_client_key(0), haropa());
-        assert_eq!(first_stored_client_key(2), None);
+        assert_eq!(first_stored_client_key("haropa-email"), haropa());
+        assert_eq!(first_stored_client_key("support"), None);
     }
 
     #[test]
     fn a_parked_work_item_names_its_client() {
         let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
+        let haropa_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "haropa");
         assert_eq!(
-            floor_snapshot.line_floors[1].parked_tank_floors[0].stray_work_items[0].client_key,
+            haropa_line_floor.parked_tank_floors[0].stray_work_items[0].client_key,
             haropa()
         );
     }
 
     #[test]
-    fn a_spilled_work_item_names_its_client() {
+    fn a_spilled_work_item_names_its_client_if_it_has_one() {
         let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
-        let first_spilled_client_key = |line_index: usize| {
-            floor_snapshot.line_floors[line_index].spilled_work_items[0]
+        let first_spilled_client_key = |line_key: &str| -> Option<String> {
+            line_floor_of(&floor_snapshot, line_key).spilled_work_items[0]
                 .client_key
                 .clone()
         };
-        assert_eq!(first_spilled_client_key(1), haropa());
-        assert_eq!(first_spilled_client_key(2), None);
+        assert_eq!(first_spilled_client_key("haropa"), haropa());
+        assert_eq!(first_spilled_client_key("support"), None);
     }
 }

@@ -33,15 +33,17 @@ impl World {
 
 #[cfg(test)]
 mod tests {
+    use std::ops::Range;
+
     use super::*;
-    use crate::test_fixtures::{example_now, issue_created_at};
+    use crate::test_fixtures::{empty_world, example_issue, example_now};
 
     const ISSUE_COUNT: usize = 200;
 
     fn world_of_issues_given_deadlines() -> World {
-        let mut world: World = World::new(4);
+        let mut world: World = empty_world();
         for _ in 0..ISSUE_COUNT {
-            let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
+            let issue_id: i64 = example_issue().add_to(&mut world);
             world.give_issue_deadline(issue_id, example_now());
         }
         world
@@ -55,8 +57,9 @@ mod tests {
             .iter()
             .filter(|issue| issue.due_date.is_some())
             .count();
+        let about_two_in_three: Range<usize> = 100..160;
         assert!(
-            (100..160).contains(&dated_issue_count),
+            about_two_in_three.contains(&dated_issue_count),
             "{dated_issue_count}"
         );
     }
@@ -69,8 +72,9 @@ mod tests {
             .iter()
             .filter(|issue| issue.iteration_number.is_some())
             .count();
+        let about_one_in_six: Range<usize> = 15..55;
         assert!(
-            (15..55).contains(&planned_issue_count),
+            about_one_in_six.contains(&planned_issue_count),
             "{planned_issue_count}"
         );
     }

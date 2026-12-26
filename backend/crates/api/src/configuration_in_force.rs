@@ -107,6 +107,9 @@ mod tests {
         } }
     }"#;
 
+    const EARLIER_SAVED_ID: i64 = 1;
+    const NEWER_SAVED_ID: i64 = 2;
+
     fn checked(saved_id: i64, document: &str) -> CheckedConfiguration {
         CheckedConfiguration::of(SavedFloorConfiguration {
             id: saved_id,
@@ -115,53 +118,79 @@ mod tests {
         })
     }
 
+    fn saved_as(saved_id: i64) -> CheckedConfiguration {
+        checked(saved_id, SOUND_DOCUMENT)
+    }
+
+    /// The number under which the configuration in force was saved.
+    fn saved_id_in_force(configuration_in_force: &ConfigurationInForce) -> i64 {
+        configuration_in_force
+            .current()
+            .saved_floor_configuration
+            .id
+    }
+
     #[test]
     fn who_holds_the_configuration_keeps_it_when_a_newer_one_is_saved() {
         let configuration_in_force: ConfigurationInForce =
-            ConfigurationInForce::new(checked(1, SOUND_DOCUMENT));
+            ConfigurationInForce::new(saved_as(EARLIER_SAVED_ID));
         let held_configuration: Arc<CheckedConfiguration> = configuration_in_force.current();
-        configuration_in_force.replace_with(checked(2, SOUND_DOCUMENT));
-        assert_eq!(held_configuration.saved_floor_configuration.id, 1);
+        configuration_in_force.replace_with(saved_as(NEWER_SAVED_ID));
         assert_eq!(
-            configuration_in_force
-                .current()
-                .saved_floor_configuration
-                .id,
-            2
+            held_configuration.saved_floor_configuration.id,
+            EARLIER_SAVED_ID
         );
+    }
+
+    #[test]
+    fn a_newer_saved_configuration_replaces_the_one_in_force() {
+        let configuration_in_force: ConfigurationInForce =
+            ConfigurationInForce::new(saved_as(EARLIER_SAVED_ID));
+        configuration_in_force.replace_with(saved_as(NEWER_SAVED_ID));
+        assert_eq!(saved_id_in_force(&configuration_in_force), NEWER_SAVED_ID);
     }
 
     #[test]
     fn a_configuration_saved_earlier_does_not_replace_a_newer_one() {
         let configuration_in_force: ConfigurationInForce =
-            ConfigurationInForce::new(checked(2, SOUND_DOCUMENT));
-        configuration_in_force.replace_with(checked(1, SOUND_DOCUMENT));
-        assert_eq!(
-            configuration_in_force
-                .current()
-                .saved_floor_configuration
-                .id,
-            2
-        );
+            ConfigurationInForce::new(saved_as(NEWER_SAVED_ID));
+        configuration_in_force.replace_with(saved_as(EARLIER_SAVED_ID));
+        assert_eq!(saved_id_in_force(&configuration_in_force), NEWER_SAVED_ID);
+    }
+
+    /// A configuration whose source of features is one the checks do not know.
+    fn configuration_with_an_unknown_feature_source() -> CheckedConfiguration {
+        let faulty_document: String = SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"");
+        checked(EARLIER_SAVED_ID, &faulty_document)
     }
 
     #[test]
     fn a_faulty_configuration_gives_no_floor_configuration() {
-        let faulty_document: String = SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"");
         let configuration_in_force: ConfigurationInForce =
-            ConfigurationInForce::new(checked(1, &faulty_document));
+            ConfigurationInForce::new(configuration_with_an_unknown_feature_source());
         assert!(
             configuration_in_force
                 .current_floor_configuration()
                 .is_err()
         );
-        assert_eq!(configuration_in_force.current().placed_faults().len(), 1);
     }
 
     #[test]
-    fn a_document_without_the_shape_of_a_configuration_has_a_fault_saying_so() {
-        let checked_configuration: CheckedConfiguration = checked(1, "{}");
+    fn a_faulty_configuration_keeps_each_of_its_faults() {
+        let checked_configuration: CheckedConfiguration =
+            configuration_with_an_unknown_feature_source();
+        assert_eq!(checked_configuration.placed_faults().len(), 1);
+    }
+
+    #[test]
+    fn a_document_without_the_shape_of_a_configuration_is_not_read_as_written() {
+        let checked_configuration: CheckedConfiguration = checked(EARLIER_SAVED_ID, "{}");
         assert!(checked_configuration.written_floor_configuration.is_none());
+    }
+
+    #[test]
+    fn a_document_without_the_shape_of_a_configuration_has_a_fault_naming_the_missing_field() {
+        let checked_configuration: CheckedConfiguration = checked(EARLIER_SAVED_ID, "{}");
         assert!(
             checked_configuration.placed_faults()[0]
                 .configuration_fault

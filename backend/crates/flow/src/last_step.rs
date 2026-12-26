@@ -41,29 +41,43 @@ mod tests {
     use super::*;
     use crate::test_fixtures::*;
 
-    #[test]
-    fn a_closed_work_item_without_labels_was_last_at_the_step_added_last() {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+    /// `spec` (step `spec::draft`) feeds `dev` (steps `dev::doing` and `dev::review`).
+    fn spec_and_two_step_dev_floor_configuration() -> FloorConfiguration {
+        floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev")
                 .with_step(step("dev::doing"))
                 .with_step(step("dev::review")),
-        ]);
-        let work_item: WorkItem = work_item(1);
-        let into_doing: LabelChange = added(1, "dev::doing", december(8));
-        let into_review: LabelChange = added(1, "dev::review", december(9));
+        ])
+    }
+
+    #[test]
+    fn a_closed_work_item_without_labels_was_last_at_the_step_added_last() {
+        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let work_item: WorkItem = any_work_item().closed_on(december(10));
+        let label_change_into_doing: LabelChange = added(work_item.id, "dev::doing", december(8));
+        let label_change_into_review: LabelChange = added(work_item.id, "dev::review", december(9));
         assert_eq!(
             last_step(
                 &floor_configuration,
                 &work_item,
-                &[&into_review, &into_doing]
+                &[&label_change_into_review, &label_change_into_doing]
             ),
-            Some(StepAddress {
-                line_index: 1,
-                step_index: 1
-            })
+            Some(line_in(&floor_configuration, "dev").step_address("dev::review"))
         );
-        assert_eq!(last_step(&floor_configuration, &work_item, &[]), None);
+    }
+
+    #[test]
+    fn a_closed_work_item_without_labels_nor_history_was_at_no_step() {
+        let work_item: WorkItem = any_work_item().closed_on(december(10));
+        assert_eq!(
+            last_step(
+                &spec_and_two_step_dev_floor_configuration(),
+                &work_item,
+                &[]
+            ),
+            None
+        );
     }
 
     // dev and support share the step label `dev::go-prod`.
@@ -71,45 +85,56 @@ mod tests {
     #[test]
     fn a_closed_support_request_was_last_at_a_step_of_the_support_line() {
         let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
-        let support_request: WorkItem = work_item(1)
+        let support_work_item: WorkItem = any_work_item()
             .labelled(&["cat::support"])
             .closed_on(december(10));
-        let into_doing: LabelChange = added(1, "support::doing", december(8));
-        let into_go_prod: LabelChange = added(1, "dev::go-prod", december(9));
-        assert_eq!(
-            last_step(&floor_configuration, &support_request, &[&into_doing]),
-            Some(StepAddress {
-                line_index: 2,
-                step_index: 0
-            })
-        );
+        let label_change_into_doing: LabelChange =
+            added(support_work_item.id, "support::doing", december(8));
         assert_eq!(
             last_step(
                 &floor_configuration,
-                &support_request,
-                &[&into_doing, &into_go_prod]
+                &support_work_item,
+                &[&label_change_into_doing]
             ),
-            Some(StepAddress {
-                line_index: 2,
-                step_index: 1
-            })
+            Some(line_in(&floor_configuration, "support").step_address("support::doing"))
+        );
+    }
+
+    #[test]
+    fn a_closed_support_request_was_last_at_the_shared_step_of_the_support_line() {
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let support_work_item: WorkItem = any_work_item()
+            .labelled(&["cat::support"])
+            .closed_on(december(10));
+        let label_change_into_doing: LabelChange =
+            added(support_work_item.id, "support::doing", december(8));
+        let label_change_into_go_prod: LabelChange =
+            added(support_work_item.id, "dev::go-prod", december(9));
+        assert_eq!(
+            last_step(
+                &floor_configuration,
+                &support_work_item,
+                &[&label_change_into_doing, &label_change_into_go_prod]
+            ),
+            Some(line_in(&floor_configuration, "support").step_address("dev::go-prod"))
         );
     }
 
     #[test]
     fn a_closed_development_was_last_at_the_shared_step_of_the_dev_line() {
-        let development: WorkItem = work_item(2).labelled(&["cat::dev"]).closed_on(december(10));
-        let into_go_prod: LabelChange = added(2, "dev::go-prod", december(9));
+        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let dev_work_item: WorkItem = any_work_item()
+            .labelled(&["cat::dev"])
+            .closed_on(december(10));
+        let label_change_into_go_prod: LabelChange =
+            added(dev_work_item.id, "dev::go-prod", december(9));
         assert_eq!(
             last_step(
-                &bugs_dev_and_support_floor_configuration(),
-                &development,
-                &[&into_go_prod]
+                &floor_configuration,
+                &dev_work_item,
+                &[&label_change_into_go_prod]
             ),
-            Some(StepAddress {
-                line_index: 1,
-                step_index: 1
-            })
+            Some(line_in(&floor_configuration, "dev").step_address("dev::go-prod"))
         );
     }
 }

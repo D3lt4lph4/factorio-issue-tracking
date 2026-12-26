@@ -304,6 +304,9 @@ mod tests {
         }
     }
 
+    /// The line that a line under test feeds.
+    const FED_LINE_KEY: &str = "support";
+
     /// A valid line of the factory `Main`: one step, an end, nothing optional.
     fn written_development_line() -> WrittenLine {
         WrittenLine {
@@ -450,7 +453,7 @@ mod tests {
     }
 
     #[test]
-    fn a_line_keyed_as_every_line_in_a_check_is_refused() {
+    fn a_line_keyed_all_is_refused() {
         let placed_fault: PlacedFault =
             validate_line("all", &written_development_line()).only_placed_fault();
         assert!(matches!(
@@ -557,7 +560,7 @@ mod tests {
     }
 
     #[test]
-    fn a_line_stands_in_the_factory_it_names() {
+    fn a_line_stands_in_the_factory_it_names_without_the_spaces_around_the_name() {
         let written_line: WrittenLine = WrittenLine {
             factory_name: Some(" From us ".to_string()),
             ..written_development_line()
@@ -600,7 +603,7 @@ mod tests {
     #[test]
     fn a_line_that_feeds_another_but_also_ends_is_rejected() {
         let written_line: WrittenLine = WrittenLine {
-            feeds: Some("other".to_string()),
+            feeds: Some(FED_LINE_KEY.to_string()),
             ends_at: Some("released".to_string()),
             ..written_development_line()
         };
@@ -664,17 +667,24 @@ mod tests {
     }
 
     #[test]
+    fn a_line_saying_which_way_it_flows_is_refused_at_its_flows() {
+        let mut written_line: WrittenLine = written_development_line();
+        LineFault::FlowsOnLine.introduce_in(&mut written_line);
+        assert_eq!(
+            place_of_only_fault(&written_line),
+            "lines.development.flows"
+        );
+    }
+
+    #[test]
     fn a_line_saying_which_way_it_flows_is_told_to_write_it_on_its_factory() {
         let written_line: WrittenLine = WrittenLine {
             flows: Some("up".to_string()),
             ..written_development_line()
         };
-        let placed_fault: PlacedFault = validated_development(&written_line).only_placed_fault();
-        assert_eq!(
-            placed_fault.configuration_place.to_string(),
-            "lines.development.flows"
-        );
-        let error_message: String = placed_fault.configuration_fault.to_string();
+        let error_message: String = validated_development(&written_line)
+            .only_fault()
+            .to_string();
         assert!(
             error_message.contains("write `flows: up` on its factory"),
             "{error_message}"
@@ -758,7 +768,7 @@ mod tests {
                     parked_tank_of(written_line).label = String::new();
                 }
                 Self::TwoDestinations => {
-                    written_line.feeds = Some("other".to_string());
+                    written_line.feeds = Some(FED_LINE_KEY.to_string());
                     written_line.ends_at = Some("released".to_string());
                 }
                 Self::NoDestination => {
@@ -770,12 +780,12 @@ mod tests {
                 Self::UnknownShipping => written_line.ships_by = Some("boat".to_string()),
                 Self::TrainOnFeedingLine => {
                     written_line.ships_by = Some("train".to_string());
-                    written_line.feeds = Some("other".to_string());
+                    written_line.feeds = Some(FED_LINE_KEY.to_string());
                     written_line.ends_at = None;
                 }
                 Self::RocketOnFeedingLine => {
                     written_line.ships_by = Some("rocket".to_string());
-                    written_line.feeds = Some("other".to_string());
+                    written_line.feeds = Some(FED_LINE_KEY.to_string());
                     written_line.ends_at = None;
                 }
                 Self::FlowsOnLine => written_line.flows = Some("up".to_string()),

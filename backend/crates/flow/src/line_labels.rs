@@ -25,10 +25,9 @@ mod tests {
         let line_with_storage: Line = line_with_exit.with_storage("dev::backlog");
         let line_with_parked_tank: Line = line_with_storage.with_parked_tank("dev::on-hold");
         let whole_line: Line = line_with_parked_tank.in_category("cat::dev");
+        let label_texts: Vec<&str> = line_labels(&whole_line).map(Label::as_str).collect();
         assert_eq!(
-            line_labels(&whole_line)
-                .map(Label::as_str)
-                .collect::<Vec<_>>(),
+            label_texts,
             vec!["dev::doing", "dev::wont-do", "dev::backlog", "dev::on-hold"]
         );
     }

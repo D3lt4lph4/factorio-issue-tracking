@@ -90,19 +90,28 @@ mod tests {
             .len()
     }
 
-    #[test]
-    fn more_issues_are_at_the_bottleneck_step_than_it_has_places() {
-        assert!(open_issue_count_at(REVIEW_ADDRESS) > 2);
+    fn place_count_at(step_address: StepAddress) -> usize {
+        example_layout().step_at(step_address).places as usize
     }
 
     #[test]
-    fn the_first_step_and_a_step_with_one_place_are_filled() {
-        assert!(open_issue_count_at(DOING_ADDRESS) >= 3);
+    fn more_issues_are_at_the_bottleneck_step_than_it_has_places() {
+        assert!(open_issue_count_at(REVIEW_ADDRESS) > place_count_at(REVIEW_ADDRESS));
+    }
+
+    #[test]
+    fn the_first_step_has_at_most_one_unfilled_place() {
+        assert!(open_issue_count_at(DOING_ADDRESS) >= place_count_at(DOING_ADDRESS) - 1);
+    }
+
+    #[test]
+    fn the_only_place_of_a_step_is_filled() {
+        assert_eq!(place_count_at(RELEASE_ADDRESS), 1);
         assert!(open_issue_count_at(RELEASE_ADDRESS) >= 1);
     }
 
     #[test]
-    fn a_step_of_two_places_has_at_most_one_unfilled() {
-        assert!(open_issue_count_at(TEST_ADDRESS) >= 1);
+    fn a_step_after_the_first_has_at_most_one_unfilled_place() {
+        assert!(open_issue_count_at(TEST_ADDRESS) >= place_count_at(TEST_ADDRESS) - 1);
     }
 }

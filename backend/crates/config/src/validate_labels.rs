@@ -136,6 +136,8 @@ mod tests {
     use crate::validated::faults_of;
     use factory_domain::line::LineOnly;
 
+    const SHARED_LABEL: &str = "shared::label";
+
     #[test]
     fn lines_with_distinct_labels_are_accepted() {
         assert!(
@@ -153,17 +155,14 @@ mod tests {
 
     #[test]
     fn a_label_on_two_lines_is_rejected_naming_both() {
-        let configuration_fault: ConfigurationFault = validate_labels(&[
-            line("a")
-                .with_step_label("x::one")
-                .with_exit_label("a::out"),
-            line("b")
-                .with_step_label("x::one")
-                .with_exit_label("b::out"),
+        let error_message: String = validate_labels(&[
+            line("a").with_step_label(SHARED_LABEL),
+            line("b").with_step_label(SHARED_LABEL),
         ])
-        .only_fault();
-        assert!(configuration_fault.to_string().contains("`x::one`"));
-        assert!(configuration_fault.to_string().contains("line `b`"));
+        .only_fault()
+        .to_string();
+        assert!(error_message.contains("`shared::label`"));
+        assert!(error_message.contains("line `a`") && error_message.contains("line `b`"));
     }
 
     #[test]
@@ -171,25 +170,23 @@ mod tests {
         // A support request waiting for a release carries a step of the development line.
         let dev: Line = line("dev")
             .with_step_label("dev::go-prod")
-            .with_exit_label("dev::out")
             .in_category("cat::dev");
         let support: Line = line("support")
             .with_step_label("dev::go-prod")
-            .with_exit_label("support::out")
             .in_category("cat::support");
         assert!(validate_labels(&[dev, support]).is_ok());
     }
 
     #[test]
-    fn a_label_shared_with_a_line_naming_no_category_is_rejected() {
-        let dev: Line = line("dev")
-            .with_step_label("dev::go-prod")
-            .with_exit_label("dev::out")
+    fn a_label_shared_with_a_line_naming_no_category_is_rejected_whichever_line_is_first() {
+        let with_category: Line = line("dev")
+            .with_step_label(SHARED_LABEL)
             .in_category("cat::dev");
-        let any: Line = line("any")
-            .with_step_label("dev::go-prod")
-            .with_exit_label("any::out");
-        for lines in [[dev.clone(), any.clone()], [any, dev]] {
+        let without_category: Line = line("urgent").with_step_label(SHARED_LABEL);
+        for lines in [
+            [with_category.clone(), without_category.clone()],
+            [without_category, with_category],
+        ] {
             let configuration_fault: ConfigurationFault = validate_labels(&lines).only_fault();
             assert!(matches!(
                 configuration_fault,
@@ -201,12 +198,10 @@ mod tests {
     #[test]
     fn a_label_shared_by_lines_of_one_category_that_both_take_everything_is_rejected() {
         let first: Line = line("a")
-            .with_step_label("dev::go-prod")
-            .with_exit_label("a::out")
+            .with_step_label(SHARED_LABEL)
             .in_category("cat::dev");
         let second: Line = line("b")
-            .with_step_label("dev::go-prod")
-            .with_exit_label("b::out")
+            .with_step_label(SHARED_LABEL)
             .in_category("cat::dev");
         let configuration_fault: ConfigurationFault =
             validate_labels(&[first, second]).only_fault();
@@ -217,10 +212,10 @@ mod tests {
     }
 
     #[test]
-    fn a_label_of_a_step_that_is_also_an_exit_is_rejected() {
+    fn a_label_of_a_step_that_is_also_on_an_exit_of_its_line_is_rejected() {
         let configuration_fault: ConfigurationFault = validate_labels(&[line("a")
-            .with_step_label("a::one")
-            .with_exit_label("a::one")])
+            .with_step_label(SHARED_LABEL)
+            .with_exit_label(SHARED_LABEL)])
         .only_fault();
         assert!(matches!(
             configuration_fault,
@@ -229,12 +224,10 @@ mod tests {
     }
 
     #[test]
-    fn a_label_of_a_storage_that_is_also_a_step_is_rejected_naming_both() {
+    fn a_label_of_a_storage_that_is_also_on_a_step_of_another_line_is_rejected_naming_both() {
         let configuration_fault: ConfigurationFault = validate_labels(&[
-            line("a")
-                .with_step_label("a::one")
-                .with_storage_label("b::one"),
-            line("b").with_step_label("b::one"),
+            line("a").with_storage_label(SHARED_LABEL),
+            line("b").with_step_label(SHARED_LABEL),
         ])
         .only_fault();
         let error_message: String = configuration_fault.to_string();
@@ -242,7 +235,11 @@ mod tests {
         assert!(error_message.contains("step `Step` of line `b`"));
     }
 
-    const SHARED_LABEL: &str = "shared::label";
+    const ONLY_CREATED_BY_EMAIL: LineOnly = LineOnly {
+        client: None,
+        by_email: Some(true),
+        no_other_category: false,
+    };
 
     /// What decides whether a line may share a label: its category, and whether it has an `only`.
     #[derive(Debug, Clone, Copy, PartialEq)]
@@ -280,15 +277,9 @@ mod tests {
 
     impl LineSharingLabel {
         fn with_key(self, key: &str) -> Line {
-            let mut line: Line = line(key)
-                .with_step_label(SHARED_LABEL)
-                .with_exit_label(&format!("{key}::out"));
+            let mut line: Line = line(key).with_step_label(SHARED_LABEL);
             line.category = self.category.map(Label::from);
-            line.only = self.has_only.then_some(LineOnly {
-                client: None,
-                by_email: Some(true),
-                no_other_category: false,
-            });
+            line.only = self.has_only.then_some(ONLY_CREATED_BY_EMAIL);
             line
         }
     }
@@ -365,9 +356,7 @@ mod tests {
             for third in EVERY_LINE_SHARING_LABEL {
                 let lines: [Line; 3] = [
                     first.with_key("a"),
-                    line("b")
-                        .with_step_label("b::one")
-                        .with_exit_label("b::out"),
+                    line("b").with_step_label("unshared::label"),
                     third.with_key("c"),
                 ];
                 assert_eq!(
@@ -381,8 +370,7 @@ mod tests {
 
     #[test]
     fn a_label_used_twice_on_one_line_is_rejected_even_when_the_line_has_an_only() {
-        let mut line: Line = DEV_ONLY.with_key("a");
-        line.exits[0].label = Label::from(SHARED_LABEL);
+        let line: Line = DEV_ONLY.with_key("a").with_exit_label(SHARED_LABEL);
         assert!(validate_labels(&[line]).is_err());
     }
 

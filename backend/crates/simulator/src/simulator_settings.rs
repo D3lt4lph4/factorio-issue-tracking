@@ -118,7 +118,13 @@ mod tests {
             advance_every_seconds: 30,
             database_url: None,
             floor_configuration_path: PathBuf::from("../factory.yaml"),
-            starting_size: StartingSize::default(),
+            starting_size: StartingSize {
+                open_issue_count_per_feeding_line: 20,
+                stored_issue_count: 300,
+                closed_issue_count_per_line: 25,
+                feature_count: 6,
+                history_days: 60,
+            },
         };
         assert_eq!(settings_from_flags(&[]), Ok(default_simulator_settings));
     }
@@ -163,18 +169,28 @@ mod tests {
 
     #[test]
     fn a_flag_may_be_followed_by_its_value() {
+        let settings: SimulatorSettings = settings_from_flags(&["--port", "9000"]).unwrap();
+        assert_eq!(settings.port, 9000);
+    }
+
+    #[test]
+    fn an_advance_every_0_seconds_is_accepted() {
         let settings: SimulatorSettings =
-            settings_from_flags(&["--advance-every-seconds", "0"]).unwrap();
+            settings_from_flags(&["--advance-every-seconds=0"]).unwrap();
         assert_eq!(settings.advance_every_seconds, 0);
     }
 
     #[test]
     fn a_flag_beats_the_environment() {
-        let settings: Result<SimulatorSettings, String> =
-            read_settings(&command_line(&["--seed=7"]), |variable_name| {
-                (variable_name == "SIMULATOR_SEED").then(|| "5".to_string())
-            });
-        assert_eq!(settings.unwrap().seed, 7);
+        let seed_in_flag: u64 = 7;
+        let seed_in_environment: u64 = 5;
+        let settings: Result<SimulatorSettings, String> = read_settings(
+            &command_line(&[&format!("--seed={seed_in_flag}")]),
+            |variable_name| {
+                (variable_name == "SIMULATOR_SEED").then(|| seed_in_environment.to_string())
+            },
+        );
+        assert_eq!(settings.unwrap().seed, seed_in_flag);
     }
 
     #[test]

@@ -91,24 +91,28 @@ pub fn work_item_deadline_status(
 mod tests {
     use super::*;
     use crate::test_fixtures::*;
+    use crate::work_item_with_history::WorkItemWithHistory;
     use chrono::{DateTime, Utc};
-    use factory_domain::iteration::Iteration;
 
     fn day_of_december(day: u32) -> NaiveDate {
         december(day).date_naive()
     }
 
-    /// spec (2 + 3 days) feeds dev (4 + 1 days), which ends.
+    const FIRST_STEP: &str = "spec::draft";
+    const FOUR_DAY_STEP: &str = "dev::doing";
+    const LAST_STEP: &str = "dev::release";
+
+    /// spec (2 + 3 days) feeds dev (4 + 1 days), which ends. No step leads to the line `other`.
     fn chained_floor_configuration() -> FloorConfiguration {
         floor_configuration(vec![
             line("spec")
-                .with_step(step("spec::a").expecting_days(2.0))
-                .with_step(step("spec::b").expecting_days(3.0))
+                .with_step(step(FIRST_STEP).expecting_days(2.0))
+                .with_step(step("spec::validation").expecting_days(3.0))
                 .feeding("dev"),
             line("dev")
-                .with_step(step("dev::a").expecting_days(4.0))
-                .with_step(step("dev::b").expecting_days(1.0)),
-            line("other").with_step(step("other::a").expecting_days(50.0)),
+                .with_step(step(FOUR_DAY_STEP).expecting_days(4.0))
+                .with_step(step(LAST_STEP).expecting_days(1.0)),
+            line("other").with_step(step("other::doing").expecting_days(50.0)),
         ])
     }
 
@@ -122,22 +126,16 @@ mod tests {
             .unwrap()
     }
 
-    /// The first step of `spec`, the first and the last of `dev`.
-    const FIRST_STEP: &str = "spec::a";
-    const FOUR_DAY_STEP: &str = "dev::a";
-    const LAST_STEP: &str = "dev::b";
-
     /// The deadline status of a work item that has just entered that step.
     fn deadline_status_on_entering(
         step_label: &str,
         work_item: &WorkItem,
         entered_at: DateTime<Utc>,
     ) -> WorkItemDeadlineStatus {
+        let work_item_with_history: WorkItemWithHistory<'_> = without_history(work_item);
         let work_item_at_step: WorkItemAtStep<'_> = WorkItemAtStep {
-            work_item_with_history: &without_history(work_item),
             step_address: step_address(step_label),
-            entered_at,
-            several_steps: false,
+            ..at_first_step(&work_item_with_history, entered_at)
         };
         deadline_status_at(entered_at, &work_item_at_step)
     }
@@ -157,33 +155,49 @@ mod tests {
     }
 
     #[test]
-    fn the_days_ahead_follow_the_feeds_to_the_end() {
-        let floor_configuration: FloorConfiguration = chained_floor_configuration();
+    fn the_days_ahead_are_those_left_at_the_step_and_those_of_every_later_step_along_the_feeds() {
+        let days_in_step: f64 = 0.5;
+        let days_left_in_step: f64 = 1.5;
         assert_eq!(
-            expected_days_ahead(&floor_configuration, step_address(FIRST_STEP), 0.5),
-            1.5 + 3.0 + 4.0 + 1.0
-        );
-        assert_eq!(
-            expected_days_ahead(&floor_configuration, step_address(LAST_STEP), 0.0),
-            1.0
+            expected_days_ahead(
+                &chained_floor_configuration(),
+                step_address(FIRST_STEP),
+                days_in_step
+            ),
+            days_left_in_step + 3.0 + 4.0 + 1.0
         );
     }
 
     #[test]
-    fn a_step_beyond_its_expected_time_adds_no_day_ahead() {
+    fn at_the_last_step_of_an_ending_line_only_the_days_of_that_step_are_ahead() {
+        let days_in_step: f64 = 0.0;
         assert_eq!(
             expected_days_ahead(
                 &chained_floor_configuration(),
-                step_address(FOUR_DAY_STEP),
-                9.0
+                step_address(LAST_STEP),
+                days_in_step
             ),
             1.0
         );
     }
 
     #[test]
+    fn a_step_beyond_its_expected_time_adds_no_day_ahead() {
+        let days_in_step: f64 = 9.0;
+        let expected_days_of_last_step: f64 = 1.0;
+        assert_eq!(
+            expected_days_ahead(
+                &chained_floor_configuration(),
+                step_address(FOUR_DAY_STEP),
+                days_in_step
+            ),
+            expected_days_of_last_step
+        );
+    }
+
+    #[test]
     fn a_work_item_without_any_date_has_no_deadline() {
-        let work_item: WorkItem = work_item(1).without_due_date();
+        let work_item: WorkItem = any_work_item().without_due_date();
         assert_eq!(
             deadline_status_on_entering(LAST_STEP, &work_item, december(8)),
             WorkItemDeadlineStatus::NoDeadline
@@ -192,7 +206,7 @@ mod tests {
 
     #[test]
     fn a_work_item_is_late_once_its_date_is_past() {
-        let work_item: WorkItem = work_item(1).due_on(day_of_december(8));
+        let work_item: WorkItem = any_work_item().due_on(day_of_december(8));
         assert_eq!(
             deadline_status_on_entering(LAST_STEP, &work_item, december(9)),
             WorkItemDeadlineStatus::Late
@@ -201,7 +215,7 @@ mod tests {
 
     #[test]
     fn a_work_item_due_today_with_enough_time_is_on_track() {
-        let work_item: WorkItem = work_item(1).due_on(day_of_december(8));
+        let work_item: WorkItem = any_work_item().due_on(day_of_december(8));
         // Tuesday 00:00, due that Tuesday: one day left and one day expected.
         assert_eq!(
             deadline_status_on_entering(LAST_STEP, &work_item, december(8)),
@@ -211,8 +225,8 @@ mod tests {
 
     #[test]
     fn a_work_item_with_too_little_time_left_is_at_risk() {
-        let work_item: WorkItem = work_item(1).due_on(day_of_december(10));
-        // Monday noon: 3.5 working days left; 5 days expected ahead from dev::a.
+        let work_item: WorkItem = any_work_item().due_on(day_of_december(10));
+        // Monday noon: 3.5 working days left; 5 days expected ahead from the four-day step.
         assert_eq!(
             deadline_status_on_entering(FOUR_DAY_STEP, &work_item, december_noon(7)),
             WorkItemDeadlineStatus::AtRisk
@@ -220,19 +234,27 @@ mod tests {
     }
 
     #[test]
-    fn a_due_date_on_a_weekend_leaves_the_time_up_to_friday() {
-        let due_on_sunday: WorkItem = work_item(1).due_on(day_of_december(13));
+    fn a_work_item_due_on_a_weekend_is_on_track_when_the_time_up_to_friday_is_enough() {
+        let work_item_due_on_sunday: WorkItem = any_work_item().due_on(day_of_december(13));
         // Friday 00:00: one working day left, and one expected at the last step.
         let friday: DateTime<Utc> = december(11);
         assert_eq!(
-            deadline_status_on_entering(LAST_STEP, &due_on_sunday, friday),
+            deadline_status_on_entering(LAST_STEP, &work_item_due_on_sunday, friday),
             WorkItemDeadlineStatus::OnTrack
         );
+    }
+
+    #[test]
+    fn a_work_item_due_on_a_weekend_is_at_risk_when_the_time_up_to_friday_is_not_enough() {
+        let work_item_due_on_sunday: WorkItem = any_work_item().due_on(day_of_december(13));
+        let wednesday: DateTime<Utc> = december(9);
+        let friday: DateTime<Utc> = december(11);
+        // Friday 00:00: one working day left; two more expected at the four-day step, then one at the last.
+        let work_item_with_history: WorkItemWithHistory<'_> =
+            without_history(&work_item_due_on_sunday);
         let work_item_two_days_at_step: WorkItemAtStep<'_> = WorkItemAtStep {
-            work_item_with_history: &without_history(&due_on_sunday),
             step_address: step_address(FOUR_DAY_STEP),
-            entered_at: december(9),
-            several_steps: false,
+            ..at_first_step(&work_item_with_history, wednesday)
         };
         assert_eq!(
             deadline_status_at(friday, &work_item_two_days_at_step),
@@ -242,23 +264,36 @@ mod tests {
 
     #[test]
     fn no_working_time_is_left_on_a_weekend_due_date_itself() {
-        let due_on_sunday: WorkItem = work_item(1).due_on(day_of_december(13));
+        let work_item_due_on_sunday: WorkItem = any_work_item().due_on(day_of_december(13));
         assert_eq!(
-            deadline_status_on_entering(LAST_STEP, &due_on_sunday, december_noon(13)),
+            deadline_status_on_entering(LAST_STEP, &work_item_due_on_sunday, december_noon(13)),
             WorkItemDeadlineStatus::AtRisk
         );
     }
 
+    /// Without a due date of its own, in an iteration ending on 8 December.
+    fn work_item_of_iteration_ending_on_december_8() -> WorkItem {
+        any_work_item()
+            .without_due_date()
+            .planned_in(iteration().ending_on(day_of_december(8)))
+    }
+
     #[test]
     fn the_end_of_the_iteration_stands_in_for_a_missing_due_date() {
-        let work_item: WorkItem = work_item(1).without_due_date().planned_in(Iteration {
-            title: "Sprint".to_string(),
-            start_date: None,
-            due_date: Some(day_of_december(8)),
-        });
-        assert_eq!(work_item_deadline(&work_item), Some(day_of_december(8)));
         assert_eq!(
-            deadline_status_on_entering(LAST_STEP, &work_item, december(9)),
+            work_item_deadline(&work_item_of_iteration_ending_on_december_8()),
+            Some(day_of_december(8))
+        );
+    }
+
+    #[test]
+    fn a_work_item_without_due_date_is_late_once_its_iteration_has_ended() {
+        assert_eq!(
+            deadline_status_on_entering(
+                LAST_STEP,
+                &work_item_of_iteration_ending_on_december_8(),
+                december(9)
+            ),
             WorkItemDeadlineStatus::Late
         );
     }

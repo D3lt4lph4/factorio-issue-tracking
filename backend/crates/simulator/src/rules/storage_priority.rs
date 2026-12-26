@@ -58,19 +58,20 @@ pub fn priority_number_of(issue: &Issue, priority_prefix: &str) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{example_now, issue_created_at};
+    use crate::test_fixtures::{EXAMPLE_SEED, empty_world, example_issue};
     use crate::world::World;
 
+    /// Enough for every priority to be drawn.
+    const DRAW_COUNT: usize = 400;
+
     fn priority_number_with_labels(labels: &[&str]) -> Option<u32> {
-        let mut world: World = World::new(1);
-        let issue_id: i64 = issue_created_at(example_now())
-            .labelled(labels)
-            .add_to(&mut world);
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().labelled(labels).add_to(&mut world);
         priority_number_of(world.issue(issue_id), "priority::")
     }
 
     #[test]
-    fn the_priority_is_the_number_in_the_label() {
+    fn the_priority_is_the_number_in_the_priority_label_whatever_the_other_labels() {
         assert_eq!(
             priority_number_with_labels(&["dev::backlog", "priority::3"]),
             Some(3)
@@ -82,17 +83,26 @@ mod tests {
         assert_eq!(priority_number_with_labels(&["dev::backlog"]), None);
     }
 
-    #[test]
-    fn every_priority_and_the_lack_of_one_are_drawn() {
-        let mut random: Random = Random::new(3);
-        let drawn_priority_numbers: Vec<Option<u32>> = (0..400)
+    fn many_drawn_priority_numbers() -> Vec<Option<u32>> {
+        let mut random: Random = Random::new(EXAMPLE_SEED);
+        (0..DRAW_COUNT)
             .map(|_| random_priority_number(&mut random))
-            .collect();
-        for priority_number in [None, Some(1), Some(2), Some(3), Some(4)] {
+            .collect()
+    }
+
+    #[test]
+    fn every_priority_from_1_to_4_is_drawn() {
+        let drawn_priority_numbers: Vec<Option<u32>> = many_drawn_priority_numbers();
+        for priority_number in 1..=4 {
             assert!(
-                drawn_priority_numbers.contains(&priority_number),
-                "{priority_number:?}"
+                drawn_priority_numbers.contains(&Some(priority_number)),
+                "{priority_number}"
             );
         }
+    }
+
+    #[test]
+    fn some_issues_are_stored_without_a_priority() {
+        assert!(many_drawn_priority_numbers().contains(&None));
     }
 }

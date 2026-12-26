@@ -46,7 +46,10 @@ mod tests {
     };
     use crate::world::issue::Issue;
 
-    /// The example world after its last steps were finished ten times.
+    /// Enough for issues to be finished on every line.
+    const FINISH_COUNT: usize = 10;
+
+    /// The example world after its last steps were finished `FINISH_COUNT` times.
     struct FinishedSteps {
         world: World,
         issue_count_before: usize,
@@ -57,7 +60,7 @@ mod tests {
             let gitlab_layout: GitlabLayout = example_layout();
             let mut world: World = example_world(&gitlab_layout);
             let issue_count_before: usize = world.issues.len();
-            for _ in 0..10 {
+            for _ in 0..FINISH_COUNT {
                 finish_last_steps(&mut world, &gitlab_layout, finished_at());
             }
             Self {

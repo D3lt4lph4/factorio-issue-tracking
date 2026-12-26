@@ -72,39 +72,62 @@ fn feature_of_label(label: &Label, prefix: &str) -> Option<FeatureAtSource> {
 mod tests {
     use super::*;
 
+    const NO_LABELS: [Label; 0] = [];
+
+    /// The features of an issue that has no epic and these labels, when `feature::` labels name the features.
+    fn features_told_by_labels(labels: &[&str]) -> Vec<FeatureAtSource> {
+        let labels: Vec<Label> = labels.iter().copied().map(Label::from).collect();
+        features_of_issue(
+            &ReadableFeatureSource::LabelPrefix("feature::"),
+            None,
+            &labels,
+        )
+    }
+
     #[test]
     fn the_epic_becomes_the_feature() {
+        let epic_id: i64 = 7;
         let epic_json: EpicJson = EpicJson {
-            id: 7,
+            id: epic_id,
             title: "Billing".to_string(),
             url: Some("https://gitlab.example/groups/g/-/epics/1".to_string()),
         };
         let features: Vec<FeatureAtSource> =
-            features_of_issue(&ReadableFeatureSource::Epic, Some(&epic_json), &[]);
-        assert_eq!(features[0].source_ref, "7");
+            features_of_issue(&ReadableFeatureSource::Epic, Some(&epic_json), &NO_LABELS);
+        assert_eq!(features[0].source_ref, epic_id.to_string());
         assert_eq!(features[0].title, "Billing");
-        assert!(features_of_issue(&ReadableFeatureSource::Epic, None, &[]).is_empty());
+    }
+
+    #[test]
+    fn an_issue_without_an_epic_has_no_feature_when_epics_are_the_features() {
+        let features: Vec<FeatureAtSource> =
+            features_of_issue(&ReadableFeatureSource::Epic, None, &NO_LABELS);
+        assert!(features.is_empty());
     }
 
     #[test]
     fn labels_with_the_prefix_become_features_titled_by_the_rest() {
-        let labels: [Label; 4] = [
-            "dev::doing",
-            "feature::Billing",
-            "feature::",
-            "feature::Portal",
-        ]
-        .map(Label::from);
-        let readable_feature_source: ReadableFeatureSource<'_> =
-            ReadableFeatureSource::LabelPrefix("feature::");
-        let features: Vec<FeatureAtSource> =
-            features_of_issue(&readable_feature_source, None, &labels);
-        let titles: Vec<&str> = features
-            .iter()
-            .map(|feature| feature.title.as_str())
+        let titles: Vec<String> = features_told_by_labels(&["feature::Billing", "feature::Portal"])
+            .into_iter()
+            .map(|feature| feature.title)
             .collect();
         assert_eq!(titles, ["Billing", "Portal"]);
+    }
+
+    #[test]
+    fn a_feature_told_by_a_label_is_known_by_the_whole_label() {
+        let features: Vec<FeatureAtSource> = features_told_by_labels(&["feature::Billing"]);
         assert_eq!(features[0].source_ref, "feature::Billing");
+    }
+
+    #[test]
+    fn a_label_without_the_prefix_is_no_feature() {
+        assert!(features_told_by_labels(&["dev::doing"]).is_empty());
+    }
+
+    #[test]
+    fn a_label_with_nothing_after_the_prefix_is_no_feature() {
+        assert!(features_told_by_labels(&["feature::"]).is_empty());
     }
 
     #[test]

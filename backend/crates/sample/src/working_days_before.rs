@@ -19,14 +19,23 @@ mod tests {
 
     use super::*;
 
+    /// Monday 14 December 2026: the working day before it is Friday 11.
+    fn monday() -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap()
+    }
+
     #[test]
     fn weekends_do_not_count() {
-        // Monday 14 December 2026: one working day before is Friday 11.
-        let monday: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
+        let working_day_count: u32 = 1;
         assert_eq!(
-            working_days_before(monday, 1),
+            working_days_before(monday(), working_day_count),
             Utc.with_ymd_and_hms(2026, 12, 11, 9, 0, 0).unwrap()
         );
-        assert_eq!(working_days_before(monday, 0), monday);
+    }
+
+    #[test]
+    fn no_working_day_before_an_instant_is_that_instant() {
+        let working_day_count: u32 = 0;
+        assert_eq!(working_days_before(monday(), working_day_count), monday());
     }
 }

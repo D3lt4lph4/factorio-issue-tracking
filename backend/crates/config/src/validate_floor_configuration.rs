@@ -176,7 +176,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
                 ("zone: B1", "zone: 1B"),
                 ("places: 1, expected_days: 1", "places: 0, expected_days: 0"),
                 ("capacity: 3", "capacity: 0"),
-                ("label: Haropa", "projects: []"),
+                (", label: Haropa", ""),
                 ("pattern: \"TASK\"", "pattern: \"(\""),
             ]),
             [
@@ -199,6 +199,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
                 ("client: haropa", "client: rouen"),
                 ("support::backlog", "dev::doing"),
                 ("ends_at: resolved", "feeds: nowhere"),
+                ("zone: B1 }]", "zone: B1 }, { name: Empty, zone: C1 }]"),
                 ("ore: { factory: Main }", "ore: { factory: Elsewhere }"),
                 ("applies_to: development", "applies_to: nowhere"),
             ]),
@@ -206,6 +207,7 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
                 "lines.support.only.client",
                 "lines.support.storage.label",
                 "lines.support.feeds",
+                "factories[2]",
                 "ore.factory",
                 "checks[0].applies_to",
             ]
@@ -224,9 +226,9 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
     }
 
     #[test]
-    fn a_fault_of_two_fields_is_at_the_thing_that_has_them() {
+    fn a_line_with_neither_ends_at_nor_feeds_is_faulted_at_the_line() {
         assert_eq!(
-            places_of_faults(&[("ends_at: resolved", "parked: []")]),
+            places_of_faults(&[("    ends_at: resolved\n", "")]),
             ["lines.support"]
         );
     }
@@ -243,13 +245,20 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
     fn a_cycle_is_reported_once_at_the_line_that_closes_it() {
         assert_eq!(
             places_of_faults(&[
-                ("name: Clients, zone: B1", "name: Main 2, zone: B1"),
+                (", { name: Clients, zone: B1 }", ""),
                 ("factory: Clients", "factory: Main"),
-                ("name: Main 2, zone: B1", "name: Main 2, zone: C1"),
                 ("ends_at: released", "feeds: support"),
                 ("ends_at: resolved", "feeds: development"),
             ]),
-            ["lines.support.feeds", "factories[1]"]
+            ["lines.support.feeds"]
+        );
+    }
+
+    #[test]
+    fn a_factory_without_a_line_is_faulted_at_the_factory() {
+        assert_eq!(
+            places_of_faults(&[("factory: Clients", "factory: Main")]),
+            ["factories[1]"]
         );
     }
 }

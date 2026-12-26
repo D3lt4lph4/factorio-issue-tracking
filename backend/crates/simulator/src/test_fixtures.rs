@@ -10,6 +10,7 @@ use crate::rules::starting_world::starting_size::StartingSize;
 use crate::rules::starting_world::{WorldStart, starting_world};
 use crate::world::World;
 use crate::world::create_issue::NewIssue;
+use crate::world::issue_position::IssuePosition;
 
 const FLOOR_CONFIGURATION_YAML: &str = r#"
 gitlab:
@@ -60,6 +61,11 @@ pub const BUGS_LINE_INDEX: usize = 1;
 pub const TECHNICAL_LINE_INDEX: usize = 2;
 pub const DEVELOPMENT_LINE_INDEX: usize = 3;
 
+/// The first step of the functional line.
+pub const DRAFTING_ADDRESS: StepAddress = StepAddress {
+    line_index: FUNCTIONAL_LINE_INDEX,
+    step_index: 0,
+};
 pub const DOING_ADDRESS: StepAddress = development_step_address(0);
 pub const REVIEW_ADDRESS: StepAddress = development_step_address(1);
 pub const TEST_ADDRESS: StepAddress = development_step_address(2);
@@ -71,6 +77,23 @@ const fn development_step_address(step_index: usize) -> StepAddress {
         step_index,
     }
 }
+
+/// The exit "Closed without development", the only one of the functional line.
+pub const NO_DEVELOPMENT_EXIT_POSITION: IssuePosition = IssuePosition::InExit {
+    line_index: FUNCTIONAL_LINE_INDEX,
+    exit_index: 0,
+};
+
+/// What the example world is started with.
+pub const OPEN_ISSUE_COUNT_PER_FEEDING_LINE: usize = 20;
+pub const STORED_ISSUE_COUNT: usize = 300;
+pub const CLOSED_ISSUE_COUNT_PER_LINE: usize = 25;
+pub const FEATURE_COUNT: usize = 6;
+pub const HISTORY_DAYS: i64 = 60;
+
+/// The seed of every test that does not depend on what is drawn.
+pub const EXAMPLE_SEED: u64 = 1;
+pub const OTHER_SEED: u64 = 2;
 
 pub fn example_layout() -> GitlabLayout {
     layout_from_yaml(FLOOR_CONFIGURATION_YAML)
@@ -105,8 +128,14 @@ pub fn example_now() -> DateTime<Utc> {
 
 pub fn example_world_start() -> WorldStart {
     WorldStart {
-        starting_size: StartingSize::default(),
-        seed: 1,
+        starting_size: StartingSize {
+            open_issue_count_per_feeding_line: OPEN_ISSUE_COUNT_PER_FEEDING_LINE as u32,
+            stored_issue_count: STORED_ISSUE_COUNT as u32,
+            closed_issue_count_per_line: CLOSED_ISSUE_COUNT_PER_LINE as u32,
+            feature_count: FEATURE_COUNT as u32,
+            history_days: HISTORY_DAYS as u32,
+        },
+        seed: EXAMPLE_SEED,
         started_at: example_now(),
     }
 }
@@ -115,11 +144,21 @@ pub fn example_world(gitlab_layout: &GitlabLayout) -> World {
     starting_world(gitlab_layout, &example_world_start())
 }
 
-/// An issue to add to a world: `issue_created_at(example_now()).labelled(&["dev::doing"]).add_to(&mut world)`.
+/// A world without any issue yet.
+pub fn empty_world() -> World {
+    World::new(EXAMPLE_SEED)
+}
+
+/// An issue to add to a world: `example_issue().labelled(&["dev::doing"]).add_to(&mut world)`.
 pub struct ExampleIssue {
     created_at: DateTime<Utc>,
     project_path: String,
     labels: Vec<Label>,
+}
+
+/// For a test where it does not matter when the issue was created.
+pub fn example_issue() -> ExampleIssue {
+    issue_created_at(example_now())
 }
 
 pub fn issue_created_at(created_at: DateTime<Utc>) -> ExampleIssue {

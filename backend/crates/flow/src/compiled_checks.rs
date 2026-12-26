@@ -49,6 +49,9 @@ mod tests {
     use super::*;
     use crate::test_fixtures::*;
 
+    /// The key of a line, for a check that applies to every line.
+    const ANY_LINE_KEY: &str = "dev";
+
     fn failed_check_names(checks: &[Check], line_key: &str, work_item: &WorkItem) -> Vec<String> {
         CompiledChecks::new(checks)
             .failed_by(line_key, work_item)
@@ -56,34 +59,39 @@ mod tests {
             .collect()
     }
 
+    /// Asks every work item for a task identifier.
     fn task_check() -> Check {
         check("Task").matching(r"TASK-\d+")
     }
 
     #[test]
-    fn a_work_item_passes_a_check_matching_its_title_or_its_description() {
-        let work_item_matching_in_title: WorkItem = WorkItem {
+    fn a_work_item_whose_title_matches_a_check_passes_it() {
+        let work_item: WorkItem = WorkItem {
             title: "Fix TASK-12".to_string(),
-            ..work_item(1)
+            ..any_work_item()
         };
-        assert!(
-            failed_check_names(&[task_check()], "dev", &work_item_matching_in_title).is_empty()
-        );
-        let work_item_matching_in_description: WorkItem = WorkItem {
-            title: "Fix".to_string(),
-            description: Some("See TASK-12".to_string()),
-            ..work_item(1)
-        };
-        assert!(
-            failed_check_names(&[task_check()], "dev", &work_item_matching_in_description)
-                .is_empty()
-        );
+        assert!(failed_check_names(&[task_check()], ANY_LINE_KEY, &work_item).is_empty());
     }
 
     #[test]
-    fn a_work_item_that_matches_nowhere_fails_the_check() {
+    fn a_work_item_whose_description_alone_matches_a_check_passes_it() {
+        let work_item: WorkItem = WorkItem {
+            title: "Fix".to_string(),
+            description: Some("See TASK-12".to_string()),
+            ..any_work_item()
+        };
+        assert!(failed_check_names(&[task_check()], ANY_LINE_KEY, &work_item).is_empty());
+    }
+
+    #[test]
+    fn a_work_item_that_matches_a_check_nowhere_fails_it() {
+        let work_item: WorkItem = WorkItem {
+            title: "Fix".to_string(),
+            description: None,
+            ..any_work_item()
+        };
         assert_eq!(
-            failed_check_names(&[task_check()], "dev", &work_item(1)),
+            failed_check_names(&[task_check()], ANY_LINE_KEY, &work_item),
             vec!["Task"]
         );
     }
@@ -91,16 +99,17 @@ mod tests {
     #[test]
     fn a_check_applying_to_one_line_is_not_asked_of_the_others() {
         let checks: [Check; 1] = [check("Ticket").matching(r"ZD-\d+").applying_to_line("bugs")];
+        let work_item_without_ticket: WorkItem = any_work_item();
         assert_eq!(
-            failed_check_names(&checks, "bugs", &work_item(1)),
+            failed_check_names(&checks, "bugs", &work_item_without_ticket),
             vec!["Ticket"]
         );
-        assert!(failed_check_names(&checks, "dev", &work_item(1)).is_empty());
+        assert!(failed_check_names(&checks, "dev", &work_item_without_ticket).is_empty());
     }
 
     #[test]
     fn a_check_whose_pattern_does_not_compile_is_left_out() {
         let checks: [Check; 1] = [check("Broken").matching("(")];
-        assert!(failed_check_names(&checks, "dev", &work_item(1)).is_empty());
+        assert!(failed_check_names(&checks, ANY_LINE_KEY, &any_work_item()).is_empty());
     }
 }

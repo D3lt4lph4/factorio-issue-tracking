@@ -52,12 +52,19 @@ pub fn move_issues_forward(world: &mut World, gitlab_layout: &GitlabLayout, now:
 #[cfg(test)]
 mod tests {
     use chrono::Duration;
+    use std::ops::Range;
 
     use super::*;
     use crate::test_fixtures::{
-        DOING_ADDRESS, REVIEW_ADDRESS, example_layout, example_now, issue_created_at,
+        DOING_ADDRESS, REVIEW_ADDRESS, empty_world, example_issue, example_layout, example_now,
     };
     use crate::world::issue_position::{IssuePosition, position_of};
+
+    /// More than all the steps after Doing can take.
+    const ISSUE_COUNT_AT_DOING: usize = 40;
+    /// Enough for every step to fill up.
+    const MOVE_COUNT: usize = 100;
+    const SEEDS: Range<u64> = 0..10;
 
     fn moved_at() -> DateTime<Utc> {
         example_now() + Duration::hours(1)
@@ -68,12 +75,10 @@ mod tests {
     fn issue_count_in_full_review(seed: u64) -> usize {
         let gitlab_layout: GitlabLayout = example_layout();
         let mut world: World = World::new(seed);
-        for _ in 0..40 {
-            issue_created_at(example_now())
-                .labelled(&["dev::doing"])
-                .add_to(&mut world);
+        for _ in 0..ISSUE_COUNT_AT_DOING {
+            example_issue().labelled(&["dev::doing"]).add_to(&mut world);
         }
-        for _ in 0..100 {
+        for _ in 0..MOVE_COUNT {
             move_issues_forward(&mut world, &gitlab_layout, moved_at());
         }
         world
@@ -83,19 +88,22 @@ mod tests {
 
     #[test]
     fn a_step_takes_issues_until_its_places_and_its_belt_are_full() {
-        for seed in 0..10 {
-            // The two places of Review, and three on its belt.
-            assert_eq!(issue_count_in_full_review(seed), 5, "seed {seed}");
+        let place_count_of_review: usize = 2;
+        let issue_count_on_full_belt: usize = 3;
+        for seed in SEEDS {
+            assert_eq!(
+                issue_count_in_full_review(seed),
+                place_count_of_review + issue_count_on_full_belt,
+                "seed {seed}"
+            );
         }
     }
 
     #[test]
     fn an_issue_moves_at_most_one_step_at_a_time() {
         let gitlab_layout: GitlabLayout = example_layout();
-        let mut world: World = World::new(1);
-        let issue_id: i64 = issue_created_at(example_now())
-            .labelled(&["dev::doing"])
-            .add_to(&mut world);
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().labelled(&["dev::doing"]).add_to(&mut world);
         // Moved until it leaves the first step: it is then at the second, not further.
         while position_of(&gitlab_layout, world.issue(issue_id))
             == IssuePosition::AtStep(DOING_ADDRESS)

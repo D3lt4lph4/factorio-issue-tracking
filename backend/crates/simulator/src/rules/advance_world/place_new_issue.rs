@@ -41,15 +41,15 @@ pub fn place_new_issue(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gitlab_layout::step_address::StepAddress;
     use crate::test_fixtures::{
-        DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, example_layout, example_now,
+        DEVELOPMENT_LINE_INDEX, DRAFTING_ADDRESS, FUNCTIONAL_LINE_INDEX, empty_world,
+        example_layout, example_now,
     };
     use crate::world::issue_position::{IssuePosition, position_of};
 
     fn position_of_issue_arriving_on(line_index: usize) -> IssuePosition {
         let gitlab_layout: GitlabLayout = example_layout();
-        let mut world: World = World::new(1);
+        let mut world: World = empty_world();
         let arriving_issue: ArrivingIssue = ArrivingIssue {
             line_index,
             feature_index: None,
@@ -73,10 +73,7 @@ mod tests {
     fn on_a_line_without_a_storage_a_new_issue_is_at_the_first_step() {
         assert_eq!(
             position_of_issue_arriving_on(FUNCTIONAL_LINE_INDEX),
-            IssuePosition::AtStep(StepAddress {
-                line_index: FUNCTIONAL_LINE_INDEX,
-                step_index: 0
-            })
+            IssuePosition::AtStep(DRAFTING_ADDRESS)
         );
     }
 }

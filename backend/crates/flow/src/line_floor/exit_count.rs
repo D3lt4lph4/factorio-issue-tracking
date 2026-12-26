@@ -62,39 +62,63 @@ mod tests {
     use factory_domain::floor_configuration::FloorConfiguration;
     use factory_domain::synced_floor::SyncedFloor;
 
-    /// The line `a` has two exits, `b` has none.
+    /// The exits of the line of that key on 11 December, with these work items synced.
+    fn exit_counts_of_line(
+        line_key: &str,
+        floor_configuration: &FloorConfiguration,
+        work_items: &[WorkItem],
+    ) -> Vec<ExitCount> {
+        let synced_floor: SyncedFloor = synced_work_items(work_items);
+        let snapshot_period: SnapshotPeriod = everything_until(december(11));
+        exit_counts(
+            &positioned_floor(floor_configuration, &synced_floor, &snapshot_period),
+            line_in(floor_configuration, line_key).line_index,
+        )
+    }
+
+    /// The line `spec` has two exits, `dev` has none.
     fn floor_configuration_with_two_exits() -> FloorConfiguration {
         floor_configuration(vec![
-            line("a").with_exit("a::no").with_exit("a::dup"),
-            line("b"),
+            line("spec")
+                .with_exit("spec::no-dev")
+                .with_exit("spec::duplicate"),
+            line("dev"),
         ])
     }
 
     #[test]
     fn each_exit_of_a_line_counts_its_own_work_items() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_two_exits();
-        let synced_floor: SyncedFloor = synced_work_items(&[
-            work_item(1).labelled(&["a::dup"]),
-            work_item(2).labelled(&["a::dup"]),
-            work_item(3).labelled(&["a::no"]),
-        ]);
-        let snapshot_period: SnapshotPeriod = everything_until(december(11));
-        let positioned_floor: PositionedFloor<'_> =
-            positioned_floor(&floor_configuration, &synced_floor, &snapshot_period);
+        let work_items: [WorkItem; 3] = [
+            any_work_item().labelled(&["spec::duplicate"]),
+            any_work_item().labelled(&["spec::duplicate"]),
+            any_work_item().labelled(&["spec::no-dev"]),
+        ];
         assert_eq!(
-            exit_counts(&positioned_floor, 0),
+            exit_counts_of_line("spec", &floor_configuration_with_two_exits(), &work_items),
             vec![
                 ExitCount {
-                    label: Label::from("a::no"),
+                    label: Label::from("spec::no-dev"),
                     work_item_count: 1
                 },
                 ExitCount {
-                    label: Label::from("a::dup"),
+                    label: Label::from("spec::duplicate"),
                     work_item_count: 2
                 }
             ]
         );
-        assert_eq!(exit_counts(&positioned_floor, 1), vec![]);
+    }
+
+    #[test]
+    fn a_line_without_exits_has_no_exit_count() {
+        let work_item_in_exit_of_spec: WorkItem = any_work_item().labelled(&["spec::duplicate"]);
+        assert_eq!(
+            exit_counts_of_line(
+                "dev",
+                &floor_configuration_with_two_exits(),
+                &[work_item_in_exit_of_spec]
+            ),
+            vec![]
+        );
     }
 
     #[test]
@@ -105,14 +129,11 @@ mod tests {
                 .with_exit("support::refused")
                 .shipping_by_train(),
         ]);
-        let synced_floor: SyncedFloor = synced_work_items(&[work_item(1)
+        let refused_work_item: WorkItem = any_work_item()
             .labelled(&["support::doing", "support::refused"])
-            .closed_on(december(10))]);
-        let snapshot_period: SnapshotPeriod = everything_until(december(11));
-        let positioned_floor: PositionedFloor<'_> =
-            positioned_floor(&floor_configuration, &synced_floor, &snapshot_period);
+            .closed_on(december(10));
         assert_eq!(
-            exit_counts(&positioned_floor, 0),
+            exit_counts_of_line("support", &floor_configuration, &[refused_work_item]),
             vec![ExitCount {
                 label: Label::from("support::refused"),
                 work_item_count: 1
@@ -122,14 +143,31 @@ mod tests {
 
     #[test]
     fn an_open_work_item_counts_in_its_exit_whatever_the_period() {
-        assert!(counts_in_exit(&work_item(1), Some(december(20))));
+        let period_start_after_its_creation: DateTime<Utc> = december(20);
+        assert!(counts_in_exit(
+            &any_work_item(),
+            Some(period_start_after_its_creation)
+        ));
     }
 
     #[test]
     fn a_closed_work_item_counts_in_its_exit_only_when_closed_within_the_period() {
-        let closed_work_item: WorkItem = work_item(1).closed_on(december(10));
+        let closed_work_item: WorkItem = any_work_item().closed_on(december(10));
+        let period_start_before_closing: DateTime<Utc> = december(9);
+        let period_start_after_closing: DateTime<Utc> = december(11);
+        assert!(counts_in_exit(
+            &closed_work_item,
+            Some(period_start_before_closing)
+        ));
+        assert!(!counts_in_exit(
+            &closed_work_item,
+            Some(period_start_after_closing)
+        ));
+    }
+
+    #[test]
+    fn every_closed_work_item_counts_in_its_exit_when_the_period_has_no_start() {
+        let closed_work_item: WorkItem = any_work_item().closed_on(december(10));
         assert!(counts_in_exit(&closed_work_item, None));
-        assert!(counts_in_exit(&closed_work_item, Some(december(9))));
-        assert!(!counts_in_exit(&closed_work_item, Some(december(11))));
     }
 }

@@ -113,13 +113,17 @@ mod tests {
     }
 
     #[test]
-    fn a_check_applying_to_every_line_is_accepted() {
+    fn a_check_with_a_name_and_a_valid_pattern_is_accepted() {
         assert_eq!(validate_checks(&[task_check()]).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_check_may_apply_to_every_line() {
         assert!(validate_check_scopes(&[check_applying_to("all")], &[]).is_ok());
     }
 
     #[test]
-    fn a_check_with_a_blank_name_is_refused_at_its_name() {
+    fn a_check_with_a_blank_name_is_refused_at_its_place_in_the_list() {
         for blank_name in ["", "  "] {
             let written_check: WrittenCheck = WrittenCheck {
                 name: blank_name.to_string(),

@@ -41,14 +41,17 @@ mod tests {
     use crate::test_refused_configuration::RefusedConfiguration;
 
     #[test]
-    fn lines_of_distinct_categories_or_of_none_are_accepted() {
-        let lines: [Line; 4] = [
+    fn lines_of_distinct_categories_are_accepted() {
+        let lines: [Line; 2] = [
             line("spec").in_category("cat::func"),
-            line("split"),
-            line("ops"),
             line("dev").in_category("cat::dev"),
         ];
         assert!(validate_categories(&lines).is_ok());
+    }
+
+    #[test]
+    fn several_lines_may_name_no_category() {
+        assert!(validate_categories(&[line("split"), line("ops")]).is_ok());
     }
 
     #[test]

@@ -103,17 +103,45 @@ mod tests {
         written_in_document(&converted_document).unwrap()
     }
 
-    #[test]
-    fn a_factory_takes_the_way_its_train_lines_flow_and_down_when_they_say_nothing() {
-        let factory_flows: Vec<Option<String>> = converted_configuration(EARLIER_DOCUMENT)
+    /// `None` when the factory says nothing of its direction.
+    fn flow_of_factory<'a>(
+        written_floor_configuration: &'a WrittenFloorConfiguration,
+        factory_name: &str,
+    ) -> Option<&'a str> {
+        written_floor_configuration
             .written_factories
-            .into_iter()
-            .map(|written_factory| written_factory.flows)
-            .collect();
+            .iter()
+            .find(|written_factory| written_factory.name == factory_name)
+            .unwrap()
+            .flows
+            .as_deref()
+    }
+
+    #[test]
+    fn a_factory_takes_the_way_its_train_lines_flow() {
+        let written_floor_configuration: WrittenFloorConfiguration =
+            converted_configuration(EARLIER_DOCUMENT);
         assert_eq!(
-            factory_flows,
-            [None, Some("up".to_string()), Some("down".to_string())]
+            flow_of_factory(&written_floor_configuration, "Up"),
+            Some("up")
         );
+    }
+
+    #[test]
+    fn a_train_line_that_says_nothing_counts_as_flowing_down() {
+        let written_floor_configuration: WrittenFloorConfiguration =
+            converted_configuration(EARLIER_DOCUMENT);
+        assert_eq!(
+            flow_of_factory(&written_floor_configuration, "Down"),
+            Some("down")
+        );
+    }
+
+    #[test]
+    fn a_factory_without_a_train_line_is_given_no_direction() {
+        let written_floor_configuration: WrittenFloorConfiguration =
+            converted_configuration(EARLIER_DOCUMENT);
+        assert_eq!(flow_of_factory(&written_floor_configuration, "Main"), None);
     }
 
     #[test]
@@ -176,7 +204,7 @@ mod tests {
             EARLIER_DOCUMENT.replacen(r#""flows": "up""#, r#""flows": "down""#, 1);
         let written_floor_configuration: WrittenFloorConfiguration =
             converted_configuration(&document);
-        assert_eq!(written_floor_configuration.written_factories[1].flows, None);
+        assert_eq!(flow_of_factory(&written_floor_configuration, "Up"), None);
         assert_eq!(
             written_floor_configuration.lines["mail"].flows.as_deref(),
             Some("down")

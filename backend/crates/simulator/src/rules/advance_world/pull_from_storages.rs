@@ -64,23 +64,39 @@ mod tests {
     use chrono::Duration;
 
     use super::*;
-    use crate::test_fixtures::{DOING_ADDRESS, example_layout, example_now, issue_created_at};
+    use crate::test_fixtures::{
+        DOING_ADDRESS, empty_world, example_issue, example_layout, example_now, issue_created_at,
+    };
     use factory_domain::label::Label;
 
-    /// The development line with some of the four places of its first step taken, and what its storage holds.
+    /// How many issues the first step of the development line, Doing, has room for.
+    const PLACE_COUNT_OF_DOING: usize = 4;
+
+    /// The development line with some of the places of its first step taken, and what its storage holds.
     struct DevelopmentLine {
         world: World,
     }
 
     impl DevelopmentLine {
+        fn with_one_free_place() -> Self {
+            Self::with_taken_places(PLACE_COUNT_OF_DOING - 1)
+        }
+
+        fn with_no_free_place() -> Self {
+            Self::with_taken_places(PLACE_COUNT_OF_DOING)
+        }
+
         fn with_taken_places(taken_place_count: usize) -> Self {
-            let mut world: World = World::new(1);
+            let mut world: World = empty_world();
             for _ in 0..taken_place_count {
-                issue_created_at(example_now())
-                    .labelled(&["dev::doing"])
-                    .add_to(&mut world);
+                example_issue().labelled(&["dev::doing"]).add_to(&mut world);
             }
             Self { world }
+        }
+
+        /// Stores an issue without a priority and returns its id.
+        fn store_issue(&mut self) -> i64 {
+            self.store_hours_ago(1, &[])
         }
 
         fn store_hours_ago(&mut self, hours_stored: i64, priority_labels: &[&str]) -> i64 {
@@ -103,8 +119,8 @@ mod tests {
     }
 
     #[test]
-    fn the_lowest_priority_number_is_pulled_first() {
-        let mut development_line: DevelopmentLine = DevelopmentLine::with_taken_places(3);
+    fn the_lowest_priority_number_is_pulled_before_an_issue_stored_longer() {
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_one_free_place();
         let later_issue_id: i64 = development_line.store_hours_ago(50, &["priority::4"]);
         let first_issue_id: i64 = development_line.store_hours_ago(10, &["priority::1"]);
         development_line.pull();
@@ -113,8 +129,8 @@ mod tests {
     }
 
     #[test]
-    fn an_issue_without_a_priority_is_pulled_last() {
-        let mut development_line: DevelopmentLine = DevelopmentLine::with_taken_places(3);
+    fn an_issue_without_a_priority_is_pulled_last_even_when_stored_longest() {
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_one_free_place();
         let issue_id_without_priority: i64 = development_line.store_hours_ago(100, &[]);
         let issue_id_with_priority: i64 = development_line.store_hours_ago(50, &["priority::4"]);
         development_line.pull();
@@ -124,7 +140,7 @@ mod tests {
 
     #[test]
     fn among_equal_priorities_the_longest_stored_is_pulled_first() {
-        let mut development_line: DevelopmentLine = DevelopmentLine::with_taken_places(3);
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_one_free_place();
         let newest_issue_id: i64 = development_line.store_hours_ago(10, &["priority::1"]);
         let oldest_issue_id: i64 = development_line.store_hours_ago(20, &["priority::1"]);
         development_line.pull();
@@ -134,27 +150,41 @@ mod tests {
 
     #[test]
     fn nothing_is_pulled_when_no_place_is_free() {
-        let mut development_line: DevelopmentLine = DevelopmentLine::with_taken_places(4);
-        let issue_id: i64 = development_line.store_hours_ago(10, &["priority::1"]);
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_no_free_place();
+        let issue_id: i64 = development_line.store_issue();
         development_line.pull();
         assert!(!development_line.is_started(issue_id));
     }
 
     #[test]
     fn a_pulled_issue_swaps_the_storage_label_for_the_step_label() {
-        let mut development_line: DevelopmentLine = DevelopmentLine::with_taken_places(3);
-        let issue_id: i64 = development_line.store_hours_ago(10, &["priority::1"]);
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_one_free_place();
+        let issue_id: i64 = development_line.store_issue();
         development_line.pull();
         assert_eq!(
             development_line.world.issue(issue_id).labels,
-            [Label::from("priority::1"), Label::from("dev::doing")]
+            [Label::from("dev::doing")]
+        );
+    }
+
+    #[test]
+    fn a_pulled_issue_keeps_its_priority_label() {
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_one_free_place();
+        let issue_id: i64 = development_line.store_hours_ago(10, &["priority::1"]);
+        development_line.pull();
+        assert!(development_line.is_started(issue_id));
+        assert!(
+            development_line
+                .world
+                .issue(issue_id)
+                .has_label(&Label::from("priority::1"))
         );
     }
 
     #[test]
     fn a_pulled_issue_is_assigned_to_one_person() {
-        let mut development_line: DevelopmentLine = DevelopmentLine::with_taken_places(3);
-        let issue_id: i64 = development_line.store_hours_ago(10, &[]);
+        let mut development_line: DevelopmentLine = DevelopmentLine::with_one_free_place();
+        let issue_id: i64 = development_line.store_issue();
         development_line.pull();
         assert_eq!(development_line.world.issue(issue_id).assignees.len(), 1);
     }

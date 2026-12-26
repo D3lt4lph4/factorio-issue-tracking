@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn a_train_line_in_a_factory_of_rows_is_refused_at_its_vehicle() {
-        let lines: [Line; 2] = [line("dev"), line("support").shipping_by_train()];
+        let lines: [Line; 1] = [line("support").shipping_by_train()];
         let placed_fault: PlacedFault = validated_in_rows(&lines).only_placed_fault();
         assert!(matches!(
             placed_fault.configuration_fault,

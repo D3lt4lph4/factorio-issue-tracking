@@ -314,7 +314,7 @@ mod tests {
         let storage: Storage = Storage {
             name: "Backlog".to_string(),
             label: Label::from("dev::backlog"),
-            capacity: Some(150),
+            capacity: None,
             priority_prefix: "priority::".to_string(),
         };
         let now: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
@@ -326,25 +326,29 @@ mod tests {
 
     #[test]
     fn the_development_storage_gets_forty_work_items() {
-        let stored_work_items: Vec<SyncedWorkItem> = stored_work_items();
-        assert_eq!(stored_work_items.len(), 40);
+        assert_eq!(stored_work_items().len(), 40);
+    }
+
+    #[test]
+    fn every_stored_work_item_carries_the_storage_label() {
+        assert!(stored_work_items().iter().all(|stored_work_item| {
+            stored_work_item.work_item.labels[0] == Label::from("dev::backlog")
+        }));
+    }
+
+    #[test]
+    fn some_stored_work_items_have_no_priority_label() {
         assert!(
-            stored_work_items
+            stored_work_items()
                 .iter()
-                .all(|stored| stored.work_item.labels[0] == Label::from("dev::backlog"))
+                .any(|stored_work_item| stored_work_item.work_item.labels.len() == 1)
         );
     }
 
     #[test]
-    fn some_stored_work_items_have_a_priority_but_not_all() {
-        let stored_work_items: Vec<SyncedWorkItem> = stored_work_items();
-        assert!(
-            stored_work_items
-                .iter()
-                .any(|stored| stored.work_item.labels.len() == 1)
-        );
-        assert!(stored_work_items.iter().any(|stored| {
-            stored
+    fn some_stored_work_items_have_a_priority_label() {
+        assert!(stored_work_items().iter().any(|stored_work_item| {
+            stored_work_item
                 .work_item
                 .labels
                 .contains(&Label::from("priority::1"))

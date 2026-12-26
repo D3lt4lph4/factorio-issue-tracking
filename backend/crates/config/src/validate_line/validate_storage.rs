@@ -103,35 +103,47 @@ mod tests {
     }
 
     #[test]
-    fn a_storage_with_a_capacity_is_accepted_with_the_default_priority_prefix() {
-        let written_storage: WrittenStorage = WrittenStorage {
-            capacity: Some(150),
-            ..written_storage()
-        };
-        assert_eq!(
-            validate_storage("development", &written_storage).unwrap(),
-            Storage {
-                name: "Backlog".to_string(),
-                label: Label::from("dev::backlog"),
-                capacity: Some(150),
-                priority_prefix: "priority::".to_string(),
-            }
-        );
+    fn a_storage_keeps_its_name_and_its_label() {
+        let storage: Storage = validate_storage("development", &written_storage()).unwrap();
+        assert_eq!(storage.name, "Backlog");
+        assert_eq!(storage.label, Label::from("dev::backlog"));
     }
 
     #[test]
-    fn a_storage_may_have_a_priority_prefix_but_no_capacity() {
+    fn a_storage_keeps_the_capacity_it_writes() {
+        const CAPACITY: u32 = 150;
+        let written_storage: WrittenStorage = WrittenStorage {
+            capacity: Some(CAPACITY),
+            ..written_storage()
+        };
+        let storage: Storage = validate_storage("development", &written_storage).unwrap();
+        assert_eq!(storage.capacity, Some(CAPACITY));
+    }
+
+    #[test]
+    fn a_storage_writing_no_capacity_has_none() {
+        let storage: Storage = validate_storage("development", &written_storage()).unwrap();
+        assert_eq!(storage.capacity, None);
+    }
+
+    #[test]
+    fn a_storage_keeps_the_priority_prefix_it_writes() {
         let written_storage: WrittenStorage = WrittenStorage {
             priority_prefix: Some("prio::".to_string()),
             ..written_storage()
         };
         let storage: Storage = validate_storage("development", &written_storage).unwrap();
-        assert_eq!(storage.capacity, None);
         assert_eq!(storage.priority_prefix, "prio::");
     }
 
     #[test]
-    fn an_empty_name_is_rejected() {
+    fn a_storage_writing_no_priority_prefix_has_the_default_one() {
+        let storage: Storage = validate_storage("development", &written_storage()).unwrap();
+        assert_eq!(storage.priority_prefix, "priority::");
+    }
+
+    #[test]
+    fn a_blank_name_is_rejected_naming_the_line_of_the_storage() {
         let written_storage: WrittenStorage = WrittenStorage {
             name: "  ".to_string(),
             ..written_storage()

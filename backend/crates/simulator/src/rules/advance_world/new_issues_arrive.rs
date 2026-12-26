@@ -40,11 +40,16 @@ fn random_arriving_issue_count(random: &mut Random) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, example_layout, example_now};
+    use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, empty_world, example_layout, example_now};
+
+    /// Enough for issues to arrive on every line that may receive some.
+    const ARRIVAL_ROUND_COUNT: usize = 100;
+    /// The number, within its project, of the first issue created there.
+    const FIRST_ISSUE_IID: i64 = 1;
 
     fn world_after_many_arrivals() -> World {
-        let mut world: World = World::new(1);
-        for _ in 0..100 {
+        let mut world: World = empty_world();
+        for _ in 0..ARRIVAL_ROUND_COUNT {
             new_issues_arrive(&mut world, &example_layout(), example_now());
         }
         world
@@ -58,7 +63,11 @@ mod tests {
             "example-group/bugs",
             "example-group/technical",
         ] {
-            assert!(world.issue_in_project(project_path, 1).is_some());
+            assert!(
+                world
+                    .issue_in_project(project_path, FIRST_ISSUE_IID)
+                    .is_some()
+            );
         }
     }
 
@@ -67,6 +76,10 @@ mod tests {
         let fed_project_path: &String =
             &example_layout().simulated_lines[DEVELOPMENT_LINE_INDEX].project_path;
         let world: World = world_after_many_arrivals();
-        assert!(world.issue_in_project(fed_project_path, 1).is_none());
+        assert!(
+            world
+                .issue_in_project(fed_project_path, FIRST_ISSUE_IID)
+                .is_none()
+        );
     }
 }

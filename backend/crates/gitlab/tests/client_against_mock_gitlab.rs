@@ -37,6 +37,17 @@ const LABEL_EVENTS: &str = include_str!("fixtures/resource_label_events.json");
 const RELATED_MERGE_REQUESTS: &str = include_str!("fixtures/related_merge_requests.json");
 const OPEN_EPICS: &str = include_str!("fixtures/open_epics.json");
 
+/// The issue whose label events and related merge requests the mock serves: its id across GitLab, and its number in
+/// its project, which the addresses of the two carry.
+const ASKED_WORK_ITEM_ID: i64 = 76;
+const ASKED_WORK_ITEM_IID: i64 = 6;
+/// The two pages of the mock hold one issue each.
+const SERVED_ISSUE_COUNT: usize = 2;
+/// The mock serves two open epics to every group.
+const SERVED_EPIC_COUNT: usize = 2;
+/// How many times the client asks again after a 429 before it gives up.
+const RETRY_LIMIT: u32 = 5;
+
 /// Every request the mock received, as `path?query`.
 type ReceivedRequests = Arc<Mutex<Vec<String>>>;
 
@@ -98,7 +109,7 @@ async fn issues(
 }
 
 async fn label_events(Path((_project, iid)): Path<(String, i64)>) -> Response {
-    assert_eq!(iid, 6);
+    assert_eq!(iid, ASKED_WORK_ITEM_IID);
     json(LABEL_EVENTS)
 }
 
@@ -194,7 +205,7 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
         )
         .await
         .unwrap();
-    assert_eq!(issues.len(), 2);
+    assert_eq!(issues.len(), SERVED_ISSUE_COUNT);
     let requests: String = received_requests.lock().unwrap().join("\n");
     for expected_query in [
         "2026-12-01T08:30:00Z",
@@ -208,7 +219,7 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
 #[tokio::test]
 async fn an_issue_becomes_a_work_item_with_all_it_says() {
     let [Issue { work_item, .. }, _]: [Issue; 2] = two_issues().await;
-    assert_eq!(work_item.id, 76);
+    assert_eq!(work_item.id, ASKED_WORK_ITEM_ID);
     assert_eq!(work_item.project_path, "example-group/connectors");
     assert_eq!(work_item.assignees, ["user-a"]);
     assert_eq!(
@@ -221,16 +232,29 @@ async fn an_issue_becomes_a_work_item_with_all_it_says() {
 
 #[tokio::test]
 async fn an_issue_belongs_to_the_feature_of_its_epic() {
-    let [issue_with_epic, issue_without_epic]: [Issue; 2] = two_issues().await;
+    let [issue_with_epic, _]: [Issue; 2] = two_issues().await;
     assert_eq!(issue_with_epic.features[0].source_ref, "41");
     assert_eq!(issue_with_epic.features[0].title, "Billing connector");
+}
+
+#[tokio::test]
+async fn an_issue_without_an_epic_belongs_to_no_feature() {
+    let [_, issue_without_epic]: [Issue; 2] = two_issues().await;
     assert!(issue_without_epic.features.is_empty());
 }
 
 #[tokio::test]
-async fn a_closed_issue_keeps_the_instant_it_was_closed() {
+async fn an_issue_of_a_project_in_a_sub_group_keeps_the_whole_path_of_its_project() {
+    let [_, sub_group_issue]: [Issue; 2] = two_issues().await;
+    assert_eq!(
+        sub_group_issue.work_item.project_path,
+        "example-group/sub/web"
+    );
+}
+
+#[tokio::test]
+async fn a_closed_issue_keeps_that_it_is_closed_and_since_when() {
     let [_, closed_issue]: [Issue; 2] = two_issues().await;
-    assert_eq!(closed_issue.work_item.project_path, "example-group/sub/web");
     assert_eq!(closed_issue.work_item.state, "closed");
     assert!(closed_issue.work_item.closed_at.is_some());
 }
@@ -298,8 +322,8 @@ async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
         )
         .await
         .unwrap();
-    // The project returns the same two issues again.
-    assert_eq!(issues.len(), 2);
+    // The project returns the issues of the group again.
+    assert_eq!(issues.len(), SERVED_ISSUE_COUNT);
 }
 
 #[tokio::test]
@@ -333,7 +357,16 @@ async fn an_epic_listed_under_two_groups_is_read_once() {
         .open_epics(&two_groups_with_a_project())
         .await
         .unwrap();
-    assert_eq!(open_epics.len(), 2);
+    assert_eq!(open_epics.len(), SERVED_EPIC_COUNT);
+}
+
+#[tokio::test]
+async fn an_open_epic_becomes_a_feature_with_its_title_page_and_state() {
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let open_epics: Vec<FeatureAtSource> = client
+        .open_epics(&two_groups_with_a_project())
+        .await
+        .unwrap();
     assert_eq!(
         open_epics[0],
         FeatureAtSource {
@@ -346,20 +379,36 @@ async fn an_epic_listed_under_two_groups_is_read_once() {
 }
 
 #[tokio::test]
-async fn each_group_is_asked_once_for_its_open_epics() {
+async fn each_group_is_asked_once_for_its_epics_and_no_project_is() {
     let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
     client
         .open_epics(&two_groups_with_a_project())
         .await
         .unwrap();
     let received_requests: MutexGuard<'_, Vec<String>> = received_requests.lock().unwrap();
-    assert_eq!(received_requests.len(), 2);
+    let asked_for: Vec<&str> = received_requests
+        .iter()
+        .filter_map(|request| request.split(" {").next())
+        .collect();
+    assert_eq!(
+        asked_for,
+        ["epics of example-group", "epics of example-group/sub-group"]
+    );
+}
+
+#[tokio::test]
+async fn only_the_open_epics_are_asked_for() {
+    let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
+    client
+        .open_epics(&two_groups_with_a_project())
+        .await
+        .unwrap();
+    let received_requests: MutexGuard<'_, Vec<String>> = received_requests.lock().unwrap();
     assert!(
         received_requests
             .iter()
             .all(|request| request.contains("\"state\": \"opened\""))
     );
-    assert!(received_requests[1].starts_with("epics of example-group/sub-group"));
 }
 
 #[tokio::test]
@@ -418,7 +467,9 @@ async fn a_429_is_retried_after_the_wait_it_names() {
         .changed_issues(&[whole_group("busy")], &FeatureSource::Epic)
         .await
         .unwrap();
-    assert_eq!(issues.len(), 1);
+    let issues_of_the_last_page: usize = 1;
+    assert_eq!(issues.len(), issues_of_the_last_page);
+    let refused_request_and_its_retry: usize = 2;
     assert_eq!(
         received_requests
             .lock()
@@ -426,7 +477,7 @@ async fn a_429_is_retried_after_the_wait_it_names() {
             .iter()
             .filter(|request| request.starts_with("busy"))
             .count(),
-        2
+        refused_request_and_its_retry
     );
 }
 
@@ -440,12 +491,13 @@ async fn a_429_that_never_ends_becomes_an_error() {
     assert!(matches!(error, GitlabError::RateLimited { .. }));
 }
 
-/// The issue whose label events and related merge requests the mock serves.
-fn work_item() -> WorkItem {
+/// The work item whose label events and related merge requests are asked for. The client reads only its id, its number
+/// and its project; the rest is there because a work item has it.
+fn asked_work_item() -> WorkItem {
     let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
     WorkItem {
-        id: 76,
-        iid: 6,
+        id: ASKED_WORK_ITEM_ID,
+        iid: ASKED_WORK_ITEM_IID,
         project_path: "example-group/connectors".to_string(),
         title: "Billing connector".to_string(),
         description: None,
@@ -466,40 +518,74 @@ fn work_item() -> WorkItem {
 /// The label changes the mock serves; one of its four events is about a label deleted since.
 async fn label_changes() -> Vec<LabelChange> {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
-    client.label_changes(&work_item()).await.unwrap()
+    client.label_changes(&asked_work_item()).await.unwrap()
 }
 
 #[tokio::test]
-async fn a_label_event_becomes_a_label_change_of_the_work_item() {
+async fn a_label_event_becomes_a_change_of_the_label_it_names() {
     let label_changes: Vec<LabelChange> = label_changes().await;
     assert_eq!(label_changes[0].label, Label::from("dev::doing"));
+}
+
+#[tokio::test]
+async fn a_label_event_that_adds_a_label_becomes_an_addition() {
+    let label_changes: Vec<LabelChange> = label_changes().await;
     assert_eq!(label_changes[0].action, LabelAction::Added);
-    assert_eq!(label_changes[0].work_item_id, 76);
+}
+
+#[tokio::test]
+async fn a_label_event_that_removes_a_label_becomes_a_removal() {
+    let label_changes: Vec<LabelChange> = label_changes().await;
     assert_eq!(label_changes[1].action, LabelAction::Removed);
+}
+
+#[tokio::test]
+async fn a_label_change_belongs_to_the_work_item_whose_events_were_asked_for() {
+    let label_changes: Vec<LabelChange> = label_changes().await;
+    assert_eq!(label_changes[0].work_item_id, ASKED_WORK_ITEM_ID);
 }
 
 #[tokio::test]
 async fn an_event_about_a_label_deleted_since_is_skipped() {
     let label_changes: Vec<LabelChange> = label_changes().await;
-    assert_eq!(label_changes.len(), 3);
-    assert_eq!(label_changes[2].label, Label::from("dev::review"));
+    let changed_labels: Vec<Label> = label_changes
+        .into_iter()
+        .map(|label_change| label_change.label)
+        .collect();
+    // The event about the deleted label stands between the last two of these.
+    assert_eq!(
+        changed_labels,
+        ["dev::doing", "dev::doing", "dev::review"].map(Label::from)
+    );
 }
 
 async fn two_merge_requests() -> [MergeRequest; 2] {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
-    let merge_requests: Vec<MergeRequest> =
-        client.related_merge_requests(&work_item()).await.unwrap();
+    let merge_requests: Vec<MergeRequest> = client
+        .related_merge_requests(&asked_work_item())
+        .await
+        .unwrap();
     merge_requests
         .try_into()
         .expect("the mock serves two merge requests")
 }
 
 #[tokio::test]
-async fn a_related_merge_request_tells_its_repository_with_its_reviewers() {
+async fn a_related_merge_request_tells_its_repository() {
     let [open_merge_request, _]: [MergeRequest; 2] = two_merge_requests().await;
     assert_eq!(open_merge_request.repository, "example-group/api");
+}
+
+#[tokio::test]
+async fn a_related_merge_request_tells_its_reviewers() {
+    let [open_merge_request, _]: [MergeRequest; 2] = two_merge_requests().await;
     assert_eq!(open_merge_request.reviewers, ["user-b"]);
-    assert_eq!(open_merge_request.work_item_id, Some(76));
+}
+
+#[tokio::test]
+async fn a_related_merge_request_belongs_to_the_work_item_it_was_asked_for() {
+    let [open_merge_request, _]: [MergeRequest; 2] = two_merge_requests().await;
+    assert_eq!(open_merge_request.work_item_id, Some(ASKED_WORK_ITEM_ID));
 }
 
 #[tokio::test]
@@ -507,7 +593,12 @@ async fn a_merged_merge_request_keeps_the_instant_it_was_merged() {
     let [_, merged_merge_request]: [MergeRequest; 2] = two_merge_requests().await;
     assert_eq!(merged_merge_request.state, "merged");
     assert!(merged_merge_request.merged_at.is_some());
-    assert!(merged_merge_request.reviewers.is_empty());
+}
+
+#[tokio::test]
+async fn a_merge_request_nobody_reviews_has_no_reviewer() {
+    let [_, unreviewed_merge_request]: [MergeRequest; 2] = two_merge_requests().await;
+    assert!(unreviewed_merge_request.reviewers.is_empty());
 }
 
 /// What the client writes to the log while failing to read the issues of `group_path`.
@@ -539,14 +630,16 @@ async fn the_rest_of_the_body_of_a_failed_answer_is_not_logged() {
 #[tokio::test]
 async fn a_refused_token_is_not_logged() {
     let log: String = log_of_failed_read(REFUSED_TOKEN, "example-group").await;
-    assert!(log.contains("401"), "{log}");
+    assert!(log.contains(StatusCode::UNAUTHORIZED.as_str()), "{log}");
     assert!(!log.contains(REFUSED_TOKEN), "{log}");
 }
 
 #[tokio::test]
 async fn every_wait_on_a_429_is_logged() {
     let log: String = log_of_failed_read(TOKEN, "always-busy").await;
-    for retry in 1..=5 {
-        assert!(log.contains(&format!("retry {retry} of 5 in 0 s")), "{log}");
+    // The mock names a wait of no time, so that the test does not wait.
+    for retry_number in 1..=RETRY_LIMIT {
+        let logged_wait: String = format!("retry {retry_number} of {RETRY_LIMIT} in 0 s");
+        assert!(log.contains(&logged_wait), "{log}");
     }
 }

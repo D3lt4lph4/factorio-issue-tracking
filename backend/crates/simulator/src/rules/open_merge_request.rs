@@ -55,12 +55,12 @@ pub fn open_merge_request(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_fixtures::{example_layout, example_now, issue_created_at};
+    use crate::test_fixtures::{empty_world, example_issue, example_layout, example_now};
 
     fn reviewer_count_of_new_merge_request(has_reviewer: bool) -> usize {
-        let mut world: World = World::new(2);
+        let mut world: World = empty_world();
         let new_merge_request: NewMergeRequest = NewMergeRequest {
-            issue_id: issue_created_at(example_now()).add_to(&mut world),
+            issue_id: example_issue().add_to(&mut world),
             has_reviewer,
             opened_at: example_now(),
         };
@@ -75,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn a_merge_request_may_have_no_reviewer() {
+    fn a_merge_request_opened_without_a_reviewer_has_none() {
         let has_reviewer: bool = false;
         assert_eq!(reviewer_count_of_new_merge_request(has_reviewer), 0);
     }

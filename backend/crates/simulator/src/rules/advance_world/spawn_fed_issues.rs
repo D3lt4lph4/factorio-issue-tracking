@@ -39,6 +39,9 @@ mod tests {
     };
     use crate::world::issue::Issue;
 
+    /// The feature of the finished issue: one of those of the example world.
+    const FEATURE_INDEX: usize = 2;
+
     #[test]
     fn the_issues_of_the_fed_line_are_in_the_feature_of_the_finished_one() {
         let gitlab_layout: GitlabLayout = example_layout();
@@ -47,7 +50,7 @@ mod tests {
         let issue_in_feature: &Issue = world
             .issues
             .iter()
-            .find(|issue| issue.feature_index == Some(2))
+            .find(|issue| issue.feature_index == Some(FEATURE_INDEX))
             .unwrap();
         let finished_issue: FinishedIssue = FinishedIssue {
             issue_id: issue_in_feature.id,
@@ -60,7 +63,7 @@ mod tests {
         assert!(
             fed_issues
                 .iter()
-                .all(|issue| issue.feature_index == Some(2))
+                .all(|issue| issue.feature_index == Some(FEATURE_INDEX))
         );
     }
 }

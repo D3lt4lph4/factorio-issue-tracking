@@ -20,6 +20,10 @@ use factory_simulator::rules::advance_world::advance_world;
 use factory_simulator::rules::starting_world::starting_size::StartingSize;
 use factory_simulator::rules::starting_world::{WorldStart, starting_world};
 
+const STORED_ISSUE_COUNT: usize = 300;
+/// How many issues the client asks for at a time.
+const ISSUE_COUNT_PER_PAGE: usize = 100;
+
 /// The simulator of the repository's `factory.yaml`, started an hour ago and served, with a client reading it.
 struct ServedSimulator {
     simulator_state: SimulatorState,
@@ -37,7 +41,10 @@ impl ServedSimulator {
         let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_configuration).unwrap();
         let started_at: DateTime<Utc> = Utc::now() - Duration::hours(1);
         let world_start: WorldStart = WorldStart {
-            starting_size: StartingSize::default(),
+            starting_size: StartingSize {
+                stored_issue_count: STORED_ISSUE_COUNT as u32,
+                ..StartingSize::default()
+            },
             seed: 1,
             started_at,
         };
@@ -121,9 +128,10 @@ async fn every_issue_is_listed_once_over_several_pages() {
         .iter()
         .map(|issue| issue.work_item.id)
         .collect();
+    assert!(issue_ids.len() > 4 * ISSUE_COUNT_PER_PAGE);
+    assert_eq!(issue_ids.len(), served_simulator.issue_count());
     issue_ids.sort();
     issue_ids.dedup();
-    assert!(issue_ids.len() > 400);
     assert_eq!(issue_ids.len(), served_simulator.issue_count());
 }
 
@@ -140,11 +148,11 @@ async fn the_issues_in_the_storage_carry_its_label() {
         .iter()
         .filter(|issue| has_label(issue, "dev::backlog"))
         .count();
-    assert_eq!(stored_issue_count, 300);
+    assert_eq!(stored_issue_count, STORED_ISSUE_COUNT);
 }
 
 #[tokio::test]
-async fn the_epic_of_every_issue_is_among_the_open_epics() {
+async fn every_epic_holding_an_issue_is_among_the_open_epics() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     let open_epics: Vec<FeatureAtSource> = served_simulator
         .gitlab_client
@@ -152,9 +160,10 @@ async fn the_epic_of_every_issue_is_among_the_open_epics() {
         .await
         .unwrap();
     let issues: Vec<Issue> = served_simulator.all_issues().await;
-    let mut features_of_issues = issues.iter().flat_map(|issue| &issue.features).peekable();
-    assert!(features_of_issues.peek().is_some());
-    assert!(features_of_issues.all(|feature| {
+    let features_of_issues: Vec<&FeatureAtSource> =
+        issues.iter().flat_map(|issue| &issue.features).collect();
+    assert!(!features_of_issues.is_empty());
+    assert!(features_of_issues.iter().all(|feature| {
         open_epics
             .iter()
             .any(|epic| epic.source_ref == feature.source_ref)
@@ -162,7 +171,7 @@ async fn the_epic_of_every_issue_is_among_the_open_epics() {
 }
 
 #[tokio::test]
-async fn the_label_changes_of_an_issue_in_review_tell_when_it_entered() {
+async fn the_label_changes_of_an_issue_in_review_include_one_of_the_review_label() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     let issues: Vec<Issue> = served_simulator.all_issues().await;
     let issue_in_review: &Issue = issues
@@ -178,7 +187,7 @@ async fn the_label_changes_of_an_issue_in_review_tell_when_it_entered() {
 }
 
 #[tokio::test]
-async fn an_issue_past_the_review_has_merge_requests() {
+async fn some_issues_past_the_review_have_merge_requests() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     let mut merge_request_count: usize = 0;
     for issue in served_simulator.all_issues().await {
@@ -205,7 +214,7 @@ async fn no_issue_is_listed_as_changed_before_an_advance() {
 }
 
 #[tokio::test]
-async fn an_advance_changes_only_some_issues() {
+async fn two_advances_change_some_issues_but_not_all() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     served_simulator.advance_twice();
     let changed_issues: Vec<Issue> = served_simulator

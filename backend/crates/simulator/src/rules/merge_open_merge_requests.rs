@@ -23,7 +23,7 @@ mod tests {
 
     use super::*;
     use crate::rules::open_merge_request::{NewMergeRequest, open_merge_request};
-    use crate::test_fixtures::{example_layout, example_now, issue_created_at};
+    use crate::test_fixtures::{empty_world, example_issue, example_layout, example_now};
 
     fn open_merge_request_now(world: &mut World, issue_id: i64) {
         let new_merge_request: NewMergeRequest = NewMergeRequest {
@@ -36,8 +36,8 @@ mod tests {
 
     #[test]
     fn every_open_merge_request_of_the_issue_is_merged() {
-        let mut world: World = World::new(2);
-        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().add_to(&mut world);
         open_merge_request_now(&mut world, issue_id);
         open_merge_request_now(&mut world, issue_id);
         let merged_at: DateTime<Utc> = example_now() + Duration::hours(2);
@@ -52,8 +52,8 @@ mod tests {
 
     #[test]
     fn merging_updates_the_issue() {
-        let mut world: World = World::new(2);
-        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().add_to(&mut world);
         open_merge_request_now(&mut world, issue_id);
         let merged_at: DateTime<Utc> = example_now() + Duration::hours(2);
         merge_open_merge_requests(&mut world, issue_id, merged_at);
@@ -62,9 +62,9 @@ mod tests {
 
     #[test]
     fn the_merge_requests_of_other_issues_stay_open() {
-        let mut world: World = World::new(2);
-        let merged_issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
-        let other_issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = empty_world();
+        let merged_issue_id: i64 = example_issue().add_to(&mut world);
+        let other_issue_id: i64 = example_issue().add_to(&mut world);
         open_merge_request_now(&mut world, other_issue_id);
         merge_open_merge_requests(&mut world, merged_issue_id, example_now());
         assert!(!world.merge_requests[0].is_merged());

@@ -37,10 +37,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_iteration_lasts_two_weeks() {
-        let iteration_dates: IterationDates = IterationDates::of(0);
-        assert_eq!(iteration_dates.first_day.to_string(), "2026-01-05");
-        assert_eq!(iteration_dates.last_day.to_string(), "2026-01-18");
+    fn iteration_0_starts_on_5_january_2026() {
+        assert_eq!(IterationDates::of(0).first_day.to_string(), "2026-01-05");
+    }
+
+    #[test]
+    fn iteration_0_ends_two_weeks_later_on_18_january_2026() {
+        assert_eq!(IterationDates::of(0).last_day.to_string(), "2026-01-18");
     }
 
     #[test]
@@ -53,11 +56,13 @@ mod tests {
 
     #[test]
     fn the_last_day_of_an_iteration_falls_in_it() {
-        assert_eq!(iteration_number_on(IterationDates::of(3).last_day), 3);
+        let iteration_number: i64 = 3;
+        let last_day: NaiveDate = IterationDates::of(iteration_number).last_day;
+        assert_eq!(iteration_number_on(last_day), iteration_number);
     }
 
     #[test]
-    fn a_day_before_the_first_iteration_has_a_negative_number() {
+    fn the_day_before_iteration_0_is_in_iteration_minus_1() {
         let day_before: NaiveDate = IterationDates::of(0).first_day - Duration::days(1);
         assert_eq!(iteration_number_on(day_before), -1);
     }

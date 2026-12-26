@@ -71,6 +71,11 @@ pub struct FakeSource {
 }
 
 impl FakeSource {
+    /// A source of one issue, for a run whose issues do not matter beyond that there is something to read.
+    pub fn with_one_issue() -> Self {
+        Self::with_issues(vec![issue(1)])
+    }
+
     /// A source of the one group `example-group`.
     pub fn with_issues(issues: Vec<Issue>) -> Self {
         Self {

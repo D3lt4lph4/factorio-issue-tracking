@@ -3,7 +3,7 @@ use factory_domain::iteration::Iteration;
 use factory_domain::label::Label;
 use factory_domain::work_item::WorkItem;
 
-use crate::test_fixtures::december;
+use crate::test_fixtures::{december, made_up_id};
 use crate::work_item_with_history::WorkItemWithHistory;
 
 /// An open work item without label, created on Monday 7 December 2026 at midnight, with a due date far ahead.
@@ -26,6 +26,11 @@ pub fn work_item(id: i64) -> WorkItem {
         labels: vec![],
         created_by_email: false,
     }
+}
+
+/// `work_item`, for a test that does not read its id.
+pub fn any_work_item() -> WorkItem {
+    work_item(made_up_id())
 }
 
 pub trait WorkItemBuilder {

@@ -141,22 +141,20 @@ impl World {
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        DEVELOPMENT_LINE_INDEX, DOING_ADDRESS, FUNCTIONAL_LINE_INDEX, REVIEW_ADDRESS,
-        example_layout, example_now, issue_created_at,
+        DEVELOPMENT_LINE_INDEX, DOING_ADDRESS, NO_DEVELOPMENT_EXIT_POSITION, REVIEW_ADDRESS,
+        empty_world, example_issue, example_layout,
     };
 
     fn position_with_labels(labels: &[&str]) -> IssuePosition {
-        let mut world: World = World::new(1);
-        let issue_id: i64 = issue_created_at(example_now())
-            .labelled(labels)
-            .add_to(&mut world);
+        let mut world: World = empty_world();
+        let issue_id: i64 = example_issue().labelled(labels).add_to(&mut world);
         position_of(&example_layout(), world.issue(issue_id))
     }
 
     #[test]
     fn an_issue_with_a_storage_label_is_in_the_storage() {
         assert_eq!(
-            position_with_labels(&["dev::backlog", "priority::1"]),
+            position_with_labels(&["dev::backlog"]),
             IssuePosition::InStorage {
                 line_index: DEVELOPMENT_LINE_INDEX
             }
@@ -183,10 +181,7 @@ mod tests {
     fn an_exit_label_wins_over_a_step_label() {
         assert_eq!(
             position_with_labels(&["functional::draft", "functional::no-dev"]),
-            IssuePosition::InExit {
-                line_index: FUNCTIONAL_LINE_INDEX,
-                exit_index: 0
-            }
+            NO_DEVELOPMENT_EXIT_POSITION
         );
     }
 

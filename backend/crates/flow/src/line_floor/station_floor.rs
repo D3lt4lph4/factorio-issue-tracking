@@ -118,6 +118,7 @@ mod tests {
     use crate::line_floor::work_item_place::WorkItemPlace;
     use crate::test_fixtures::*;
     use factory_domain::label_change::LabelChange;
+    use factory_domain::merge_request::MergeRequest;
     use factory_domain::synced_floor::SyncedFloor;
     use factory_domain::work_item::WorkItem;
 
@@ -126,45 +127,65 @@ mod tests {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
-                work_item(1).labelled(&["spec::draft"]),
-                work_item(2).labelled(&["dev::doing"]),
-                work_item(3).labelled(&["dev::doing"]),
+                any_work_item().labelled(&["spec::draft"]),
+                any_work_item().labelled(&["dev::doing"]),
+                any_work_item().labelled(&["dev::doing"]),
             ]),
         )
     }
 
     #[test]
-    fn a_line_feeding_a_bottleneck_is_blocked() {
-        let floor_snapshot: FloorSnapshot = floor_with_a_bottleneck();
-        let draft_station: &StationFloor = &floor_snapshot.line_floors[0].station_floors[0];
-        assert_eq!(draft_station.station_state, StationState::Blocked);
-        assert_eq!(draft_station.belt_state, BeltState::Moving);
+    fn the_last_station_of_a_line_feeding_a_bottleneck_is_blocked() {
+        assert_eq!(
+            station_of_step(&floor_with_a_bottleneck(), "spec::draft").station_state,
+            StationState::Blocked
+        );
+    }
+
+    #[test]
+    fn the_belt_before_a_blocked_station_keeps_moving() {
+        assert_eq!(
+            station_of_step(&floor_with_a_bottleneck(), "spec::draft").belt_state,
+            BeltState::Moving
+        );
+    }
+
+    #[test]
+    fn a_station_where_as_many_work_items_wait_as_it_has_places_is_a_bottleneck() {
+        assert_eq!(
+            station_of_step(&floor_with_a_bottleneck(), "dev::doing").station_state,
+            StationState::Bottleneck
+        );
     }
 
     #[test]
     fn the_belt_before_a_bottleneck_is_stopped() {
-        let floor_snapshot: FloorSnapshot = floor_with_a_bottleneck();
-        let doing_station: &StationFloor = &floor_snapshot.line_floors[1].station_floors[0];
-        assert_eq!(doing_station.station_state, StationState::Bottleneck);
-        assert_eq!(doing_station.belt_state, BeltState::Stopped);
+        assert_eq!(
+            station_of_step(&floor_with_a_bottleneck(), "dev::doing").belt_state,
+            BeltState::Stopped
+        );
     }
 
     #[test]
-    fn a_station_after_a_bottleneck_is_starved() {
+    fn an_empty_station_after_a_bottleneck_is_starved() {
         assert_eq!(
-            floor_with_a_bottleneck().line_floors[1].station_floors[1].station_state,
+            station_of_step(&floor_with_a_bottleneck(), "dev::review").station_state,
             StationState::Starved
         );
     }
 
-    /// Two work items in the storage of `dev`, and one that carries its label but has started.
+    const STORED_WITHOUT_PRIORITY_ID: i64 = 1;
+    const STORED_WITH_PRIORITY_ID: i64 = 2;
+    const STARTED_WITH_STORAGE_LABEL_ID: i64 = 3;
+
+    /// Two work items in the storage of `dev`, which has a capacity of two, and one that carries its label but has started.
     fn floor_with_stored_work_items() -> FloorSnapshot {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[
-                work_item(1).labelled(&["dev::backlog"]),
-                work_item(2).labelled(&["dev::backlog", "priority::1"]),
-                work_item(3).labelled(&["dev::backlog", "dev::review"]),
+                work_item(STORED_WITHOUT_PRIORITY_ID).labelled(&["dev::backlog"]),
+                work_item(STORED_WITH_PRIORITY_ID).labelled(&["dev::backlog", "priority::1"]),
+                work_item(STARTED_WITH_STORAGE_LABEL_ID).labelled(&["dev::backlog", "dev::review"]),
             ]),
         )
     }
@@ -172,35 +193,49 @@ mod tests {
     #[test]
     fn the_work_items_not_started_are_in_the_storage_of_their_line() {
         let floor_snapshot: FloorSnapshot = floor_with_stored_work_items();
-        let storage_floor: Option<&StorageFloor> =
-            floor_snapshot.line_floors[1].storage_floor.as_ref();
-        let storage_floor: &StorageFloor = storage_floor.unwrap();
-        assert_eq!(storage_floor.work_item_count, 2);
+        let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
+        assert_eq!(
+            work_item_ids(
+                &dev_line_floor
+                    .storage_floor
+                    .as_ref()
+                    .unwrap()
+                    .stored_work_items
+            ),
+            vec![STORED_WITH_PRIORITY_ID, STORED_WITHOUT_PRIORITY_ID]
+        );
+    }
+
+    #[test]
+    fn a_storage_holding_as_many_work_items_as_its_capacity_does_not_overflow() {
+        let floor_snapshot: FloorSnapshot = floor_with_stored_work_items();
+        let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
+        let storage_floor: &StorageFloor = dev_line_floor.storage_floor.as_ref().unwrap();
+        assert_eq!(Some(storage_floor.work_item_count), storage_floor.capacity);
         assert!(!storage_floor.overflowing);
-        assert_eq!(work_item_ids(&storage_floor.stored_work_items), vec![2, 1]);
     }
 
     #[test]
     fn an_empty_first_station_is_idle_while_the_storage_holds_work_items() {
         assert_eq!(
-            floor_with_stored_work_items().line_floors[1].station_floors[0].station_state,
+            station_of_step(&floor_with_stored_work_items(), "dev::doing").station_state,
             StationState::Idle
         );
     }
 
     #[test]
     fn a_started_work_item_is_at_its_station_even_with_the_storage_label() {
+        let floor_snapshot: FloorSnapshot = floor_with_stored_work_items();
         assert_eq!(
-            floor_with_stored_work_items().line_floors[1].station_floors[1].floor_work_items[0]
-                .work_item_id,
-            3
+            work_item_ids(&station_of_step(&floor_snapshot, "dev::review").floor_work_items),
+            vec![STARTED_WITH_STORAGE_LABEL_ID]
         );
     }
 
     #[test]
     fn a_line_without_a_storage_shows_none() {
         assert_eq!(
-            floor_with_stored_work_items().line_floors[0].storage_floor,
+            line_floor_of(&floor_with_stored_work_items(), "spec").storage_floor,
             None
         );
     }
@@ -211,27 +246,29 @@ mod tests {
     }
 
     #[test]
-    fn a_full_storage_neither_blocks_the_feeding_line_nor_makes_a_bottleneck() {
+    fn an_overflowing_storage_neither_blocks_the_feeding_line_nor_makes_a_bottleneck() {
+        // The storage of `dev` has a capacity of two.
+        const STORED_WORK_ITEM_COUNT: usize = 5;
+
         let mut work_items: Vec<WorkItem> = vec![
-            work_item(1).labelled(&["spec::draft"]),
-            work_item(2).labelled(&["dev::doing"]),
+            any_work_item().labelled(&["spec::draft"]),
+            any_work_item().labelled(&["dev::doing"]),
         ];
-        work_items
-            .extend((10..15).map(|stored_id| work_item(stored_id).labelled(&["dev::backlog"])));
+        work_items.extend(
+            (0..STORED_WORK_ITEM_COUNT).map(|_| any_work_item().labelled(&["dev::backlog"])),
+        );
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&work_items),
         );
-        let [spec_floor, dev_floor, _]: &[LineFloor] = floor_snapshot.line_floors.as_slice() else {
-            panic!("the floor has three lines");
-        };
-        assert!(dev_floor.storage_floor.as_ref().unwrap().overflowing);
+        let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
+        assert!(dev_line_floor.storage_floor.as_ref().unwrap().overflowing);
         assert_eq!(
-            spec_floor.station_floors[0].station_state,
+            station_of_step(&floor_snapshot, "spec::draft").station_state,
             StationState::Running
         );
         assert_eq!(
-            dev_floor.station_floors[0].station_state,
+            station_of_step(&floor_snapshot, "dev::doing").station_state,
             StationState::Running
         );
     }
@@ -249,112 +286,149 @@ mod tests {
         )
     }
 
-    /// Work item 2 entered the only place of `dev::doing` a day before work item 1.
-    fn floor_with_a_waiting_work_item() -> FloorSnapshot {
-        floor_with_label_changes(
-            &[
-                work_item(1).labelled(&["dev::doing"]),
-                work_item(2).labelled(&["dev::doing"]),
-            ],
-            &[
-                added(1, "dev::doing", december(10)),
-                added(2, "dev::doing", december(9)),
-            ],
-        )
-    }
-
     #[test]
     fn the_work_item_that_entered_first_is_in_work_while_the_next_waits() {
-        let floor_snapshot: FloorSnapshot = floor_with_a_waiting_work_item();
-        let ids_and_places: Vec<(i64, WorkItemPlace)> = floor_snapshot.line_floors[1]
-            .station_floors[0]
-            .floor_work_items
-            .iter()
-            .map(|floor_work_item| {
-                (
-                    floor_work_item.work_item_id,
-                    floor_work_item.work_item_place,
-                )
-            })
-            .collect();
-        assert_eq!(
-            ids_and_places,
-            vec![(2, WorkItemPlace::InWork), (1, WorkItemPlace::Waiting)]
+        let work_item_entered_next: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let work_item_entered_first: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let label_changes: [LabelChange; 2] = [
+            added(work_item_entered_next.id, "dev::doing", december(10)),
+            added(work_item_entered_first.id, "dev::doing", december(9)),
+        ];
+        let expected_ids_and_places: Vec<(i64, WorkItemPlace)> = vec![
+            (work_item_entered_first.id, WorkItemPlace::InWork),
+            (work_item_entered_next.id, WorkItemPlace::Waiting),
+        ];
+        let floor_snapshot: FloorSnapshot = floor_with_label_changes(
+            &[work_item_entered_next, work_item_entered_first],
+            &label_changes,
         );
+        let ids_and_places: Vec<(i64, WorkItemPlace)> =
+            station_of_step(&floor_snapshot, "dev::doing")
+                .floor_work_items
+                .iter()
+                .map(|floor_work_item| {
+                    (
+                        floor_work_item.work_item_id,
+                        floor_work_item.work_item_place,
+                    )
+                })
+                .collect();
+        assert_eq!(ids_and_places, expected_ids_and_places);
+    }
+
+    /// On Friday 11 December, a work item at `dev::doing`, which expects two days, since Wednesday.
+    fn work_item_two_days_at_step() -> FloorWorkItem {
+        let work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
+        let label_change_on_wednesday: LabelChange = added(work_item.id, "dev::doing", december(9));
+        let floor_snapshot: FloorSnapshot =
+            floor_with_label_changes(&[work_item], &[label_change_on_wednesday]);
+        station_of_step(&floor_snapshot, "dev::doing").floor_work_items[0].clone()
     }
 
     #[test]
     fn a_work_item_tells_its_working_days_in_the_step() {
-        let floor_snapshot: FloorSnapshot = floor_with_a_waiting_work_item();
-        let oldest_floor_work_item: &FloorWorkItem =
-            &floor_snapshot.line_floors[1].station_floors[0].floor_work_items[0];
-        assert_eq!(oldest_floor_work_item.days_in_step, 2.0);
-        assert_eq!(oldest_floor_work_item.age_tone, AgeTone::Within);
+        assert_eq!(work_item_two_days_at_step().days_in_step, 2.0);
     }
 
     #[test]
-    fn a_work_item_with_two_step_labels_appears_once_with_a_warning() {
-        let floor_snapshot: FloorSnapshot = floor_with_label_changes(
-            &[work_item(1).labelled(&["spec::draft", "dev::doing"])],
-            &[
-                added(1, "spec::draft", december(8)),
-                added(1, "dev::doing", december(9)),
-            ],
-        );
-        assert!(
-            floor_snapshot.line_floors[0].station_floors[0]
+    fn a_work_item_that_just_used_up_its_expected_time_is_still_within_it() {
+        assert_eq!(work_item_two_days_at_step().age_tone, AgeTone::Within);
+    }
+
+    /// A work item carrying the labels of `spec::draft` and, added a day later, `dev::doing`.
+    fn floor_with_a_work_item_with_two_step_labels() -> FloorSnapshot {
+        let work_item: WorkItem = any_work_item().labelled(&["spec::draft", "dev::doing"]);
+        let label_changes: [LabelChange; 2] = [
+            added(work_item.id, "spec::draft", december(8)),
+            added(work_item.id, "dev::doing", december(9)),
+        ];
+        floor_with_label_changes(&[work_item], &label_changes)
+    }
+
+    #[test]
+    fn a_work_item_with_two_step_labels_is_only_at_the_station_it_entered_last() {
+        let floor_snapshot: FloorSnapshot = floor_with_a_work_item_with_two_step_labels();
+        let work_item_count_at = |step_label: &str| -> usize {
+            station_of_step(&floor_snapshot, step_label)
                 .floor_work_items
-                .is_empty()
-        );
+                .len()
+        };
+        assert_eq!(work_item_count_at("spec::draft"), 0);
+        assert_eq!(work_item_count_at("dev::doing"), 1);
+    }
+
+    #[test]
+    fn a_work_item_with_two_step_labels_is_warned_about() {
+        let floor_snapshot: FloorSnapshot = floor_with_a_work_item_with_two_step_labels();
         assert_eq!(
-            floor_snapshot.line_floors[1].station_floors[0].floor_work_items[0].work_item_warnings,
+            station_of_step(&floor_snapshot, "dev::doing").floor_work_items[0].work_item_warnings,
             vec![WorkItemWarning::SeveralSteps]
         );
     }
 
-    /// The station of `dev::review`, which requires a merge request and a reviewer. Work item 1 has two merge requests, one
-    /// of them without a reviewer; 2 has a reviewed one; 3 has only an abandoned one.
-    fn review_station() -> StationFloor {
+    /// The floor work item of a work item at `dev::review`, which requires a merge request and a reviewer.
+    fn in_review_with(merge_requests: Vec<MergeRequest>) -> FloorWorkItem {
+        let work_item: WorkItem = any_work_item().labelled(&["dev::review"]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &SyncedFloor {
-                merge_requests: vec![
-                    merge_request(10)
-                        .of_work_item(1)
-                        .in_repository("api")
-                        .reviewed_by("ak"),
-                    merge_request(11)
-                        .of_work_item(1)
-                        .in_repository("connectors"),
-                    merge_request(20)
-                        .of_work_item(2)
-                        .in_repository("web")
-                        .reviewed_by("lm"),
-                    merge_request(30)
-                        .of_work_item(3)
-                        .in_repository("web")
-                        .reviewed_by("cm")
-                        .abandoned(),
-                ],
-                ..synced_work_items(&[
-                    work_item(1).labelled(&["dev::review"]),
-                    work_item(2).labelled(&["dev::review"]),
-                    work_item(3).labelled(&["dev::review"]),
-                ])
+                merge_requests: merge_requests
+                    .into_iter()
+                    .map(|merge_request| merge_request.of_work_item(work_item.id))
+                    .collect(),
+                ..synced_work_items(&[work_item])
             },
         );
-        floor_snapshot.line_floors[1].station_floors[1].clone()
+        station_of_step(&floor_snapshot, "dev::review").floor_work_items[0].clone()
     }
 
     #[test]
     fn a_station_counts_its_work_items_lacking_a_requirement() {
-        assert_eq!(review_station().work_item_count_lacking_requirement, 2);
+        let work_item_without_merge_request: WorkItem = any_work_item().labelled(&["dev::review"]);
+        let work_item_without_reviewer: WorkItem = any_work_item().labelled(&["dev::review"]);
+        let work_item_lacking_nothing: WorkItem = any_work_item().labelled(&["dev::review"]);
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
+            &spec_and_dev_floor_configuration(),
+            &SyncedFloor {
+                merge_requests: vec![
+                    merge_request_in("connectors").of_work_item(work_item_without_reviewer.id),
+                    merge_request_in("web")
+                        .of_work_item(work_item_lacking_nothing.id)
+                        .reviewed_by("lm"),
+                ],
+                ..synced_work_items(&[
+                    work_item_without_merge_request,
+                    work_item_without_reviewer,
+                    work_item_lacking_nothing,
+                ])
+            },
+        );
+        assert_eq!(
+            station_of_step(&floor_snapshot, "dev::review").work_item_count_lacking_requirement,
+            2
+        );
+    }
+
+    #[test]
+    fn a_work_item_lists_all_its_merge_requests() {
+        let floor_work_item: FloorWorkItem = in_review_with(vec![
+            merge_request_in("api"),
+            merge_request_in("connectors"),
+        ]);
+        let repositories: Vec<&str> = floor_work_item
+            .work_item_merge_requests
+            .iter()
+            .map(|work_item_merge_request| work_item_merge_request.repository.as_str())
+            .collect();
+        assert_eq!(repositories, vec!["api", "connectors"]);
     }
 
     #[test]
     fn a_merge_request_without_reviewer_gets_a_warning_naming_its_repository() {
-        let floor_work_item: &FloorWorkItem = &review_station().floor_work_items[0];
-        assert_eq!(floor_work_item.work_item_merge_requests.len(), 2);
+        let floor_work_item: FloorWorkItem = in_review_with(vec![
+            merge_request_in("api").reviewed_by("ak"),
+            merge_request_in("connectors"),
+        ]);
         assert_eq!(
             floor_work_item.work_item_warnings,
             vec![WorkItemWarning::NoReviewer {
@@ -365,20 +439,25 @@ mod tests {
 
     #[test]
     fn a_work_item_whose_merge_request_is_reviewed_has_no_warning() {
-        assert!(
-            review_station().floor_work_items[1]
-                .work_item_warnings
-                .is_empty()
-        );
+        let floor_work_item: FloorWorkItem =
+            in_review_with(vec![merge_request_in("web").reviewed_by("lm")]);
+        assert!(floor_work_item.work_item_warnings.is_empty());
     }
 
     #[test]
-    fn an_abandoned_merge_request_is_ignored() {
-        let floor_work_item: &FloorWorkItem = &review_station().floor_work_items[2];
+    fn a_work_item_does_not_list_its_abandoned_merge_request() {
+        let floor_work_item: FloorWorkItem =
+            in_review_with(vec![merge_request_in("web").reviewed_by("cm").abandoned()]);
+        assert!(floor_work_item.work_item_merge_requests.is_empty());
+    }
+
+    #[test]
+    fn a_work_item_with_only_an_abandoned_merge_request_is_warned_that_it_has_none() {
+        let floor_work_item: FloorWorkItem =
+            in_review_with(vec![merge_request_in("web").reviewed_by("cm").abandoned()]);
         assert_eq!(
             floor_work_item.work_item_warnings,
             vec![WorkItemWarning::NoMergeRequest]
         );
-        assert!(floor_work_item.work_item_merge_requests.is_empty());
     }
 }

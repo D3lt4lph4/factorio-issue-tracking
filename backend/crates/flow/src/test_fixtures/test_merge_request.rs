@@ -1,13 +1,14 @@
 use factory_domain::merge_request::MergeRequest;
 
-use crate::test_fixtures::december;
+use crate::test_fixtures::{december, made_up_id};
 
 /// An open merge request without reviewer, linked to no work item yet.
-pub fn merge_request(id: i64) -> MergeRequest {
+pub fn merge_request_in(repository: &str) -> MergeRequest {
+    let id: i64 = made_up_id();
     MergeRequest {
         id,
         iid: id,
-        repository: "api".to_string(),
+        repository: repository.to_string(),
         work_item_id: None,
         title: format!("Merge request {id}"),
         state: "opened".to_string(),
@@ -21,7 +22,6 @@ pub fn merge_request(id: i64) -> MergeRequest {
 
 pub trait MergeRequestBuilder {
     fn of_work_item(self, work_item_id: i64) -> Self;
-    fn in_repository(self, repository: &str) -> Self;
     fn reviewed_by(self, reviewer: &str) -> Self;
     /// Closed without being merged.
     fn abandoned(self) -> Self;
@@ -30,11 +30,6 @@ pub trait MergeRequestBuilder {
 impl MergeRequestBuilder for MergeRequest {
     fn of_work_item(mut self, work_item_id: i64) -> Self {
         self.work_item_id = Some(work_item_id);
-        self
-    }
-
-    fn in_repository(mut self, repository: &str) -> Self {
-        self.repository = repository.to_string();
         self
     }
 

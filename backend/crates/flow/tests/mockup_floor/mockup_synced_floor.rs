@@ -14,6 +14,9 @@ use crate::mockup_features::{
 use crate::mockup_instants::{now, working_days_before};
 use crate::mockup_issues::{MockupIssue, MockupMergeRequest, mockup_issues};
 
+/// The mock-up shows no merge request number: they are numbered from here.
+const FIRST_MERGE_REQUEST_ID: i64 = 1001;
+
 pub fn mockup_synced_floor() -> SyncedFloor {
     let mut synced_floor: SyncedFloor = SyncedFloor {
         features: mockup_features(),
@@ -45,7 +48,8 @@ fn add_issue(synced_floor: &mut SyncedFloor, mockup_issue: &MockupIssue) {
             feature_id,
         }));
     for mockup_merge_request in &mockup_issue.mockup_merge_requests {
-        let merge_request_id: i64 = 1001 + synced_floor.merge_requests.len() as i64;
+        let merge_request_id: i64 =
+            FIRST_MERGE_REQUEST_ID + synced_floor.merge_requests.len() as i64;
         synced_floor.merge_requests.push(merge_request(
             merge_request_id,
             mockup_issue,

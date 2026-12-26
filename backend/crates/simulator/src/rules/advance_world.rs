@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn an_advance_leaves_most_issues_as_they_were() {
+    fn a_few_advances_change_some_issues_but_fewer_than_half() {
         let world: World = advanced_example_world();
         let changed_issue_count: usize = world
             .issues

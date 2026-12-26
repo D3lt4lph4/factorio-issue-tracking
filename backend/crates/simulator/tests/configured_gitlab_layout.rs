@@ -26,11 +26,26 @@ fn repository_file() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml")
 }
 
-/// The repository's configuration with its development line named `Stored`.
+/// The name of the development line in the stored configuration.
+const LINE_NAME_IN_DATABASE: &str = "Stored development";
+
+/// The repository's configuration with another name for its development line, to tell it from the file.
 fn configuration_to_store() -> WrittenFloorConfiguration {
     let mut written_floor_configuration: WrittenFloorConfiguration =
         load_written_floor_configuration(&repository_file()).unwrap();
-    written_floor_configuration.lines["development"].name = "Stored".to_string();
+    written_floor_configuration.lines["development"].name = LINE_NAME_IN_DATABASE.to_string();
+    written_floor_configuration
+}
+
+/// A configuration stored while each line shipping by train said which way it flows, which its factory says now.
+fn configuration_to_store_with_flows_on_its_lines() -> WrittenFloorConfiguration {
+    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
+    for written_line in written_floor_configuration.lines.values_mut() {
+        written_line.ships_by = Some("train".to_string());
+        written_line.flows = Some("up".to_string());
+        written_line.feeds = None;
+        written_line.ends_at = Some("done".to_string());
+    }
     written_floor_configuration
 }
 
@@ -66,25 +81,32 @@ async fn the_stored_configuration_is_simulated_without_reading_the_file() {
     let gitlab_layout: GitlabLayout = configured_gitlab_layout(Some(pool), Path::new(MISSING_FILE))
         .await
         .unwrap();
-    assert_eq!(development_name(&gitlab_layout), "Stored");
+    assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_DATABASE);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
-async fn a_stored_configuration_with_flows_on_its_lines_is_simulated_without_being_saved_again() {
+async fn a_stored_configuration_with_flows_on_its_lines_is_simulated() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
-    for written_line in written_floor_configuration.lines.values_mut() {
-        written_line.ships_by = Some("train".to_string());
-        written_line.flows = Some("up".to_string());
-        written_line.feeds = None;
-        written_line.ends_at = Some("done".to_string());
-    }
-    let gitlab_layout: GitlabLayout =
-        layout_with_stored(&test_database, &written_floor_configuration).await;
-    assert_eq!(development_name(&gitlab_layout), "Stored");
+    let gitlab_layout: GitlabLayout = layout_with_stored(
+        &test_database,
+        &configuration_to_store_with_flows_on_its_lines(),
+    )
+    .await;
+    assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_DATABASE);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn simulating_a_stored_configuration_with_flows_on_its_lines_leaves_it_stored_as_it_was() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let written_floor_configuration: WrittenFloorConfiguration =
+        configuration_to_store_with_flows_on_its_lines();
+    layout_with_stored(&test_database, &written_floor_configuration).await;
     let newest_configuration: SavedFloorConfiguration =
         floor_configuration::newest(&test_database.pool)
             .await
@@ -124,7 +146,7 @@ async fn the_simulator_stores_no_configuration() {
 }
 
 #[tokio::test]
-async fn the_file_is_simulated_while_the_stored_configuration_has_faults() {
+async fn the_file_is_simulated_while_the_stored_configuration_has_a_step_without_places() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };

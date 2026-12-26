@@ -60,24 +60,28 @@ pub fn create_issue_of_line(
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        FUNCTIONAL_LINE_INDEX, example_layout, example_layout_with_label_prefix_features,
-        example_now,
+        FUNCTIONAL_LINE_INDEX, empty_world, example_layout,
+        example_layout_with_label_prefix_features, example_now,
     };
     use crate::world::feature::Feature;
     use crate::world::issue::Issue;
 
-    fn issue_created_in_invoice_export(gitlab_layout: &GitlabLayout) -> Issue {
-        let mut world: World = World::new(1);
+    const FEATURE_ID: i64 = 5000;
+
+    /// An issue created in the only feature of the world.
+    fn issue_created_in_feature(gitlab_layout: &GitlabLayout, feature_title: &str) -> Issue {
+        let mut world: World = empty_world();
+        let feature_index: usize = world.features.len();
         world.features.push(Feature {
-            id: 5000,
-            title: "Invoice export".to_string(),
+            id: FEATURE_ID,
+            title: feature_title.to_string(),
         });
         let issue_id: i64 = create_issue_of_line(
             &mut world,
             gitlab_layout,
             &NewIssueOfLine {
                 line_index: FUNCTIONAL_LINE_INDEX,
-                feature_index: Some(0),
+                feature_index: Some(feature_index),
                 is_assigned: false,
                 created_at: example_now(),
             },
@@ -87,14 +91,16 @@ mod tests {
 
     #[test]
     fn with_features_told_by_label_an_issue_carries_the_label_of_its_feature() {
-        let issue: Issue =
-            issue_created_in_invoice_export(&example_layout_with_label_prefix_features());
+        let issue: Issue = issue_created_in_feature(
+            &example_layout_with_label_prefix_features(),
+            "Invoice export",
+        );
         assert_eq!(issue.labels, [Label::from("feature::Invoice export")]);
     }
 
     #[test]
     fn with_features_told_by_epic_an_issue_carries_no_label_for_its_feature() {
-        let issue: Issue = issue_created_in_invoice_export(&example_layout());
+        let issue: Issue = issue_created_in_feature(&example_layout(), "Invoice export");
         assert!(issue.labels.is_empty());
     }
 }

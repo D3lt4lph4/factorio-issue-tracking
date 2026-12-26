@@ -189,18 +189,24 @@ mod tests {
         floor_configuration(vec![dev_line().with_storage("dev::backlog")])
     }
 
-    /// The storage of the only line of the floor, on Friday 11 December.
-    fn storage_floor_of(
+    /// The storage of the line `dev`, on Friday 11 December.
+    fn storage_floor_of_dev(
         floor_configuration: &FloorConfiguration,
         synced_floor: &SyncedFloor,
     ) -> StorageFloor {
         let snapshot_period: SnapshotPeriod = everything_until(december(11));
         let positioned_floor: PositionedFloor<'_> =
             positioned_floor(floor_configuration, synced_floor, &snapshot_period);
-        storage_floor(&positioned_floor, 0).unwrap()
+        let dev_line_index: usize = line_in(floor_configuration, "dev").line_index;
+        storage_floor(&positioned_floor, dev_line_index).unwrap()
     }
 
-    /// Five work items: 3 of priority 1, 2 and 4 of priority 2, 1 and 5 without a priority.
+    const PRIORITY_1_ID: i64 = 3;
+    const PRIORITY_2_STORED_FIRST_ID: i64 = 4;
+    const PRIORITY_2_STORED_LAST_ID: i64 = 2;
+    const UNPRIORITISED_STORED_FIRST_ID: i64 = 5;
+    const UNPRIORITISED_STORED_LAST_ID: i64 = 1;
+
     fn storage_floor_with_priorities() -> StorageFloor {
         let stored_since: fn(i64, DateTime<Utc>) -> LabelChange =
             |work_item_id: i64, entered_at: DateTime<Utc>| -> LabelChange {
@@ -208,67 +214,98 @@ mod tests {
             };
         let synced_floor: SyncedFloor = SyncedFloor {
             label_changes: vec![
-                stored_since(1, december(9)),
-                stored_since(2, december(10)),
-                stored_since(3, december(10)),
-                stored_since(4, december(8)),
-                stored_since(5, december(8)),
+                stored_since(UNPRIORITISED_STORED_LAST_ID, december(9)),
+                stored_since(PRIORITY_2_STORED_LAST_ID, december(10)),
+                stored_since(PRIORITY_1_ID, december(10)),
+                stored_since(PRIORITY_2_STORED_FIRST_ID, december(8)),
+                stored_since(UNPRIORITISED_STORED_FIRST_ID, december(8)),
             ],
             ..synced_work_items(&[
-                work_item(1).labelled(&["dev::backlog"]),
-                work_item(2).labelled(&["dev::backlog", "priority::2"]),
-                work_item(3).labelled(&["dev::backlog", "priority::1"]),
-                work_item(4).labelled(&["dev::backlog", "priority::2"]),
-                work_item(5).labelled(&["dev::backlog"]),
+                work_item(UNPRIORITISED_STORED_LAST_ID).labelled(&["dev::backlog"]),
+                work_item(PRIORITY_2_STORED_LAST_ID).labelled(&["dev::backlog", "priority::2"]),
+                work_item(PRIORITY_1_ID).labelled(&["dev::backlog", "priority::1"]),
+                work_item(PRIORITY_2_STORED_FIRST_ID).labelled(&["dev::backlog", "priority::2"]),
+                work_item(UNPRIORITISED_STORED_FIRST_ID).labelled(&["dev::backlog"]),
             ])
         };
-        storage_floor_of(&floor_configuration_with_storage(), &synced_floor)
+        storage_floor_of_dev(&floor_configuration_with_storage(), &synced_floor)
     }
 
     #[test]
     fn stored_work_items_are_listed_by_priority_then_longest_stored_with_unprioritised_last() {
-        let storage_floor: StorageFloor = storage_floor_with_priorities();
         assert_eq!(
-            work_item_ids(&storage_floor.stored_work_items),
-            vec![3, 4, 2, 5, 1]
+            work_item_ids(&storage_floor_with_priorities().stored_work_items),
+            vec![
+                PRIORITY_1_ID,
+                PRIORITY_2_STORED_FIRST_ID,
+                PRIORITY_2_STORED_LAST_ID,
+                UNPRIORITISED_STORED_FIRST_ID,
+                UNPRIORITISED_STORED_LAST_ID
+            ]
         );
     }
 
     #[test]
     fn a_stored_work_item_tells_its_priority() {
-        let storage_floor: StorageFloor = storage_floor_with_priorities();
+        let stored_work_item: WorkItem = any_work_item().labelled(&["dev::backlog", "priority::1"]);
+        let storage_floor: StorageFloor = storage_floor_of_dev(
+            &floor_configuration_with_storage(),
+            &synced_work_items(&[stored_work_item]),
+        );
         assert_eq!(storage_floor.stored_work_items[0].priority, Some(1));
     }
 
     #[test]
     fn a_stored_work_item_tells_its_working_days_in_the_storage() {
-        let storage_floor: StorageFloor = storage_floor_with_priorities();
-        assert_eq!(storage_floor.stored_work_items[1].days_in_storage, 3.0);
+        let stored_work_item: WorkItem = any_work_item().labelled(&["dev::backlog"]);
+        let label_change_on_tuesday: LabelChange =
+            added(stored_work_item.id, "dev::backlog", december(8));
+        let storage_floor_on_friday: StorageFloor = storage_floor_of_dev(
+            &floor_configuration_with_storage(),
+            &SyncedFloor {
+                label_changes: vec![label_change_on_tuesday],
+                ..synced_work_items(&[stored_work_item])
+            },
+        );
+        assert_eq!(
+            storage_floor_on_friday.stored_work_items[0].days_in_storage,
+            3.0
+        );
     }
 
-    #[test]
-    fn a_storage_without_a_capacity_counts_its_work_items_without_overflowing() {
-        let storage_floor: StorageFloor = storage_floor_with_priorities();
-        assert_eq!(storage_floor.work_item_count, 5);
-        assert!(!storage_floor.overflowing);
+    /// Whether the storage of that line overflows while it holds two work items.
+    fn overflows_with_two_work_items(line: Line) -> bool {
+        let synced_floor_with_two_stored: SyncedFloor = synced_work_items(&[
+            any_work_item().labelled(&["dev::backlog"]),
+            any_work_item().labelled(&["dev::backlog"]),
+        ]);
+        storage_floor_of_dev(
+            &floor_configuration(vec![line]),
+            &synced_floor_with_two_stored,
+        )
+        .overflowing
     }
 
     #[test]
     fn a_storage_overflows_only_above_its_capacity() {
-        let two_stored_work_items: SyncedFloor = synced_work_items(&[
-            work_item(1).labelled(&["dev::backlog"]),
-            work_item(2).labelled(&["dev::backlog"]),
-        ]);
-        let overflows = |line: Line| {
-            storage_floor_of(&floor_configuration(vec![line]), &two_stored_work_items).overflowing
-        };
-        assert!(overflows(
+        assert!(overflows_with_two_work_items(
             dev_line().with_storage_of_capacity("dev::backlog", 1)
         ));
-        assert!(!overflows(
+        assert!(!overflows_with_two_work_items(
             dev_line().with_storage_of_capacity("dev::backlog", 2)
         ));
-        assert!(!overflows(dev_line().with_storage("dev::backlog")));
+    }
+
+    #[test]
+    fn a_storage_without_a_capacity_never_overflows() {
+        assert!(!overflows_with_two_work_items(
+            dev_line().with_storage("dev::backlog")
+        ));
+    }
+
+    #[test]
+    fn a_storage_counts_its_work_items() {
+        assert_eq!(storage_floor_with_priorities().work_item_count, 5);
     }
 
     #[test]
@@ -277,9 +314,10 @@ mod tests {
             checks: vec![check("Task").matching("TASK")],
             ..floor_configuration_with_storage()
         };
-        let stored_work_item: WorkItem =
-            work_item(1).labelled(&["dev::backlog"]).without_due_date();
-        let storage_floor: StorageFloor = storage_floor_of(
+        let stored_work_item: WorkItem = any_work_item()
+            .labelled(&["dev::backlog"])
+            .without_due_date();
+        let storage_floor: StorageFloor = storage_floor_of_dev(
             &floor_configuration,
             &synced_work_items(&[stored_work_item]),
         );
@@ -291,18 +329,28 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_closed_work_item_is_not_in_the_storage() {
+    /// The line `dev`, whose only work item was closed in its storage.
+    fn dev_floor_with_a_work_item_closed_in_the_storage() -> LineFloor {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[work_item(1)
+            &synced_work_items(&[any_work_item()
                 .labelled(&["dev::backlog"])
                 .closed_on(december(8))]),
         );
-        let dev_floor: &LineFloor = &floor_snapshot.line_floors[1];
-        assert_eq!(dev_floor.storage_floor.as_ref().unwrap().work_item_count, 0);
+        line_floor_of(&floor_snapshot, "dev").clone()
+    }
+
+    #[test]
+    fn a_closed_work_item_is_not_in_the_storage() {
+        let dev_line_floor: LineFloor = dev_floor_with_a_work_item_closed_in_the_storage();
+        assert_eq!(dev_line_floor.storage_floor.unwrap().work_item_count, 0);
+    }
+
+    #[test]
+    fn the_station_after_a_storage_of_closed_work_items_only_is_starved() {
+        let dev_line_floor: LineFloor = dev_floor_with_a_work_item_closed_in_the_storage();
         assert_eq!(
-            dev_floor.station_floors[0].station_state,
+            station_at(&dev_line_floor, "dev::doing").station_state,
             StationState::Starved
         );
     }

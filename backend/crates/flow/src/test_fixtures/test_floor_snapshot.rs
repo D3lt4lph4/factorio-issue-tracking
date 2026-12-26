@@ -5,8 +5,10 @@ use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 
 use crate::floor_snapshot::{FloorSnapshot, floor_snapshot};
+use crate::line_floor::LineFloor;
 use crate::line_floor::floor_work_item::FloorWorkItem;
 use crate::line_floor::silo::RocketWorkItem;
+use crate::line_floor::station_floor::StationFloor;
 use crate::line_floor::storage_floor::StoredWorkItem;
 use crate::positioned_floor::PositionedFloor;
 use crate::positioned_work_item::positioned_work_items;
@@ -84,7 +86,37 @@ pub fn work_item_ids<T: HasWorkItemId>(listed_work_items: &[T]) -> Vec<i64> {
     listed_work_items.iter().map(T::work_item_id).collect()
 }
 
-/// Those spilled beside the line of that index.
-pub fn spilled_work_item_ids(floor_snapshot: &FloorSnapshot, line_index: usize) -> Vec<i64> {
-    work_item_ids(&floor_snapshot.line_floors[line_index].spilled_work_items)
+/// Those spilled beside the line of that key.
+pub fn spilled_work_item_ids(floor_snapshot: &FloorSnapshot, line_key: &str) -> Vec<i64> {
+    work_item_ids(&line_floor_of(floor_snapshot, line_key).spilled_work_items)
+}
+
+pub fn line_floor_of<'a>(floor_snapshot: &'a FloorSnapshot, line_key: &str) -> &'a LineFloor {
+    floor_snapshot
+        .line_floors
+        .iter()
+        .find(|line_floor| line_floor.key == line_key)
+        .unwrap()
+}
+
+/// The station of the line at the step of that label.
+pub fn station_at<'a>(line_floor: &'a LineFloor, step_label: &str) -> &'a StationFloor {
+    line_floor
+        .station_floors
+        .iter()
+        .find(|station_floor| station_floor.step_label.as_str() == step_label)
+        .unwrap()
+}
+
+/// The station of the step of that label, on a floor where only one line has it.
+pub fn station_of_step<'a>(
+    floor_snapshot: &'a FloorSnapshot,
+    step_label: &str,
+) -> &'a StationFloor {
+    floor_snapshot
+        .line_floors
+        .iter()
+        .flat_map(|line_floor| &line_floor.station_floors)
+        .find(|station_floor| station_floor.step_label.as_str() == step_label)
+        .unwrap()
 }

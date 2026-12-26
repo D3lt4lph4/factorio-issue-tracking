@@ -1,7 +1,7 @@
 use factory_domain::feature::{Feature, FeatureState};
 use factory_domain::feature_membership::FeatureMembership;
 
-use crate::test_fixtures::december;
+use crate::test_fixtures::{december, made_up_id};
 
 /// A feature whose source tells no state.
 pub fn feature(id: i64) -> Feature {
@@ -13,6 +13,11 @@ pub fn feature(id: i64) -> Feature {
         state: None,
         synced_at: december(7),
     }
+}
+
+/// `feature`, for a test that does not read its id.
+pub fn any_feature() -> Feature {
+    feature(made_up_id())
 }
 
 pub trait FeatureBuilder {

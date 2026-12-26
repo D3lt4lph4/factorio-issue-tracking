@@ -22,6 +22,8 @@ use crate::captured_log::CapturedLog;
 
 /// Nothing listens on port 1.
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
+/// The number under which the configuration was saved: nothing here depends on it.
+const ANY_SAVED_ID: i64 = 1;
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
 fn repository_document() -> String {
@@ -34,7 +36,7 @@ fn repository_document() -> String {
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
     let checked_configuration: CheckedConfiguration =
         CheckedConfiguration::of(SavedFloorConfiguration {
-            id: 1,
+            id: ANY_SAVED_ID,
             saved_at: Utc::now(),
             document: repository_document(),
         });

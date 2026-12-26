@@ -52,11 +52,16 @@ mod tests {
     }
 
     #[test]
-    fn the_first_day_and_the_last_count_for_the_part_that_passed() {
-        let monday: DateTime<Utc> = utc("2026-12-07 00:00");
+    fn the_first_day_counts_for_the_part_left_of_it_and_the_last_for_the_part_that_passed() {
         let monday_noon: DateTime<Utc> = utc("2026-12-07 12:00");
         let wednesday_noon: DateTime<Utc> = utc("2026-12-09 12:00");
         assert_eq!(working_days_between(monday_noon, wednesday_noon), 2.0);
+    }
+
+    #[test]
+    fn a_part_of_the_last_day_is_added_to_the_whole_days_before_it() {
+        let monday: DateTime<Utc> = utc("2026-12-07 00:00");
+        let wednesday_noon: DateTime<Utc> = utc("2026-12-09 12:00");
         assert_eq!(working_days_between(monday, wednesday_noon), 2.5);
     }
 
@@ -91,10 +96,15 @@ mod tests {
     }
 
     #[test]
-    fn reversed_or_equal_instants_give_zero() {
+    fn no_working_day_passes_between_an_instant_and_an_earlier_one() {
         let tuesday: DateTime<Utc> = utc("2026-12-08 00:00");
         let wednesday: DateTime<Utc> = utc("2026-12-09 00:00");
         assert_eq!(working_days_between(wednesday, tuesday), 0.0);
+    }
+
+    #[test]
+    fn no_working_day_passes_between_an_instant_and_itself() {
+        let wednesday: DateTime<Utc> = utc("2026-12-09 00:00");
         assert_eq!(working_days_between(wednesday, wednesday), 0.0);
     }
 

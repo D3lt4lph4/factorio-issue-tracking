@@ -36,6 +36,8 @@ mod tests {
     use super::*;
     use crate::test_fixtures::*;
 
+    /// `spec` (category `cat::spec`) and `split`, which has no category, feed `dev` (category `cat::dev`, storage
+    /// `dev::backlog`, parked tank `dev::stale`).
     fn spec_split_and_dev_floor_configuration() -> FloorConfiguration {
         floor_configuration(vec![
             line("spec")
@@ -45,126 +47,161 @@ mod tests {
             line("split").with_step(step("split::todo")).feeding("dev"),
             line("dev")
                 .with_step(step("dev::doing"))
+                .with_storage("dev::backlog")
+                .with_parked_tank("dev::stale")
                 .in_category("cat::dev"),
         ])
     }
 
+    /// The key of the line that a work item with these labels fell off.
+    fn line_key_spilling(
+        floor_configuration: &FloorConfiguration,
+        labels: &[&str],
+    ) -> Option<String> {
+        let work_item: WorkItem = any_work_item().labelled(labels);
+        line_key_at(
+            floor_configuration,
+            spilled_from_line(floor_configuration, &work_item),
+        )
+        .map(str::to_string)
+    }
+
     #[test]
     fn a_work_item_carrying_the_category_of_a_line_fell_off_that_line() {
-        let work_item: WorkItem = work_item(1).labelled(&["cat::dev", "dev::stale"]);
         assert_eq!(
-            spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
-            Some(2)
+            line_key_spilling(&spec_split_and_dev_floor_configuration(), &["cat::dev"]),
+            Some("dev".to_string())
         );
     }
 
     #[test]
     fn a_work_item_carrying_two_categories_fell_off_the_first_line_in_file_order() {
-        let work_item: WorkItem = work_item(1).labelled(&["cat::dev", "cat::spec"]);
         assert_eq!(
-            spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
-            Some(0)
+            line_key_spilling(
+                &spec_split_and_dev_floor_configuration(),
+                &["cat::dev", "cat::spec"]
+            ),
+            Some("spec".to_string())
         );
     }
 
     #[test]
-    fn a_work_item_carrying_no_category_of_a_line_fell_off_none() {
+    fn a_work_item_carrying_a_category_of_no_line_fell_off_none() {
         assert_eq!(
-            spilled_from_line(
-                &spec_split_and_dev_floor_configuration(),
-                &work_item(1).labelled(&["cat::support"])
-            ),
+            line_key_spilling(&spec_split_and_dev_floor_configuration(), &["cat::support"]),
             None
         );
+    }
+
+    #[test]
+    fn a_work_item_without_labels_fell_off_no_line() {
         assert_eq!(
-            spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item(1)),
+            line_key_spilling(&spec_split_and_dev_floor_configuration(), &[]),
             None
         );
     }
 
     #[test]
     fn a_work_item_carrying_the_parked_label_of_a_line_without_its_category_fell_off_that_line() {
-        let mut floor_configuration: FloorConfiguration = spec_split_and_dev_floor_configuration();
-        floor_configuration.lines[2] = floor_configuration.lines[2]
-            .clone()
-            .with_parked_tank("dev::stale");
-        let work_item: WorkItem = work_item(1).labelled(&["dev::stale"]);
-        assert_eq!(spilled_from_line(&floor_configuration, &work_item), Some(2));
+        assert_eq!(
+            line_key_spilling(&spec_split_and_dev_floor_configuration(), &["dev::stale"]),
+            Some("dev".to_string())
+        );
     }
 
     #[test]
     fn a_work_item_carrying_a_step_of_a_line_without_its_category_fell_off_that_line() {
-        let work_item: WorkItem = work_item(1).labelled(&["dev::doing"]);
         assert_eq!(
-            spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
-            Some(2)
+            line_key_spilling(&spec_split_and_dev_floor_configuration(), &["dev::doing"]),
+            Some("dev".to_string())
         );
     }
 
     #[test]
     fn a_work_item_carrying_the_storage_label_of_a_line_without_its_category_fell_off_that_line() {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
-            line("dev")
-                .with_step(step("dev::doing"))
-                .with_storage("dev::backlog")
-                .in_category("cat::dev"),
-        ]);
-        let work_item: WorkItem = work_item(1).labelled(&["dev::backlog"]);
-        assert_eq!(spilled_from_line(&floor_configuration, &work_item), Some(0));
+        assert_eq!(
+            line_key_spilling(&spec_split_and_dev_floor_configuration(), &["dev::backlog"]),
+            Some("dev".to_string())
+        );
     }
 
     #[test]
     fn the_category_of_a_line_wins_over_a_step_of_another_line() {
         // A request of the spec line waiting for a release: it stays beside spec.
-        let work_item: WorkItem = work_item(1).labelled(&["cat::spec", "dev::doing"]);
         assert_eq!(
-            spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
-            Some(0)
+            line_key_spilling(
+                &spec_split_and_dev_floor_configuration(),
+                &["cat::spec", "dev::doing"]
+            ),
+            Some("spec".to_string())
+        );
+    }
+
+    // bugs comes first in the file, but it is only for work items of no other category.
+
+    #[test]
+    fn a_bug_carrying_the_category_of_another_line_fell_off_that_line() {
+        assert_eq!(
+            line_key_spilling(
+                &bugs_dev_and_support_floor_configuration(),
+                &["kind::bug", "cat::support"]
+            ),
+            Some("support".to_string())
         );
     }
 
     #[test]
-    fn a_bug_carrying_the_category_of_another_line_fell_off_that_line() {
-        // bugs comes first in the file, but it is only for work items of no other category.
-        let of_support: WorkItem = work_item(1).labelled(&["kind::bug", "cat::support"]);
+    fn a_bug_carrying_the_category_of_another_line_fell_off_that_line_even_with_a_label_of_bugs() {
         assert_eq!(
-            spilled_from_line(&bugs_dev_and_support_floor_configuration(), &of_support),
-            Some(2)
-        );
-        let of_dev: WorkItem = work_item(2).labelled(&["kind::bug", "cat::dev", "bug::new"]);
-        assert_eq!(
-            spilled_from_line(&bugs_dev_and_support_floor_configuration(), &of_dev),
-            Some(1)
+            line_key_spilling(
+                &bugs_dev_and_support_floor_configuration(),
+                &["kind::bug", "cat::dev", "bug::new"]
+            ),
+            Some("dev".to_string())
         );
     }
 
     #[test]
     fn a_work_item_that_is_only_a_bug_fell_off_the_bugs_line() {
-        let work_item: WorkItem = work_item(1).labelled(&["kind::bug"]);
         assert_eq!(
-            spilled_from_line(&bugs_dev_and_support_floor_configuration(), &work_item),
-            Some(0)
+            line_key_spilling(&bugs_dev_and_support_floor_configuration(), &["kind::bug"]),
+            Some("bugs".to_string())
+        );
+    }
+
+    // The three support belts share the category `cat::support`.
+
+    #[test]
+    fn a_work_item_of_a_client_fell_off_the_belt_of_that_client() {
+        assert_eq!(
+            line_key_spilling(
+                &support_belts_floor_configuration(),
+                &["cat::support", "Haropa"]
+            ),
+            Some("haropa".to_string())
         );
     }
 
     #[test]
-    fn among_lines_sharing_a_category_a_work_item_fell_off_the_first_that_takes_it() {
-        let of_haropa: WorkItem = work_item(1).labelled(&["cat::support", "Haropa"]);
+    fn a_work_item_of_a_client_created_by_email_fell_off_the_email_belt() {
+        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let work_item_of_haropa_by_email: WorkItem = any_work_item()
+            .labelled(&["cat::support", "Haropa"])
+            .created_by_email();
         assert_eq!(
-            spilled_from_line(&support_belts_floor_configuration(), &of_haropa),
-            Some(1)
-        );
-        assert_eq!(
-            spilled_from_line(
-                &support_belts_floor_configuration(),
-                &of_haropa.created_by_email()
+            line_key_at(
+                &floor_configuration,
+                spilled_from_line(&floor_configuration, &work_item_of_haropa_by_email)
             ),
-            Some(0)
+            Some("haropa-email")
         );
-        let of_nobody: WorkItem = work_item(2).labelled(&["cat::support", "support::stale"]);
+    }
+
+    #[test]
+    fn a_work_item_of_no_listed_client_fell_off_the_shared_belt() {
         assert_eq!(
-            spilled_from_line(&support_belts_floor_configuration(), &of_nobody),
-            Some(2)
+            line_key_spilling(&support_belts_floor_configuration(), &["cat::support"]),
+            Some("support".to_string())
         );
     }
 }

@@ -39,18 +39,17 @@ pub fn work_items_with_place(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::step_address::StepAddress;
     use crate::test_fixtures::*;
     use crate::work_item_with_history::WorkItemWithHistory;
     use chrono::{DateTime, Utc};
     use factory_domain::work_item::WorkItem;
 
-    /// The ids and places at a station with that many places, of work items given by their id and when they entered it.
-    fn places_of(
-        work_item_ids_and_arrivals: &[(i64, DateTime<Utc>)],
-        places: u32,
-    ) -> Vec<(i64, WorkItemPlace)> {
-        let work_items: Vec<WorkItem> = work_item_ids_and_arrivals
+    /// A work item by its id, and when it entered the station.
+    type Arrival = (i64, DateTime<Utc>);
+
+    /// The ids and places at a station with that many places.
+    fn places_of(arrivals: &[Arrival], places: u32) -> Vec<(i64, WorkItemPlace)> {
+        let work_items: Vec<WorkItem> = arrivals
             .iter()
             .map(|&(work_item_id, _)| work_item(work_item_id))
             .collect();
@@ -58,18 +57,10 @@ mod tests {
             work_items.iter().map(without_history).collect();
         let work_items_at_step: Vec<WorkItemAtStep<'_>> = work_items_with_history
             .iter()
-            .zip(work_item_ids_and_arrivals)
-            .map(
-                |(work_item_with_history, &(_, entered_at))| WorkItemAtStep {
-                    work_item_with_history,
-                    step_address: StepAddress {
-                        line_index: 0,
-                        step_index: 0,
-                    },
-                    entered_at,
-                    several_steps: false,
-                },
-            )
+            .zip(arrivals)
+            .map(|(work_item_with_history, &(_, entered_at))| {
+                at_first_step(work_item_with_history, entered_at)
+            })
             .collect();
         work_items_with_place(work_items_at_step, places)
             .into_iter()
@@ -82,26 +73,48 @@ mod tests {
 
     #[test]
     fn the_oldest_entries_are_in_work_while_the_others_wait() {
+        const FIRST_ID: i64 = 1;
+        const SECOND_ID: i64 = 2;
+        const THIRD_ID: i64 = 3;
+
+        let arrivals: [Arrival; 3] = [
+            (THIRD_ID, december(10)),
+            (FIRST_ID, december(8)),
+            (SECOND_ID, december(9)),
+        ];
+        let places: u32 = 2;
         assert_eq!(
-            places_of(&[(3, december(10)), (1, december(8)), (2, december(9))], 2),
+            places_of(&arrivals, places),
             vec![
-                (1, WorkItemPlace::InWork),
-                (2, WorkItemPlace::InWork),
-                (3, WorkItemPlace::Waiting)
+                (FIRST_ID, WorkItemPlace::InWork),
+                (SECOND_ID, WorkItemPlace::InWork),
+                (THIRD_ID, WorkItemPlace::Waiting)
             ]
         );
     }
 
     #[test]
     fn work_items_that_entered_at_the_same_instant_are_ordered_by_id() {
+        const LOWER_ID: i64 = 4;
+        const HIGHER_ID: i64 = 5;
+
+        let same_instant: DateTime<Utc> = december(8);
+        let places: u32 = 1;
         assert_eq!(
-            places_of(&[(5, december(8)), (4, december(8))], 1),
-            vec![(4, WorkItemPlace::InWork), (5, WorkItemPlace::Waiting)]
+            places_of(
+                &[(HIGHER_ID, same_instant), (LOWER_ID, same_instant)],
+                places
+            ),
+            vec![
+                (LOWER_ID, WorkItemPlace::InWork),
+                (HIGHER_ID, WorkItemPlace::Waiting)
+            ]
         );
     }
 
     #[test]
     fn a_station_without_work_items_places_none() {
-        assert!(places_of(&[], 2).is_empty());
+        let places: u32 = 2;
+        assert!(places_of(&[], places).is_empty());
     }
 }

@@ -26,7 +26,7 @@ mod tests {
     use crate::test_fixtures::{example_layout, example_world};
 
     #[test]
-    fn a_few_issues_lack_a_task_identifier_in_their_title() {
+    fn one_to_four_issues_lack_a_task_identifier_in_their_title() {
         let issue_count_without_identifier: usize = example_world(&example_layout())
             .issues
             .iter()
