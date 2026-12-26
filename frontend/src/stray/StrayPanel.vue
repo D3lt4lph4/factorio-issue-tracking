@@ -6,12 +6,14 @@ import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
 import type { OrePatch } from "../api/generated/OrePatch";
+import type { OreWorkItem } from "../api/generated/OreWorkItem";
 import type { ParkedFloor } from "../api/generated/ParkedFloor";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { configuredLine } from "../floor/configuredLine";
 import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { lineFloorOf } from "../floor/lineFloorOf";
+import { noLineReasonSentence } from "./noLineReasonWords";
 import { workItemsByProject } from "./workItemsByProject";
 import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
@@ -29,11 +31,14 @@ interface StrayPanelEvents {
 }
 const emit: EmitFn<StrayPanelEvents> = defineEmits<StrayPanelEvents>();
 
+/** A work item the panel lists; one of the ore says why no line holds it. */
+type PanelWorkItem = StrayWorkItem | OreWorkItem;
+
 /** Where the selected work items lie: spilled beside a line, in a parked tank or on an ore patch. */
 interface StrayPlace {
   title: string;
   sentence: string;
-  strayWorkItems: StrayWorkItem[];
+  strayWorkItems: PanelWorkItem[];
   byProject: boolean;
 }
 
@@ -41,7 +46,7 @@ function selectedStrayPlace(): StrayPlace | null {
   const straySelection: StraySelection = props.straySelection;
   if (straySelection.kind === FloorHitKind.Ore) {
     const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate: OrePatch) => candidate.name === straySelection.name);
-    return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.stray_work_items, byProject: true } : null;
+    return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.ore_work_items, byProject: true } : null;
   }
   const line: Line | undefined = configuredLine(props.floorConfiguration, straySelection.lineKey);
   if (straySelection.kind === FloorHitKind.Parked) {
@@ -52,20 +57,22 @@ function selectedStrayPlace(): StrayPlace | null {
   }
   const spilledStrayWorkItems: StrayWorkItem[] | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled_work_items;
   return line && spilledStrayWorkItems
-    ? { title: spillTitle(line.name), sentence: spillSentence(spilledStrayWorkItems.length, line.category), strayWorkItems: spilledStrayWorkItems, byProject: false }
+    ? { title: spillTitle(line.name), sentence: spillSentence(spilledStrayWorkItems.length, line.main_label), strayWorkItems: spilledStrayWorkItems, byProject: false }
     : null;
 }
 
 /** Work items listed together, under their project when there is one. */
 interface StrayWorkItemGroup {
   projectPath: string | null;
-  strayWorkItems: StrayWorkItem[];
+  strayWorkItems: PanelWorkItem[];
 }
 
 interface ListedStrayWorkItem {
-  workItem: StrayWorkItem;
+  workItem: PanelWorkItem;
   assigneesText: string;
   lastTouchedText: string;
+  /** Null for a work item that a line holds. */
+  noLineReasonText: string | null;
 }
 
 /** A group as the panel lists it. */
@@ -87,7 +94,7 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
   if (strayPlace === null) {
     return null;
   }
-  const matchingStrayWorkItems: StrayWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem: StrayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
+  const matchingStrayWorkItems: PanelWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem: PanelWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
   const groups: StrayWorkItemGroup[] = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ projectPath: null, strayWorkItems: matchingStrayWorkItems }];
   return {
     title: strayPlace.title,
@@ -95,10 +102,11 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
     hiddenWorkItemCount: strayPlace.strayWorkItems.length - matchingStrayWorkItems.length,
     groups: groups.map((group: StrayWorkItemGroup) => ({
       projectPath: group.projectPath,
-      listedWorkItems: group.strayWorkItems.map((strayWorkItem: StrayWorkItem) => ({
+      listedWorkItems: group.strayWorkItems.map((strayWorkItem: PanelWorkItem) => ({
         workItem: strayWorkItem,
         assigneesText: strayWorkItem.assignees.length > 0 ? strayWorkItem.assignees.join(", ") : "Unassigned",
         lastTouchedText: lastTouched(strayWorkItem),
+        noLineReasonText: "no_line_reason" in strayWorkItem ? noLineReasonSentence(strayWorkItem.no_line_reason) : null,
       })),
     })),
   };
@@ -125,6 +133,7 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
           <span>{{ listedWorkItem.assigneesText }}</span>
           <span>{{ listedWorkItem.lastTouchedText }}</span>
         </div>
+        <p v-if="listedWorkItem.noLineReasonText" class="no-line-reason">{{ listedWorkItem.noLineReasonText }}</p>
         <div v-if="listedWorkItem.workItem.labels.length > 0" class="chips">
           <span v-for="label in listedWorkItem.workItem.labels" :key="label" class="chip">{{ label }}</span>
         </div>
@@ -235,6 +244,14 @@ a {
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.no-line-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
 }
 
 .hidden {

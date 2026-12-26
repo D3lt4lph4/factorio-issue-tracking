@@ -70,7 +70,7 @@ function madeUpLine(key: string, lineDestination: Line["destination"], stepCount
     })),
     exits: [],
     storage: null,
-    category: null,
+    main_label: `cat::${key}`,
     only: null,
     ships_by: Shipping.Rocket,
     group: null,
@@ -123,7 +123,7 @@ function withStorage(line: Line): Line {
 
 function floorConfigurationOf(lines: Line[]): FloorConfiguration {
   const factories: Factory[] = [MAIN_FACTORY, CLIENTS_FACTORY, OWN_FACTORY].filter((factory: Factory) => lines.some((line: Line) => line.factory_name === factory.name));
-  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: FeatureSourceKind.Epic }, factories, lines, checks: [], clients: [],
+  return { gitlab: { groups: [], projects: [] }, feature_source: { kind: FeatureSourceKind.Epic }, factories, lines, main_label_priority: [], checks: [], clients: [],
     ore_factory_name: factories.includes(MAIN_FACTORY) ? MAIN_FACTORY.name : null };
 }
 
@@ -628,11 +628,11 @@ describe("layoutFloor", () => {
     const floorSnapshot: FloorSnapshot = snapshot(chainFloorConfiguration, ONE_WAITING_WORK_ITEM_COUNT);
     const floorLayoutWithout: FloorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     floorSnapshot.ore_patches = [
-      { name: "support", work_item_count: 193, stray_work_items: [] },
-      { name: "No category", work_item_count: 120, stray_work_items: [] },
-      { name: "prospection", work_item_count: 14, stray_work_items: [] },
-      { name: "dag", work_item_count: 1, stray_work_items: [] },
-      { name: "huge", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
+      { name: "support", work_item_count: 193, ore_work_items: [] },
+      { name: "No category", work_item_count: 120, ore_work_items: [] },
+      { name: "prospection", work_item_count: 14, ore_work_items: [] },
+      { name: "dag", work_item_count: 1, ore_work_items: [] },
+      { name: "huge", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
     ];
     const floorLayout: FloorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     const [supportSide, noCategorySide, prospectionSide, dagSide, hugeSide]: number[] = floorLayout.ores.map((each: OreLayout) => each.rect.w);
@@ -788,8 +788,8 @@ describe("layoutFloor", () => {
     ]);
     const floorSnapshot: FloorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
-      { name: "mobile", work_item_count: 40, stray_work_items: [] },
-      { name: "web", work_item_count: 10, stray_work_items: [] },
+      { name: "mobile", work_item_count: 40, ore_work_items: [] },
+      { name: "web", work_item_count: 10, ore_work_items: [] },
     ];
     for (const key of ["dev", "us", "mail"]) {
       lineFloorOf(floorSnapshot, key)!.spilled_work_items = [stray()];
@@ -1417,10 +1417,10 @@ describe("layoutFloor", () => {
     const floorConfiguration: FloorConfiguration = floorConfigurationOf([byTrain(endingLine("support")), feedingLine("spec", "dev"), endingLine("dev", { stepCount: 2 })]);
     const floorSnapshot: FloorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
-      { name: "mobile", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
-      { name: "web", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
-      { name: "ops", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
-      { name: "docs", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
+      { name: "mobile", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
+      { name: "web", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
+      { name: "ops", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
+      { name: "docs", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
     ];
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnLayout: ColumnLayout = floorLayout.columns[0]!;
@@ -1547,8 +1547,8 @@ describe("layoutFloor", () => {
     const floorConfiguration: FloorConfiguration = floorConfigurationOf([byTrain(endingLine("us", { stepCount: 2 }), "From us"), endingLine("dev", { stepCount: 3 }), byTrainUp(endingLine("mail"), "By e-mail")]);
     const floorSnapshot: FloorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
-      { name: "mobile", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
-      { name: "web", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, stray_work_items: [] },
+      { name: "mobile", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
+      { name: "web", work_item_count: HUGE_ORE_WORK_ITEM_COUNT, ore_work_items: [] },
     ];
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnOf = (key: string): ColumnLayout => floorLayout.columns.find((column: ColumnLayout) => column.lineKey === key)!;

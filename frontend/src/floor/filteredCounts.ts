@@ -43,7 +43,7 @@ export function openWorkItemCounts(floorSnapshot: FloorSnapshot, workItemFilters
   }
   const matchingWorkItemCount = (filteredWorkItems: FilteredWorkItem[]): number => filteredWorkItems.filter((filteredWorkItem: FilteredWorkItem) => matchesFilters(filteredWorkItem, workItemFilters)).length;
   const parkedStrayWorkItems: StrayWorkItem[] = floorSnapshot.line_floors.flatMap((lineFloor: LineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor: ParkedFloor) => parkedFloor.stray_work_items));
-  const strayWorkItems: StrayWorkItem[] = [...floorSnapshot.line_floors.flatMap((lineFloor: LineFloor) => lineFloor.spilled_work_items), ...floorSnapshot.ore_patches.flatMap((patch: OrePatch) => patch.stray_work_items)];
+  const strayWorkItems: StrayWorkItem[] = [...floorSnapshot.line_floors.flatMap((lineFloor: LineFloor) => lineFloor.spilled_work_items), ...floorSnapshot.ore_patches.flatMap((patch: OrePatch) => patch.ore_work_items)];
   return {
     open_work_item_count: matchingWorkItemCount(openWorkItems(floorSnapshot)),
     parked_work_item_count: matchingWorkItemCount(parkedStrayWorkItems),

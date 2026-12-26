@@ -16,6 +16,7 @@ import { showPlace } from "../place/showPlace";
 import LineDestinationFields from "./LineDestinationFields.vue";
 import LineRestrictionFields from "./LineRestrictionFields.vue";
 import LineShippingFields from "./LineShippingFields.vue";
+import MainLabelField from "./MainLabelField.vue";
 import NamedLabelFields from "./NamedLabelFields.vue";
 import { newStep } from "./newLine";
 import { openedLineKeys } from "./openedLineKeys";
@@ -72,14 +73,7 @@ function removeLine(): void {
       <LineShippingFields :written-floor-configuration="writtenFloorConfiguration" :written-line="writtenLine" :line-place="linePlace" />
     </div>
     <div class="field-row">
-      <TextField
-        v-model="writtenLine.category"
-        label="Category"
-        hint="A GitLab label every work item of the line carries."
-        placeholder="None"
-        optional
-        :place="[...linePlace, 'category']"
-      />
+      <MainLabelField :written-floor-configuration="writtenFloorConfiguration" :written-line="writtenLine" :place="[...linePlace, 'main_label']" />
       <LineRestrictionFields :written-line="writtenLine" :written-clients="writtenFloorConfiguration.clients" :restriction-place="[...linePlace, 'only']" />
     </div>
     <StorageEditor :written-line="writtenLine" :storage-place="[...linePlace, 'storage']" />

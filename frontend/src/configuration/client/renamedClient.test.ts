@@ -11,6 +11,6 @@ describe("renaming the key of a client", () => {
   });
 
   it("keeps the lines that are only for it", () => {
-    expect(writtenFloorConfiguration.lines.support!.only).toEqual({ client: "nordic", no_other_category: false });
+    expect(writtenFloorConfiguration.lines.support!.only).toEqual({ client: "nordic" });
   });
 });

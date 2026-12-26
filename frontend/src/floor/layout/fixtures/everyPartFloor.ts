@@ -5,7 +5,7 @@ import type { Factory } from "../../../api/generated/Factory";
 import type { OrePatch } from "../../../api/generated/OrePatch";
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import { KeptMainFactory } from "./KeptMainFactory";
-import { COLUMN_FACTORIES, factoryOf, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY, strayWorkItems } from "./madeUpFloor";
+import { COLUMN_FACTORIES, factoryOf, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY, oreWorkItems } from "./madeUpFloor";
 
 const MADE_UP_LINES: MadeUpLine[] = [
   // The main factory: `design` is fed by one line, `development` by four, `support` stands alone.
@@ -97,10 +97,10 @@ export function everyPartFloor(kept: { mainFactory: KeptMainFactory; columnsDown
   }
   const keptLines: MadeUpLine[] = MADE_UP_LINES.filter((madeUpLine: MadeUpLine) => factories.includes(factoryOf(madeUpLine)));
   const orePatches: OrePatch[] = [
-    { name: "mobile", work_item_count: 5000, stray_work_items: strayWorkItems(1, 2) },
-    { name: "support", work_item_count: 120, stray_work_items: [] },
-    { name: "web", work_item_count: 14, stray_work_items: [] },
-    { name: "docs", work_item_count: 1, stray_work_items: strayWorkItems(3, 1) },
+    { name: "mobile", work_item_count: 5000, ore_work_items: oreWorkItems(1, 2) },
+    { name: "support", work_item_count: 120, ore_work_items: [] },
+    { name: "web", work_item_count: 14, ore_work_items: [] },
+    { name: "docs", work_item_count: 1, ore_work_items: oreWorkItems(3, 1) },
   ];
   return madeUpFloor({ factories, madeUpLines: keptLines, orePatches: kept.mainFactory === KeptMainFactory.WithOre ? orePatches : [] });
 }

@@ -7,10 +7,9 @@ export function spillTitle(lineName: string): string {
   return `${lineName} · Spilled work items`;
 }
 
-/** Why the items lie beside the line, naming the label when the line has a category. */
-export function spillSentence(spilledWorkItemCount: number, category: string | null): string {
-  const label: string = category ? `the ${category} label` : "this line's category";
-  return `${spilledWorkItemCount} open, carrying ${label} without a step of the line, or a step of the line without it. The longest untouched first.`;
+/** Why the items lie beside the line, naming its main label. */
+export function spillSentence(spilledWorkItemCount: number, mainLabel: string): string {
+  return `${spilledWorkItemCount} open, carrying the ${mainLabel} label but no step of the line. The longest untouched first.`;
 }
 
 /** "Support · Out of scope" */

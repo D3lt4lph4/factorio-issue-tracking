@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import type { OreWorkItem } from "../api/generated/OreWorkItem";
+import { madeUpOreWorkItem } from "../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { cardProgress, openWorkItemCountWithoutFeature } from "./featureCounts";
 
 const FEATURE_ID: number = 7;
+
+function oreWorkItem(id: number, featureIds: number[]): OreWorkItem {
+  return madeUpOreWorkItem(id, { feature_ids: featureIds });
+}
 
 function strayWorkItem(id: number, featureIds: number[]): StrayWorkItem {
   return madeUpStrayWorkItem(id, { feature_ids: featureIds });
@@ -30,7 +36,7 @@ describe("openWorkItemCountWithoutFeature", () => {
         },
         { station_floors: [], storage_floor: null, parked_tank_floors: [], spilled_work_items: [strayWorkItem(8, [])] },
       ],
-      ore_patches: [{ stray_work_items: [strayWorkItem(9, []), strayWorkItem(10, [FEATURE_ID])] }],
+      ore_patches: [{ ore_work_items: [oreWorkItem(9, []), oreWorkItem(10, [FEATURE_ID])] }],
     } as unknown as FloorSnapshot;
     // Items 2, 3, 5, 6, 8 and 9.
     expect(openWorkItemCountWithoutFeature(floorSnapshot)).toBe(6);

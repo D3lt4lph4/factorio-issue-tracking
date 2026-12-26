@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// Which work items a line takes among those carrying its labels.
+// Which work items a line takes among those carrying its main label.
 import { type ComputedRef, computed } from "vue";
 import type { WrittenClient } from "../../api/generated/WrittenClient";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import type { WrittenLineOnly } from "../../api/generated/WrittenLineOnly";
 import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
-import YesNoField from "../field/YesNoField.vue";
 import type { Place } from "../place/place";
 import PlaceFaults from "../place/PlaceFaults.vue";
 import { changedLineRestriction } from "./lineRestriction";
@@ -50,23 +49,5 @@ function restrict(writtenLineOnlyChange: Partial<WrittenLineOnly>): void {
     :place="[...restrictionPlace, 'by_email']"
     @update:model-value="restrict({ by_email: $event === undefined ? undefined : $event === 'true' })"
   />
-  <YesNoField
-    class="no-other-category"
-    label="Only without the category of another line"
-    :model-value="writtenLine.only?.no_other_category ?? false"
-    @update:model-value="restrict({ no_other_category: $event })"
-  />
   <PlaceFaults :place="restrictionPlace" />
 </template>
-
-<style scoped>
-.no-other-category {
-  margin-top: 19px;
-}
-
-@media (max-width: 760px) {
-  .no-other-category {
-    margin-top: 0;
-  }
-}
-</style>

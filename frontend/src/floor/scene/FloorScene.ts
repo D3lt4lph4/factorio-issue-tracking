@@ -780,7 +780,7 @@ export class FloorScene {
       parkedTank.setMatchedWorkItemCount(this.matchedWorkItemCountOf(parkedTank.layout.workItems));
     }
     for (const orePatch of this.orePatches.values()) {
-      orePatch.setMatchedWorkItemCount(this.matchedWorkItemCountOf(orePatch.layout.patch.stray_work_items));
+      orePatch.setMatchedWorkItemCount(this.matchedWorkItemCountOf(orePatch.layout.patch.ore_work_items));
     }
     for (const silo of this.silos.values()) {
       silo.setMatchedWorkItemCount(this.matchedLoadingWorkItemCountOf(silo.layout.silo));

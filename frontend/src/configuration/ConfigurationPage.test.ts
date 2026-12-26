@@ -207,6 +207,58 @@ describe("a line shipping by train moved to a factory of rows", () => {
   });
 });
 
+describe("the priority between main labels", () => {
+  const NOT_LISTED_FAULT: PlacedFault = { message: "cat::dev is listed twice", place: ["main_label_priority", 1] };
+  const BLANK_MAIN_LABEL_FAULT: PlacedFault = { message: "a line needs a main label", place: ["lines", "development", "main_label"] };
+
+  /** The HTML of the section of the priority list. */
+  async function renderedPriority(): Promise<string> {
+    const pageHtml: string = await renderedPage();
+    const startIndex: number = pageHtml.indexOf("Priority between main labels");
+    return pageHtml.slice(startIndex, pageHtml.indexOf("</section>", startIndex));
+  }
+
+  it("lists the main labels in the order in which they win", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await renderedPriority()).toMatch(/kind::bug.*cat::dev/s);
+  });
+
+  it("offers to add a main label of a line that is not listed", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await renderedPriority()).toMatch(/<option[^>]*value="cat::support"/);
+  });
+
+  it("offers no main label already listed", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    expect(await renderedPriority()).not.toMatch(/<option[^>]*value="cat::dev"/);
+  });
+
+  it("shows a fault of one position on its entry", async () => {
+    backEndHolds({ placedFaults: [NOT_LISTED_FAULT] });
+    await openConfiguration();
+    expect(await renderedPriority()).toMatch(new RegExp(`id="place/main_label_priority/1"(?:(?!</li>).)*${NOT_LISTED_FAULT.message}`, "s"));
+  });
+
+  it("shows the fault of a main label beside its field", async () => {
+    backEndHolds({ placedFaults: [BLANK_MAIN_LABEL_FAULT] });
+    await openConfiguration();
+    expect(await renderedField("place/lines/development/main_label")).toContain(BLANK_MAIN_LABEL_FAULT.message);
+  });
+
+  it("is not shown when there is nothing to order", async () => {
+    backEndHolds({});
+    await openConfiguration();
+    editedWrittenFloorConfiguration.value!.main_label_priority = [];
+    for (const writtenLine of Object.values(editedWrittenFloorConfiguration.value!.lines)) {
+      writtenLine.main_label = "cat::dev";
+    }
+    expect(await renderedPage()).not.toContain("Priority between main labels");
+  });
+});
+
 describe("a successful save", () => {
   beforeEach(async () => {
     backEndHolds({});

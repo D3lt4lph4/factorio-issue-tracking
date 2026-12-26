@@ -7149,7 +7149,7 @@
    "patch": {
     "name": "mobile",
     "work_item_count": 5000,
-    "stray_work_items": [
+    "ore_work_items": [
      {
       "work_item_id": 1,
       "iid": 1,
@@ -7160,7 +7160,10 @@
       "feature_ids": [],
       "client_key": null,
       "labels": [],
-      "updated_at": "2026-11-03T09:00:00Z"
+      "updated_at": "2026-11-03T09:00:00Z",
+      "no_line_reason": {
+       "kind": "no_main_label"
+      }
      },
      {
       "work_item_id": 2,
@@ -7172,7 +7175,10 @@
       "feature_ids": [],
       "client_key": null,
       "labels": [],
-      "updated_at": "2026-11-03T09:00:00Z"
+      "updated_at": "2026-11-03T09:00:00Z",
+      "no_line_reason": {
+       "kind": "no_main_label"
+      }
      }
     ]
    },
@@ -7187,7 +7193,7 @@
    "patch": {
     "name": "support",
     "work_item_count": 120,
-    "stray_work_items": []
+    "ore_work_items": []
    },
    "rect": {
     "x": 1,
@@ -7200,7 +7206,7 @@
    "patch": {
     "name": "web",
     "work_item_count": 14,
-    "stray_work_items": []
+    "ore_work_items": []
    },
    "rect": {
     "x": 1,
@@ -7213,7 +7219,7 @@
    "patch": {
     "name": "docs",
     "work_item_count": 1,
-    "stray_work_items": [
+    "ore_work_items": [
      {
       "work_item_id": 3,
       "iid": 3,
@@ -7224,7 +7230,10 @@
       "feature_ids": [],
       "client_key": null,
       "labels": [],
-      "updated_at": "2026-11-03T09:00:00Z"
+      "updated_at": "2026-11-03T09:00:00Z",
+      "no_line_reason": {
+       "kind": "no_main_label"
+      }
      }
     ]
    },

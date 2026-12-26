@@ -14,6 +14,6 @@ export function openWorkItems(floorSnapshot: FloorSnapshot): FilteredWorkItem[] 
       ...lineFloor.parked_tank_floors.flatMap((parkedFloor: ParkedFloor) => parkedFloor.stray_work_items),
       ...lineFloor.spilled_work_items,
     ]),
-    ...floorSnapshot.ore_patches.flatMap((patch: OrePatch) => patch.stray_work_items),
+    ...floorSnapshot.ore_patches.flatMap((patch: OrePatch) => patch.ore_work_items),
   ];
 }

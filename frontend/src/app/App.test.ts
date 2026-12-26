@@ -8,6 +8,9 @@ import type { Line } from "../api/generated/Line";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import type { NoLineReason } from "../api/generated/NoLineReason";
+import type { OreWorkItem } from "../api/generated/OreWorkItem";
+import { NoLineReasonKind } from "../api/servedList/NoLineReasonKind";
 import { BeltState } from "../api/servedList/BeltState";
 import { FactoryFlow } from "../api/servedList/FactoryFlow";
 import { Shipping } from "../api/servedList/Shipping";
@@ -35,12 +38,16 @@ function strayWorkItem(id: number, { projectPath, assignees = [], labels = [] }:
   return madeUpStrayWorkItem(id, { project_path: projectPath, title: `Stray ${id}`, web_url: `https://gitlab.example/${id}`, assignees, labels });
 }
 
+function oreWorkItem(id: number, { noLineReason = { kind: NoLineReasonKind.NoMainLabel }, ...strayWorkItemParts }: { projectPath: string; assignees?: string[]; labels?: string[]; noLineReason?: NoLineReason }): OreWorkItem {
+  return { ...strayWorkItem(id, strayWorkItemParts), no_line_reason: noLineReason };
+}
+
 /** The sample configuration with two clients, a parked tank on the development line, the ore, and a support line that ships by train from a factory of its own. */
 function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
   const floorConfiguration: FloorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
   const developmentLine: Line = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
-  developmentLine.category = "cat::dev";
+  developmentLine.main_label = "cat::dev";
   floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Down });
   floorConfiguration.lines.push({
     ...structuredClone(developmentLine),
@@ -101,7 +108,11 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
     {
       name: "mobile",
       work_item_count: 3,
-      stray_work_items: [strayWorkItem(910, { projectPath: "acme/mobile/web" }), strayWorkItem(911, { projectPath: "acme/mobile/app", assignees: ["user-a"], labels: ["bug"] }), strayWorkItem(912, { projectPath: "acme/mobile/app" })],
+      ore_work_items: [
+        oreWorkItem(910, { projectPath: "acme/mobile/web" }),
+        oreWorkItem(911, { projectPath: "acme/mobile/app", assignees: ["user-a"], labels: ["bug", "cat::dev"], noLineReason: { kind: NoLineReasonKind.MainLabelsWithoutPriority, main_labels: ["bug", "cat::dev"] } }),
+        oreWorkItem(912, { projectPath: "acme/mobile/app", labels: ["cat::dev"], noLineReason: { kind: NoLineReasonKind.NotTakenByLinesOfMainLabel, main_label: "cat::dev" } }),
+      ],
     },
   ];
   floorSnapshot.feature_progresses.push(

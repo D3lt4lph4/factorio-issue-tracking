@@ -5,7 +5,7 @@ import { twoFactoryConfiguration } from "./fixtures/twoFactoryConfiguration";
 
 it("does not count a field emptied again as a change", () => {
   const writtenFloorConfiguration: WrittenFloorConfiguration = twoFactoryConfiguration();
-  writtenFloorConfiguration.lines.bugs!.category = undefined;
+  writtenFloorConfiguration.lines.bugs!.group = undefined;
   expect(configurationDocument(writtenFloorConfiguration)).toBe(configurationDocument(twoFactoryConfiguration()));
 });
 

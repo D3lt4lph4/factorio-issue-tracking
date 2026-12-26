@@ -7,6 +7,7 @@ import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
 import type { LineFloor } from "../../../api/generated/LineFloor";
 import type { OrePatch } from "../../../api/generated/OrePatch";
+import type { OreWorkItem } from "../../../api/generated/OreWorkItem";
 import type { StationFloor } from "../../../api/generated/StationFloor";
 import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StoredWorkItem } from "../../../api/generated/StoredWorkItem";
@@ -18,6 +19,7 @@ import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind
 import { Shipping } from "../../../api/servedList/Shipping";
 import { StationState } from "../../../api/servedList/StationState";
 import { WorkItemPlace } from "../../../api/servedList/WorkItemPlace";
+import { madeUpOreWorkItem } from "../../../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../../../stray/fixtures/strayWorkItem";
 import { madeUpFloorWorkItem } from "../../fixtures/floorWorkItem";
 import type { ColumnFlow } from "../ColumnFlow";
@@ -69,8 +71,8 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     steps: steps.map(({ places }: MadeUpLine["steps"][number], index: number) => ({ name: `Step ${index}`, label: `${key}::${index}`, places, expected_days: 2, requires: [] })),
     exits: exitNames.map((exitName: string, index: number) => ({ name: exitName, label: `${key}::exit-${index}` })),
     storage: storage ? { name: "Backlog", label: `${key}::backlog`, capacity: storage.capacity, priority_prefix: "priority::" } : null,
-    category: null,
-    only: byEmail ? { client: null, by_email: true, no_other_category: false } : null,
+    main_label: `cat::${key}`,
+    only: byEmail ? { client: null, by_email: true } : null,
     ships_by: shipsBy,
     group: group ?? null,
     parked: parkedWorkItemCounts.map((_: number, index: number) => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
@@ -96,6 +98,10 @@ function workItem(workItemId: number): MadeUpWorkItem {
 
 export function strayWorkItems(firstWorkItemId: number, workItemCount: number): StrayWorkItem[] {
   return Array.from({ length: workItemCount }, (_: undefined, index: number) => madeUpStrayWorkItem(firstWorkItemId + index));
+}
+
+export function oreWorkItems(firstWorkItemId: number, workItemCount: number): OreWorkItem[] {
+  return Array.from({ length: workItemCount }, (_: undefined, index: number) => madeUpOreWorkItem(firstWorkItemId + index));
 }
 
 function floorWorkItems(firstWorkItemId: number, workItemCount: number, places: number): FloorWorkItem[] {
@@ -173,6 +179,7 @@ export function madeUpFloor({ factories, madeUpLines, orePatches }: { factories:
       feature_source: { kind: FeatureSourceKind.Epic },
       factories,
       lines: madeUpLines.map(lineOf),
+      main_label_priority: [],
       checks: [],
       clients: [],
       ore_factory_name: orePatches.length > 0 ? MAIN_FACTORY.name : null,

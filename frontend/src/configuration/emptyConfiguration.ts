@@ -8,6 +8,7 @@ export function emptyConfiguration(): WrittenFloorConfiguration {
     features: { source: FeatureSourceKind.Epic },
     factories: [],
     lines: {},
+    main_label_priority: [],
     checks: [],
     clients: {},
   };

@@ -9,6 +9,8 @@ import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { BeltState } from "../api/servedList/BeltState";
 import { StationState } from "../api/servedList/StationState";
 import { NO_FEATURE } from "../feature/noFeature";
+import type { OreWorkItem } from "../api/generated/OreWorkItem";
+import { madeUpOreWorkItem } from "../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { ClientChoiceKind } from "./ClientChoiceKind";
 import type { WorkItemFilters } from "./dimming";
@@ -28,6 +30,10 @@ function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] 
     feature_ids: featureIds,
     work_item_merge_requests: reviewers.length > 0 ? [{ repository: "api", web_url: "https://gitlab.example/mr", reviewers }] : [],
   });
+}
+
+function oreWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): OreWorkItem {
+  return madeUpOreWorkItem(id, { assignees, feature_ids: featureIds });
 }
 
 function strayWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): StrayWorkItem {
@@ -101,7 +107,7 @@ function floor(): FloorSnapshot {
     open_work_item_count: 11,
     parked_work_item_count: 2,
     off_floor_work_item_count: 4,
-    ore_patches: [{ name: "support", work_item_count: 2, stray_work_items: [strayWorkItem(40, { assignees: ["alice"] }), strayWorkItem(41, { assignees: ["bruno"], featureIds: [BILLING_FEATURE_ID] })] }],
+    ore_patches: [{ name: "support", work_item_count: 2, ore_work_items: [oreWorkItem(40, { assignees: ["alice"] }), oreWorkItem(41, { assignees: ["bruno"], featureIds: [BILLING_FEATURE_ID] })] }],
   };
 }
 
@@ -130,7 +136,7 @@ describe("matchedCount", () => {
     });
 
     it("count the matching work items of an ore patch", () => {
-      expect(matchedWorkItemCount(floor().ore_patches[0]!.stray_work_items, filtersOfAlice)).toBe(1);
+      expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, filtersOfAlice)).toBe(1);
     });
   });
 
@@ -140,12 +146,12 @@ describe("matchedCount", () => {
     it("counts the work items of the feature, at a station, in a parked tank and in an ore patch", () => {
       expect(matchedWorkItemCount(lineFloor.station_floors[0]!.floor_work_items, filtersOfBilling)).toBe(2);
       expect(matchedWorkItemCount(lineFloor.parked_tank_floors[0]!.stray_work_items, filtersOfBilling)).toBe(1);
-      expect(matchedWorkItemCount(floor().ore_patches[0]!.stray_work_items, filtersOfBilling)).toBe(1);
+      expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, filtersOfBilling)).toBe(1);
     });
 
     it("counts only what the team member filter matches too", () => {
       expect(matchedWorkItemCount(lineFloor.station_floors[0]!.floor_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "bruno", clientChoice: null })).toBe(1);
-      expect(matchedWorkItemCount(floor().ore_patches[0]!.stray_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe(0);
+      expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe(0);
     });
   });
 });

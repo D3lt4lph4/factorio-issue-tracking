@@ -25,6 +25,7 @@ import GitlabScopeFields from "./gitlab/GitlabScopeFields.vue";
 import LineList from "./line/LineList.vue";
 import LineOrder from "./line/LineOrder.vue";
 import { identityOf } from "./list/identityOf";
+import MainLabelPriorityList from "./mainLabelPriority/MainLabelPriorityList.vue";
 import OreField from "./ore/OreField.vue";
 import { placeElementId } from "./place/place";
 
@@ -85,6 +86,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", askBeforeUnload
           <LineList :written-floor-configuration="editedWrittenFloorConfiguration" :listed-keyed-lines="keyedLinesOutsideFactories" />
         </section>
         <LineOrder v-if="editedWrittenFloorConfiguration.factories.length > 1" :written-floor-configuration="editedWrittenFloorConfiguration" />
+        <MainLabelPriorityList :written-floor-configuration="editedWrittenFloorConfiguration" />
         <ClientList :written-floor-configuration="editedWrittenFloorConfiguration" />
         <CheckList :written-floor-configuration="editedWrittenFloorConfiguration" />
         <section class="card">

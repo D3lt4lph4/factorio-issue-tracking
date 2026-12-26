@@ -24,7 +24,6 @@ function moveLine(movedKey: string, neighbourIndex: number): void {
 <template>
   <section class="card">
     <h2>Order of all lines</h2>
-    <p class="hint">A work item that two lines could take goes to the first.</p>
     <ol>
       <li v-for="({ lineKey, writtenLine }, lineIndex) in orderedKeyedLines" :key="identityOf(writtenLine)">
         <span class="line-name">{{ shownLineName({ lineKey, writtenLine }) }}</span>

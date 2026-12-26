@@ -3,6 +3,7 @@ import type { FloorConfiguration } from "../../api/generated/FloorConfiguration"
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { ParkedTank } from "../../api/generated/ParkedTank";
 import type { StrayWorkItem } from "../../api/generated/StrayWorkItem";
+import { madeUpOreWorkItem } from "../../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../../stray/fixtures/strayWorkItem";
 import { HALF_TILE } from "./floorMeasures";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
@@ -90,7 +91,7 @@ describe("hitTest", () => {
     const floorSnapshot: FloorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
     const strayWorkItem: StrayWorkItem = madeUpStrayWorkItem(SPILLED_WORK_ITEM_ID);
     floorSnapshot.line_floors.find((line: LineFloor) => line.key === "development")!.spilled_work_items = [strayWorkItem];
-    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_work_items: [strayWorkItem] }];
+    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, ore_work_items: [madeUpOreWorkItem(SPILLED_WORK_ITEM_ID)] }];
     const floorLayoutWithStrays: FloorLayout = layoutFloor({ ...(sampleFloorConfiguration as FloorConfiguration), ore_factory_name: "Main" }, floorSnapshot);
     const oreLayout: OreLayout = floorLayoutWithStrays.ores[0]!;
     const centre: Point = centreOf(oreLayout.rect);

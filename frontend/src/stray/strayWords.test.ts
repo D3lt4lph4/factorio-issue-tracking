@@ -10,7 +10,7 @@ describe("the words of spilled work items", () => {
   it("says how many lie there, carrying which label", () => {
     const SPILLED_WORK_ITEM_COUNT: number = 31;
     expect(spillSentence(SPILLED_WORK_ITEM_COUNT, "cat::dev")).toBe(
-      "31 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.",
+      "31 open, carrying the cat::dev label but no step of the line. The longest untouched first.",
     );
   });
 });

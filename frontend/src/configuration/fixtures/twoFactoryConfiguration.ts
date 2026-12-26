@@ -17,6 +17,7 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
       bugs: {
         name: "Client bugs",
         factory: "Main",
+        main_label: "kind::bug",
         steps: [{ name: "Triage", label: "bug::triage", places: 2, expected_days: 1, requires: [] }],
         exits: [{ name: "Not a bug", label: "bug::not-a-bug" }],
         parked: [],
@@ -25,7 +26,8 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
       support: {
         name: "Support",
         factory: "Clients",
-        only: { client: "north", no_other_category: false },
+        main_label: "cat::support",
+        only: { client: "north" },
         ships_by: Shipping.Train,
         steps: [{ name: "Answer", label: "support::answer", places: 1, expected_days: 1.5, requires: [] }],
         exits: [],
@@ -35,6 +37,7 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
       development: {
         name: "Development",
         factory: "Main",
+        main_label: "cat::dev",
         storage: { name: "Backlog", label: "dev::backlog", capacity: 150 },
         steps: [
           { name: "Doing", label: "dev::doing", places: 4, expected_days: 4, requires: [] },
@@ -45,6 +48,7 @@ export function twoFactoryConfiguration(): WrittenFloorConfiguration {
         ends_at: "released",
       },
     },
+    main_label_priority: ["kind::bug", "cat::dev"],
     checks: [{ name: "Task identifier", applies_to: "development", pattern: "TASK-\\d+" }],
     ore: { factory: "Main" },
     clients: { north: { name: "North", label: "North", projects: [] }, south: { name: "South", projects: ["acme/south"] } },

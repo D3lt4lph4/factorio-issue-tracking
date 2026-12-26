@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
+import { madeUpOreWorkItem } from "../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { teamMembers } from "./teamMembers";
 
@@ -15,7 +16,7 @@ describe("teamMembers", () => {
     const of = (id: number, assignee: string): StrayWorkItem => madeUpStrayWorkItem(id, { assignees: [assignee] });
     floorSnapshot.line_floors[0]!.spilled_work_items = [of(900, "user-spill")];
     floorSnapshot.line_floors[0]!.parked_tank_floors = [{ name: "Stale", label: "x::stale", stray_work_items: [of(901, "user-parked")] }];
-    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_work_items: [of(902, "user-ore")] }];
+    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, ore_work_items: [madeUpOreWorkItem(902, { assignees: ["user-ore"] })] }];
     expect(teamMembers(floorSnapshot)).toEqual(["user-a", "user-b", "user-c", "user-d", "user-e", "user-ore", "user-parked", "user-spill"]);
   });
 

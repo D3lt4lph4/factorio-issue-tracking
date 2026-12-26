@@ -341,7 +341,7 @@ exports[`the panel beside the floor > counts the spilled work items that do not 
 <h2>Development · Spilled work items</h2>
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
-<p class="sentence">2 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.</p>
+<p class="sentence">2 open, carrying the cat::dev label but no step of the line. The longest untouched first.</p>
 <!--[-->
 <section>
 <!---->
@@ -357,6 +357,7 @@ exports[`the panel beside the floor > counts the spilled work items that do not 
 <span>user-a</span>
 <span>Last touched 2026-11-03</span>
 </div>
+<!---->
 <div class="chips">
 <!--[-->
 <span class="chip">cat::dev</span>
@@ -660,6 +661,7 @@ exports[`the panel beside the floor > shows the work items of a parked tank 1`] 
 <span>user-spare</span>
 <span>Last touched 2026-11-03</span>
 </div>
+<!---->
 <div class="chips">
 <!--[-->
 <span class="chip">dev::stale</span>
@@ -697,9 +699,11 @@ exports[`the panel beside the floor > shows the work items of an ore patch under
 <span>user-a</span>
 <span>Last touched 2026-11-03</span>
 </div>
+<p class="no-line-reason">Carries the main labels bug and cat::dev, and the priority list does not decide between them.</p>
 <div class="chips">
 <!--[-->
 <span class="chip">bug</span>
+<span class="chip">cat::dev</span>
 <!--]-->
 </div>
 </li>
@@ -713,7 +717,12 @@ exports[`the panel beside the floor > shows the work items of an ore patch under
 <span>Unassigned</span>
 <span>Last touched 2026-11-03</span>
 </div>
-<!---->
+<p class="no-line-reason">No line of the main label cat::dev takes it.</p>
+<div class="chips">
+<!--[-->
+<span class="chip">cat::dev</span>
+<!--]-->
+</div>
 </li>
 <!--]-->
 </ul>
@@ -733,6 +742,7 @@ exports[`the panel beside the floor > shows the work items of an ore patch under
 <span>Unassigned</span>
 <span>Last touched 2026-11-03</span>
 </div>
+<p class="no-line-reason">Carries no main label.</p>
 <!---->
 </li>
 <!--]-->
@@ -749,7 +759,7 @@ exports[`the panel beside the floor > shows the work items spilled beside a line
 <h2>Development · Spilled work items</h2>
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
-<p class="sentence">2 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.</p>
+<p class="sentence">2 open, carrying the cat::dev label but no step of the line. The longest untouched first.</p>
 <!--[-->
 <section>
 <!---->
@@ -765,6 +775,7 @@ exports[`the panel beside the floor > shows the work items spilled beside a line
 <span>user-a</span>
 <span>Last touched 2026-11-03</span>
 </div>
+<!---->
 <div class="chips">
 <!--[-->
 <span class="chip">cat::dev</span>
@@ -781,6 +792,7 @@ exports[`the panel beside the floor > shows the work items spilled beside a line
 <span>Unassigned</span>
 <span>Last touched 2026-11-03</span>
 </div>
+<!---->
 <!---->
 </li>
 <!--]-->
