@@ -335,7 +335,7 @@ exports[`the page above the floor > shows a card per feature, the client filter 
 </header>"
 `;
 
-exports[`the panel beside the floor > counts the spilled items that do not match the filters 1`] = `
+exports[`the panel beside the floor > counts the spilled work items that do not match the filters 1`] = `
 "<aside class="panel" aria-label="Work items on no line">
 <header>
 <h2>Development · Spilled items</h2>
@@ -345,7 +345,7 @@ exports[`the panel beside the floor > counts the spilled items that do not match
 <!--[-->
 <section>
 <!---->
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">
@@ -381,9 +381,9 @@ exports[`the panel beside the floor > counts the work items of a station that do
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="explanation">Work finished here has nowhere to go: Review is full.</p>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
-<li data-item="9000000219" class="">
+<li data-work-item="9000000219" class="">
 <div class="first">
 <span class="iid">#219</span>
 <a href="https://gitlab.example/sample-group/connectors/-/issues/219" target="_blank" rel="noopener">TASK-219 Batch import of contacts</a>
@@ -419,7 +419,7 @@ exports[`the panel beside the floor > gives an idle station that is not the firs
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="explanation">Nothing in work, although the storage holds 0 not started.</p>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <!--]-->
 </ul>
@@ -437,7 +437,7 @@ exports[`the panel beside the floor > names the storage before an idle first sta
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="explanation">Nothing in work, although Backlog holds 40 not started.</p>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <!--]-->
 </ul>
@@ -455,9 +455,9 @@ exports[`the panel beside the floor > shows a bottleneck with its work items, hi
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="explanation">It takes 2 at a time and 1 more are waiting. Everything before it backs up.</p>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
-<li data-item="9000000207" class="highlighted">
+<li data-work-item="9000000207" class="highlighted">
 <div class="first">
 <span class="iid">#207</span>
 <a href="https://gitlab.example/sample-group/connectors/-/issues/207" target="_blank" rel="noopener">TASK-207 Webhook signature check</a>
@@ -484,7 +484,7 @@ exports[`the panel beside the floor > shows a bottleneck with its work items, hi
 <!--]-->
 </ul>
 </li>
-<li data-item="9000000203" class="">
+<li data-work-item="9000000203" class="">
 <div class="first">
 <span class="iid">#203</span>
 <a href="https://gitlab.example/sample-group/connectors/-/issues/203" target="_blank" rel="noopener">TASK-203 Field mapping editor</a>
@@ -505,7 +505,7 @@ exports[`the panel beside the floor > shows a bottleneck with its work items, hi
 </div>
 <!---->
 </li>
-<li data-item="9000000205" class="">
+<li data-work-item="9000000205" class="">
 <div class="first">
 <span class="iid">#205</span>
 <a href="https://gitlab.example/sample-group/connectors/-/issues/205" target="_blank" rel="noopener">TASK-205 Import log screen</a>
@@ -546,7 +546,7 @@ exports[`the panel beside the floor > shows a storage with its work items in pri
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="fill">40 not started, out of a capacity of 150. Highest priority first.</p>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">
@@ -605,7 +605,40 @@ exports[`the panel beside the floor > shows a storage with its work items in pri
 </aside>"
 `;
 
-exports[`the panel beside the floor > shows the items of a parked tank 1`] = `
+exports[`the panel beside the floor > shows the rocket being loaded and the earlier launches of a silo 1`] = `
+"<aside class="panel" aria-label="Rocket silo">
+<header>
+<h2>Development · Rocket silo</h2>
+<button type="button" class="close" aria-label="Close">×</button>
+</header>
+<p class="headline">Sprint to 18 Dec: 1 loaded</p>
+<ul class="work-items">
+<!--[-->
+<li>
+<div class="first">
+<span class="iid">#950</span>
+<a href="https://gitlab.example/950" target="_blank" rel="noopener">Closed</a>
+</div>
+<div class="facts">
+<span>user-a</span>
+<span>Released 10 Dec</span>
+</div>
+</li>
+<!--]-->
+</ul>
+<!--[-->
+<h3>Earlier launches</h3>
+<ul class="launches">
+<!--[-->
+<li>Launched 6 Dec: 4</li>
+<!--]-->
+</ul>
+<!--]-->
+<p class="total">5 in all.</p>
+</aside>"
+`;
+
+exports[`the panel beside the floor > shows the work items of a parked tank 1`] = `
 "<aside class="panel" aria-label="Work items on no line">
 <header>
 <h2>Development · Stale</h2>
@@ -615,7 +648,7 @@ exports[`the panel beside the floor > shows the items of a parked tank 1`] = `
 <!--[-->
 <section>
 <!---->
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">
@@ -641,7 +674,7 @@ exports[`the panel beside the floor > shows the items of a parked tank 1`] = `
 </aside>"
 `;
 
-exports[`the panel beside the floor > shows the items of an ore patch under their project 1`] = `
+exports[`the panel beside the floor > shows the work items of an ore patch under their project 1`] = `
 "<aside class="panel" aria-label="Work items on no line">
 <header>
 <h2>Ore · Mobile</h2>
@@ -652,7 +685,7 @@ exports[`the panel beside the floor > shows the items of an ore patch under thei
 <section>
 <h3>acme/mobile/app <span class="count">2</span>
 </h3>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">
@@ -688,7 +721,7 @@ exports[`the panel beside the floor > shows the items of an ore patch under thei
 <section>
 <h3>acme/mobile/web <span class="count">1</span>
 </h3>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">
@@ -710,7 +743,7 @@ exports[`the panel beside the floor > shows the items of an ore patch under thei
 </aside>"
 `;
 
-exports[`the panel beside the floor > shows the items spilled beside a line 1`] = `
+exports[`the panel beside the floor > shows the work items spilled beside a line 1`] = `
 "<aside class="panel" aria-label="Work items on no line">
 <header>
 <h2>Development · Spilled items</h2>
@@ -720,7 +753,7 @@ exports[`the panel beside the floor > shows the items spilled beside a line 1`] 
 <!--[-->
 <section>
 <!---->
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">
@@ -758,39 +791,6 @@ exports[`the panel beside the floor > shows the items spilled beside a line 1`] 
 </aside>"
 `;
 
-exports[`the panel beside the floor > shows the rocket being loaded and the earlier launches of a silo 1`] = `
-"<aside class="panel" aria-label="Rocket silo">
-<header>
-<h2>Development · Rocket silo</h2>
-<button type="button" class="close" aria-label="Close">×</button>
-</header>
-<p class="headline">Sprint to 18 Dec: 1 loaded</p>
-<ul class="items">
-<!--[-->
-<li>
-<div class="first">
-<span class="iid">#950</span>
-<a href="https://gitlab.example/950" target="_blank" rel="noopener">Closed</a>
-</div>
-<div class="facts">
-<span>user-a</span>
-<span>Released 10 Dec</span>
-</div>
-</li>
-<!--]-->
-</ul>
-<!--[-->
-<h3>Earlier launches</h3>
-<ul class="launches">
-<!--[-->
-<li>Launched 6 Dec: 4</li>
-<!--]-->
-</ul>
-<!--]-->
-<p class="total">5 in all.</p>
-</aside>"
-`;
-
 exports[`the panel beside the floor > speaks of departures for a line that ships by train 1`] = `
 "<aside class="panel" aria-label="Train platform">
 <header>
@@ -798,7 +798,7 @@ exports[`the panel beside the floor > speaks of departures for a line that ships
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="headline">Sprint to 18 Dec: 1 loaded</p>
-<ul class="items">
+<ul class="work-items">
 <!--[-->
 <li>
 <div class="first">

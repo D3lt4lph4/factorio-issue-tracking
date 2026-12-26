@@ -1,6 +1,6 @@
 0/0/5/1/9 Graphics
   stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 9
-0/1 ItemTooltip at 4 314
+0/1 WorkItemTooltip at 4 314
 0/1/0 Graphics
   fill #15191e alpha 0.96: roundRect 0 0 168 49 6
   stroke #5a6574 alpha 1 width 1 cap butt join miter alignment 0.5 miter 10: roundRect 0 0 168 49 6

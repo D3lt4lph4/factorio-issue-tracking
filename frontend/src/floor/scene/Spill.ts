@@ -17,8 +17,8 @@ const SCATTER = [
   [0.2, 0.52, 1.3],
   [0.38, 0.52, -0.2],
 ] as const;
-const ITEM_SIZE = 9;
-const ITEM_EDGE_THICKNESS = 1;
+const WORK_ITEM_SIZE = 9;
+const WORK_ITEM_EDGE_THICKNESS = 1;
 
 const COUNT_POSITION_SHARE = 0.74;
 
@@ -45,7 +45,7 @@ export class Spill extends Container {
 
   update(spillLayout: SpillLayout): void {
     this.layout = spillLayout;
-    const { rect, items } = spillLayout;
+    const { rect, workItems } = spillLayout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
@@ -58,14 +58,14 @@ export class Spill extends Container {
       width * INNER_STAIN.radiusXShare,
       height * INNER_STAIN.radiusYShare,
     ).fill({ color: spillColour.stain, alpha: INNER_STAIN.opacity });
-    for (const [x, y, turnAngle] of SCATTER.slice(0, items.length)) {
+    for (const [x, y, turnAngle] of SCATTER.slice(0, workItems.length)) {
       const cx = x * width;
       const cy = y * height;
-      const cos = Math.cos(turnAngle) * (ITEM_SIZE / 2);
-      const sin = Math.sin(turnAngle) * (ITEM_SIZE / 2);
+      const cos = Math.cos(turnAngle) * (WORK_ITEM_SIZE / 2);
+      const sin = Math.sin(turnAngle) * (WORK_ITEM_SIZE / 2);
       g.poly([cx - cos + sin, cy - sin - cos, cx + cos + sin, cy + sin - cos, cx + cos - sin, cy + sin + cos, cx - cos - sin, cy - sin + cos])
-        .fill(spillColour.item)
-        .stroke({ width: ITEM_EDGE_THICKNESS, color: spillColour.itemEdge });
+        .fill(spillColour.workItem)
+        .stroke({ width: WORK_ITEM_EDGE_THICKNESS, color: spillColour.workItemEdge });
     }
     this.countText.position.set(width * COUNT_POSITION_SHARE, height / 2);
     this.writeCount();
@@ -80,7 +80,7 @@ export class Spill extends Container {
   }
 
   private writeCount(): void {
-    const total = this.layout.items.length;
+    const total = this.layout.workItems.length;
     this.countText.text = String(this.matchedCount ?? total);
     this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
     this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);

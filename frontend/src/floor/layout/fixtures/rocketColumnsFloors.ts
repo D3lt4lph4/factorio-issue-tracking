@@ -5,13 +5,13 @@ function urgentColumn(columnFlow: "down" | "up"): MadeUpLine {
   return {
     key: `urgent-${columnFlow}`,
     steps: [
-      { places: 2, itemCount: 5 },
-      { places: 1, itemCount: 1 },
+      { places: 2, workItemCount: 5 },
+      { places: 1, workItemCount: 1 },
     ],
     exitNames: ["Closed without development"],
-    storage: { capacity: 10, itemCount: 2 },
-    parkedItemCounts: [1],
-    spilledItemCount: 1,
+    storage: { capacity: 10, workItemCount: 2 },
+    parkedWorkItemCounts: [1],
+    spilledWorkItemCount: 1,
     column: columnFlow,
     shipsBy: "rocket",
     loadingCount: 4,
@@ -27,12 +27,12 @@ export function rocketColumnAloneFloor(columnFlow: "down" | "up"): FloorConfigur
 function rocketAndTrainColumnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
   const keyOf = (name: string) => `${name}-${columnFlow}`;
   return [
-    { key: keyOf("support"), steps: [{ places: 2, itemCount: 3 }], column: columnFlow, group: "From clients", loadingCount: 6 },
+    { key: keyOf("support"), steps: [{ places: 2, workItemCount: 3 }], column: columnFlow, group: "From clients", loadingCount: 6 },
     { ...urgentColumn(columnFlow), group: "From clients" },
-    { key: keyOf("returns"), steps: [{ places: 6, itemCount: 7 }], exitNames: ["Duplicate"], parkedItemCounts: [2], column: columnFlow, group: "From clients", loadingCount: 2 },
-    { key: keyOf("security"), steps: [{ places: 1, itemCount: 0 }], column: columnFlow, shipsBy: "rocket", group: "From clients" },
-    { key: keyOf("refunds"), steps: [{ places: 1, itemCount: 1 }], column: columnFlow, shipsBy: "rocket", group: "From clients", loadingCount: 5 },
-    { key: keyOf("audits"), steps: [{ places: 1, itemCount: 2 }], column: columnFlow, shipsBy: "rocket", loadingCount: 1 },
+    { key: keyOf("returns"), steps: [{ places: 6, workItemCount: 7 }], exitNames: ["Duplicate"], parkedWorkItemCounts: [2], column: columnFlow, group: "From clients", loadingCount: 2 },
+    { key: keyOf("security"), steps: [{ places: 1, workItemCount: 0 }], column: columnFlow, shipsBy: "rocket", group: "From clients" },
+    { key: keyOf("refunds"), steps: [{ places: 1, workItemCount: 1 }], column: columnFlow, shipsBy: "rocket", group: "From clients", loadingCount: 5 },
+    { key: keyOf("audits"), steps: [{ places: 1, workItemCount: 2 }], column: columnFlow, shipsBy: "rocket", loadingCount: 1 },
   ];
 }
 
@@ -50,10 +50,10 @@ export function rocketColumnsLinkedFloor(): FloorConfigurationWithSnapshot {
   return madeUpFloor({
     factories: [MAIN_FACTORY, COLUMN_FACTORIES.up, COLUMN_FACTORIES.down],
     madeUpLines: [
-      { key: "development", steps: [{ places: 2, itemCount: 3 }] },
+      { key: "development", steps: [{ places: 2, workItemCount: 3 }] },
       urgentColumn("up"),
-      { key: "security-up", steps: [{ places: 1, itemCount: 2 }], column: "up", shipsBy: "rocket" },
-      { key: "support-down", steps: [{ places: 2, itemCount: 3 }], column: "down", loadingCount: 6 },
+      { key: "security-up", steps: [{ places: 1, workItemCount: 2 }], column: "up", shipsBy: "rocket" },
+      { key: "support-down", steps: [{ places: 2, workItemCount: 3 }], column: "down", loadingCount: 6 },
     ],
     orePatches: [],
   });

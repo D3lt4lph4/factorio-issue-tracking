@@ -3,15 +3,15 @@ import {
   BELT_MAX_LENGTH,
   BELT_MIN_LENGTH,
   FREE_BELT_LENGTH_BEHIND_PILE,
-  ITEM_LANE_OFFSET,
-  ITEM_PITCH,
-  ITEM_COUNT_ACROSS_BELT,
+  WORK_ITEM_LANE_OFFSET,
+  WORK_ITEM_PITCH,
+  WORK_ITEM_COUNT_ACROSS_BELT,
   PILE_GAP,
 } from "../floorMeasures";
 
 /** A belt long enough for its waiting items, between the minimum and maximum lengths, in whole tiles. */
-export function beltLength(waitingItemCount: number): number {
-  const neededLength = PILE_GAP + Math.ceil(waitingItemCount / ITEM_COUNT_ACROSS_BELT) * ITEM_PITCH + FREE_BELT_LENGTH_BEHIND_PILE;
+export function beltLength(waitingWorkItemCount: number): number {
+  const neededLength = PILE_GAP + Math.ceil(waitingWorkItemCount / WORK_ITEM_COUNT_ACROSS_BELT) * WORK_ITEM_PITCH + FREE_BELT_LENGTH_BEHIND_PILE;
   return Math.min(BELT_MAX_LENGTH, Math.max(BELT_MIN_LENGTH, Math.ceil(neededLength)));
 }
 
@@ -30,35 +30,35 @@ export interface BeltPile {
 }
 
 /** When more items wait than fit on the belt, the ranks nearest the station hold items and the farthest shows the count of the rest. */
-export function beltPile(waitingItemCount: number, lengthOfBelt: number): BeltPile {
+export function beltPile(waitingWorkItemCount: number, lengthOfBelt: number): BeltPile {
   // A rank is the items side by side across the belt; the pile keeps its gap from both ends of the belt.
-  const rankCount = Math.max(1, Math.floor((lengthOfBelt - 2 * PILE_GAP) / ITEM_PITCH));
-  const distanceOfRank = (rank: number) => PILE_GAP + ITEM_PITCH * (rank + 0.5);
-  if (waitingItemCount <= rankCount * ITEM_COUNT_ACROSS_BELT) {
-    return { beltSpots: pileSpots(waitingItemCount, distanceOfRank), overflow: null };
+  const rankCount = Math.max(1, Math.floor((lengthOfBelt - 2 * PILE_GAP) / WORK_ITEM_PITCH));
+  const distanceOfRank = (rank: number) => PILE_GAP + WORK_ITEM_PITCH * (rank + 0.5);
+  if (waitingWorkItemCount <= rankCount * WORK_ITEM_COUNT_ACROSS_BELT) {
+    return { beltSpots: pileSpots(waitingWorkItemCount, distanceOfRank), overflow: null };
   }
-  const shownItemCount = (rankCount - 1) * ITEM_COUNT_ACROSS_BELT;
+  const shownWorkItemCount = (rankCount - 1) * WORK_ITEM_COUNT_ACROSS_BELT;
   return {
-    beltSpots: pileSpots(shownItemCount, distanceOfRank),
+    beltSpots: pileSpots(shownWorkItemCount, distanceOfRank),
     overflow: {
       beltSpot: { distanceBeforeStation: distanceOfRank(rankCount - 1), offsetFromCentreLine: 0 },
-      count: waitingItemCount - shownItemCount,
+      count: waitingWorkItemCount - shownWorkItemCount,
     },
   };
 }
 
 /** Two by two from the station; the last one of an odd count lies in the middle of the belt. */
-function pileSpots(shownItemCount: number, distanceOfRank: (rank: number) => number): BeltSpot[] {
-  return Array.from({ length: shownItemCount }, (_, index) => {
-    const isFirstOfRank = index % ITEM_COUNT_ACROSS_BELT === 0;
-    const isAloneInRank = isFirstOfRank && index === shownItemCount - 1;
-    let offsetFromCentreLine = ITEM_LANE_OFFSET;
+function pileSpots(shownWorkItemCount: number, distanceOfRank: (rank: number) => number): BeltSpot[] {
+  return Array.from({ length: shownWorkItemCount }, (_, index) => {
+    const isFirstOfRank = index % WORK_ITEM_COUNT_ACROSS_BELT === 0;
+    const isAloneInRank = isFirstOfRank && index === shownWorkItemCount - 1;
+    let offsetFromCentreLine = WORK_ITEM_LANE_OFFSET;
     if (isFirstOfRank) {
-      offsetFromCentreLine = -ITEM_LANE_OFFSET;
+      offsetFromCentreLine = -WORK_ITEM_LANE_OFFSET;
     }
     if (isAloneInRank) {
       offsetFromCentreLine = 0;
     }
-    return { distanceBeforeStation: distanceOfRank(Math.floor(index / ITEM_COUNT_ACROSS_BELT)), offsetFromCentreLine };
+    return { distanceBeforeStation: distanceOfRank(Math.floor(index / WORK_ITEM_COUNT_ACROSS_BELT)), offsetFromCentreLine };
   });
 }

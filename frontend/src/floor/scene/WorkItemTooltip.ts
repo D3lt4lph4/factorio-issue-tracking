@@ -1,7 +1,7 @@
 // The small card shown beside the pointer when it rests on a work item (desktop): its reference, title and days in step of the expected.
 // Drawn in screen space; redrawn only when the hovered item changes.
 import { Container, Graphics, type Text } from "pixi.js";
-import type { FloorItem } from "../../api/generated/FloorItem";
+import type { FloorWorkItem } from "../../api/generated/FloorWorkItem";
 import type { Point, Size } from "../layout/geometry";
 import { floorText } from "./floorText";
 import { machineColour, textColour, toneColour } from "./floorPalette";
@@ -35,11 +35,11 @@ function days(dayCount: number): string {
   return dayCount >= MIN_DAY_COUNT_WRITTEN_WHOLE ? dayCount.toFixed(0) : dayCount.toFixed(1).replace(/\.0$/, "");
 }
 
-export class ItemTooltip extends Container {
+export class WorkItemTooltip extends Container {
   private readonly card = new Graphics();
   private readonly title: Text;
   private readonly detail: Text;
-  private shownFloorItem: FloorItem | null = null;
+  private shownFloorWorkItem: FloorWorkItem | null = null;
 
   constructor() {
     super();
@@ -53,11 +53,11 @@ export class ItemTooltip extends Container {
   }
 
   /** `pointerPoint` is on screen; the card stays inside a view of `viewSize`. */
-  show(floorItem: FloorItem, pointerPoint: Point, viewSize: Size): void {
-    if (this.shownFloorItem !== floorItem) {
-      this.shownFloorItem = floorItem;
-      this.title.text = `#${floorItem.iid} ${floorItem.title}`;
-      this.detail.text = `${days(floorItem.days_in_step)} of ${days(floorItem.expected_days)} days in step`;
+  show(floorWorkItem: FloorWorkItem, pointerPoint: Point, viewSize: Size): void {
+    if (this.shownFloorWorkItem !== floorWorkItem) {
+      this.shownFloorWorkItem = floorWorkItem;
+      this.title.text = `#${floorWorkItem.iid} ${floorWorkItem.title}`;
+      this.detail.text = `${days(floorWorkItem.days_in_step)} of ${days(floorWorkItem.expected_days)} days in step`;
       this.title.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING);
       this.detail.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING + this.title.height + GAP_BELOW_TITLE);
       const width = Math.min(MAX_WIDTH, Math.max(this.title.width, this.detail.width) + 2 * PADDING + TONE_STRIPE_ROOM_WIDTH);
@@ -68,7 +68,7 @@ export class ItemTooltip extends Container {
         .fill({ color: machineColour.edge, alpha: CARD_OPACITY })
         .stroke({ width: CARD_EDGE_THICKNESS, color: machineColour.slotEdge })
         .roundRect(PADDING - TONE_STRIPE_REACH_INTO_PADDING, PADDING, TONE_STRIPE_WIDTH, height - 2 * PADDING, TONE_STRIPE_CORNER_RADIUS)
-        .fill(toneColour[floorItem.age_tone]);
+        .fill(toneColour[floorWorkItem.age_tone]);
     }
     const width = this.card.width;
     const height = this.card.height;
@@ -81,6 +81,6 @@ export class ItemTooltip extends Container {
 
   hide(): void {
     this.visible = false;
-    this.shownFloorItem = null;
+    this.shownFloorWorkItem = null;
   }
 }

@@ -10,7 +10,7 @@ use crate::work_item_with_history::WorkItemWithHistory;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
-pub struct StrayItem {
+pub struct StrayWorkItem {
     #[ts(type = "number")]
     pub work_item_id: i64,
     #[ts(type = "number")]
@@ -32,20 +32,22 @@ pub struct StrayItem {
 }
 
 /// The longest untouched first.
-pub fn stray_items(mut work_items_with_history: Vec<&WorkItemWithHistory>) -> Vec<StrayItem> {
+pub fn stray_work_items(
+    mut work_items_with_history: Vec<&WorkItemWithHistory>,
+) -> Vec<StrayWorkItem> {
     work_items_with_history.sort_by_key(|work_item_with_history| {
         let work_item = work_item_with_history.work_item;
         (work_item.updated_at, work_item.id)
     });
     work_items_with_history
         .into_iter()
-        .map(stray_item)
+        .map(stray_work_item)
         .collect()
 }
 
-fn stray_item(work_item_with_history: &WorkItemWithHistory) -> StrayItem {
+fn stray_work_item(work_item_with_history: &WorkItemWithHistory) -> StrayWorkItem {
     let work_item = work_item_with_history.work_item;
-    StrayItem {
+    StrayWorkItem {
         work_item_id: work_item.id,
         iid: work_item.iid,
         project_path: work_item.project_path.clone(),
@@ -74,13 +76,13 @@ mod tests {
         let old_work_item = work_item(2)
             .labelled(&["cat::dev"])
             .last_touched_on(december(8));
-        let stray_items = stray_items(vec![
+        let stray_work_items = stray_work_items(vec![
             &without_history(&recent_work_item),
             &without_history(&old_work_item),
         ]);
-        assert_eq!(work_item_ids(&stray_items), vec![2, 1]);
-        assert_eq!(stray_items[0].labels, vec![Label::from("cat::dev")]);
-        assert_eq!(stray_items[0].updated_at, december(8));
+        assert_eq!(work_item_ids(&stray_work_items), vec![2, 1]);
+        assert_eq!(stray_work_items[0].labels, vec![Label::from("cat::dev")]);
+        assert_eq!(stray_work_items[0].updated_at, december(8));
     }
 
     /// Two parked work items, two spilled ones and two of the ore; the first of each belongs to feature 7.
@@ -104,25 +106,30 @@ mod tests {
     }
 
     #[test]
-    fn a_parked_spilled_or_ore_item_lists_the_features_it_belongs_to() {
+    fn a_parked_spilled_or_ore_work_item_lists_the_features_it_belongs_to() {
         let floor_snapshot = floor_with_strays_of_a_feature();
-        let ids_and_feature_ids = |stray_items: &[StrayItem]| -> Vec<(i64, Vec<i64>)> {
-            stray_items
+        let ids_and_feature_ids = |stray_work_items: &[StrayWorkItem]| -> Vec<(i64, Vec<i64>)> {
+            stray_work_items
                 .iter()
-                .map(|stray_item| (stray_item.work_item_id, stray_item.feature_ids.clone()))
+                .map(|stray_work_item| {
+                    (
+                        stray_work_item.work_item_id,
+                        stray_work_item.feature_ids.clone(),
+                    )
+                })
                 .collect()
         };
         let dev_floor = &floor_snapshot.line_floors[1];
         assert_eq!(
-            ids_and_feature_ids(&dev_floor.parked_tank_floors[0].stray_items),
+            ids_and_feature_ids(&dev_floor.parked_tank_floors[0].stray_work_items),
             vec![(1, vec![7]), (4, vec![])]
         );
         assert_eq!(
-            ids_and_feature_ids(&dev_floor.spilled_items),
+            ids_and_feature_ids(&dev_floor.spilled_work_items),
             vec![(2, vec![7]), (5, vec![])]
         );
         assert_eq!(
-            ids_and_feature_ids(&floor_snapshot.ore_patches[0].stray_items),
+            ids_and_feature_ids(&floor_snapshot.ore_patches[0].stray_work_items),
             vec![(3, vec![7]), (6, vec![])]
         );
     }

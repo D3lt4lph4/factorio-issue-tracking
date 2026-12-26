@@ -3,9 +3,9 @@
 use chrono::{DateTime, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
 
-use crate::item_position::{ItemPosition, item_position};
 use crate::released::{closed_on_line, released_from_line};
 use crate::spilled::spilled_from_line;
+use crate::work_item_position::{WorkItemPosition, work_item_position};
 use crate::work_item_state::is_open;
 use crate::work_item_with_history::WorkItemWithHistory;
 
@@ -14,8 +14,8 @@ use crate::work_item_with_history::WorkItemWithHistory;
 #[derive(Debug, Clone, PartialEq)]
 pub struct PositionedWorkItem<'a> {
     pub work_item_with_history: WorkItemWithHistory<'a>,
-    /// Where its labels place it, open or closed; see `open_item_position` for what stands on the floor now.
-    pub item_position: ItemPosition,
+    /// Where its labels place it, open or closed; see `open_work_item_position` for what stands on the floor now.
+    pub work_item_position: WorkItemPosition,
     /// The line it was on last, once closed; `None` while open, when it never was at a step or left through an exit.
     pub closed_on_line_index: Option<usize>,
     /// The line whose end released it, in the period of the snapshot; `None` when it was not released.
@@ -26,8 +26,8 @@ pub struct PositionedWorkItem<'a> {
 
 impl PositionedWorkItem<'_> {
     /// Where the work item stands on the floor; `None` once it is closed.
-    pub fn open_item_position(&self) -> Option<ItemPosition> {
-        is_open(self.work_item_with_history.work_item).then_some(self.item_position)
+    pub fn open_work_item_position(&self) -> Option<WorkItemPosition> {
+        is_open(self.work_item_with_history.work_item).then_some(self.work_item_position)
     }
 }
 
@@ -53,15 +53,15 @@ fn positioned_work_item<'a>(
 ) -> PositionedWorkItem<'a> {
     let work_item = work_item_with_history.work_item;
     let label_changes = &work_item_with_history.label_changes;
-    let item_position = item_position(floor_configuration, work_item, label_changes);
-    let is_stray = is_open(work_item) && item_position == ItemPosition::OffFloor;
+    let work_item_position = work_item_position(floor_configuration, work_item, label_changes);
+    let is_stray = is_open(work_item) && work_item_position == WorkItemPosition::OffFloor;
     let spilled_from_line_index = if is_stray {
         spilled_from_line(floor_configuration, work_item)
     } else {
         None
     };
     PositionedWorkItem {
-        item_position,
+        work_item_position,
         closed_on_line_index: closed_on_line(floor_configuration, work_item, label_changes),
         released_from_line_index: released_from_line(
             floor_configuration,

@@ -8,7 +8,7 @@ const octoberRocket: Rocket = { title: "", start_date: "2026-10-25", due_date: "
 const septemberRocket: Rocket = { title: "", start_date: "2026-09-27", due_date: "2026-10-24", work_item_count: 94 };
 
 function silo(loadingRocket: Rocket | null, launchedRockets: Rocket[]): Silo {
-  return { loading_rocket: loadingRocket, loading_rocket_items: [], launched_rockets: launchedRockets, closed_work_item_count: 1832 };
+  return { loading_rocket: loadingRocket, loading_rocket_work_items: [], launched_rockets: launchedRockets, closed_work_item_count: 1832 };
 }
 
 describe("rocketName", () => {
@@ -23,7 +23,7 @@ describe("rocketName", () => {
 });
 
 describe("siloHeadline", () => {
-  it("says how many items the rocket being loaded carries", () => {
+  it("says how many work items the rocket being loaded carries", () => {
     expect(siloHeadline(silo(decemberRocket, [octoberRocket]), 1832)).toBe("Sprint to 19 Dec: 86 loaded");
   });
 

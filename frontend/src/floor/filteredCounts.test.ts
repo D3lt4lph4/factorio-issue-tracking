@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { FloorItem } from "../api/generated/FloorItem";
+import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { Silo } from "../api/generated/Silo";
-import type { StoredItem } from "../api/generated/StoredItem";
-import type { StrayItem } from "../api/generated/StrayItem";
+import type { StoredWorkItem } from "../api/generated/StoredWorkItem";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { filterName, loadedCount, matchedCount, openCounts } from "./filteredCounts";
 
 const none = { featureId: null, teamMember: null, clientChoice: null };
 const ofAlice = { featureId: null, teamMember: "alice", clientChoice: null };
 const ofBilling = { featureId: 7, teamMember: null, clientChoice: null };
 
-function floorItem(id: number, { assignees, featureIds = [], reviewers = [] }: { assignees: string[]; featureIds?: number[]; reviewers?: string[] }): FloorItem {
+function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] }: { assignees: string[]; featureIds?: number[]; reviewers?: string[] }): FloorWorkItem {
   return {
     work_item_id: id,
     iid: id,
@@ -24,14 +24,14 @@ function floorItem(id: number, { assignees, featureIds = [], reviewers = [] }: {
     days_in_step: 1,
     expected_days: 2,
     age_tone: "within",
-    work_item_deadline_status: "none",
-    item_warnings: [],
-    item_place: "in_work",
-    item_merge_requests: reviewers.length > 0 ? [{ repository: "api", web_url: "https://gitlab.example/mr", reviewers }] : [],
+    work_item_deadline_status: "no_deadline",
+    work_item_warnings: [],
+    work_item_place: "in_work",
+    work_item_merge_requests: reviewers.length > 0 ? [{ repository: "api", web_url: "https://gitlab.example/mr", reviewers }] : [],
   };
 }
 
-function strayItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): StrayItem {
+function strayWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): StrayWorkItem {
   return {
     work_item_id: id,
     iid: id,
@@ -58,15 +58,15 @@ const ofHaropa = { featureId: null, teamMember: null, clientChoice: { kind: "one
 function floorWithClients(): FloorSnapshot {
   const floorSnapshot = floor();
   const lineFloor = floorSnapshot.line_floors[0]!;
-  lineFloor.station_floors[0]!.floor_items[0]!.client_key = "haropa";
-  lineFloor.spilled_items[0]!.client_key = "haropa";
-  lineFloor.storage_floor!.stored_items[0]!.client_key = "rouen";
+  lineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "haropa";
+  lineFloor.spilled_work_items[0]!.client_key = "haropa";
+  lineFloor.storage_floor!.stored_work_items[0]!.client_key = "rouen";
   return floorSnapshot;
 }
 
 const silo: Silo = {
   loading_rocket: { title: "Sprint 12", start_date: "2026-12-07", due_date: "2026-12-18", work_item_count: 3 },
-  loading_rocket_items: ["alice", "bruno", "alice"].map((assignee, index) => ({
+  loading_rocket_work_items: ["alice", "bruno", "alice"].map((assignee, index) => ({
     work_item_id: 50 + index,
     iid: 50 + index,
     project_path: "group/project",
@@ -88,22 +88,22 @@ function floor(): FloorSnapshot {
         step_label: "dev::doing",
         station_state: "running",
         belt_state: "moving",
-        floor_items: [floorItem(1, { assignees: ["alice"], featureIds: [7] }), floorItem(2, { assignees: ["bruno"], featureIds: [7], reviewers: ["alice"] }), floorItem(3, { assignees: ["bruno"] })],
+        floor_work_items: [floorWorkItem(1, { assignees: ["alice"], featureIds: [7] }), floorWorkItem(2, { assignees: ["bruno"], featureIds: [7], reviewers: ["alice"] }), floorWorkItem(3, { assignees: ["bruno"] })],
         work_item_count_lacking_requirement: 0,
       },
     ],
     exit_counts: [],
     released_work_item_count: 0,
     silo,
-    spilled_items: [strayItem(20, { assignees: ["alice"] }), strayItem(21, { assignees: [] })],
-    parked_tank_floors: [{ name: "Stale", label: "dev::stale", stray_items: [strayItem(30, { assignees: ["alice"], featureIds: [7] }), strayItem(31, { assignees: ["bruno"] })] }],
+    spilled_work_items: [strayWorkItem(20, { assignees: ["alice"] }), strayWorkItem(21, { assignees: [] })],
+    parked_tank_floors: [{ name: "Stale", label: "dev::stale", stray_work_items: [strayWorkItem(30, { assignees: ["alice"], featureIds: [7] }), strayWorkItem(31, { assignees: ["bruno"] })] }],
     storage_floor: {
       name: "Backlog",
       label: "dev::backlog",
       capacity: null,
       work_item_count: 2,
       overflowing: false,
-      stored_items: [{ ...strayItem(10, { assignees: ["alice"] }), priority: null, item_warnings: [] }, { ...strayItem(11, { assignees: ["bruno"], featureIds: [7] }), priority: null, item_warnings: [] }] as unknown as StoredItem[],
+      stored_work_items: [{ ...strayWorkItem(10, { assignees: ["alice"] }), priority: null, work_item_warnings: [] }, { ...strayWorkItem(11, { assignees: ["bruno"], featureIds: [7] }), priority: null, work_item_warnings: [] }] as unknown as StoredWorkItem[],
     },
   };
   return {
@@ -113,51 +113,51 @@ function floor(): FloorSnapshot {
     open_work_item_count: 11,
     parked_work_item_count: 2,
     off_floor_work_item_count: 4,
-    ore_patches: [{ name: "support", work_item_count: 2, stray_items: [strayItem(40, { assignees: ["alice"] }), strayItem(41, { assignees: ["bruno"], featureIds: [7] })] }],
+    ore_patches: [{ name: "support", work_item_count: 2, stray_work_items: [strayWorkItem(40, { assignees: ["alice"] }), strayWorkItem(41, { assignees: ["bruno"], featureIds: [7] })] }],
   };
 }
 
 describe("matchedCount", () => {
   it("is null without a filter: the place shows its own total", () => {
-    expect(matchedCount(floor().line_floors[0]!.station_floors[0]!.floor_items, none)).toBeNull();
+    expect(matchedCount(floor().line_floors[0]!.station_floors[0]!.floor_work_items, none)).toBeNull();
   });
 
-  it("counts the items of a station assigned to the team member or reviewed by them", () => {
-    expect(matchedCount(floor().line_floors[0]!.station_floors[0]!.floor_items, ofAlice)).toBe(2);
+  it("counts the work items of a station assigned to the team member or reviewed by them", () => {
+    expect(matchedCount(floor().line_floors[0]!.station_floors[0]!.floor_work_items, ofAlice)).toBe(2);
   });
 
   describe("the places other than stations", () => {
     const lineFloor = floor().line_floors[0]!;
 
-    it("count the matching items of a storage", () => {
-      expect(matchedCount(lineFloor.storage_floor!.stored_items, ofAlice)).toBe(1);
+    it("count the matching work items of a storage", () => {
+      expect(matchedCount(lineFloor.storage_floor!.stored_work_items, ofAlice)).toBe(1);
     });
 
-    it("count the matching items of a parked tank", () => {
-      expect(matchedCount(lineFloor.parked_tank_floors[0]!.stray_items, ofAlice)).toBe(1);
+    it("count the matching work items of a parked tank", () => {
+      expect(matchedCount(lineFloor.parked_tank_floors[0]!.stray_work_items, ofAlice)).toBe(1);
     });
 
-    it("count the matching spilled items", () => {
-      expect(matchedCount(lineFloor.spilled_items, ofAlice)).toBe(1);
+    it("count the matching spilled work items", () => {
+      expect(matchedCount(lineFloor.spilled_work_items, ofAlice)).toBe(1);
     });
 
-    it("count the matching items of an ore patch", () => {
-      expect(matchedCount(floor().ore_patches[0]!.stray_items, ofAlice)).toBe(1);
+    it("count the matching work items of an ore patch", () => {
+      expect(matchedCount(floor().ore_patches[0]!.stray_work_items, ofAlice)).toBe(1);
     });
   });
 
   describe("the feature filter", () => {
     const lineFloor = floor().line_floors[0]!;
 
-    it("counts the items of the feature", () => {
-      expect(matchedCount(lineFloor.station_floors[0]!.floor_items, ofBilling)).toBe(2);
-      expect(matchedCount(lineFloor.parked_tank_floors[0]!.stray_items, ofBilling)).toBe(1);
-      expect(matchedCount(floor().ore_patches[0]!.stray_items, ofBilling)).toBe(1);
+    it("counts the work items of the feature", () => {
+      expect(matchedCount(lineFloor.station_floors[0]!.floor_work_items, ofBilling)).toBe(2);
+      expect(matchedCount(lineFloor.parked_tank_floors[0]!.stray_work_items, ofBilling)).toBe(1);
+      expect(matchedCount(floor().ore_patches[0]!.stray_work_items, ofBilling)).toBe(1);
     });
 
     it("counts only what the team member filter matches too", () => {
-      expect(matchedCount(lineFloor.station_floors[0]!.floor_items, { featureId: 7, teamMember: "bruno", clientChoice: null })).toBe(1);
-      expect(matchedCount(floor().ore_patches[0]!.stray_items, { featureId: 7, teamMember: "alice", clientChoice: null })).toBe(0);
+      expect(matchedCount(lineFloor.station_floors[0]!.floor_work_items, { featureId: 7, teamMember: "bruno", clientChoice: null })).toBe(1);
+      expect(matchedCount(floor().ore_patches[0]!.stray_work_items, { featureId: 7, teamMember: "alice", clientChoice: null })).toBe(0);
     });
   });
 });
@@ -175,7 +175,7 @@ describe("loadedCount", () => {
     });
 
     it("is null when no rocket is being loaded", () => {
-      expect(loadedCount({ ...silo, loading_rocket: null, loading_rocket_items: [] }, ofAlice)).toBeNull();
+      expect(loadedCount({ ...silo, loading_rocket: null, loading_rocket_work_items: [] }, ofAlice)).toBeNull();
     });
   });
 });
@@ -202,7 +202,7 @@ describe("openCounts with the no-feature and client filters", () => {
   it("counts the open work items of any client, or of one client", () => {
     expect(openCounts(floorWithClients(), ofAnyClient)).toEqual({ open_work_item_count: 3, parked_work_item_count: 0, off_floor_work_item_count: 1 });
     expect(openCounts(floorWithClients(), ofHaropa)).toEqual({ open_work_item_count: 2, parked_work_item_count: 0, off_floor_work_item_count: 1 });
-    expect(matchedCount(floorWithClients().line_floors[0]!.storage_floor!.stored_items, ofHaropa)).toBe(0);
+    expect(matchedCount(floorWithClients().line_floors[0]!.storage_floor!.stored_work_items, ofHaropa)).toBe(0);
   });
 });
 

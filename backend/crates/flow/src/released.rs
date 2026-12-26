@@ -101,22 +101,22 @@ mod tests {
     }
 
     #[test]
-    fn an_item_closed_at_the_end_of_an_ending_line_is_released() {
+    fn a_work_item_closed_at_the_end_of_an_ending_line_is_released() {
         assert!(is_ever_released(&closed_work_item(&["dev::release"])));
     }
 
     #[test]
-    fn an_open_item_is_not_released() {
+    fn an_open_work_item_is_not_released() {
         assert!(!is_ever_released(&work_item(1).labelled(&["dev::release"])));
     }
 
     #[test]
-    fn an_item_closed_on_a_feeding_line_is_not_released() {
+    fn a_work_item_closed_on_a_feeding_line_is_not_released() {
         assert!(!is_ever_released(&closed_work_item(&["spec::draft"])));
     }
 
     #[test]
-    fn an_item_closed_through_an_exit_is_not_released() {
+    fn a_work_item_closed_through_an_exit_is_not_released() {
         assert!(!is_ever_released(&closed_work_item(&[
             "dev::release",
             "dev::wont-do"
@@ -124,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
+    fn a_work_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
         let closed_work_item = closed_work_item(&[]);
         let into_spec = added(1, "spec::draft", december(7));
         let into_release = added(1, "dev::release", december(9));
@@ -137,7 +137,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_closed_before_the_period_is_not_released_in_it() {
+    fn a_work_item_closed_before_the_period_is_not_released_in_it() {
         let closed_work_item = closed_work_item(&["dev::release"]);
         let work_item_with_history = without_history(&closed_work_item);
         assert!(is_released(&work_item_with_history, Some(december(10))));
@@ -145,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_item_ended_on_the_line_of_its_last_step_feeding_or_not() {
+    fn a_closed_work_item_ended_on_the_line_of_its_last_step_feeding_or_not() {
         let floor_configuration = floor_configuration_with_a_feeding_line();
         assert_eq!(
             closed_on_line(
@@ -176,7 +176,7 @@ mod tests {
     }
 
     #[test]
-    fn an_open_item_ended_on_no_line() {
+    fn an_open_work_item_ended_on_no_line() {
         let open_work_item = work_item(1).labelled(&["spec::draft"]);
         assert_eq!(
             closed_on_line(
@@ -189,7 +189,7 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_item_that_was_never_at_a_step_ended_on_no_line() {
+    fn a_closed_work_item_that_was_never_at_a_step_ended_on_no_line() {
         let never_started = closed_work_item(&["unrelated"]);
         assert_eq!(
             closed_on_line(
@@ -202,7 +202,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_closed_through_an_exit_ended_on_no_line() {
+    fn a_work_item_closed_through_an_exit_ended_on_no_line() {
         let left_by_exit = closed_work_item(&["dev::release", "dev::wont-do"]);
         assert_eq!(
             closed_on_line(
@@ -215,7 +215,7 @@ mod tests {
     }
 
     #[test]
-    fn each_ending_line_releases_its_own_items() {
+    fn each_ending_line_releases_its_own_work_items() {
         let floor_configuration = floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev").with_step(step("dev::release")),
@@ -235,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn among_lines_sharing_a_step_a_closed_item_ended_on_the_first_that_takes_it() {
+    fn among_lines_sharing_a_step_a_closed_work_item_ended_on_the_first_that_takes_it() {
         let floor_configuration = support_belts_floor_configuration();
         let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
         assert_eq!(
@@ -254,7 +254,7 @@ mod tests {
     }
 
     #[test]
-    fn among_lines_sharing_a_step_the_first_that_takes_a_closed_item_releases_it() {
+    fn among_lines_sharing_a_step_the_first_that_takes_a_closed_work_item_releases_it() {
         let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
         assert_eq!(
             released_from_line(

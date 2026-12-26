@@ -32,11 +32,11 @@ export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigu
     floorSnapshot: {
       line_floors: lines.map((line) => ({
         key: line.key,
-        station_floors: line.steps.map((step) => ({ step_label: step.label, station_state: "idle", belt_state: "moving", floor_items: [], work_item_count_lacking_requirement: 0 })),
+        station_floors: line.steps.map((step) => ({ step_label: step.label, station_state: "idle", belt_state: "moving", floor_work_items: [], work_item_count_lacking_requirement: 0 })),
         exit_counts: [],
         released_work_item_count: 0,
-        silo: { loading_rocket: null, loading_rocket_items: [], launched_rockets: [], closed_work_item_count: 0 },
-        spilled_items: [],
+        silo: { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: 0 },
+        spilled_work_items: [],
         parked_tank_floors: [],
         storage_floor: null,
       })),

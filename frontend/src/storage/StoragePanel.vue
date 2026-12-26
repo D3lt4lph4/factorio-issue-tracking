@@ -6,7 +6,7 @@ import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StorageFloor } from "../api/generated/StorageFloor";
 import { configuredLine } from "../floor/configuredLine";
-import { type ItemFilters, matchesFilters } from "../floor/dimming";
+import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import { warningWords } from "../station/warningWords";
 import type { StorageSelection } from "./selectedStorage";
@@ -15,7 +15,7 @@ const props = defineProps<{
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   storageSelection: StorageSelection;
-  itemFilters: ItemFilters;
+  workItemFilters: WorkItemFilters;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -40,15 +40,15 @@ const storageDescription = computed(() => {
   if (!line || !storageFloor) {
     return null;
   }
-  const listedWorkItems = storageFloor.stored_items
-    .filter((storedItem) => matchesFilters(storedItem, props.itemFilters))
-    .map((storedItem) => ({
-      workItem: storedItem,
-      priority: storedItem.priority === null ? "No priority" : `Priority ${storedItem.priority}`,
-      assignees: storedItem.assignees.length > 0 ? storedItem.assignees.join(", ") : "Unassigned",
-      age: `Stored ${Math.round(storedItem.days_in_storage)} d`,
-      features: storedItem.feature_ids.length > 0 ? storedItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
-      warnings: storedItem.item_warnings.map(warningWords),
+  const listedWorkItems = storageFloor.stored_work_items
+    .filter((storedWorkItem) => matchesFilters(storedWorkItem, props.workItemFilters))
+    .map((storedWorkItem) => ({
+      workItem: storedWorkItem,
+      priority: storedWorkItem.priority === null ? "No priority" : `Priority ${storedWorkItem.priority}`,
+      assignees: storedWorkItem.assignees.length > 0 ? storedWorkItem.assignees.join(", ") : "Unassigned",
+      age: `Stored ${Math.round(storedWorkItem.days_in_storage)} d`,
+      features: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      warnings: storedWorkItem.work_item_warnings.map(warningWords),
     }));
   return {
     title: `${line.name} · ${storageFloor.name}`,
@@ -56,7 +56,7 @@ const storageDescription = computed(() => {
     sentence: storageSentence(storageFloor),
     overflowing: storageFloor.overflowing,
     listedWorkItems,
-    hiddenWorkItemCount: storageFloor.stored_items.length - listedWorkItems.length,
+    hiddenWorkItemCount: storageFloor.stored_work_items.length - listedWorkItems.length,
   };
 });
 </script>
@@ -71,7 +71,7 @@ const storageDescription = computed(() => {
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
     <p class="fill" :class="{ overflowing: storageDescription.overflowing }">{{ storageDescription.sentence }}</p>
-    <ul class="items">
+    <ul class="work-items">
       <li v-for="listedWorkItem in storageDescription.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
           <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
@@ -157,13 +157,13 @@ code {
   color: #ffb08a;
 }
 
-.items {
+.work-items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.items > li {
+.work-items > li {
   display: flex;
   flex-direction: column;
   gap: 5px;

@@ -69,10 +69,10 @@ fn every_station_is_in_the_state_the_mockup_shows() {
 }
 
 #[test]
-fn review_has_three_items_lacking_a_merge_request_or_reviewer() {
+fn review_has_three_work_items_lacking_a_merge_request_or_reviewer() {
     let review_station = station_floor("dev::review");
     assert_eq!(review_station.work_item_count_lacking_requirement, 3);
-    assert_eq!(review_station.floor_items.len(), 7);
+    assert_eq!(review_station.floor_work_items.len(), 7);
 }
 
 #[test]

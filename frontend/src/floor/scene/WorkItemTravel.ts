@@ -5,10 +5,10 @@ import type { Point } from "../layout/geometry";
 import type { Travel } from "../travel/travelPlan";
 import { pathLength, pointAlong } from "../travel/pathPoint";
 import { TILE } from "./floorPalette";
-import type { Item } from "./Item";
+import type { WorkItem } from "./WorkItem";
 
 interface Trip {
-  drawnItem: Item;
+  drawnWorkItem: WorkItem;
   pathPoints: Point[];
   length: number;
   delayMs: number;
@@ -30,25 +30,25 @@ function ease(share: number): number {
   return share < HALFWAY_SHARE ? 2 * share * share : 1 - 2 * (1 - share) * (1 - share);
 }
 
-export class ItemTravel {
+export class WorkItemTravel {
   private readonly trips: Trip[] = [];
   private readonly currentPoint: Point = { x: 0, y: 0 };
 
   constructor(
     private readonly layer: Container,
-    private readonly onArrived: (drawnItem: Item) => void,
-    private readonly onLeft: (drawnItem: Item) => void,
+    private readonly onArrived: (drawnWorkItem: WorkItem) => void,
+    private readonly onLeft: (drawnWorkItem: WorkItem) => void,
   ) {}
 
   get travelling(): boolean {
     return this.trips.length > 0;
   }
 
-  send(drawnItem: Item, travel: Travel): void {
-    this.cancel(drawnItem);
-    this.layer.addChild(drawnItem);
+  send(drawnWorkItem: WorkItem, travel: Travel): void {
+    this.cancel(drawnWorkItem);
+    this.layer.addChild(drawnWorkItem);
     const trip: Trip = {
-      drawnItem,
+      drawnWorkItem,
       pathPoints: travel.pathPoints,
       length: pathLength(travel.pathPoints),
       delayMs: travel.delayMs,
@@ -61,8 +61,8 @@ export class ItemTravel {
   }
 
   /** Stops the item's trip where it is, without handing it back. */
-  cancel(drawnItem: Item): void {
-    const index = this.trips.findIndex((trip) => trip.drawnItem === drawnItem);
+  cancel(drawnWorkItem: WorkItem): void {
+    const index = this.trips.findIndex((trip) => trip.drawnWorkItem === drawnWorkItem);
     if (index >= 0) {
       this.trips[index] = this.trips[this.trips.length - 1]!;
       this.trips.pop();
@@ -71,10 +71,10 @@ export class ItemTravel {
 
   private move(trip: Trip, tripShare: number): void {
     pointAlong(trip.pathPoints, ease(tripShare) * trip.length, this.currentPoint);
-    trip.drawnItem.position.set(this.currentPoint.x * TILE, this.currentPoint.y * TILE);
+    trip.drawnWorkItem.position.set(this.currentPoint.x * TILE, this.currentPoint.y * TILE);
     if (trip.leaves) {
       const sinkShare = Math.max(0, (tripShare - (1 - SINK_SHARE)) / SINK_SHARE);
-      trip.drawnItem.scale.set(1 - SIZE_SHARE_LOST_BY_SINKING * sinkShare);
+      trip.drawnWorkItem.scale.set(1 - SIZE_SHARE_LOST_BY_SINKING * sinkShare);
     }
   }
 
@@ -103,9 +103,9 @@ export class ItemTravel {
 
   private finish(trip: Trip): void {
     if (trip.leaves) {
-      this.onLeft(trip.drawnItem);
+      this.onLeft(trip.drawnWorkItem);
     } else {
-      this.onArrived(trip.drawnItem);
+      this.onArrived(trip.drawnWorkItem);
     }
   }
 }

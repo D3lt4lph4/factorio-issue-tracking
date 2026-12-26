@@ -1,6 +1,6 @@
 // What a tap on the floor touches: a work item (and so its station), a station, the belt leading into a station, a storage tank, a rocket silo,
 // the items spilled beside a line, its parked tank, or an ore patch.
-import { ITEM_SIZE } from "./floorMeasures";
+import { WORK_ITEM_SIZE } from "./floorMeasures";
 import type { FloorLayout } from "./floorLayout";
 import { contains, type Point, type Rect } from "./geometry";
 
@@ -44,17 +44,17 @@ function withNameAbove({ x, y, w, h }: Rect): Rect {
 }
 
 /** The work item nearest to the point, among those within reach. */
-function itemHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const reachFromCentre = ITEM_SIZE / 2 + tolerance;
+function workItemHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
+  const reachFromCentre = WORK_ITEM_SIZE / 2 + tolerance;
   let nearest: { floorHit: FloorHit; distance: number } | null = null;
-  for (const itemLayout of floorLayout.items) {
-    const distanceX = Math.abs(point.x - itemLayout.centre.x);
-    const distanceY = Math.abs(point.y - itemLayout.centre.y);
+  for (const workItemLayout of floorLayout.workItems) {
+    const distanceX = Math.abs(point.x - workItemLayout.centre.x);
+    const distanceY = Math.abs(point.y - workItemLayout.centre.y);
     if (distanceX <= reachFromCentre && distanceY <= reachFromCentre) {
       const distance = Math.hypot(distanceX, distanceY);
       if (!nearest || distance < nearest.distance) {
         nearest = {
-          floorHit: { kind: "station", lineKey: itemLayout.lineKey, stepLabel: itemLayout.stepLabel, workItemId: itemLayout.item.work_item_id },
+          floorHit: { kind: "station", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: workItemLayout.workItem.work_item_id },
           distance,
         };
       }
@@ -104,15 +104,15 @@ function beltHit(floorLayout: FloorLayout, point: Point, tolerance: number): Flo
 }
 
 /** Where two things are both touched, the kind that comes first here wins. */
-const HIT_TESTS_WITHOUT_ITEMS: readonly KindHitTest[] = [storageHit, spillHit, parkedTankHit, oreHit, siloHit, stationHit, beltHit];
-const HIT_TESTS_WITH_ITEMS: readonly KindHitTest[] = [itemHit, ...HIT_TESTS_WITHOUT_ITEMS];
+const HIT_TESTS_WITHOUT_WORK_ITEMS: readonly KindHitTest[] = [storageHit, spillHit, parkedTankHit, oreHit, siloHit, stationHit, beltHit];
+const HIT_TESTS_WITH_WORK_ITEMS: readonly KindHitTest[] = [workItemHit, ...HIT_TESTS_WITHOUT_WORK_ITEMS];
 
 /**
  * `tolerance` (in tiles) widens every target, so small things stay tappable when the floor is zoomed out.
- * Without `withItems` (the simplified floor, where items are not drawn) work items are not found.
+ * Without `withWorkItems` (the simplified floor, where items are not drawn) work items are not found.
  */
-export function hitTest(floorLayout: FloorLayout, point: Point, { tolerance = 0, withItems = true }: { tolerance?: number; withItems?: boolean } = {}): FloorHit | null {
-  for (const kindHitTest of withItems ? HIT_TESTS_WITH_ITEMS : HIT_TESTS_WITHOUT_ITEMS) {
+export function hitTest(floorLayout: FloorLayout, point: Point, { tolerance = 0, withWorkItems = true }: { tolerance?: number; withWorkItems?: boolean } = {}): FloorHit | null {
+  for (const kindHitTest of withWorkItems ? HIT_TESTS_WITH_WORK_ITEMS : HIT_TESTS_WITHOUT_WORK_ITEMS) {
     const floorHit = kindHitTest(floorLayout, point, tolerance);
     if (floorHit) {
       return floorHit;

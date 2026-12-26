@@ -63,6 +63,10 @@ pub enum ConfigurationFault {
     #[error("the storage of line `{line_key}` has no name; give it one, for example name: Backlog")]
     StorageWithoutName { line_key: String },
     #[error(
+        "the storage of line `{line_key}` has no label; write the GitLab label that puts a work item in it"
+    )]
+    StorageWithoutLabel { line_key: String },
+    #[error(
         "storage `{storage_name}` of line `{line_key}` has capacity = 0; capacity must be at least 1, or left out for no limit"
     )]
     StorageCapacityZero {

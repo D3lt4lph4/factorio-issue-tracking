@@ -8,7 +8,7 @@ use crate::line_floor::work_item_at_step::WorkItemAtStep;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
-pub enum ItemPlace {
+pub enum WorkItemPlace {
     InWork,
     Waiting,
 }
@@ -17,7 +17,7 @@ pub enum ItemPlace {
 pub fn work_items_with_place(
     mut work_items_at_step: Vec<WorkItemAtStep>,
     places: u32,
-) -> Vec<(WorkItemAtStep, ItemPlace)> {
+) -> Vec<(WorkItemAtStep, WorkItemPlace)> {
     work_items_at_step.sort_by_key(|work_item_at_step| {
         let work_item_id = work_item_at_step.work_item_with_history.work_item.id;
         (work_item_at_step.entered_at, work_item_id)
@@ -26,12 +26,12 @@ pub fn work_items_with_place(
         .into_iter()
         .enumerate()
         .map(|(arrival_index, work_item_at_step)| {
-            let item_place = if arrival_index < places as usize {
-                ItemPlace::InWork
+            let work_item_place = if arrival_index < places as usize {
+                WorkItemPlace::InWork
             } else {
-                ItemPlace::Waiting
+                WorkItemPlace::Waiting
             };
-            (work_item_at_step, item_place)
+            (work_item_at_step, work_item_place)
         })
         .collect()
 }
@@ -47,7 +47,7 @@ mod tests {
     fn places_of(
         work_item_ids_and_arrivals: &[(i64, DateTime<Utc>)],
         places: u32,
-    ) -> Vec<(i64, ItemPlace)> {
+    ) -> Vec<(i64, WorkItemPlace)> {
         let work_items: Vec<_> = work_item_ids_and_arrivals
             .iter()
             .map(|&(work_item_id, _)| work_item(work_item_id))
@@ -70,9 +70,9 @@ mod tests {
             .collect();
         work_items_with_place(work_items_at_step, places)
             .into_iter()
-            .map(|(work_item_at_step, item_place)| {
+            .map(|(work_item_at_step, work_item_place)| {
                 let work_item = work_item_at_step.work_item_with_history.work_item;
-                (work_item.id, item_place)
+                (work_item.id, work_item_place)
             })
             .collect()
     }
@@ -82,23 +82,23 @@ mod tests {
         assert_eq!(
             places_of(&[(3, december(10)), (1, december(8)), (2, december(9))], 2),
             vec![
-                (1, ItemPlace::InWork),
-                (2, ItemPlace::InWork),
-                (3, ItemPlace::Waiting)
+                (1, WorkItemPlace::InWork),
+                (2, WorkItemPlace::InWork),
+                (3, WorkItemPlace::Waiting)
             ]
         );
     }
 
     #[test]
-    fn items_that_entered_at_the_same_instant_are_ordered_by_id() {
+    fn work_items_that_entered_at_the_same_instant_are_ordered_by_id() {
         assert_eq!(
             places_of(&[(5, december(8)), (4, december(8))], 1),
-            vec![(4, ItemPlace::InWork), (5, ItemPlace::Waiting)]
+            vec![(4, WorkItemPlace::InWork), (5, WorkItemPlace::Waiting)]
         );
     }
 
     #[test]
-    fn a_station_without_items_places_none() {
+    fn a_station_without_work_items_places_none() {
         assert!(places_of(&[], 2).is_empty());
     }
 }

@@ -42,13 +42,13 @@ export const GAP_AFTER_LAST_STATION = 0.5;
 export const PILE_GAP = 0.25;
 /** Belt left free behind the waiting items, so that a full belt does not look crammed. */
 export const FREE_BELT_LENGTH_BEHIND_PILE = 0.75;
-export const ITEM_SIZE = 0.38;
+export const WORK_ITEM_SIZE = 0.38;
 /** Distance between two waiting items along the belt. */
-export const ITEM_PITCH = 0.5;
+export const WORK_ITEM_PITCH = 0.5;
 /** How many waiting items lie side by side across the belt. */
-export const ITEM_COUNT_ACROSS_BELT = 2;
+export const WORK_ITEM_COUNT_ACROSS_BELT = 2;
 /** From the centre line of the belt to the centre of each of two items side by side. */
-export const ITEM_LANE_OFFSET = 0.22;
+export const WORK_ITEM_LANE_OFFSET = 0.22;
 
 export const MERGER_SIZE = 1;
 /** The storage tank before a line's first belt. */

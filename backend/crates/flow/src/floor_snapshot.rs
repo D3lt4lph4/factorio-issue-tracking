@@ -6,12 +6,12 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::feature_progress::{FeatureProgress, feature_progresses};
-use crate::item_position::ItemPosition;
 use crate::line_floor::{LineFloor, line_floors};
 use crate::ore_patches::{OrePatch, ore_patches};
 use crate::positioned_floor::PositionedFloor;
 use crate::positioned_work_item::{PositionedWorkItem, positioned_work_items};
 use crate::snapshot_period::SnapshotPeriod;
+use crate::work_item_position::WorkItemPosition;
 use crate::work_item_with_history::{shown_features, work_items_with_history};
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -76,7 +76,7 @@ fn released_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32
 fn open_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
     positioned_work_items
         .iter()
-        .filter(|positioned_work_item| positioned_work_item.open_item_position().is_some())
+        .filter(|positioned_work_item| positioned_work_item.open_work_item_position().is_some())
         .count() as u32
 }
 
@@ -85,8 +85,8 @@ fn parked_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u32 {
         .iter()
         .filter(|positioned_work_item| {
             matches!(
-                positioned_work_item.open_item_position(),
-                Some(ItemPosition::Parked { .. })
+                positioned_work_item.open_work_item_position(),
+                Some(WorkItemPosition::Parked { .. })
             )
         })
         .count() as u32
@@ -96,7 +96,7 @@ fn off_floor_work_item_count(positioned_work_items: &[PositionedWorkItem]) -> u3
     positioned_work_items
         .iter()
         .filter(|positioned_work_item| {
-            positioned_work_item.open_item_position() == Some(ItemPosition::OffFloor)
+            positioned_work_item.open_work_item_position() == Some(WorkItemPosition::OffFloor)
         })
         .count() as u32
 }
@@ -258,7 +258,7 @@ mod tests {
             &two_released_and_one_open_member(),
         );
         assert_eq!(
-            floor_snapshot.line_floors[1].station_floors[0].floor_items[0].feature_ids,
+            floor_snapshot.line_floors[1].station_floors[0].floor_work_items[0].feature_ids,
             vec![7]
         );
     }
@@ -274,7 +274,7 @@ mod tests {
     }
 
     #[test]
-    fn the_parked_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
+    fn the_parked_work_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
         let floor_snapshot = floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
@@ -293,7 +293,7 @@ mod tests {
     }
 
     #[test]
-    fn the_open_count_is_every_open_item_on_a_line_or_not() {
+    fn the_open_count_is_every_open_work_item_on_a_line_or_not() {
         let floor_snapshot = floor_snapshot_of(
             &floor_configuration_with_categories(),
             &synced_work_items(&[
@@ -345,9 +345,9 @@ mod tests {
         let floor_snapshot = floor_with_clients_everywhere();
         let client_keys_at_station = |line_index: usize| -> Vec<Option<String>> {
             floor_snapshot.line_floors[line_index].station_floors[0]
-                .floor_items
+                .floor_work_items
                 .iter()
-                .map(|floor_item| floor_item.client_key.clone())
+                .map(|floor_work_item| floor_work_item.client_key.clone())
                 .collect()
         };
         assert_eq!(client_keys_at_station(1), vec![haropa(), haropa()]);
@@ -361,7 +361,9 @@ mod tests {
             let storage_floor = floor_snapshot.line_floors[line_index]
                 .storage_floor
                 .as_ref();
-            storage_floor.unwrap().stored_items[0].client_key.clone()
+            storage_floor.unwrap().stored_work_items[0]
+                .client_key
+                .clone()
         };
         assert_eq!(first_stored_client_key(0), haropa());
         assert_eq!(first_stored_client_key(2), None);
@@ -371,7 +373,7 @@ mod tests {
     fn a_parked_work_item_names_its_client() {
         let floor_snapshot = floor_with_clients_everywhere();
         assert_eq!(
-            floor_snapshot.line_floors[1].parked_tank_floors[0].stray_items[0].client_key,
+            floor_snapshot.line_floors[1].parked_tank_floors[0].stray_work_items[0].client_key,
             haropa()
         );
     }
@@ -380,7 +382,7 @@ mod tests {
     fn a_spilled_work_item_names_its_client() {
         let floor_snapshot = floor_with_clients_everywhere();
         let first_spilled_client_key = |line_index: usize| {
-            floor_snapshot.line_floors[line_index].spilled_items[0]
+            floor_snapshot.line_floors[line_index].spilled_work_items[0]
                 .client_key
                 .clone()
         };

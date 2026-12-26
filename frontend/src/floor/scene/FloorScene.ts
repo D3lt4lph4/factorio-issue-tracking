@@ -3,12 +3,12 @@
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
 import type { Silo } from "../../api/generated/Silo";
 import { Application, Container } from "pixi.js";
-import type { FilteredItem } from "../dimming";
+import type { FilteredWorkItem } from "../dimming";
 import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
 import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
 import { COLUMN_NAME_AFTER_LEFT_EDGE } from "../layout/floorMeasures";
-import type { ColumnLayout, ItemLayout, SiloLayout } from "../layout/line/lineLayout";
+import type { ColumnLayout, WorkItemLayout, SiloLayout } from "../layout/line/lineLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
 import { factoryFrame, initialFrame, wholeFrame } from "../layout/initialFrame";
 import type { Rect, Size } from "../layout/geometry";
@@ -24,9 +24,9 @@ import { DetailLevel } from "./DetailLevel";
 import { FloorTiles } from "./FloorTiles";
 import { floorColour, TILE } from "./floorPalette";
 import { gateSpots, wallWidthBeforeNorthGates } from "./gates";
-import { createItemTextures, destroyItemTextures, Item, type ItemTextures } from "./Item";
-import { ItemTooltip } from "./ItemTooltip";
-import { ItemTravel } from "./ItemTravel";
+import { createWorkItemTextures, destroyWorkItemTextures, WorkItem, type WorkItemTextures } from "./WorkItem";
+import { WorkItemTooltip } from "./WorkItemTooltip";
+import { WorkItemTravel } from "./WorkItemTravel";
 import { LineName } from "./LineName";
 import { Machine } from "./Machine";
 import { Merger } from "./Merger";
@@ -57,7 +57,7 @@ const GROUP_NAME_SIZE = 22;
 /** The farthest a tap reaches around itself, however far out the zoom is. In tiles. */
 const MAX_TAP_REACH = 0.6;
 /** From this level of detail on, the work items answer to taps and to the pointer. */
-const ITEMS_ANSWER_FROM_DETAIL_LEVEL = 0.5;
+const WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL = 0.5;
 
 /** Room for the names, in tiles. */
 const ROOM_WIDTH_BESIDE_GROUP_NAME = 0.8;
@@ -108,17 +108,17 @@ export class FloorScene {
   private readonly beltLayer = new Container();
   private readonly chestLayer = new Container();
   private readonly machineLayer = new Container();
-  private readonly itemLayer = new Container();
+  private readonly workItemLayer = new Container();
   private readonly armLayer = new Container();
   private readonly nameLayer = new Container();
   private readonly travelLayer = new Container();
   private readonly simplifiedLayer = new Container();
   private readonly camera: Camera;
   private readonly beltTextures: BeltTextures;
-  private readonly itemTextures: ItemTextures;
-  private readonly itemTravel: ItemTravel;
+  private readonly workItemTextures: WorkItemTextures;
+  private readonly workItemTravel: WorkItemTravel;
   private readonly detailLevel: DetailLevel;
-  private readonly itemTooltip = new ItemTooltip();
+  private readonly workItemTooltip = new WorkItemTooltip();
   private readonly resizeObserver: ResizeObserver;
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly onMotionChange = () => this.settle();
@@ -143,8 +143,8 @@ export class FloorScene {
   private stationBlocks = new Map<string, StationBlock>();
   private smallLineNames = new Map<string, LineName>();
   private largeLineNames = new Map<string, LineName>();
-  private drawnItems = new Map<number, Item>();
-  private readonly spareItems: Item[] = [];
+  private drawnWorkItems = new Map<number, WorkItem>();
+  private readonly spareWorkItems: WorkItem[] = [];
   /** Flat lists of what moves, rebuilt on each reload so the ticker walks arrays without allocating. */
   private beltList: Belt[] = [];
   private beltCornerList: BeltCorner[] = [];
@@ -155,8 +155,8 @@ export class FloorScene {
   private viewSize: Size;
   private lastShownArea: ShownArea = { kind: "opening" };
   private floorSelection: FloorSelection | null = null;
-  private dimmed: (item: FilteredItem) => boolean = () => false;
-  private matched: (items: FilteredItem[]) => number | null = () => null;
+  private dimmed: (workItem: FilteredWorkItem) => boolean = () => false;
+  private matched: (workItems: FilteredWorkItem[]) => number | null = () => null;
   private loaded: (silo: Silo) => number | null = () => null;
   private releasedCount: number | null = null;
   private currentHoverable: Hoverable | null = null;
@@ -177,7 +177,7 @@ export class FloorScene {
     this.coveredTopHeight = coveredTopHeight;
     this.viewSize = { width: host.clientWidth, height: host.clientHeight };
     this.beltTextures = createBeltTextures(app.renderer);
-    this.itemTextures = createItemTextures(app.renderer);
+    this.workItemTextures = createWorkItemTextures(app.renderer);
     this.world.addChild(
       this.tilesLayer,
       this.railLayer,
@@ -185,21 +185,21 @@ export class FloorScene {
       this.beltLayer,
       this.chestLayer,
       this.machineLayer,
-      this.itemLayer,
+      this.workItemLayer,
       this.armLayer,
       this.nameLayer,
       this.travelLayer,
       this.simplifiedLayer,
     );
-    app.stage.addChild(this.world, this.itemTooltip);
-    this.detailLevel = new DetailLevel([this.machineLayer, this.itemLayer, this.armLayer, this.nameLayer, this.travelLayer], [this.simplifiedLayer]);
-    this.itemTravel = new ItemTravel(
+    app.stage.addChild(this.world, this.workItemTooltip);
+    this.detailLevel = new DetailLevel([this.machineLayer, this.workItemLayer, this.armLayer, this.nameLayer, this.travelLayer], [this.simplifiedLayer]);
+    this.workItemTravel = new WorkItemTravel(
       this.travelLayer,
-      (drawnItem) => {
-        this.itemLayer.addChild(drawnItem);
-        drawnItem.place();
+      (drawnWorkItem) => {
+        this.workItemLayer.addChild(drawnWorkItem);
+        drawnWorkItem.place();
       },
-      (drawnItem) => this.putAway(drawnItem),
+      (drawnWorkItem) => this.putAway(drawnWorkItem),
     );
     this.camera = new Camera({
       world: this.world,
@@ -207,8 +207,8 @@ export class FloorScene {
       onTap: (screen, pointerType) => this.tap(screen, pointerType),
       onHover: (screen) => this.hover(screen),
       onInteract: () => {
-        this.itemTravel.finishAll();
-        this.itemTooltip.hide();
+        this.workItemTravel.finishAll();
+        this.workItemTooltip.hide();
       },
     });
     app.ticker.add((ticker) => this.animate(ticker.deltaMS));
@@ -246,8 +246,8 @@ export class FloorScene {
     for (let index = 0; index < this.storageTankList.length; index += 1) {
       this.storageTankList[index]!.setDetail(this.detailLevel.current);
     }
-    if (this.itemTooltip.visible && this.detailLevel.current < ITEMS_ANSWER_FROM_DETAIL_LEVEL) {
-      this.itemTooltip.hide();
+    if (this.workItemTooltip.visible && this.detailLevel.current < WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL) {
+      this.workItemTooltip.hide();
     }
     if (this.motion) {
       this.seconds += deltaMs / MILLISECONDS_PER_SECOND;
@@ -274,7 +274,7 @@ export class FloorScene {
         this.railway.animate(seconds);
         this.defence?.setGates(this.railway.gateOpenings());
       }
-      this.itemTravel.advance(deltaMs);
+      this.workItemTravel.advance(deltaMs);
       this.defence?.advance(deltaMs);
     }
     this.workMs = this.workMs * PREVIOUS_WORK_SHARE + (performance.now() - startedMs) * LAST_FRAME_WORK_SHARE;
@@ -286,7 +286,7 @@ export class FloorScene {
     if (this.motion) {
       return;
     }
-    this.itemTravel.finishAll();
+    this.workItemTravel.finishAll();
     this.defence?.rest();
     for (const machine of this.machineList) {
       machine.rest();
@@ -330,16 +330,16 @@ export class FloorScene {
     this.onSelect(
       hitTest(this.floorLayout, this.worldPoint(screen), {
         tolerance: Math.min(reach, MAX_TAP_REACH),
-        withItems: this.detailLevel.current >= ITEMS_ANSWER_FROM_DETAIL_LEVEL,
+        withWorkItems: this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL,
       }),
     );
   }
 
   private hover(screen: { x: number; y: number } | null): void {
-    const detailed = this.detailLevel.current >= ITEMS_ANSWER_FROM_DETAIL_LEVEL;
+    const detailed = this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL;
     const floorHit =
       screen && this.floorLayout
-        ? hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withItems: detailed })
+        ? hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems: detailed })
         : null;
     let nextHoverable: Hoverable | null = null;
     if (floorHit?.kind === "station") {
@@ -360,11 +360,11 @@ export class FloorScene {
       nextHoverable?.setHovered(true);
       this.currentHoverable = nextHoverable;
     }
-    const drawnItem = floorHit?.kind === "station" && floorHit.workItemId !== null ? this.drawnItems.get(floorHit.workItemId) : undefined;
-    if (screen && drawnItem) {
-      this.itemTooltip.show(drawnItem.itemLayout.item, screen, this.viewSize);
+    const drawnWorkItem = floorHit?.kind === "station" && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
+    if (screen && drawnWorkItem) {
+      this.workItemTooltip.show(drawnWorkItem.workItemLayout.workItem, screen, this.viewSize);
     } else {
-      this.itemTooltip.hide();
+      this.workItemTooltip.hide();
     }
     this.app.canvas.style.cursor = floorHit ? "pointer" : "";
   }
@@ -376,7 +376,7 @@ export class FloorScene {
   show(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
     const first = this.floorLayout === null;
     this.floorLayout = floorLayout;
-    this.itemTravel.finishAll();
+    this.workItemTravel.finishAll();
 
     if (this.floorTiles) {
       this.floorTiles.update(floorLayout);
@@ -559,9 +559,9 @@ export class FloorScene {
     if (this.currentHoverable && !drawn.includes(this.currentHoverable)) {
       this.currentHoverable = null;
     }
-    this.itemTooltip.hide();
+    this.workItemTooltip.hide();
 
-    this.showItems(floorLayout, reloadPlan);
+    this.showWorkItems(floorLayout, reloadPlan);
     this.applySelection();
     this.applyDimming();
     this.applyReleasedCount();
@@ -573,49 +573,49 @@ export class FloorScene {
     }
   }
 
-  private showItems(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
+  private showWorkItems(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
     const travels = new Map<number, Travel>((this.motion ? reloadPlan.travels : []).map((travel) => [travel.workItemId, travel]));
-    const nextDrawnItems = new Map<number, Item>();
-    for (const itemLayout of floorLayout.items) {
-      const id = itemLayout.item.work_item_id;
-      const drawnItem = this.drawnItems.get(id) ?? this.takeItem(itemLayout);
-      this.drawnItems.delete(id);
-      drawnItem.update(itemLayout);
-      nextDrawnItems.set(id, drawnItem);
+    const nextDrawnWorkItems = new Map<number, WorkItem>();
+    for (const workItemLayout of floorLayout.workItems) {
+      const id = workItemLayout.workItem.work_item_id;
+      const drawnWorkItem = this.drawnWorkItems.get(id) ?? this.takeWorkItem(workItemLayout);
+      this.drawnWorkItems.delete(id);
+      drawnWorkItem.update(workItemLayout);
+      nextDrawnWorkItems.set(id, drawnWorkItem);
       const travel = travels.get(id);
       if (travel) {
-        this.itemTravel.send(drawnItem, travel);
+        this.workItemTravel.send(drawnWorkItem, travel);
       } else {
-        this.itemLayer.addChild(drawnItem);
-        drawnItem.place();
+        this.workItemLayer.addChild(drawnWorkItem);
+        drawnWorkItem.place();
       }
     }
-    for (const [id, drawnItem] of this.drawnItems) {
+    for (const [id, drawnWorkItem] of this.drawnWorkItems) {
       const travel = travels.get(id);
       if (travel?.leaves) {
-        this.itemTravel.send(drawnItem, travel);
+        this.workItemTravel.send(drawnWorkItem, travel);
       } else {
-        this.putAway(drawnItem);
+        this.putAway(drawnWorkItem);
       }
     }
-    this.drawnItems = nextDrawnItems;
+    this.drawnWorkItems = nextDrawnWorkItems;
   }
 
-  private takeItem(itemLayout: ItemLayout): Item {
-    const spareItem = this.spareItems.pop();
-    if (spareItem) {
-      spareItem.update(itemLayout);
-      return spareItem;
+  private takeWorkItem(workItemLayout: WorkItemLayout): WorkItem {
+    const spareWorkItem = this.spareWorkItems.pop();
+    if (spareWorkItem) {
+      spareWorkItem.update(workItemLayout);
+      return spareWorkItem;
     }
-    return new Item(itemLayout, this.itemTextures);
+    return new WorkItem(workItemLayout, this.workItemTextures);
   }
 
   /** An item no longer on the floor is hidden and kept for reuse. */
-  private putAway(drawnItem: Item): void {
-    drawnItem.visible = false;
-    drawnItem.setHighlighted(false);
-    this.itemLayer.addChild(drawnItem);
-    this.spareItems.push(drawnItem);
+  private putAway(drawnWorkItem: WorkItem): void {
+    drawnWorkItem.visible = false;
+    drawnWorkItem.setHighlighted(false);
+    this.workItemLayer.addChild(drawnWorkItem);
+    this.spareWorkItems.push(drawnWorkItem);
   }
 
   setSelection(floorSelection: FloorSelection | null): void {
@@ -627,7 +627,7 @@ export class FloorScene {
    * `dimmed` says which items do not match the filters. `matched` counts the items of a place that match them and `loaded` those of
    * the rocket a silo is loading; both give null when the place shows its own total.
    */
-  setDimming(dimmed: (item: FilteredItem) => boolean, matched: (items: FilteredItem[]) => number | null, loaded: (silo: Silo) => number | null): void {
+  setDimming(dimmed: (workItem: FilteredWorkItem) => boolean, matched: (workItems: FilteredWorkItem[]) => number | null, loaded: (silo: Silo) => number | null): void {
     this.dimmed = dimmed;
     this.matched = matched;
     this.loaded = loaded;
@@ -665,29 +665,29 @@ export class FloorScene {
     for (const orePatch of this.orePatches.values()) {
       orePatch.setSelected(floorSelection?.kind === "ore" && floorSelection.name === orePatch.layout.patch.name);
     }
-    for (const drawnItem of this.drawnItems.values()) {
-      drawnItem.setHighlighted(floorSelection?.kind === "station" && floorSelection.workItemId === drawnItem.itemLayout.item.work_item_id);
+    for (const drawnWorkItem of this.drawnWorkItems.values()) {
+      drawnWorkItem.setHighlighted(floorSelection?.kind === "station" && floorSelection.workItemId === drawnWorkItem.workItemLayout.workItem.work_item_id);
     }
   }
 
   private applyDimming(): void {
-    for (const drawnItem of this.drawnItems.values()) {
-      drawnItem.setDimmed(this.dimmed(drawnItem.itemLayout.item));
+    for (const drawnWorkItem of this.drawnWorkItems.values()) {
+      drawnWorkItem.setDimmed(this.dimmed(drawnWorkItem.workItemLayout.workItem));
     }
     for (const storageTank of this.storageTanks.values()) {
-      storageTank.setMatched(this.matched(storageTank.layout.storage.stored_items));
+      storageTank.setMatched(this.matched(storageTank.layout.storage.stored_work_items));
     }
     for (const stationBlock of this.stationBlocks.values()) {
-      stationBlock.setMatched(this.matched(stationBlock.stationLayout.station.floor_items));
+      stationBlock.setMatched(this.matched(stationBlock.stationLayout.station.floor_work_items));
     }
     for (const spill of this.spills.values()) {
-      spill.setMatched(this.matched(spill.layout.items));
+      spill.setMatched(this.matched(spill.layout.workItems));
     }
     for (const parkedTank of this.parkedTanks.values()) {
-      parkedTank.setMatched(this.matched(parkedTank.layout.items));
+      parkedTank.setMatched(this.matched(parkedTank.layout.workItems));
     }
     for (const orePatch of this.orePatches.values()) {
-      orePatch.setMatched(this.matched(orePatch.layout.patch.stray_items));
+      orePatch.setMatched(this.matched(orePatch.layout.patch.stray_work_items));
     }
     for (const silo of this.silos.values()) {
       silo.setMatched(this.loaded(silo.layout.silo));
@@ -808,18 +808,18 @@ export class FloorScene {
 
   /** Centres the view on a point of the floor (in tiles) at `pixelsPerTile`; for scripted checks. */
   lookAt(x: number, y: number, pixelsPerTile: number): void {
-    this.itemTooltip.hide();
+    this.workItemTooltip.hide();
     this.camera.lookAt({ x: x * TILE, y: y * TILE }, pixelsPerTile / TILE, this.viewSize);
   }
 
   /** For scripted checks: the zoom level, whether items travel, and the ticker's smoothed work per frame. */
-  stats(): { detail: number; travelling: boolean; workMs: number; frames: number; items: number } {
+  stats(): { detail: number; travelling: boolean; workMs: number; frames: number; workItems: number } {
     return {
       detail: detailLevel(this.camera.scale * TILE),
-      travelling: this.itemTravel.travelling,
+      travelling: this.workItemTravel.travelling,
       workMs: this.workMs,
       frames: this.frameCount,
-      items: this.drawnItems.size,
+      workItems: this.drawnWorkItems.size,
     };
   }
 
@@ -830,6 +830,6 @@ export class FloorScene {
     this.app.destroy(true, { children: true });
     this.beltTextures.moving.destroy(true);
     this.beltTextures.stopped.destroy(true);
-    destroyItemTextures(this.itemTextures);
+    destroyWorkItemTextures(this.workItemTextures);
   }
 }

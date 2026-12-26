@@ -50,7 +50,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_the_category_of_a_line_fell_off_that_line() {
+    fn a_work_item_carrying_the_category_of_a_line_fell_off_that_line() {
         let work_item = work_item(1).labelled(&["cat::dev", "dev::stale"]);
         assert_eq!(
             spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
@@ -59,7 +59,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_two_categories_fell_off_the_first_line_in_file_order() {
+    fn a_work_item_carrying_two_categories_fell_off_the_first_line_in_file_order() {
         let work_item = work_item(1).labelled(&["cat::dev", "cat::spec"]);
         assert_eq!(
             spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
@@ -68,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_no_category_of_a_line_fell_off_none() {
+    fn a_work_item_carrying_no_category_of_a_line_fell_off_none() {
         assert_eq!(
             spilled_from_line(
                 &spec_split_and_dev_floor_configuration(),
@@ -83,7 +83,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_the_parked_label_of_a_line_without_its_category_fell_off_that_line() {
+    fn a_work_item_carrying_the_parked_label_of_a_line_without_its_category_fell_off_that_line() {
         let mut floor_configuration = spec_split_and_dev_floor_configuration();
         floor_configuration.lines[2] = floor_configuration.lines[2]
             .clone()
@@ -93,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_a_step_of_a_line_without_its_category_fell_off_that_line() {
+    fn a_work_item_carrying_a_step_of_a_line_without_its_category_fell_off_that_line() {
         let work_item = work_item(1).labelled(&["dev::doing"]);
         assert_eq!(
             spilled_from_line(&spec_split_and_dev_floor_configuration(), &work_item),
@@ -102,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_carrying_the_storage_label_of_a_line_without_its_category_fell_off_that_line() {
+    fn a_work_item_carrying_the_storage_label_of_a_line_without_its_category_fell_off_that_line() {
         let floor_configuration = floor_configuration(vec![
             line("dev")
                 .with_step(step("dev::doing"))
@@ -148,7 +148,7 @@ mod tests {
     }
 
     #[test]
-    fn among_lines_sharing_a_category_an_item_fell_off_the_first_that_takes_it() {
+    fn among_lines_sharing_a_category_a_work_item_fell_off_the_first_that_takes_it() {
         let of_haropa = work_item(1).labelled(&["cat::support", "Haropa"]);
         assert_eq!(
             spilled_from_line(&support_belts_floor_configuration(), &of_haropa),

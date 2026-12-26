@@ -100,8 +100,8 @@ export class StationBlock extends Container {
     const { rect, station } = this.stationLayout;
     const width = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
     const height = (rect.h + NAME_ROOM_HEIGHT) * TILE;
-    this.count.text = String(this.matchedCount ?? station.floor_items.length);
-    this.ofText.text = this.matchedCount === null ? "" : `of ${station.floor_items.length}`;
+    this.count.text = String(this.matchedCount ?? station.floor_work_items.length);
+    this.ofText.text = this.matchedCount === null ? "" : `of ${station.floor_work_items.length}`;
     // The two together stay centred on the block.
     const gap = this.matchedCount === null ? 0 : OF_TEXT_GAP;
     const left = (width - this.count.width - gap - this.ofText.width) / 2;

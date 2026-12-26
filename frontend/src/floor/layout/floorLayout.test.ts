@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Factory } from "../../api/generated/Factory";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
-import type { FloorItem } from "../../api/generated/FloorItem";
+import type { FloorWorkItem } from "../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import type { ItemPlace } from "../../api/generated/ItemPlace";
+import type { WorkItemPlace } from "../../api/generated/WorkItemPlace";
 import type { Line } from "../../api/generated/Line";
 import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
-import type { StrayItem } from "../../api/generated/StrayItem";
+import type { StrayWorkItem } from "../../api/generated/StrayWorkItem";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { recordedFloors } from "./fixtures/recordedFloors";
@@ -84,7 +84,7 @@ function floorConfigurationOf(lines: Line[]): FloorConfiguration {
 }
 
 let nextId = 1;
-function newFloorItem(itemPlace: ItemPlace): FloorItem {
+function newFloorWorkItem(workItemPlace: WorkItemPlace): FloorWorkItem {
   nextId += 1;
   return {
     work_item_id: nextId,
@@ -98,17 +98,17 @@ function newFloorItem(itemPlace: ItemPlace): FloorItem {
     days_in_step: 1,
     expected_days: 2,
     age_tone: "within",
-    work_item_deadline_status: "none",
-    item_warnings: [],
-    item_place: itemPlace,
-    item_merge_requests: [],
+    work_item_deadline_status: "no_deadline",
+    work_item_warnings: [],
+    work_item_place: workItemPlace,
+    work_item_merge_requests: [],
   };
 }
 
 /** The silo of every line: a rocket loading 2 of its 7 closed items, and one launch of 5. */
 const silo: Silo = {
   loading_rocket: { title: "", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: 2 },
-  loading_rocket_items: [],
+  loading_rocket_work_items: [],
   launched_rockets: [{ title: "", start_date: "2026-10-25", due_date: "2026-11-21", work_item_count: 5 }],
   closed_work_item_count: 7,
 };
@@ -124,17 +124,17 @@ function snapshot(floorConfiguration: FloorConfiguration, held: (label: string) 
           step_label: step.label,
           station_state: count === 0 ? "starved" : "running",
           belt_state: "moving",
-          floor_items: Array.from({ length: count }, (_, index) => newFloorItem(index < step.places ? "in_work" : "waiting")),
+          floor_work_items: Array.from({ length: count }, (_, index) => newFloorWorkItem(index < step.places ? "in_work" : "waiting")),
           work_item_count_lacking_requirement: 0,
         };
       }),
       exit_counts: line.exits.map((exit) => ({ label: exit.label, work_item_count: 3 })),
       released_work_item_count: line.destination.kind === "ends_at" ? 7 : 0,
       silo,
-      spilled_items: [],
-      parked_tank_floors: line.parked.map((tank) => ({ ...tank, stray_items: [] })),
+      spilled_work_items: [],
+      parked_tank_floors: line.parked.map((tank) => ({ ...tank, stray_work_items: [] })),
       storage_floor: line.storage
-        ? { name: line.storage.name, label: line.storage.label, capacity: line.storage.capacity, work_item_count: 5, overflowing: false, stored_items: [] }
+        ? { name: line.storage.name, label: line.storage.label, capacity: line.storage.capacity, work_item_count: 5, overflowing: false, stored_work_items: [] }
         : null,
     })),
     feature_progresses: [],
@@ -189,12 +189,12 @@ function expectClearOfTracks(floorLayout: FloorLayout): void {
 }
 
 /** Every item sits on the belt before its station or inside its station. */
-function expectItemsInPlace(floorLayout: FloorLayout): void {
-  for (const itemLayout of floorLayout.items) {
-    const stationLayout = floorLayout.stations.find((candidate) => candidate.step.label === itemLayout.stepLabel)!;
-    const beltLayout = floorLayout.belts.find((candidate) => candidate.stepLabel === itemLayout.stepLabel)!;
-    const homeRect = itemLayout.on === "station" ? stationLayout.rect : beltLayout.rect;
-    expect(contains(homeRect, itemLayout.centre), `item ${itemLayout.item.iid} on ${itemLayout.on} of ${itemLayout.stepLabel}`).toBe(true);
+function expectWorkItemsInPlace(floorLayout: FloorLayout): void {
+  for (const workItemLayout of floorLayout.workItems) {
+    const stationLayout = floorLayout.stations.find((candidate) => candidate.step.label === workItemLayout.stepLabel)!;
+    const beltLayout = floorLayout.belts.find((candidate) => candidate.stepLabel === workItemLayout.stepLabel)!;
+    const homeRect = workItemLayout.on === "station" ? stationLayout.rect : beltLayout.rect;
+    expect(contains(homeRect, workItemLayout.centre), `item ${workItemLayout.workItem.iid} on ${workItemLayout.on} of ${workItemLayout.stepLabel}`).toBe(true);
   }
 }
 
@@ -247,7 +247,7 @@ describe("layoutFloor", () => {
     it("keeps its parts apart inside the floor", () => {
       expectNothingOverlaps(floorLayout);
       expectEverythingInside(floorLayout);
-      expectItemsInPlace(floorLayout);
+      expectWorkItemsInPlace(floorLayout);
     });
   });
 
@@ -321,7 +321,7 @@ describe("layoutFloor", () => {
     it("keeps its parts apart inside the floor", () => {
       expectNothingOverlaps(floorLayout);
       expectEverythingInside(floorLayout);
-      expectItemsInPlace(floorLayout);
+      expectWorkItemsInPlace(floorLayout);
     });
   });
 
@@ -341,9 +341,9 @@ describe("layoutFloor", () => {
       expect(floorLayout.stations).toHaveLength(10);
     });
 
-    it("lays every item of the snapshot", () => {
-      const floorItems = (sampleFloor as FloorSnapshot).line_floors.flatMap((each) => each.station_floors.flatMap((s) => s.floor_items));
-      expect(floorLayout.items).toHaveLength(floorItems.length);
+    it("lays every work item of the snapshot", () => {
+      const floorWorkItems = (sampleFloor as FloorSnapshot).line_floors.flatMap((each) => each.station_floors.flatMap((s) => s.floor_work_items));
+      expect(floorLayout.workItems).toHaveLength(floorWorkItems.length);
     });
 
     it("joins the three feeders of development by one merger", () => {
@@ -364,7 +364,7 @@ describe("layoutFloor", () => {
     it("keeps its parts apart inside the floor", () => {
       expectNothingOverlaps(floorLayout);
       expectEverythingInside(floorLayout);
-      expectItemsInPlace(floorLayout);
+      expectWorkItemsInPlace(floorLayout);
     });
   });
 
@@ -393,7 +393,7 @@ describe("layoutFloor", () => {
     it("keeps the parts of the floor apart", () => {
       expectNothingOverlaps(floorLayout);
       expectEverythingInside(floorLayout);
-      expectItemsInPlace(floorLayout);
+      expectWorkItemsInPlace(floorLayout);
     });
   });
 
@@ -402,7 +402,7 @@ describe("layoutFloor", () => {
     const floorSnapshot = snapshot(twoLinesFloorConfiguration, () => 1);
     floorSnapshot.line_floors[0]!.released_work_item_count = 2;
     floorSnapshot.line_floors[1]!.released_work_item_count = 5;
-    floorSnapshot.line_floors[1]!.silo = { loading_rocket: null, loading_rocket_items: [], launched_rockets: [], closed_work_item_count: 5 };
+    floorSnapshot.line_floors[1]!.silo = { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: 5 };
     const floorLayout = layoutFloor(twoLinesFloorConfiguration, floorSnapshot);
     expect(floorLayout.silos.map((each) => [each.lineKey, each.released, each.silo.loading_rocket?.work_item_count ?? null])).toEqual([
       ["a", 2, 2],
@@ -449,7 +449,7 @@ describe("layoutFloor", () => {
     });
   });
 
-  function stray(id: number): StrayItem {
+  function stray(id: number): StrayWorkItem {
     return {
       work_item_id: id,
       iid: id,
@@ -464,16 +464,16 @@ describe("layoutFloor", () => {
     };
   }
 
-  describe("the items spilled by a line", () => {
+  describe("the work items spilled by a line", () => {
     const chainFloorConfiguration = floorConfigurationOf([withExits(line("spec", 1, feeds("dev")), 1), withStorage(line("dev", 2, endsLineDestination))]);
     const floorSnapshot = snapshot(chainFloorConfiguration, () => 3);
-    floorSnapshot.line_floors[1]!.spilled_items = [stray(1), stray(2)];
+    floorSnapshot.line_floors[1]!.spilled_work_items = [stray(1), stray(2)];
     const floorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     const spillLayout = floorLayout.spills[0]!;
     const firstBeltLayout = floorLayout.belts.find((belt) => belt.stepLabel === "dev::0")!;
 
     it("lie nowhere for a line that spilled none", () => {
-      expect(floorLayout.spills.map((each) => [each.lineKey, each.items.length])).toEqual([["dev", 2]]);
+      expect(floorLayout.spills.map((each) => [each.lineKey, each.workItems.length])).toEqual([["dev", 2]]);
     });
 
     it("lie below the first belt of the line", () => {
@@ -491,11 +491,11 @@ describe("layoutFloor", () => {
   describe("the parked tank of a line", () => {
     const floorConfiguration = floorConfigurationOf([withParked(line("spec", 1, feeds("dev"))), withParked(withStorage(line("dev", 2, endsLineDestination)))]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[1]!.parked_tank_floors[0]!.stray_items = [stray(1), stray(2), stray(3)];
+    floorSnapshot.line_floors[1]!.parked_tank_floors[0]!.stray_work_items = [stray(1), stray(2), stray(3)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     it("is not laid for a line that parked nothing", () => {
-      expect(floorLayout.parkedTanks.map((each) => [each.lineKey, each.name, each.items.length])).toEqual([["dev", "Stale", 3]]);
+      expect(floorLayout.parkedTanks.map((each) => [each.lineKey, each.name, each.workItems.length])).toEqual([["dev", "Stale", 3]]);
     });
 
     it("stands under the storage of the line", () => {
@@ -515,15 +515,15 @@ describe("layoutFloor", () => {
   describe("two parked tanks of a line", () => {
     const floorConfiguration = floorConfigurationOf([withParked(withStorage(line("dev", 2, endsLineDestination)), 2)]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
-    floorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(2), stray(3)];
-    floorSnapshot.line_floors[0]!.spilled_items = [stray(4)];
+    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_work_items = [stray(1)];
+    floorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_work_items = [stray(2), stray(3)];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [stray(4)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const [firstRect, secondRect] = floorLayout.parkedTanks.map((each) => each.rect);
     const storageRect = floorLayout.storages[0]!.rect;
 
     it("keep their name, label, tone", () => {
-      expect(floorLayout.parkedTanks.map((each) => [each.name, each.label, each.tone, each.items.length])).toEqual([
+      expect(floorLayout.parkedTanks.map((each) => [each.name, each.label, each.tone, each.workItems.length])).toEqual([
         ["Stale", "dev::stale", 0, 1],
         ["Waiting", "dev::waiting", 1, 2],
       ]);
@@ -540,7 +540,7 @@ describe("layoutFloor", () => {
       expect(firstRect!.y).toBeGreaterThanOrEqual(storageRect.y + storageRect.h);
     });
 
-    it("stay clear of the spilled items", () => {
+    it("stay clear of the spilled work items", () => {
       expectNothingOverlaps(floorLayout);
       expectEverythingInside(floorLayout);
     });
@@ -551,11 +551,11 @@ describe("layoutFloor", () => {
     const floorSnapshot = snapshot(chainFloorConfiguration, () => 3);
     const floorLayoutWithout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     floorSnapshot.ore_patches = [
-      { name: "support", work_item_count: 193, stray_items: [] },
-      { name: "No category", work_item_count: 120, stray_items: [] },
-      { name: "prospection", work_item_count: 14, stray_items: [] },
-      { name: "dag", work_item_count: 1, stray_items: [] },
-      { name: "huge", work_item_count: 5000, stray_items: [] },
+      { name: "support", work_item_count: 193, stray_work_items: [] },
+      { name: "No category", work_item_count: 120, stray_work_items: [] },
+      { name: "prospection", work_item_count: 14, stray_work_items: [] },
+      { name: "dag", work_item_count: 1, stray_work_items: [] },
+      { name: "huge", work_item_count: 5000, stray_work_items: [] },
     ];
     const floorLayout = layoutFloor(chainFloorConfiguration, floorSnapshot);
     const sides = floorLayout.ores.map((each) => each.rect.w);
@@ -594,7 +594,7 @@ describe("layoutFloor", () => {
     it("keep the parts of the floor apart", () => {
       expectNothingOverlaps(floorLayout);
       expectEverythingInside(floorLayout);
-      expectItemsInPlace(floorLayout);
+      expectWorkItemsInPlace(floorLayout);
     });
   });
 
@@ -616,37 +616,37 @@ describe("layoutFloor", () => {
     expectNothingOverlaps(floorLayout);
   });
 
-  it("lays out a floor crowded with 300 items quickly, every shown item in place", () => {
+  it("lays out a floor crowded with 300 work items quickly, every shown work item in place", () => {
     const crowdedFloorSnapshot = stressSnapshot(sampleFloorConfiguration as FloorConfiguration, 300);
     const startMs = performance.now();
     const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, crowdedFloorSnapshot);
     expect(performance.now() - startMs).toBeLessThan(50);
     const overflowCount = floorLayout.belts.reduce((sum, belt) => sum + (belt.overflow?.count ?? 0), 0);
-    const floorItemsInWork = crowdedFloorSnapshot.line_floors.flatMap((each) => each.station_floors).flatMap((station) => station.floor_items);
-    expect(floorLayout.items.length + overflowCount).toBe(floorItemsInWork.length);
+    const floorWorkItemsInWork = crowdedFloorSnapshot.line_floors.flatMap((each) => each.station_floors).flatMap((station) => station.floor_work_items);
+    expect(floorLayout.workItems.length + overflowCount).toBe(floorWorkItemsInWork.length);
     expectNothingOverlaps(floorLayout);
     expectEverythingInside(floorLayout);
-    expectItemsInPlace(floorLayout);
+    expectWorkItemsInPlace(floorLayout);
   });
 
-  it("shows a count instead of the items that do not fit on a belt", () => {
+  it("shows a count instead of the work items that do not fit on a belt", () => {
     const singleLineFloorConfiguration = floorConfigurationOf([line("dev", 1, endsLineDestination)]);
     const floorLayout = layoutFloor(singleLineFloorConfiguration, snapshot(singleLineFloorConfiguration, () => 60));
     const beltLayout = floorLayout.belts.find((candidate) => candidate.stepLabel === "dev::0")!;
-    const itemCountOnBelt = floorLayout.items.filter((placed) => placed.on === "belt").length;
+    const workItemCountOnBelt = floorLayout.workItems.filter((placed) => placed.on === "belt").length;
     expect(beltLayout.overflow).not.toBeNull();
-    expect(itemCountOnBelt + beltLayout.overflow!.count).toBe(58);
+    expect(workItemCountOnBelt + beltLayout.overflow!.count).toBe(58);
     expect(contains(beltLayout.rect, beltLayout.overflow!.at)).toBe(true);
-    expectItemsInPlace(floorLayout);
+    expectWorkItemsInPlace(floorLayout);
   });
 
-  it("piles the oldest waiting item nearest the station entrance", () => {
+  it("piles the oldest waiting work item nearest the station entrance", () => {
     const singleLineFloorConfiguration = floorConfigurationOf([line("dev", 1, endsLineDestination)]);
     const floorSnapshot = snapshot(singleLineFloorConfiguration, () => 6);
     const floorLayout = layoutFloor(singleLineFloorConfiguration, floorSnapshot);
-    const waitingFloorItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
-    const xOf = (id: number) => floorLayout.items.find((placed) => placed.item.work_item_id === id)!.centre.x;
-    expect(xOf(waitingFloorItems[0]!.work_item_id)).toBeGreaterThan(xOf(waitingFloorItems[3]!.work_item_id));
+    const waitingFloorWorkItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === "waiting");
+    const xOf = (id: number) => floorLayout.workItems.find((placed) => placed.workItem.work_item_id === id)!.centre.x;
+    expect(xOf(waitingFloorWorkItems[0]!.work_item_id)).toBeGreaterThan(xOf(waitingFloorWorkItems[3]!.work_item_id));
   });
 
   const centreX = (rect: Rect) => rect.x + rect.w / 2;
@@ -672,13 +672,13 @@ describe("layoutFloor", () => {
     ]);
     const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
-      { name: "mobile", work_item_count: 40, stray_items: [] },
-      { name: "web", work_item_count: 10, stray_items: [] },
+      { name: "mobile", work_item_count: 40, stray_work_items: [] },
+      { name: "web", work_item_count: 10, stray_work_items: [] },
     ];
     for (const key of ["dev", "us", "mail"]) {
       const lineFloor = floorSnapshot.line_floors.find((each) => each.key === key)!;
-      lineFloor.spilled_items = [stray(900)];
-      lineFloor.parked_tank_floors = lineFloor.parked_tank_floors.map((tank) => ({ ...tank, items: [stray(901)] }));
+      lineFloor.spilled_work_items = [stray(900)];
+      lineFloor.parked_tank_floors = lineFloor.parked_tank_floors.map((tank) => ({ ...tank, workItems: [stray(901)] }));
     }
     return layoutFloor(floorConfiguration, floorSnapshot);
   }
@@ -882,26 +882,26 @@ describe("layoutFloor", () => {
     });
   });
 
-  describe("the waiting items of a column", () => {
+  describe("the waiting work items of a column", () => {
     const floorConfiguration = floorConfigurationOf([byTrain(line("support", 1, endsLineDestination))]);
     const floorSnapshot = snapshot(floorConfiguration, () => 5);
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const stationRect = stationsOf(floorLayout, "support")[0]!.rect;
     const beltRect = floorLayout.belts.find((each) => each.stepLabel === "support::0")!.rect;
-    const waitingFloorItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
-    const itemLayoutOf = (id: number) => floorLayout.items.find((placed) => placed.item.work_item_id === id)!;
-    const depths = waitingFloorItems.map((each) => itemLayoutOf(each.work_item_id).centre.y);
+    const waitingFloorWorkItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === "waiting");
+    const workItemLayoutOf = (id: number) => floorLayout.workItems.find((placed) => placed.workItem.work_item_id === id)!;
+    const depths = waitingFloorWorkItems.map((each) => workItemLayoutOf(each.work_item_id).centre.y);
 
-    it("are laid with the items in work, each in its place", () => {
-      expect(floorLayout.items).toHaveLength(5);
-      expectItemsInPlace(floorLayout);
+    it("are laid with the work items in work, each in its place", () => {
+      expect(floorLayout.workItems).toHaveLength(5);
+      expectWorkItemsInPlace(floorLayout);
     });
 
     it("are piled on the belt above their station", () => {
-      for (const waitingFloorItem of waitingFloorItems) {
-        expect(itemLayoutOf(waitingFloorItem.work_item_id).on).toBe("belt");
-        expect(itemLayoutOf(waitingFloorItem.work_item_id).centre.y).toBeLessThan(stationRect.y);
-        expect(itemLayoutOf(waitingFloorItem.work_item_id).centre.y).toBeGreaterThan(beltRect.y);
+      for (const waitingFloorWorkItem of waitingFloorWorkItems) {
+        expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).on).toBe("belt");
+        expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).centre.y).toBeLessThan(stationRect.y);
+        expect(workItemLayoutOf(waitingFloorWorkItem.work_item_id).centre.y).toBeGreaterThan(beltRect.y);
       }
     });
 
@@ -912,15 +912,15 @@ describe("layoutFloor", () => {
     });
   });
 
-  it("lays the items spilled by a column beside its first belt", () => {
+  it("lays the work items spilled by a column beside its first belt", () => {
     const floorConfiguration = floorConfigurationOf([byTrain(withStorage(line("support", 2, endsLineDestination)))]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[0]!.spilled_items = [stray(1), stray(2)];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [stray(1), stray(2)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     const spillLayout = floorLayout.spills[0]!;
     const firstBeltRect = floorLayout.belts.find((belt) => belt.stepLabel === "support::0")!.rect;
-    expect([spillLayout.lineKey, spillLayout.items.length]).toEqual(["support", 2]);
+    expect([spillLayout.lineKey, spillLayout.workItems.length]).toEqual(["support", 2]);
     expect(spillLayout.rect.x).toBeGreaterThanOrEqual(firstBeltRect.x + firstBeltRect.w);
     expect(spillLayout.rect.y).toBeGreaterThanOrEqual(firstBeltRect.y);
     expectNothingOverlaps(floorLayout);
@@ -933,14 +933,14 @@ describe("layoutFloor", () => {
       byTrain(withParked(withStorage(line("other", 2, endsLineDestination)))),
     ]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1), stray(2)];
-    floorSnapshot.line_floors[0]!.spilled_items = [stray(3)];
+    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_work_items = [stray(1), stray(2)];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [stray(3)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const tankRect = floorLayout.parkedTanks[0]!.rect;
     const [storageRect, nextStorageRect] = floorLayout.storages.map((each) => each.rect);
 
     it("is not laid for a column that parked nothing", () => {
-      expect(floorLayout.parkedTanks.map((each) => [each.lineKey, each.items.length])).toEqual([["support", 2]]);
+      expect(floorLayout.parkedTanks.map((each) => [each.lineKey, each.workItems.length])).toEqual([["support", 2]]);
     });
 
     it("stands beside its storage, level with it", () => {
@@ -965,9 +965,9 @@ describe("layoutFloor", () => {
   ])("two parked tanks of a column that flows %s", (_flow, column) => {
     const floorConfiguration = floorConfigurationOf([column(withParked(withStorage(line("support", 2, endsLineDestination)), 2)), column(withStorage(line("other", 2, endsLineDestination)))]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
-    floorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(2)];
-    floorSnapshot.line_floors[0]!.spilled_items = [stray(3)];
+    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_work_items = [stray(1)];
+    floorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_work_items = [stray(2)];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [stray(3)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const [firstRect, secondRect] = floorLayout.parkedTanks.map((each) => each.rect);
     const [storageRect, nextStorageRect] = floorLayout.storages.map((each) => each.rect);
@@ -1003,10 +1003,10 @@ describe("layoutFloor", () => {
   it("draws no tank for a parked tank holding nothing, the other standing where a lone tank does", () => {
     const loneTankFloorConfiguration = floorConfigurationOf([byTrain(withParked(withStorage(line("support", 2, endsLineDestination))))]);
     const loneFloorSnapshot = snapshot(loneTankFloorConfiguration);
-    loneFloorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
+    loneFloorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_work_items = [stray(1)];
     const twoTanksFloorConfiguration = floorConfigurationOf([byTrain(withParked(withStorage(line("support", 2, endsLineDestination)), 2))]);
     const twoFloorSnapshot = snapshot(twoTanksFloorConfiguration);
-    twoFloorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_items = [stray(1)];
+    twoFloorSnapshot.line_floors[0]!.parked_tank_floors[1]!.stray_work_items = [stray(1)];
 
     const parkedTankLayouts = layoutFloor(twoTanksFloorConfiguration, twoFloorSnapshot).parkedTanks;
     expect(parkedTankLayouts.map((each) => [each.label, each.tone])).toEqual([["support::waiting", 1]]);
@@ -1016,8 +1016,8 @@ describe("layoutFloor", () => {
   it("stands the parked tank of a column that flows up beside its storage too", () => {
     const floorConfiguration = floorConfigurationOf([byTrainUp(withParked(withStorage(line("mail", 2, endsLineDestination))))]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_items = [stray(1)];
-    floorSnapshot.line_floors[0]!.spilled_items = [stray(2)];
+    floorSnapshot.line_floors[0]!.parked_tank_floors[0]!.stray_work_items = [stray(1)];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [stray(2)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     const tankRect = floorLayout.parkedTanks[0]!.rect;
@@ -1268,10 +1268,10 @@ describe("layoutFloor", () => {
     const floorConfiguration = floorConfigurationOf([byTrain(line("support", 1, endsLineDestination)), line("spec", 1, feeds("dev")), line("dev", 2, endsLineDestination)]);
     const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
-      { name: "mobile", work_item_count: 5000, stray_items: [] },
-      { name: "web", work_item_count: 5000, stray_items: [] },
-      { name: "ops", work_item_count: 5000, stray_items: [] },
-      { name: "docs", work_item_count: 5000, stray_items: [] },
+      { name: "mobile", work_item_count: 5000, stray_work_items: [] },
+      { name: "web", work_item_count: 5000, stray_work_items: [] },
+      { name: "ops", work_item_count: 5000, stray_work_items: [] },
+      { name: "docs", work_item_count: 5000, stray_work_items: [] },
     ];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnLayout = floorLayout.columns[0]!;
@@ -1340,19 +1340,19 @@ describe("layoutFloor", () => {
     });
   });
 
-  describe("the waiting items of a column that flows up", () => {
+  describe("the waiting work items of a column that flows up", () => {
     const floorConfiguration = floorConfigurationOf([byTrainUp(line("mail", 1, endsLineDestination))]);
     const floorSnapshot = snapshot(floorConfiguration, () => 5);
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const stationRect = stationsOf(floorLayout, "mail")[0]!.rect;
     const beltRect = floorLayout.belts.find((each) => each.stepLabel === "mail::0")!.rect;
-    const waitingFloorItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_items.filter((each) => each.item_place === "waiting");
-    const itemLayoutOf = (id: number) => floorLayout.items.find((placed) => placed.item.work_item_id === id)!;
-    const depths = waitingFloorItems.map((each) => itemLayoutOf(each.work_item_id).centre.y);
+    const waitingFloorWorkItems = floorSnapshot.line_floors[0]!.station_floors[0]!.floor_work_items.filter((each) => each.work_item_place === "waiting");
+    const workItemLayoutOf = (id: number) => floorLayout.workItems.find((placed) => placed.workItem.work_item_id === id)!;
+    const depths = waitingFloorWorkItems.map((each) => workItemLayoutOf(each.work_item_id).centre.y);
 
-    it("are laid with the items in work, each in its place", () => {
-      expect(floorLayout.items).toHaveLength(5);
-      expectItemsInPlace(floorLayout);
+    it("are laid with the work items in work, each in its place", () => {
+      expect(floorLayout.workItems).toHaveLength(5);
+      expectWorkItemsInPlace(floorLayout);
     });
 
     it("are piled on the belt under their station", () => {
@@ -1369,10 +1369,10 @@ describe("layoutFloor", () => {
     });
   });
 
-  it("lays the items spilled by a column that flows up beside its first belt", () => {
+  it("lays the work items spilled by a column that flows up beside its first belt", () => {
     const floorConfiguration = floorConfigurationOf([byTrainUp(withStorage(line("mail", 2, endsLineDestination)))]);
     const floorSnapshot = snapshot(floorConfiguration);
-    floorSnapshot.line_floors[0]!.spilled_items = [stray(1), stray(2)];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [stray(1), stray(2)];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
     const spillRect = floorLayout.spills[0]!.rect;
@@ -1388,8 +1388,8 @@ describe("layoutFloor", () => {
     const floorConfiguration = floorConfigurationOf([byTrain(line("us", 2, endsLineDestination), "From us"), line("dev", 3, endsLineDestination), byTrainUp(line("mail", 1, endsLineDestination), "By e-mail")]);
     const floorSnapshot = snapshot(floorConfiguration);
     floorSnapshot.ore_patches = [
-      { name: "mobile", work_item_count: 5000, stray_items: [] },
-      { name: "web", work_item_count: 5000, stray_items: [] },
+      { name: "mobile", work_item_count: 5000, stray_work_items: [] },
+      { name: "web", work_item_count: 5000, stray_work_items: [] },
     ];
     const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     const columnOf = (key: string) => floorLayout.columns.find((column) => column.lineKey === key)!;

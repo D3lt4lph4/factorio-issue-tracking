@@ -12,7 +12,7 @@ use crate::positioned_floor::PositionedFloor;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export)]
-pub enum ItemWarning {
+pub enum WorkItemWarning {
     /// The item carries two or more step labels.
     SeveralSteps,
     CheckFailed {
@@ -28,17 +28,17 @@ pub enum ItemWarning {
     NoDueDate,
 }
 
-impl ItemWarning {
+impl WorkItemWarning {
     /// Whether the warning is about a required merge request or reviewer.
     pub fn is_missing_requirement(&self) -> bool {
         matches!(self, Self::NoMergeRequest | Self::NoReviewer { .. })
     }
 }
 
-pub fn item_warnings(
+pub fn work_item_warnings(
     positioned_floor: &PositionedFloor,
     work_item_at_step: &WorkItemAtStep,
-) -> Vec<ItemWarning> {
+) -> Vec<WorkItemWarning> {
     let work_item = work_item_at_step.work_item_with_history.work_item;
     let merge_requests = &work_item_at_step.work_item_with_history.merge_requests;
     let line = work_item_at_step
@@ -49,7 +49,7 @@ pub fn item_warnings(
         .step_in(positioned_floor.floor_configuration);
     let mut warnings = Vec::new();
     if work_item_at_step.several_steps {
-        warnings.push(ItemWarning::SeveralSteps);
+        warnings.push(WorkItemWarning::SeveralSteps);
     }
     warnings.extend(failed_check_warnings(
         &positioned_floor.compiled_checks,
@@ -57,20 +57,20 @@ pub fn item_warnings(
         work_item,
     ));
     if step.requires.contains(&StepRequirement::MergeRequest) && merge_requests.is_empty() {
-        warnings.push(ItemWarning::NoMergeRequest);
+        warnings.push(WorkItemWarning::NoMergeRequest);
     }
     if step.requires.contains(&StepRequirement::Reviewer) {
         warnings.extend(
             merge_requests
                 .iter()
                 .filter(|merge_request| merge_request.reviewers.is_empty())
-                .map(|merge_request| ItemWarning::NoReviewer {
+                .map(|merge_request| WorkItemWarning::NoReviewer {
                     repository: merge_request.repository.clone(),
                 }),
         );
     }
     if work_item.due_date.is_none() && work_item.iteration.is_none() {
-        warnings.push(ItemWarning::NoDueDate);
+        warnings.push(WorkItemWarning::NoDueDate);
     }
     warnings
 }
@@ -80,10 +80,10 @@ pub fn failed_check_warnings(
     compiled_checks: &CompiledChecks,
     line_key: &str,
     work_item: &WorkItem,
-) -> Vec<ItemWarning> {
+) -> Vec<WorkItemWarning> {
     compiled_checks
         .failed_by(line_key, work_item)
-        .map(|check_name| ItemWarning::CheckFailed {
+        .map(|check_name| WorkItemWarning::CheckFailed {
             check: check_name.to_string(),
         })
         .collect()
@@ -129,8 +129,8 @@ mod tests {
     fn warnings_of(
         floor_configuration: &FloorConfiguration,
         work_item_at_step: &WorkItemAtStep,
-    ) -> Vec<ItemWarning> {
-        item_warnings(
+    ) -> Vec<WorkItemWarning> {
+        work_item_warnings(
             &PositionedFloor::new(floor_configuration, vec![], &everything_until(december(11))),
             work_item_at_step,
         )
@@ -140,7 +140,7 @@ mod tests {
     fn warnings_of_work_item(
         floor_configuration: &FloorConfiguration,
         work_item: &WorkItem,
-    ) -> Vec<ItemWarning> {
+    ) -> Vec<WorkItemWarning> {
         warnings_of(
             floor_configuration,
             &at_the_only_step(&without_history(work_item)),
@@ -148,7 +148,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_with_nothing_wrong_has_no_warning() {
+    fn a_work_item_with_nothing_wrong_has_no_warning() {
         let floor_configuration = floor_configuration_with_step(step("dev::doing"));
         assert!(warnings_of_work_item(&floor_configuration, &work_item(1)).is_empty());
     }
@@ -171,8 +171,8 @@ mod tests {
         assert_eq!(
             warnings_of(&floor_configuration, &work_item_at_step_and_others),
             vec![
-                ItemWarning::SeveralSteps,
-                ItemWarning::CheckFailed {
+                WorkItemWarning::SeveralSteps,
+                WorkItemWarning::CheckFailed {
                     check: "Task".to_string()
                 }
             ]
@@ -183,7 +183,7 @@ mod tests {
     fn a_missing_merge_request_is_warned_about_only_where_the_step_requires_one() {
         assert_eq!(
             warnings_of_work_item(&floor_configuration_with_review(), &work_item(1)),
-            vec![ItemWarning::NoMergeRequest]
+            vec![WorkItemWarning::NoMergeRequest]
         );
         let floor_configuration_requiring_nothing =
             floor_configuration_with_step(step("dev::doing"));
@@ -211,7 +211,7 @@ mod tests {
                 &floor_configuration_with_review(),
                 &at_the_only_step(&work_item_with_history)
             ),
-            vec![ItemWarning::NoReviewer {
+            vec![WorkItemWarning::NoReviewer {
                 repository: "connectors".to_string()
             }]
         );
@@ -225,12 +225,12 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_due_date_is_warned_about_unless_the_item_has_an_iteration() {
+    fn a_missing_due_date_is_warned_about_unless_the_work_item_has_an_iteration() {
         let floor_configuration = floor_configuration_with_step(step("dev::doing"));
         let undated_work_item = work_item(1).without_due_date();
         assert_eq!(
             warnings_of_work_item(&floor_configuration, &undated_work_item),
-            vec![ItemWarning::NoDueDate]
+            vec![WorkItemWarning::NoDueDate]
         );
         let planned_work_item = undated_work_item.planned_in(Iteration {
             title: "Sprint 1".to_string(),
@@ -242,13 +242,13 @@ mod tests {
 
     #[test]
     fn only_a_missing_merge_request_or_reviewer_is_a_missing_requirement() {
-        assert!(ItemWarning::NoMergeRequest.is_missing_requirement());
+        assert!(WorkItemWarning::NoMergeRequest.is_missing_requirement());
         assert!(
-            ItemWarning::NoReviewer {
+            WorkItemWarning::NoReviewer {
                 repository: "api".to_string()
             }
             .is_missing_requirement()
         );
-        assert!(!ItemWarning::NoDueDate.is_missing_requirement());
+        assert!(!WorkItemWarning::NoDueDate.is_missing_requirement());
     }
 }

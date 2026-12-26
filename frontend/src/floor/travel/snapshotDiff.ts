@@ -16,7 +16,7 @@ export type Arrival =
   | { kind: "released"; lineKey: string }
   | { kind: "exit"; lineKey: string; exitLabel: string };
 
-export interface ItemMove {
+export interface WorkItemMove {
   workItemId: number;
   departure: Departure;
   arrival: Arrival;
@@ -24,7 +24,7 @@ export interface ItemMove {
 
 export interface SnapshotDiff {
   /** Items now at another station, new on the floor, or gone into a chest. */
-  itemMoves: ItemMove[];
+  workItemMoves: WorkItemMove[];
   /** Items that left the floor without a chest counting them (closed elsewhere, label removed). */
   vanished: number[];
 }
@@ -38,8 +38,8 @@ function places(floorSnapshot: FloorSnapshot): Map<number, Place> {
   const placesByWorkItemId = new Map<number, Place>();
   for (const lineFloor of floorSnapshot.line_floors) {
     for (const stationFloor of lineFloor.station_floors) {
-      for (const floorItem of stationFloor.floor_items) {
-        placesByWorkItemId.set(floorItem.work_item_id, { lineKey: lineFloor.key, stepLabel: stationFloor.step_label });
+      for (const floorWorkItem of stationFloor.floor_work_items) {
+        placesByWorkItemId.set(floorWorkItem.work_item_id, { lineKey: lineFloor.key, stepLabel: stationFloor.step_label });
       }
     }
   }
@@ -50,8 +50,8 @@ function places(floorSnapshot: FloorSnapshot): Map<number, Place> {
 function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
   const lineKeysByWorkItemId = new Map<number, string>();
   for (const lineFloor of floorSnapshot.line_floors) {
-    for (const storedItem of lineFloor.storage_floor?.stored_items ?? []) {
-      lineKeysByWorkItemId.set(storedItem.work_item_id, lineFloor.key);
+    for (const storedWorkItem of lineFloor.storage_floor?.stored_work_items ?? []) {
+      lineKeysByWorkItemId.set(storedWorkItem.work_item_id, lineFloor.key);
     }
   }
   return lineKeysByWorkItemId;
@@ -106,7 +106,7 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
   const previousPlaces = places(previousFloorSnapshot);
   const nextPlaces = places(nextFloorSnapshot);
   const storedBefore = storedIn(previousFloorSnapshot);
-  const itemMoves: ItemMove[] = [];
+  const workItemMoves: WorkItemMove[] = [];
   const vanished: number[] = [];
 
   for (const [workItemId, place] of nextPlaces) {
@@ -114,11 +114,11 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
     const arrival: Arrival = { kind: "station", lineKey: place.lineKey, stepLabel: place.stepLabel };
     const storage = storedBefore.get(workItemId);
     if (!previousPlace && storage !== undefined) {
-      itemMoves.push({ workItemId, departure: { kind: "storage", lineKey: storage }, arrival });
+      workItemMoves.push({ workItemId, departure: { kind: "storage", lineKey: storage }, arrival });
     } else if (!previousPlace) {
-      itemMoves.push({ workItemId, departure: { kind: "line_start", lineKey: place.lineKey }, arrival });
+      workItemMoves.push({ workItemId, departure: { kind: "line_start", lineKey: place.lineKey }, arrival });
     } else if (previousPlace.lineKey !== place.lineKey || previousPlace.stepLabel !== place.stepLabel) {
-      itemMoves.push({ workItemId, departure: { kind: "station", ...previousPlace }, arrival });
+      workItemMoves.push({ workItemId, departure: { kind: "station", ...previousPlace }, arrival });
     }
   }
 
@@ -129,15 +129,15 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
     const line = floorConfiguration.lines.find((candidate) => candidate.key === previousPlace.lineKey);
     const exit = line?.exits.find((candidate) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
-      itemMoves.push({ workItemId, departure, arrival: { kind: "exit", lineKey: previousPlace.lineKey, exitLabel: exit.label } });
+      workItemMoves.push({ workItemId, departure, arrival: { kind: "exit", lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;
     }
     const ending = endingLineOf(floorConfiguration, previousPlace.lineKey);
     if (ending && take(budget, releasedKey(ending))) {
-      itemMoves.push({ workItemId, departure, arrival: { kind: "released", lineKey: ending } });
+      workItemMoves.push({ workItemId, departure, arrival: { kind: "released", lineKey: ending } });
     } else {
       vanished.push(workItemId);
     }
   }
-  return { itemMoves, vanished };
+  return { workItemMoves, vanished };
 }

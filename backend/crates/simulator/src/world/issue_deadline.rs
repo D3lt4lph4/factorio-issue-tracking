@@ -14,7 +14,7 @@ const ITERATION_COUNT_AHEAD: RangeInclusive<i64> = 0..=2;
 
 impl World {
     /// Gives an issue a due date, or an iteration, or neither.
-    pub fn schedule_issue(&mut self, issue_id: i64, created_at: DateTime<Utc>) {
+    pub fn give_issue_deadline(&mut self, issue_id: i64, created_at: DateTime<Utc>) {
         let percent_drawn = self.random.percent_drawn();
         let created_on = created_at.date_naive();
         if percent_drawn < DUE_DATE_CHANCE_PERCENT {
@@ -37,18 +37,18 @@ mod tests {
 
     const ISSUE_COUNT: usize = 200;
 
-    fn world_of_scheduled_issues() -> World {
+    fn world_of_issues_given_deadlines() -> World {
         let mut world = World::new(4);
         for _ in 0..ISSUE_COUNT {
             let issue_id = issue_created_at(example_now()).add_to(&mut world);
-            world.schedule_issue(issue_id, example_now());
+            world.give_issue_deadline(issue_id, example_now());
         }
         world
     }
 
     #[test]
     fn about_two_issues_in_three_get_a_due_date() {
-        let world = world_of_scheduled_issues();
+        let world = world_of_issues_given_deadlines();
         let dated_issue_count = world
             .issues
             .iter()
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn about_one_issue_in_six_gets_an_iteration() {
-        let world = world_of_scheduled_issues();
+        let world = world_of_issues_given_deadlines();
         let planned_issue_count = world
             .issues
             .iter()
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn no_issue_has_both_a_due_date_and_an_iteration() {
-        let world = world_of_scheduled_issues();
+        let world = world_of_issues_given_deadlines();
         assert!(
             world
                 .issues

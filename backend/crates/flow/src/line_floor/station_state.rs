@@ -81,13 +81,13 @@ mod tests {
     }
 
     #[test]
-    fn a_station_is_a_bottleneck_when_as_many_items_wait_as_it_has_places() {
+    fn a_station_is_a_bottleneck_when_as_many_work_items_wait_as_it_has_places() {
         assert_eq!(state_alone(two_places_holding(4)), StationState::Bottleneck);
         assert_eq!(state_alone(two_places_holding(7)), StationState::Bottleneck);
     }
 
     #[test]
-    fn a_station_with_fewer_items_waiting_than_places_is_running() {
+    fn a_station_with_fewer_work_items_waiting_than_places_is_running() {
         let station_load_five_on_four = StationLoad {
             held_work_item_count: 5,
             places: 4,
@@ -99,7 +99,7 @@ mod tests {
     }
 
     #[test]
-    fn a_full_station_without_waiting_items_is_running() {
+    fn a_full_station_without_waiting_work_items_is_running() {
         assert_eq!(state_alone(two_places_holding(2)), StationState::Running);
     }
 
@@ -132,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_station_with_stored_items_before_it_is_idle() {
+    fn an_empty_station_with_stored_work_items_before_it_is_idle() {
         let stored_work_item_count = 3;
         assert_eq!(
             station_state(two_places_holding(0), None, stored_work_item_count),
@@ -150,7 +150,7 @@ mod tests {
     }
 
     #[test]
-    fn stored_items_never_make_a_station_a_bottleneck() {
+    fn stored_work_items_never_make_a_station_a_bottleneck() {
         let stored_work_item_count = 300;
         for held_work_item_count in [1, 2] {
             assert_eq!(

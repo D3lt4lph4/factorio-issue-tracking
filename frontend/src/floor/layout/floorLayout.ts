@@ -14,7 +14,7 @@ import type {
   BeltLayout,
   ChestLayout,
   ColumnLayout,
-  ItemLayout,
+  WorkItemLayout,
   LineNameLayout,
   ParkedTankLayout,
   RowLayout,
@@ -42,7 +42,7 @@ export interface FloorLayout {
   belts: BeltLayout[];
   junctions: BeltJunctionLayout[];
   stations: StationLayout[];
-  items: ItemLayout[];
+  workItems: WorkItemLayout[];
   mergers: MergerLayout[];
   chests: ChestLayout[];
   silos: SiloLayout[];
@@ -129,7 +129,7 @@ function joinFactories({ laidFactories, trackLayouts, yardPlatformLayouts }: Flo
     belts: fedLineLayouts.flatMap(({ lineLayout, mergingLayout }) => [...(mergingLayout ? mergingLayout.collectingBeltLayouts : []), ...lineLayout.beltLayouts]),
     junctions: mergingLayouts.flatMap(({ beltJunctionLayouts }) => beltJunctionLayouts),
     stations: lineLayouts.flatMap(({ stationLayouts }) => stationLayouts),
-    items: lineLayouts.flatMap(({ itemLayouts }) => itemLayouts),
+    workItems: lineLayouts.flatMap(({ workItemLayouts }) => workItemLayouts),
     mergers: mergingLayouts.map(({ mergerLayout }) => mergerLayout),
     chests: lineLayouts.flatMap(({ chestLayouts }) => chestLayouts),
     silos: lineLayouts.map(({ siloLayout }) => siloLayout),

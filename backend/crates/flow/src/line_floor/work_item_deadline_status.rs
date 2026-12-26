@@ -22,7 +22,7 @@ pub enum WorkItemDeadlineStatus {
     AtRisk,
     OnTrack,
     /// The work item has no due date and no iteration end date.
-    None,
+    NoDeadline,
 }
 
 /// The date the work item must be done by: its due date, else its iteration's end date.
@@ -65,7 +65,7 @@ pub fn work_item_deadline_status(
 ) -> WorkItemDeadlineStatus {
     let Some(deadline) = work_item_deadline(work_item_at_step.work_item_with_history.work_item)
     else {
-        return WorkItemDeadlineStatus::None;
+        return WorkItemDeadlineStatus::NoDeadline;
     };
     let now = positioned_floor.snapshot_period.now;
     let end_of_deadline = start_of_day(deadline + Days::new(1));
@@ -179,16 +179,16 @@ mod tests {
     }
 
     #[test]
-    fn an_item_without_any_date_has_no_deadline() {
+    fn a_work_item_without_any_date_has_no_deadline() {
         let work_item = work_item(1).without_due_date();
         assert_eq!(
             deadline_status_on_entering(LAST_STEP, &work_item, december(8)),
-            WorkItemDeadlineStatus::None
+            WorkItemDeadlineStatus::NoDeadline
         );
     }
 
     #[test]
-    fn an_item_is_late_once_its_date_is_past() {
+    fn a_work_item_is_late_once_its_date_is_past() {
         let work_item = work_item(1).due_on(day_of_december(8));
         assert_eq!(
             deadline_status_on_entering(LAST_STEP, &work_item, december(9)),
@@ -197,7 +197,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_due_today_with_enough_time_is_on_track() {
+    fn a_work_item_due_today_with_enough_time_is_on_track() {
         let work_item = work_item(1).due_on(day_of_december(8));
         // Tuesday 00:00, due that Tuesday: one day left and one day expected.
         assert_eq!(
@@ -207,7 +207,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_with_too_little_time_left_is_at_risk() {
+    fn a_work_item_with_too_little_time_left_is_at_risk() {
         let work_item = work_item(1).due_on(day_of_december(10));
         // Monday noon: 3.5 working days left; 5 days expected ahead from dev::a.
         assert_eq!(

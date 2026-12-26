@@ -96,7 +96,7 @@ export class ParkedTank extends Container {
   }
 
   private writeCount(): void {
-    const total = this.layout.items.length;
+    const total = this.layout.workItems.length;
     this.countText.text = String(this.matchedCount ?? total);
     this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
     this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);

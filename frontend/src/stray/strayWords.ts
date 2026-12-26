@@ -1,5 +1,5 @@
 // The words of the stray panel: its title and first sentence for spilled items, for a parked tank and for an ore patch, and when an item was last touched.
-import type { StrayItem } from "../api/generated/StrayItem";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { writtenDay } from "../writtenDay";
 
 /** "Development · Spilled items" */
@@ -33,6 +33,6 @@ export function oreSentence(oreWorkItemCount: number): string {
 }
 
 /** "Last touched 2026-11-03": the day as GitLab wrote it, not converted to a time zone. */
-export function lastTouched(strayItem: StrayItem): string {
-  return `Last touched ${writtenDay(strayItem.updated_at)}`;
+export function lastTouched(strayWorkItem: StrayWorkItem): string {
+  return `Last touched ${writtenDay(strayWorkItem.updated_at)}`;
 }

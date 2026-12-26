@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { errorMessage } from "../errorMessage";
-import { type ItemFilters, matchesFilters } from "./dimming";
+import { type WorkItemFilters, matchesFilters } from "./dimming";
 import { loadedCount, matchedCount } from "./filteredCounts";
 import type { FloorLayout } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
@@ -19,7 +19,7 @@ const props = defineProps<{
   /** The layout of `floorSnapshot`. */
   floorLayout: FloorLayout;
   floorSelection: FloorHit | null;
-  itemFilters: ItemFilters;
+  workItemFilters: WorkItemFilters;
   /** Shown on the silo instead of its rocket: what the selected feature released. */
   releasedCount: number | null;
 }>();
@@ -93,9 +93,9 @@ function nextFrame(): Promise<void> {
 
 function applyFilters(): void {
   floorScene?.setDimming(
-    (filteredItem) => !matchesFilters(filteredItem, props.itemFilters),
-    (filteredItems) => matchedCount(filteredItems, props.itemFilters),
-    (silo) => loadedCount(silo, props.itemFilters),
+    (filteredWorkItem) => !matchesFilters(filteredWorkItem, props.workItemFilters),
+    (filteredWorkItems) => matchedCount(filteredWorkItems, props.workItemFilters),
+    (silo) => loadedCount(silo, props.workItemFilters),
   );
 }
 
@@ -133,7 +133,7 @@ onMounted(async () => {
       lookAt: (x, y, pixelsPerTile) => floorScene?.lookAt(x, y, pixelsPerTile),
       glideViewToWholeFloor: () => floorScene?.glideViewToWholeFloor(),
       glideViewToWholeFactory: (factoryKey) => floorScene?.glideViewToWholeFactory(factoryKey),
-      stats: () => floorScene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, items: 0 },
+      stats: () => floorScene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, workItems: 0 },
     };
   }
   await nextFrame();
@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
 });
 
 watch(() => props.floorLayout, showLayout);
-watch(() => props.itemFilters, applyFilters, { deep: true });
+watch(() => props.workItemFilters, applyFilters, { deep: true });
 watch(
   () => props.releasedCount,
   (count) => floorScene?.setReleasedCount(count),

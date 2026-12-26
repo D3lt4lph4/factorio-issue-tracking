@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { StrayItem } from "../api/generated/StrayItem";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { lastTouched, oreSentence, oreTitle, spillSentence, spillTitle } from "./strayWords";
 
-const strayItem: StrayItem = {
+const strayWorkItem: StrayWorkItem = {
   work_item_id: 1,
   iid: 1,
   project_path: "group/project",
@@ -15,7 +15,7 @@ const strayItem: StrayItem = {
   updated_at: "2026-11-03T09:30:00Z",
 };
 
-describe("the words of spilled items", () => {
+describe("the words of spilled work items", () => {
   it("names the line they lie beside", () => {
     expect(spillTitle("Development")).toBe("Development · Spilled items");
   });
@@ -38,7 +38,7 @@ describe("the words of an ore patch", () => {
 });
 
 describe("lastTouched", () => {
-  it("gives the day the item was last touched", () => {
-    expect(lastTouched(strayItem)).toBe("Last touched 2026-11-03");
+  it("gives the day the work item was last touched", () => {
+    expect(lastTouched(strayWorkItem)).toBe("Last touched 2026-11-03");
   });
 });

@@ -207,7 +207,7 @@ try {
     // The pile waits left of the station, its centre line 1.1 tiles below the point given: hover the item nearest the entrance.
     await page.mouse.move(canvas.x + review.x - 72 * 2, canvas.y + review.y + 72 * 1.1 - 72 * 0.22);
     await page.waitForTimeout(200);
-    await shoot(page, "desktop-hover-item");
+    await shoot(page, "desktop-hover-work-item");
 
     await page.evaluate(() => window.issueFactoryFloor.lookAt(19, 11, 14));
     await page.waitForTimeout(300);
@@ -229,8 +229,8 @@ try {
     await page.waitForTimeout(1500);
     const floor = await page.evaluate(() => fetch("/api/floor").then((response) => response.json()));
     const station = (label) => floor.line_floors.flatMap((lineFloor) => lineFloor.station_floors).find((each) => each.step_label === label);
-    const crossing = station("technical::validation").floor_items[0];
-    const exiting = station("functional::validation").floor_items[0];
+    const crossing = station("technical::validation").floor_work_items[0];
+    const exiting = station("functional::validation").floor_work_items[0];
     const moves = [
       { id: crossing.work_item_id, forward: "array_replace(labels, 'technical::validation', 'dev::doing')", back: "array_replace(labels, 'dev::doing', 'technical::validation')" },
       { id: exiting.work_item_id, forward: "array_append(labels, 'functional::no-dev')", back: "array_remove(labels, 'functional::no-dev')" },
@@ -292,13 +292,13 @@ try {
           }),
       );
     console.log(`stress (300 items), whole floor: ${JSON.stringify(await measure())}`);
-    await shoot(page, "stress-300-items");
+    await shoot(page, "stress-300-work-items");
     await lookAtStorage(page, "development", 60);
     await shoot(page, "stress-storage-overflowing");
     await page.evaluate(() => window.issueFactoryFloor.lookAt(30, 12, 40));
     await page.waitForTimeout(500);
     console.log(`stress (300 items), detailed at 40 px per tile: ${JSON.stringify(await measure())}`);
-    await shoot(page, "stress-300-items-detailed");
+    await shoot(page, "stress-300-work-items-detailed");
     await context.close();
   }
 } finally {

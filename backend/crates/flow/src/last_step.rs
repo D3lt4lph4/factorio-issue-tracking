@@ -41,7 +41,7 @@ mod tests {
     use crate::test_fixtures::*;
 
     #[test]
-    fn a_closed_item_without_labels_was_last_at_the_step_added_last() {
+    fn a_closed_work_item_without_labels_was_last_at_the_step_added_last() {
         let floor_configuration = floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev")

@@ -36,21 +36,21 @@ export function stationExplanation(
   floorConfiguration: FloorConfiguration,
   { lineKey, step, stationFloor, storageFloor = null }: { lineKey: string; step: Step; stationFloor: StationFloor; storageFloor?: StorageFloor | null },
 ): string {
-  const inWorkItemCount = stationFloor.floor_items.filter((floorItem) => floorItem.item_place === "in_work").length;
-  const waitingItemCount = stationFloor.floor_items.length - inWorkItemCount;
+  const inWorkItemCount = stationFloor.floor_work_items.filter((floorWorkItem) => floorWorkItem.work_item_place === "in_work").length;
+  const waitingWorkItemCount = stationFloor.floor_work_items.length - inWorkItemCount;
   switch (stationFloor.station_state) {
     case "bottleneck":
-      return `It takes ${step.places} at a time and ${waitingItemCount} more are waiting. Everything before it backs up.`;
+      return `It takes ${step.places} at a time and ${waitingWorkItemCount} more are waiting. Everything before it backs up.`;
     case "blocked":
       return `Work finished here has nowhere to go: ${fullStationName(nextStep(floorConfiguration, { lineKey, stepLabel: step.label }))} is full.`;
     case "starved":
       return "Nothing is coming in. Look upstream for what holds the work back.";
     case "idle": {
-      const storedItemCount = storageFloor?.work_item_count ?? 0;
-      return `Nothing in work, although ${storageFloor?.name ?? "the storage"} holds ${storedItemCount} not started.`;
+      const storedWorkItemCount = storageFloor?.work_item_count ?? 0;
+      return `Nothing in work, although ${storageFloor?.name ?? "the storage"} holds ${storedWorkItemCount} not started.`;
     }
     case "running":
-      return `${inWorkItemCount} of ${step.places} places in use, ${waitingItemCount === 0 ? "nothing" : waitingItemCount} waiting on the belt.`;
+      return `${inWorkItemCount} of ${step.places} places in use, ${waitingWorkItemCount === 0 ? "nothing" : waitingWorkItemCount} waiting on the belt.`;
   }
 }
 

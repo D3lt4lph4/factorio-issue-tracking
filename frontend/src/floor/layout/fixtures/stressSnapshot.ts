@@ -2,24 +2,24 @@
 // with every configured storage holding as many again, which overflows it when its capacity is smaller.
 import type { AgeTone } from "../../../api/generated/AgeTone";
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
-import type { FloorItem } from "../../../api/generated/FloorItem";
+import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { StationState } from "../../../api/generated/StationState";
-import type { StoredItem } from "../../../api/generated/StoredItem";
+import type { StoredWorkItem } from "../../../api/generated/StoredWorkItem";
 
 const TONES: AgeTone[] = ["within", "within", "up_to_twice", "beyond"];
 
-function stationState(itemCount: number, waitingItemCount: number, places: number): StationState {
-  if (itemCount === 0) {
+function stationState(workItemCount: number, waitingWorkItemCount: number, places: number): StationState {
+  if (workItemCount === 0) {
     return "starved";
   }
-  return waitingItemCount >= places ? "bottleneck" : "running";
+  return waitingWorkItemCount >= places ? "bottleneck" : "running";
 }
 
 /** Items are dealt to the stations in turn, more to the later lines; each station's state follows from how many it holds. */
 export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 300): FloorSnapshot {
   const steps = floorConfiguration.lines.flatMap((line) => line.steps.map((step) => ({ line, step })));
-  const held = steps.map(() => [] as FloorItem[]);
+  const held = steps.map(() => [] as FloorWorkItem[]);
   for (let index = 0; index < count; index += 1) {
     const at = (index * 7 + Math.floor(index / steps.length)) % steps.length;
     const step = steps[at]!.step;
@@ -35,10 +35,10 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 3
       days_in_step: (index % 9) + 0.5,
       expected_days: step.expected_days,
       age_tone: TONES[index % TONES.length]!,
-      work_item_deadline_status: "none",
-      item_warnings: index % 11 === 0 ? [{ kind: "no_merge_request" }] : [],
-      item_place: held[at]!.length < step.places ? "in_work" : "waiting",
-      item_merge_requests: [],
+      work_item_deadline_status: "no_deadline",
+      work_item_warnings: index % 11 === 0 ? [{ kind: "no_merge_request" }] : [],
+      work_item_place: held[at]!.length < step.places ? "in_work" : "waiting",
+      work_item_merge_requests: [],
     });
   }
   let cursor = 0;
@@ -46,23 +46,23 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 3
     line_floors: floorConfiguration.lines.map((line) => ({
       key: line.key,
       station_floors: line.steps.map((step) => {
-        const floorItems = held[cursor]!;
+        const floorWorkItems = held[cursor]!;
         cursor += 1;
-        const waiting = Math.max(0, floorItems.length - step.places);
-        const currentStationState = stationState(floorItems.length, waiting, step.places);
+        const waiting = Math.max(0, floorWorkItems.length - step.places);
+        const currentStationState = stationState(floorWorkItems.length, waiting, step.places);
         return {
           step_label: step.label,
           station_state: currentStationState,
           belt_state: currentStationState === "bottleneck" ? "stopped" : "moving",
-          floor_items: floorItems,
-          work_item_count_lacking_requirement: floorItems.filter((item) => item.item_warnings.length > 0).length,
+          floor_work_items: floorWorkItems,
+          work_item_count_lacking_requirement: floorWorkItems.filter((workItem) => workItem.work_item_warnings.length > 0).length,
         };
       }),
       exit_counts: line.exits.map((exit) => ({ label: exit.label, work_item_count: 4 })),
       released_work_item_count: line.destination.kind === "ends_at" ? 40 : 0,
-      silo: { loading_rocket: null, loading_rocket_items: [], launched_rockets: [], closed_work_item_count: line.destination.kind === "ends_at" ? 40 : 0 },
-      spilled_items: [],
-      parked_tank_floors: line.parked.map((parkedTank) => ({ ...parkedTank, stray_items: [] })),
+      silo: { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: line.destination.kind === "ends_at" ? 40 : 0 },
+      spilled_work_items: [],
+      parked_tank_floors: line.parked.map((parkedTank) => ({ ...parkedTank, stray_work_items: [] })),
       storage_floor: line.storage
         ? {
             name: line.storage.name,
@@ -70,7 +70,7 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 3
             capacity: line.storage.capacity,
             work_item_count: count,
             overflowing: line.storage.capacity !== null && count > line.storage.capacity,
-            stored_items: Array.from({ length: count }, (_, index): StoredItem => ({
+            stored_work_items: Array.from({ length: count }, (_, index): StoredWorkItem => ({
               work_item_id: 200000 + index,
               iid: 2000 + index,
               project_path: "stress/project",
@@ -81,7 +81,7 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 3
               client_key: null,
               priority: index % 4 === 3 ? null : (index % 4) + 1,
               days_in_storage: index % 60,
-              item_warnings: [],
+              work_item_warnings: [],
             })),
           }
         : null,

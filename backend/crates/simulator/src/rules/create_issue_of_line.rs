@@ -17,7 +17,7 @@ pub struct NewIssueOfLine {
     pub created_at: DateTime<Utc>,
 }
 
-/// Creates the issue with a made-up title and schedule, and returns its id. It carries no label of the line yet; when
+/// Creates the issue with a made-up title and deadline, and returns its id. It carries no label of the line yet; when
 /// features are told by a label prefix, it carries the label of its feature.
 pub fn create_issue_of_line(
     world: &mut World,
@@ -45,7 +45,7 @@ pub fn create_issue_of_line(
         feature_index,
         created_at,
     });
-    world.schedule_issue(issue_id, created_at);
+    world.give_issue_deadline(issue_id, created_at);
     if let (Some(feature_index), FeatureSource::LabelPrefix { prefix }) =
         (feature_index, &gitlab_layout.feature_source)
     {

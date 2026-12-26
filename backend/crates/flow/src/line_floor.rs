@@ -1,19 +1,19 @@
 //! A line on the floor: its stations and everything that stands beside them.
 
 pub mod exit_count;
-pub mod floor_item;
-pub mod item_age;
-pub mod item_place;
-pub mod item_priority;
-pub mod item_warnings;
+pub mod floor_work_item;
 pub mod parked_tank_floor;
 pub mod silo;
 pub mod station_floor;
 pub mod station_load;
 pub mod station_state;
 pub mod storage_floor;
+pub mod work_item_age;
 pub mod work_item_at_step;
 pub mod work_item_deadline_status;
+pub mod work_item_place;
+pub mod work_item_priority;
+pub mod work_item_warnings;
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -24,7 +24,7 @@ use crate::line_floor::silo::{Silo, silo};
 use crate::line_floor::station_floor::{StationFloor, station_floors};
 use crate::line_floor::storage_floor::{StorageFloor, storage_floor};
 use crate::positioned_floor::PositionedFloor;
-use crate::stray_item::{StrayItem, stray_items};
+use crate::stray_work_item::{StrayWorkItem, stray_work_items};
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
@@ -40,7 +40,7 @@ pub struct LineFloor {
     pub silo: Silo,
     /// Open work items that fell off this line (its category and none of its labels, or one of its labels without its
     /// category), the longest untouched first.
-    pub spilled_items: Vec<StrayItem>,
+    pub spilled_work_items: Vec<StrayWorkItem>,
     /// One per parked tank of this line, in order.
     pub parked_tank_floors: Vec<ParkedFloor>,
     /// Items not started, before the first station; `None` when the line has no storage.
@@ -63,7 +63,7 @@ fn line_floor(positioned_floor: &PositionedFloor, line_index: usize) -> LineFloo
         exit_counts: exit_counts(positioned_floor, line_index),
         released_work_item_count: released_work_item_count(positioned_floor, line_index),
         silo: silo(positioned_floor, line_index),
-        spilled_items: spilled_items(positioned_floor, line_index),
+        spilled_work_items: spilled_work_items(positioned_floor, line_index),
         parked_tank_floors: parked_tank_floors(positioned_floor, line_index),
         storage_floor: storage_floor(positioned_floor, line_index),
     }
@@ -79,8 +79,8 @@ fn released_work_item_count(positioned_floor: &PositionedFloor, line_index: usiz
         .count() as u32
 }
 
-fn spilled_items(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<StrayItem> {
-    stray_items(
+fn spilled_work_items(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<StrayWorkItem> {
+    stray_work_items(
         positioned_floor
             .positioned_work_items
             .iter()
@@ -101,12 +101,12 @@ mod tests {
         floor_snapshot: &FloorSnapshot,
         line_index: usize,
     ) -> Vec<i64> {
-        work_item_ids(&floor_snapshot.line_floors[line_index].station_floors[0].floor_items)
+        work_item_ids(&floor_snapshot.line_floors[line_index].station_floors[0].floor_work_items)
     }
 
     /// Work items 1 and 3 carry a label of the line `dev` without its category, 2 and 4 with it; 5 is on a line without a
     /// category.
-    fn floor_of_items_with_or_without_category() -> FloorSnapshot {
+    fn floor_of_work_items_with_or_without_category() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_categories(),
             &synced_work_items(&[
@@ -120,37 +120,37 @@ mod tests {
     }
 
     #[test]
-    fn a_line_with_a_category_holds_only_the_items_carrying_it() {
-        let floor_snapshot = floor_of_items_with_or_without_category();
+    fn a_line_with_a_category_holds_only_the_work_items_carrying_it() {
+        let floor_snapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 1), vec![2]);
         let storage_floor = floor_snapshot.line_floors[1].storage_floor.as_ref();
         let storage_floor = storage_floor.unwrap();
         assert_eq!(storage_floor.work_item_count, 1);
-        assert_eq!(storage_floor.stored_items[0].work_item_id, 4);
+        assert_eq!(storage_floor.stored_work_items[0].work_item_id, 4);
     }
 
     #[test]
-    fn a_line_without_a_category_holds_an_item_by_its_step_label_alone() {
-        let floor_snapshot = floor_of_items_with_or_without_category();
+    fn a_line_without_a_category_holds_a_work_item_by_its_step_label_alone() {
+        let floor_snapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 2), vec![5]);
     }
 
     #[test]
-    fn an_item_with_a_label_of_a_line_without_its_category_is_spilled_beside_it() {
-        let floor_snapshot = floor_of_items_with_or_without_category();
+    fn a_work_item_with_a_label_of_a_line_without_its_category_is_spilled_beside_it() {
+        let floor_snapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![1, 3]);
         assert!(floor_snapshot.ore_patches.is_empty());
     }
 
     #[test]
-    fn the_spilled_items_count_as_on_no_line() {
-        let floor_snapshot = floor_of_items_with_or_without_category();
+    fn the_spilled_work_items_count_as_on_no_line() {
+        let floor_snapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(floor_snapshot.open_work_item_count, 5);
         assert_eq!(floor_snapshot.off_floor_work_item_count, 2);
     }
 
     /// Work items carrying the category `cat::dev`, among them one on its line, one closed and one of two categories.
-    fn floor_of_items_of_the_dev_category() -> FloorSnapshot {
+    fn floor_of_work_items_of_the_dev_category() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_categories(),
             &synced_work_items(&[
@@ -170,8 +170,8 @@ mod tests {
     }
 
     #[test]
-    fn an_open_item_of_a_line_category_with_none_of_its_labels_is_spilled_beside_it() {
-        let floor_snapshot = floor_of_items_of_the_dev_category();
+    fn an_open_work_item_of_a_line_category_with_none_of_its_labels_is_spilled_beside_it() {
+        let floor_snapshot = floor_of_work_items_of_the_dev_category();
         // The longest untouched first.
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![2, 1]);
         assert!(floor_snapshot.ore_patches.is_empty());
@@ -179,8 +179,8 @@ mod tests {
     }
 
     #[test]
-    fn an_item_of_two_categories_is_spilled_beside_the_first_line_in_file_order() {
-        let floor_snapshot = floor_of_items_of_the_dev_category();
+    fn a_work_item_of_two_categories_is_spilled_beside_the_first_line_in_file_order() {
+        let floor_snapshot = floor_of_work_items_of_the_dev_category();
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 0), vec![5]);
         assert!(spilled_work_item_ids(&floor_snapshot, 2).is_empty());
     }
@@ -208,7 +208,7 @@ mod tests {
     }
 
     #[test]
-    fn each_belt_of_a_shared_process_works_only_on_the_items_it_takes() {
+    fn each_belt_of_a_shared_process_works_only_on_the_work_items_it_takes() {
         let floor_snapshot = floor_of_support_belts();
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 0), vec![2]);
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 1), vec![1]);
@@ -216,7 +216,7 @@ mod tests {
     }
 
     #[test]
-    fn each_belt_of_a_shared_process_stores_only_the_items_it_takes() {
+    fn each_belt_of_a_shared_process_stores_only_the_work_items_it_takes() {
         let floor_snapshot = floor_of_support_belts();
         let stored_work_item_counts: Vec<u32> = floor_snapshot
             .line_floors
@@ -227,7 +227,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_is_spilled_beside_the_only_belt_that_takes_it() {
+    fn a_work_item_is_spilled_beside_the_only_belt_that_takes_it() {
         let floor_snapshot = floor_of_support_belts();
         assert!(spilled_work_item_ids(&floor_snapshot, 0).is_empty());
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![6]);
@@ -235,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_item_is_in_the_silo_of_the_belt_that_takes_it() {
+    fn a_closed_work_item_is_in_the_silo_of_the_belt_that_takes_it() {
         let closed_work_item_counts: Vec<u32> = floor_of_support_belts()
             .line_floors
             .iter()

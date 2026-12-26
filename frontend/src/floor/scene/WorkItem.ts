@@ -2,14 +2,14 @@
 // Drawn from textures made once per scene, so hundreds of items stay cheap; it can be dimmed, highlighted, and reused for another item after a reload.
 import { Container, Graphics, Rectangle, type Renderer, Sprite, type Texture } from "pixi.js";
 import type { AgeTone } from "../../api/generated/AgeTone";
-import { ITEM_SIZE } from "../layout/floorMeasures";
-import type { ItemLayout } from "../layout/line/lineLayout";
+import { WORK_ITEM_SIZE } from "../layout/floorMeasures";
+import type { WorkItemLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
-import { highlightColour, itemColour, selectionColour, shadeColour, shadowColour, TILE, toneColour } from "./floorPalette";
+import { highlightColour, workItemColour, selectionColour, shadeColour, shadowColour, TILE, toneColour } from "./floorPalette";
 import { mixedColour } from "./mixedColour";
 
 const DIMMED_ALPHA = 0.18;
-const SIZE = ITEM_SIZE * TILE;
+const SIZE = WORK_ITEM_SIZE * TILE;
 const CRATE_TEXTURE_PADDING = 5;
 const TEXTURE_PIXELS_PER_WORLD_PIXEL = 4;
 
@@ -58,7 +58,7 @@ const RING_CORNER_RADIUS = 5;
 const RING_THICKNESS = 2.5;
 const RING_TEXTURE_PADDING = 7;
 
-export interface ItemTextures {
+export interface WorkItemTextures {
   crate: Record<AgeTone, Texture>;
   warning: Texture;
   ring: Texture;
@@ -70,13 +70,13 @@ function render(renderer: Renderer, g: Graphics, size: number): Texture {
   return texture;
 }
 
-export function createItemTextures(renderer: Renderer): ItemTextures {
+export function createWorkItemTextures(renderer: Renderer): WorkItemTextures {
   const halfSize = SIZE / 2;
   const crate = (ageTone: AgeTone): Texture => {
     const colour = toneColour[ageTone];
     const g = new Graphics();
     g.roundRect(-halfSize + SHADOW_OFFSET_X, -halfSize + SHADOW_OFFSET_Y, SIZE, SIZE, CRATE_CORNER_RADIUS).fill({ color: shadowColour, alpha: SHADOW_OPACITY });
-    g.roundRect(-halfSize, -halfSize, SIZE, SIZE, CRATE_CORNER_RADIUS).fill(itemColour.edge);
+    g.roundRect(-halfSize, -halfSize, SIZE, SIZE, CRATE_CORNER_RADIUS).fill(workItemColour.edge);
     g.roundRect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, LID_CORNER_RADIUS).fill(colour);
     g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
       .fill(mixedColour(colour, { towards: highlightColour, share: TOP_BEVEL_LIGHT_SHARE }));
@@ -102,10 +102,10 @@ export function createItemTextures(renderer: Renderer): ItemTextures {
   const warning = new Graphics();
   warning
     .poly([0, WARNING_TRIANGLE_TOP_Y, WARNING_TRIANGLE_HALF_WIDTH, WARNING_TRIANGLE_BOTTOM_Y, -WARNING_TRIANGLE_HALF_WIDTH, WARNING_TRIANGLE_BOTTOM_Y])
-    .fill(itemColour.warning)
-    .stroke({ width: WARNING_TRIANGLE_EDGE_THICKNESS, color: itemColour.warningEdge, join: "round" });
-  warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_BAR_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_BAR_HEIGHT).fill(itemColour.warningEdge);
-  warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(itemColour.warningEdge);
+    .fill(workItemColour.warning)
+    .stroke({ width: WARNING_TRIANGLE_EDGE_THICKNESS, color: workItemColour.warningEdge, join: "round" });
+  warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_BAR_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_BAR_HEIGHT).fill(workItemColour.warningEdge);
+  warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(workItemColour.warningEdge);
 
   const ringSize = SIZE + 2 * RING_GAP_AROUND_CRATE;
   const ring = new Graphics()
@@ -119,41 +119,41 @@ export function createItemTextures(renderer: Renderer): ItemTextures {
   };
 }
 
-export function destroyItemTextures(itemTextures: ItemTextures): void {
-  for (const texture of [...Object.values(itemTextures.crate), itemTextures.warning, itemTextures.ring]) {
+export function destroyWorkItemTextures(workItemTextures: WorkItemTextures): void {
+  for (const texture of [...Object.values(workItemTextures.crate), workItemTextures.warning, workItemTextures.ring]) {
     texture.destroy(true);
   }
 }
 
-export class Item extends Container {
+export class WorkItem extends Container {
   private readonly crate: Sprite;
   private readonly warning: Sprite;
   private readonly ring: Sprite;
-  itemLayout!: ItemLayout;
+  workItemLayout!: WorkItemLayout;
 
-  constructor(itemLayout: ItemLayout, private readonly itemTextures: ItemTextures) {
+  constructor(workItemLayout: WorkItemLayout, private readonly workItemTextures: WorkItemTextures) {
     super();
-    this.crate = new Sprite({ texture: itemTextures.crate.within, anchor: CENTRE_ANCHOR_SHARE });
-    this.warning = new Sprite({ texture: itemTextures.warning, anchor: CENTRE_ANCHOR_SHARE });
+    this.crate = new Sprite({ texture: workItemTextures.crate.within, anchor: CENTRE_ANCHOR_SHARE });
+    this.warning = new Sprite({ texture: workItemTextures.warning, anchor: CENTRE_ANCHOR_SHARE });
     this.warning.position.set(SIZE / 2 - WARNING_INSET_WIDTH, -SIZE / 2 + WARNING_INSET_WIDTH);
-    this.ring = new Sprite({ texture: itemTextures.ring, anchor: CENTRE_ANCHOR_SHARE });
+    this.ring = new Sprite({ texture: workItemTextures.ring, anchor: CENTRE_ANCHOR_SHARE });
     this.ring.visible = false;
     this.addChild(this.crate, this.warning, this.ring);
-    this.update(itemLayout);
+    this.update(workItemLayout);
   }
 
   /** Takes on the work item and its spot; does not move the crate (the scene places or sends it). */
-  update(itemLayout: ItemLayout): void {
-    this.itemLayout = itemLayout;
-    this.crate.texture = this.itemTextures.crate[itemLayout.item.age_tone];
-    this.warning.visible = itemLayout.item.item_warnings.length > 0;
+  update(workItemLayout: WorkItemLayout): void {
+    this.workItemLayout = workItemLayout;
+    this.crate.texture = this.workItemTextures.crate[workItemLayout.workItem.age_tone];
+    this.warning.visible = workItemLayout.workItem.work_item_warnings.length > 0;
     this.scale.set(1);
     this.visible = true;
   }
 
   /** Puts the crate on its spot. */
   place(): void {
-    this.position.set(this.itemLayout.centre.x * TILE, this.itemLayout.centre.y * TILE);
+    this.position.set(this.workItemLayout.centre.x * TILE, this.workItemLayout.centre.y * TILE);
   }
 
   setDimmed(dimmed: boolean): void {

@@ -3,13 +3,13 @@ use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
 
 use crate::floor_snapshot::{FloorSnapshot, floor_snapshot};
-use crate::line_floor::floor_item::FloorItem;
-use crate::line_floor::silo::RocketItem;
-use crate::line_floor::storage_floor::StoredItem;
+use crate::line_floor::floor_work_item::FloorWorkItem;
+use crate::line_floor::silo::RocketWorkItem;
+use crate::line_floor::storage_floor::StoredWorkItem;
 use crate::positioned_floor::PositionedFloor;
 use crate::positioned_work_item::positioned_work_items;
 use crate::snapshot_period::SnapshotPeriod;
-use crate::stray_item::StrayItem;
+use crate::stray_work_item::StrayWorkItem;
 use crate::test_fixtures::{december, everything_until};
 use crate::work_item_with_history::work_items_with_history;
 
@@ -52,36 +52,36 @@ pub trait HasWorkItemId {
     fn work_item_id(&self) -> i64;
 }
 
-impl HasWorkItemId for FloorItem {
+impl HasWorkItemId for FloorWorkItem {
     fn work_item_id(&self) -> i64 {
         self.work_item_id
     }
 }
 
-impl HasWorkItemId for StoredItem {
+impl HasWorkItemId for StoredWorkItem {
     fn work_item_id(&self) -> i64 {
         self.work_item_id
     }
 }
 
-impl HasWorkItemId for StrayItem {
+impl HasWorkItemId for StrayWorkItem {
     fn work_item_id(&self) -> i64 {
         self.work_item_id
     }
 }
 
-impl HasWorkItemId for RocketItem {
+impl HasWorkItemId for RocketWorkItem {
     fn work_item_id(&self) -> i64 {
         self.work_item_id
     }
 }
 
 /// In the order listed.
-pub fn work_item_ids<T: HasWorkItemId>(listed_items: &[T]) -> Vec<i64> {
-    listed_items.iter().map(T::work_item_id).collect()
+pub fn work_item_ids<T: HasWorkItemId>(listed_work_items: &[T]) -> Vec<i64> {
+    listed_work_items.iter().map(T::work_item_id).collect()
 }
 
 /// Those spilled beside the line of that index.
 pub fn spilled_work_item_ids(floor_snapshot: &FloorSnapshot, line_index: usize) -> Vec<i64> {
-    work_item_ids(&floor_snapshot.line_floors[line_index].spilled_items)
+    work_item_ids(&floor_snapshot.line_floors[line_index].spilled_work_items)
 }

@@ -27,7 +27,7 @@ describe("stationExplanation", () => {
 
   it("names the line of the full station when it is another line", () => {
     const step = floorConfiguration.lines.find((line) => line.key === "bugs")!.steps[1]!;
-    const blocked = { step_label: step.label, station_state: "blocked" as const, belt_state: "moving" as const, floor_items: [], work_item_count_lacking_requirement: 0 };
+    const blocked = { step_label: step.label, station_state: "blocked" as const, belt_state: "moving" as const, floor_work_items: [], work_item_count_lacking_requirement: 0 };
     expect(stationExplanation(floorConfiguration, { lineKey: "bugs", step, stationFloor: blocked })).toBe("Work finished here has nowhere to go: Doing in Development is full.");
   });
 
@@ -37,7 +37,7 @@ describe("stationExplanation", () => {
 
   it("points to the storage for an idle station", () => {
     const step = floorConfiguration.lines[3]!.steps[0]!;
-    const idle = { step_label: step.label, station_state: "idle" as const, belt_state: "moving" as const, floor_items: [], work_item_count_lacking_requirement: 0 };
+    const idle = { step_label: step.label, station_state: "idle" as const, belt_state: "moving" as const, floor_work_items: [], work_item_count_lacking_requirement: 0 };
     const storageFloor = floorSnapshot.line_floors[3]!.storage_floor!;
     expect(stationExplanation(floorConfiguration, { lineKey: "development", step, stationFloor: idle, storageFloor })).toBe(
       `Nothing in work, although Backlog holds ${storageFloor.work_item_count} not started.`,

@@ -87,7 +87,7 @@ function changesMadeBy(scene: SceneWithoutRenderer, change: () => void): string[
 /** One hit of every kind of thing that can be selected, with a point of the floor (in tiles) where it is. */
 function selectableThings(floorLayout: FloorLayout): Record<string, { floorHit: FloorHit; point: Point }> {
   const station = floorLayout.stations[0]!;
-  const itemLayout = floorLayout.items[0]!;
+  const workItemLayout = floorLayout.workItems[0]!;
   const storage = floorLayout.storages[0]!;
   const rocketSilo = floorLayout.silos.find((silo) => silo.vehicle === "rocket")!;
   const trainPlatform = floorLayout.silos.find((silo) => silo.vehicle === "train")!;
@@ -97,7 +97,7 @@ function selectableThings(floorLayout: FloorLayout): Record<string, { floorHit: 
   const middleOf = ({ rect }: { rect: { x: number; y: number; w: number; h: number } }) => ({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 });
   return {
     station: { floorHit: { kind: "station", lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null }, point: { x: station.rect.x + 0.5, y: station.rect.y + 0.25 } },
-    workItem: { floorHit: { kind: "station", lineKey: itemLayout.lineKey, stepLabel: itemLayout.stepLabel, workItemId: itemLayout.item.work_item_id }, point: itemLayout.centre },
+    workItem: { floorHit: { kind: "station", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: workItemLayout.workItem.work_item_id }, point: workItemLayout.centre },
     storage: { floorHit: { kind: "storage", lineKey: storage.lineKey }, point: middleOf(storage) },
     rocketSilo: { floorHit: { kind: "silo", lineKey: rocketSilo.lineKey }, point: middleOf(rocketSilo) },
     trainPlatform: { floorHit: { kind: "silo", lineKey: trainPlatform.lineKey }, point: middleOf(trainPlatform) },
@@ -190,7 +190,7 @@ describe("the drawn floor against its recorded drawings", () => {
     { corner: "leftOfNarrowView", viewSize: { width: 200, height: 700 }, pointerPoint: { x: 100, y: 300 } },
   ])("keeps the card of a work item inside the view at the $corner as recorded", async ({ corner, viewSize, pointerPoint }) => {
     const floorLayout = layoutOf(withTroubledStations(threeFactories));
-    const { centre } = floorLayout.items[0]!;
+    const { centre } = floorLayout.workItems[0]!;
     const scene = await openedScene(floorLayout, { viewSize });
     const tilesFromPointer = { x: (viewSize.width / 2 - pointerPoint.x) / DETAILED_PIXELS_PER_TILE, y: (viewSize.height / 2 - pointerPoint.y) / DETAILED_PIXELS_PER_TILE };
     scene.floorScene.lookAt(centre.x + tilesFromPointer.x, centre.y + tilesFromPointer.y, DETAILED_PIXELS_PER_TILE);
@@ -279,12 +279,12 @@ describe("the moving floor against its recorded drawings", () => {
   it.each([400, 950, 1000])("draws a work item %s ms into leaving the floor in a second as recorded", async (elapsedMs) => {
     const floorLayout = layoutOf(sample);
     const scene = await openedScene(floorLayout, { reducedMotion: false });
-    const { item, centre } = floorLayout.items[0]!;
+    const { workItem, centre } = floorLayout.workItems[0]!;
     const chestPoint = { x: centre.x + 5, y: centre.y + 2 };
-    const travel: Travel = { workItemId: item.work_item_id, pathPoints: [centre, chestPoint], delayMs: 0, durationMs: 1000, leaves: true };
-    const layoutWithoutItem = { ...floorLayout, items: floorLayout.items.slice(1) };
+    const travel: Travel = { workItemId: workItem.work_item_id, pathPoints: [centre, chestPoint], delayMs: 0, durationMs: 1000, leaves: true };
+    const layoutWithoutWorkItem = { ...floorLayout, workItems: floorLayout.workItems.slice(1) };
     const changes = changesMadeBy(scene, () => {
-      scene.floorScene.show(layoutWithoutItem, planOf([travel]));
+      scene.floorScene.show(layoutWithoutWorkItem, planOf([travel]));
       scene.tick(elapsedMs);
     });
     expectAsRecorded(`leaving/after${elapsedMs}Ms`, changes);
@@ -406,12 +406,12 @@ describe("the view onto the floor against its recorded places", () => {
 
   it("a tap on a work item of the detailed floor selects it", async () => {
     const scene = await openedScene(threeFactoriesLayout);
-    const { item, centre } = threeFactoriesLayout.items[0]!;
+    const { workItem, centre } = threeFactoriesLayout.workItems[0]!;
     scene.floorScene.lookAt(centre.x, centre.y, DETAILED_PIXELS_PER_TILE);
     scene.tick(0);
     press(scene, 1, DESKTOP.width / 2, DESKTOP.height / 2);
     scene.dispatch("pointerup", { pointerId: 1, pointerType: "touch", clientX: DESKTOP.width / 2, clientY: DESKTOP.height / 2 });
-    expect(scene.reportedHits).toMatchObject([{ kind: "station", workItemId: item.work_item_id }]);
+    expect(scene.reportedHits).toMatchObject([{ kind: "station", workItemId: workItem.work_item_id }]);
   });
 
   it.each([

@@ -9,7 +9,7 @@ use crate::written_floor_configuration::WrittenStorage;
 /// The prefix of the priority label when the configuration names none.
 const DEFAULT_PRIORITY_PREFIX: &str = "priority::";
 
-/// A storage needs a name, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
+/// A storage needs a name, a label, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
 pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Validated<Storage> {
     let storage_place = ConfigurationPlace::line(line_key).key("storage");
     let mut placed_faults = vec![];
@@ -19,6 +19,15 @@ pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Val
                 line_key: line_key.to_string(),
             }
             .at(storage_place.clone().key("name")),
+        );
+    }
+    let label = Label::from(written_storage.label.as_str());
+    if label.is_blank() {
+        placed_faults.push(
+            ConfigurationFault::StorageWithoutLabel {
+                line_key: line_key.to_string(),
+            }
+            .at(storage_place.clone().key("label")),
         );
     }
     if written_storage.capacity == Some(0) {
@@ -42,7 +51,7 @@ pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Val
     sound_unless(placed_faults)?;
     Ok(Storage {
         name: written_storage.name.clone(),
-        label: Label::from(written_storage.label.as_str()),
+        label,
         capacity: written_storage.capacity,
         priority_prefix: written_storage
             .priority_prefix
@@ -106,6 +115,22 @@ mod tests {
             ConfigurationFault::StorageWithoutName { .. }
         ));
         assert!(configuration_fault.to_string().contains("`development`"));
+    }
+
+    #[test]
+    fn a_blank_label_is_refused_at_the_label() {
+        for blank_label in ["", "  "] {
+            let written_storage = WrittenStorage {
+                label: blank_label.to_string(),
+                ..written_storage()
+            };
+            let placed_fault =
+                validate_storage("development", &written_storage).only_placed_fault();
+            assert_eq!(
+                placed_fault.to_string(),
+                "lines.development.storage.label: the storage of line `development` has no label; write the GitLab label that puts a work item in it"
+            );
+        }
     }
 
     #[test]

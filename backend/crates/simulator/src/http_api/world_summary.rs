@@ -11,9 +11,9 @@ use crate::world::issue_position::{IssuePosition, position_of};
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct WorldSummary {
     pub advance_count: u32,
-    #[serde(rename = "open_items")]
+    #[serde(rename = "open_work_items")]
     pub open_issue_count: usize,
-    #[serde(rename = "closed_items")]
+    #[serde(rename = "closed_work_items")]
     pub closed_issue_count: usize,
     #[serde(rename = "features")]
     pub feature_count: usize,
@@ -40,7 +40,7 @@ pub struct LineSummary {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LabelCount {
     pub label: Label,
-    #[serde(rename = "items")]
+    #[serde(rename = "work_items")]
     pub issue_count: usize,
 }
 

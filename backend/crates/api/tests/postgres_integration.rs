@@ -531,7 +531,7 @@ async fn the_sample_floor_has_the_counts_of_the_mockup() {
 }
 
 #[tokio::test]
-async fn the_review_of_the_sample_floor_has_three_items_lacking_a_requirement() {
+async fn the_review_of_the_sample_floor_has_three_work_items_lacking_a_requirement() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
@@ -539,7 +539,10 @@ async fn the_review_of_the_sample_floor_has_three_items_lacking_a_requirement() 
     let floor = get_floor(&test_database).await;
     let review_station = &floor["line_floors"][3]["station_floors"][1];
     assert_eq!(review_station["step_label"], "dev::review");
-    assert_eq!(review_station["floor_items"].as_array().unwrap().len(), 7);
+    assert_eq!(
+        review_station["floor_work_items"].as_array().unwrap().len(),
+        7
+    );
     assert_eq!(review_station["work_item_count_lacking_requirement"], 3);
     test_database.drop_schema().await;
 }
@@ -553,7 +556,7 @@ async fn the_ages_on_the_sample_floor_are_relative_to_now() {
     let floor = get_floor(&test_database).await;
     // The oldest item of "doing" is about 11 working days in.
     let days_in_step =
-        floor["line_floors"][3]["station_floors"][0]["floor_items"][0]["days_in_step"]
+        floor["line_floors"][3]["station_floors"][0]["floor_work_items"][0]["days_in_step"]
             .as_f64()
             .unwrap();
     assert!(days_in_step > 10.0 && days_in_step < 12.0, "{days_in_step}");
@@ -570,7 +573,7 @@ async fn the_storage_of_the_sample_floor_shows_the_highest_priority_first() {
     let storage_floor = &floor["line_floors"][3]["storage_floor"];
     assert_eq!(storage_floor["work_item_count"], 40);
     assert_eq!(storage_floor["capacity"], 150);
-    assert_eq!(storage_floor["stored_items"][0]["priority"], 1);
+    assert_eq!(storage_floor["stored_work_items"][0]["priority"], 1);
     test_database.drop_schema().await;
 }
 
@@ -630,7 +633,7 @@ async fn save_released_work_items(test_database: &TestDatabase) -> IterationsAro
 }
 
 #[tokio::test]
-async fn the_loading_rocket_carries_the_items_released_in_the_current_iteration() {
+async fn the_loading_rocket_carries_the_work_items_released_in_the_current_iteration() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
@@ -648,7 +651,10 @@ async fn the_loading_rocket_carries_the_items_released_in_the_current_iteration(
             "work_item_count": 2,
         })
     );
-    assert_eq!(silo["loading_rocket_items"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        silo["loading_rocket_work_items"].as_array().unwrap().len(),
+        2
+    );
     test_database.drop_schema().await;
 }
 
@@ -672,7 +678,7 @@ async fn the_rocket_of_the_previous_iteration_is_launched() {
 }
 
 #[tokio::test]
-async fn each_line_counts_the_items_closed_on_it() {
+async fn each_line_counts_the_work_items_closed_on_it() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
@@ -801,27 +807,27 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
     get_json_of(test_database, &written_floor_configuration, "/api/floor").await
 }
 
-fn work_item_ids(item_list: &Value) -> Vec<i64> {
-    item_list
+fn work_item_ids(work_item_list: &Value) -> Vec<i64> {
+    work_item_list
         .as_array()
         .unwrap()
         .iter()
-        .map(|floor_item| floor_item["work_item_id"].as_i64().unwrap())
+        .map(|floor_work_item| floor_work_item["work_item_id"].as_i64().unwrap())
         .collect()
 }
 
 #[tokio::test]
-async fn the_floor_shows_the_spilled_items_beside_their_line() {
+async fn the_floor_shows_the_spilled_work_items_beside_their_line() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
     let floor = get_floor_with_ore(&test_database).await;
     let development_floor = &floor["line_floors"][3];
     assert_eq!(
-        work_item_ids(&development_floor["station_floors"][0]["floor_items"]),
+        work_item_ids(&development_floor["station_floors"][0]["floor_work_items"]),
         [5]
     );
-    let mut spilled_work_item_ids = work_item_ids(&development_floor["spilled_items"]);
+    let mut spilled_work_item_ids = work_item_ids(&development_floor["spilled_work_items"]);
     spilled_work_item_ids.sort();
     assert_eq!(spilled_work_item_ids, [1, 2]);
     test_database.drop_schema().await;
@@ -841,7 +847,7 @@ async fn the_floor_shows_the_ore_when_the_configuration_asks_for_it() {
 }
 
 #[tokio::test]
-async fn the_spilled_items_count_as_off_the_floor_like_the_ore() {
+async fn the_spilled_work_items_count_as_off_the_floor_like_the_ore() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
@@ -872,7 +878,7 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
 }
 
 /// The floor with one work item, of priority 2, in the storage of the development line.
-async fn get_floor_with_a_stored_item(test_database: &TestDatabase) -> Value {
+async fn get_floor_with_a_stored_work_item(test_database: &TestDatabase) -> Value {
     let mut synced_work_item = synced_work_item_of(9);
     synced_work_item.work_item.labels =
         vec![Label::from("dev::backlog"), Label::from("priority::2")];
@@ -886,11 +892,11 @@ async fn a_work_item_carrying_only_the_storage_label_is_stored_on_the_floor() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
-    let floor = get_floor_with_a_stored_item(&test_database).await;
+    let floor = get_floor_with_a_stored_work_item(&test_database).await;
     let storage_floor = &floor["line_floors"][3]["storage_floor"];
     assert_eq!(storage_floor["work_item_count"], 1);
-    assert_eq!(storage_floor["stored_items"][0]["work_item_id"], 9);
-    assert_eq!(storage_floor["stored_items"][0]["priority"], 2);
+    assert_eq!(storage_floor["stored_work_items"][0]["work_item_id"], 9);
+    assert_eq!(storage_floor["stored_work_items"][0]["priority"], 2);
     test_database.drop_schema().await;
 }
 
@@ -899,7 +905,7 @@ async fn a_stored_work_item_is_on_the_floor_but_not_started() {
     let Some(test_database) = TestDatabase::create().await else {
         return;
     };
-    let floor = get_floor_with_a_stored_item(&test_database).await;
+    let floor = get_floor_with_a_stored_work_item(&test_database).await;
     assert_eq!(
         floor["line_floors"][3]["station_floors"][0]["station_state"],
         "idle"

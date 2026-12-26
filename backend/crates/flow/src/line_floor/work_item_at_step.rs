@@ -2,9 +2,9 @@
 
 use chrono::{DateTime, Utc};
 
-use crate::item_position::ItemPosition;
 use crate::positioned_floor::PositionedFloor;
 use crate::step_address::StepAddress;
+use crate::work_item_position::WorkItemPosition;
 use crate::work_item_with_history::WorkItemWithHistory;
 use crate::working_days::working_days_between;
 
@@ -33,21 +33,21 @@ pub fn work_items_at_step<'a>(
     positioned_floor
         .positioned_work_items
         .iter()
-        .filter_map(
-            move |positioned_work_item| match positioned_work_item.open_item_position() {
-                Some(ItemPosition::AtStep {
-                    step_address: item_step_address,
+        .filter_map(move |positioned_work_item| {
+            match positioned_work_item.open_work_item_position() {
+                Some(WorkItemPosition::AtStep {
+                    step_address: work_item_step_address,
                     entered_at,
                     several_steps,
-                }) if item_step_address == step_address => Some(WorkItemAtStep {
+                }) if work_item_step_address == step_address => Some(WorkItemAtStep {
                     work_item_with_history: &positioned_work_item.work_item_with_history,
                     step_address,
                     entered_at,
                     several_steps,
                 }),
                 _ => None,
-            },
-        )
+            }
+        })
 }
 
 #[cfg(test)]

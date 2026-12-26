@@ -29,10 +29,10 @@ const siloDescription = computed(() => {
     title: `${line.name} · ${placeName}`,
     launchesHeading: shipsByTrain ? "Earlier departures" : "Earlier launches",
     headline: siloHeadline(lineFloor.silo, lineFloor.silo.closed_work_item_count),
-    listedWorkItems: lineFloor.silo.loading_rocket_items.map((rocketItem) => ({
-      workItem: rocketItem,
-      assignees: rocketItem.assignees.length > 0 ? rocketItem.assignees.join(", ") : "Unassigned",
-      releasedOnText: `Released ${dayAndMonth(rocketItem.closed_at)}`,
+    listedWorkItems: lineFloor.silo.loading_rocket_work_items.map((rocketWorkItem) => ({
+      workItem: rocketWorkItem,
+      assignees: rocketWorkItem.assignees.length > 0 ? rocketWorkItem.assignees.join(", ") : "Unassigned",
+      releasedOnText: `Released ${dayAndMonth(rocketWorkItem.closed_at)}`,
     })),
     launches: launchLines(lineFloor.silo, shipsByTrain ? "Departed" : "Launched"),
     totalSentence: `${lineFloor.silo.closed_work_item_count} in all.`,
@@ -47,7 +47,7 @@ const siloDescription = computed(() => {
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
     <p class="headline">{{ siloDescription.headline }}</p>
-    <ul class="items">
+    <ul class="work-items">
       <li v-for="listedWorkItem in siloDescription.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
           <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
@@ -120,14 +120,14 @@ h3 {
   color: var(--text-soft);
 }
 
-.items,
+.work-items,
 .launches {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.items > li {
+.work-items > li {
   display: flex;
   flex-direction: column;
   gap: 5px;

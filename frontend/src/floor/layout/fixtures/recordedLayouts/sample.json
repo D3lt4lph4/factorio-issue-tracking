@@ -321,7 +321,7 @@
     "step_label": "functional::draft",
     "station_state": "running",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000298,
       "iid": 298,
@@ -339,9 +339,9 @@
       "expected_days": 5,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000305,
@@ -360,9 +360,9 @@
       "expected_days": 5,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -399,7 +399,7 @@
     "step_label": "functional::validation",
     "station_state": "running",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000301,
       "iid": 301,
@@ -417,9 +417,9 @@
       "expected_days": 3,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -456,7 +456,7 @@
     "step_label": "technical::draft",
     "station_state": "running",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000294,
       "iid": 294,
@@ -474,9 +474,9 @@
       "expected_days": 4,
       "age_tone": "up_to_twice",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000292,
@@ -495,9 +495,9 @@
       "expected_days": 4,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -534,7 +534,7 @@
     "step_label": "technical::validation",
     "station_state": "running",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000290,
       "iid": 290,
@@ -552,9 +552,9 @@
       "expected_days": 3,
       "age_tone": "beyond",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000288,
@@ -573,9 +573,9 @@
       "expected_days": 3,
       "age_tone": "up_to_twice",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000286,
@@ -594,9 +594,9 @@
       "expected_days": 3,
       "age_tone": "up_to_twice",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "waiting",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "waiting",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -633,7 +633,7 @@
     "step_label": "bug::triage",
     "station_state": "starved",
     "belt_state": "moving",
-    "floor_items": [],
+    "floor_work_items": [],
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
@@ -668,7 +668,7 @@
     "step_label": "bug::analysis",
     "station_state": "running",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000409,
       "iid": 409,
@@ -684,9 +684,9 @@
       "expected_days": 2,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -723,7 +723,7 @@
     "step_label": "dev::doing",
     "station_state": "blocked",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000219,
       "iid": 219,
@@ -741,9 +741,9 @@
       "expected_days": 4,
       "age_tone": "beyond",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000236,
@@ -762,9 +762,9 @@
       "expected_days": 4,
       "age_tone": "beyond",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000225,
@@ -783,9 +783,9 @@
       "expected_days": 4,
       "age_tone": "up_to_twice",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000214,
@@ -804,9 +804,9 @@
       "expected_days": 4,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000231,
@@ -825,9 +825,9 @@
       "expected_days": 4,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "waiting",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "waiting",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000222,
@@ -846,9 +846,9 @@
       "expected_days": 4,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "waiting",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "waiting",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -896,7 +896,7 @@
     "step_label": "dev::review",
     "station_state": "bottleneck",
     "belt_state": "stopped",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000207,
       "iid": 207,
@@ -914,14 +914,14 @@
       "expected_days": 2,
       "age_tone": "beyond",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [
+      "work_item_warnings": [
        {
         "kind": "no_reviewer",
         "repository": "sample-group/connectors"
        }
       ],
-      "item_place": "in_work",
-      "item_merge_requests": [
+      "work_item_place": "in_work",
+      "work_item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/1",
@@ -953,9 +953,9 @@
       "expected_days": 2,
       "age_tone": "beyond",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": [
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": [
        {
         "repository": "sample-group/web",
         "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/4",
@@ -982,14 +982,14 @@
       "expected_days": 2,
       "age_tone": "up_to_twice",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [
+      "work_item_warnings": [
        {
         "kind": "no_reviewer",
         "repository": "sample-group/web"
        }
       ],
-      "item_place": "waiting",
-      "item_merge_requests": [
+      "work_item_place": "waiting",
+      "work_item_merge_requests": [
        {
         "repository": "sample-group/web",
         "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/5",
@@ -1014,9 +1014,9 @@
       "expected_days": 2,
       "age_tone": "up_to_twice",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "waiting",
-      "item_merge_requests": [
+      "work_item_warnings": [],
+      "work_item_place": "waiting",
+      "work_item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/6",
@@ -1050,9 +1050,9 @@
       "expected_days": 2,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "waiting",
-      "item_merge_requests": [
+      "work_item_warnings": [],
+      "work_item_place": "waiting",
+      "work_item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/8",
@@ -1079,13 +1079,13 @@
       "expected_days": 2,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [
+      "work_item_warnings": [
        {
         "kind": "no_merge_request"
        }
       ],
-      "item_place": "waiting",
-      "item_merge_requests": []
+      "work_item_place": "waiting",
+      "work_item_merge_requests": []
      },
      {
       "work_item_id": 9000000211,
@@ -1104,9 +1104,9 @@
       "expected_days": 2,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "waiting",
-      "item_merge_requests": [
+      "work_item_warnings": [],
+      "work_item_place": "waiting",
+      "work_item_merge_requests": [
        {
         "repository": "sample-group/api",
         "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/3",
@@ -1151,7 +1151,7 @@
     "step_label": "dev::test",
     "station_state": "running",
     "belt_state": "moving",
-    "floor_items": [
+    "floor_work_items": [
      {
       "work_item_id": 9000000198,
       "iid": 198,
@@ -1169,9 +1169,9 @@
       "expected_days": 2,
       "age_tone": "within",
       "work_item_deadline_status": "on_track",
-      "item_warnings": [],
-      "item_place": "in_work",
-      "item_merge_requests": []
+      "work_item_warnings": [],
+      "work_item_place": "in_work",
+      "work_item_merge_requests": []
      }
     ],
     "work_item_count_lacking_requirement": 0
@@ -1208,7 +1208,7 @@
     "step_label": "dev::release",
     "station_state": "starved",
     "belt_state": "moving",
-    "floor_items": [],
+    "floor_work_items": [],
     "work_item_count_lacking_requirement": 0
    },
    "rect": {
@@ -1225,9 +1225,9 @@
    ]
   }
  ],
- "items": [
+ "workItems": [
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000298,
     "iid": 298,
     "project_path": "sample-group/connectors",
@@ -1244,9 +1244,9 @@
     "expected_days": 5,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "functional",
    "stepLabel": "functional::draft",
@@ -1257,7 +1257,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000305,
     "iid": 305,
     "project_path": "sample-group/connectors",
@@ -1274,9 +1274,9 @@
     "expected_days": 5,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "functional",
    "stepLabel": "functional::draft",
@@ -1287,7 +1287,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000301,
     "iid": 301,
     "project_path": "sample-group/connectors",
@@ -1304,9 +1304,9 @@
     "expected_days": 3,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "functional",
    "stepLabel": "functional::validation",
@@ -1317,7 +1317,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000294,
     "iid": 294,
     "project_path": "sample-group/connectors",
@@ -1334,9 +1334,9 @@
     "expected_days": 4,
     "age_tone": "up_to_twice",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::draft",
@@ -1347,7 +1347,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000292,
     "iid": 292,
     "project_path": "sample-group/connectors",
@@ -1364,9 +1364,9 @@
     "expected_days": 4,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::draft",
@@ -1377,7 +1377,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000286,
     "iid": 286,
     "project_path": "sample-group/connectors",
@@ -1394,9 +1394,9 @@
     "expected_days": 3,
     "age_tone": "up_to_twice",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "waiting",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "waiting",
+    "work_item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::validation",
@@ -1407,7 +1407,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000290,
     "iid": 290,
     "project_path": "sample-group/connectors",
@@ -1424,9 +1424,9 @@
     "expected_days": 3,
     "age_tone": "beyond",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::validation",
@@ -1437,7 +1437,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000288,
     "iid": 288,
     "project_path": "sample-group/connectors",
@@ -1454,9 +1454,9 @@
     "expected_days": 3,
     "age_tone": "up_to_twice",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "technical",
    "stepLabel": "technical::validation",
@@ -1467,7 +1467,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000409,
     "iid": 409,
     "project_path": "sample-group/connectors",
@@ -1482,9 +1482,9 @@
     "expected_days": 2,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "bugs",
    "stepLabel": "bug::analysis",
@@ -1495,7 +1495,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000231,
     "iid": 231,
     "project_path": "sample-group/connectors",
@@ -1512,9 +1512,9 @@
     "expected_days": 4,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "waiting",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "waiting",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1525,7 +1525,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000222,
     "iid": 222,
     "project_path": "sample-group/connectors",
@@ -1542,9 +1542,9 @@
     "expected_days": 4,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "waiting",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "waiting",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1555,7 +1555,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000219,
     "iid": 219,
     "project_path": "sample-group/connectors",
@@ -1572,9 +1572,9 @@
     "expected_days": 4,
     "age_tone": "beyond",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1585,7 +1585,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000236,
     "iid": 236,
     "project_path": "sample-group/connectors",
@@ -1602,9 +1602,9 @@
     "expected_days": 4,
     "age_tone": "beyond",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1615,7 +1615,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000225,
     "iid": 225,
     "project_path": "sample-group/connectors",
@@ -1632,9 +1632,9 @@
     "expected_days": 4,
     "age_tone": "up_to_twice",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1645,7 +1645,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000214,
     "iid": 214,
     "project_path": "sample-group/connectors",
@@ -1662,9 +1662,9 @@
     "expected_days": 4,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::doing",
@@ -1675,7 +1675,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000205,
     "iid": 205,
     "project_path": "sample-group/connectors",
@@ -1692,14 +1692,14 @@
     "expected_days": 2,
     "age_tone": "up_to_twice",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [
+    "work_item_warnings": [
      {
       "kind": "no_reviewer",
       "repository": "sample-group/web"
      }
     ],
-    "item_place": "waiting",
-    "item_merge_requests": [
+    "work_item_place": "waiting",
+    "work_item_merge_requests": [
      {
       "repository": "sample-group/web",
       "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/5",
@@ -1716,7 +1716,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000209,
     "iid": 209,
     "project_path": "sample-group/connectors",
@@ -1733,9 +1733,9 @@
     "expected_days": 2,
     "age_tone": "up_to_twice",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "waiting",
-    "item_merge_requests": [
+    "work_item_warnings": [],
+    "work_item_place": "waiting",
+    "work_item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/6",
@@ -1761,7 +1761,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000212,
     "iid": 212,
     "project_path": "sample-group/connectors",
@@ -1778,9 +1778,9 @@
     "expected_days": 2,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "waiting",
-    "item_merge_requests": [
+    "work_item_warnings": [],
+    "work_item_place": "waiting",
+    "work_item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/8",
@@ -1799,7 +1799,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000213,
     "iid": 213,
     "project_path": "sample-group/connectors",
@@ -1816,13 +1816,13 @@
     "expected_days": 2,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [
+    "work_item_warnings": [
      {
       "kind": "no_merge_request"
      }
     ],
-    "item_place": "waiting",
-    "item_merge_requests": []
+    "work_item_place": "waiting",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::review",
@@ -1833,7 +1833,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000211,
     "iid": 211,
     "project_path": "sample-group/connectors",
@@ -1850,9 +1850,9 @@
     "expected_days": 2,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "waiting",
-    "item_merge_requests": [
+    "work_item_warnings": [],
+    "work_item_place": "waiting",
+    "work_item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/3",
@@ -1871,7 +1871,7 @@
    "on": "belt"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000207,
     "iid": 207,
     "project_path": "sample-group/connectors",
@@ -1888,14 +1888,14 @@
     "expected_days": 2,
     "age_tone": "beyond",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [
+    "work_item_warnings": [
      {
       "kind": "no_reviewer",
       "repository": "sample-group/connectors"
      }
     ],
-    "item_place": "in_work",
-    "item_merge_requests": [
+    "work_item_place": "in_work",
+    "work_item_merge_requests": [
      {
       "repository": "sample-group/api",
       "web_url": "https://gitlab.example/sample-group/api/-/merge_requests/1",
@@ -1919,7 +1919,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000203,
     "iid": 203,
     "project_path": "sample-group/connectors",
@@ -1936,9 +1936,9 @@
     "expected_days": 2,
     "age_tone": "beyond",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": [
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": [
      {
       "repository": "sample-group/web",
       "web_url": "https://gitlab.example/sample-group/web/-/merge_requests/4",
@@ -1957,7 +1957,7 @@
    "on": "station"
   },
   {
-   "item": {
+   "workItem": {
     "work_item_id": 9000000198,
     "iid": 198,
     "project_path": "sample-group/connectors",
@@ -1974,9 +1974,9 @@
     "expected_days": 2,
     "age_tone": "within",
     "work_item_deadline_status": "on_track",
-    "item_warnings": [],
-    "item_place": "in_work",
-    "item_merge_requests": []
+    "work_item_warnings": [],
+    "work_item_place": "in_work",
+    "work_item_merge_requests": []
    },
    "lineKey": "development",
    "stepLabel": "dev::test",
@@ -2063,7 +2063,7 @@
      "due_date": "2026-12-19",
      "work_item_count": 0
     },
-    "loading_rocket_items": [],
+    "loading_rocket_work_items": [],
     "launched_rockets": [],
     "closed_work_item_count": 0
    }
@@ -2088,7 +2088,7 @@
      "due_date": "2026-12-19",
      "work_item_count": 0
     },
-    "loading_rocket_items": [],
+    "loading_rocket_work_items": [],
     "launched_rockets": [],
     "closed_work_item_count": 0
    }
@@ -2113,7 +2113,7 @@
      "due_date": "2026-12-19",
      "work_item_count": 0
     },
-    "loading_rocket_items": [],
+    "loading_rocket_work_items": [],
     "launched_rockets": [],
     "closed_work_item_count": 0
    }
@@ -2138,7 +2138,7 @@
      "due_date": "2026-12-19",
      "work_item_count": 2
     },
-    "loading_rocket_items": [],
+    "loading_rocket_work_items": [],
     "launched_rockets": [
      {
       "title": "",
@@ -2163,7 +2163,7 @@
     "capacity": 150,
     "work_item_count": 40,
     "overflowing": false,
-    "stored_items": [
+    "stored_work_items": [
      {
       "work_item_id": 9000000501,
       "iid": 501,
@@ -2177,7 +2177,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 39.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000506,
@@ -2192,7 +2192,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 29.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000521,
@@ -2207,7 +2207,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 28.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000526,
@@ -2222,7 +2222,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 23.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000503,
@@ -2237,7 +2237,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 21.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000502,
@@ -2254,7 +2254,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 11.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000535,
@@ -2269,7 +2269,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 10.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000511,
@@ -2286,7 +2286,7 @@
       "client_key": null,
       "priority": 1,
       "days_in_storage": 8.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000515,
@@ -2301,7 +2301,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 49.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000539,
@@ -2316,7 +2316,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 37.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000513,
@@ -2331,7 +2331,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 36.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000528,
@@ -2346,7 +2346,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 34.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000509,
@@ -2361,7 +2361,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 25.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000529,
@@ -2376,7 +2376,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 18.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000507,
@@ -2391,7 +2391,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 17.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000533,
@@ -2406,7 +2406,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 15.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000525,
@@ -2421,7 +2421,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 12.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000505,
@@ -2438,7 +2438,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 7.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000520,
@@ -2453,7 +2453,7 @@
       "client_key": null,
       "priority": 2,
       "days_in_storage": 5.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000527,
@@ -2466,7 +2466,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 74.12774305555556,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000508,
@@ -2479,7 +2479,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 69.12774305555556,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000532,
@@ -2494,7 +2494,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 60.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000504,
@@ -2509,7 +2509,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 54.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000512,
@@ -2524,7 +2524,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 43.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000523,
@@ -2539,7 +2539,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 40.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000518,
@@ -2554,7 +2554,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 32.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000537,
@@ -2569,7 +2569,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 30.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000517,
@@ -2584,7 +2584,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 20.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000540,
@@ -2597,7 +2597,7 @@
       "client_key": null,
       "priority": 3,
       "days_in_storage": 19.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000534,
@@ -2610,7 +2610,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 89.12774305555556,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000516,
@@ -2623,7 +2623,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 79.12774305555556,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000524,
@@ -2638,7 +2638,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 65.12774305555556,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000510,
@@ -2653,7 +2653,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 63.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000522,
@@ -2668,7 +2668,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 57.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000538,
@@ -2683,7 +2683,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 56.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000530,
@@ -2698,7 +2698,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 51.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000519,
@@ -2713,7 +2713,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 46.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000536,
@@ -2728,7 +2728,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 42.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000531,
@@ -2743,7 +2743,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 26.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      },
      {
       "work_item_id": 9000000514,
@@ -2758,7 +2758,7 @@
       "client_key": null,
       "priority": null,
       "days_in_storage": 14.127743055555555,
-      "item_warnings": []
+      "work_item_warnings": []
      }
     ]
    },

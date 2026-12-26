@@ -9,7 +9,7 @@ import { closeConfiguration, configurationIsOpened, openConfiguration } from "..
 import FeatureCards from "../feature/FeatureCards.vue";
 import { openWorkItemCountWithoutFeature } from "../feature/featureCounts";
 import { selectedFeature } from "../feature/selectedFeature";
-import type { ItemFilters } from "../floor/dimming";
+import type { WorkItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
 import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openCounts } from "../floor/filteredCounts";
@@ -28,7 +28,7 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const itemFilters = computed<ItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
+const workItemFilters = computed<WorkItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
 
 const releasedCount = computed(() => {
   const featureProgress = loadedFloorSnapshot.value?.feature_progresses.find((candidate) => candidate.feature_id === selectedFeature.value);
@@ -100,7 +100,7 @@ if (import.meta.env.DEV) {
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(openCounts(loadedFloorSnapshot, itemFilters), filterName(loadedFloorSnapshot, loadedFloorConfiguration.clients, itemFilters)) }}</p>
+      <p class="open-summary">{{ openSummary(openCounts(loadedFloorSnapshot, workItemFilters), filterName(loadedFloorSnapshot, loadedFloorConfiguration.clients, workItemFilters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor
@@ -109,7 +109,7 @@ if (import.meta.env.DEV) {
         :floor-snapshot="loadedFloorSnapshot"
         :floor-layout="loadedFloorLayout"
         :floor-selection="floorSelection"
-        :item-filters="itemFilters"
+        :work-item-filters="workItemFilters"
         :released-count="releasedCount"
         @select="select"
       />
@@ -119,7 +119,7 @@ if (import.meta.env.DEV) {
         :floor-configuration="loadedFloorConfiguration"
         :floor-snapshot="loadedFloorSnapshot"
         :station-selection="selectedStation"
-        :item-filters="itemFilters"
+        :work-item-filters="workItemFilters"
         @close="selectedStation = null"
       />
       <StoragePanel
@@ -128,7 +128,7 @@ if (import.meta.env.DEV) {
         :floor-configuration="loadedFloorConfiguration"
         :floor-snapshot="loadedFloorSnapshot"
         :storage-selection="selectedStorage"
-        :item-filters="itemFilters"
+        :work-item-filters="workItemFilters"
         @close="selectedStorage = null"
       />
       <SiloPanel
@@ -143,7 +143,7 @@ if (import.meta.env.DEV) {
         v-else-if="selectedStray"
         class="panel"
         :floor-configuration="loadedFloorConfiguration"
-        :item-filters="itemFilters"
+        :work-item-filters="workItemFilters"
         :floor-snapshot="loadedFloorSnapshot"
         :stray-selection="selectedStray"
         @close="selectedStray = null"

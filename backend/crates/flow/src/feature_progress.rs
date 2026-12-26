@@ -6,11 +6,11 @@ use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::item_position::ItemPosition;
 use crate::line_floor::LineFloor;
-use crate::line_floor::floor_item::FloorItem;
-use crate::line_floor::item_age::{AgeTone, ItemAge};
+use crate::line_floor::floor_work_item::FloorWorkItem;
+use crate::line_floor::work_item_age::{AgeTone, WorkItemAge};
 use crate::positioned_work_item::PositionedWorkItem;
+use crate::work_item_position::WorkItemPosition;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
@@ -84,8 +84,8 @@ fn open_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u3
         .iter()
         .filter(|positioned_member_work_item| {
             matches!(
-                positioned_member_work_item.open_item_position(),
-                Some(ItemPosition::AtStep { .. })
+                positioned_member_work_item.open_work_item_position(),
+                Some(WorkItemPosition::AtStep { .. })
             )
         })
         .count() as u32;
@@ -98,11 +98,11 @@ fn not_started_member_count(positioned_member_work_items: &[&PositionedWorkItem]
         .iter()
         .filter(|positioned_member_work_item| {
             matches!(
-                positioned_member_work_item.open_item_position(),
+                positioned_member_work_item.open_work_item_position(),
                 Some(
-                    ItemPosition::InStorage { .. }
-                        | ItemPosition::Parked { .. }
-                        | ItemPosition::OffFloor
+                    WorkItemPosition::InStorage { .. }
+                        | WorkItemPosition::Parked { .. }
+                        | WorkItemPosition::OffFloor
                 )
             )
         })
@@ -113,16 +113,16 @@ fn not_started_member_count(positioned_member_work_items: &[&PositionedWorkItem]
 struct MemberAtStep<'a> {
     line_key: &'a str,
     step_label: &'a Label,
-    floor_item: &'a FloorItem,
+    floor_work_item: &'a FloorWorkItem,
 }
 
 impl MemberAtStep<'_> {
     fn times_expected(&self) -> f64 {
-        let item_age = ItemAge {
-            days_in_step: self.floor_item.days_in_step,
-            expected_days: self.floor_item.expected_days,
+        let work_item_age = WorkItemAge {
+            days_in_step: self.floor_work_item.days_in_step,
+            expected_days: self.floor_work_item.expected_days,
         };
-        item_age.times_expected()
+        work_item_age.times_expected()
     }
 }
 
@@ -132,7 +132,7 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
     let members_at_steps = members_at_steps(feature_id, line_floors);
     let is_stuck = members_at_steps
         .iter()
-        .any(|member_at_step| member_at_step.floor_item.age_tone == AgeTone::Beyond);
+        .any(|member_at_step| member_at_step.floor_work_item.age_tone == AgeTone::Beyond);
     if !is_stuck {
         return None;
     }
@@ -157,12 +157,12 @@ fn members_at_steps(feature_id: i64, line_floors: &[LineFloor]) -> Vec<MemberAtS
     let mut members_at_steps = Vec::new();
     for line_floor in line_floors {
         for station_floor in &line_floor.station_floors {
-            for floor_item in &station_floor.floor_items {
-                if floor_item.feature_ids.contains(&feature_id) {
+            for floor_work_item in &station_floor.floor_work_items {
+                if floor_work_item.feature_ids.contains(&feature_id) {
                     members_at_steps.push(MemberAtStep {
                         line_key: &line_floor.key,
                         step_label: &station_floor.step_label,
-                        floor_item,
+                        floor_work_item,
                     });
                 }
             }
@@ -418,7 +418,7 @@ mod tests {
     #[test]
     fn a_work_item_does_not_name_a_feature_closed_at_its_source() {
         assert_eq!(
-            floor_with_a_closed_feature().line_floors[1].station_floors[0].floor_items[0]
+            floor_with_a_closed_feature().line_floors[1].station_floors[0].floor_work_items[0]
                 .feature_ids,
             vec![1, 3]
         );
@@ -446,7 +446,7 @@ mod tests {
     }
 
     #[test]
-    fn a_feature_counts_its_open_items_on_no_line_spilled_or_ore_as_not_started() {
+    fn a_feature_counts_its_open_work_items_on_no_line_spilled_or_ore_as_not_started() {
         let feature_progress = progress_with_members(
             &floor_configuration_with_categories(),
             &[

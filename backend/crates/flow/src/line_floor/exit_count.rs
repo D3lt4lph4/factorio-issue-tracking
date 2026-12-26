@@ -6,9 +6,9 @@ use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::item_position::ItemPosition;
 use crate::positioned_floor::PositionedFloor;
 use crate::released::closed_since;
+use crate::work_item_position::WorkItemPosition;
 use crate::work_item_state::is_open;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -30,7 +30,7 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
         .iter()
         .enumerate()
         .map(|(exit_index, exit)| {
-            let item_position_in_exit = ItemPosition::InExit {
+            let work_item_position_in_exit = WorkItemPosition::InExit {
                 line_index,
                 exit_index,
             };
@@ -40,7 +40,7 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
                     .positioned_work_items
                     .iter()
                     .filter(|positioned_work_item| {
-                        positioned_work_item.item_position == item_position_in_exit
+                        positioned_work_item.work_item_position == work_item_position_in_exit
                     })
                     .filter(|positioned_work_item| {
                         counts_in_exit(
@@ -69,7 +69,7 @@ mod tests {
     }
 
     #[test]
-    fn each_exit_of_a_line_counts_its_own_items() {
+    fn each_exit_of_a_line_counts_its_own_work_items() {
         let floor_configuration = floor_configuration_with_two_exits();
         let synced_floor = synced_work_items(&[
             work_item(1).labelled(&["a::dup"]),
@@ -96,7 +96,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_closed_through_an_exit_of_a_line_shipping_by_train_counts_in_that_exit() {
+    fn a_work_item_closed_through_an_exit_of_a_line_shipping_by_train_counts_in_that_exit() {
         let floor_configuration = floor_configuration(vec![
             line("support")
                 .with_step(step("support::doing"))
@@ -119,12 +119,12 @@ mod tests {
     }
 
     #[test]
-    fn an_open_item_counts_in_its_exit_whatever_the_period() {
+    fn an_open_work_item_counts_in_its_exit_whatever_the_period() {
         assert!(counts_in_exit(&work_item(1), Some(december(20))));
     }
 
     #[test]
-    fn a_closed_item_counts_in_its_exit_only_when_closed_within_the_period() {
+    fn a_closed_work_item_counts_in_its_exit_only_when_closed_within_the_period() {
         let closed_work_item = work_item(1).closed_on(december(10));
         assert!(counts_in_exit(&closed_work_item, None));
         assert!(counts_in_exit(&closed_work_item, Some(december(9))));

@@ -17,20 +17,20 @@ function station(floorSnapshot: FloorSnapshot, label: string) {
 describe("arrivalTravels", () => {
   describe("the travels of the first load", () => {
     const travels = arrivalTravels(floorLayout);
-    const itemLayoutOf = (workItemId: number) => floorLayout.items.find((each) => each.item.work_item_id === workItemId)!;
+    const workItemLayoutOf = (workItemId: number) => floorLayout.workItems.find((each) => each.workItem.work_item_id === workItemId)!;
 
-    it("end at the spot of every item", () => {
-      expect(travels).toHaveLength(floorLayout.items.length);
+    it("end at the spot of every work item", () => {
+      expect(travels).toHaveLength(floorLayout.workItems.length);
       for (const travel of travels) {
-        expect(travel.pathPoints.at(-1)).toEqual(itemLayoutOf(travel.workItemId).centre);
+        expect(travel.pathPoints.at(-1)).toEqual(workItemLayoutOf(travel.workItemId).centre);
       }
     });
 
     it("start a short way along the row", () => {
       for (const travel of travels) {
-        const itemLayout = itemLayoutOf(travel.workItemId);
-        expect(travel.pathPoints[0]!.x).toBeLessThan(itemLayout.centre.x);
-        expect(travel.pathPoints[0]!.x).toBeGreaterThan(itemLayout.centre.x - 2.5);
+        const workItemLayout = workItemLayoutOf(travel.workItemId);
+        expect(travel.pathPoints[0]!.x).toBeLessThan(workItemLayout.centre.x);
+        expect(travel.pathPoints[0]!.x).toBeGreaterThan(workItemLayout.centre.x - 2.5);
       }
     });
 
@@ -43,20 +43,20 @@ describe("arrivalTravels", () => {
 });
 
 describe("reloadTravels", () => {
-  describe("an item moved to another line", () => {
+  describe("a work item moved to another line", () => {
     const nextFloorSnapshot = structuredClone(floorSnapshot);
-    const floorItem = station(nextFloorSnapshot, "technical::validation").floor_items.pop()!;
-    floorItem.item_place = "waiting";
-    station(nextFloorSnapshot, "dev::test").floor_items.push(floorItem);
+    const floorWorkItem = station(nextFloorSnapshot, "technical::validation").floor_work_items.pop()!;
+    floorWorkItem.work_item_place = "waiting";
+    station(nextFloorSnapshot, "dev::test").floor_work_items.push(floorWorkItem);
     const nextFloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
     const reloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
-    const travel = reloadPlan.travels.find((each) => each.workItemId === floorItem.work_item_id)!;
-    const previousItemLayout = floorLayout.items.find((each) => each.item.work_item_id === floorItem.work_item_id)!;
-    const nextItemLayout = nextFloorLayout.items.find((each) => each.item.work_item_id === floorItem.work_item_id)!;
+    const travel = reloadPlan.travels.find((each) => each.workItemId === floorWorkItem.work_item_id)!;
+    const previousWorkItemLayout = floorLayout.workItems.find((each) => each.workItem.work_item_id === floorWorkItem.work_item_id)!;
+    const nextWorkItemLayout = nextFloorLayout.workItems.find((each) => each.workItem.work_item_id === floorWorkItem.work_item_id)!;
 
     it("travels from its old spot to its new one", () => {
-      expect(travel.pathPoints[0]).toEqual(previousItemLayout.centre);
-      expect(travel.pathPoints.at(-1)).toEqual(nextItemLayout.centre);
+      expect(travel.pathPoints[0]).toEqual(previousWorkItemLayout.centre);
+      expect(travel.pathPoints.at(-1)).toEqual(nextWorkItemLayout.centre);
     });
 
     it("stays on the floor at the end of its travel", () => {
@@ -72,21 +72,21 @@ describe("reloadTravels", () => {
     });
   });
 
-  describe("items without a way back along the belts", () => {
+  describe("work items without a way back along the belts", () => {
     const nextFloorSnapshot = structuredClone(floorSnapshot);
-    const returnedFloorItem = station(nextFloorSnapshot, "dev::review").floor_items.pop()!;
-    station(nextFloorSnapshot, "dev::doing").floor_items.push(returnedFloorItem);
-    const releasedFloorItem = station(nextFloorSnapshot, "dev::test").floor_items.pop()!;
+    const returnedFloorWorkItem = station(nextFloorSnapshot, "dev::review").floor_work_items.pop()!;
+    station(nextFloorSnapshot, "dev::doing").floor_work_items.push(returnedFloorWorkItem);
+    const releasedFloorWorkItem = station(nextFloorSnapshot, "dev::test").floor_work_items.pop()!;
     nextFloorSnapshot.line_floors[3]!.released_work_item_count += 1;
     const nextFloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
     const reloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
 
     it("appear in place when they moved back up their line", () => {
-      expect(reloadPlan.appear).toEqual([returnedFloorItem.work_item_id]);
+      expect(reloadPlan.appear).toEqual([returnedFloorWorkItem.work_item_id]);
     });
 
     it("leave into the silo when they were released", () => {
-      const leavingTravel = reloadPlan.travels.find((each) => each.workItemId === releasedFloorItem.work_item_id)!;
+      const leavingTravel = reloadPlan.travels.find((each) => each.workItemId === releasedFloorWorkItem.work_item_id)!;
       expect(leavingTravel.leaves).toBe(true);
       const siloLayout = nextFloorLayout.silos.find((each) => each.lineKey === "development")!;
       expect(siloLayout.released).toBe(floorSnapshot.line_floors[3]!.released_work_item_count + 1);

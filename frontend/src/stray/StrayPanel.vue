@@ -4,11 +4,11 @@
 import { computed } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
-import type { StrayItem } from "../api/generated/StrayItem";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { configuredLine } from "../floor/configuredLine";
-import { type ItemFilters, matchesFilters } from "../floor/dimming";
+import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
-import { itemsByProject } from "./itemsByProject";
+import { workItemsByProject } from "./workItemsByProject";
 import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
 
@@ -16,26 +16,26 @@ const props = defineProps<{
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   straySelection: StraySelection;
-  itemFilters: ItemFilters;
+  workItemFilters: WorkItemFilters;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-function selectedStrayPlace(): { title: string; sentence: string; strayItems: StrayItem[]; byProject: boolean } | null {
+function selectedStrayPlace(): { title: string; sentence: string; strayWorkItems: StrayWorkItem[]; byProject: boolean } | null {
   const straySelection = props.straySelection;
   if (straySelection.kind === "ore") {
     const orePatch = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
-    return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayItems: orePatch.stray_items, byProject: true } : null;
+    return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.stray_work_items, byProject: true } : null;
   }
   const line = configuredLine(props.floorConfiguration, straySelection.lineKey);
   if (straySelection.kind === "parked") {
     const parkedFloor = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
     return line && parkedFloor
-      ? { title: parkedTitle(line.name, parkedFloor.name), sentence: parkedSentence(parkedFloor.stray_items.length, parkedFloor.label), strayItems: parkedFloor.stray_items, byProject: false }
+      ? { title: parkedTitle(line.name, parkedFloor.name), sentence: parkedSentence(parkedFloor.stray_work_items.length, parkedFloor.label), strayWorkItems: parkedFloor.stray_work_items, byProject: false }
       : null;
   }
-  const spilledStrayItems = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled_items;
-  return line && spilledStrayItems
-    ? { title: spillTitle(line.name), sentence: spillSentence(spilledStrayItems.length, line.category), strayItems: spilledStrayItems, byProject: false }
+  const spilledStrayWorkItems = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled_work_items;
+  return line && spilledStrayWorkItems
+    ? { title: spillTitle(line.name), sentence: spillSentence(spilledStrayWorkItems.length, line.category), strayWorkItems: spilledStrayWorkItems, byProject: false }
     : null;
 }
 
@@ -44,18 +44,18 @@ const strayDescription = computed(() => {
   if (strayPlace === null) {
     return null;
   }
-  const matchingStrayItems = strayPlace.strayItems.filter((strayItem) => matchesFilters(strayItem, props.itemFilters));
-  const groups = strayPlace.byProject ? itemsByProject(matchingStrayItems) : [{ project: null, strayItems: matchingStrayItems }];
+  const matchingStrayWorkItems = strayPlace.strayWorkItems.filter((strayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
+  const groups = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ project: null, strayWorkItems: matchingStrayWorkItems }];
   return {
     title: strayPlace.title,
     sentence: strayPlace.sentence,
-    hiddenWorkItemCount: strayPlace.strayItems.length - matchingStrayItems.length,
+    hiddenWorkItemCount: strayPlace.strayWorkItems.length - matchingStrayWorkItems.length,
     groups: groups.map((group) => ({
       project: group.project,
-      listedWorkItems: group.strayItems.map((strayItem) => ({
-        workItem: strayItem,
-        assignees: strayItem.assignees.length > 0 ? strayItem.assignees.join(", ") : "Unassigned",
-        lastTouchedText: lastTouched(strayItem),
+      listedWorkItems: group.strayWorkItems.map((strayWorkItem) => ({
+        workItem: strayWorkItem,
+        assignees: strayWorkItem.assignees.length > 0 ? strayWorkItem.assignees.join(", ") : "Unassigned",
+        lastTouchedText: lastTouched(strayWorkItem),
       })),
     })),
   };
@@ -71,7 +71,7 @@ const strayDescription = computed(() => {
     <p class="sentence">{{ strayDescription.sentence }}</p>
     <section v-for="group in strayDescription.groups" :key="group.project ?? ''">
       <h3 v-if="group.project">{{ group.project }} <span class="count">{{ group.listedWorkItems.length }}</span></h3>
-      <ul class="items">
+      <ul class="work-items">
       <li v-for="listedWorkItem in group.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
           <span class="iid">#{{ listedWorkItem.workItem.iid }}</span>
@@ -152,13 +152,13 @@ h3 {
   color: var(--text-soft);
 }
 
-.items {
+.work-items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.items > li {
+.work-items > li {
   display: flex;
   flex-direction: column;
   gap: 5px;

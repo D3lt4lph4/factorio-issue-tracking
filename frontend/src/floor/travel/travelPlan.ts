@@ -3,10 +3,10 @@
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { FloorLayout } from "../layout/floorLayout";
-import type { ItemLayout } from "../layout/line/lineLayout";
+import type { WorkItemLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
 import { pathLength } from "./pathPoint";
-import { type ItemMove, snapshotDiff } from "./snapshotDiff";
+import { type WorkItemMove, snapshotDiff } from "./snapshotDiff";
 import { SAME_PLACE_DISTANCE, travelPath, type TravelTarget } from "./travelPath";
 
 export interface Travel {
@@ -53,34 +53,34 @@ function durationOf(pathPoints: Point[]): number {
 }
 
 /** From left to right, then from top to bottom. */
-function compareCentres(itemLayout: ItemLayout, otherItemLayout: ItemLayout): number {
-  if (itemLayout.centre.x !== otherItemLayout.centre.x) {
-    return itemLayout.centre.x - otherItemLayout.centre.x;
+function compareCentres(workItemLayout: WorkItemLayout, otherWorkItemLayout: WorkItemLayout): number {
+  if (workItemLayout.centre.x !== otherWorkItemLayout.centre.x) {
+    return workItemLayout.centre.x - otherWorkItemLayout.centre.x;
   }
-  return itemLayout.centre.y - otherItemLayout.centre.y;
+  return workItemLayout.centre.y - otherWorkItemLayout.centre.y;
 }
 
 /** First load: each item slides a short way along its belt into its spot, from left to right of the floor. */
 export function arrivalTravels(floorLayout: FloorLayout): Travel[] {
-  const orderedItemLayouts = [...floorLayout.items].sort(compareCentres);
+  const orderedWorkItemLayouts = [...floorLayout.workItems].sort(compareCentres);
   const travels: Travel[] = [];
-  orderedItemLayouts.forEach((itemLayout, index) => {
-    const y = rowY(floorLayout, itemLayout.lineKey);
+  orderedWorkItemLayouts.forEach((workItemLayout, index) => {
+    const y = rowY(floorLayout, workItemLayout.lineKey);
     if (y === null) {
       return;
     }
     let startX: number;
-    if (itemLayout.on === "belt") {
-      const beltLayout = floorLayout.belts.find((candidate) => candidate.lineKey === itemLayout.lineKey && candidate.stepLabel === itemLayout.stepLabel);
-      startX = Math.max(beltLayout ? beltLayout.rect.x : itemLayout.centre.x - ARRIVAL_RUN_LENGTH, itemLayout.centre.x - ARRIVAL_RUN_LENGTH);
+    if (workItemLayout.on === "belt") {
+      const beltLayout = floorLayout.belts.find((candidate) => candidate.lineKey === workItemLayout.lineKey && candidate.stepLabel === workItemLayout.stepLabel);
+      startX = Math.max(beltLayout ? beltLayout.rect.x : workItemLayout.centre.x - ARRIVAL_RUN_LENGTH, workItemLayout.centre.x - ARRIVAL_RUN_LENGTH);
     } else {
-      const stationLayout = floorLayout.stations.find((candidate) => candidate.lineKey === itemLayout.lineKey && candidate.step.label === itemLayout.stepLabel);
-      startX = stationLayout ? stationLayout.rect.x - TURN_LENGTH_BEFORE_STATION : itemLayout.centre.x - ARRIVAL_RUN_LENGTH;
+      const stationLayout = floorLayout.stations.find((candidate) => candidate.lineKey === workItemLayout.lineKey && candidate.step.label === workItemLayout.stepLabel);
+      startX = stationLayout ? stationLayout.rect.x - TURN_LENGTH_BEFORE_STATION : workItemLayout.centre.x - ARRIVAL_RUN_LENGTH;
     }
-    const turnX = itemLayout.on === "belt" ? itemLayout.centre.x : startX + TURN_LENGTH_BEFORE_STATION;
+    const turnX = workItemLayout.on === "belt" ? workItemLayout.centre.x : startX + TURN_LENGTH_BEFORE_STATION;
     travels.push({
-      workItemId: itemLayout.item.work_item_id,
-      pathPoints: [{ x: startX, y }, { x: turnX, y }, itemLayout.centre],
+      workItemId: workItemLayout.workItem.work_item_id,
+      pathPoints: [{ x: startX, y }, { x: turnX, y }, workItemLayout.centre],
       delayMs: Math.min(ARRIVAL_STAGGER_MAX_MS, index * ARRIVAL_STAGGER_MS),
       durationMs: ARRIVAL_MS,
       leaves: false,
@@ -89,37 +89,37 @@ export function arrivalTravels(floorLayout: FloorLayout): Travel[] {
   return travels;
 }
 
-function spotTarget(itemLayout: ItemLayout): TravelTarget {
-  return { kind: "spot", lineKey: itemLayout.lineKey, stepLabel: itemLayout.stepLabel, on: itemLayout.on, centrePoint: itemLayout.centre };
+function spotTarget(workItemLayout: WorkItemLayout): TravelTarget {
+  return { kind: "spot", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, on: workItemLayout.on, centrePoint: workItemLayout.centre };
 }
 
-function targetOfMove(itemMove: ItemMove, nextItemLayouts: Map<number, ItemLayout>): TravelTarget | null {
-  if (itemMove.arrival.kind !== "station") {
-    return itemMove.arrival;
+function targetOfMove(workItemMove: WorkItemMove, nextWorkItemLayouts: Map<number, WorkItemLayout>): TravelTarget | null {
+  if (workItemMove.arrival.kind !== "station") {
+    return workItemMove.arrival;
   }
-  const itemLayout = nextItemLayouts.get(itemMove.workItemId);
-  return itemLayout ? spotTarget(itemLayout) : null;
+  const workItemLayout = nextWorkItemLayouts.get(workItemMove.workItemId);
+  return workItemLayout ? spotTarget(workItemLayout) : null;
 }
 
 /** The items that did not move to another station but stand on another spot of theirs slide straight there. */
 function slidesToNewSpots(
-  previousItemLayouts: Map<number, ItemLayout>,
-  nextItemLayouts: Map<number, ItemLayout>,
+  previousWorkItemLayouts: Map<number, WorkItemLayout>,
+  nextWorkItemLayouts: Map<number, WorkItemLayout>,
   movedWorkItemIds: Set<number>,
 ): Travel[] {
   const travels: Travel[] = [];
-  for (const [workItemId, itemLayout] of nextItemLayouts) {
-    const previousItemLayout = previousItemLayouts.get(workItemId);
-    if (movedWorkItemIds.has(workItemId) || !previousItemLayout) {
+  for (const [workItemId, workItemLayout] of nextWorkItemLayouts) {
+    const previousWorkItemLayout = previousWorkItemLayouts.get(workItemId);
+    if (movedWorkItemIds.has(workItemId) || !previousWorkItemLayout) {
       continue;
     }
     const shifted =
-      Math.abs(previousItemLayout.centre.x - itemLayout.centre.x) > SAME_PLACE_DISTANCE ||
-      Math.abs(previousItemLayout.centre.y - itemLayout.centre.y) > SAME_PLACE_DISTANCE;
+      Math.abs(previousWorkItemLayout.centre.x - workItemLayout.centre.x) > SAME_PLACE_DISTANCE ||
+      Math.abs(previousWorkItemLayout.centre.y - workItemLayout.centre.y) > SAME_PLACE_DISTANCE;
     if (shifted) {
       travels.push({
         workItemId,
-        pathPoints: [{ ...previousItemLayout.centre }, { ...itemLayout.centre }],
+        pathPoints: [{ ...previousWorkItemLayout.centre }, { ...workItemLayout.centre }],
         delayMs: 0,
         durationMs: TRAVEL_MIN_MS,
         leaves: false,
@@ -138,26 +138,26 @@ export function reloadTravels(
   previous: { floorSnapshot: FloorSnapshot; floorLayout: FloorLayout },
   next: { floorSnapshot: FloorSnapshot; floorLayout: FloorLayout },
 ): ReloadPlan {
-  const { itemMoves, vanished } = snapshotDiff(floorConfiguration, previous.floorSnapshot, next.floorSnapshot);
-  const previousItemLayouts = new Map(previous.floorLayout.items.map((itemLayout) => [itemLayout.item.work_item_id, itemLayout]));
-  const nextItemLayouts = new Map(next.floorLayout.items.map((itemLayout) => [itemLayout.item.work_item_id, itemLayout]));
+  const { workItemMoves, vanished } = snapshotDiff(floorConfiguration, previous.floorSnapshot, next.floorSnapshot);
+  const previousWorkItemLayouts = new Map(previous.floorLayout.workItems.map((workItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
+  const nextWorkItemLayouts = new Map(next.floorLayout.workItems.map((workItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
   const travels: Travel[] = [];
   const appear: number[] = [];
   const vanish = [...vanished];
 
-  for (const itemMove of itemMoves) {
-    const { workItemId, departure, arrival } = itemMove;
-    const travelTarget = targetOfMove(itemMove, nextItemLayouts);
+  for (const workItemMove of workItemMoves) {
+    const { workItemId, departure, arrival } = workItemMove;
+    const travelTarget = targetOfMove(workItemMove, nextWorkItemLayouts);
     const pathPoints = travelTarget ? travelPath(next.floorLayout, departure, travelTarget) : null;
     const leaves = arrival.kind !== "station";
     if (!pathPoints) {
       (leaves ? vanish : appear).push(workItemId);
       continue;
     }
-    const previousItemLayout = previousItemLayouts.get(workItemId);
-    if (previousItemLayout && departure.kind === "station") {
+    const previousWorkItemLayout = previousWorkItemLayouts.get(workItemId);
+    if (previousWorkItemLayout && departure.kind === "station") {
       // Leave from the spot the item held, not from the middle of its machine.
-      pathPoints[0] = { x: previousItemLayout.centre.x, y: previousItemLayout.centre.y };
+      pathPoints[0] = { x: previousWorkItemLayout.centre.x, y: previousWorkItemLayout.centre.y };
     }
     travels.push({
       workItemId,
@@ -168,6 +168,6 @@ export function reloadTravels(
     });
   }
 
-  const movedWorkItemIds = new Set(itemMoves.map((itemMove) => itemMove.workItemId));
-  return { travels: [...travels, ...slidesToNewSpots(previousItemLayouts, nextItemLayouts, movedWorkItemIds)], appear, vanish };
+  const movedWorkItemIds = new Set(workItemMoves.map((workItemMove) => workItemMove.workItemId));
+  return { travels: [...travels, ...slidesToNewSpots(previousWorkItemLayouts, nextWorkItemLayouts, movedWorkItemIds)], appear, vanish };
 }

@@ -1,10 +1,10 @@
 // Whether a work item matches the selected feature, client and team member.
-import type { ItemMergeRequest } from "../api/generated/ItemMergeRequest";
+import type { WorkItemMergeRequest } from "../api/generated/WorkItemMergeRequest";
 
 /** Which clients the filter keeps: the work items of any client, or those of one client, named by its key. */
 export type ClientChoice = { kind: "any" } | { kind: "one"; key: string };
 
-export interface ItemFilters {
+export interface WorkItemFilters {
   /** The id of a feature, `"none"` for the work items belonging to no feature, null for all of them. */
   featureId: number | "none" | null;
   teamMember: string | null;
@@ -12,47 +12,47 @@ export interface ItemFilters {
 }
 
 /** What the filters look at: an item at a station has merge requests, a stored one has none yet. */
-export interface FilteredItem {
+export interface FilteredWorkItem {
   feature_ids: number[];
   /** The key of the client the item belongs to; null when it belongs to none. */
   client_key: string | null;
   assignees: string[];
-  item_merge_requests?: ItemMergeRequest[];
+  work_item_merge_requests?: WorkItemMergeRequest[];
 }
 
-export function filtersActive(itemFilters: ItemFilters): boolean {
-  return itemFilters.featureId !== null || itemFilters.teamMember !== null || itemFilters.clientChoice !== null;
+export function filtersActive(workItemFilters: WorkItemFilters): boolean {
+  return workItemFilters.featureId !== null || workItemFilters.teamMember !== null || workItemFilters.clientChoice !== null;
 }
 
-export function matchesFilters(filteredItem: FilteredItem, itemFilters: ItemFilters): boolean {
-  return matchesFeature(filteredItem, itemFilters.featureId) && matchesClient(filteredItem, itemFilters.clientChoice) && matchesTeamMember(filteredItem, itemFilters.teamMember);
+export function matchesFilters(filteredWorkItem: FilteredWorkItem, workItemFilters: WorkItemFilters): boolean {
+  return matchesFeature(filteredWorkItem, workItemFilters.featureId) && matchesClient(filteredWorkItem, workItemFilters.clientChoice) && matchesTeamMember(filteredWorkItem, workItemFilters.teamMember);
 }
 
-function matchesFeature(filteredItem: FilteredItem, featureId: ItemFilters["featureId"]): boolean {
+function matchesFeature(filteredWorkItem: FilteredWorkItem, featureId: WorkItemFilters["featureId"]): boolean {
   if (featureId === null) {
     return true;
   }
   if (featureId === "none") {
-    return filteredItem.feature_ids.length === 0;
+    return filteredWorkItem.feature_ids.length === 0;
   }
-  return filteredItem.feature_ids.includes(featureId);
+  return filteredWorkItem.feature_ids.includes(featureId);
 }
 
-function matchesClient(filteredItem: FilteredItem, clientChoice: ClientChoice | null): boolean {
+function matchesClient(filteredWorkItem: FilteredWorkItem, clientChoice: ClientChoice | null): boolean {
   if (clientChoice === null) {
     return true;
   }
   if (clientChoice.kind === "any") {
-    return filteredItem.client_key !== null;
+    return filteredWorkItem.client_key !== null;
   }
-  return filteredItem.client_key === clientChoice.key;
+  return filteredWorkItem.client_key === clientChoice.key;
 }
 
 /** A team member matches as an assignee or as a reviewer of one of the item's merge requests. */
-function matchesTeamMember(filteredItem: FilteredItem, teamMember: string | null): boolean {
+function matchesTeamMember(filteredWorkItem: FilteredWorkItem, teamMember: string | null): boolean {
   if (teamMember === null) {
     return true;
   }
-  const itemMergeRequests = filteredItem.item_merge_requests ?? [];
-  return filteredItem.assignees.includes(teamMember) || itemMergeRequests.some((mergeRequest) => mergeRequest.reviewers.includes(teamMember));
+  const workItemMergeRequests = filteredWorkItem.work_item_merge_requests ?? [];
+  return filteredWorkItem.assignees.includes(teamMember) || workItemMergeRequests.some((mergeRequest) => mergeRequest.reviewers.includes(teamMember));
 }

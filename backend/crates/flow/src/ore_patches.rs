@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::item_position::ItemPosition;
 use crate::path_below::path_below;
 use crate::positioned_floor::PositionedFloor;
-use crate::stray_item::{StrayItem, stray_items};
+use crate::stray_work_item::{StrayWorkItem, stray_work_items};
+use crate::work_item_position::WorkItemPosition;
 use crate::work_item_with_history::WorkItemWithHistory;
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -18,7 +18,7 @@ pub struct OrePatch {
     pub name: String,
     pub work_item_count: u32,
     /// The longest untouched first.
-    pub stray_items: Vec<StrayItem>,
+    pub stray_work_items: Vec<StrayWorkItem>,
 }
 
 /// `acme/product/mobile/app` read through the group `acme/product` gives `mobile`; a project inside no group gives its full path.
@@ -45,7 +45,7 @@ pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
         .positioned_work_items
         .iter()
         .filter(|positioned_work_item| {
-            positioned_work_item.open_item_position() == Some(ItemPosition::OffFloor)
+            positioned_work_item.open_work_item_position() == Some(WorkItemPosition::OffFloor)
                 && positioned_work_item.spilled_from_line_index.is_none()
         })
         .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
@@ -76,7 +76,7 @@ fn patches_of_ore(
         .map(|(patch_name, work_items_with_history)| OrePatch {
             name: patch_name.to_string(),
             work_item_count: work_items_with_history.len() as u32,
-            stray_items: stray_items(work_items_with_history),
+            stray_work_items: stray_work_items(work_items_with_history),
         })
         .collect();
     // Stable: equal counts stay in name order.
@@ -116,7 +116,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_is_in_the_patch_of_the_subgroup_of_its_project() {
+    fn a_work_item_is_in_the_patch_of_the_subgroup_of_its_project() {
         let work_items = [
             in_project(1, "acme/product/mobile/app"),
             in_project(2, "acme/product/mobile/docker/app-image"),
@@ -162,15 +162,15 @@ mod tests {
     }
 
     #[test]
-    fn a_group_patch_lists_its_items_the_longest_untouched_first() {
+    fn a_group_patch_lists_its_work_items_the_longest_untouched_first() {
         let recent = in_project(1, "acme/product/web/front").last_touched_on(december(10));
         let old = in_project(2, "acme/product/web/api").last_touched_on(december(8));
         let ore_patches = patches_of(&[recent, old]);
-        assert_eq!(work_item_ids(&ore_patches[0].stray_items), vec![2, 1]);
+        assert_eq!(work_item_ids(&ore_patches[0].stray_work_items), vec![2, 1]);
     }
 
     #[test]
-    fn no_item_gives_no_group_patch() {
+    fn no_work_item_gives_no_group_patch() {
         assert!(patches_of(&[]).is_empty());
     }
 
@@ -218,14 +218,14 @@ mod tests {
             .map(|ore_patch| {
                 (
                     ore_patch.name.as_str(),
-                    work_item_ids(&ore_patch.stray_items),
+                    work_item_ids(&ore_patch.stray_work_items),
                 )
             })
             .collect()
     }
 
     #[test]
-    fn every_other_open_item_on_no_line_is_ore() {
+    fn every_other_open_work_item_on_no_line_is_ore() {
         let work_items = [
             work_item(1).labelled(&["cat::support"]),
             work_item(2).labelled(&["cat::support"]),
@@ -267,7 +267,7 @@ mod tests {
     }
 
     #[test]
-    fn a_floor_without_the_ore_still_counts_the_items_on_no_line() {
+    fn a_floor_without_the_ore_still_counts_the_work_items_on_no_line() {
         assert_eq!(floor_without_ore().off_floor_work_item_count, 2);
     }
 }

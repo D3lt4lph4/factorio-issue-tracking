@@ -4,7 +4,7 @@ import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, typ
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
 function closeColumnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
-  const narrowColumn = { steps: [{ places: 1, itemCount: 1 }], storage: { capacity: 10, itemCount: 2 }, column: columnFlow, loadingCount: 3 };
+  const narrowColumn = { steps: [{ places: 1, workItemCount: 1 }], storage: { capacity: 10, workItemCount: 2 }, column: columnFlow, loadingCount: 3 };
   const keyOf = (name: string) => `${name}-${columnFlow}`;
   return [
     { ...narrowColumn, key: keyOf("letters"), group: "Daily work" },

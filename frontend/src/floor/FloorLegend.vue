@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // What the colours and the mark of a work item on the floor mean; the colours come from the scene's palette.
-import { cssColour, itemColour, toneColour } from "./scene/floorPalette";
+import { cssColour, workItemColour, toneColour } from "./scene/floorPalette";
 
 const tones = [
   { colour: cssColour(toneColour.within), text: "Within expected time" },
   { colour: cssColour(toneColour.up_to_twice), text: "Up to twice that" },
   { colour: cssColour(toneColour.beyond), text: "Beyond" },
 ];
-const warning = cssColour(itemColour.warning);
+const warning = cssColour(workItemColour.warning);
 </script>
 
 <template>

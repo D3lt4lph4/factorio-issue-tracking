@@ -4,7 +4,7 @@ import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
-import type { StrayItem } from "../api/generated/StrayItem";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
 import sampleFloorConfiguration from "../floor/layout/fixtures/sampleFloorConfiguration.json";
@@ -18,7 +18,7 @@ import { selectedStray } from "../stray/selectedStray";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import App from "./App.vue";
 
-function strayItem(id: number, { projectPath, assignees = [], labels = [] }: { projectPath: string; assignees?: string[]; labels?: string[] }): StrayItem {
+function strayWorkItem(id: number, { projectPath, assignees = [], labels = [] }: { projectPath: string; assignees?: string[]; labels?: string[] }): StrayWorkItem {
   return {
     work_item_id: id,
     iid: id,
@@ -63,25 +63,25 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
   const floorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
   for (const lineFloor of floorSnapshot.line_floors) {
     for (const stationFloor of lineFloor.station_floors) {
-      stationFloor.floor_items = stationFloor.floor_items.slice(0, 3);
+      stationFloor.floor_work_items = stationFloor.floor_work_items.slice(0, 3);
     }
   }
   const developmentLineFloor = floorSnapshot.line_floors[3]!;
-  developmentLineFloor.storage_floor!.stored_items = developmentLineFloor.storage_floor!.stored_items.slice(0, 3);
-  developmentLineFloor.station_floors[0]!.floor_items[0]!.client_key = "north";
-  developmentLineFloor.station_floors[0]!.floor_items[0]!.feature_ids = [];
-  developmentLineFloor.station_floors[1]!.floor_items[0]!.item_warnings = [{ kind: "no_reviewer", repository: "group/api" }];
-  developmentLineFloor.station_floors[1]!.floor_items[0]!.feature_ids = [1, 99];
-  developmentLineFloor.station_floors[1]!.floor_items[0]!.item_merge_requests = [
+  developmentLineFloor.storage_floor!.stored_work_items = developmentLineFloor.storage_floor!.stored_work_items.slice(0, 3);
+  developmentLineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "north";
+  developmentLineFloor.station_floors[0]!.floor_work_items[0]!.feature_ids = [];
+  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_warnings = [{ kind: "no_reviewer", repository: "group/api" }];
+  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.feature_ids = [1, 99];
+  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_merge_requests = [
     { repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [] },
     { repository: "web", web_url: "https://gitlab.example/mr/2", reviewers: ["user-a", "user-b"] },
   ];
-  developmentLineFloor.station_floors[1]!.floor_items[1]!.assignees = [];
-  developmentLineFloor.spilled_items = [strayItem(901, { projectPath: "acme/app", assignees: ["user-a"], labels: ["cat::dev"] }), strayItem(902, { projectPath: "acme/web" })];
-  developmentLineFloor.parked_tank_floors = [{ name: "Stale", label: "dev::stale", stray_items: [strayItem(903, { projectPath: "acme/app", assignees: ["user-spare"], labels: ["dev::stale"] })] }];
+  developmentLineFloor.station_floors[1]!.floor_work_items[1]!.assignees = [];
+  developmentLineFloor.spilled_work_items = [strayWorkItem(901, { projectPath: "acme/app", assignees: ["user-a"], labels: ["cat::dev"] }), strayWorkItem(902, { projectPath: "acme/web" })];
+  developmentLineFloor.parked_tank_floors = [{ name: "Stale", label: "dev::stale", stray_work_items: [strayWorkItem(903, { projectPath: "acme/app", assignees: ["user-spare"], labels: ["dev::stale"] })] }];
   developmentLineFloor.silo = {
     loading_rocket: { title: "", start_date: "2026-12-07", due_date: "2026-12-18", work_item_count: 1 },
-    loading_rocket_items: [
+    loading_rocket_work_items: [
       { work_item_id: 950, iid: 950, project_path: "acme/app", title: "Closed", web_url: "https://gitlab.example/950", assignees: ["user-a"], closed_at: "2026-12-10T09:00:00Z" },
     ],
     launched_rockets: [{ title: "", start_date: "2026-11-22", due_date: "2026-12-06", work_item_count: 4 }],
@@ -90,16 +90,16 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
   floorSnapshot.line_floors.push({
     ...structuredClone(developmentLineFloor),
     key: "support",
-    station_floors: [{ step_label: "support::answer", station_state: "idle", belt_state: "moving", floor_items: [], work_item_count_lacking_requirement: 0 }],
+    station_floors: [{ step_label: "support::answer", station_state: "idle", belt_state: "moving", floor_work_items: [], work_item_count_lacking_requirement: 0 }],
     storage_floor: null,
-    spilled_items: [],
+    spilled_work_items: [],
     parked_tank_floors: [],
   });
   floorSnapshot.ore_patches = [
     {
       name: "mobile",
       work_item_count: 3,
-      stray_items: [strayItem(910, { projectPath: "acme/mobile/web" }), strayItem(911, { projectPath: "acme/mobile/app", assignees: ["user-a"], labels: ["bug"] }), strayItem(912, { projectPath: "acme/mobile/app" })],
+      stray_work_items: [strayWorkItem(910, { projectPath: "acme/mobile/web" }), strayWorkItem(911, { projectPath: "acme/mobile/app", assignees: ["user-a"], labels: ["bug"] }), strayWorkItem(912, { projectPath: "acme/mobile/app" })],
     },
   ];
   floorSnapshot.feature_progresses.push(
@@ -177,7 +177,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("shows a bottleneck with its work items, highlighting the tapped one", async () => {
-    const tappedWorkItemId = floorWithEveryKindOfPlace().line_floors[3]!.station_floors[1]!.floor_items[0]!.work_item_id;
+    const tappedWorkItemId = floorWithEveryKindOfPlace().line_floors[3]!.station_floors[1]!.floor_work_items[0]!.work_item_id;
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: tappedWorkItemId };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -191,7 +191,7 @@ describe("the panel beside the floor", () => {
   it("names the storage before an idle first station", async () => {
     const stationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[0]!;
     stationFloor.station_state = "idle";
-    stationFloor.floor_items = [];
+    stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::doing", workItemId: null };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -199,7 +199,7 @@ describe("the panel beside the floor", () => {
   it("gives an idle station that is not the first of its line no storage", async () => {
     const stationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[1]!;
     stationFloor.station_state = "idle";
-    stationFloor.floor_items = [];
+    stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: null };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -229,18 +229,18 @@ describe("the panel beside the floor", () => {
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
-  it("shows the items spilled beside a line", async () => {
+  it("shows the work items spilled beside a line", async () => {
     selectedStray.value = { kind: "spill", lineKey: "development" };
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
-  it("counts the spilled items that do not match the filters", async () => {
+  it("counts the spilled work items that do not match the filters", async () => {
     selectedStray.value = { kind: "spill", lineKey: "development" };
     selectedTeamMember.value = "user-a";
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
-  it("shows the items of a parked tank", async () => {
+  it("shows the work items of a parked tank", async () => {
     selectedStray.value = { kind: "parked", lineKey: "development", label: "dev::stale" };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -250,7 +250,7 @@ describe("the panel beside the floor", () => {
     expect(await renderedPanel()).toBeNull();
   });
 
-  it("shows the items of an ore patch under their project", async () => {
+  it("shows the work items of an ore patch under their project", async () => {
     selectedStray.value = { kind: "ore", name: "mobile" };
     expect(await renderedPanel()).toMatchSnapshot();
   });

@@ -14,9 +14,9 @@ describe("teamMembers", () => {
       work_item_id: id, iid: id, project_path: "group/project", title: "Item", web_url: "https://gitlab.example/item",
       assignees: [assignee], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z",
     });
-    floorSnapshot.line_floors[0]!.spilled_items = [of(900, "user-spill")];
-    floorSnapshot.line_floors[0]!.parked_tank_floors = [{ name: "Stale", label: "x::stale", stray_items: [of(901, "user-parked")] }];
-    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_items: [of(902, "user-ore")] }];
+    floorSnapshot.line_floors[0]!.spilled_work_items = [of(900, "user-spill")];
+    floorSnapshot.line_floors[0]!.parked_tank_floors = [{ name: "Stale", label: "x::stale", stray_work_items: [of(901, "user-parked")] }];
+    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_work_items: [of(902, "user-ore")] }];
     expect(teamMembers(floorSnapshot)).toEqual(["user-a", "user-b", "user-c", "user-d", "user-e", "user-ore", "user-parked", "user-spill"]);
   });
 

@@ -4,9 +4,9 @@ import { openWorkItems } from "../floor/openWorkItems";
 
 export function teamMembers(floorSnapshot: FloorSnapshot): string[] {
   const names = new Set<string>();
-  for (const filteredItem of openWorkItems(floorSnapshot)) {
-    filteredItem.assignees.forEach((name) => names.add(name));
-    filteredItem.item_merge_requests?.forEach((mergeRequest) => mergeRequest.reviewers.forEach((name) => names.add(name)));
+  for (const filteredWorkItem of openWorkItems(floorSnapshot)) {
+    filteredWorkItem.assignees.forEach((name) => names.add(name));
+    filteredWorkItem.work_item_merge_requests?.forEach((mergeRequest) => mergeRequest.reviewers.forEach((name) => names.add(name)));
   }
   return [...names].sort((a, b) => a.localeCompare(b));
 }

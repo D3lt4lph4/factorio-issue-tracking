@@ -93,7 +93,7 @@ export const toneColour: Record<AgeTone, number> = {
   beyond: 0x9c2a1e,
 };
 
-export const itemColour = {
+export const workItemColour = {
   edge: 0xf1f3f6,
   warning: 0xffd640,
   warningEdge: 0x1a1a1a,
@@ -118,8 +118,8 @@ export const siloColour = {
 /** The items spilled beside a line: a stain on the ground and the items lying on it. */
 export const spillColour = {
   stain: 0x4a3a2c,
-  item: 0xc3cad4,
-  itemEdge: 0x1d2127,
+  workItem: 0xc3cad4,
+  workItemEdge: 0x1d2127,
 };
 
 /** A parked tank of a line: a squat tank lying on its side, its pipe, and bands whose colour tells the tanks of one line apart. */

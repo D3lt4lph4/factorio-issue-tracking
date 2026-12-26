@@ -7,7 +7,7 @@
           "step_label": "spec::draft",
           "station_state": "blocked",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 101,
               "iid": 1,
@@ -26,9 +26,9 @@
               "expected_days": 2.0,
               "age_tone": "within",
               "work_item_deadline_status": "on_track",
-              "item_warnings": [],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_warnings": [],
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -48,7 +48,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 1
         },
-        "loading_rocket_items": [
+        "loading_rocket_work_items": [
           {
             "work_item_id": 815,
             "iid": 715,
@@ -75,7 +75,7 @@
         ],
         "closed_work_item_count": 1
       },
-      "spilled_items": [
+      "spilled_work_items": [
         {
           "work_item_id": 605,
           "iid": 505,
@@ -116,7 +116,7 @@
           "step_label": "dev::doing",
           "station_state": "bottleneck",
           "belt_state": "stopped",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 201,
               "iid": 101,
@@ -133,9 +133,9 @@
               "expected_days": 2.0,
               "age_tone": "beyond",
               "work_item_deadline_status": "late",
-              "item_warnings": [],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_warnings": [],
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 210,
@@ -150,13 +150,13 @@
               "expected_days": 2.0,
               "age_tone": "beyond",
               "work_item_deadline_status": "at_risk",
-              "item_warnings": [
+              "work_item_warnings": [
                 {
                   "kind": "several_steps"
                 }
               ],
-              "item_place": "waiting",
-              "item_merge_requests": []
+              "work_item_place": "waiting",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 202,
@@ -171,9 +171,9 @@
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
               "work_item_deadline_status": "at_risk",
-              "item_warnings": [],
-              "item_place": "waiting",
-              "item_merge_requests": []
+              "work_item_warnings": [],
+              "work_item_place": "waiting",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 203,
@@ -188,9 +188,9 @@
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
               "work_item_deadline_status": "on_track",
-              "item_warnings": [],
-              "item_place": "waiting",
-              "item_merge_requests": []
+              "work_item_warnings": [],
+              "work_item_place": "waiting",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 204,
@@ -204,8 +204,8 @@
               "days_in_step": 0.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "check_failed",
                   "check": "Task identifier"
@@ -218,8 +218,8 @@
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "waiting",
-              "item_merge_requests": []
+              "work_item_place": "waiting",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -228,7 +228,7 @@
           "step_label": "dev::review",
           "station_state": "running",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 205,
               "iid": 105,
@@ -242,13 +242,13 @@
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
               "work_item_deadline_status": "on_track",
-              "item_warnings": [
+              "work_item_warnings": [
                 {
                   "kind": "several_steps"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": [
+              "work_item_place": "in_work",
+              "work_item_merge_requests": [
                 {
                   "repository": "acme/product/api",
                   "web_url": "https://gitlab.example/acme/product/api/-/merge_requests/901",
@@ -272,13 +272,13 @@
               "expected_days": 2.0,
               "age_tone": "within",
               "work_item_deadline_status": "at_risk",
-              "item_warnings": [
+              "work_item_warnings": [
                 {
                   "kind": "no_merge_request"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 207,
@@ -295,14 +295,14 @@
               "expected_days": 2.0,
               "age_tone": "within",
               "work_item_deadline_status": "on_track",
-              "item_warnings": [
+              "work_item_warnings": [
                 {
                   "kind": "no_reviewer",
                   "repository": "acme/product/api"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": [
+              "work_item_place": "in_work",
+              "work_item_merge_requests": [
                 {
                   "repository": "acme/product/web",
                   "web_url": "https://gitlab.example/acme/product/web/-/merge_requests/904",
@@ -324,14 +324,14 @@
           "step_label": "dev::test",
           "station_state": "starved",
           "belt_state": "moving",
-          "floor_items": [],
+          "floor_work_items": [],
           "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "dev::release",
           "station_state": "bottleneck",
           "belt_state": "stopped",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 208,
               "iid": 108,
@@ -344,8 +344,8 @@
               "days_in_step": 32.25,
               "expected_days": 0.5,
               "age_tone": "beyond",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "several_steps"
                 },
@@ -353,8 +353,8 @@
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 502,
@@ -368,14 +368,14 @@
               "days_in_step": 1.25,
               "expected_days": 0.5,
               "age_tone": "beyond",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "waiting",
-              "item_merge_requests": []
+              "work_item_place": "waiting",
+              "work_item_merge_requests": []
             },
             {
               "work_item_id": 209,
@@ -389,14 +389,14 @@
               "days_in_step": 0.25,
               "expected_days": 0.5,
               "age_tone": "within",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "waiting",
-              "item_merge_requests": []
+              "work_item_place": "waiting",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -420,7 +420,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 3
         },
-        "loading_rocket_items": [
+        "loading_rocket_work_items": [
           {
             "work_item_id": 812,
             "iid": 712,
@@ -467,7 +467,7 @@
         ],
         "closed_work_item_count": 7
       },
-      "spilled_items": [
+      "spilled_work_items": [
         {
           "work_item_id": 602,
           "iid": 502,
@@ -517,7 +517,7 @@
         {
           "name": "On hold",
           "label": "dev::on-hold",
-          "stray_items": [
+          "stray_work_items": [
             {
               "work_item_id": 312,
               "iid": 212,
@@ -573,7 +573,7 @@
         {
           "name": "Waiting for the client",
           "label": "waiting::client",
-          "stray_items": [
+          "stray_work_items": [
             {
               "work_item_id": 314,
               "iid": 214,
@@ -598,7 +598,7 @@
         "capacity": 3,
         "work_item_count": 5,
         "overflowing": true,
-        "stored_items": [
+        "stored_work_items": [
           {
             "work_item_id": 304,
             "iid": 204,
@@ -610,7 +610,7 @@
             "client_key": "haropa",
             "priority": 1,
             "days_in_storage": 8.25,
-            "item_warnings": []
+            "work_item_warnings": []
           },
           {
             "work_item_id": 303,
@@ -625,7 +625,7 @@
             "client_key": null,
             "priority": 1,
             "days_in_storage": 3.25,
-            "item_warnings": []
+            "work_item_warnings": []
           },
           {
             "work_item_id": 302,
@@ -640,7 +640,7 @@
             "client_key": null,
             "priority": 2,
             "days_in_storage": 9.25,
-            "item_warnings": []
+            "work_item_warnings": []
           },
           {
             "work_item_id": 305,
@@ -653,7 +653,7 @@
             "client_key": null,
             "priority": null,
             "days_in_storage": 32.25,
-            "item_warnings": [
+            "work_item_warnings": [
               {
                 "kind": "check_failed",
                 "check": "Task identifier"
@@ -671,7 +671,7 @@
             "client_key": null,
             "priority": null,
             "days_in_storage": 10.25,
-            "item_warnings": []
+            "work_item_warnings": []
           }
         ]
       }
@@ -683,7 +683,7 @@
           "step_label": "support::analysis",
           "station_state": "running",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 401,
               "iid": 301,
@@ -696,14 +696,14 @@
               "days_in_step": 0.25,
               "expected_days": 2.0,
               "age_tone": "within",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -712,7 +712,7 @@
           "step_label": "support::answer",
           "station_state": "running",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 406,
               "iid": 306,
@@ -727,14 +727,14 @@
               "days_in_step": 11.25,
               "expected_days": 2.0,
               "age_tone": "beyond",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -749,7 +749,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 1
         },
-        "loading_rocket_items": [
+        "loading_rocket_work_items": [
           {
             "work_item_id": 816,
             "iid": 716,
@@ -776,7 +776,7 @@
         ],
         "closed_work_item_count": 1
       },
-      "spilled_items": [
+      "spilled_work_items": [
         {
           "work_item_id": 606,
           "iid": 506,
@@ -797,7 +797,7 @@
         {
           "name": "Stale",
           "label": "support::stale",
-          "stray_items": []
+          "stray_work_items": []
         }
       ],
       "storage_floor": {
@@ -806,7 +806,7 @@
         "capacity": 10,
         "work_item_count": 0,
         "overflowing": false,
-        "stored_items": []
+        "stored_work_items": []
       }
     },
     {
@@ -816,14 +816,14 @@
           "step_label": "support::analysis",
           "station_state": "idle",
           "belt_state": "moving",
-          "floor_items": [],
+          "floor_work_items": [],
           "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "support::answer",
           "station_state": "running",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 402,
               "iid": 302,
@@ -836,14 +836,14 @@
               "days_in_step": 2.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -858,7 +858,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 0
         },
-        "loading_rocket_items": [],
+        "loading_rocket_work_items": [],
         "launched_rockets": [
           {
             "title": "Sprint 24",
@@ -875,12 +875,12 @@
         ],
         "closed_work_item_count": 0
       },
-      "spilled_items": [],
+      "spilled_work_items": [],
       "parked_tank_floors": [
         {
           "name": "Stale",
           "label": "support::stale",
-          "stray_items": [
+          "stray_work_items": [
             {
               "work_item_id": 315,
               "iid": 215,
@@ -906,7 +906,7 @@
         "capacity": 10,
         "work_item_count": 1,
         "overflowing": false,
-        "stored_items": [
+        "stored_work_items": [
           {
             "work_item_id": 403,
             "iid": 303,
@@ -918,7 +918,7 @@
             "client_key": "haropa",
             "priority": 1,
             "days_in_storage": 4.25,
-            "item_warnings": []
+            "work_item_warnings": []
           }
         ]
       }
@@ -930,14 +930,14 @@
           "step_label": "support::analysis",
           "station_state": "idle",
           "belt_state": "moving",
-          "floor_items": [],
+          "floor_work_items": [],
           "work_item_count_lacking_requirement": 0
         },
         {
           "step_label": "support::answer",
           "station_state": "running",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 404,
               "iid": 304,
@@ -950,14 +950,14 @@
               "days_in_step": 3.25,
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
-              "work_item_deadline_status": "none",
-              "item_warnings": [
+              "work_item_deadline_status": "no_deadline",
+              "work_item_warnings": [
                 {
                   "kind": "no_due_date"
                 }
               ],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -972,7 +972,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 0
         },
-        "loading_rocket_items": [],
+        "loading_rocket_work_items": [],
         "launched_rockets": [
           {
             "title": "Sprint 24",
@@ -989,7 +989,7 @@
         ],
         "closed_work_item_count": 0
       },
-      "spilled_items": [
+      "spilled_work_items": [
         {
           "work_item_id": 604,
           "iid": 504,
@@ -1009,7 +1009,7 @@
         {
           "name": "Stale",
           "label": "support::stale",
-          "stray_items": []
+          "stray_work_items": []
         }
       ],
       "storage_floor": {
@@ -1018,7 +1018,7 @@
         "capacity": 10,
         "work_item_count": 1,
         "overflowing": false,
-        "stored_items": [
+        "stored_work_items": [
           {
             "work_item_id": 405,
             "iid": 305,
@@ -1032,7 +1032,7 @@
             "client_key": null,
             "priority": 2,
             "days_in_storage": 6.25,
-            "item_warnings": []
+            "work_item_warnings": []
           }
         ]
       }
@@ -1044,7 +1044,7 @@
           "step_label": "bug::triage",
           "station_state": "running",
           "belt_state": "moving",
-          "floor_items": [
+          "floor_work_items": [
             {
               "work_item_id": 501,
               "iid": 401,
@@ -1058,9 +1058,9 @@
               "expected_days": 2.0,
               "age_tone": "up_to_twice",
               "work_item_deadline_status": "on_track",
-              "item_warnings": [],
-              "item_place": "in_work",
-              "item_merge_requests": []
+              "work_item_warnings": [],
+              "work_item_place": "in_work",
+              "work_item_merge_requests": []
             }
           ],
           "work_item_count_lacking_requirement": 0
@@ -1075,7 +1075,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 0
         },
-        "loading_rocket_items": [],
+        "loading_rocket_work_items": [],
         "launched_rockets": [
           {
             "title": "Sprint 24",
@@ -1092,7 +1092,7 @@
         ],
         "closed_work_item_count": 0
       },
-      "spilled_items": [],
+      "spilled_work_items": [],
       "parked_tank_floors": [],
       "storage_floor": null
     },
@@ -1103,7 +1103,7 @@
           "step_label": "ops::doing",
           "station_state": "idle",
           "belt_state": "moving",
-          "floor_items": [],
+          "floor_work_items": [],
           "work_item_count_lacking_requirement": 0
         }
       ],
@@ -1116,7 +1116,7 @@
           "due_date": "2026-12-24",
           "work_item_count": 0
         },
-        "loading_rocket_items": [],
+        "loading_rocket_work_items": [],
         "launched_rockets": [
           {
             "title": "Sprint 24",
@@ -1133,7 +1133,7 @@
         ],
         "closed_work_item_count": 1
       },
-      "spilled_items": [],
+      "spilled_work_items": [],
       "parked_tank_floors": [],
       "storage_floor": {
         "name": "Planned",
@@ -1141,7 +1141,7 @@
         "capacity": null,
         "work_item_count": 2,
         "overflowing": false,
-        "stored_items": [
+        "stored_work_items": [
           {
             "work_item_id": 504,
             "iid": 404,
@@ -1153,7 +1153,7 @@
             "client_key": null,
             "priority": null,
             "days_in_storage": 2.25,
-            "item_warnings": []
+            "work_item_warnings": []
           },
           {
             "work_item_id": 503,
@@ -1166,7 +1166,7 @@
             "client_key": null,
             "priority": null,
             "days_in_storage": 1.25,
-            "item_warnings": []
+            "work_item_warnings": []
           }
         ]
       }
@@ -1215,7 +1215,7 @@
     {
       "name": "api",
       "work_item_count": 2,
-      "stray_items": [
+      "stray_work_items": [
         {
           "work_item_id": 702,
           "iid": 602,
@@ -1249,7 +1249,7 @@
     {
       "name": "app",
       "work_item_count": 1,
-      "stray_items": [
+      "stray_work_items": [
         {
           "work_item_id": 703,
           "iid": 603,
@@ -1267,7 +1267,7 @@
     {
       "name": "haropa",
       "work_item_count": 1,
-      "stray_items": [
+      "stray_work_items": [
         {
           "work_item_id": 706,
           "iid": 606,
@@ -1285,7 +1285,7 @@
     {
       "name": "mobile",
       "work_item_count": 1,
-      "stray_items": [
+      "stray_work_items": [
         {
           "work_item_id": 704,
           "iid": 604,
@@ -1303,7 +1303,7 @@
     {
       "name": "tools/scripts",
       "work_item_count": 1,
-      "stray_items": [
+      "stray_work_items": [
         {
           "work_item_id": 705,
           "iid": 605,

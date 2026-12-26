@@ -8,10 +8,10 @@ use factory_domain::storage::Storage;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::item_position::ItemPosition;
-use crate::line_floor::item_priority::item_priority;
-use crate::line_floor::item_warnings::{ItemWarning, failed_check_warnings};
+use crate::line_floor::work_item_priority::work_item_priority;
+use crate::line_floor::work_item_warnings::{WorkItemWarning, failed_check_warnings};
 use crate::positioned_floor::PositionedFloor;
+use crate::work_item_position::WorkItemPosition;
 use crate::work_item_with_history::WorkItemWithHistory;
 use crate::working_days::working_days_between;
 
@@ -26,12 +26,12 @@ pub struct StorageFloor {
     /// It holds more than its capacity; never when no capacity is set.
     pub overflowing: bool,
     /// Highest priority first (items without a priority last), then the longest stored, then by work item id.
-    pub stored_items: Vec<StoredItem>,
+    pub stored_work_items: Vec<StoredWorkItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
-pub struct StoredItem {
+pub struct StoredWorkItem {
     #[ts(type = "number")]
     pub work_item_id: i64,
     #[ts(type = "number")]
@@ -50,11 +50,11 @@ pub struct StoredItem {
     /// Working days since the item entered the storage.
     pub days_in_storage: f64,
     /// Only failed checks.
-    pub item_warnings: Vec<ItemWarning>,
+    pub work_item_warnings: Vec<WorkItemWarning>,
 }
 
 /// A work item waiting in a storage since `entered_at`.
-struct StoredWorkItem<'a> {
+struct WorkItemInStorage<'a> {
     work_item_with_history: &'a WorkItemWithHistory<'a>,
     entered_at: DateTime<Utc>,
 }
@@ -67,62 +67,62 @@ pub fn storage_floor(
     let storage = positioned_floor.floor_configuration.lines[line_index]
         .storage
         .as_ref()?;
-    let stored_items = stored_items(positioned_floor, line_index, storage);
-    let stored_item_count = stored_items.len() as u32;
+    let stored_work_items = stored_work_items(positioned_floor, line_index, storage);
+    let stored_work_item_count = stored_work_items.len() as u32;
     Some(StorageFloor {
         name: storage.name.clone(),
         label: storage.label.clone(),
         capacity: storage.capacity,
-        work_item_count: stored_item_count,
+        work_item_count: stored_work_item_count,
         overflowing: storage
             .capacity
-            .is_some_and(|capacity| stored_item_count > capacity),
-        stored_items,
+            .is_some_and(|capacity| stored_work_item_count > capacity),
+        stored_work_items,
     })
 }
 
 /// How many open work items wait in the storage of the line; 0 when it has none.
 pub fn stored_work_item_count(positioned_floor: &PositionedFloor, line_index: usize) -> usize {
-    stored_work_items(positioned_floor, line_index).count()
+    work_items_in_storage(positioned_floor, line_index).count()
 }
 
-fn stored_work_items<'a>(
+fn work_items_in_storage<'a>(
     positioned_floor: &'a PositionedFloor,
     line_index: usize,
-) -> impl Iterator<Item = StoredWorkItem<'a>> {
+) -> impl Iterator<Item = WorkItemInStorage<'a>> {
     positioned_floor
         .positioned_work_items
         .iter()
-        .filter_map(
-            move |positioned_work_item| match positioned_work_item.open_item_position() {
-                Some(ItemPosition::InStorage {
+        .filter_map(move |positioned_work_item| {
+            match positioned_work_item.open_work_item_position() {
+                Some(WorkItemPosition::InStorage {
                     line_index: storage_line_index,
                     entered_at,
-                }) if storage_line_index == line_index => Some(StoredWorkItem {
+                }) if storage_line_index == line_index => Some(WorkItemInStorage {
                     work_item_with_history: &positioned_work_item.work_item_with_history,
                     entered_at,
                 }),
                 _ => None,
-            },
-        )
+            }
+        })
 }
 
 /// In the order they should be started.
-fn stored_items(
+fn stored_work_items(
     positioned_floor: &PositionedFloor,
     line_index: usize,
     storage: &Storage,
-) -> Vec<StoredItem> {
+) -> Vec<StoredWorkItem> {
     let line = &positioned_floor.floor_configuration.lines[line_index];
-    let priority_of = |stored_work_item: &StoredWorkItem| {
-        item_priority(
+    let priority_of = |stored_work_item: &WorkItemInStorage| {
+        work_item_priority(
             stored_work_item.work_item_with_history.work_item,
             &storage.priority_prefix,
         )
     };
-    let mut stored_work_items: Vec<StoredWorkItem> =
-        stored_work_items(positioned_floor, line_index).collect();
-    stored_work_items.sort_by_cached_key(|stored_work_item| {
+    let mut work_items_in_storage: Vec<WorkItemInStorage> =
+        work_items_in_storage(positioned_floor, line_index).collect();
+    work_items_in_storage.sort_by_cached_key(|stored_work_item| {
         let priority = priority_of(stored_work_item);
         (
             priority.is_none(),
@@ -131,11 +131,11 @@ fn stored_items(
             stored_work_item.work_item_with_history.work_item.id,
         )
     });
-    stored_work_items
+    work_items_in_storage
         .into_iter()
         .map(|stored_work_item| {
             let work_item = stored_work_item.work_item_with_history.work_item;
-            StoredItem {
+            StoredWorkItem {
                 work_item_id: work_item.id,
                 iid: work_item.iid,
                 project_path: work_item.project_path.clone(),
@@ -152,7 +152,7 @@ fn stored_items(
                     stored_work_item.entered_at,
                     positioned_floor.snapshot_period.now,
                 ),
-                item_warnings: failed_check_warnings(
+                work_item_warnings: failed_check_warnings(
                     &positioned_floor.compiled_checks,
                     &line.key,
                     work_item,
@@ -218,28 +218,28 @@ mod tests {
     }
 
     #[test]
-    fn stored_items_are_listed_by_priority_then_longest_stored_with_unprioritised_last() {
+    fn stored_work_items_are_listed_by_priority_then_longest_stored_with_unprioritised_last() {
         let storage_floor = storage_floor_with_priorities();
         assert_eq!(
-            work_item_ids(&storage_floor.stored_items),
+            work_item_ids(&storage_floor.stored_work_items),
             vec![3, 4, 2, 5, 1]
         );
     }
 
     #[test]
-    fn a_stored_item_tells_its_priority() {
+    fn a_stored_work_item_tells_its_priority() {
         let storage_floor = storage_floor_with_priorities();
-        assert_eq!(storage_floor.stored_items[0].priority, Some(1));
+        assert_eq!(storage_floor.stored_work_items[0].priority, Some(1));
     }
 
     #[test]
-    fn a_stored_item_tells_its_working_days_in_the_storage() {
+    fn a_stored_work_item_tells_its_working_days_in_the_storage() {
         let storage_floor = storage_floor_with_priorities();
-        assert_eq!(storage_floor.stored_items[1].days_in_storage, 3.0);
+        assert_eq!(storage_floor.stored_work_items[1].days_in_storage, 3.0);
     }
 
     #[test]
-    fn a_storage_without_a_capacity_counts_its_items_without_overflowing() {
+    fn a_storage_without_a_capacity_counts_its_work_items_without_overflowing() {
         let storage_floor = storage_floor_with_priorities();
         assert_eq!(storage_floor.work_item_count, 5);
         assert!(!storage_floor.overflowing);
@@ -264,7 +264,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_item_is_warned_about_failed_checks_but_not_about_a_missing_due_date() {
+    fn a_stored_work_item_is_warned_about_failed_checks_but_not_about_a_missing_due_date() {
         let floor_configuration = FloorConfiguration {
             checks: vec![check("Task").matching("TASK")],
             ..floor_configuration_with_storage()
@@ -275,15 +275,15 @@ mod tests {
             &synced_work_items(&[stored_work_item]),
         );
         assert_eq!(
-            storage_floor.stored_items[0].item_warnings,
-            vec![ItemWarning::CheckFailed {
+            storage_floor.stored_work_items[0].work_item_warnings,
+            vec![WorkItemWarning::CheckFailed {
                 check: "Task".to_string()
             }]
         );
     }
 
     #[test]
-    fn a_closed_item_is_not_in_the_storage() {
+    fn a_closed_work_item_is_not_in_the_storage() {
         let floor_snapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &synced_work_items(&[work_item(1)

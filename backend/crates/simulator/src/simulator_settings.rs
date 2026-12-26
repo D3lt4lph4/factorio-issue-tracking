@@ -57,15 +57,15 @@ fn read_starting_size(
     let default_starting_size = StartingSize::default();
     Ok(StartingSize {
         open_issue_count_per_feeding_line: given_flags.number_of(
-            SimulatorFlag::OpenItemsPerFeedingLine,
+            SimulatorFlag::OpenWorkItemsPerFeedingLine,
             default_starting_size.open_issue_count_per_feeding_line,
         )?,
         stored_issue_count: given_flags.number_of(
-            SimulatorFlag::StoredItems,
+            SimulatorFlag::StoredWorkItems,
             default_starting_size.stored_issue_count,
         )?,
         closed_issue_count_per_line: given_flags.number_of(
-            SimulatorFlag::ClosedItemsPerLine,
+            SimulatorFlag::ClosedWorkItemsPerLine,
             default_starting_size.closed_issue_count_per_line,
         )?,
         feature_count: given_flags

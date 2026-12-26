@@ -4,7 +4,7 @@ import type { ParkedFloor } from "./ParkedFloor";
 import type { Silo } from "./Silo";
 import type { StationFloor } from "./StationFloor";
 import type { StorageFloor } from "./StorageFloor";
-import type { StrayItem } from "./StrayItem";
+import type { StrayWorkItem } from "./StrayWorkItem";
 
 export type LineFloor = { key: string, 
 /**
@@ -27,7 +27,7 @@ silo: Silo,
  * Open work items that fell off this line (its category and none of its labels, or one of its labels without its
  * category), the longest untouched first.
  */
-spilled_items: Array<StrayItem>, 
+spilled_work_items: Array<StrayWorkItem>, 
 /**
  * One per parked tank of this line, in order.
  */

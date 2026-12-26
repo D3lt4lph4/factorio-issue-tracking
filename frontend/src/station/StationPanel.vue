@@ -3,14 +3,14 @@
 // It must not hold the selection or the filters; it is given them.
 import { computed, nextTick, ref, watch } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
-import type { FloorItem } from "../api/generated/FloorItem";
+import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
 import type { Step } from "../api/generated/Step";
 import type { StorageFloor } from "../api/generated/StorageFloor";
 import type { WorkItemDeadlineStatus } from "../api/generated/WorkItemDeadlineStatus";
 import { configuredLine } from "../floor/configuredLine";
-import { type ItemFilters, matchesFilters } from "../floor/dimming";
+import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import type { StationSelection } from "./selectedStation";
 import { stationExplanation } from "./stationExplanation";
@@ -20,7 +20,7 @@ const props = defineProps<{
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   stationSelection: StationSelection;
-  itemFilters: ItemFilters;
+  workItemFilters: WorkItemFilters;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -28,7 +28,7 @@ const DEADLINE_STATUS_WORDS: Record<WorkItemDeadlineStatus, string> = {
   late: "Late",
   at_risk: "At risk",
   on_track: "On track",
-  none: "No schedule",
+  no_deadline: "No deadline",
 };
 
 function daysText(dayCount: number): string {
@@ -54,16 +54,16 @@ const stationDescription = computed(() => {
   if (!line || !step || !stationFloor) {
     return null;
   }
-  const listedWorkItems = stationFloor.floor_items
-    .filter((floorItem) => matchesFilters(floorItem, props.itemFilters))
-    .map((floorItem: FloorItem) => ({
-      workItem: floorItem,
-      assignees: floorItem.assignees.length > 0 ? floorItem.assignees.join(", ") : "Unassigned",
-      place: floorItem.item_place === "in_work" ? "In work" : "Waiting",
-      age: `${daysText(floorItem.days_in_step)} d of ${daysText(floorItem.expected_days)} d`,
-      deadlineStatus: DEADLINE_STATUS_WORDS[floorItem.work_item_deadline_status],
-      features: floorItem.feature_ids.length > 0 ? floorItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
-      warnings: floorItem.item_warnings.map(warningWords),
+  const listedWorkItems = stationFloor.floor_work_items
+    .filter((floorWorkItem) => matchesFilters(floorWorkItem, props.workItemFilters))
+    .map((floorWorkItem: FloorWorkItem) => ({
+      workItem: floorWorkItem,
+      assignees: floorWorkItem.assignees.length > 0 ? floorWorkItem.assignees.join(", ") : "Unassigned",
+      place: floorWorkItem.work_item_place === "in_work" ? "In work" : "Waiting",
+      age: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
+      deadlineStatus: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
+      features: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      warnings: floorWorkItem.work_item_warnings.map(warningWords),
     }));
   return {
     title: `${line.name} · ${step.name}`,
@@ -75,7 +75,7 @@ const stationDescription = computed(() => {
       storageFloor: storageBeforeStation(line, step),
     }),
     listedWorkItems,
-    hiddenWorkItemCount: stationFloor.floor_items.length - listedWorkItems.length,
+    hiddenWorkItemCount: stationFloor.floor_work_items.length - listedWorkItems.length,
   };
 });
 
@@ -87,7 +87,7 @@ watch(
       return;
     }
     await nextTick();
-    list.value?.querySelector(`[data-item="${id}"]`)?.scrollIntoView({ block: "nearest" });
+    list.value?.querySelector(`[data-work-item="${id}"]`)?.scrollIntoView({ block: "nearest" });
   },
   { immediate: true },
 );
@@ -103,11 +103,11 @@ watch(
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
     <p class="explanation">{{ stationDescription.explanation }}</p>
-    <ul ref="list" class="items">
+    <ul ref="list" class="work-items">
       <li
         v-for="listedWorkItem in stationDescription.listedWorkItems"
         :key="listedWorkItem.workItem.work_item_id"
-        :data-item="listedWorkItem.workItem.work_item_id"
+        :data-work-item="listedWorkItem.workItem.work_item_id"
         :class="{ highlighted: listedWorkItem.workItem.work_item_id === stationSelection.workItemId }"
       >
         <div class="first">
@@ -123,7 +123,7 @@ watch(
         <div class="chips">
           <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
           <a
-            v-for="mergeRequest in listedWorkItem.workItem.item_merge_requests"
+            v-for="mergeRequest in listedWorkItem.workItem.work_item_merge_requests"
             :key="mergeRequest.web_url"
             class="chip"
             :class="{ problem: mergeRequest.reviewers.length === 0 }"
@@ -203,13 +203,13 @@ code {
   color: var(--text-soft);
 }
 
-.items {
+.work-items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.items > li {
+.work-items > li {
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -218,7 +218,7 @@ code {
   font-size: 14px;
 }
 
-.items > li.highlighted {
+.work-items > li.highlighted {
   background: #1d3440;
   box-shadow: inset 3px 0 0 var(--selection);
 }

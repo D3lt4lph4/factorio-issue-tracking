@@ -10,16 +10,16 @@ const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, 
 
 describe("hitTest", () => {
   it("finds the work item under the tap, with its station", () => {
-    const itemLayout = floorLayout.items.find((each) => each.on === "belt")!;
-    expect(hitTest(floorLayout, itemLayout.centre)).toEqual({
+    const workItemLayout = floorLayout.workItems.find((each) => each.on === "belt")!;
+    expect(hitTest(floorLayout, workItemLayout.centre)).toEqual({
       kind: "station",
-      lineKey: itemLayout.lineKey,
-      stepLabel: itemLayout.stepLabel,
-      workItemId: itemLayout.item.work_item_id,
+      lineKey: workItemLayout.lineKey,
+      stepLabel: workItemLayout.stepLabel,
+      workItemId: workItemLayout.workItem.work_item_id,
     });
   });
 
-  it("finds the station when the tap is on its body away from items", () => {
+  it("finds the station when the tap is on its body away from work items", () => {
     const reviewStationLayout = floorLayout.stations.find((station) => station.step.label === "dev::review")!;
     const header = { x: reviewStationLayout.rect.x + 0.2, y: reviewStationLayout.rect.y + 0.2 };
     expect(hitTest(floorLayout, header)).toEqual({ kind: "station", lineKey: "development", stepLabel: "dev::review", workItemId: null });
@@ -35,7 +35,7 @@ describe("hitTest", () => {
     const siloLayout = floorLayout.silos.find((each) => each.lineKey === "development")!;
     const centre = { x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 };
     expect(hitTest(floorLayout, centre)).toEqual({ kind: "silo", lineKey: "development" });
-    expect(hitTest(floorLayout, centre, { withItems: false })).toEqual({ kind: "silo", lineKey: "development" });
+    expect(hitTest(floorLayout, centre, { withWorkItems: false })).toEqual({ kind: "silo", lineKey: "development" });
   });
 
   it("finds the small silo of a line that feeds another", () => {
@@ -54,26 +54,26 @@ describe("hitTest", () => {
       { name: "Waiting", label: "waiting::client" },
     ];
     floorConfiguration.lines.find((line) => line.key === "development")!.parked = tanks;
-    floorSnapshot.line_floors.find((line) => line.key === "development")!.parked_tank_floors = tanks.map((tank) => ({ ...tank, stray_items: [parked] }));
+    floorSnapshot.line_floors.find((line) => line.key === "development")!.parked_tank_floors = tanks.map((tank) => ({ ...tank, stray_work_items: [parked] }));
     const floorLayoutWithTanks = layoutFloor(floorConfiguration, floorSnapshot);
     expect(floorLayoutWithTanks.parkedTanks.map((tank) => tank.label)).toEqual(["dev::stale", "waiting::client"]);
     for (const parkedTankLayout of floorLayoutWithTanks.parkedTanks) {
       const centre = { x: parkedTankLayout.rect.x + parkedTankLayout.rect.w / 2, y: parkedTankLayout.rect.y + parkedTankLayout.rect.h / 2 };
       expect(hitTest(floorLayoutWithTanks, centre)).toEqual({ kind: "parked", lineKey: "development", label: parkedTankLayout.label });
-      expect(hitTest(floorLayoutWithTanks, centre, { withItems: false })).toEqual({ kind: "parked", lineKey: "development", label: parkedTankLayout.label });
+      expect(hitTest(floorLayoutWithTanks, centre, { withWorkItems: false })).toEqual({ kind: "parked", lineKey: "development", label: parkedTankLayout.label });
     }
   });
 
   describe("the work items on no station", () => {
     const floorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
     const stray = { work_item_id: 900, iid: 900, project_path: "group/project", title: "Stray", web_url: "https://gitlab.example/900", assignees: [], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z" };
-    floorSnapshot.line_floors.find((line) => line.key === "development")!.spilled_items = [stray];
-    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_items: [stray] }];
+    floorSnapshot.line_floors.find((line) => line.key === "development")!.spilled_work_items = [stray];
+    floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_work_items: [stray] }];
     const floorLayoutWithStrays = layoutFloor({ ...(sampleFloorConfiguration as FloorConfiguration), ore_factory_name: "Main" }, floorSnapshot);
     const oreLayout = floorLayoutWithStrays.ores[0]!;
     const centre = { x: oreLayout.rect.x + oreLayout.rect.w / 2, y: oreLayout.rect.y + oreLayout.rect.h / 2 };
 
-    it("finds the items spilled beside a line", () => {
+    it("finds the work items spilled beside a line", () => {
       const spillLayout = floorLayoutWithStrays.spills[0]!;
       expect(hitTest(floorLayoutWithStrays, { x: spillLayout.rect.x + spillLayout.rect.w / 2, y: spillLayout.rect.y + spillLayout.rect.h / 2 })).toEqual({ kind: "spill", lineKey: "development" });
     });
@@ -86,8 +86,8 @@ describe("hitTest", () => {
       expect(hitTest(floorLayoutWithStrays, { x: centre.x, y: oreLayout.rect.y - 0.5 })).toEqual({ kind: "ore", name: "support" });
     });
 
-    it("finds an ore patch when items are not drawn", () => {
-      expect(hitTest(floorLayoutWithStrays, centre, { withItems: false })).toEqual({ kind: "ore", name: "support" });
+    it("finds an ore patch when work items are not drawn", () => {
+      expect(hitTest(floorLayoutWithStrays, centre, { withWorkItems: false })).toEqual({ kind: "ore", name: "support" });
     });
   });
 
@@ -103,8 +103,8 @@ describe("hitTest", () => {
       expect(hitTest(floorLayout, { x: centre.x, y: storageLayout.rect.y - 0.5 })).toEqual({ kind: "storage", lineKey: "development" });
     });
 
-    it("is found when items are not drawn", () => {
-      expect(hitTest(floorLayout, centre, { withItems: false })).toEqual({ kind: "storage", lineKey: "development" });
+    it("is found when work items are not drawn", () => {
+      expect(hitTest(floorLayout, centre, { withWorkItems: false })).toEqual({ kind: "storage", lineKey: "development" });
     });
   });
 
@@ -112,8 +112,8 @@ describe("hitTest", () => {
     expect(hitTest(floorLayout, { x: 0.1, y: 0.1 })).toBeNull();
   });
 
-  it("finds the station instead of the item when items are not drawn", () => {
-    const itemLayout = floorLayout.items.find((each) => each.on === "station")!;
-    expect(hitTest(floorLayout, itemLayout.centre, { withItems: false })).toEqual({ kind: "station", lineKey: itemLayout.lineKey, stepLabel: itemLayout.stepLabel, workItemId: null });
+  it("finds the station instead of the work item when work items are not drawn", () => {
+    const workItemLayout = floorLayout.workItems.find((each) => each.on === "station")!;
+    expect(hitTest(floorLayout, workItemLayout.centre, { withWorkItems: false })).toEqual({ kind: "station", lineKey: workItemLayout.lineKey, stepLabel: workItemLayout.stepLabel, workItemId: null });
   });
 });

@@ -51,17 +51,17 @@ describe("travelPath", () => {
 
 
   it("runs forward along a row from a station's output to a spot on a later belt", () => {
-    const targetItemLayout = floorLayout.items.find((placed) => placed.stepLabel === "dev::review" && placed.on === "belt")!;
+    const targetWorkItemLayout = floorLayout.workItems.find((placed) => placed.stepLabel === "dev::review" && placed.on === "belt")!;
     const pathPoints = travelPath(floorLayout, { kind: "station", lineKey: "development", stepLabel: "dev::doing" }, {
       kind: "spot",
       lineKey: "development",
       stepLabel: "dev::review",
       on: "belt",
-      centrePoint: targetItemLayout.centre,
+      centrePoint: targetWorkItemLayout.centre,
     })!;
     const doingStationLayout = station("dev::doing");
     expect(pathPoints[1]).toEqual({ x: doingStationLayout.rect.x + doingStationLayout.rect.w, y: row("development").y });
-    expectAlongBelts(pathPoints, targetItemLayout.centre);
+    expectAlongBelts(pathPoints, targetWorkItemLayout.centre);
   });
 
   it("goes from a feeder through its corner, then the merger, into the line it feeds", () => {
@@ -82,7 +82,7 @@ describe("travelPath", () => {
     expectAlongBelts(pathPoints, centre);
   });
 
-  it("brings a new item from the start of its line", () => {
+  it("brings a new work item from the start of its line", () => {
     const pathPoints = travelPath(floorLayout, { kind: "line_start", lineKey: "bugs" }, { kind: "spot", lineKey: "bugs", stepLabel: "bug::triage", on: "station", centrePoint: station("bug::triage").slots[0]! })!;
     expect(pathPoints[0]).toEqual({ x: row("bugs").startX, y: row("bugs").y });
   });

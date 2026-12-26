@@ -27,11 +27,11 @@ export function withTroubledStations(floor: FloorConfigurationWithSnapshot): Flo
     station_floors: lineFloor.station_floors.map((stationFloor) => ({
       ...stationFloor,
       work_item_count_lacking_requirement: 2,
-      floor_items: stationFloor.floor_items.map((floorItem, index) => ({
-        ...floorItem,
+      floor_work_items: stationFloor.floor_work_items.map((floorWorkItem, index) => ({
+        ...floorWorkItem,
         age_tone: AGE_TONES[index % AGE_TONES.length]!,
         days_in_step: 12,
-        item_warnings: index % 2 === 0 ? [{ kind: "no_merge_request" as const }] : [],
+        work_item_warnings: index % 2 === 0 ? [{ kind: "no_merge_request" as const }] : [],
       })),
     })),
   }));
@@ -70,13 +70,13 @@ export function withWideCounts(floor: FloorConfigurationWithSnapshot): FloorConf
 export function withEmptyStorages(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
   return withLineFloors(floor, (lineFloor) => ({
     ...lineFloor,
-    storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, work_item_count: 0, overflowing: false, stored_items: [] },
+    storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, work_item_count: 0, overflowing: false, stored_work_items: [] },
   }));
 }
 
 /** More work items are spilled beside every line that had some than a spill draws. */
 export function withLargeSpills(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  return withLineFloors(floor, (lineFloor) => ({ ...lineFloor, spilled_items: lineFloor.spilled_items.flatMap((strayItem) => Array.from({ length: 6 }, () => strayItem)) }));
+  return withLineFloors(floor, (lineFloor) => ({ ...lineFloor, spilled_work_items: lineFloor.spilled_work_items.flatMap((strayWorkItem) => Array.from({ length: 6 }, () => strayWorkItem)) }));
 }
 
 /** The floor with none of its lines but one, and only the factory that line stands in. */

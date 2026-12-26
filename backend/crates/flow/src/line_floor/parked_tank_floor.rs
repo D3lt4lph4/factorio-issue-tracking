@@ -4,9 +4,9 @@ use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::item_position::ItemPosition;
 use crate::positioned_floor::PositionedFloor;
-use crate::stray_item::{StrayItem, stray_items};
+use crate::stray_work_item::{StrayWorkItem, stray_work_items};
+use crate::work_item_position::WorkItemPosition;
 
 /// A parked tank of a line and the open work items set aside in it.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -15,7 +15,7 @@ pub struct ParkedFloor {
     pub name: String,
     pub label: Label,
     /// The longest untouched first.
-    pub stray_items: Vec<StrayItem>,
+    pub stray_work_items: Vec<StrayWorkItem>,
 }
 
 /// One per parked tank of the line, in the order of the configuration.
@@ -28,19 +28,20 @@ pub fn parked_tank_floors(
         .iter()
         .enumerate()
         .map(|(parked_tank_index, parked_tank)| {
-            let item_position_in_tank = ItemPosition::Parked {
+            let work_item_position_in_tank = WorkItemPosition::Parked {
                 line_index,
                 parked_tank_index,
             };
             ParkedFloor {
                 name: parked_tank.name.clone(),
                 label: parked_tank.label.clone(),
-                stray_items: stray_items(
+                stray_work_items: stray_work_items(
                     positioned_floor
                         .positioned_work_items
                         .iter()
                         .filter(|positioned_work_item| {
-                            positioned_work_item.open_item_position() == Some(item_position_in_tank)
+                            positioned_work_item.open_work_item_position()
+                                == Some(work_item_position_in_tank)
                         })
                         .map(|positioned_work_item| &positioned_work_item.work_item_with_history)
                         .collect(),
@@ -61,7 +62,7 @@ mod tests {
         floor_snapshot.line_floors[line_index]
             .parked_tank_floors
             .iter()
-            .map(|parked_floor| work_item_ids(&parked_floor.stray_items))
+            .map(|parked_floor| work_item_ids(&parked_floor.stray_work_items))
             .collect()
     }
 
@@ -82,7 +83,7 @@ mod tests {
     }
 
     #[test]
-    fn each_parked_tank_lists_its_own_items() {
+    fn each_parked_tank_lists_its_own_work_items() {
         assert_eq!(
             parked_work_item_ids(&floor_with_two_filled_tanks(), 1),
             vec![vec![3, 4], vec![2, 1]]
@@ -106,7 +107,7 @@ mod tests {
     }
 
     /// Work items 1 to 3 are parked on `dev`, 2 and 3 although they carry a step label and a storage label.
-    fn floor_with_parked_and_other_items() -> FloorSnapshot {
+    fn floor_with_parked_and_other_work_items() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
@@ -127,8 +128,8 @@ mod tests {
     }
 
     #[test]
-    fn the_open_items_set_aside_are_in_the_parked_tank_of_their_line() {
-        let floor_snapshot = floor_with_parked_and_other_items();
+    fn the_open_work_items_set_aside_are_in_the_parked_tank_of_their_line() {
+        let floor_snapshot = floor_with_parked_and_other_work_items();
         assert!(parked_work_item_ids(&floor_snapshot, 0).is_empty());
         assert_eq!(
             parked_work_item_ids(&floor_snapshot, 1),
@@ -138,20 +139,20 @@ mod tests {
     }
 
     #[test]
-    fn a_parked_item_is_neither_at_a_station_nor_in_the_storage() {
-        let floor_snapshot = floor_with_parked_and_other_items();
+    fn a_parked_work_item_is_neither_at_a_station_nor_in_the_storage() {
+        let floor_snapshot = floor_with_parked_and_other_work_items();
         let dev_floor = &floor_snapshot.line_floors[1];
         assert_eq!(
-            work_item_ids(&dev_floor.station_floors[0].floor_items),
+            work_item_ids(&dev_floor.station_floors[0].floor_work_items),
             vec![6]
         );
         assert_eq!(dev_floor.storage_floor.as_ref().unwrap().work_item_count, 0);
     }
 
     #[test]
-    fn an_item_with_a_parked_label_without_the_category_is_spilled() {
+    fn a_work_item_with_a_parked_label_without_the_category_is_spilled() {
         assert_eq!(
-            spilled_work_item_ids(&floor_with_parked_and_other_items(), 1),
+            spilled_work_item_ids(&floor_with_parked_and_other_work_items(), 1),
             vec![4]
         );
     }

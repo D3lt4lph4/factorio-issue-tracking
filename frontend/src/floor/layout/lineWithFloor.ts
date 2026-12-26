@@ -9,7 +9,7 @@ import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
 import type { Step } from "../../api/generated/Step";
 import type { StorageFloor } from "../../api/generated/StorageFloor";
-import type { StrayItem } from "../../api/generated/StrayItem";
+import type { StrayWorkItem } from "../../api/generated/StrayWorkItem";
 import { lineFloorOf } from "../lineFloorOf";
 
 /** A step of a line with what its station holds. */
@@ -25,11 +25,11 @@ export interface ExitWithCount {
 }
 
 /** A parked tank of a line with the work items set aside in it. */
-export interface ParkedTankWithItems {
+export interface ParkedTankWithWorkItems {
   parkedTank: ParkedTank;
   /** The position of the tank among those of its line. */
   position: number;
-  strayItems: StrayItem[];
+  strayWorkItems: StrayWorkItem[];
 }
 
 /** A configured line joined with what the floor snapshot says of each of its parts. */
@@ -43,8 +43,8 @@ export interface LineWithFloor {
   /** Null for a line without a storage. */
   storageFloor: StorageFloor | null;
   exitsWithCount: ExitWithCount[];
-  parkedTanksWithItems: ParkedTankWithItems[];
-  spilledStrayItems: StrayItem[];
+  parkedTanksWithWorkItems: ParkedTankWithWorkItems[];
+  spilledStrayWorkItems: StrayWorkItem[];
   silo: Silo;
   releasedWorkItemCount: number;
 }
@@ -71,11 +71,11 @@ function lineWithFloor(line: Line, lineIndex: number, lineFloor: LineFloor): Lin
       const exitCount = lineFloor.exit_counts.find(({ label }) => label === exit.label);
       return { exit, workItemCount: sentFor(line, `exit "${exit.label}"`, exitCount).work_item_count };
     }),
-    parkedTanksWithItems: line.parked.map((parkedTank, position) => {
+    parkedTanksWithWorkItems: line.parked.map((parkedTank, position) => {
       const parkedFloor = lineFloor.parked_tank_floors.find(({ label }) => label === parkedTank.label);
-      return { parkedTank, position, strayItems: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_items };
+      return { parkedTank, position, strayWorkItems: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_work_items };
     }),
-    spilledStrayItems: lineFloor.spilled_items,
+    spilledStrayWorkItems: lineFloor.spilled_work_items,
     silo: lineFloor.silo,
     releasedWorkItemCount: lineFloor.released_work_item_count,
   };

@@ -169,7 +169,7 @@ export class Arm extends Container {
       .stroke({ width: FINGER_EDGE_THICKNESS, color: machineColour.edge });
 
     const stationState = station.station_state;
-    this.swinging = (stationState === "running" || stationState === "bottleneck") && station.floor_items.length > 0;
+    this.swinging = (stationState === "running" || stationState === "bottleneck") && station.floor_work_items.length > 0;
     this.rest();
   }
 
