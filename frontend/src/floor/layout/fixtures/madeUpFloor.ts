@@ -11,16 +11,19 @@ import type { StationFloor } from "../../../api/generated/StationFloor";
 import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StoredWorkItem } from "../../../api/generated/StoredWorkItem";
 import type { StrayWorkItem } from "../../../api/generated/StrayWorkItem";
-import { AgeTone } from "../../../api/servedList/AgeTone";
 import { BeltState } from "../../../api/servedList/BeltState";
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import { FeatureSourceKind } from "../../../api/servedList/FeatureSourceKind";
 import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind";
 import { Shipping } from "../../../api/servedList/Shipping";
 import { StationState } from "../../../api/servedList/StationState";
-import { WorkItemDeadlineStatus } from "../../../api/servedList/WorkItemDeadlineStatus";
 import { WorkItemPlace } from "../../../api/servedList/WorkItemPlace";
+import { madeUpStrayWorkItem } from "../../../stray/fixtures/strayWorkItem";
+import { madeUpFloorWorkItem } from "../../fixtures/floorWorkItem";
 import type { ColumnFlow } from "../ColumnFlow";
+
+/** How many work items left a made-up line by its first exit; one more by each exit after it. */
+export const FIRST_EXIT_WORK_ITEM_COUNT: number = 3;
 
 /** A line of a made-up floor, with how many work items stand at each of its parts. */
 export interface MadeUpLine {
@@ -29,7 +32,7 @@ export interface MadeUpLine {
   steps: { places: number; workItemCount: number }[];
   /** The line it feeds; it ends when absent. */
   feeds?: string;
-  /** By an exit of each of these names, 3 work items left the line, then 4, then 5... */
+  /** By an exit of each of these names, `FIRST_EXIT_WORK_ITEM_COUNT` work items left the line, then one more, then one more... */
   exitNames?: string[];
   storage?: { capacity: number | null; workItemCount: number };
   /** How many work items each parked tank holds, in the order of the tanks. */
@@ -73,7 +76,7 @@ function lineOf(madeUpLine: MadeUpLine): Line {
   };
 }
 
-/** What every made-up work item has, whatever holds it. */
+/** What every made-up stored work item has of a work item. */
 type MadeUpWorkItem = Omit<StrayWorkItem, "labels" | "updated_at">;
 
 function workItem(workItemId: number): MadeUpWorkItem {
@@ -90,24 +93,13 @@ function workItem(workItemId: number): MadeUpWorkItem {
 }
 
 export function strayWorkItems(firstWorkItemId: number, workItemCount: number): StrayWorkItem[] {
-  return Array.from({ length: workItemCount }, (_, index) => ({
-    ...workItem(firstWorkItemId + index),
-    labels: [],
-    updated_at: "2026-11-03T09:00:00Z",
-  }));
+  return Array.from({ length: workItemCount }, (_, index) => madeUpStrayWorkItem(firstWorkItemId + index));
 }
 
 function floorWorkItems(firstWorkItemId: number, workItemCount: number, places: number): FloorWorkItem[] {
-  return Array.from({ length: workItemCount }, (_, index) => ({
-    ...workItem(firstWorkItemId + index),
-    days_in_step: 1,
-    expected_days: 2,
-    age_tone: AgeTone.Within,
-    work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
-    work_item_warnings: [],
-    work_item_place: index < places ? WorkItemPlace.InWork : WorkItemPlace.Waiting,
-    work_item_merge_requests: [],
-  }));
+  return Array.from({ length: workItemCount }, (_, index) =>
+    madeUpFloorWorkItem(firstWorkItemId + index, { work_item_place: index < places ? WorkItemPlace.InWork : WorkItemPlace.Waiting }),
+  );
 }
 
 function storedWorkItems(firstWorkItemId: number, workItemCount: number): StoredWorkItem[] {
@@ -148,7 +140,7 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
   return {
     key,
     station_floors: stationFloors,
-    exit_counts: line.exits.map((exit, index) => ({ label: exit.label, work_item_count: index + 3 })),
+    exit_counts: line.exits.map((exit, index) => ({ label: exit.label, work_item_count: FIRST_EXIT_WORK_ITEM_COUNT + index })),
     released_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? 10 + lineIndex : 0,
     silo: {
       loading_rocket: loadingCount === undefined ? null : { title: "Sprint", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: loadingCount },

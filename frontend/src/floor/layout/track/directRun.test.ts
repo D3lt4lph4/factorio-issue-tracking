@@ -11,25 +11,29 @@ const gateBefore = (positionAlongCorridor: number): Gate => ({ corridor, corrido
 const gateAfter = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: CorridorSide.After, positionAlongCorridor });
 const directRun = ({ positionBefore, positionAfter }: { positionBefore: number; positionAfter: number }): DirectRun => directRunBetween(gateBefore(positionBefore), gateAfter(positionAfter))!;
 
+const EARLIER_POSITION: number = 10;
+const LATER_POSITION: number = 30;
+
 describe("directRunBetween", () => {
   it("is the same whichever gate the track leaves first", () => {
-    expect(directRunBetween(gateAfter(30), gateBefore(10))).toEqual(directRunBetween(gateBefore(10), gateAfter(30)));
+    expect(directRunBetween(gateAfter(LATER_POSITION), gateBefore(EARLIER_POSITION))).toEqual(directRunBetween(gateBefore(EARLIER_POSITION), gateAfter(LATER_POSITION)));
   });
 
-  it("joins two gates exactly face to face", () => {
-    expect(runLength(directRunBetween(gateBefore(10), gateAfter(10))!)).toBe(0);
+  it("joins two gates exactly face to face by a run of no length", () => {
+    expect(runLength(directRunBetween(gateBefore(EARLIER_POSITION), gateAfter(EARLIER_POSITION))!)).toBe(0);
   });
 
   it("does not join two gates too little apart for a track to turn twice", () => {
-    expect(directRunBetween(gateBefore(10), gateAfter(10 + TRACK_PITCH - 1))).toBeNull();
+    expect(directRunBetween(gateBefore(EARLIER_POSITION), gateAfter(EARLIER_POSITION + TRACK_PITCH - 1))).toBeNull();
   });
 });
 
 describe("directRunsInLaneOrder", () => {
   it("puts first the run that comes in level with the way out of the other", () => {
-    const directRunLeavingAtForty: DirectRun = directRun({ positionBefore: 10, positionAfter: 40 });
-    const directRunEnteringAtForty: DirectRun = directRun({ positionBefore: 40, positionAfter: 80 });
-    expect(directRunsInLaneOrder([directRunLeavingAtForty, directRunEnteringAtForty])).toEqual([directRunEnteringAtForty, directRunLeavingAtForty]);
-    expect(directRunsInLaneOrder([directRunEnteringAtForty, directRunLeavingAtForty])).toEqual([directRunEnteringAtForty, directRunLeavingAtForty]);
+    const SHARED_POSITION: number = 40;
+    const directRunLeavingThere: DirectRun = directRun({ positionBefore: EARLIER_POSITION, positionAfter: SHARED_POSITION });
+    const directRunEnteringThere: DirectRun = directRun({ positionBefore: SHARED_POSITION, positionAfter: 80 });
+    expect(directRunsInLaneOrder([directRunLeavingThere, directRunEnteringThere])).toEqual([directRunEnteringThere, directRunLeavingThere]);
+    expect(directRunsInLaneOrder([directRunEnteringThere, directRunLeavingThere])).toEqual([directRunEnteringThere, directRunLeavingThere]);
   });
 });

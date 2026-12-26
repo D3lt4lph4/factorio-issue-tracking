@@ -20,6 +20,16 @@ function explanationOf({ lineKey, stepLabel }: { lineKey: string; stepLabel: str
   return stationExplanation(floorConfiguration, { lineKey, step, stationFloor });
 }
 
+const DEVELOPMENT_LINE_INDEX: number = 3;
+
+function emptyStationFloor(step: Step, stationState: StationState): StationFloor {
+  return { step_label: step.label, station_state: stationState, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 };
+}
+
+function secondStepOf(lineKey: string): Step {
+  return floorConfiguration.lines.find((line) => line.key === lineKey)!.steps[1]!;
+}
+
 describe("stationExplanation", () => {
   it("explains a bottleneck by its places against those waiting", () => {
     expect(explanationOf({ lineKey: "development", stepLabel: "dev::review" })).toBe(
@@ -32,8 +42,8 @@ describe("stationExplanation", () => {
   });
 
   it("names the line of the full station when it is another line", () => {
-    const step: Step = floorConfiguration.lines.find((line) => line.key === "bugs")!.steps[1]!;
-    const blocked: StationFloor = { step_label: step.label, station_state: StationState.Blocked, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 };
+    const step: Step = secondStepOf("bugs");
+    const blocked: StationFloor = emptyStationFloor(step, StationState.Blocked);
     expect(stationExplanation(floorConfiguration, { lineKey: "bugs", step, stationFloor: blocked })).toBe("Work finished here has nowhere to go: Doing in Development is full.");
   });
 
@@ -42,32 +52,43 @@ describe("stationExplanation", () => {
   });
 
   it("points to the storage for an idle station", () => {
-    const step: Step = floorConfiguration.lines[3]!.steps[0]!;
-    const idle: StationFloor = { step_label: step.label, station_state: StationState.Idle, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 };
-    const storageFloor: StorageFloor = floorSnapshot.line_floors[3]!.storage_floor!;
+    const step: Step = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!.steps[0]!;
+    const idle: StationFloor = emptyStationFloor(step, StationState.Idle);
+    const storageFloor: StorageFloor = floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.storage_floor!;
     expect(stationExplanation(floorConfiguration, { lineKey: "development", step, stationFloor: idle, storageFloor })).toBe(
       `Nothing in work, although Backlog holds ${storageFloor.work_item_count} not started.`,
     );
   });
 
-  it("counts places in use for a running station", () => {
+  it("counts the places in use of a running station and those waiting on its belt", () => {
     expect(explanationOf({ lineKey: "technical", stepLabel: "technical::validation" })).toBe("2 of 2 places in use, 1 waiting on the belt.");
+  });
+
+  it("says of a running station that nothing waits when its belt is empty", () => {
     expect(explanationOf({ lineKey: "functional", stepLabel: "functional::validation" })).toBe("1 of 2 places in use, nothing waiting on the belt.");
   });
 });
 
 describe("nextStep", () => {
-  it("goes to the next step of the line, then to the first step of the fed line", () => {
+  it("goes to the next step of the line", () => {
     expect(nextStep(floorConfiguration, { lineKey: "development", stepLabel: "dev::doing" })?.step.label).toBe("dev::review");
+  });
+
+  it("goes from the last step of a line to the line it feeds", () => {
     expect(nextStep(floorConfiguration, { lineKey: "bugs", stepLabel: "bug::analysis" })).toMatchObject({ lineName: "Development", sameLine: false });
+  });
+
+  it("goes nowhere from the last step of a line that ends", () => {
     expect(nextStep(floorConfiguration, { lineKey: "development", stepLabel: "dev::release" })).toBeNull();
   });
 });
 
 describe("lackingWords", () => {
-  it("names what the step requires", () => {
-    const reviewStep: Step = floorConfiguration.lines.find((line) => line.key === "development")!.steps[1]!;
-    expect(lackingWords(reviewStep)).toBe("lack a merge request or reviewer");
-    expect(lackingWords({ ...reviewStep, requires: [StepRequirement.Reviewer] })).toBe("lack a reviewer");
+  it("names both when the step requires a merge request and a reviewer", () => {
+    expect(lackingWords(secondStepOf("development"))).toBe("lack a merge request or reviewer");
+  });
+
+  it("names the reviewer alone when the step requires only that", () => {
+    expect(lackingWords({ ...secondStepOf("development"), requires: [StepRequirement.Reviewer] })).toBe("lack a reviewer");
   });
 });

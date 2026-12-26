@@ -26,12 +26,14 @@ describe("askBackEnd", () => {
   });
 
   it("throws the call with its status when the back end fails without a message", async () => {
-    stubFetch(new Response("Bad gateway", { status: 502 }));
-    await expect(askBackEnd(HttpMethod.GET, "/api/floor")).rejects.toThrow("GET /api/floor answered 502");
+    const BAD_GATEWAY_STATUS: number = 502;
+    stubFetch(new Response("Bad gateway", { status: BAD_GATEWAY_STATUS }));
+    await expect(askBackEnd(HttpMethod.GET, "/api/floor")).rejects.toThrow(`GET /api/floor answered ${BAD_GATEWAY_STATUS}`);
   });
 
   it("throws the back end's own message when it sent one", async () => {
-    stubFetch(Response.json({ error: "GitLab is not configured" }, { status: 409 }));
+    const CONFLICT_STATUS: number = 409;
+    stubFetch(Response.json({ error: "GitLab is not configured" }, { status: CONFLICT_STATUS }));
     await expect(askBackEnd(HttpMethod.POST, "/api/sync")).rejects.toThrow("GitLab is not configured");
   });
 

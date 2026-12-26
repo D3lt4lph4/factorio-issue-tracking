@@ -1,29 +1,25 @@
 import { describe, expect, it } from "vitest";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
-import { AgeTone } from "../api/servedList/AgeTone";
-import { WorkItemDeadlineStatus } from "../api/servedList/WorkItemDeadlineStatus";
-import { WorkItemPlace } from "../api/servedList/WorkItemPlace";
 import { NO_FEATURE } from "../feature/noFeature";
 import { ClientChoiceKind } from "./ClientChoiceKind";
 import { type WorkItemFilters, matchesFilters } from "./dimming";
+import { madeUpFloorWorkItem } from "./fixtures/floorWorkItem";
 
-const floorWorkItem: FloorWorkItem = {
-  work_item_id: 1,
-  iid: 1,
-  project_path: "group/project",
-  title: "Item",
-  web_url: "https://gitlab.example/1",
-  assignees: ["ann"],
-  feature_ids: [7],
-  client_key: "haropa",
-  days_in_step: 1,
-  expected_days: 2,
-  age_tone: AgeTone.Within,
-  work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
-  work_item_warnings: [],
-  work_item_place: WorkItemPlace.InWork,
-  work_item_merge_requests: [{ repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: ["bob"] }],
-};
+const ITS_FEATURE_ID: number = 7;
+const OTHER_FEATURE_ID: number = 8;
+const ASSIGNEE: string = "ann";
+const REVIEWER: string = "bob";
+const SOMEONE_ELSE: string = "cid";
+const ITS_CLIENT_KEY: string = "haropa";
+const OTHER_CLIENT_KEY: string = "rouen";
+
+/** A work item of one feature and one client, with one assignee and one reviewer: all the filters look at. */
+const floorWorkItem: FloorWorkItem = madeUpFloorWorkItem(1, {
+  assignees: [ASSIGNEE],
+  feature_ids: [ITS_FEATURE_ID],
+  client_key: ITS_CLIENT_KEY,
+  work_item_merge_requests: [{ repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [REVIEWER] }],
+});
 
 describe("matchesFilters", () => {
   it("matches everything without filters", () => {
@@ -31,14 +27,20 @@ describe("matchesFilters", () => {
   });
 
   it("matches the work item's feature only", () => {
-    expect(matchesFilters(floorWorkItem, { featureId: 7, teamMember: null, clientChoice: null })).toBe(true);
-    expect(matchesFilters(floorWorkItem, { featureId: 8, teamMember: null, clientChoice: null })).toBe(false);
+    expect(matchesFilters(floorWorkItem, { featureId: ITS_FEATURE_ID, teamMember: null, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureId: OTHER_FEATURE_ID, teamMember: null, clientChoice: null })).toBe(false);
   });
 
-  it("matches a team member as assignee or as reviewer", () => {
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: "ann", clientChoice: null })).toBe(true);
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: "bob", clientChoice: null })).toBe(true);
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: "cid", clientChoice: null })).toBe(false);
+  it("matches a team member who is its assignee", () => {
+    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: ASSIGNEE, clientChoice: null })).toBe(true);
+  });
+
+  it("matches a team member who reviews one of its merge requests", () => {
+    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: REVIEWER, clientChoice: null })).toBe(true);
+  });
+
+  it("does not match a team member who is neither assignee nor reviewer", () => {
+    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: SOMEONE_ELSE, clientChoice: null })).toBe(false);
   });
 
   describe("the no-feature filter", () => {
@@ -50,8 +52,8 @@ describe("matchesFilters", () => {
     });
 
     it("is joined with the team member filter", () => {
-      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...withoutFeature, teamMember: "ann" })).toBe(true);
-      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...withoutFeature, teamMember: "cid" })).toBe(false);
+      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...withoutFeature, teamMember: ASSIGNEE })).toBe(true);
+      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...withoutFeature, teamMember: SOMEONE_ELSE })).toBe(false);
     });
   });
 
@@ -65,14 +67,14 @@ describe("matchesFilters", () => {
     });
 
     it("matches the work items of one client only", () => {
-      expect(matchesFilters(floorWorkItem, of("haropa"))).toBe(true);
-      expect(matchesFilters(floorWorkItem, of("rouen"))).toBe(false);
-      expect(matchesFilters({ ...floorWorkItem, client_key: null }, of("haropa"))).toBe(false);
+      expect(matchesFilters(floorWorkItem, of(ITS_CLIENT_KEY))).toBe(true);
+      expect(matchesFilters(floorWorkItem, of(OTHER_CLIENT_KEY))).toBe(false);
+      expect(matchesFilters({ ...floorWorkItem, client_key: null }, of(ITS_CLIENT_KEY))).toBe(false);
     });
   });
 
   it("needs both filters to match when both are set", () => {
-    expect(matchesFilters(floorWorkItem, { featureId: 7, teamMember: "bob", clientChoice: null })).toBe(true);
-    expect(matchesFilters(floorWorkItem, { featureId: 8, teamMember: "bob", clientChoice: null })).toBe(false);
+    expect(matchesFilters(floorWorkItem, { featureId: ITS_FEATURE_ID, teamMember: REVIEWER, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureId: OTHER_FEATURE_ID, teamMember: REVIEWER, clientChoice: null })).toBe(false);
   });
 });

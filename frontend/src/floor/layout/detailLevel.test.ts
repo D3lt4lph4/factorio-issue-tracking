@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { DETAILED_ABOVE_PIXELS_PER_TILE, detailLevel, SIMPLIFIED_BELOW_PIXELS_PER_TILE, settledPixelsPerTile } from "./detailLevel";
 
+const SIMPLIFIED_LEVEL: number = 0;
+const DETAILED_LEVEL: number = 1;
+const ZOOMED_FAR_OUT_PIXELS_PER_TILE: number = 4;
+const ZOOMED_FAR_IN_PIXELS_PER_TILE: number = 80;
+
 describe("detailLevel", () => {
   describe("outside the blend", () => {
-    it("is simplified when zoomed far out", () => {
-      expect(detailLevel(4)).toBe(0);
-      expect(detailLevel(SIMPLIFIED_BELOW_PIXELS_PER_TILE)).toBe(0);
+    it("is simplified at the lower threshold and further out", () => {
+      expect(detailLevel(ZOOMED_FAR_OUT_PIXELS_PER_TILE)).toBe(SIMPLIFIED_LEVEL);
+      expect(detailLevel(SIMPLIFIED_BELOW_PIXELS_PER_TILE)).toBe(SIMPLIFIED_LEVEL);
     });
 
-    it("is detailed when zoomed in", () => {
-      expect(detailLevel(DETAILED_ABOVE_PIXELS_PER_TILE)).toBe(1);
-      expect(detailLevel(80)).toBe(1);
+    it("is detailed at the upper threshold and further in", () => {
+      expect(detailLevel(DETAILED_ABOVE_PIXELS_PER_TILE)).toBe(DETAILED_LEVEL);
+      expect(detailLevel(ZOOMED_FAR_IN_PIXELS_PER_TILE)).toBe(DETAILED_LEVEL);
     });
   });
 
@@ -20,13 +25,15 @@ describe("detailLevel", () => {
       expect(detailLevel(middle)).toBeCloseTo(0.5);
     });
 
-    it("grows by small steps, never back", () => {
-      let previousDetailShare: number = 0;
-      const step: number = (DETAILED_ABOVE_PIXELS_PER_TILE - SIMPLIFIED_BELOW_PIXELS_PER_TILE) / 40;
+    it("grows by small steps as the view zooms in, never back", () => {
+      const ZOOM_STEP_COUNT: number = 40;
+      const LARGEST_STEP_OF_DETAIL: number = 0.06;
+      let previousDetailShare: number = SIMPLIFIED_LEVEL;
+      const step: number = (DETAILED_ABOVE_PIXELS_PER_TILE - SIMPLIFIED_BELOW_PIXELS_PER_TILE) / ZOOM_STEP_COUNT;
       for (let pixels: number = SIMPLIFIED_BELOW_PIXELS_PER_TILE; pixels <= DETAILED_ABOVE_PIXELS_PER_TILE; pixels += step) {
         const detailShare: number = detailLevel(pixels);
         expect(detailShare).toBeGreaterThanOrEqual(previousDetailShare);
-        expect(detailShare - previousDetailShare).toBeLessThan(0.06);
+        expect(detailShare - previousDetailShare).toBeLessThan(LARGEST_STEP_OF_DETAIL);
         previousDetailShare = detailShare;
       }
     });
@@ -36,12 +43,14 @@ describe("detailLevel", () => {
     it("moves a zoom inside the blend to the simplified side", () => {
       expect(settledPixelsPerTile(DETAILED_ABOVE_PIXELS_PER_TILE - 1)).toBe(SIMPLIFIED_BELOW_PIXELS_PER_TILE);
       expect(settledPixelsPerTile(SIMPLIFIED_BELOW_PIXELS_PER_TILE + 1)).toBe(SIMPLIFIED_BELOW_PIXELS_PER_TILE);
-      expect(detailLevel(settledPixelsPerTile(SIMPLIFIED_BELOW_PIXELS_PER_TILE + 1))).toBe(0);
+      expect(detailLevel(settledPixelsPerTile(SIMPLIFIED_BELOW_PIXELS_PER_TILE + 1))).toBe(SIMPLIFIED_LEVEL);
     });
 
     it("keeps a zoom outside the blend", () => {
-      expect(settledPixelsPerTile(10)).toBe(10);
-      expect(settledPixelsPerTile(40)).toBe(40);
+      const BELOW_THE_BLEND_PIXELS_PER_TILE: number = 10;
+      const ABOVE_THE_BLEND_PIXELS_PER_TILE: number = 40;
+      expect(settledPixelsPerTile(BELOW_THE_BLEND_PIXELS_PER_TILE)).toBe(BELOW_THE_BLEND_PIXELS_PER_TILE);
+      expect(settledPixelsPerTile(ABOVE_THE_BLEND_PIXELS_PER_TILE)).toBe(ABOVE_THE_BLEND_PIXELS_PER_TILE);
     });
   });
 });

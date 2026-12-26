@@ -8,8 +8,11 @@ describe("featureLink", () => {
     );
   });
 
-  it("is nothing for a feature without an address or with a path lacking its host", () => {
+  it("is nothing for a feature without an address", () => {
     expect(featureLink(null)).toBeNull();
+  });
+
+  it("is nothing for a path lacking its host", () => {
     expect(featureLink("/groups/example-group/-/epics/3")).toBeNull();
   });
 });

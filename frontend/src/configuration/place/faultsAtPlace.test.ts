@@ -19,6 +19,6 @@ it("does not take a line for part of another whose key begins alike", () => {
   expect(faultsWithinPlace(placedFaults, ["lines", "bug"])).toEqual([]);
 });
 
-it("names the lines that have a fault", () => {
+it("names the line of each fault found in a line", () => {
   expect(faultyLineKeys(placedFaults)).toEqual(["bugs", "bugs"]);
 });

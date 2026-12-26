@@ -311,7 +311,9 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
 
     it("no name is written smaller than six tenths of its size", () => {
       const scales: number[] = drawnColumns.writtenNames.map(({ nameText }) => nameText.scale.x);
-      expect(Math.min(...scales)).toBeGreaterThanOrEqual(0.6 - 1e-9);
+      const SMALLEST_NAME_SCALE: number = 0.6;
+      const ROUNDING_ERROR: number = 1e-9;
+      expect(Math.min(...scales)).toBeGreaterThanOrEqual(SMALLEST_NAME_SCALE - ROUNDING_ERROR);
     });
 
     it("the names of the lines and of their storages touch no name of another column", () => {
@@ -353,12 +355,14 @@ describe("the last departure of a train", () => {
     vi.unstubAllGlobals();
   });
 
+  const DEPARTED_WORK_ITEM_COUNT: number = 141;
+
   it("keeps the count on the line of the last word", async () => {
-    expect(await departureWritten({ title: "Second sprint of November, end", work_item_count: 141 })).toEqual(["Second", "sprint of", "November,", "end:\u00a0141"]);
+    expect(await departureWritten({ title: "Second sprint of November, end", work_item_count: DEPARTED_WORK_ITEM_COUNT })).toEqual(["Second", "sprint of", "November,", `end:\u00a0${DEPARTED_WORK_ITEM_COUNT}`]);
   });
 
   it("cuts a word too long to be read whole short, not the count", async () => {
-    expect(await departureWritten({ title: "Stabilisierungsiteration", work_item_count: 141 })).toEqual(["Stabilis…:\u00a0141"]);
+    expect(await departureWritten({ title: "Stabilisierungsiteration", work_item_count: DEPARTED_WORK_ITEM_COUNT })).toEqual([`Stabilis…:\u00a0${DEPARTED_WORK_ITEM_COUNT}`]);
   });
 });
 

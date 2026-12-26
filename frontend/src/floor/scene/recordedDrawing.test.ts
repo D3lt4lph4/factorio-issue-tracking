@@ -207,11 +207,12 @@ describe("the drawn floor against its recorded drawings", () => {
   it("shows the matching counts and dims the other work items under a filter as recorded", async () => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const isDimmed = (workItem: object): boolean => "iid" in workItem && Number(workItem.iid) % 2 === 1;
+    const LOADED_MATCHING_COUNT: number = 1;
     const changes: string[] = changesMadeBy(scene, () =>
       scene.floorScene.setDimming(
         isDimmed,
         (workItems) => workItems.filter((workItem) => !isDimmed(workItem)).length,
-        () => 1,
+        () => LOADED_MATCHING_COUNT,
       ),
     );
     expectAsRecorded("filtered", changes);
@@ -219,7 +220,8 @@ describe("the drawn floor against its recorded drawings", () => {
 
   it.each(["support", "contracts"])("shows on the only silo, of the line %s, what a feature released as recorded", async (lineKey) => {
     const scene: SceneWithoutRenderer = await openedScene(layoutOf(withOnlyLine(lineKey, threeFactories)));
-    const changes: string[] = changesMadeBy(scene, () => scene.floorScene.setReleasedCount(7));
+    const FEATURE_RELEASED_WORK_ITEM_COUNT: number = 7;
+    const changes: string[] = changesMadeBy(scene, () => scene.floorScene.setReleasedCount(FEATURE_RELEASED_WORK_ITEM_COUNT));
     expectAsRecorded(`releasedOfFeature/${lineKey}`, changes);
   });
 
@@ -264,13 +266,15 @@ describe("the moving floor against its recorded drawings", () => {
   it("draws a storage draining to its new level as recorded", async () => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout, { reducedMotion: false });
     scene.floorScene.show(layoutOf(withEmptyStorages(threeFactories)), planOf([]));
-    const changes: string[] = changesMadeBy(scene, () => scene.tick(500));
+    const PART_OF_THE_DRAINING_MS: number = 500;
+    const changes: string[] = changesMadeBy(scene, () => scene.tick(PART_OF_THE_DRAINING_MS));
     expectAsRecorded("drainingStorages", changes);
   });
 
   it("puts everything at rest as recorded when motion is turned off", async () => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout, { reducedMotion: false });
-    scene.tick(22000);
+    const WELL_INTO_THE_MOTION_MS: number = 22000;
+    scene.tick(WELL_INTO_THE_MOTION_MS);
     const changes: string[] = changesMadeBy(scene, () => scene.setReducedMotion(true));
     expectAsRecorded("motionTurnedOff", changes);
   });

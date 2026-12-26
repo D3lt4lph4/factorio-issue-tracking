@@ -4,8 +4,14 @@ import { zoneNamed } from "../fixtures/factoriesInZones";
 import type { Point, Size } from "../geometry";
 import { type CorridorLaneCounts, type FactoryInZone, type ZoneGrid, factoryTopLeftPoint, layZoneGrid, NO_LANES } from "./zoneGrid";
 
-function factoryIn(zoneName: string, size: Size = { width: 40, height: 20 }): FactoryInZone {
-  return { zone: zoneNamed(zoneName), size };
+const FACTORY_WIDTH: number = 40;
+const FACTORY_HEIGHT: number = 20;
+const WIDER_WIDTH: number = 90;
+const TALLER_HEIGHT: number = 70;
+
+/** A factory of the usual size in a zone, but for the side the test says. */
+function factoryIn(zoneName: string, { width = FACTORY_WIDTH, height = FACTORY_HEIGHT }: Partial<Size> = {}): FactoryInZone {
+  return { zone: zoneNamed(zoneName), size: { width, height } };
 }
 
 /** Where each factory stands, in the order given. */
@@ -20,32 +26,33 @@ describe("layZoneGrid", () => {
   });
 
   it("makes a zone column as wide as its widest factory", () => {
-    const [, , rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("A2", { width: 90, height: 20 }), factoryIn("B1")]);
-    expect(rightFactoryPoint).toEqual({ x: 90 + CORRIDOR_BASE_WIDTH, y: 0 });
+    const [, , rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("A2", { width: WIDER_WIDTH }), factoryIn("B1")]);
+    expect(rightFactoryPoint).toEqual({ x: WIDER_WIDTH + CORRIDOR_BASE_WIDTH, y: 0 });
   });
 
   it("makes a zone row as tall as its tallest factory", () => {
-    const [, , lowerFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("B1", { width: 40, height: 70 }), factoryIn("A2")]);
-    expect(lowerFactoryPoint).toEqual({ x: 0, y: 70 + CORRIDOR_BASE_WIDTH });
+    const [, , lowerFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("B1", { height: TALLER_HEIGHT }), factoryIn("A2")]);
+    expect(lowerFactoryPoint).toEqual({ x: 0, y: TALLER_HEIGHT + CORRIDOR_BASE_WIDTH });
   });
 
   it("starts every zone on a whole tile", () => {
-    const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1", { width: 40.25, height: 20 }), factoryIn("B1")]);
-    expect(rightFactoryPoint!.x).toBe(41 + CORRIDOR_BASE_WIDTH);
+    const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1", { width: FACTORY_WIDTH + 0.25 }), factoryIn("B1")]);
+    expect(rightFactoryPoint!.x).toBe(FACTORY_WIDTH + 1 + CORRIDOR_BASE_WIDTH);
   });
 
   it("stands a small factory at the top left of its zone", () => {
-    const [, smallFactoryPoint]: Point[] = placesOf([factoryIn("A1", { width: 40, height: 80 }), factoryIn("B1"), factoryIn("B2", { width: 90, height: 20 })]);
-    expect(smallFactoryPoint).toEqual({ x: 40 + CORRIDOR_BASE_WIDTH, y: 0 });
+    const [, smallFactoryPoint]: Point[] = placesOf([factoryIn("A1", { height: TALLER_HEIGHT }), factoryIn("B1"), factoryIn("B2", { width: WIDER_WIDTH })]);
+    expect(smallFactoryPoint).toEqual({ x: FACTORY_WIDTH + CORRIDOR_BASE_WIDTH, y: 0 });
   });
 
   it("widens the corridor between two zones by the room of its lanes", () => {
-    const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("B1")], { uprightCorridors: [2, 3, 1], levelCorridors: [4, 4] });
-    expect(rightFactoryPoint).toEqual({ x: 40 + CORRIDOR_BASE_WIDTH + 3 * TRACK_PITCH, y: 0 });
+    const LANES_BETWEEN: number = 3;
+    const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("B1")], { uprightCorridors: [0, LANES_BETWEEN, 0], levelCorridors: [0, 0] });
+    expect(rightFactoryPoint).toEqual({ x: FACTORY_WIDTH + CORRIDOR_BASE_WIDTH + LANES_BETWEEN * TRACK_PITCH, y: 0 });
   });
 
   it("keeps the smallest side of a zone, between two corridors, for a column without any factory", () => {
     const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("C1")]);
-    expect(rightFactoryPoint!.x).toBe(40 + CORRIDOR_BASE_WIDTH + EMPTY_ZONE_SIDE + CORRIDOR_BASE_WIDTH);
+    expect(rightFactoryPoint!.x).toBe(FACTORY_WIDTH + CORRIDOR_BASE_WIDTH + EMPTY_ZONE_SIDE + CORRIDOR_BASE_WIDTH);
   });
 });

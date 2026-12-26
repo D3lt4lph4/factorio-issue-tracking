@@ -63,7 +63,9 @@ describe("the names of the exits of columns", () => {
   });
 
   it("are drawn one per exit", () => {
-    expect(exitNameTexts).toHaveLength(12);
+    // In each of the two factories of the floor, columns of three, two and one exit.
+    const EXIT_COUNT: number = 2 * (3 + 2 + 1);
+    expect(exitNameTexts).toHaveLength(EXIT_COUNT);
   });
 
   it("overlap nothing drawn around them", () => {

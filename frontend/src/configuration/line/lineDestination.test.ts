@@ -18,7 +18,7 @@ it("takes the final state and the vehicle away from a line that feeds another", 
   expect(writtenSupportLine).toMatchObject({ feeds: "development", ends_at: undefined, ships_by: undefined });
 });
 
-it("leaves the vehicle of a line that goes on feeding none", () => {
+it("keeps the vehicle of a line that still feeds no other", () => {
   const writtenSupportLine: WrittenLine = twoFactoryConfiguration().lines.support!;
   changeFedLine(writtenSupportLine, undefined);
   expect(writtenSupportLine.ships_by).toBe(Shipping.Train);

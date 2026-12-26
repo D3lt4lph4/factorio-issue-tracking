@@ -3,25 +3,31 @@ import { TRACK_PITCH, YARD_WIDTH } from "../floorMeasures";
 import { type Rect, type Size, overlaps } from "../geometry";
 import { type TracksInsideFactory, type WagonStop, layTrainStation, layYard, yardWidth } from "./tracksInsideFactory";
 
+/** A platform's wagon stop; what its wagon is loaded with changes nothing to the tracks. */
+function wagonStopAt(centreX: number): WagonStop {
+  return { centreX, loadedWorkItemCount: 0 };
+}
+
 describe("layTrainStation", () => {
-  const wagonStops: WagonStop[] = [
-    { centreX: 5, loadedWorkItemCount: 3 },
-    { centreX: 15, loadedWorkItemCount: 0 },
-    { centreX: 45, loadedWorkItemCount: 1 },
-  ];
-  const stationTracksInsideFactory: TracksInsideFactory = layTrainStation({ factoryWidth: 70, topTrackCentreY: 20, trackCount: 3, wagonStops });
+  const FIRST_PLATFORM_X: number = 5;
+  const LAST_PLATFORM_X: number = 45;
+  const MIDDLE_PLATFORM_X: number = 15;
+  const FACTORY_WIDTH: number = 70;
+  const TOP_TRACK_Y: number = 20;
+  const wagonStops: WagonStop[] = [wagonStopAt(FIRST_PLATFORM_X), wagonStopAt(MIDDLE_PLATFORM_X), wagonStopAt(LAST_PLATFORM_X)];
+  const stationTracksInsideFactory: TracksInsideFactory = layTrainStation({ factoryWidth: FACTORY_WIDTH, topTrackCentreY: TOP_TRACK_Y, trackCount: 3, wagonStops });
 
   it("runs its tracks side by side under one another", () => {
-    expect(stationTracksInsideFactory.centreLinePositions).toEqual([20, 20 + TRACK_PITCH, 20 + 2 * TRACK_PITCH]);
+    expect(stationTracksInsideFactory.centreLinePositions).toEqual([TOP_TRACK_Y, TOP_TRACK_Y + TRACK_PITCH, TOP_TRACK_Y + 2 * TRACK_PITCH]);
   });
 
   it("stops the train of every track half-way between the first platform and the last", () => {
-    expect(stationTracksInsideFactory.stopPoints.map(({ x }) => x)).toEqual([25, 25, 25]);
+    expect(stationTracksInsideFactory.stopPoints.map(({ x }) => x)).toEqual(Array(3).fill((FIRST_PLATFORM_X + LAST_PLATFORM_X) / 2));
   });
 
   it("stops the train of every track at half the width of a factory whose columns have no platform", () => {
-    const { stopPoints }: TracksInsideFactory = layTrainStation({ factoryWidth: 70, topTrackCentreY: 20, trackCount: 2, wagonStops: [] });
-    expect(stopPoints.map(({ x }) => x)).toEqual([35, 35]);
+    const { stopPoints }: TracksInsideFactory = layTrainStation({ factoryWidth: FACTORY_WIDTH, topTrackCentreY: TOP_TRACK_Y, trackCount: 2, wagonStops: [] });
+    expect(stopPoints.map(({ x }) => x)).toEqual([FACTORY_WIDTH / 2, FACTORY_WIDTH / 2]);
   });
 
   it("builds no platform, as the columns have theirs", () => {
@@ -33,14 +39,15 @@ describe("layYard", () => {
   const factorySize: Size = { width: 60, height: 30 };
 
   it("stops the train of every track at half the height of the factory", () => {
-    expect(layYard(factorySize, 3).stopPoints.map(({ y }) => y)).toEqual([15, 15, 15]);
+    expect(layYard(factorySize, 3).stopPoints.map(({ y }) => y)).toEqual(Array(3).fill(factorySize.height / 2));
   });
 
   it("builds a platform of its own for each track, inside the ground the yard adds", () => {
-    const { yardPlatformRects }: TracksInsideFactory = layYard(factorySize, 3);
-    expect(yardPlatformRects).toHaveLength(3);
+    const TRACK_COUNT: number = 3;
+    const { yardPlatformRects }: TracksInsideFactory = layYard(factorySize, TRACK_COUNT);
+    expect(yardPlatformRects).toHaveLength(TRACK_COUNT);
     for (const platformRect of yardPlatformRects) {
-      expect(platformRect.x).toBeGreaterThanOrEqual(factorySize.width - yardWidth(3));
+      expect(platformRect.x).toBeGreaterThanOrEqual(factorySize.width - yardWidth(TRACK_COUNT));
     }
   });
 
@@ -53,6 +60,10 @@ describe("layYard", () => {
 
 describe("yardWidth", () => {
   it("is nothing on a floor without tracks", () => {
-    expect([yardWidth(0), yardWidth(1)]).toEqual([0, YARD_WIDTH]);
+    expect(yardWidth(0)).toBe(0);
+  });
+
+  it("is the width of one yard in a factory with one track", () => {
+    expect(yardWidth(1)).toBe(YARD_WIDTH);
   });
 });

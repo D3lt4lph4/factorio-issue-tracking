@@ -18,6 +18,12 @@ const SHARED_ZONE_FAULT: PlacedFault = { message: "both in the zone A1", place: 
 const TRAIN_IN_ROWS_FAULT: PlacedFault = { message: "ships by train but its factory is a factory of rows", place: ["lines", "support", "ships_by"] };
 const PLACES_FAULT: PlacedFault = { message: "places must be at least 1", place: ["lines", "development", "steps", 0, "places"] };
 
+const CLIENTS_FACTORY_INDEX: number = 1;
+const UNPROCESSABLE_STATUS: number = 422;
+const INTERNAL_ERROR_STATUS: number = 500;
+const WHOLE_NUMBER_KEY: string = "10";
+const WHOLE_NUMBER_KEY_FAULT: PlacedFault = { message: "a key cannot be a whole number", place: ["lines", "development", "key"] };
+
 /** The configuration sent by the last save. */
 let sentDocument: string | null = null;
 
@@ -33,7 +39,7 @@ function backEndHolds({ placedFaults = [], saveResponse = Response.json({}) }: {
 }
 
 function refusalOf(placedFaults: PlacedFault[]): Response {
-  return Response.json({ error: "The configuration was not saved: it has faults.", placed_faults: placedFaults }, { status: 422 });
+  return Response.json({ error: "The configuration was not saved: it has faults.", placed_faults: placedFaults }, { status: UNPROCESSABLE_STATUS });
 }
 
 async function renderedPage(): Promise<string> {
@@ -64,7 +70,7 @@ afterEach(() => {
 });
 
 describe("opening the configuration", () => {
-  it("shows every factory with its zone", async () => {
+  it("shows the zone of a factory", async () => {
     backEndHolds({});
     await openConfiguration();
     expect(await renderedField("place/factories/1/zone")).toContain('value="B1"');
@@ -96,7 +102,7 @@ describe("opening the configuration", () => {
 
   it("tells why the configuration could not be loaded", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    vi.stubGlobal("fetch", async () => Response.json({ error: "The configuration could not be loaded" }, { status: 500 }));
+    vi.stubGlobal("fetch", async () => Response.json({ error: "The configuration could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
     await openConfiguration();
     expect(await renderedPage()).toContain("The configuration could not be loaded");
   });
@@ -106,16 +112,16 @@ describe("editing a field", () => {
   it("offers to save the change", async () => {
     backEndHolds({});
     await openConfiguration();
-    editedWrittenFloorConfiguration.value!.factories[1]!.zone = "C2";
+    editedWrittenFloorConfiguration.value!.factories[CLIENTS_FACTORY_INDEX]!.zone = "C2";
     expect(await saveButtonHtml()).not.toContain("disabled");
   });
 
   it("sends the changed direction of a factory", async () => {
     backEndHolds({});
     await openConfiguration();
-    editedWrittenFloorConfiguration.value!.factories[1]!.flows = FactoryFlow.Up;
+    editedWrittenFloorConfiguration.value!.factories[CLIENTS_FACTORY_INDEX]!.flows = FactoryFlow.Up;
     await saveEditedConfiguration();
-    expect(JSON.parse(sentDocument!).factories[1]).toEqual({ name: "Clients", zone: "B1", flows: FactoryFlow.Up });
+    expect(JSON.parse(sentDocument!).factories[CLIENTS_FACTORY_INDEX]).toEqual({ name: "Clients", zone: "B1", flows: FactoryFlow.Up });
   });
 
   it("tells beside the vehicle that a factory of rows has no train", async () => {
@@ -142,14 +148,14 @@ describe("editing a field", () => {
   it("shows a refused key as it was typed, with the reason", async () => {
     backEndHolds({ placedFaults: [PLACES_FAULT] });
     await openConfiguration();
-    leaveRefusedKeyInFieldWithMessage({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
-    expect(await renderedField("place/lines/development/key")).toMatch(/value="10".*a key cannot be a whole number/s);
+    leaveRefusedKeyInFieldWithMessage({ typedKey: WHOLE_NUMBER_KEY, placedFault: WHOLE_NUMBER_KEY_FAULT });
+    expect(await renderedField("place/lines/development/key")).toMatch(new RegExp(`value="${WHOLE_NUMBER_KEY}".*${WHOLE_NUMBER_KEY_FAULT.message}`, "s"));
   });
 
   it("sends nothing while a key is refused", async () => {
     backEndHolds({});
     await openConfiguration();
-    leaveRefusedKeyInFieldWithMessage({ typedKey: "10", placedFault: { message: "a key cannot be a whole number", place: ["lines", "development", "key"] } });
+    leaveRefusedKeyInFieldWithMessage({ typedKey: WHOLE_NUMBER_KEY, placedFault: WHOLE_NUMBER_KEY_FAULT });
     await saveEditedConfiguration();
     expect(sentDocument).toBeNull();
   });
@@ -159,7 +165,7 @@ describe("a refused save", () => {
   beforeEach(async () => {
     backEndHolds({ saveResponse: refusalOf([SHARED_ZONE_FAULT]) });
     await openConfiguration();
-    editedWrittenFloorConfiguration.value!.factories[1]!.zone = "A1";
+    editedWrittenFloorConfiguration.value!.factories[CLIENTS_FACTORY_INDEX]!.zone = "A1";
     await saveEditedConfiguration();
   });
 
@@ -176,7 +182,7 @@ describe("a factory of columns turned into one of rows", () => {
   beforeEach(async () => {
     backEndHolds({ saveResponse: refusalOf([TRAIN_IN_ROWS_FAULT]) });
     await openConfiguration();
-    editedWrittenFloorConfiguration.value!.factories[1]!.flows = undefined;
+    editedWrittenFloorConfiguration.value!.factories[CLIENTS_FACTORY_INDEX]!.flows = undefined;
   });
 
   it("sends the train of its line for the back end to judge", async () => {

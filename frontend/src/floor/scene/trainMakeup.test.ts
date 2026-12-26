@@ -50,6 +50,15 @@ function expectWagonAtEveryPlatform(trackLayout: TrackLayout, stopIndex: 0 | 1, 
   }
 }
 
+const ON_FIRST_TRACK: number = 0;
+const ON_SECOND_TRACK: number = 1;
+const EMPTY_WAGONS_AND_ENGINE: (number | TrainCarKind)[] = [0, 0, 0, 0, TrainCarKind.Engine];
+
+/** The cars of a train as the crate rows of each wagon, and the engine. */
+function crateRowsOf({ trainCars }: TrainMakeup): (number | TrainCarKind)[] {
+  return trainCars.map((trainCar) => (trainCar.kind === TrainCarKind.Wagon ? trainCar.crateRowCount : trainCar.kind));
+}
+
 describe("trainMakeup", () => {
   it("gives a train serving platforms in one factory one wagon at each of them, whichever factory comes first", () => {
     expectWagonAtEveryPlatform(trackBetween({ linesOfFirst: LinesDrawnAs.ColumnsDown, linesOfSecond: LinesDrawnAs.Rows }), 0, "A1");
@@ -69,38 +78,63 @@ describe("trainMakeup", () => {
     expectWagonAtEveryPlatform(trackLayout, 1, "B1");
   });
 
-  it("pulls four empty wagons between two yards", () => {
-    const { trainCars, servesPlatforms }: TrainMakeup = makeupOn(trackBetween({ linesOfFirst: LinesDrawnAs.Rows, linesOfSecond: LinesDrawnAs.Rows }));
-    expect(trainCars.map((trainCar) => (trainCar.kind === TrainCarKind.Wagon ? trainCar.crateRowCount : trainCar.kind))).toEqual([0, 0, 0, 0, TrainCarKind.Engine]);
-    expect(servesPlatforms).toEqual([false, false]);
+  describe("between two yards", () => {
+    const makeupBetweenYards = (): TrainMakeup => makeupOn(trackBetween({ linesOfFirst: LinesDrawnAs.Rows, linesOfSecond: LinesDrawnAs.Rows }));
+
+    it("pulls four empty wagons", () => {
+      expect(crateRowsOf(makeupBetweenYards())).toEqual(EMPTY_WAGONS_AND_ENGINE);
+    });
+
+    it("serves no platform", () => {
+      expect(makeupBetweenYards().servesPlatforms).toEqual([false, false]);
+    });
   });
 
-  it("pulls four empty wagons between a yard and columns that all ship by rocket", () => {
-    const { trainCars, servesPlatforms }: TrainMakeup = makeupsPastRocketColumns()[0]!;
-    expect(trainCars.map((trainCar) => (trainCar.kind === TrainCarKind.Wagon ? trainCar.crateRowCount : trainCar.kind))).toEqual([0, 0, 0, 0, TrainCarKind.Engine]);
-    expect(servesPlatforms).toEqual([false, false]);
+  describe("between a yard and columns that all ship by rocket", () => {
+    const makeupToRocketColumns = (): TrainMakeup => makeupsPastRocketColumns()[ON_FIRST_TRACK]!;
+
+    it("pulls four empty wagons", () => {
+      expect(crateRowsOf(makeupToRocketColumns())).toEqual(EMPTY_WAGONS_AND_ENGINE);
+    });
+
+    it("serves no platform", () => {
+      expect(makeupToRocketColumns().servesPlatforms).toEqual([false, false]);
+    });
   });
 
-  it("serves only the platform of the other factory when the columns of one all ship by rocket", () => {
-    const { trainCars, servesPlatforms }: TrainMakeup = makeupsPastRocketColumns()[1]!;
-    expect(trainCars.map(({ kind }) => kind)).toEqual([TrainCarKind.Wagon, TrainCarKind.Engine]);
-    expect(servesPlatforms).toEqual([true, false]);
+  describe("between columns that all ship by rocket and a factory with one platform", () => {
+    const makeupFromRocketColumns = (): TrainMakeup => makeupsPastRocketColumns()[ON_SECOND_TRACK]!;
+
+    it("pulls one wagon", () => {
+      expect(makeupFromRocketColumns().trainCars.map(({ kind }) => kind)).toEqual([TrainCarKind.Wagon, TrainCarKind.Engine]);
+    });
+
+    it("serves only the platform of the other factory", () => {
+      expect(makeupFromRocketColumns().servesPlatforms).toEqual([true, false]);
+    });
   });
 
   it("gives the train between factories of rocket and train columns one wagon per platform", () => {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketAndTrainColumns];
     const trackLayout: TrackLayout = layoutFloor(floorConfiguration, floorSnapshot).tracks[0]!;
-    expect(makeupOn(trackLayout).trainCars.filter(({ kind }) => kind === TrainCarKind.Wagon)).toHaveLength(4);
+    const PLATFORM_COUNT: number = 4;
+    expect(makeupOn(trackLayout).trainCars.filter(({ kind }) => kind === TrainCarKind.Wagon)).toHaveLength(PLATFORM_COUNT);
     expectWagonAtEveryPlatform(trackLayout, 0, trackLayout.linkedFactoryKeys[0]);
     expectWagonAtEveryPlatform(trackLayout, 1, trackLayout.linkedFactoryKeys[1]);
   });
 
-  it("keeps the cars of a train apart, the engine in front", () => {
-    const { trainCars }: TrainMakeup = makeupOn(trackBetween({ linesOfFirst: LinesDrawnAs.ColumnsDown, linesOfSecond: LinesDrawnAs.ColumnsUp }));
-    const distances: number[] = trainCars.map(({ distanceAhead }) => distanceAhead);
-    expect(trainCars.at(-1)!.kind).toBe(TrainCarKind.Engine);
-    for (let position: number = 1; position < distances.length; position += 1) {
-      expect(distances[position]! - distances[position - 1]!).toBeGreaterThan(WAGON_LENGTH / 2);
-    }
+  describe("the cars of a train", () => {
+    const carsOfTrain = (): TrainMakeup["trainCars"] => makeupOn(trackBetween({ linesOfFirst: LinesDrawnAs.ColumnsDown, linesOfSecond: LinesDrawnAs.ColumnsUp })).trainCars;
+
+    it("have the engine in front", () => {
+      expect(carsOfTrain().at(-1)!.kind).toBe(TrainCarKind.Engine);
+    });
+
+    it("are kept apart", () => {
+      const distances: number[] = carsOfTrain().map(({ distanceAhead }) => distanceAhead);
+      for (let position: number = 1; position < distances.length; position += 1) {
+        expect(distances[position]! - distances[position - 1]!).toBeGreaterThan(WAGON_LENGTH / 2);
+      }
+    });
   });
 });

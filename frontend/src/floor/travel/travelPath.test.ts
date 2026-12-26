@@ -34,8 +34,9 @@ function expectAlongBelts(pathPoints: Point[], targetPoint: Point): void {
     ...floorLayout.stations.map((each) => each.rect),
     ...floorLayout.storages.map((each) => each.rect),
   ];
+  const ROUNDING_ERROR: number = 1e-6;
   for (const point of pathPoints.slice(0, -1)) {
-    expect(solidRects.some((rect) => contains(rect, point, 1e-6)), `${point.x},${point.y} is on the line`).toBe(true);
+    expect(solidRects.some((rect) => contains(rect, point, ROUNDING_ERROR)), `${point.x},${point.y} is on the line`).toBe(true);
   }
   expect(pathPoints.at(-1)).toEqual(targetPoint);
 }
@@ -56,7 +57,6 @@ describe("travelPath", () => {
     expect(pathPoints[1]).toEqual({ x: storageLayout.rect.x + storageLayout.rect.w, y: row("development").y });
     expectAlongBelts(pathPoints, target);
   });
-
 
   it("runs forward along a row from a station's output to a spot on a later belt", () => {
     const targetWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((placed) => placed.stepLabel === "dev::review" && placed.on === LinePart.Belt)!;
@@ -95,11 +95,13 @@ describe("travelPath", () => {
     expect(pathPoints[0]).toEqual({ x: row("bugs").startX, y: row("bugs").y });
   });
 
-  it("ends in the silo or an exit chest", () => {
+  it("ends in the middle of the silo for a released work item", () => {
     const siloLayout: SiloLayout = floorLayout.silos.find((silo) => silo.lineKey === "development")!;
     const pathPointsToRelease: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::release" }, { kind: TravelTargetKind.Released, lineKey: "development" })!;
     expect(pathPointsToRelease.at(-1)).toEqual({ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 });
+  });
 
+  it("turns off the row into the exit chest of a work item that left by it", () => {
     const chestLayout: ChestLayout = floorLayout.chests.find((chest) => chest.exitLabel === "bug::not-a-bug")!;
     const pathPointsToExit: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "bugs", stepLabel: "bug::triage" }, { kind: TravelTargetKind.Exit, lineKey: "bugs", exitLabel: "bug::not-a-bug" })!;
     expect(pathPointsToExit.at(-1)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 });
@@ -113,7 +115,7 @@ describe("travelPath", () => {
     expect(travelPath(columnsLayout, departure, { kind: TravelTargetKind.Exit, lineKey: "repairs-down", exitLabel: "repairs-down::exit-0" })).toBeNull();
   });
 
-  it("finds no way backwards along a line or into a line not downstream", () => {
+  it("finds no way backwards along a line", () => {
     const backPathPoints: Point[] | null = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::test" }, {
       kind: TravelTargetKind.Spot,
       lineKey: "development",
@@ -122,6 +124,9 @@ describe("travelPath", () => {
       centrePoint: station("dev::doing").slots[0]!,
     });
     expect(backPathPoints).toBeNull();
+  });
+
+  it("finds no way into a line that is not downstream", () => {
     const sidewaysPathPoints: Point[] | null = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "bugs", stepLabel: "bug::triage" }, {
       kind: TravelTargetKind.Spot,
       lineKey: "technical",

@@ -1,20 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import { madeUpStrayWorkItem } from "./fixtures/strayWorkItem";
 import { workItemsByProject } from "./workItemsByProject";
 
 function strayWorkItem(id: number, project: string): StrayWorkItem {
-  return {
-    work_item_id: id,
-    iid: id,
-    project_path: project,
-    title: `Item ${id}`,
-    web_url: `https://gitlab.example/${project}/-/issues/${id}`,
-    assignees: [],
-    feature_ids: [],
-    client_key: null,
-    labels: [],
-    updated_at: "2026-11-03T09:30:00Z",
-  };
+  return madeUpStrayWorkItem(id, { project_path: project });
 }
 
 const idsByProject = (strayWorkItems: StrayWorkItem[]): (string | number[])[][] =>

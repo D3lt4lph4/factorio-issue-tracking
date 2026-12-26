@@ -77,7 +77,7 @@ describe("initialFrame", () => {
     });
   });
 
-  it("falls back to the first blocked station, else the middle of the floor", () => {
+  it("centres a phone on the first blocked station when no station is a bottleneck, without leaving the floor", () => {
     const blockedFloorLayout: FloorLayout = structuredClone(floorLayout);
     for (const station of blockedFloorLayout.stations) {
       if (station.station.station_state === StationState.Bottleneck) {

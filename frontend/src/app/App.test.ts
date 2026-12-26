@@ -24,29 +24,21 @@ import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot } from
 import { selectedSilo } from "../silo/selectedSilo";
 import { selectedStation } from "../station/selectedStation";
 import { selectedStorage } from "../storage/selectedStorage";
+import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { selectedStray } from "../stray/selectedStray";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import App from "./App.vue";
 
+const DEVELOPMENT_LINE_INDEX: number = 3;
+
 function strayWorkItem(id: number, { projectPath, assignees = [], labels = [] }: { projectPath: string; assignees?: string[]; labels?: string[] }): StrayWorkItem {
-  return {
-    work_item_id: id,
-    iid: id,
-    project_path: projectPath,
-    title: `Stray ${id}`,
-    web_url: `https://gitlab.example/${id}`,
-    assignees,
-    feature_ids: [],
-    client_key: null,
-    labels,
-    updated_at: "2026-11-03T09:00:00Z",
-  };
+  return madeUpStrayWorkItem(id, { project_path: projectPath, title: `Stray ${id}`, web_url: `https://gitlab.example/${id}`, assignees, labels });
 }
 
 /** The sample configuration with two clients, a parked tank on the development line, the ore, and a support line that ships by train from a factory of its own. */
 function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
   const floorConfiguration: FloorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
-  const developmentLine: Line = floorConfiguration.lines[3]!;
+  const developmentLine: Line = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.category = "cat::dev";
   floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Down });
@@ -76,7 +68,7 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
       stationFloor.floor_work_items = stationFloor.floor_work_items.slice(0, 3);
     }
   }
-  const developmentLineFloor: LineFloor = floorSnapshot.line_floors[3]!;
+  const developmentLineFloor: LineFloor = floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!;
   developmentLineFloor.storage_floor!.stored_work_items = developmentLineFloor.storage_floor!.stored_work_items.slice(0, 3);
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "north";
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.feature_ids = [];
@@ -160,7 +152,7 @@ describe("the page above the floor", () => {
     expect(await renderedPart("header")).toMatchSnapshot();
   });
 
-  it("marks the chosen client and the chosen team member", async () => {
+  it("marks the chosen client, team member and feature card", async () => {
     selectedClient.value = { kind: ClientChoiceKind.One, key: "south" };
     selectedTeamMember.value = "user-a";
     selectedFeature.value = "none";
@@ -187,7 +179,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("shows a bottleneck with its work items, highlighting the tapped one", async () => {
-    const tappedWorkItemId: number = floorWithEveryKindOfPlace().line_floors[3]!.station_floors[1]!.floor_work_items[0]!.work_item_id;
+    const tappedWorkItemId: number = floorWithEveryKindOfPlace().line_floors[DEVELOPMENT_LINE_INDEX]!.station_floors[1]!.floor_work_items[0]!.work_item_id;
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: tappedWorkItemId };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -199,7 +191,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("names the storage before an idle first station", async () => {
-    const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[0]!;
+    const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[DEVELOPMENT_LINE_INDEX]!.station_floors[0]!;
     stationFloor.station_state = StationState.Idle;
     stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::doing", workItemId: null };
@@ -207,7 +199,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("gives an idle station that is not the first of its line no storage", async () => {
-    const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[1]!;
+    const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[DEVELOPMENT_LINE_INDEX]!.station_floors[1]!;
     stationFloor.station_state = StationState.Idle;
     stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: null };

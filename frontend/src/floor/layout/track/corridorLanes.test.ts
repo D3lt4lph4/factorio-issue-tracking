@@ -30,11 +30,17 @@ function lanesOf(corridorRuns: CorridorRun[]): CorridorLanes[] {
   return assignLanes([trackRoute as TrackRoute]);
 }
 
-const longCorridorRun: CorridorRun = corridorRun(LaneSide.Before, 90);
-const shortCorridorRun: CorridorRun = corridorRun(LaneSide.Before, 20);
-const corridorRunAfter: CorridorRun = corridorRun(LaneSide.After, 50);
-const corridorRunInMiddle: CorridorRun = corridorRun(LaneSide.Middle, 70);
-const allCorridorLanes: CorridorLanes[] = lanesOf([longCorridorRun, corridorRunAfter, shortCorridorRun, corridorRunInMiddle]);
+const LONG_RUN_END: number = 90;
+const SHORT_RUN_END: number = 20;
+const RUN_END_AFTER: number = 50;
+const RUN_END_IN_MIDDLE: number = 70;
+
+const longCorridorRun: CorridorRun = corridorRun(LaneSide.Before, LONG_RUN_END);
+const shortCorridorRun: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END);
+const corridorRunAfter: CorridorRun = corridorRun(LaneSide.After, RUN_END_AFTER);
+const corridorRunInMiddle: CorridorRun = corridorRun(LaneSide.Middle, RUN_END_IN_MIDDLE);
+const allCorridorRuns: CorridorRun[] = [longCorridorRun, corridorRunAfter, shortCorridorRun, corridorRunInMiddle];
+const allCorridorLanes: CorridorLanes[] = lanesOf(allCorridorRuns);
 
 describe("assignLanes", () => {
   it("puts the shortest run of a side nearest to its factories when all turn back to them", () => {
@@ -42,26 +48,26 @@ describe("assignLanes", () => {
   });
 
   it("puts a short run that turns away from its factories outside a longer one", () => {
-    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.Before, 20, CorridorSide.After);
+    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END, CorridorSide.After);
     expect(lanesOf([shortCorridorRunTurningAway, longCorridorRun])[0]!.corridorRunsBefore).toEqual([longCorridorRun, shortCorridorRunTurningAway]);
   });
 
   it("orders the lanes of the other side of the corridor alike, from its own factories", () => {
-    const longCorridorRunAfter: CorridorRun = corridorRun(LaneSide.After, 90);
-    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.After, 20, CorridorSide.Before);
+    const longCorridorRunAfter: CorridorRun = corridorRun(LaneSide.After, LONG_RUN_END);
+    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.After, SHORT_RUN_END, CorridorSide.Before);
     expect(lanesOf([shortCorridorRunTurningAway, longCorridorRunAfter])[0]!.corridorRunsAfter).toEqual([longCorridorRunAfter, shortCorridorRunTurningAway]);
   });
 });
 
 describe("countLanes", () => {
   it("counts one lane per run of the corridor", () => {
-    expect(countLanes(allCorridorLanes).uprightCorridors[1]).toBe(4);
+    expect(countLanes(allCorridorLanes).uprightCorridors[corridor.corridorNumber]).toBe(allCorridorRuns.length);
   });
 });
 
 describe("lanePositions", () => {
-  const size: Size = { width: 40, height: 20 };
-  const zoneGrid: ZoneGrid = layZoneGrid([{ zone: zoneNamed("A1"), size }, { zone: zoneNamed("B1"), size }], countLanes(allCorridorLanes));
+  const factorySize: Size = { width: 40, height: 20 };
+  const zoneGrid: ZoneGrid = layZoneGrid([{ zone: zoneNamed("A1"), size: factorySize }, { zone: zoneNamed("B1"), size: factorySize }], countLanes(allCorridorLanes));
   const positionOfRun: Map<CorridorRun, number> = lanePositions(allCorridorLanes, zoneGrid);
   const [zoneSpanBefore, zoneSpanAfter]: ZoneSpan[] = zoneGrid.columnZoneSpans;
 

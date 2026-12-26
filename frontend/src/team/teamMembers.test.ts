@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
+import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { teamMembers } from "./teamMembers";
 
 describe("teamMembers", () => {
@@ -11,10 +12,7 @@ describe("teamMembers", () => {
 
   it("lists those assigned to work items on no line too", () => {
     const floorSnapshot: FloorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
-    const of = (id: number, assignee: string): StrayWorkItem => ({
-      work_item_id: id, iid: id, project_path: "group/project", title: "Item", web_url: "https://gitlab.example/item",
-      assignees: [assignee], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z",
-    });
+    const of = (id: number, assignee: string): StrayWorkItem => madeUpStrayWorkItem(id, { assignees: [assignee] });
     floorSnapshot.line_floors[0]!.spilled_work_items = [of(900, "user-spill")];
     floorSnapshot.line_floors[0]!.parked_tank_floors = [{ name: "Stale", label: "x::stale", stray_work_items: [of(901, "user-parked")] }];
     floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, stray_work_items: [of(902, "user-ore")] }];

@@ -67,7 +67,7 @@ exports[`the list of what can be selected, for the keyboard > names every storag
 </ul>"
 `;
 
-exports[`the page above the floor > marks the chosen client and the chosen team member 1`] = `
+exports[`the page above the floor > marks the chosen client, team member and feature card 1`] = `
 "<header class="controls">
 <div class="cards features">
 <!--[-->

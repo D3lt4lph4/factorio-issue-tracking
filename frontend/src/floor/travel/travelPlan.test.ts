@@ -18,12 +18,16 @@ function station(floorSnapshot: FloorSnapshot, label: string): StationFloor {
   return floorSnapshot.line_floors.flatMap((line) => line.station_floors).find((candidate) => candidate.step_label === label)!;
 }
 
+const LONGEST_ARRIVAL_TILES: number = 2.5;
+const LATEST_START_MS: number = 700;
+const DEVELOPMENT_LINE_INDEX: number = 3;
+
 describe("arrivalTravels", () => {
   describe("the travels of the first load", () => {
     const travels: Travel[] = arrivalTravels(floorLayout);
     const workItemLayoutOf = (workItemId: number): WorkItemLayout => floorLayout.workItems.find((each) => each.workItem.work_item_id === workItemId)!;
 
-    it("end at the spot of every work item", () => {
+    it("are one per work item, each ending at its spot", () => {
       expect(travels).toHaveLength(floorLayout.workItems.length);
       for (const travel of travels) {
         expect(travel.pathPoints.at(-1)).toEqual(workItemLayoutOf(travel.workItemId).centre);
@@ -34,14 +38,14 @@ describe("arrivalTravels", () => {
       for (const travel of travels) {
         const workItemLayout: WorkItemLayout = workItemLayoutOf(travel.workItemId);
         expect(travel.pathPoints[0]!.x).toBeLessThan(workItemLayout.centre.x);
-        expect(travel.pathPoints[0]!.x).toBeGreaterThan(workItemLayout.centre.x - 2.5);
+        expect(travel.pathPoints[0]!.x).toBeGreaterThan(workItemLayout.centre.x - LONGEST_ARRIVAL_TILES);
       }
     });
 
     it("start one after the other", () => {
       const delays: number[] = travels.map((travel) => travel.delayMs);
       expect(Math.max(...delays)).toBeGreaterThan(0);
-      expect(Math.max(...delays)).toBeLessThanOrEqual(700);
+      expect(Math.max(...delays)).toBeLessThanOrEqual(LATEST_START_MS);
     });
   });
 });
@@ -68,7 +72,8 @@ describe("reloadTravels", () => {
     });
 
     it("takes a time long enough to be followed", () => {
-      expect(travel.durationMs).toBeGreaterThanOrEqual(600);
+      const SHORTEST_FOLLOWABLE_MS: number = 600;
+      expect(travel.durationMs).toBeGreaterThanOrEqual(SHORTEST_FOLLOWABLE_MS);
     });
 
     it("does not simply appear", () => {
@@ -81,7 +86,7 @@ describe("reloadTravels", () => {
     const returnedFloorWorkItem: FloorWorkItem = station(nextFloorSnapshot, "dev::review").floor_work_items.pop()!;
     station(nextFloorSnapshot, "dev::doing").floor_work_items.push(returnedFloorWorkItem);
     const releasedFloorWorkItem: FloorWorkItem = station(nextFloorSnapshot, "dev::test").floor_work_items.pop()!;
-    nextFloorSnapshot.line_floors[3]!.released_work_item_count += 1;
+    nextFloorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.released_work_item_count += 1;
     const nextFloorLayout: FloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
     const reloadPlan: ReloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
 
@@ -89,11 +94,14 @@ describe("reloadTravels", () => {
       expect(reloadPlan.appear).toEqual([returnedFloorWorkItem.work_item_id]);
     });
 
-    it("leave into the silo when they were released", () => {
+    it("leave the floor in a travel when they were released", () => {
       const leavingTravel: Travel = reloadPlan.travels.find((each) => each.workItemId === releasedFloorWorkItem.work_item_id)!;
       expect(leavingTravel.leaves).toBe(true);
+    });
+
+    it("are counted by the silo of their line in the new layout when they were released", () => {
       const siloLayout: SiloLayout = nextFloorLayout.silos.find((each) => each.lineKey === "development")!;
-      expect(siloLayout.released).toBe(floorSnapshot.line_floors[3]!.released_work_item_count + 1);
+      expect(siloLayout.released).toBe(floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.released_work_item_count + 1);
     });
   });
 });

@@ -29,16 +29,24 @@ interface SidePair {
   otherSide: TrackSide;
 }
 
-/** What breaks the rules of the tracks on a floor, one text per fault. */
-function trackFaults({ tracks, factories }: FloorLayout): string[] {
-  const sidesOfTracks: TrackSide[][] = tracks.map(sidesOf);
-  return tracks.flatMap(({ linkedFactoryKeys }, trackIndex) => {
+/** The tracks that do not run through exactly the two factories they link, one text per fault. */
+function wrongFactoriesEntered({ tracks, factories }: FloorLayout): string[] {
+  return tracks.flatMap((trackLayout) => {
+    const { linkedFactoryKeys }: TrackLayout = trackLayout;
     const trackName: string = linkedFactoryKeys.join("-");
-    const trackSides: TrackSide[] = sidesOfTracks[trackIndex]!;
+    const trackSides: TrackSide[] = sidesOf(trackLayout);
     const enteredFactoryKeys: string[] = factories.filter(({ rect }) => trackSides.some((trackSide) => overlaps(groundOf(trackSide), rect))).map(({ factoryKey }) => factoryKey);
     // The factories come in the order of their zones, the two of a track in the order of the chain.
     const entersOnlyItsFactories: boolean = enteredFactoryKeys.length === linkedFactoryKeys.length && linkedFactoryKeys.every((factoryKey) => enteredFactoryKeys.includes(factoryKey));
-    const faults: string[] = entersOnlyItsFactories ? [] : [`${trackName} enters ${enteredFactoryKeys.join(", ")}`];
+    return entersOnlyItsFactories ? [] : [`${trackName} enters ${enteredFactoryKeys.join(", ")}`];
+  });
+}
+
+/** The tracks that run along their own rails or another track's, or cross them other than at a right angle, one text per fault. */
+function sharedRails({ tracks }: FloorLayout): string[] {
+  const sidesOfTracks: TrackSide[][] = tracks.map(sidesOf);
+  return tracks.flatMap(({ linkedFactoryKeys }, trackIndex) => {
+    const trackSides: TrackSide[] = sidesOfTracks[trackIndex]!;
     const laterSides: TrackSide[] = sidesOfTracks.slice(trackIndex + 1).flat();
     // The sides next to each other of one track meet at their corner.
     const pairsOfOneTrack: SidePair[] = trackSides.flatMap((trackSide, sideIndex) =>
@@ -46,7 +54,7 @@ function trackFaults({ tracks, factories }: FloorLayout): string[] {
     );
     const pairsOfTwoTracks: SidePair[] = trackSides.flatMap((trackSide) => laterSides.map((otherSide) => ({ trackSide, otherSide })));
     const sharesGround: boolean = [...pairsOfOneTrack, ...pairsOfTwoTracks].some(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === TrackSideMeeting.SharedGround);
-    return sharesGround ? [...faults, `${trackName} shares ground with a track`] : faults;
+    return sharesGround ? [`${linkedFactoryKeys.join("-")} shares ground with a track`] : [];
   });
 }
 
@@ -143,8 +151,12 @@ describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName, { linesBy
     expect(floorLayout.tracks.map((track) => track.linkedFactoryKeys)).toEqual(linkedFactoryKeys);
   });
 
-  it("run through the two factories they link and no other, share no rail, and cross only at right angles", () => {
-    expect(trackFaults(floorLayout)).toEqual([]);
+  it("run through the two factories they link and no other", () => {
+    expect(wrongFactoriesEntered(floorLayout)).toEqual([]);
+  });
+
+  it("share no rail, and cross only at right angles", () => {
+    expect(sharedRails(floorLayout)).toEqual([]);
   });
 
   it("are the same however the configuration orders the factories", () => {
@@ -187,8 +199,12 @@ describe.each([
     return [...floorLayoutsByName].flatMap(([floorName, floorLayout]) => faultsOf(floorLayout).map((fault) => `${floorName}: ${fault}`));
   }
 
-  it("run through the two factories they link and no other, share no rail, and cross only at right angles", () => {
-    expect(faultsByFloor(trackFaults)).toEqual([]);
+  it("run through the two factories they link and no other", () => {
+    expect(faultsByFloor(wrongFactoriesEntered)).toEqual([]);
+  });
+
+  it("share no rail, and cross only at right angles", () => {
+    expect(faultsByFloor(sharedRails)).toEqual([]);
   });
 
   it("never cross themselves", () => {
