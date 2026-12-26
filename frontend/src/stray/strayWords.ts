@@ -2,9 +2,9 @@
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { writtenDay } from "../writtenDay";
 
-/** "Development · Spilled items" */
+/** "Development · Spilled work items" */
 export function spillTitle(lineName: string): string {
-  return `${lineName} · Spilled items`;
+  return `${lineName} · Spilled work items`;
 }
 
 /** Why the items lie beside the line, naming the label when the line has a category. */

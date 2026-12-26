@@ -17,7 +17,7 @@ const strayWorkItem: StrayWorkItem = {
 
 describe("the words of spilled work items", () => {
   it("names the line they lie beside", () => {
-    expect(spillTitle("Development")).toBe("Development · Spilled items");
+    expect(spillTitle("Development")).toBe("Development · Spilled work items");
   });
 
   it("says how many lie there, carrying which label", () => {

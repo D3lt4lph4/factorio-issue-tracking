@@ -69,7 +69,7 @@ const targets = computed(() => [
   ...props.floorLayout.spills.map((spill) => ({
     hit: { kind: "spill", lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
-    name: `${spill.lineName} spilled items`,
+    name: `${spill.lineName} spilled work items`,
   })),
   ...props.floorLayout.parkedTanks.map((parkedTank) => ({
     hit: { kind: "parked", lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,

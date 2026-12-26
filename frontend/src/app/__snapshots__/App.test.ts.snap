@@ -55,7 +55,7 @@ exports[`the list of what can be selected, for the keyboard > names every storag
 <button type="button" aria-pressed="false">support train platform</button>
 </li>
 <li>
-<button type="button" aria-pressed="false">Development spilled items</button>
+<button type="button" aria-pressed="false">Development spilled work items</button>
 </li>
 <li>
 <button type="button" aria-pressed="false">Development Stale</button>
@@ -338,7 +338,7 @@ exports[`the page above the floor > shows a card per feature, the client filter 
 exports[`the panel beside the floor > counts the spilled work items that do not match the filters 1`] = `
 "<aside class="panel" aria-label="Work items on no line">
 <header>
-<h2>Development · Spilled items</h2>
+<h2>Development · Spilled work items</h2>
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="sentence">2 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.</p>
@@ -746,7 +746,7 @@ exports[`the panel beside the floor > shows the work items of an ore patch under
 exports[`the panel beside the floor > shows the work items spilled beside a line 1`] = `
 "<aside class="panel" aria-label="Work items on no line">
 <header>
-<h2>Development · Spilled items</h2>
+<h2>Development · Spilled work items</h2>
 <button type="button" class="close" aria-label="Close">×</button>
 </header>
 <p class="sentence">2 open, carrying the cat::dev label without a step of the line, or a step of the line without it. The longest untouched first.</p>
