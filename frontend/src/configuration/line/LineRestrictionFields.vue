@@ -27,7 +27,7 @@ const CREATION_FIELD_CHOICES: FieldChoice[] = [
 
 const clientFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
   { writtenValue: undefined, label: "Any" },
-  ...Object.entries(props.writtenClients).map(([clientKey, writtenClient]) => ({ writtenValue: clientKey, label: shownClientName(clientKey, writtenClient) })),
+  ...Object.entries(props.writtenClients).map(([clientKey, writtenClient]: [string, WrittenClient]) => ({ writtenValue: clientKey, label: shownClientName(clientKey, writtenClient) })),
 ]);
 
 function restrict(writtenLineOnlyChange: Partial<WrittenLineOnly>): void {

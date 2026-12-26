@@ -13,7 +13,7 @@ export const refusedKeysLeftInFields: Ref<RefusedKey[]> = ref([]);
 
 /** Undefined when the field shows the key the thing has. */
 export function refusedKeyLeftInField(fieldPlace: Place): RefusedKey | undefined {
-  return refusedKeysLeftInFields.value.find(({ placedFault }) => placeText(placedFault.place) === placeText(fieldPlace));
+  return refusedKeysLeftInFields.value.find(({ placedFault }: RefusedKey) => placeText(placedFault.place) === placeText(fieldPlace));
 }
 
 /** It takes the place of the one refused before in the same field. */
@@ -24,10 +24,10 @@ export function leaveRefusedKeyInFieldWithMessage(refusedKey: RefusedKey): void 
 
 /** The message goes with it. */
 export function clearRefusedKeyFromField(fieldPlace: Place): void {
-  refusedKeysLeftInFields.value = refusedKeysLeftInFields.value.filter(({ placedFault }) => placeText(placedFault.place) !== placeText(fieldPlace));
+  refusedKeysLeftInFields.value = refusedKeysLeftInFields.value.filter(({ placedFault }: RefusedKey) => placeText(placedFault.place) !== placeText(fieldPlace));
 }
 
 /** To be called when things of a list section are renumbered: the places noted are no longer theirs. */
 export function clearRefusedKeysFromFieldsOfSection(sectionKey: string): void {
-  refusedKeysLeftInFields.value = refusedKeysLeftInFields.value.filter(({ placedFault }) => placedFault.place[0] !== sectionKey);
+  refusedKeysLeftInFields.value = refusedKeysLeftInFields.value.filter(({ placedFault }: RefusedKey) => placedFault.place[0] !== sectionKey);
 }

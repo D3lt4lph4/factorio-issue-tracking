@@ -17,5 +17,5 @@ export function layTracks(trackRoutes: TrackRoute[], trackedFactories: TrackedFa
   // The corridors are widened for the lanes that run in them, which moves the zones apart; only then does every lane have its place.
   const zoneGrid: ZoneGrid = layZoneGrid(trackedFactories, countLanes(corridorLanes));
   const lanePositionOfRun: Map<CorridorRun, number> = lanePositions(corridorLanes, zoneGrid);
-  return { zoneGrid, trackLayouts: trackRoutes.map((trackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)) };
+  return { zoneGrid, trackLayouts: trackRoutes.map((trackRoute: TrackRoute) => layTrack(trackRoute, lanePositionOfRun, zoneGrid)) };
 }

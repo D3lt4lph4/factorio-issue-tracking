@@ -23,6 +23,6 @@ export function factoryNameRefusal(typedName: string, otherFactoryNames: string[
   if (typedName === "") {
     return "a factory needs a name";
   }
-  const isTaken: boolean = otherFactoryNames.some((factoryName) => factoryName.trim().toLowerCase() === typedName.toLowerCase());
+  const isTaken: boolean = otherFactoryNames.some((factoryName: string) => factoryName.trim().toLowerCase() === typedName.toLowerCase());
   return isTaken ? `another factory is already named ${typedName}` : null;
 }

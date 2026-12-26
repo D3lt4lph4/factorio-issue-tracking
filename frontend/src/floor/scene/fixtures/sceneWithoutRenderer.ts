@@ -124,7 +124,7 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
   const host: StandInHost = { clientWidth: viewSize.width, clientHeight: viewSize.height, appendChild: () => {} };
   const floorScene: FloorScene = await FloorScene.create({
     host: host as unknown as HTMLElement,
-    onSelect: (floorHit) => reportedHits.push(floorHit),
+    onSelect: (floorHit: FloorHit | null) => reportedHits.push(floorHit),
     coveredTopHeight: () => coveredTopHeight,
   });
   applicationStart.mockRestore();
@@ -134,7 +134,7 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
     stage: stage!,
     writtenTextures,
     reportedHits,
-    tick: (deltaMs) => onTick({ deltaMS: deltaMs }),
+    tick: (deltaMs: number) => onTick({ deltaMS: deltaMs }),
     setReducedMotion(nextReducedMotion: boolean): void {
       motionQuery.matches = nextReducedMotion;
       motionQuery.dispatchEvent(new Event("change"));
@@ -144,6 +144,6 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
       host.clientHeight = height;
       onResize();
     },
-    dispatch: (eventType, eventFields) => void canvas.dispatchEvent(Object.assign(new Event(eventType, { cancelable: true }), eventFields)),
+    dispatch: (eventType: string, eventFields: Record<string, unknown>) => void canvas.dispatchEvent(Object.assign(new Event(eventType, { cancelable: true }), eventFields)),
   };
 }

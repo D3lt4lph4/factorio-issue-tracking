@@ -4,6 +4,7 @@ import { Shipping } from "../../api/servedList/Shipping";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { showsGroup, showsVehicle, shownVehicle, vehicleFieldChoices, vehicleHint } from "./lineShipping";
 import { newLine } from "./newLine";
+import type { FieldChoice } from "../field/fieldChoice";
 
 /** In the tests, the factory `Main` is one of rows and `Clients` one of columns. */
 function rowLine(partialWrittenLine: Partial<WrittenLine> = {}): WrittenLine {
@@ -15,7 +16,7 @@ function columnLine(partialWrittenLine: Partial<WrittenLine> = {}): WrittenLine 
 }
 
 function offeredVehicles(writtenLine: WrittenLine): string[] {
-  return vehicleFieldChoices(twoFactoryConfiguration(), writtenLine).map(({ label }) => label);
+  return vehicleFieldChoices(twoFactoryConfiguration(), writtenLine).map(({ label }: FieldChoice) => label);
 }
 
 describe("the vehicle", () => {
@@ -38,7 +39,7 @@ describe("the vehicle", () => {
   it.each([
     [Shipping.Rocket, "Rocket"],
     [Shipping.Train, "Train"],
-  ])("can be taken away when a line that feeds another says %s", (writtenVehicle, label) => {
+  ])("can be taken away when a line that feeds another says %s", (writtenVehicle: Shipping, label: string) => {
     const writtenLine: WrittenLine = columnLine({ feeds: "development", ships_by: writtenVehicle });
     expect(showsVehicle(writtenLine)).toBe(true);
     expect(offeredVehicles(writtenLine)).toEqual(["None", label]);
@@ -60,7 +61,7 @@ describe("the reason beside the vehicle", () => {
 });
 
 describe("the group", () => {
-  it.each([undefined, Shipping.Train])("is offered for a column whose vehicle is written as %s", (writtenVehicle) => {
+  it.each([undefined, Shipping.Train])("is offered for a column whose vehicle is written as %s", (writtenVehicle: Shipping | undefined) => {
     expect(showsGroup(twoFactoryConfiguration(), columnLine({ ships_by: writtenVehicle }))).toBe(true);
   });
 

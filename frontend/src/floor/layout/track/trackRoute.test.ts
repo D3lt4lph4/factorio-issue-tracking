@@ -7,8 +7,9 @@ import { TrackSideMeeting } from "../fixtures/TrackSideMeeting";
 import { groundOf, meetingOf } from "../fixtures/trackSides";
 import { type FloorLayout, layoutFloor } from "../floorLayout";
 import { overlaps } from "../geometry";
-import type { TrackLayout } from "./trackLayout";
+import type { TrackLayout, TrackStop } from "./trackLayout";
 import { type TrackSide, sidesOf } from "./trackSide";
+import type { FactoryLayout } from "../factory/factoryLayout";
 
 interface FloorOfTracks {
   linesByZoneName: LinesByZoneName;
@@ -19,7 +20,7 @@ interface FloorOfTracks {
 type LinesByZoneName = [zoneName: string, linesDrawnAs: LinesDrawnAs][];
 
 function floorOf(linesByZoneName: LinesByZoneName): FloorLayout {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = factoriesInZones(linesByZoneName.map(([zoneName, linesDrawnAs]) => ({ zoneName, linesDrawnAs, lineCount: 2 })));
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = factoriesInZones(linesByZoneName.map(([zoneName, linesDrawnAs]: [zoneName: string, linesDrawnAs: LinesDrawnAs]) => ({ zoneName, linesDrawnAs, lineCount: 2 })));
   return layoutFloor(floorConfiguration, floorSnapshot);
 }
 
@@ -31,13 +32,13 @@ interface SidePair {
 
 /** The tracks that do not run through exactly the two factories they link, one text per fault. */
 function wrongFactoriesEntered({ tracks, factories }: FloorLayout): string[] {
-  return tracks.flatMap((trackLayout) => {
+  return tracks.flatMap((trackLayout: TrackLayout) => {
     const { linkedFactoryKeys }: TrackLayout = trackLayout;
     const trackName: string = linkedFactoryKeys.join("-");
     const trackSides: TrackSide[] = sidesOf(trackLayout);
-    const enteredFactoryKeys: string[] = factories.filter(({ rect }) => trackSides.some((trackSide) => overlaps(groundOf(trackSide), rect))).map(({ factoryKey }) => factoryKey);
+    const enteredFactoryKeys: string[] = factories.filter(({ rect }: FactoryLayout) => trackSides.some((trackSide: TrackSide) => overlaps(groundOf(trackSide), rect))).map(({ factoryKey }: FactoryLayout) => factoryKey);
     // The factories come in the order of their zones, the two of a track in the order of the chain.
-    const entersOnlyItsFactories: boolean = enteredFactoryKeys.length === linkedFactoryKeys.length && linkedFactoryKeys.every((factoryKey) => enteredFactoryKeys.includes(factoryKey));
+    const entersOnlyItsFactories: boolean = enteredFactoryKeys.length === linkedFactoryKeys.length && linkedFactoryKeys.every((factoryKey: string) => enteredFactoryKeys.includes(factoryKey));
     return entersOnlyItsFactories ? [] : [`${trackName} enters ${enteredFactoryKeys.join(", ")}`];
   });
 }
@@ -45,36 +46,36 @@ function wrongFactoriesEntered({ tracks, factories }: FloorLayout): string[] {
 /** The tracks that run along their own rails or another track's, or cross them other than at a right angle, one text per fault. */
 function sharedRails({ tracks }: FloorLayout): string[] {
   const sidesOfTracks: TrackSide[][] = tracks.map(sidesOf);
-  return tracks.flatMap(({ linkedFactoryKeys }, trackIndex) => {
+  return tracks.flatMap(({ linkedFactoryKeys }: TrackLayout, trackIndex: number) => {
     const trackSides: TrackSide[] = sidesOfTracks[trackIndex]!;
     const laterSides: TrackSide[] = sidesOfTracks.slice(trackIndex + 1).flat();
     // The sides next to each other of one track meet at their corner.
-    const pairsOfOneTrack: SidePair[] = trackSides.flatMap((trackSide, sideIndex) =>
-      trackSides.slice(sideIndex + 2, sideIndex === 0 ? -1 : undefined).map((otherSide) => ({ trackSide, otherSide })),
+    const pairsOfOneTrack: SidePair[] = trackSides.flatMap((trackSide: TrackSide, sideIndex: number) =>
+      trackSides.slice(sideIndex + 2, sideIndex === 0 ? -1 : undefined).map((otherSide: TrackSide) => ({ trackSide, otherSide })),
     );
-    const pairsOfTwoTracks: SidePair[] = trackSides.flatMap((trackSide) => laterSides.map((otherSide) => ({ trackSide, otherSide })));
-    const sharesGround: boolean = [...pairsOfOneTrack, ...pairsOfTwoTracks].some(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === TrackSideMeeting.SharedGround);
+    const pairsOfTwoTracks: SidePair[] = trackSides.flatMap((trackSide: TrackSide) => laterSides.map((otherSide: TrackSide) => ({ trackSide, otherSide })));
+    const sharesGround: boolean = [...pairsOfOneTrack, ...pairsOfTwoTracks].some(({ trackSide, otherSide }: SidePair) => meetingOf(trackSide, otherSide) === TrackSideMeeting.SharedGround);
     return sharesGround ? [`${linkedFactoryKeys.join("-")} shares ground with a track`] : [];
   });
 }
 
 /** How often two tracks cross, or one track crosses itself. */
 function crossingCountOf(trackLayout: TrackLayout, otherTrackLayout: TrackLayout): number {
-  const pairsOfSides: SidePair[] = sidesOf(trackLayout).flatMap((trackSide, sideIndex) =>
+  const pairsOfSides: SidePair[] = sidesOf(trackLayout).flatMap((trackSide: TrackSide, sideIndex: number) =>
     sidesOf(otherTrackLayout)
       .slice(trackLayout === otherTrackLayout ? sideIndex + 1 : 0)
-      .map((otherSide) => ({ trackSide, otherSide })),
+      .map((otherSide: TrackSide) => ({ trackSide, otherSide })),
   );
-  return pairsOfSides.filter(({ trackSide, otherSide }) => meetingOf(trackSide, otherSide) === TrackSideMeeting.Crossing).length;
+  return pairsOfSides.filter(({ trackSide, otherSide }: SidePair) => meetingOf(trackSide, otherSide) === TrackSideMeeting.Crossing).length;
 }
 
 function tracksCrossingThemselves({ tracks }: FloorLayout): string[] {
-  return tracks.filter((trackLayout) => crossingCountOf(trackLayout, trackLayout) > 0).map(({ linkedFactoryKeys }) => linkedFactoryKeys.join("-"));
+  return tracks.filter((trackLayout: TrackLayout) => crossingCountOf(trackLayout, trackLayout) > 0).map(({ linkedFactoryKeys }: TrackLayout) => linkedFactoryKeys.join("-"));
 }
 
 /** The pairs of tracks of one factory that cross each other: in the chain, each track and the next. */
 function crossingTracksOfOneFactory({ tracks }: FloorLayout): string[] {
-  return tracks.slice(1).flatMap((nextTrackLayout, trackIndex) => {
+  return tracks.slice(1).flatMap((nextTrackLayout: TrackLayout, trackIndex: number) => {
     const trackLayout: TrackLayout = tracks[trackIndex]!;
     const cross: boolean = crossingCountOf(trackLayout, nextTrackLayout) > 0;
     return cross ? [`${trackLayout.linkedFactoryKeys.join("-")} crosses ${nextTrackLayout.linkedFactoryKeys.join("-")}`] : [];
@@ -82,7 +83,7 @@ function crossingTracksOfOneFactory({ tracks }: FloorLayout): string[] {
 }
 
 function hasCrossing({ tracks }: FloorLayout): boolean {
-  return tracks.some((trackLayout, trackIndex) => tracks.slice(trackIndex).some((otherTrackLayout) => crossingCountOf(trackLayout, otherTrackLayout) > 0));
+  return tracks.some((trackLayout: TrackLayout, trackIndex: number) => tracks.slice(trackIndex).some((otherTrackLayout: TrackLayout) => crossingCountOf(trackLayout, otherTrackLayout) > 0));
 }
 
 const FLOORS: Record<string, FloorOfTracks> = {
@@ -144,11 +145,11 @@ const FLOORS: Record<string, FloorOfTracks> = {
   },
 };
 
-describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName, { linesByZoneName, linkedFactoryKeys }) => {
+describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName: string, { linesByZoneName, linkedFactoryKeys }: FloorOfTracks) => {
   const floorLayout: FloorLayout = floorOf(linesByZoneName);
 
   it("link the factories into one chain", () => {
-    expect(floorLayout.tracks.map((track) => track.linkedFactoryKeys)).toEqual(linkedFactoryKeys);
+    expect(floorLayout.tracks.map((track: TrackLayout) => track.linkedFactoryKeys)).toEqual(linkedFactoryKeys);
   });
 
   it("run through the two factories they link and no other", () => {
@@ -167,12 +168,18 @@ describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName, { linesBy
 /** Laying hundreds of floors takes some seconds. */
 const MANY_FLOORS_TIMEOUT_MS: number = 60_000;
 
+/** A number of zones to link, and on how many of the floors so made tracks of one factory cross. */
+interface ZoneChoice {
+  factoryCount: number;
+  floorCountWithCrossing: number;
+}
+
 /** Every way to choose `zoneCount` of the zones. */
 function choicesOf(zoneNames: string[], zoneCount: number): string[][] {
   if (zoneCount === 0) {
     return [[]];
   }
-  return zoneNames.flatMap((zoneName, zoneIndex) => choicesOf(zoneNames.slice(zoneIndex + 1), zoneCount - 1).map((otherZoneNames) => [zoneName, ...otherZoneNames]));
+  return zoneNames.flatMap((zoneName: string, zoneIndex: number) => choicesOf(zoneNames.slice(zoneIndex + 1), zoneCount - 1).map((otherZoneNames: string[]) => [zoneName, ...otherZoneNames]));
 }
 
 describe.each([
@@ -180,15 +187,15 @@ describe.each([
   { factoryCount: 3, floorCountWithCrossing: 0 },
   { factoryCount: 4, floorCountWithCrossing: 0 },
   { factoryCount: 5, floorCountWithCrossing: 6 },
-])("the tracks between any $factoryCount zones of a grid of three by three", ({ factoryCount, floorCountWithCrossing }) => {
+])("the tracks between any $factoryCount zones of a grid of three by three", ({ factoryCount, floorCountWithCrossing }: ZoneChoice) => {
   const zoneNames: string[] = ["A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3"];
   const linesInTurn: LinesDrawnAs[] = [LinesDrawnAs.Rows, LinesDrawnAs.ColumnsDown, LinesDrawnAs.ColumnsUp];
   const floorLayoutsByName: Map<string, FloorLayout> = new Map();
 
   beforeAll(() => {
     for (const chosenZoneNames of choicesOf(zoneNames, factoryCount)) {
-      linesInTurn.forEach((firstLinesDrawnAs, firstLinesPosition) => {
-        const linesByZoneName: LinesByZoneName = chosenZoneNames.map((zoneName, position): LinesByZoneName[number] => [zoneName, linesInTurn[(position + firstLinesPosition) % linesInTurn.length]!]);
+      linesInTurn.forEach((firstLinesDrawnAs: LinesDrawnAs, firstLinesPosition: number) => {
+        const linesByZoneName: LinesByZoneName = chosenZoneNames.map((zoneName: string, position: number): LinesByZoneName[number] => [zoneName, linesInTurn[(position + firstLinesPosition) % linesInTurn.length]!]);
         floorLayoutsByName.set(`${chosenZoneNames.join(" ")} from ${firstLinesDrawnAs}`, floorOf(linesByZoneName));
       });
     }
@@ -196,7 +203,7 @@ describe.each([
 
   /** What `faultsOf` finds on each floor, under the name of the floor; floors without any are left out. */
   function faultsByFloor(faultsOf: (floorLayout: FloorLayout) => string[]): string[] {
-    return [...floorLayoutsByName].flatMap(([floorName, floorLayout]) => faultsOf(floorLayout).map((fault) => `${floorName}: ${fault}`));
+    return [...floorLayoutsByName].flatMap(([floorName, floorLayout]: [string, FloorLayout]) => faultsOf(floorLayout).map((fault: string) => `${floorName}: ${fault}`));
   }
 
   it("run through the two factories they link and no other", () => {
@@ -273,7 +280,7 @@ describe("the two tracks of one factory", () => {
         ["B2", LinesDrawnAs.ColumnsDown],
       ],
     },
-  ])("do not cross each other on $floorName", ({ linesByZoneName }) => {
+  ])("do not cross each other on $floorName", ({ linesByZoneName }: Pick<FloorOfTracks, "linesByZoneName">) => {
     expect(crossingTracksOfOneFactory(floorOf(linesByZoneName))).toEqual([]);
   });
 
@@ -294,9 +301,9 @@ describe("the two tracks of one factory", () => {
       ["C1", LinesDrawnAs.Rows],
       ["A2", LinesDrawnAs.ColumnsDown],
     ]);
-    const [stopXFromLeftZone, stopXFromRightZone]: number[] = ["A2", "B1"].map((otherFactoryKey) => {
-      const trackLayout: TrackLayout = floorLayout.tracks.find(({ linkedFactoryKeys }) => linkedFactoryKeys.includes("C1") && linkedFactoryKeys.includes(otherFactoryKey))!;
-      return trackLayout.stops.find(({ factoryKey }) => factoryKey === "C1")!.at.x;
+    const [stopXFromLeftZone, stopXFromRightZone]: number[] = ["A2", "B1"].map((otherFactoryKey: string) => {
+      const trackLayout: TrackLayout = floorLayout.tracks.find(({ linkedFactoryKeys }: TrackLayout) => linkedFactoryKeys.includes("C1") && linkedFactoryKeys.includes(otherFactoryKey))!;
+      return trackLayout.stops.find(({ factoryKey }: TrackStop) => factoryKey === "C1")!.at.x;
     });
     expect(stopXFromLeftZone).toBeGreaterThan(stopXFromRightZone!);
     expect(crossingTracksOfOneFactory(floorLayout)).toEqual([]);

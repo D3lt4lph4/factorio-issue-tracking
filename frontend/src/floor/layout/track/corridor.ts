@@ -36,7 +36,7 @@ export function runLength({ runEnds: [runEnd, otherRunEnd] }: Pick<CorridorRun, 
 /** Upright corridors cross the level ones, and the other way round. */
 export function corridorsCrossing({ direction }: Corridor, zoneGrid: ZoneGrid): Corridor[] {
   const crossingDirection: TrackDirection = direction === TrackDirection.Upright ? TrackDirection.Level : TrackDirection.Upright;
-  return Array.from({ length: spansAlong(crossingDirection, zoneGrid).length + 1 }, (_, corridorNumber) => ({ direction: crossingDirection, corridorNumber }));
+  return Array.from({ length: spansAlong(crossingDirection, zoneGrid).length + 1 }, (_: undefined, corridorNumber: number) => ({ direction: crossingDirection, corridorNumber }));
 }
 
 /** The zone columns lie between upright corridors, the zone rows between level ones. */

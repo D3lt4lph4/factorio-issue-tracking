@@ -1,5 +1,5 @@
 // How often two tracks cross where they run beside each other in one corridor, told from the two ends of each run.
-import { type CorridorRun, runLength } from "./corridor";
+import { type CorridorRun, runLength, type RunEnd } from "./corridor";
 import { CorridorSide } from "./CorridorSide";
 
 /** Two runs of one corridor, by the order of their lanes from the side before the corridor. */
@@ -15,11 +15,11 @@ export function crossingCount({ corridorRunInFirstLane, corridorRunInSecondLane 
 
 /** How many ends of `turningCorridorRun` turn to the given side at a place `crossedCorridorRun` passes. */
 function turnCountInto(crossedCorridorRun: CorridorRun, corridorSide: CorridorSide, turningCorridorRun: CorridorRun): number {
-  return turningCorridorRun.runEnds.filter(({ positionAlongCorridor, corridorSideTurnedTo }) => corridorSideTurnedTo === corridorSide && passesAt(positionAlongCorridor, crossedCorridorRun)).length;
+  return turningCorridorRun.runEnds.filter(({ positionAlongCorridor, corridorSideTurnedTo }: RunEnd) => corridorSideTurnedTo === corridorSide && passesAt(positionAlongCorridor, crossedCorridorRun)).length;
 }
 
 function passesAt(positionAlongCorridor: number, corridorRun: CorridorRun): boolean {
-  return corridorRun.runEnds.every((runEnd) => {
+  return corridorRun.runEnds.every((runEnd: RunEnd) => {
     const distanceToEnd: number = Math.abs(runEnd.positionAlongCorridor - positionAlongCorridor);
     return distanceToEnd > 0 && distanceToEnd < runLength(corridorRun);
   });

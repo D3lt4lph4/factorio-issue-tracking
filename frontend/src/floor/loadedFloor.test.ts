@@ -6,6 +6,8 @@ import { KeptMainFactory } from "./layout/fixtures/KeptMainFactory";
 import type { FloorConfigurationWithSnapshot } from "./layout/fixtures/madeUpFloor";
 import type { FloorLayout } from "./layout/floorLayout";
 import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
+import type { LineFloor } from "../api/generated/LineFloor";
+import type { RowLayout } from "./layout/line/lineLayout";
 
 const SERVICE_UNAVAILABLE_STATUS: number = 503;
 const INTERNAL_ERROR_STATUS: number = 500;
@@ -17,7 +19,7 @@ function designFloorConfigurationAndSnapshot(): { floorConfiguration: FloorConfi
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {
   const { floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
-  return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }) => key !== "design") };
+  return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }: LineFloor) => key !== "design") };
 }
 
 /** Makes the back end answer with this configuration and this floor snapshot. */
@@ -44,7 +46,7 @@ describe("loading the floor", () => {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
     backEndAnswers(floorConfiguration, floorSnapshot);
     await loadFloor();
-    expect(loadedFloorLayout.value?.rows.map(({ lineKey }) => lineKey)).toContain("design");
+    expect(loadedFloorLayout.value?.rows.map(({ lineKey }: RowLayout) => lineKey)).toContain("design");
     expect(loadError.value).toBeNull();
     expect(consoleError).not.toHaveBeenCalled();
   });

@@ -41,19 +41,19 @@ function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Appro
         return { lineKey: travelTarget.lineKey, x: travelTarget.centrePoint.x, finishPoints: [travelTarget.centrePoint] };
       }
       const stationLayout: StationLayout | undefined = floorLayout.stations.find(
-        (candidate) => candidate.lineKey === travelTarget.lineKey && candidate.step.label === travelTarget.stepLabel,
+        (candidate: StationLayout) => candidate.lineKey === travelTarget.lineKey && candidate.step.label === travelTarget.stepLabel,
       );
       return stationLayout ? { lineKey: travelTarget.lineKey, x: stationLayout.rect.x, finishPoints: [travelTarget.centrePoint] } : null;
     }
     case TravelTargetKind.Released: {
-      const siloLayout: SiloLayout | undefined = floorLayout.silos.find((candidate) => candidate.lineKey === travelTarget.lineKey);
+      const siloLayout: SiloLayout | undefined = floorLayout.silos.find((candidate: SiloLayout) => candidate.lineKey === travelTarget.lineKey);
       return siloLayout
         ? { lineKey: travelTarget.lineKey, x: siloLayout.rect.x, finishPoints: [{ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 }] }
         : null;
     }
     case TravelTargetKind.Exit: {
-      const chestLayoutsOfLine: ChestLayout[] = floorLayout.chests.filter((candidate) => candidate.lineKey === travelTarget.lineKey);
-      const chestLayout: ChestLayout | undefined = chestLayoutsOfLine.find((candidate) => candidate.exitLabel === travelTarget.exitLabel);
+      const chestLayoutsOfLine: ChestLayout[] = floorLayout.chests.filter((candidate: ChestLayout) => candidate.lineKey === travelTarget.lineKey);
+      const chestLayout: ChestLayout | undefined = chestLayoutsOfLine.find((candidate: ChestLayout) => candidate.exitLabel === travelTarget.exitLabel);
       if (!chestLayout) {
         return null;
       }
@@ -65,7 +65,7 @@ function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Appro
 
 /** Points in tiles, from where the item leaves its departure to its target. */
 export function travelPath(floorLayout: FloorLayout, departure: Departure, travelTarget: TravelTarget): Point[] | null {
-  const rowLayouts: Map<string, RowLayout> = new Map(floorLayout.rows.map((row) => [row.lineKey, row]));
+  const rowLayouts: Map<string, RowLayout> = new Map(floorLayout.rows.map((row: RowLayout) => [row.lineKey, row]));
   const approach: Approach | null = approachOf(floorLayout, travelTarget);
   const startRowLayout: RowLayout | undefined = rowLayouts.get(departure.lineKey);
   if (!approach || !startRowLayout) {
@@ -76,7 +76,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
   let x: number;
   if (departure.kind === DepartureKind.Station) {
     const stationLayout: StationLayout | undefined = floorLayout.stations.find(
-      (candidate) => candidate.lineKey === departure.lineKey && candidate.step.label === departure.stepLabel,
+      (candidate: StationLayout) => candidate.lineKey === departure.lineKey && candidate.step.label === departure.stepLabel,
     );
     if (!stationLayout) {
       return null;
@@ -84,7 +84,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
     x = stationLayout.rect.x + stationLayout.rect.w;
     push(pathPoints, { x: stationLayout.rect.x + stationLayout.rect.w / 2, y: startRowLayout.y });
   } else if (departure.kind === DepartureKind.Storage) {
-    const storageLayout: StorageLayout | undefined = floorLayout.storages.find((candidate) => candidate.lineKey === departure.lineKey);
+    const storageLayout: StorageLayout | undefined = floorLayout.storages.find((candidate: StorageLayout) => candidate.lineKey === departure.lineKey);
     if (!storageLayout) {
       return null;
     }
@@ -99,7 +99,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
   const seen: Set<string> = new Set([rowLayout.lineKey]);
   while (rowLayout.lineKey !== approach.lineKey) {
     const fedRowLayout: RowLayout | undefined = rowLayout.feeds === null ? undefined : rowLayouts.get(rowLayout.feeds);
-    const mergerLayout: MergerLayout | undefined = floorLayout.mergers.find((candidate) => candidate.intoLineKey === rowLayout.feeds);
+    const mergerLayout: MergerLayout | undefined = floorLayout.mergers.find((candidate: MergerLayout) => candidate.intoLineKey === rowLayout.feeds);
     if (!fedRowLayout || !mergerLayout || seen.has(fedRowLayout.lineKey)) {
       return null;
     }

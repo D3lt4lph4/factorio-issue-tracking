@@ -44,8 +44,8 @@ export function routesOfLink(factoryLink: FactoryLink, zoneGrid: ZoneGrid): Trac
   const routesPassingSecond = ({ gateIntoSecond, gateOutOfSecond }: Record<"gateIntoSecond" | "gateOutOfSecond", Gate>): TrackRoute[] => {
     const passesSecondBackwards: boolean = gateIntoSecond === secondGateOfSecond;
     const corridorRunsOfWaysBack: CorridorRun[][] = waysBetween({ fromGate: gateOutOfSecond, toGate: firstGateOfFirst }, zoneGrid);
-    return waysBetween({ fromGate: secondGateOfFirst, toGate: gateIntoSecond }, zoneGrid).flatMap((corridorRunsOut) =>
-      corridorRunsOfWaysBack.map((corridorRunsBack) => ({ factoryLink, corridorRunsOut, passesSecondBackwards, corridorRunsBack })),
+    return waysBetween({ fromGate: secondGateOfFirst, toGate: gateIntoSecond }, zoneGrid).flatMap((corridorRunsOut: CorridorRun[]) =>
+      corridorRunsOfWaysBack.map((corridorRunsBack: CorridorRun[]) => ({ factoryLink, corridorRunsOut, passesSecondBackwards, corridorRunsBack })),
     );
   };
   return [
@@ -60,7 +60,7 @@ export function corridorRunsOf({ corridorRunsOut, corridorRunsBack }: TrackRoute
 
 /** Measured with the corridors at their base width and every lane where it would lie alone, so that it does not depend on the other tracks. */
 export function routeLength(trackRoute: TrackRoute): number {
-  return corridorRunsOf(trackRoute).reduce((totalLength, corridorRun) => totalLength + runLength(corridorRun), 0);
+  return corridorRunsOf(trackRoute).reduce((totalLength: number, corridorRun: CorridorRun) => totalLength + runLength(corridorRun), 0);
 }
 
 type RunWithoutEnds = Omit<CorridorRun, "runEnds">;
@@ -71,7 +71,7 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
   const fromRun: RunWithoutEnds = { corridor: fromGate.corridor, laneSide: fromGate.corridorSide };
   const toRun: RunWithoutEnds = { corridor: toGate.corridor, laneSide: toGate.corridorSide };
   if (fromGate.corridor.direction !== toGate.corridor.direction) {
-    const corridorRunsRound: CorridorRun[][] = corridorPairsRound(fromGate.corridor, toGate.corridor, zoneGrid).map(([corridorAfterFrom, corridorBeforeTo]) =>
+    const corridorRunsRound: CorridorRun[][] = corridorPairsRound(fromGate.corridor, toGate.corridor, zoneGrid).map(([corridorAfterFrom, corridorBeforeTo]: [Corridor, Corridor]) =>
       measuredRuns(gatePair, [fromRun, { corridor: corridorAfterFrom, laneSide: LaneSide.Middle }, { corridor: corridorBeforeTo, laneSide: LaneSide.Middle }, toRun], zoneGrid),
     );
     return [measuredRuns(gatePair, [fromRun, toRun], zoneGrid), ...corridorRunsRound];
@@ -80,7 +80,7 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
   if (isAlongOneCorridor && fromGate.corridorSide === toGate.corridorSide) {
     return [measuredRuns(gatePair, [fromRun], zoneGrid)];
   }
-  const corridorRunsAround: CorridorRun[][] = corridorsCrossing(fromGate.corridor, zoneGrid).map((crossingCorridor) =>
+  const corridorRunsAround: CorridorRun[][] = corridorsCrossing(fromGate.corridor, zoneGrid).map((crossingCorridor: Corridor) =>
     measuredRuns(gatePair, [fromRun, { corridor: crossingCorridor, laneSide: LaneSide.Middle }, toRun], zoneGrid),
   );
   const directRun: DirectRun | null = isAlongOneCorridor ? directRunBetween(fromGate, toGate) : null;
@@ -89,15 +89,15 @@ function waysBetween(gatePair: GatePair, zoneGrid: ZoneGrid): CorridorRun[][] {
 
 /** The two corridors a track may take between two that cross each other, the one crossing the first of these before the one crossing the second. */
 function corridorPairsRound(fromCorridor: Corridor, toCorridor: Corridor, zoneGrid: ZoneGrid): [Corridor, Corridor][] {
-  const corridorsAfterFrom: Corridor[] = corridorsCrossing(fromCorridor, zoneGrid).filter((corridor) => !isSameCorridor(corridor, toCorridor));
-  const corridorsBeforeTo: Corridor[] = corridorsCrossing(toCorridor, zoneGrid).filter((corridor) => !isSameCorridor(corridor, fromCorridor));
-  return corridorsAfterFrom.flatMap((corridorAfterFrom) => corridorsBeforeTo.map((corridorBeforeTo): [Corridor, Corridor] => [corridorAfterFrom, corridorBeforeTo]));
+  const corridorsAfterFrom: Corridor[] = corridorsCrossing(fromCorridor, zoneGrid).filter((corridor: Corridor) => !isSameCorridor(corridor, toCorridor));
+  const corridorsBeforeTo: Corridor[] = corridorsCrossing(toCorridor, zoneGrid).filter((corridor: Corridor) => !isSameCorridor(corridor, fromCorridor));
+  return corridorsAfterFrom.flatMap((corridorAfterFrom: Corridor) => corridorsBeforeTo.map((corridorBeforeTo: Corridor): [Corridor, Corridor] => [corridorAfterFrom, corridorBeforeTo]));
 }
 
 /** Each run ends where the track turns out of its lane: at a gate, or into the lane of the run before or after it. */
 function measuredRuns(gatePair: GatePair, runsWithoutEnds: RunWithoutEnds[], zoneGrid: ZoneGrid): CorridorRun[] {
-  const cornerPoints: Point[] = cornersBetweenGates(gatePair, runsWithoutEnds, (runWithoutEnds) => expectedLanePosition(runWithoutEnds, zoneGrid));
-  return runsWithoutEnds.map((runWithoutEnds, runIndex) => {
+  const cornerPoints: Point[] = cornersBetweenGates(gatePair, runsWithoutEnds, (runWithoutEnds: RunWithoutEnds) => expectedLanePosition(runWithoutEnds, zoneGrid));
+  return runsWithoutEnds.map((runWithoutEnds: RunWithoutEnds, runIndex: number) => {
     const isFirstRun: boolean = runIndex === 0;
     const isLastRun: boolean = runIndex === runsWithoutEnds.length - 1;
     const endCornerIndex: number = runIndex + 1;

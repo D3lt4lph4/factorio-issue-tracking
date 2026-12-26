@@ -13,12 +13,12 @@ describe("layoutFloor with a floor snapshot made from another configuration", ()
 
   function floorWithDesignLine(): FloorWithDesignLine {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = everyPartFloor({ mainFactory: KeptMainFactory.WithoutOre, columnsDown: false, columnsUp: false });
-    return { floorConfiguration, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }) => key === "design")! };
+    return { floorConfiguration, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }: LineFloor) => key === "design")! };
   }
 
   it("names the configured line the snapshot does not have", () => {
     const { floorConfiguration, floorSnapshot }: FloorWithDesignLine = floorWithDesignLine();
-    floorSnapshot.line_floors = floorSnapshot.line_floors.filter(({ key }) => key !== "design");
+    floorSnapshot.line_floors = floorSnapshot.line_floors.filter(({ key }: LineFloor) => key !== "design");
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('the floor snapshot has no entry for the line "design"');
   });
 
@@ -42,7 +42,7 @@ describe("layoutFloor with a floor snapshot made from another configuration", ()
 
   it("names the label of a missing storage with its line", () => {
     const { floorConfiguration, floorSnapshot }: FloorWithDesignLine = floorWithDesignLine();
-    floorSnapshot.line_floors.find(({ key }) => key === "support")!.storage_floor = null;
+    floorSnapshot.line_floors.find(({ key }: LineFloor) => key === "support")!.storage_floor = null;
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no storage "support::backlog" for the line "support"');
   });
 });

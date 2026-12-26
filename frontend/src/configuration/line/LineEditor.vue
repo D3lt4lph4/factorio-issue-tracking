@@ -10,6 +10,7 @@ import PlaceFaults from "../place/PlaceFaults.vue";
 import LineFields from "./LineFields.vue";
 import { openedLineKeys, toggleOpenedLine } from "./openedLineKeys";
 import { shownLineName } from "./shownLineName";
+import type { WrittenStep } from "../../api/generated/WrittenStep";
 
 interface LineEditorProps {
   writtenFloorConfiguration: WrittenFloorConfiguration;
@@ -21,7 +22,7 @@ const props: Readonly<LineEditorProps> = defineProps<LineEditorProps>();
 const linePlace: ComputedRef<string[]> = computed(() => ["lines", props.lineKey]);
 const isOpened: ComputedRef<boolean> = computed(() => openedLineKeys.value.has(props.lineKey));
 const isFaulty: ComputedRef<boolean> = computed(() => faultsWithinPlace(shownPlacedFaults.value, linePlace.value).length > 0);
-const stepNames: ComputedRef<string> = computed(() => props.writtenLine.steps.map(({ name }) => name).join(" → "));
+const stepNames: ComputedRef<string> = computed(() => props.writtenLine.steps.map(({ name }: WrittenStep) => name).join(" → "));
 </script>
 
 <template>

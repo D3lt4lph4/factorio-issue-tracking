@@ -6,6 +6,7 @@ import type { GroupLayout } from "../layout/factory/columnFactoryLayout";
 import { COLUMN_NAME_ROOM_HEIGHT, ROW_ABOVE, ROW_BELOW, SILO_SIZE } from "../layout/floorMeasures";
 import type { FloorLayout } from "../layout/floorLayout";
 import { floorColour, highlightColour, mailColour, maskColour, TILE } from "./floorPalette";
+import type { SiloLayout } from "../layout/line/lineLayout";
 
 const PLATE_COUNT_ACROSS_TEXTURE: number = 2;
 const TEXTURE_PIXELS_PER_WORLD_PIXEL: number = 2;
@@ -111,7 +112,7 @@ function plateTexture(renderer: Renderer): Texture {
 /** The painted ground of each row, with a dashed safety line inside its top and bottom edges. */
 function drawRowBays(g: Graphics, floorLayout: FloorLayout): void {
   for (const row of floorLayout.rows) {
-    const hasSilo: boolean = floorLayout.silos.some((silo) => silo.lineKey === row.lineKey);
+    const hasSilo: boolean = floorLayout.silos.some((silo: SiloLayout) => silo.lineKey === row.lineKey);
     const left: number = (row.startX - BAY_REACH_BEYOND_ROW_ENDS) * TILE;
     const right: number = (row.endX + (hasSilo ? SILO_SIZE : 0) + BAY_REACH_BEYOND_ROW_ENDS) * TILE;
     const top: number = (row.y - ROW_ABOVE + BAY_GAP_BELOW_ROW_TOP) * TILE;

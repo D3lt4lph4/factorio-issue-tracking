@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { recordedFloors } from "./fixtures/recordedFloors";
 import { layoutFloor } from "./floorLayout";
+import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
 
 describe("layoutFloor against its recorded layouts", () => {
-  it.each(Object.entries(recordedFloors))("lays the floor %s as recorded", (name, { floorConfiguration, floorSnapshot }) => {
+  it.each(Object.entries(recordedFloors))("lays the floor %s as recorded", (name: string, { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot) => {
     const layoutAsJson: string = JSON.stringify(layoutFloor(floorConfiguration, floorSnapshot), null, 1);
     const recordedFile: string = fileURLToPath(new URL(`./fixtures/recordedLayouts/${name}.json`, import.meta.url));
     if (process.env.RECORD_LAYOUT === "1" || !existsSync(recordedFile)) {

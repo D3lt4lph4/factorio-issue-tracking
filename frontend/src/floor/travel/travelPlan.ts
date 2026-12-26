@@ -3,7 +3,7 @@
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { FloorLayout } from "../layout/floorLayout";
-import type { BeltLayout, StationLayout, WorkItemLayout } from "../layout/line/lineLayout";
+import type { BeltLayout, StationLayout, WorkItemLayout, RowLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
 import { LinePart } from "../layout/line/LinePart";
 import { ArrivalKind } from "./ArrivalKind";
@@ -55,7 +55,7 @@ const ARRIVAL_RUN_LENGTH: number = 1.6;
 const TURN_LENGTH_BEFORE_STATION: number = 0.6;
 
 function rowY(floorLayout: FloorLayout, lineKey: string): number | null {
-  return floorLayout.rows.find((row) => row.lineKey === lineKey)?.y ?? null;
+  return floorLayout.rows.find((row: RowLayout) => row.lineKey === lineKey)?.y ?? null;
 }
 
 function durationOf(pathPoints: Point[]): number {
@@ -74,17 +74,17 @@ function compareCentres(workItemLayout: WorkItemLayout, otherWorkItemLayout: Wor
 export function arrivalTravels(floorLayout: FloorLayout): Travel[] {
   const orderedWorkItemLayouts: WorkItemLayout[] = [...floorLayout.workItems].sort(compareCentres);
   const travels: Travel[] = [];
-  orderedWorkItemLayouts.forEach((workItemLayout, index) => {
+  orderedWorkItemLayouts.forEach((workItemLayout: WorkItemLayout, index: number) => {
     const y: number | null = rowY(floorLayout, workItemLayout.lineKey);
     if (y === null) {
       return;
     }
     let startX: number;
     if (workItemLayout.on === LinePart.Belt) {
-      const beltLayout: BeltLayout | undefined = floorLayout.belts.find((candidate) => candidate.lineKey === workItemLayout.lineKey && candidate.stepLabel === workItemLayout.stepLabel);
+      const beltLayout: BeltLayout | undefined = floorLayout.belts.find((candidate: BeltLayout) => candidate.lineKey === workItemLayout.lineKey && candidate.stepLabel === workItemLayout.stepLabel);
       startX = Math.max(beltLayout ? beltLayout.rect.x : workItemLayout.centre.x - ARRIVAL_RUN_LENGTH, workItemLayout.centre.x - ARRIVAL_RUN_LENGTH);
     } else {
-      const stationLayout: StationLayout | undefined = floorLayout.stations.find((candidate) => candidate.lineKey === workItemLayout.lineKey && candidate.step.label === workItemLayout.stepLabel);
+      const stationLayout: StationLayout | undefined = floorLayout.stations.find((candidate: StationLayout) => candidate.lineKey === workItemLayout.lineKey && candidate.step.label === workItemLayout.stepLabel);
       startX = stationLayout ? stationLayout.rect.x - TURN_LENGTH_BEFORE_STATION : workItemLayout.centre.x - ARRIVAL_RUN_LENGTH;
     }
     const turnX: number = workItemLayout.on === LinePart.Belt ? workItemLayout.centre.x : startX + TURN_LENGTH_BEFORE_STATION;
@@ -149,8 +149,8 @@ export function reloadTravels(
   next: FloorSnapshotWithLayout,
 ): ReloadPlan {
   const { workItemMoves, vanished }: SnapshotDiff = snapshotDiff(floorConfiguration, previous.floorSnapshot, next.floorSnapshot);
-  const previousWorkItemLayouts: Map<number, WorkItemLayout> = new Map(previous.floorLayout.workItems.map((workItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
-  const nextWorkItemLayouts: Map<number, WorkItemLayout> = new Map(next.floorLayout.workItems.map((workItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
+  const previousWorkItemLayouts: Map<number, WorkItemLayout> = new Map(previous.floorLayout.workItems.map((workItemLayout: WorkItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
+  const nextWorkItemLayouts: Map<number, WorkItemLayout> = new Map(next.floorLayout.workItems.map((workItemLayout: WorkItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
   const travels: Travel[] = [];
   const appear: number[] = [];
   const vanish: number[] = [...vanished];
@@ -178,6 +178,6 @@ export function reloadTravels(
     });
   }
 
-  const movedWorkItemIds: Set<number> = new Set(workItemMoves.map((workItemMove) => workItemMove.workItemId));
+  const movedWorkItemIds: Set<number> = new Set(workItemMoves.map((workItemMove: WorkItemMove) => workItemMove.workItemId));
   return { travels: [...travels, ...slidesToNewSpots(previousWorkItemLayouts, nextWorkItemLayouts, movedWorkItemIds)], appear, vanish };
 }

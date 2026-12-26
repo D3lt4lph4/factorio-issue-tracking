@@ -2,7 +2,7 @@
 // animates them on one ticker, runs the items' travels, switches between the detailed and simplified floor with the zoom, and reports taps and hovers.
 // It draws; it must not fetch data or hold the selection or filters (it is told them), nor decide which items travel (it is given a plan).
 import type { Silo } from "../../api/generated/Silo";
-import { Application, Container } from "pixi.js";
+import { Application, Container, type Ticker } from "pixi.js";
 import { Shipping } from "../../api/servedList/Shipping";
 import type { FilteredWorkItem } from "../dimming";
 import { BeltJunctionKind } from "../layout/BeltJunctionKind";
@@ -11,7 +11,7 @@ import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import { FloorHitKind } from "../layout/FloorHitKind";
 import type { FloorLayout } from "../layout/floorLayout";
 import { COLUMN_NAME_AFTER_LEFT_EDGE } from "../layout/floorMeasures";
-import type { ColumnLayout, LineNameLayout, ParkedTankLayout, RowLayout, SiloLayout, SpillLayout, StationLayout, StorageLayout, WorkItemLayout } from "../layout/line/lineLayout";
+import type { ColumnLayout, LineNameLayout, ParkedTankLayout, RowLayout, SiloLayout, SpillLayout, StationLayout, StorageLayout, WorkItemLayout, BeltLayout, ChestLayout } from "../layout/line/lineLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
 import { factoryFrame, initialFrame, wholeFrame } from "../layout/initialFrame";
 import type { Point, Rect, Size } from "../layout/geometry";
@@ -45,6 +45,8 @@ import { StationBlock } from "./StationBlock";
 import { StorageTank } from "./StorageTank";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 import { TrainPlatform } from "./TrainPlatform";
+import type { BeltJunctionLayout, MergerLayout } from "../layout/feederLayout";
+import type { GroupLayout } from "../layout/factory/columnFactoryLayout";
 
 /** What is selected on the floor: a station (and maybe one of its items), a storage, a silo, spilled items or an ore patch; the same shape as a tap's hit. */
 export type FloorSelection = FloorHit;
@@ -202,23 +204,23 @@ export class FloorScene {
     this.detailLevel = new DetailLevel([this.machineLayer, this.workItemLayer, this.armLayer, this.nameLayer, this.travelLayer], [this.simplifiedLayer]);
     this.workItemTravel = new WorkItemTravel(
       this.travelLayer,
-      (drawnWorkItem) => {
+      (drawnWorkItem: WorkItem) => {
         this.workItemLayer.addChild(drawnWorkItem);
         drawnWorkItem.place();
       },
-      (drawnWorkItem) => this.putAway(drawnWorkItem),
+      (drawnWorkItem: WorkItem) => this.putAway(drawnWorkItem),
     );
     this.camera = new Camera({
       world: this.world,
       element: app.canvas,
-      onTap: (screen, pointerType) => this.tap(screen, pointerType),
-      onHover: (screen) => this.hover(screen),
+      onTap: (screen: Point, pointerType: string) => this.tap(screen, pointerType),
+      onHover: (screen: Point | null) => this.hover(screen),
       onInteract: () => {
         this.workItemTravel.finishAll();
         this.workItemTooltip.hide();
       },
     });
-    app.ticker.add((ticker) => this.animate(ticker.deltaMS));
+    app.ticker.add((ticker: Ticker) => this.animate(ticker.deltaMS));
     this.reducedMotion.addEventListener("change", this.onMotionChange);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
@@ -391,7 +393,7 @@ export class FloorScene {
     const first: boolean = this.floorLayout === null;
     this.floorLayout = floorLayout;
     this.workItemTravel.finishAll();
-    const columnLayouts: Map<string, ColumnLayout> = new Map(floorLayout.columns.map((column) => [column.lineKey, column]));
+    const columnLayouts: Map<string, ColumnLayout> = new Map(floorLayout.columns.map((column: ColumnLayout) => [column.lineKey, column]));
 
     // What is on one layer is stacked in the order it is first shown here.
     this.showTiles(floorLayout);
@@ -446,31 +448,31 @@ export class FloorScene {
     this.belts = reuseByKey({
       existing: this.belts,
       layouts: floorLayout.belts,
-      keyOf: (belt) => `${belt.lineKey}|${belt.stepLabel ?? belt.flow}`,
-      create: (belt) => this.beltLayer.addChild(new Belt(belt, this.beltTextures)),
-      update: (drawn, belt) => drawn.update(belt),
+      keyOf: (belt: BeltLayout) => `${belt.lineKey}|${belt.stepLabel ?? belt.flow}`,
+      create: (belt: BeltLayout) => this.beltLayer.addChild(new Belt(belt, this.beltTextures)),
+      update: (drawn: Belt, belt: BeltLayout) => drawn.update(belt),
     });
     const junctionKey = (junction: { lineKey: string; rect: Rect }): string => `${junction.lineKey}|${junction.rect.y}`;
     this.beltCorners = reuseByKey({
       existing: this.beltCorners,
-      layouts: floorLayout.junctions.filter((junction) => junction.kind === BeltJunctionKind.Corner),
+      layouts: floorLayout.junctions.filter((junction: BeltJunctionLayout) => junction.kind === BeltJunctionKind.Corner),
       keyOf: junctionKey,
-      create: (junction) => this.beltLayer.addChild(new BeltCorner(junction)),
-      update: (drawn, junction) => drawn.update(junction),
+      create: (junction: BeltJunctionLayout) => this.beltLayer.addChild(new BeltCorner(junction)),
+      update: (drawn: BeltCorner, junction: BeltJunctionLayout) => drawn.update(junction),
     });
     this.beltTees = reuseByKey({
       existing: this.beltTees,
-      layouts: floorLayout.junctions.filter((junction) => junction.kind === BeltJunctionKind.Tee),
+      layouts: floorLayout.junctions.filter((junction: BeltJunctionLayout) => junction.kind === BeltJunctionKind.Tee),
       keyOf: junctionKey,
-      create: (junction) => this.beltLayer.addChild(new BeltTee(junction)),
-      update: (drawn, junction) => drawn.update(junction),
+      create: (junction: BeltJunctionLayout) => this.beltLayer.addChild(new BeltTee(junction)),
+      update: (drawn: BeltTee, junction: BeltJunctionLayout) => drawn.update(junction),
     });
     this.mergers = reuseByKey({
       existing: this.mergers,
       layouts: floorLayout.mergers,
-      keyOf: (merger) => merger.intoLineKey,
-      create: (merger) => this.beltLayer.addChild(new Merger(merger)),
-      update: (drawn, merger) => drawn.update(merger),
+      keyOf: (merger: MergerLayout) => merger.intoLineKey,
+      create: (merger: MergerLayout) => this.beltLayer.addChild(new Merger(merger)),
+      update: (drawn: Merger, merger: MergerLayout) => drawn.update(merger),
     });
   }
 
@@ -478,9 +480,9 @@ export class FloorScene {
     this.chests = reuseByKey({
       existing: this.chests,
       layouts: floorLayout.chests,
-      keyOf: (chest) => `${chest.lineKey}|${chest.exitLabel}`,
-      create: (chest) => this.chestLayer.addChild(new Chest(chest)),
-      update: (drawn, chest) => drawn.update(chest),
+      keyOf: (chest: ChestLayout) => `${chest.lineKey}|${chest.exitLabel}`,
+      create: (chest: ChestLayout) => this.chestLayer.addChild(new Chest(chest)),
+      update: (drawn: Chest, chest: ChestLayout) => drawn.update(chest),
     });
   }
 
@@ -489,9 +491,9 @@ export class FloorScene {
     this.silos = reuseByKey({
       existing: this.silos,
       layouts: floorLayout.silos,
-      keyOf: (silo) => `${silo.lineKey}|${silo.vehicle}`,
-      create: (silo) => this.chestLayer.addChild(silo.vehicle === Shipping.Train ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayouts.get(silo.lineKey) ?? null)),
-      update: (drawn, silo) => {
+      keyOf: (silo: SiloLayout) => `${silo.lineKey}|${silo.vehicle}`,
+      create: (silo: SiloLayout) => this.chestLayer.addChild(silo.vehicle === Shipping.Train ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayouts.get(silo.lineKey) ?? null)),
+      update: (drawn: RocketSilo | TrainPlatform, silo: SiloLayout) => {
         if (drawn instanceof TrainPlatform) {
           drawn.update(silo, columnOfPlatform(silo, columnLayouts));
         } else {
@@ -516,9 +518,9 @@ export class FloorScene {
     this.spills = reuseByKey({
       existing: this.spills,
       layouts: floorLayout.spills,
-      keyOf: (spill) => spill.lineKey,
-      create: (spill) => this.chestLayer.addChild(new Spill(spill)),
-      update: (drawn, spill) => drawn.update(spill),
+      keyOf: (spill: SpillLayout) => spill.lineKey,
+      create: (spill: SpillLayout) => this.chestLayer.addChild(new Spill(spill)),
+      update: (drawn: Spill, spill: SpillLayout) => drawn.update(spill),
     });
   }
 
@@ -526,9 +528,9 @@ export class FloorScene {
     this.parkedTanks = reuseByKey({
       existing: this.parkedTanks,
       layouts: floorLayout.parkedTanks,
-      keyOf: (tank) => `${tank.lineKey}|${tank.label}`,
-      create: (tank) => this.chestLayer.addChild(new ParkedTank(tank)),
-      update: (drawn, tank) => drawn.update(tank),
+      keyOf: (tank: ParkedTankLayout) => `${tank.lineKey}|${tank.label}`,
+      create: (tank: ParkedTankLayout) => this.chestLayer.addChild(new ParkedTank(tank)),
+      update: (drawn: ParkedTank, tank: ParkedTankLayout) => drawn.update(tank),
     });
   }
 
@@ -536,9 +538,9 @@ export class FloorScene {
     this.orePatches = reuseByKey({
       existing: this.orePatches,
       layouts: floorLayout.ores,
-      keyOf: (ore) => ore.patch.name,
-      create: (ore) => this.chestLayer.addChild(new OrePatch(ore)),
-      update: (drawn, ore) => drawn.update(ore),
+      keyOf: (ore: OreLayout) => ore.patch.name,
+      create: (ore: OreLayout) => this.chestLayer.addChild(new OrePatch(ore)),
+      update: (drawn: OrePatch, ore: OreLayout) => drawn.update(ore),
     });
   }
 
@@ -546,9 +548,9 @@ export class FloorScene {
     this.storageTanks = reuseByKey({
       existing: this.storageTanks,
       layouts: floorLayout.storages,
-      keyOf: (storage) => storage.lineKey,
-      create: (storage) => this.chestLayer.addChild(new StorageTank(storage, columnLayouts.get(storage.lineKey) ?? null)),
-      update: (drawn, storage) => drawn.update(storage, columnLayouts.get(storage.lineKey) ?? null),
+      keyOf: (storage: StorageLayout) => storage.lineKey,
+      create: (storage: StorageLayout) => this.chestLayer.addChild(new StorageTank(storage, columnLayouts.get(storage.lineKey) ?? null)),
+      update: (drawn: StorageTank, storage: StorageLayout) => drawn.update(storage, columnLayouts.get(storage.lineKey) ?? null),
     });
   }
 
@@ -558,22 +560,22 @@ export class FloorScene {
       existing: this.machines,
       layouts: floorLayout.stations,
       keyOf: stationKey,
-      create: (station) => this.machineLayer.addChild(new Machine(station, columnLayouts.get(station.lineKey) ?? null)),
-      update: (drawn, station) => drawn.update(station, columnLayouts.get(station.lineKey) ?? null),
+      create: (station: StationLayout) => this.machineLayer.addChild(new Machine(station, columnLayouts.get(station.lineKey) ?? null)),
+      update: (drawn: Machine, station: StationLayout) => drawn.update(station, columnLayouts.get(station.lineKey) ?? null),
     });
     this.arms = reuseByKey({
       existing: this.arms,
       layouts: floorLayout.stations,
       keyOf: stationKey,
-      create: (station) => this.armLayer.addChild(new Arm(station)),
-      update: (drawn, station) => drawn.update(station),
+      create: (station: StationLayout) => this.armLayer.addChild(new Arm(station)),
+      update: (drawn: Arm, station: StationLayout) => drawn.update(station),
     });
     this.stationBlocks = reuseByKey({
       existing: this.stationBlocks,
       layouts: floorLayout.stations,
       keyOf: stationKey,
-      create: (station) => this.simplifiedLayer.addChild(new StationBlock(station)),
-      update: (drawn, station) => drawn.update(station),
+      create: (station: StationLayout) => this.simplifiedLayer.addChild(new StationBlock(station)),
+      update: (drawn: StationBlock, station: StationLayout) => drawn.update(station),
     });
     // A column has no loader arm: its belt comes down onto the station.
     for (const [key, arm] of this.arms) {
@@ -585,8 +587,8 @@ export class FloorScene {
     this.groupNames = reuseByKey({
       existing: this.groupNames,
       layouts: floorLayout.groups,
-      keyOf: (group) => group.name,
-      create: (groupLayout) =>
+      keyOf: (group: GroupLayout) => group.name,
+      create: (groupLayout: GroupLayout) =>
         this.chestLayer.addChild(
           new LineName(
             { lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt },
@@ -594,7 +596,7 @@ export class FloorScene {
             groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME,
           ),
         ),
-      update: (lineName, groupLayout) =>
+      update: (lineName: LineName, groupLayout: GroupLayout) =>
         lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME),
     });
   }
@@ -606,9 +608,9 @@ export class FloorScene {
     this.factoryNames = reuseByKey({
       existing: this.factoryNames,
       layouts: floorLayout.factories,
-      keyOf: ({ factoryKey }) => factoryKey,
-      create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
-      update: (drawn, factory) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
+      keyOf: ({ factoryKey }: FactoryLayout) => factoryKey,
+      create: (factory: FactoryLayout) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
+      update: (drawn: LineName, factory: FactoryLayout) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
     });
   }
 
@@ -619,22 +621,22 @@ export class FloorScene {
       if (columnLayout) {
         return columnLayout.right - columnLayout.left - 2 * COLUMN_NAME_AFTER_LEFT_EDGE;
       }
-      const rowLayout: RowLayout | undefined = floorLayout.rows.find((candidate) => candidate.lineKey === lineKey);
+      const rowLayout: RowLayout | undefined = floorLayout.rows.find((candidate: RowLayout) => candidate.lineKey === lineKey);
       return rowLayout ? rowLayout.endX - rowLayout.startX - ROOM_WIDTH_BESIDE_ROW_NAME : NAME_MAX_WIDTH_WITHOUT_ROW;
     };
     this.smallLineNames = reuseByKey({
       existing: this.smallLineNames,
       layouts: floorLayout.lineNames,
-      keyOf: (name) => name.lineKey,
-      create: (name) => this.nameLayer.addChild(new LineName(name, SMALL_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
-      update: (drawn, name) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
+      keyOf: (name: LineNameLayout) => name.lineKey,
+      create: (name: LineNameLayout) => this.nameLayer.addChild(new LineName(name, SMALL_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
+      update: (drawn: LineName, name: LineNameLayout) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
     });
     this.largeLineNames = reuseByKey({
       existing: this.largeLineNames,
       layouts: floorLayout.lineNames,
-      keyOf: (name) => name.lineKey,
-      create: (name) => this.simplifiedLayer.addChild(new LineName(name, LARGE_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
-      update: (drawn, name) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
+      keyOf: (name: LineNameLayout) => name.lineKey,
+      create: (name: LineNameLayout) => this.simplifiedLayer.addChild(new LineName(name, LARGE_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
+      update: (drawn: LineName, name: LineNameLayout) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
     });
   }
 
@@ -655,7 +657,7 @@ export class FloorScene {
   }
 
   private showWorkItems(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
-    const travels: Map<number, Travel> = new Map((this.motion ? reloadPlan.travels : []).map((travel) => [travel.workItemId, travel]));
+    const travels: Map<number, Travel> = new Map((this.motion ? reloadPlan.travels : []).map((travel: Travel) => [travel.workItemId, travel]));
     const nextDrawnWorkItems: Map<number, WorkItem> = this.showWorkItemsOnFloor(floorLayout, travels);
     this.removeGoneWorkItems(travels);
     this.drawnWorkItems = nextDrawnWorkItems;

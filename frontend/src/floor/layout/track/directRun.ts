@@ -44,8 +44,8 @@ export function endAtGate({ positionAlongCorridor, corridorSide }: Gate): RunEnd
  * come before another one simply go first.
  */
 export function directRunsInLaneOrder(directRuns: DirectRun[]): DirectRun[] {
-  const comesBeforeAnother = (directRun: DirectRun): boolean => directRuns.some((otherDirectRun) => otherDirectRun !== directRun && mustComeFirst(directRun, otherDirectRun));
-  return [...directRuns.filter(comesBeforeAnother), ...directRuns.filter((directRun) => !comesBeforeAnother(directRun))];
+  const comesBeforeAnother = (directRun: DirectRun): boolean => directRuns.some((otherDirectRun: DirectRun) => otherDirectRun !== directRun && mustComeFirst(directRun, otherDirectRun));
+  return [...directRuns.filter(comesBeforeAnother), ...directRuns.filter((directRun: DirectRun) => !comesBeforeAnother(directRun))];
 }
 
 /** Where a run comes in at the height another one goes out, it must reach its lane before the other leaves its own, or they share rails. */

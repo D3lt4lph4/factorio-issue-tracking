@@ -2,7 +2,7 @@
 // The checks: requirements on the work items of every line or of one.
 import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
-import { keyedLines } from "../factory/factoryLines";
+import { keyedLines, type KeyedLine } from "../factory/factoryLines";
 import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
@@ -18,7 +18,7 @@ const EVERY_LINE: string = "all";
 
 const scopeFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
   { writtenValue: EVERY_LINE, label: "Every line" },
-  ...keyedLines(props.writtenFloorConfiguration).map(({ lineKey, writtenLine }) => ({ writtenValue: lineKey, label: shownLineName({ lineKey, writtenLine }) })),
+  ...keyedLines(props.writtenFloorConfiguration).map(({ lineKey, writtenLine }: KeyedLine) => ({ writtenValue: lineKey, label: shownLineName({ lineKey, writtenLine }) })),
 ]);
 </script>
 

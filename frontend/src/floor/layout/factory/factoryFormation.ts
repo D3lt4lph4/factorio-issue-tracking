@@ -9,6 +9,7 @@ import type { LineNode } from "../lineTree";
 import type { LineWithFloor } from "../lineWithFloor";
 import { compareRowThenColumn } from "../zone/zoneOrder";
 import { FactoryKind } from "./FactoryKind";
+import type { Line } from "../../../api/generated/Line";
 
 /** A factory of rows: its lines flow to the right, one under the other. */
 export interface FormedRowFactory {
@@ -40,17 +41,17 @@ export type FormedFactory = FormedRowFactory | FormedColumnFactory;
 
 /** The configured factories, each with the lines that name it, from the top zone row to the bottom one and in a zone row from left to right. */
 export function formFactories(floorConfiguration: FloorConfiguration, lineNodes: LineNode[]): FormedFactory[] {
-  return [...floorConfiguration.factories].sort(({ zone }, { zone: otherZone }) => compareRowThenColumn(zone, otherZone)).map((factory) => formFactory(factory, floorConfiguration, lineNodes));
+  return [...floorConfiguration.factories].sort(({ zone }: Factory, { zone: otherZone }: Factory) => compareRowThenColumn(zone, otherZone)).map((factory: Factory) => formFactory(factory, floorConfiguration, lineNodes));
 }
 
 function formFactory({ name, zone, flows }: Factory, { lines, ore_factory_name }: FloorConfiguration, lineNodes: LineNode[]): FormedFactory {
-  const lineKeys: string[] = lines.filter((line) => line.factory_name === name).map((line) => line.key);
+  const lineKeys: string[] = lines.filter((line: Line) => line.factory_name === name).map((line: Line) => line.key);
   // A line feeds only a line of its own factory, so a line ending the flow has all its feeders with it.
-  const lineNodesOfFactory: LineNode[] = lineNodes.filter(({ lineWithFloor }) => lineWithFloor.line.factory_name === name);
+  const lineNodesOfFactory: LineNode[] = lineNodes.filter(({ lineWithFloor }: LineNode) => lineWithFloor.line.factory_name === name);
   if (flows === FactoryFlow.Right) {
     return { kind: FactoryKind.Rows, factoryKey: name, zone, lineKeys, lineNodes: lineNodesOfFactory, holdsOre: ore_factory_name === name };
   }
   // The back end refuses a line feeding a column, so every line is one ending the flow.
-  const columnLinesWithFloor: LineWithFloor[] = lineNodesOfFactory.map(({ lineWithFloor }) => lineWithFloor);
+  const columnLinesWithFloor: LineWithFloor[] = lineNodesOfFactory.map(({ lineWithFloor }: LineNode) => lineWithFloor);
   return { kind: FactoryKind.Columns, factoryKey: name, zone, lineKeys, columnFlow: flows, columnLinesWithFloor };
 }

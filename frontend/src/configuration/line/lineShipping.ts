@@ -29,7 +29,7 @@ export function shownVehicle(writtenLine: WrittenLine): string | undefined {
 /** The vehicles the line can have, and the one it has when it can no longer have it: that one stays readable until another is chosen. */
 export function vehicleFieldChoices(writtenFloorConfiguration: WrittenFloorConfiguration, writtenLine: WrittenLine): FieldChoice[] {
   const possibleFieldChoices: FieldChoice[] = possibleVehicles(writtenFloorConfiguration, writtenLine);
-  const writtenFieldChoice: FieldChoice | undefined = [WRITTEN_ROCKET, TRAIN].find(({ writtenValue }) => writtenValue === shownVehicle(writtenLine));
+  const writtenFieldChoice: FieldChoice | undefined = [WRITTEN_ROCKET, TRAIN].find(({ writtenValue }: FieldChoice) => writtenValue === shownVehicle(writtenLine));
   if (writtenFieldChoice === undefined || possibleFieldChoices.includes(writtenFieldChoice)) {
     return possibleFieldChoices;
   }

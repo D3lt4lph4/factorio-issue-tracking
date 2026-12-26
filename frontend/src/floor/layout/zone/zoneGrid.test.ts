@@ -17,7 +17,7 @@ function factoryIn(zoneName: string, { width = FACTORY_WIDTH, height = FACTORY_H
 /** Where each factory stands, in the order given. */
 function placesOf(factoriesInZones: FactoryInZone[], corridorLaneCounts: CorridorLaneCounts = NO_LANES): Point[] {
   const zoneGrid: ZoneGrid = layZoneGrid(factoriesInZones, corridorLaneCounts);
-  return factoriesInZones.map(({ zone }) => factoryTopLeftPoint(zone, zoneGrid));
+  return factoriesInZones.map(({ zone }: FactoryInZone) => factoryTopLeftPoint(zone, zoneGrid));
 }
 
 describe("layZoneGrid", () => {

@@ -9,7 +9,7 @@ import { changeFedLine, feedsFieldChoices } from "./lineDestination";
 it("lets a line feed only the other lines of its factory, or none", () => {
   const writtenFloorConfiguration: WrittenFloorConfiguration = twoFactoryConfiguration();
   const fieldChoices: FieldChoice[] = feedsFieldChoices(writtenFloorConfiguration, { lineKey: "bugs", writtenLine: writtenFloorConfiguration.lines.bugs! });
-  expect(fieldChoices.map(({ writtenValue }) => writtenValue)).toEqual([undefined, "development"]);
+  expect(fieldChoices.map(({ writtenValue }: FieldChoice) => writtenValue)).toEqual([undefined, "development"]);
 });
 
 it("takes the final state and the vehicle away from a line that feeds another", () => {

@@ -10,6 +10,7 @@ import { featureLink } from "./featureLink";
 import { featureStateWords } from "./featureStateWords";
 import { NO_FEATURE } from "./noFeature";
 import { selectedFeature, toggleFeature } from "./selectedFeature";
+import type { Step } from "../api/generated/Step";
 
 interface FeatureCardsProps {
   floorConfiguration: FloorConfiguration;
@@ -20,7 +21,7 @@ const props: Readonly<FeatureCardsProps> = defineProps<FeatureCardsProps>();
 
 function stepName(lineKey: string, stepLabel: string): string {
   const line: Line | undefined = configuredLine(props.floorConfiguration, lineKey);
-  return line?.steps.find((step) => step.label === stepLabel)?.name ?? stepLabel;
+  return line?.steps.find((step: Step) => step.label === stepLabel)?.name ?? stepLabel;
 }
 
 /** A feature as its card shows it. */
@@ -37,7 +38,7 @@ interface FeatureCard {
 }
 
 const cards: ComputedRef<FeatureCard[]> = computed(() =>
-  props.featureProgresses.map((featureProgress) => {
+  props.featureProgresses.map((featureProgress: FeatureProgress) => {
     const workItemCount: number = featureProgress.released_work_item_count + featureProgress.open_work_item_count;
     const stuckStepName: string | null = featureProgress.stuck_at ? stepName(featureProgress.stuck_at.line_key, featureProgress.stuck_at.step_label) : null;
     return {

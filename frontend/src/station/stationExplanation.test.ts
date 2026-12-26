@@ -10,13 +10,15 @@ import { StepRequirement } from "../api/servedList/StepRequirement";
 import sampleFloorConfiguration from "../floor/layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
 import { lackingWords, nextStep, stationExplanation } from "./stationExplanation";
+import type { Line } from "../api/generated/Line";
+import type { LineFloor } from "../api/generated/LineFloor";
 
 const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 const floorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
 
 function explanationOf({ lineKey, stepLabel }: { lineKey: string; stepLabel: string }): string {
-  const step: Step = floorConfiguration.lines.find((line) => line.key === lineKey)!.steps.find((each) => each.label === stepLabel)!;
-  const stationFloor: StationFloor = floorSnapshot.line_floors.find((line) => line.key === lineKey)!.station_floors.find((each) => each.step_label === stepLabel)!;
+  const step: Step = floorConfiguration.lines.find((line: Line) => line.key === lineKey)!.steps.find((each: Step) => each.label === stepLabel)!;
+  const stationFloor: StationFloor = floorSnapshot.line_floors.find((line: LineFloor) => line.key === lineKey)!.station_floors.find((each: StationFloor) => each.step_label === stepLabel)!;
   return stationExplanation(floorConfiguration, { lineKey, step, stationFloor });
 }
 
@@ -27,7 +29,7 @@ function emptyStationFloor(step: Step, stationState: StationState): StationFloor
 }
 
 function secondStepOf(lineKey: string): Step {
-  return floorConfiguration.lines.find((line) => line.key === lineKey)!.steps[1]!;
+  return floorConfiguration.lines.find((line: Line) => line.key === lineKey)!.steps[1]!;
 }
 
 describe("stationExplanation", () => {

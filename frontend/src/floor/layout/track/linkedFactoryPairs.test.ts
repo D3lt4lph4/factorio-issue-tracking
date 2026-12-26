@@ -10,8 +10,8 @@ interface FactoryInNamedZone {
 
 /** The pairs linked when a factory stands in each of the zones, each pair as the names of its two zones. */
 function linkedZoneNames(zoneNames: string[]): string[] {
-  const factories: FactoryInNamedZone[] = zoneNames.map((zoneName) => ({ zoneName, zone: zoneNamed(zoneName) }));
-  return linkedFactoryPairs(factories).map(([factory, nextFactory]) => `${factory.zoneName}-${nextFactory.zoneName}`);
+  const factories: FactoryInNamedZone[] = zoneNames.map((zoneName: string) => ({ zoneName, zone: zoneNamed(zoneName) }));
+  return linkedFactoryPairs(factories).map(([factory, nextFactory]: [FactoryInNamedZone, FactoryInNamedZone]) => `${factory.zoneName}-${nextFactory.zoneName}`);
 }
 
 describe("linkedFactoryPairs", () => {

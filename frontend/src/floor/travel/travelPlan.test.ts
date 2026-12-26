@@ -9,13 +9,14 @@ import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
 import type { SiloLayout, WorkItemLayout } from "../layout/line/lineLayout";
 import { type ReloadPlan, type Travel, arrivalTravels, reloadTravels } from "./travelPlan";
+import type { LineFloor } from "../../api/generated/LineFloor";
 
 const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 const floorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
 const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
 
 function station(floorSnapshot: FloorSnapshot, label: string): StationFloor {
-  return floorSnapshot.line_floors.flatMap((line) => line.station_floors).find((candidate) => candidate.step_label === label)!;
+  return floorSnapshot.line_floors.flatMap((line: LineFloor) => line.station_floors).find((candidate: StationFloor) => candidate.step_label === label)!;
 }
 
 const LONGEST_ARRIVAL_TILES: number = 2.5;
@@ -25,7 +26,7 @@ const DEVELOPMENT_LINE_INDEX: number = 3;
 describe("arrivalTravels", () => {
   describe("the travels of the first load", () => {
     const travels: Travel[] = arrivalTravels(floorLayout);
-    const workItemLayoutOf = (workItemId: number): WorkItemLayout => floorLayout.workItems.find((each) => each.workItem.work_item_id === workItemId)!;
+    const workItemLayoutOf = (workItemId: number): WorkItemLayout => floorLayout.workItems.find((each: WorkItemLayout) => each.workItem.work_item_id === workItemId)!;
 
     it("are one per work item, each ending at its spot", () => {
       expect(travels).toHaveLength(floorLayout.workItems.length);
@@ -43,7 +44,7 @@ describe("arrivalTravels", () => {
     });
 
     it("start one after the other", () => {
-      const delays: number[] = travels.map((travel) => travel.delayMs);
+      const delays: number[] = travels.map((travel: Travel) => travel.delayMs);
       expect(Math.max(...delays)).toBeGreaterThan(0);
       expect(Math.max(...delays)).toBeLessThanOrEqual(LATEST_START_MS);
     });
@@ -58,9 +59,9 @@ describe("reloadTravels", () => {
     station(nextFloorSnapshot, "dev::test").floor_work_items.push(floorWorkItem);
     const nextFloorLayout: FloorLayout = layoutFloor(floorConfiguration, nextFloorSnapshot);
     const reloadPlan: ReloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
-    const travel: Travel = reloadPlan.travels.find((each) => each.workItemId === floorWorkItem.work_item_id)!;
-    const previousWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((each) => each.workItem.work_item_id === floorWorkItem.work_item_id)!;
-    const nextWorkItemLayout: WorkItemLayout = nextFloorLayout.workItems.find((each) => each.workItem.work_item_id === floorWorkItem.work_item_id)!;
+    const travel: Travel = reloadPlan.travels.find((each: Travel) => each.workItemId === floorWorkItem.work_item_id)!;
+    const previousWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((each: WorkItemLayout) => each.workItem.work_item_id === floorWorkItem.work_item_id)!;
+    const nextWorkItemLayout: WorkItemLayout = nextFloorLayout.workItems.find((each: WorkItemLayout) => each.workItem.work_item_id === floorWorkItem.work_item_id)!;
 
     it("travels from its old spot to its new one", () => {
       expect(travel.pathPoints[0]).toEqual(previousWorkItemLayout.centre);
@@ -95,12 +96,12 @@ describe("reloadTravels", () => {
     });
 
     it("leave the floor in a travel when they were released", () => {
-      const leavingTravel: Travel = reloadPlan.travels.find((each) => each.workItemId === releasedFloorWorkItem.work_item_id)!;
+      const leavingTravel: Travel = reloadPlan.travels.find((each: Travel) => each.workItemId === releasedFloorWorkItem.work_item_id)!;
       expect(leavingTravel.leaves).toBe(true);
     });
 
     it("are counted by the silo of their line in the new layout when they were released", () => {
-      const siloLayout: SiloLayout = nextFloorLayout.silos.find((each) => each.lineKey === "development")!;
+      const siloLayout: SiloLayout = nextFloorLayout.silos.find((each: SiloLayout) => each.lineKey === "development")!;
       expect(siloLayout.released).toBe(floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.released_work_item_count + 1);
     });
   });

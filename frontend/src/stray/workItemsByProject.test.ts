@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { madeUpStrayWorkItem } from "./fixtures/strayWorkItem";
-import { workItemsByProject } from "./workItemsByProject";
+import { workItemsByProject, type ProjectWorkItems } from "./workItemsByProject";
 
 function strayWorkItem(id: number, project: string): StrayWorkItem {
   return madeUpStrayWorkItem(id, { project_path: project });
 }
 
 const idsByProject = (strayWorkItems: StrayWorkItem[]): (string | number[])[][] =>
-  workItemsByProject(strayWorkItems).map((group) => [group.project, group.strayWorkItems.map((strayWorkItem) => strayWorkItem.work_item_id)]);
+  workItemsByProject(strayWorkItems).map((group: ProjectWorkItems) => [group.project, group.strayWorkItems.map((strayWorkItem: StrayWorkItem) => strayWorkItem.work_item_id)]);
 
 describe("the work items of an ore patch under their project", () => {
   it("puts the project holding the most work items first, then by path", () => {

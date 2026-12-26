@@ -27,18 +27,18 @@ export interface CorridorLanes {
 export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
   const corridorRuns: CorridorRun[] = trackRoutes.flatMap(corridorRunsOf);
   const corridors: Corridor[] = corridorRuns
-    .map(({ corridor }) => corridor)
-    .filter((corridor, position, allCorridors) => allCorridors.findIndex((otherCorridor) => isSameCorridor(corridor, otherCorridor)) === position);
-  return corridors.map((corridor) => {
-    const corridorRunsByLength: CorridorRun[] = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => runLength(run) - runLength(otherRun));
-    const runsOnSide = (laneSide: CorridorRun["laneSide"]): CorridorRun[] => corridorRunsByLength.filter((corridorRun) => corridorRun.laneSide === laneSide);
+    .map(({ corridor }: CorridorRun) => corridor)
+    .filter((corridor: Corridor, position: number, allCorridors: Corridor[]) => allCorridors.findIndex((otherCorridor: Corridor) => isSameCorridor(corridor, otherCorridor)) === position);
+  return corridors.map((corridor: Corridor) => {
+    const corridorRunsByLength: CorridorRun[] = corridorRuns.filter((corridorRun: CorridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run: CorridorRun, otherRun: CorridorRun) => runLength(run) - runLength(otherRun));
+    const runsOnSide = (laneSide: CorridorRun["laneSide"]): CorridorRun[] => corridorRunsByLength.filter((corridorRun: CorridorRun) => corridorRun.laneSide === laneSide);
     const corridorRunsInMiddle: CorridorRun[] = runsOnSide(LaneSide.Middle);
     return {
       corridor,
       corridorRunsBefore: runsInLaneOrder(runsOnSide(LaneSide.Before), CorridorSide.Before),
       corridorRunsInMiddle: [
         ...directRunsInLaneOrder(corridorRunsInMiddle.filter(isDirectRun)),
-        ...runsInLaneOrder(corridorRunsInMiddle.filter((corridorRun) => !isDirectRun(corridorRun)), CorridorSide.Before),
+        ...runsInLaneOrder(corridorRunsInMiddle.filter((corridorRun: CorridorRun) => !isDirectRun(corridorRun)), CorridorSide.Before),
       ],
       corridorRunsAfter: runsInLaneOrder(runsOnSide(LaneSide.After), CorridorSide.After),
     };
@@ -50,8 +50,8 @@ export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
  * where it crosses the runs already placed the least; of several such lanes, the furthest from that side.
  */
 function runsInLaneOrder(corridorRunsByLength: CorridorRun[], startCorridorSide: CorridorSide): CorridorRun[] {
-  return corridorRunsByLength.reduce<CorridorRun[]>((placedCorridorRuns, corridorRun) => {
-    const crossingCountsByLane: number[] = Array.from({ length: placedCorridorRuns.length + 1 }, (_, laneIndex) => crossingCountInLane(corridorRun, laneIndex, { placedCorridorRuns, startCorridorSide }));
+  return corridorRunsByLength.reduce<CorridorRun[]>((placedCorridorRuns: CorridorRun[], corridorRun: CorridorRun) => {
+    const crossingCountsByLane: number[] = Array.from({ length: placedCorridorRuns.length + 1 }, (_: undefined, laneIndex: number) => crossingCountInLane(corridorRun, laneIndex, { placedCorridorRuns, startCorridorSide }));
     const chosenLaneIndex: number = crossingCountsByLane.lastIndexOf(Math.min(...crossingCountsByLane));
     return [...placedCorridorRuns.slice(0, chosenLaneIndex), corridorRun, ...placedCorridorRuns.slice(chosenLaneIndex)];
   }, []);
@@ -60,13 +60,13 @@ function runsInLaneOrder(corridorRunsByLength: CorridorRun[], startCorridorSide:
 /** How often a run crosses those already placed when it takes the lane at `laneIndex`, moving them one lane on from there. */
 function crossingCountInLane(corridorRun: CorridorRun, laneIndex: number, { placedCorridorRuns, startCorridorSide }: { placedCorridorRuns: CorridorRun[]; startCorridorSide: CorridorSide }): number {
   return placedCorridorRuns
-    .map((placedCorridorRun, placedLaneIndex) => {
+    .map((placedCorridorRun: CorridorRun, placedLaneIndex: number) => {
       const isNearerToStart: boolean = laneIndex <= placedLaneIndex;
       return isNearerToStart === (startCorridorSide === CorridorSide.Before)
         ? crossingCount({ corridorRunInFirstLane: corridorRun, corridorRunInSecondLane: placedCorridorRun })
         : crossingCount({ corridorRunInFirstLane: placedCorridorRun, corridorRunInSecondLane: corridorRun });
     })
-    .reduce((totalCount, pairCount) => totalCount + pairCount, 0);
+    .reduce((totalCount: number, pairCount: number) => totalCount + pairCount, 0);
 }
 
 /** How many lanes each corridor needs room for. */
@@ -81,7 +81,7 @@ export function countLanes(allCorridorLanes: CorridorLanes[]): CorridorLaneCount
 
 /** Where the lane of each run lies: the x of its centre line in an upright corridor, its y in a level one. */
 export function lanePositions(allCorridorLanes: CorridorLanes[], zoneGrid: ZoneGrid): Map<CorridorRun, number> {
-  return new Map(allCorridorLanes.flatMap((corridorLanes) => lanePositionsInCorridor(corridorLanes, zoneGrid)));
+  return new Map(allCorridorLanes.flatMap((corridorLanes: CorridorLanes) => lanePositionsInCorridor(corridorLanes, zoneGrid)));
 }
 
 /** The lanes on a side start close to its factories; those in the middle lie halfway between the two sides. */
@@ -98,9 +98,9 @@ function lanePositionsInCorridor({ corridor, corridorRunsBefore, corridorRunsInM
     middleLanesWidth: (corridorRunsInMiddle.length - 1) * TRACK_PITCH,
   });
   return [
-    ...corridorRunsBefore.map((corridorRun, laneIndex): [CorridorRun, number] => [corridorRun, firstPositionBefore + laneIndex * TRACK_PITCH]),
-    ...corridorRunsInMiddle.map((corridorRun, laneIndex): [CorridorRun, number] => [corridorRun, firstPositionInMiddle + laneIndex * TRACK_PITCH]),
-    ...corridorRunsAfter.map((corridorRun, laneIndex): [CorridorRun, number] => [corridorRun, firstPositionAfter - laneIndex * TRACK_PITCH]),
+    ...corridorRunsBefore.map((corridorRun: CorridorRun, laneIndex: number): [CorridorRun, number] => [corridorRun, firstPositionBefore + laneIndex * TRACK_PITCH]),
+    ...corridorRunsInMiddle.map((corridorRun: CorridorRun, laneIndex: number): [CorridorRun, number] => [corridorRun, firstPositionInMiddle + laneIndex * TRACK_PITCH]),
+    ...corridorRunsAfter.map((corridorRun: CorridorRun, laneIndex: number): [CorridorRun, number] => [corridorRun, firstPositionAfter - laneIndex * TRACK_PITCH]),
   ];
 }
 

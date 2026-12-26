@@ -36,7 +36,7 @@ const FLOW_FIELD_CHOICES: FieldChoice[] = [
 
 const factoryPlace: ComputedRef<Place> = computed(() => ["factories", props.factoryIndex]);
 const keyedLinesOfFactory: ComputedRef<KeyedLine[]> = computed(() => factoryLines(props.writtenFloorConfiguration, props.writtenFactory.name));
-const otherFactoryNames: ComputedRef<string[]> = computed(() => props.writtenFloorConfiguration.factories.filter((_, index) => index !== props.factoryIndex).map(({ name }) => name));
+const otherFactoryNames: ComputedRef<string[]> = computed(() => props.writtenFloorConfiguration.factories.filter((_: WrittenFactory, index: number) => index !== props.factoryIndex).map(({ name }: WrittenFactory) => name));
 
 function renameFactory(newName: string): void {
   editedWrittenFloorConfiguration.value = withRenamedFactory(props.writtenFloorConfiguration, { factoryIndex: props.factoryIndex, newName });

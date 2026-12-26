@@ -7,13 +7,16 @@ import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { Shipping } from "../api/servedList/Shipping";
 import { errorMessage } from "../errorMessage";
-import { type WorkItemFilters, matchesFilters } from "./dimming";
+import { type WorkItemFilters, matchesFilters, type FilteredWorkItem } from "./dimming";
 import { loadedCount, matchedCount } from "./filteredCounts";
 import { FloorHitKind } from "./layout/FloorHitKind";
 import type { FloorLayout } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
 import { type FloorSnapshotWithLayout, type ReloadPlan, arrivalTravels, reloadTravels } from "./travel/travelPlan";
+import type { StorageLayout, StationLayout, SiloLayout, SpillLayout, ParkedTankLayout } from "./layout/line/lineLayout";
+import type { OreLayout } from "./layout/oreLayout";
+import type { Silo } from "../api/generated/Silo";
 
 interface FactoryFloorProps {
   floorConfiguration: FloorConfiguration;
@@ -64,32 +67,32 @@ interface FloorTarget {
 
 /** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
 const targets: ComputedRef<FloorTarget[]> = computed(() => [
-  ...props.floorLayout.storages.map((storage) => ({
+  ...props.floorLayout.storages.map((storage: StorageLayout) => ({
     hit: { kind: FloorHitKind.Storage, lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
     name: `${storage.lineName} ${storage.storage.name}`,
   })),
-  ...props.floorLayout.stations.map((station) => ({
+  ...props.floorLayout.stations.map((station: StationLayout) => ({
     hit: { kind: FloorHitKind.Station, lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
     key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
-  ...props.floorLayout.silos.map((silo) => ({
+  ...props.floorLayout.silos.map((silo: SiloLayout) => ({
     hit: { kind: FloorHitKind.Silo, lineKey: silo.lineKey } as FloorHit,
     key: `${silo.lineKey}/silo`,
     name: `${silo.lineKey} ${silo.vehicle === Shipping.Train ? "train platform" : "rocket silo"}`,
   })),
-  ...props.floorLayout.spills.map((spill) => ({
+  ...props.floorLayout.spills.map((spill: SpillLayout) => ({
     hit: { kind: FloorHitKind.Spill, lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled work items`,
   })),
-  ...props.floorLayout.parkedTanks.map((parkedTank) => ({
+  ...props.floorLayout.parkedTanks.map((parkedTank: ParkedTankLayout) => ({
     hit: { kind: FloorHitKind.Parked, lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,
     key: `${parkedTank.lineKey}/parked/${parkedTank.label}`,
     name: `${parkedTank.lineName} ${parkedTank.name}`,
   })),
-  ...props.floorLayout.ores.map((ore) => ({
+  ...props.floorLayout.ores.map((ore: OreLayout) => ({
     hit: { kind: FloorHitKind.Ore, name: ore.patch.name } as FloorHit,
     key: `ore/${ore.patch.name}`,
     name: `Ore ${ore.patch.name}`,
@@ -101,14 +104,14 @@ function sameTarget(floorHit: FloorHit | null, otherFloorHit: FloorHit | null): 
 }
 
 function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  return new Promise((resolve: () => void) => requestAnimationFrame(() => resolve()));
 }
 
 function applyFilters(): void {
   floorScene?.setDimming(
-    (filteredWorkItem) => !matchesFilters(filteredWorkItem, props.workItemFilters),
-    (filteredWorkItems) => matchedCount(filteredWorkItems, props.workItemFilters),
-    (silo) => loadedCount(silo, props.workItemFilters),
+    (filteredWorkItem: FilteredWorkItem) => !matchesFilters(filteredWorkItem, props.workItemFilters),
+    (filteredWorkItems: FilteredWorkItem[]) => matchedCount(filteredWorkItems, props.workItemFilters),
+    (silo: Silo) => loadedCount(silo, props.workItemFilters),
   );
 }
 
@@ -124,7 +127,7 @@ onMounted(async () => {
   try {
     const createdFloorScene: FloorScene = await FloorScene.create({
       host: canvasHost.value,
-      onSelect: (hit) => emit("select", hit),
+      onSelect: (hit: FloorHit | null) => emit("select", hit),
       coveredTopHeight: () => (goToButtons.value ? goToButtons.value.offsetTop + goToButtons.value.offsetHeight : 0),
     });
     if (unmounted) {
@@ -144,11 +147,11 @@ onMounted(async () => {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
     const windowForScreenshots: WindowForScreenshots = window as unknown as WindowForScreenshots;
     windowForScreenshots.issueFactoryFloor = {
-      stationScreenCentre: (lineKey, stepLabel) => floorScene?.stationScreenCentre(lineKey, stepLabel) ?? null,
-      storageScreenCentre: (lineKey) => floorScene?.storageScreenCentre(lineKey) ?? null,
-      lookAt: (x, y, pixelsPerTile) => floorScene?.lookAt(x, y, pixelsPerTile),
+      stationScreenCentre: (lineKey: string, stepLabel: string) => floorScene?.stationScreenCentre(lineKey, stepLabel) ?? null,
+      storageScreenCentre: (lineKey: string) => floorScene?.storageScreenCentre(lineKey) ?? null,
+      lookAt: (x: number, y: number, pixelsPerTile: number) => floorScene?.lookAt(x, y, pixelsPerTile),
       glideViewToWholeFloor: () => floorScene?.glideViewToWholeFloor(),
-      glideViewToWholeFactory: (factoryKey) => floorScene?.glideViewToWholeFactory(factoryKey),
+      glideViewToWholeFactory: (factoryKey: string) => floorScene?.glideViewToWholeFactory(factoryKey),
       stats: () => floorScene?.stats() ?? { detail: 0, travelling: false, workMs: 0, frames: 0, workItems: 0 },
     };
   }
@@ -167,11 +170,11 @@ watch(() => props.floorLayout, showLayout);
 watch(() => props.workItemFilters, applyFilters, { deep: true });
 watch(
   () => props.releasedCount,
-  (count) => floorScene?.setReleasedCount(count),
+  (count: number | null) => floorScene?.setReleasedCount(count),
 );
 watch(
   () => props.floorSelection,
-  async (floorSelection, previousFloorSelection) => {
+  async (floorSelection: FloorHit | null, previousFloorSelection: FloorHit | null) => {
     floorScene?.setSelection(floorSelection);
     if (floorSelection && !sameTarget(floorSelection, previousFloorSelection ?? null)) {
       // The panel may have just opened and shrunk the floor: wait for the new size before panning.

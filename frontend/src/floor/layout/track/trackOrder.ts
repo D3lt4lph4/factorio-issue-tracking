@@ -18,12 +18,12 @@ export interface FactoryLink {
  * they lead to: from top to bottom in a train station, from left to right in a yard.
  */
 export function linksInZoneOrder(trackedFactories: TrackedFactory[], linkedFactoryKeyPairs: [string, string][]): FactoryLink[] {
-  const trackedFactoryOf = (factoryKey: string): TrackedFactory => trackedFactories.find((trackedFactory) => trackedFactory.factoryKey === factoryKey)!;
-  const factoryPairs: [TrackedFactory, TrackedFactory][] = linkedFactoryKeyPairs.map(([firstFactoryKey, secondFactoryKey]): [TrackedFactory, TrackedFactory] => [
+  const trackedFactoryOf = (factoryKey: string): TrackedFactory => trackedFactories.find((trackedFactory: TrackedFactory) => trackedFactory.factoryKey === factoryKey)!;
+  const factoryPairs: [TrackedFactory, TrackedFactory][] = linkedFactoryKeyPairs.map(([firstFactoryKey, secondFactoryKey]: [string, string]): [TrackedFactory, TrackedFactory] => [
     trackedFactoryOf(firstFactoryKey),
     trackedFactoryOf(secondFactoryKey),
   ]);
-  return factoryPairs.map(([firstTrackedFactory, secondTrackedFactory]) => ({
+  return factoryPairs.map(([firstTrackedFactory, secondTrackedFactory]: [TrackedFactory, TrackedFactory]) => ({
     firstTrackedFactory,
     secondTrackedFactory,
     trackPositionInFirst: trackPositionTo(secondTrackedFactory, firstTrackedFactory, factoryPairs),
@@ -34,9 +34,9 @@ export function linksInZoneOrder(trackedFactories: TrackedFactory[], linkedFacto
 function trackPositionTo(linkedTrackedFactory: TrackedFactory, trackedFactory: TrackedFactory, factoryPairs: [TrackedFactory, TrackedFactory][]): number {
   const compareZones: (zone: Zone, otherZone: Zone) => number = trackedFactory.tracksInsideFactory.direction === TrackDirection.Level ? compareRowThenColumn : compareColumnThenRow;
   const linkedTrackedFactories: TrackedFactory[] = factoryPairs
-    .filter((factoryPair) => factoryPair.includes(trackedFactory))
-    .map(([factory, nextFactory]) => (factory === trackedFactory ? nextFactory : factory))
-    .sort(({ zone }, { zone: otherZone }) => compareZones(zone, otherZone));
+    .filter((factoryPair: [TrackedFactory, TrackedFactory]) => factoryPair.includes(trackedFactory))
+    .map(([factory, nextFactory]: [TrackedFactory, TrackedFactory]) => (factory === trackedFactory ? nextFactory : factory))
+    .sort(({ zone }: TrackedFactory, { zone: otherZone }: TrackedFactory) => compareZones(zone, otherZone));
   return linkedTrackedFactories.indexOf(linkedTrackedFactory);
 }
 

@@ -10,6 +10,7 @@ import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { ArrivalKind } from "./ArrivalKind";
 import { DepartureKind } from "./DepartureKind";
 import { type SnapshotDiff, snapshotDiff } from "./snapshotDiff";
+import type { LineFloor } from "../../api/generated/LineFloor";
 
 const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 const baseFloorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
@@ -19,7 +20,7 @@ function copy(): FloorSnapshot {
 }
 
 function station(floorSnapshot: FloorSnapshot, label: string): StationFloor {
-  return floorSnapshot.line_floors.flatMap((line) => line.station_floors).find((candidate) => candidate.step_label === label)!;
+  return floorSnapshot.line_floors.flatMap((line: LineFloor) => line.station_floors).find((candidate: StationFloor) => candidate.step_label === label)!;
 }
 
 const DEVELOPMENT_LINE_INDEX: number = 3;

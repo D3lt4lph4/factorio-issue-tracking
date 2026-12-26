@@ -40,12 +40,12 @@ interface StrayPlace {
 function selectedStrayPlace(): StrayPlace | null {
   const straySelection: StraySelection = props.straySelection;
   if (straySelection.kind === FloorHitKind.Ore) {
-    const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
+    const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate: OrePatch) => candidate.name === straySelection.name);
     return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.stray_work_items, byProject: true } : null;
   }
   const line: Line | undefined = configuredLine(props.floorConfiguration, straySelection.lineKey);
   if (straySelection.kind === FloorHitKind.Parked) {
-    const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
+    const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate: ParkedFloor) => candidate.label === straySelection.label);
     return line && parkedFloor
       ? { title: parkedTitle(line.name, parkedFloor.name), sentence: parkedSentence(parkedFloor.stray_work_items.length, parkedFloor.label), strayWorkItems: parkedFloor.stray_work_items, byProject: false }
       : null;
@@ -87,15 +87,15 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
   if (strayPlace === null) {
     return null;
   }
-  const matchingStrayWorkItems: StrayWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
+  const matchingStrayWorkItems: StrayWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem: StrayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
   const groups: StrayWorkItemGroup[] = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ project: null, strayWorkItems: matchingStrayWorkItems }];
   return {
     title: strayPlace.title,
     sentence: strayPlace.sentence,
     hiddenWorkItemCount: strayPlace.strayWorkItems.length - matchingStrayWorkItems.length,
-    groups: groups.map((group) => ({
+    groups: groups.map((group: StrayWorkItemGroup) => ({
       project: group.project,
-      listedWorkItems: group.strayWorkItems.map((strayWorkItem) => ({
+      listedWorkItems: group.strayWorkItems.map((strayWorkItem: StrayWorkItem) => ({
         workItem: strayWorkItem,
         assignees: strayWorkItem.assignees.length > 0 ? strayWorkItem.assignees.join(", ") : "Unassigned",
         lastTouchedText: lastTouched(strayWorkItem),

@@ -15,15 +15,15 @@ const WALL_MARGIN: number = 2;
 
 /** The first bottleneck of a factory, else its first blocked station, else its middle; x in tiles. */
 function focusX(floorLayout: FloorLayout, { lineKeys, rect }: FactoryLayout): number {
-  const stationLayouts: StationLayout[] = floorLayout.stations.filter(({ lineKey }) => lineKeys.includes(lineKey));
+  const stationLayouts: StationLayout[] = floorLayout.stations.filter(({ lineKey }: StationLayout) => lineKeys.includes(lineKey));
   const troubledStationLayout: StationLayout | undefined =
-    stationLayouts.find(({ station }) => station.station_state === StationState.Bottleneck) ?? stationLayouts.find(({ station }) => station.station_state === StationState.Blocked);
+    stationLayouts.find(({ station }: StationLayout) => station.station_state === StationState.Bottleneck) ?? stationLayouts.find(({ station }: StationLayout) => station.station_state === StationState.Blocked);
   return troubledStationLayout ? troubledStationLayout.rect.x + troubledStationLayout.rect.w / 2 : rect.x + rect.w / 2;
 }
 
 /** The part of the floor that shows one factory whole, its wall included; null when the floor has no such factory. In tiles. */
 export function factoryFrame(floorLayout: FloorLayout, factoryKey: string): Rect | null {
-  const rect: Rect | undefined = floorLayout.factories.find((factoryLayout) => factoryLayout.factoryKey === factoryKey)?.rect;
+  const rect: Rect | undefined = floorLayout.factories.find((factoryLayout: FactoryLayout) => factoryLayout.factoryKey === factoryKey)?.rect;
   return rect ? { x: rect.x - WALL_MARGIN, y: rect.y - WALL_MARGIN, w: rect.w + 2 * WALL_MARGIN, h: rect.h + 2 * WALL_MARGIN } : null;
 }
 

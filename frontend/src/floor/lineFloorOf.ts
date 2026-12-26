@@ -3,5 +3,5 @@ import type { LineFloor } from "../api/generated/LineFloor";
 
 /** What the snapshot holds of the line with this key; undefined when it does not have that line. */
 export function lineFloorOf(floorSnapshot: FloorSnapshot, lineKey: string): LineFloor | undefined {
-  return floorSnapshot.line_floors.find((lineFloor) => lineFloor.key === lineKey);
+  return floorSnapshot.line_floors.find((lineFloor: LineFloor) => lineFloor.key === lineKey);
 }

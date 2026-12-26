@@ -53,7 +53,7 @@ export interface LineWithFloor {
 
 /** Every configured line with its floor, in the order of the configuration. Throws when the floor snapshot was made from another configuration. */
 export function linesWithFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): LineWithFloor[] {
-  return floorConfiguration.lines.map((line, lineIndex) => {
+  return floorConfiguration.lines.map((line: Line, lineIndex: number) => {
     const lineFloor: LineFloor = sentFor(line, "entry", lineFloorOf(floorSnapshot, line.key));
     return lineWithFloor(line, lineIndex, lineFloor);
   });
@@ -64,17 +64,17 @@ function lineWithFloor(line: Line, lineIndex: number, lineFloor: LineFloor): Lin
     line,
     lineIndex,
     takesOnlyEmail: line.only?.by_email === true,
-    stepsWithFloor: line.steps.map((step) => {
-      const stationFloor: StationFloor | undefined = lineFloor.station_floors.find(({ step_label }) => step_label === step.label);
+    stepsWithFloor: line.steps.map((step: Step) => {
+      const stationFloor: StationFloor | undefined = lineFloor.station_floors.find(({ step_label }: StationFloor) => step_label === step.label);
       return { step, stationFloor: sentFor(line, `station "${step.label}"`, stationFloor) };
     }),
     storageFloor: line.storage ? sentFor(line, `storage "${line.storage.label}"`, lineFloor.storage_floor) : null,
-    exitsWithCount: line.exits.map((exit) => {
-      const exitCount: ExitCount | undefined = lineFloor.exit_counts.find(({ label }) => label === exit.label);
+    exitsWithCount: line.exits.map((exit: Exit) => {
+      const exitCount: ExitCount | undefined = lineFloor.exit_counts.find(({ label }: ExitCount) => label === exit.label);
       return { exit, workItemCount: sentFor(line, `exit "${exit.label}"`, exitCount).work_item_count };
     }),
-    parkedTanksWithWorkItems: line.parked.map((parkedTank, position) => {
-      const parkedFloor: ParkedFloor | undefined = lineFloor.parked_tank_floors.find(({ label }) => label === parkedTank.label);
+    parkedTanksWithWorkItems: line.parked.map((parkedTank: ParkedTank, position: number) => {
+      const parkedFloor: ParkedFloor | undefined = lineFloor.parked_tank_floors.find(({ label }: ParkedFloor) => label === parkedTank.label);
       return { parkedTank, position, strayWorkItems: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_work_items };
     }),
     spilledStrayWorkItems: lineFloor.spilled_work_items,

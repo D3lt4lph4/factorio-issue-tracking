@@ -11,7 +11,7 @@ export function placeText(place: Place): string {
 
 /** The id, in the page, of what is shown for the place. */
 export function placeElementId(place: Place): string {
-  return ["place", ...place].map((pathPart) => encodeURIComponent(pathPart)).join("/");
+  return ["place", ...place].map((pathPart: string | number) => encodeURIComponent(pathPart)).join("/");
 }
 
 /** The place of the key a line or a client is listed under. The page shows the key as a field of the thing, although the document has no such field. */
@@ -21,7 +21,7 @@ export function keyPlace(keyedThingPlace: Place): Place {
 
 /** The place itself, then what it is part of, up to the whole configuration. */
 export function placeWithParents(place: Place): Place[] {
-  return Array.from({ length: place.length + 1 }, (_, removedPartCount) =>
+  return Array.from({ length: place.length + 1 }, (_: undefined, removedPartCount: number) =>
     place.slice(0, place.length - removedPartCount),
   );
 }

@@ -2,6 +2,7 @@
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { openWorkItems } from "../floor/openWorkItems";
+import type { FilteredWorkItem } from "../floor/dimming";
 
 /** The count line of a feature card, for example "9 open · 3 of 12 released". */
 export function cardProgress(featureProgress: FeatureProgress): string {
@@ -10,5 +11,5 @@ export function cardProgress(featureProgress: FeatureProgress): string {
 
 /** How many open work items belong to no feature. */
 export function openWorkItemCountWithoutFeature(floorSnapshot: FloorSnapshot): number {
-  return openWorkItems(floorSnapshot).filter((workItem) => workItem.feature_ids.length === 0).length;
+  return openWorkItems(floorSnapshot).filter((workItem: FilteredWorkItem) => workItem.feature_ids.length === 0).length;
 }

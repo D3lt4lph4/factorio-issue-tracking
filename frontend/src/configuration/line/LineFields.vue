@@ -22,6 +22,7 @@ import { openedLineKeys } from "./openedLineKeys";
 import { withRenamedLine } from "./renamedLine";
 import StepFields from "./StepFields.vue";
 import StorageEditor from "./StorageEditor.vue";
+import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 
 interface LineFieldsProps {
   writtenFloorConfiguration: WrittenFloorConfiguration;
@@ -31,8 +32,8 @@ interface LineFieldsProps {
 const props: Readonly<LineFieldsProps> = defineProps<LineFieldsProps>();
 
 const linePlace: ComputedRef<string[]> = computed(() => ["lines", props.lineKey]);
-const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed(() => props.writtenFloorConfiguration.factories.map(({ name }) => ({ writtenValue: name.trim(), label: name })));
-const otherLineKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.lines).filter((lineKey) => lineKey !== props.lineKey));
+const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed(() => props.writtenFloorConfiguration.factories.map(({ name }: WrittenFactory) => ({ writtenValue: name.trim(), label: name })));
+const otherLineKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.lines).filter((lineKey: string) => lineKey !== props.lineKey));
 
 function renameLine(newKey: string): void {
   openedLineKeys.value.add(newKey);

@@ -42,8 +42,8 @@ export function routeTracks(trackedFactories: TrackedFactory[], linkedFactoryKey
 function bestRouteChoice(factoryLinks: FactoryLink[], { trackedFactories, keptChoiceCount }: { trackedFactories: TrackedFactory[]; keptChoiceCount: number }): RouteChoice {
   const zoneGrid: ZoneGrid = layZoneGrid(trackedFactories, NO_LANES);
   const bestRouteChoices: RouteChoice[] = factoryLinks.reduce(
-    (routeChoices, factoryLink) => {
-      const continuedRouteChoices: RouteChoice[] = routeChoices.flatMap((routeChoice) => continuationsOf(routeChoice, factoryLink, zoneGrid));
+    (routeChoices: RouteChoice[], factoryLink: FactoryLink) => {
+      const continuedRouteChoices: RouteChoice[] = routeChoices.flatMap((routeChoice: RouteChoice) => continuationsOf(routeChoice, factoryLink, zoneGrid));
       return bestOf(continuedRouteChoices, { trackedFactories, keptChoiceCount });
     },
     [NOTHING_CHOSEN],
@@ -54,8 +54,8 @@ function bestRouteChoice(factoryLinks: FactoryLink[], { trackedFactories, keptCh
 /** The choice with every route the next track may take, its crossings not counted yet. */
 function continuationsOf({ trackRoutes, trackCrossingCounts, totalLength }: RouteChoice, nextFactoryLink: FactoryLink, zoneGrid: ZoneGrid): RouteChoice[] {
   return linksOfNextTrack(nextFactoryLink, trackRoutes.at(-1)?.factoryLink)
-    .flatMap((factoryLink) => routesOfLink(factoryLink, zoneGrid))
-    .map((trackRoute) => ({ trackRoutes: [...trackRoutes, trackRoute], trackCrossingCounts, totalLength: totalLength + routeLength(trackRoute) }));
+    .flatMap((factoryLink: FactoryLink) => routesOfLink(factoryLink, zoneGrid))
+    .map((trackRoute: TrackRoute) => ({ trackRoutes: [...trackRoutes, trackRoute], trackCrossingCounts, totalLength: totalLength + routeLength(trackRoute) }));
 }
 
 /**

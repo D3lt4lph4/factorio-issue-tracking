@@ -56,7 +56,7 @@ const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
     title: `${line.name} · ${placeName}`,
     launchesHeading: shipsByTrain ? "Earlier departures" : "Earlier launches",
     headline: siloHeadline(lineFloor.silo, lineFloor.silo.closed_work_item_count),
-    listedWorkItems: lineFloor.silo.loading_rocket_work_items.map((rocketWorkItem) => ({
+    listedWorkItems: lineFloor.silo.loading_rocket_work_items.map((rocketWorkItem: RocketWorkItem) => ({
       workItem: rocketWorkItem,
       assignees: rocketWorkItem.assignees.length > 0 ? rocketWorkItem.assignees.join(", ") : "Unassigned",
       releasedOnText: `Released ${dayAndMonth(rocketWorkItem.closed_at)}`,

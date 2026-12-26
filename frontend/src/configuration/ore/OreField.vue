@@ -4,6 +4,7 @@ import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
+import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 
 interface OreFieldProps {
   writtenFloorConfiguration: WrittenFloorConfiguration;
@@ -12,7 +13,7 @@ const props: Readonly<OreFieldProps> = defineProps<OreFieldProps>();
 
 const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
   { writtenValue: undefined, label: "Not shown" },
-  ...props.writtenFloorConfiguration.factories.map(({ name }) => ({ writtenValue: name.trim(), label: name })),
+  ...props.writtenFloorConfiguration.factories.map(({ name }: WrittenFactory) => ({ writtenValue: name.trim(), label: name })),
 ]);
 
 function takeOreFactory(factoryName: string | undefined): void {

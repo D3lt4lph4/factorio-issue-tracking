@@ -7,6 +7,10 @@ import type { StationState } from "../../../api/servedList/StationState";
 import { StepRequirement } from "../../../api/servedList/StepRequirement";
 import { WorkItemWarningKind } from "../../../api/servedList/WorkItemWarningKind";
 import type { FloorConfigurationWithSnapshot } from "../../layout/fixtures/madeUpFloor";
+import type { StationFloor } from "../../../api/generated/StationFloor";
+import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
+import type { Step } from "../../../api/generated/Step";
+import type { StrayWorkItem } from "../../../api/generated/StrayWorkItem";
 
 const AGE_TONES: AgeTone[] = [AgeTone.Within, AgeTone.UpToTwice, AgeTone.Beyond];
 /** Wider than the room any part of the floor has for a count. */
@@ -18,20 +22,20 @@ function withLineFloors({ floorConfiguration, floorSnapshot }: FloorConfiguratio
 }
 
 export function withEveryStationIn(stationState: StationState, floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  return withLineFloors(floor, (lineFloor) => ({
+  return withLineFloors(floor, (lineFloor: LineFloor) => ({
     ...lineFloor,
-    station_floors: lineFloor.station_floors.map((stationFloor) => ({ ...stationFloor, station_state: stationState })),
+    station_floors: lineFloor.station_floors.map((stationFloor: StationFloor) => ({ ...stationFloor, station_state: stationState })),
   }));
 }
 
 /** Every factory, line, group and step has a wide name; the steps have items lacking a requirement; the items take the three age tones in turn, every second one with a warning. */
 export function withTroubledStations(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withLineFloors(floor, (lineFloor) => ({
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withLineFloors(floor, (lineFloor: LineFloor) => ({
     ...lineFloor,
-    station_floors: lineFloor.station_floors.map((stationFloor) => ({
+    station_floors: lineFloor.station_floors.map((stationFloor: StationFloor) => ({
       ...stationFloor,
       work_item_count_lacking_requirement: 2,
-      floor_work_items: stationFloor.floor_work_items.map((floorWorkItem, index) => ({
+      floor_work_items: stationFloor.floor_work_items.map((floorWorkItem: FloorWorkItem, index: number) => ({
         ...floorWorkItem,
         age_tone: AGE_TONES[index % AGE_TONES.length]!,
         days_in_step: 12,
@@ -39,14 +43,14 @@ export function withTroubledStations(floor: FloorConfigurationWithSnapshot): Flo
       })),
     })),
   }));
-  const lines: Line[] = floorConfiguration.lines.map((line) => ({
+  const lines: Line[] = floorConfiguration.lines.map((line: Line) => ({
     ...line,
     name: WIDE_NAME,
     factory_name: wideFactoryName(line.factory_name),
     group: line.group && `${WIDE_NAME} ${line.group}`,
-    steps: line.steps.map((step) => ({ ...step, name: WIDE_NAME, requires: [StepRequirement.Reviewer] })),
+    steps: line.steps.map((step: Step) => ({ ...step, name: WIDE_NAME, requires: [StepRequirement.Reviewer] })),
   }));
-  const factories: Factory[] = floorConfiguration.factories.map((factory) => ({ ...factory, name: wideFactoryName(factory.name) }));
+  const factories: Factory[] = floorConfiguration.factories.map((factory: Factory) => ({ ...factory, name: wideFactoryName(factory.name) }));
   const ore_factory_name: string | null = floorConfiguration.ore_factory_name && wideFactoryName(floorConfiguration.ore_factory_name);
   return { floorConfiguration: { ...floorConfiguration, factories, lines, ore_factory_name }, floorSnapshot };
 }
@@ -58,7 +62,7 @@ function wideFactoryName(factoryName: string): string {
 
 /** Rockets and trains being loaded carry a wide count of work items; where none was being loaded one now carries a single work item. */
 export function withWideCounts(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  return withLineFloors(floor, (lineFloor) => ({
+  return withLineFloors(floor, (lineFloor: LineFloor) => ({
     ...lineFloor,
     released_work_item_count: WIDE_WORK_ITEM_COUNT,
     silo: {
@@ -72,7 +76,7 @@ export function withWideCounts(floor: FloorConfigurationWithSnapshot): FloorConf
 }
 
 export function withEmptyStorages(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  return withLineFloors(floor, (lineFloor) => ({
+  return withLineFloors(floor, (lineFloor: LineFloor) => ({
     ...lineFloor,
     storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, work_item_count: 0, overflowing: false, stored_work_items: [] },
   }));
@@ -80,15 +84,15 @@ export function withEmptyStorages(floor: FloorConfigurationWithSnapshot): FloorC
 
 /** More work items are spilled beside every line that had some than a spill draws. */
 export function withLargeSpills(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  return withLineFloors(floor, (lineFloor) => ({ ...lineFloor, spilled_work_items: lineFloor.spilled_work_items.flatMap((strayWorkItem) => Array.from({ length: 6 }, () => strayWorkItem)) }));
+  return withLineFloors(floor, (lineFloor: LineFloor) => ({ ...lineFloor, spilled_work_items: lineFloor.spilled_work_items.flatMap((strayWorkItem: StrayWorkItem) => Array.from({ length: 6 }, () => strayWorkItem)) }));
 }
 
 /** The floor with none of its lines but one, and only the factory that line stands in. */
 export function withOnlyLine(lineKey: string, { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  const lines: Line[] = floorConfiguration.lines.filter((line) => line.key === lineKey);
-  const factories: Factory[] = floorConfiguration.factories.filter((factory) => lines.some((line) => line.factory_name === factory.name));
+  const lines: Line[] = floorConfiguration.lines.filter((line: Line) => line.key === lineKey);
+  const factories: Factory[] = floorConfiguration.factories.filter((factory: Factory) => lines.some((line: Line) => line.factory_name === factory.name));
   return {
     floorConfiguration: { ...floorConfiguration, factories, lines },
-    floorSnapshot: { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter((lineFloor) => lineFloor.key === lineKey) },
+    floorSnapshot: { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter((lineFloor: LineFloor) => lineFloor.key === lineKey) },
   };
 }

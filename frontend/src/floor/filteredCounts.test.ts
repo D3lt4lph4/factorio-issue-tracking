@@ -54,7 +54,7 @@ function floorWithClients(): FloorSnapshot {
 
 const silo: Silo = {
   loading_rocket: { title: "Sprint 12", start_date: "2026-12-07", due_date: "2026-12-18", work_item_count: 3 },
-  loading_rocket_work_items: ["alice", "bruno", "alice"].map((assignee, index) => ({
+  loading_rocket_work_items: ["alice", "bruno", "alice"].map((assignee: string, index: number) => ({
     work_item_id: 50 + index,
     iid: 50 + index,
     project_path: "group/project",

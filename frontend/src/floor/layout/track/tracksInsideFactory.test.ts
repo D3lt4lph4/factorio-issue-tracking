@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRACK_PITCH, YARD_WIDTH } from "../floorMeasures";
-import { type Rect, type Size, overlaps } from "../geometry";
+import { type Rect, type Size, overlaps, type Point } from "../geometry";
 import { type TracksInsideFactory, type WagonStop, layTrainStation, layYard, yardWidth } from "./tracksInsideFactory";
 
 /** A platform's wagon stop; what its wagon is loaded with changes nothing to the tracks. */
@@ -22,12 +22,12 @@ describe("layTrainStation", () => {
   });
 
   it("stops the train of every track half-way between the first platform and the last", () => {
-    expect(stationTracksInsideFactory.stopPoints.map(({ x }) => x)).toEqual(Array(3).fill((FIRST_PLATFORM_X + LAST_PLATFORM_X) / 2));
+    expect(stationTracksInsideFactory.stopPoints.map(({ x }: Point) => x)).toEqual(Array(3).fill((FIRST_PLATFORM_X + LAST_PLATFORM_X) / 2));
   });
 
   it("stops the train of every track at half the width of a factory whose columns have no platform", () => {
     const { stopPoints }: TracksInsideFactory = layTrainStation({ factoryWidth: FACTORY_WIDTH, topTrackCentreY: TOP_TRACK_Y, trackCount: 2, wagonStops: [] });
-    expect(stopPoints.map(({ x }) => x)).toEqual([FACTORY_WIDTH / 2, FACTORY_WIDTH / 2]);
+    expect(stopPoints.map(({ x }: Point) => x)).toEqual([FACTORY_WIDTH / 2, FACTORY_WIDTH / 2]);
   });
 
   it("builds no platform, as the columns have theirs", () => {
@@ -39,7 +39,7 @@ describe("layYard", () => {
   const factorySize: Size = { width: 60, height: 30 };
 
   it("stops the train of every track at half the height of the factory", () => {
-    expect(layYard(factorySize, 3).stopPoints.map(({ y }) => y)).toEqual(Array(3).fill(factorySize.height / 2));
+    expect(layYard(factorySize, 3).stopPoints.map(({ y }: Point) => y)).toEqual(Array(3).fill(factorySize.height / 2));
   });
 
   it("builds a platform of its own for each track, inside the ground the yard adds", () => {
@@ -53,8 +53,8 @@ describe("layYard", () => {
 
   it("keeps every platform clear of every track", () => {
     const { centreLinePositions, yardPlatformRects }: TracksInsideFactory = layYard(factorySize, 4);
-    const trackGrounds: Rect[] = centreLinePositions.map((centreX) => ({ x: centreX - 1, y: 0, w: 2, h: factorySize.height }));
-    expect(yardPlatformRects.some((platformRect) => trackGrounds.some((trackGround) => overlaps(platformRect, trackGround)))).toBe(false);
+    const trackGrounds: Rect[] = centreLinePositions.map((centreX: number) => ({ x: centreX - 1, y: 0, w: 2, h: factorySize.height }));
+    expect(yardPlatformRects.some((platformRect: Rect) => trackGrounds.some((trackGround: Rect) => overlaps(platformRect, trackGround)))).toBe(false);
   });
 });
 

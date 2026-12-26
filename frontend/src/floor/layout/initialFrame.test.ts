@@ -24,7 +24,7 @@ const PHONE_VIEW: Size = { width: 390, height: 520 };
 describe("factoryFrame", () => {
   describe("the frame of one factory", () => {
     it("holds the whole factory", () => {
-      const mainFactoryLayout: FactoryLayout = floorLayout.factories.find((factory) => factory.factoryKey === "Main")!;
+      const mainFactoryLayout: FactoryLayout = floorLayout.factories.find((factory: FactoryLayout) => factory.factoryKey === "Main")!;
       const frameRect: Rect = factoryFrame(floorLayout, "Main")!;
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x, y: mainFactoryLayout.rect.y })).toBe(true);
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x + mainFactoryLayout.rect.w, y: mainFactoryLayout.rect.y + mainFactoryLayout.rect.h })).toBe(true);
@@ -67,7 +67,7 @@ describe("initialFrame", () => {
     });
 
     it("holds the first bottleneck", () => {
-      const reviewStationLayout: StationLayout = floorLayout.stations.find((station) => station.station.station_state === StationState.Bottleneck)!;
+      const reviewStationLayout: StationLayout = floorLayout.stations.find((station: StationLayout) => station.station.station_state === StationState.Bottleneck)!;
       expect(frameRect.x).toBeLessThan(reviewStationLayout.rect.x);
       expect(frameRect.x + frameRect.w).toBeGreaterThan(reviewStationLayout.rect.x + reviewStationLayout.rect.w);
     });
@@ -84,7 +84,7 @@ describe("initialFrame", () => {
         station.station = { ...station.station, station_state: StationState.Running };
       }
     }
-    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station) => station.station.station_state === StationState.Blocked)!;
+    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station: StationLayout) => station.station.station_state === StationState.Blocked)!;
     const frameRect: Rect = initialFrame(blockedFloorLayout, PHONE_VIEW);
     expect(frameRect.x + frameRect.w / 2).toBeCloseTo(Math.min(blockedFloorLayout.width - frameRect.w / 2, doingStationLayout.rect.x + doingStationLayout.rect.w / 2));
   });

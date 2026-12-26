@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { unreadableFieldFaults } from "./unreadableFieldFaults";
+import type { PlacedFault } from "../../api/generated/PlacedFault";
 
 function faultyPlaces(writtenFloorConfiguration: WrittenFloorConfiguration): unknown[] {
-  return unreadableFieldFaults(writtenFloorConfiguration).map(({ place }) => place);
+  return unreadableFieldFaults(writtenFloorConfiguration).map(({ place }: PlacedFault) => place);
 }
 
 describe("what the back end could not read", () => {

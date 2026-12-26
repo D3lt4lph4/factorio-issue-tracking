@@ -7,9 +7,9 @@ import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { layoutFloor } from "../layout/floorLayout";
 import type { TrackLayout, TrackStop } from "../layout/track/trackLayout";
 import { TILE } from "./floorPalette";
-import { type TrackPath, trackPath } from "./trackPath";
+import { type TrackPath, trackPath, type PathPoint } from "./trackPath";
 import { TrainCarKind } from "./TrainCarKind";
-import { type TrainMakeup, trainMakeup, WAGON_LENGTH } from "./trainMakeup";
+import { type TrainMakeup, trainMakeup, WAGON_LENGTH, type TrainCar } from "./trainMakeup";
 
 /** The makeup of the train on each track of the recorded floor of rocket columns: from the yard to them, then from them to a factory with one platform. */
 function makeupsPastRocketColumns(): TrainMakeup[] {
@@ -34,19 +34,19 @@ function makeupOn(trackLayout: TrackLayout): TrainMakeup {
 function wagonXsAtStop(trackLayout: TrackLayout, stopIndex: 0 | 1, factoryKey: string): number[] {
   const roundedTrackPath: TrackPath = trackPath(trackLayout.corners);
   const { trainCars, stopDistances }: TrainMakeup = makeupOn(trackLayout);
-  const { at }: TrackStop = trackLayout.stops.find((stop) => stop.factoryKey === factoryKey)!;
+  const { at }: TrackStop = trackLayout.stops.find((stop: TrackStop) => stop.factoryKey === factoryKey)!;
   return trainCars
-    .filter(({ kind }) => kind === TrainCarKind.Wagon)
-    .map(({ distanceAhead }) => roundedTrackPath.at(stopDistances[stopIndex] + distanceAhead))
-    .filter(({ y }) => Math.abs(y / TILE - at.y) < 0.01)
-    .map(({ x }) => x / TILE);
+    .filter(({ kind }: TrainCar) => kind === TrainCarKind.Wagon)
+    .map(({ distanceAhead }: TrainCar) => roundedTrackPath.at(stopDistances[stopIndex] + distanceAhead))
+    .filter(({ y }: PathPoint) => Math.abs(y / TILE - at.y) < 0.01)
+    .map(({ x }: PathPoint) => x / TILE);
 }
 
 function expectWagonAtEveryPlatform(trackLayout: TrackLayout, stopIndex: 0 | 1, factoryKey: string): void {
   const wagonXs: number[] = wagonXsAtStop(trackLayout, stopIndex, factoryKey);
-  const { wagonStops }: TrackStop = trackLayout.stops.find((stop) => stop.factoryKey === factoryKey)!;
+  const { wagonStops }: TrackStop = trackLayout.stops.find((stop: TrackStop) => stop.factoryKey === factoryKey)!;
   for (const { centreX } of wagonStops) {
-    expect(wagonXs.some((wagonX) => Math.abs(wagonX - centreX) < 0.01), `a wagon at ${centreX} among ${wagonXs.join(", ")}`).toBe(true);
+    expect(wagonXs.some((wagonX: number) => Math.abs(wagonX - centreX) < 0.01), `a wagon at ${centreX} among ${wagonXs.join(", ")}`).toBe(true);
   }
 }
 
@@ -56,7 +56,7 @@ const EMPTY_WAGONS_AND_ENGINE: (number | TrainCarKind)[] = [0, 0, 0, 0, TrainCar
 
 /** The cars of a train as the crate rows of each wagon, and the engine. */
 function crateRowsOf({ trainCars }: TrainMakeup): (number | TrainCarKind)[] {
-  return trainCars.map((trainCar) => (trainCar.kind === TrainCarKind.Wagon ? trainCar.crateRowCount : trainCar.kind));
+  return trainCars.map((trainCar: TrainCar) => (trainCar.kind === TrainCarKind.Wagon ? trainCar.crateRowCount : trainCar.kind));
 }
 
 describe("trainMakeup", () => {
@@ -72,7 +72,7 @@ describe("trainMakeup", () => {
   it.each<[LinesDrawnAs, LinesDrawnAs]>([
     [LinesDrawnAs.ColumnsDown, LinesDrawnAs.ColumnsDown],
     [LinesDrawnAs.ColumnsUp, LinesDrawnAs.ColumnsDown],
-  ])("gives a train between %s and %s a wagon at every platform of both factories", (linesOfFirst, linesOfSecond) => {
+  ])("gives a train between %s and %s a wagon at every platform of both factories", (linesOfFirst: LinesDrawnAs, linesOfSecond: LinesDrawnAs) => {
     const trackLayout: TrackLayout = trackBetween({ linesOfFirst, linesOfSecond });
     expectWagonAtEveryPlatform(trackLayout, 0, "A1");
     expectWagonAtEveryPlatform(trackLayout, 1, "B1");
@@ -106,7 +106,7 @@ describe("trainMakeup", () => {
     const makeupFromRocketColumns = (): TrainMakeup => makeupsPastRocketColumns()[ON_SECOND_TRACK]!;
 
     it("pulls one wagon", () => {
-      expect(makeupFromRocketColumns().trainCars.map(({ kind }) => kind)).toEqual([TrainCarKind.Wagon, TrainCarKind.Engine]);
+      expect(makeupFromRocketColumns().trainCars.map(({ kind }: TrainCar) => kind)).toEqual([TrainCarKind.Wagon, TrainCarKind.Engine]);
     });
 
     it("serves only the platform of the other factory", () => {
@@ -118,7 +118,7 @@ describe("trainMakeup", () => {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketAndTrainColumns];
     const trackLayout: TrackLayout = layoutFloor(floorConfiguration, floorSnapshot).tracks[0]!;
     const PLATFORM_COUNT: number = 4;
-    expect(makeupOn(trackLayout).trainCars.filter(({ kind }) => kind === TrainCarKind.Wagon)).toHaveLength(PLATFORM_COUNT);
+    expect(makeupOn(trackLayout).trainCars.filter(({ kind }: TrainCar) => kind === TrainCarKind.Wagon)).toHaveLength(PLATFORM_COUNT);
     expectWagonAtEveryPlatform(trackLayout, 0, trackLayout.linkedFactoryKeys[0]);
     expectWagonAtEveryPlatform(trackLayout, 1, trackLayout.linkedFactoryKeys[1]);
   });
@@ -131,7 +131,7 @@ describe("trainMakeup", () => {
     });
 
     it("are kept apart", () => {
-      const distances: number[] = carsOfTrain().map(({ distanceAhead }) => distanceAhead);
+      const distances: number[] = carsOfTrain().map(({ distanceAhead }: TrainCar) => distanceAhead);
       for (let position: number = 1; position < distances.length; position += 1) {
         expect(distances[position]! - distances[position - 1]!).toBeGreaterThan(WAGON_LENGTH / 2);
       }

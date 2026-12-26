@@ -17,10 +17,10 @@ export function changeFedLine(writtenLine: WrittenLine, fedLineKey: string | und
 /** The lines this one can feed, those of its own factory, and the choice of none. */
 export function feedsFieldChoices(writtenFloorConfiguration: WrittenFloorConfiguration, { lineKey, writtenLine }: KeyedLine): FieldChoice[] {
   const otherKeyedLinesOfFactory: KeyedLine[] = keyedLines(writtenFloorConfiguration).filter(
-    (otherKeyedLine) => otherKeyedLine.lineKey !== lineKey && standsInFactory(otherKeyedLine.writtenLine, writtenLine.factory ?? ""),
+    (otherKeyedLine: KeyedLine) => otherKeyedLine.lineKey !== lineKey && standsInFactory(otherKeyedLine.writtenLine, writtenLine.factory ?? ""),
   );
   return [
     { writtenValue: undefined, label: "No line, it ends" },
-    ...otherKeyedLinesOfFactory.map((otherKeyedLine) => ({ writtenValue: otherKeyedLine.lineKey, label: shownLineName(otherKeyedLine) })),
+    ...otherKeyedLinesOfFactory.map((otherKeyedLine: KeyedLine) => ({ writtenValue: otherKeyedLine.lineKey, label: shownLineName(otherKeyedLine) })),
   ];
 }

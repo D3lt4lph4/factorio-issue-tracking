@@ -22,6 +22,7 @@ import { Defence } from "./Defence";
 import { withEmptyStorages, withEveryStationIn, withLargeSpills, withOnlyLine, withTroubledStations, withWideCounts } from "./fixtures/changedFloors";
 import { type SceneWithoutRenderer, sceneWithoutRenderer } from "./fixtures/sceneWithoutRenderer";
 import { type WrittenDrawing, drawingChanges, writtenDrawing } from "./fixtures/writtenDrawing";
+import type { FilteredWorkItem } from "../dimming";
 
 const DESKTOP: Size = { width: 1280, height: 800 };
 const PHONE: Size = { width: 390, height: 700 };
@@ -65,7 +66,7 @@ function expectAsRecorded(recordingName: string, paragraphs: Iterable<string>): 
   }
   const drawnLines: string[] = drawnText.split("\n");
   const recordedLines: string[] = readFileSync(recordedFile, "utf8").split("\n");
-  const differences: string[] = drawnLines.flatMap((drawnLine, index) => {
+  const differences: string[] = drawnLines.flatMap((drawnLine: string, index: number) => {
     const recordedLine: string = recordedLines[index] ?? "";
     return drawnLine === recordedLine ? [] : [`line ${index + 1}\n${shownDifference(drawnLine, recordedLine)}`];
   });
@@ -90,13 +91,45 @@ function changesMadeBy(scene: SceneWithoutRenderer, change: () => void): string[
   return drawingChanges(drawingBefore, writtenDrawing(scene.stage));
 }
 
+interface SelectableThing {
+  floorHit: FloorHit;
+  point: Point;
+}
+
+/** A corner of a view, with where the pointer is to bring the card of a work item there. */
+interface CardPlacement {
+  corner: string;
+  viewSize: Size;
+  pointerPoint: Point;
+}
+
+/** A tap beside a storage, and whether it reaches it. */
+interface StorageTap {
+  pointerType: string;
+  pixelsPerTile: number;
+  distance: number;
+  reached: boolean;
+}
+
+/** A storage this many pixels from the edge of the view, and whether revealing it moves the view. */
+interface StorageReveal {
+  distance: number;
+  moves: boolean;
+}
+
+/** A press that moves before it is let go, and how many taps it makes. */
+interface MovingPress {
+  distance: number;
+  tapCount: number;
+}
+
 /** One hit of every kind of thing that can be selected, with a point of the floor (in tiles) where it is. */
-function selectableThings(floorLayout: FloorLayout): Record<string, { floorHit: FloorHit; point: Point }> {
+function selectableThings(floorLayout: FloorLayout): Record<string, SelectableThing> {
   const station: StationLayout = floorLayout.stations[0]!;
   const workItemLayout: WorkItemLayout = floorLayout.workItems[0]!;
   const storageLayout: StorageLayout = floorLayout.storages[0]!;
-  const rocketSilo: SiloLayout = floorLayout.silos.find((silo) => silo.vehicle === Shipping.Rocket)!;
-  const trainPlatform: SiloLayout = floorLayout.silos.find((silo) => silo.vehicle === Shipping.Train)!;
+  const rocketSilo: SiloLayout = floorLayout.silos.find((silo: SiloLayout) => silo.vehicle === Shipping.Rocket)!;
+  const trainPlatform: SiloLayout = floorLayout.silos.find((silo: SiloLayout) => silo.vehicle === Shipping.Train)!;
   const spill: SpillLayout = floorLayout.spills[0]!;
   const parkedTank: ParkedTankLayout = floorLayout.parkedTanks[0]!;
   const ore: OreLayout = floorLayout.ores[0]!;
@@ -134,7 +167,7 @@ afterEach(() => {
 });
 
 describe("the drawn floor against its recorded drawings", () => {
-  it.each(Object.entries(recordedFloors))("draws the floor %s at rest as recorded", async (floorName, floor) => {
+  it.each(Object.entries(recordedFloors))("draws the floor %s at rest as recorded", async (floorName: string, floor: FloorConfigurationWithSnapshot) => {
     const { stage }: SceneWithoutRenderer = await openedScene(layoutOf(floor));
     expectAsRecorded(`floorAtRest/${floorName}`, writtenDrawing(stage).values());
   });
@@ -144,7 +177,7 @@ describe("the drawn floor against its recorded drawings", () => {
     expectAsRecorded("textures", writtenTextures);
   });
 
-  it.each<StationState>([StationState.Running, StationState.Bottleneck, StationState.Blocked, StationState.Starved, StationState.Idle])("draws every station in the state %s as recorded", async (stationState) => {
+  it.each<StationState>([StationState.Running, StationState.Bottleneck, StationState.Blocked, StationState.Starved, StationState.Idle])("draws every station in the state %s as recorded", async (stationState: StationState) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const changes: string[] = changesMadeBy(scene, () => scene.floorScene.show(layoutOf(withEveryStationIn(stationState, threeFactories)), planOf([])));
     expectAsRecorded(`stationState/${stationState}`, changes);
@@ -174,13 +207,13 @@ describe("the drawn floor against its recorded drawings", () => {
     expectAsRecorded("wideCounts", changes);
   });
 
-  it.each(Object.entries(selectableThings(threeFactoriesLayout)))("marks a selected %s as recorded", async (thingName, { floorHit }) => {
+  it.each(Object.entries(selectableThings(threeFactoriesLayout)))("marks a selected %s as recorded", async (thingName: string, { floorHit }: SelectableThing) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const changes: string[] = changesMadeBy(scene, () => scene.floorScene.setSelection(floorHit));
     expectAsRecorded(`selected/${thingName}`, changes);
   });
 
-  it.each(Object.entries(selectableThings(threeFactoriesLayout)))("marks a %s under the pointer as recorded", async (thingName, { point }) => {
+  it.each(Object.entries(selectableThings(threeFactoriesLayout)))("marks a %s under the pointer as recorded", async (thingName: string, { point }: SelectableThing) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     scene.floorScene.lookAt(point.x, point.y, DETAILED_PIXELS_PER_TILE);
     scene.tick(0);
@@ -194,7 +227,7 @@ describe("the drawn floor against its recorded drawings", () => {
   it.each([
     { corner: "bottomRight", viewSize: DESKTOP, pointerPoint: { x: 1270, y: 790 } },
     { corner: "leftOfNarrowView", viewSize: { width: 200, height: 700 }, pointerPoint: { x: 100, y: 300 } },
-  ])("keeps the card of a work item inside the view at the $corner as recorded", async ({ corner, viewSize, pointerPoint }) => {
+  ])("keeps the card of a work item inside the view at the $corner as recorded", async ({ corner, viewSize, pointerPoint }: CardPlacement) => {
     const floorLayout: FloorLayout = layoutOf(withTroubledStations(threeFactories));
     const { centre }: WorkItemLayout = floorLayout.workItems[0]!;
     const scene: SceneWithoutRenderer = await openedScene(floorLayout, { viewSize });
@@ -211,14 +244,14 @@ describe("the drawn floor against its recorded drawings", () => {
     const changes: string[] = changesMadeBy(scene, () =>
       scene.floorScene.setDimming(
         isDimmed,
-        (workItems) => workItems.filter((workItem) => !isDimmed(workItem)).length,
+        (workItems: FilteredWorkItem[]) => workItems.filter((workItem: FilteredWorkItem) => !isDimmed(workItem)).length,
         () => LOADED_MATCHING_COUNT,
       ),
     );
     expectAsRecorded("filtered", changes);
   });
 
-  it.each(["support", "contracts"])("shows on the only silo, of the line %s, what a feature released as recorded", async (lineKey) => {
+  it.each(["support", "contracts"])("shows on the only silo, of the line %s, what a feature released as recorded", async (lineKey: string) => {
     const scene: SceneWithoutRenderer = await openedScene(layoutOf(withOnlyLine(lineKey, threeFactories)));
     const FEATURE_RELEASED_WORK_ITEM_COUNT: number = 7;
     const changes: string[] = changesMadeBy(scene, () => scene.floorScene.setReleasedCount(FEATURE_RELEASED_WORK_ITEM_COUNT));
@@ -229,7 +262,7 @@ describe("the drawn floor against its recorded drawings", () => {
   it.each([
     ["halfBlended", HALF_BLENDED_PIXELS_PER_TILE],
     ["detailed", DETAILED_PIXELS_PER_TILE],
-  ])("draws the detail level %s as recorded", async (levelName, pixelsPerTile) => {
+  ])("draws the detail level %s as recorded", async (levelName: string, pixelsPerTile: number) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const changes: string[] = changesMadeBy(scene, () => {
       scene.floorScene.lookAt(0, 0, pixelsPerTile);
@@ -241,7 +274,7 @@ describe("the drawn floor against its recorded drawings", () => {
 
 describe("the moving floor against its recorded drawings", () => {
   // The times fall in every stage of a train's round, and of the swing of one arm or another.
-  it.each([0.6, 12, 22, 45, 60, 80, 95])("draws the floor %s seconds into its motion as recorded", async (seconds) => {
+  it.each([0.6, 12, 22, 45, 60, 80, 95])("draws the floor %s seconds into its motion as recorded", async (seconds: number) => {
     vi.spyOn(Math, "random").mockImplementation(repeatableRandom());
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout, { reducedMotion: false });
     const changes: string[] = changesMadeBy(scene, () => scene.tick(seconds * 1000));
@@ -254,7 +287,7 @@ describe("the moving floor against its recorded drawings", () => {
     expectAsRecorded("moving/sampleAfter12Seconds", changesMadeBy(scene, () => scene.tick(12000)));
   });
 
-  it.each([2, 5, 10])("draws the turrets and biters %s seconds into their fights as recorded", async (seconds) => {
+  it.each([2, 5, 10])("draws the turrets and biters %s seconds into their fights as recorded", async (seconds: number) => {
     vi.spyOn(Math, "random").mockImplementation(repeatableRandom());
     const defence: Defence = new Defence(layoutOf(sample));
     for (let elapsedMs: number = 0; elapsedMs < seconds * 1000; elapsedMs += FIGHT_FRAME_MS) {
@@ -279,14 +312,14 @@ describe("the moving floor against its recorded drawings", () => {
     expectAsRecorded("motionTurnedOff", changes);
   });
 
-  it.each([100, 300, 500])("draws the work items %s ms into their arrival as recorded", async (elapsedMs) => {
+  it.each([100, 300, 500])("draws the work items %s ms into their arrival as recorded", async (elapsedMs: number) => {
     const floorLayout: FloorLayout = layoutOf(sample);
     const scene: SceneWithoutRenderer = await openedScene(floorLayout, { reducedMotion: false, travels: arrivalTravels(floorLayout) });
     const changes: string[] = changesMadeBy(scene, () => scene.tick(elapsedMs));
     expectAsRecorded(`arriving/after${elapsedMs}Ms`, changes);
   });
 
-  it.each([400, 950, 1000])("draws a work item %s ms into leaving the floor in a second as recorded", async (elapsedMs) => {
+  it.each([400, 950, 1000])("draws a work item %s ms into leaving the floor in a second as recorded", async (elapsedMs: number) => {
     const floorLayout: FloorLayout = layoutOf(sample);
     const scene: SceneWithoutRenderer = await openedScene(floorLayout, { reducedMotion: false });
     const { workItem, centre }: WorkItemLayout = floorLayout.workItems[0]!;
@@ -309,38 +342,38 @@ describe("the view onto the floor against its recorded places", () => {
 
   const viewMoves: Record<string, (scene: SceneWithoutRenderer) => void> = {
     opened: () => {},
-    wheelTurned: (scene) => wheel(scene, -200),
-    wheelTurnedByLines: (scene) => wheel(scene, -5, 1),
-    zoomedInAsFarAsAllowed: (scene) => wheel(scene, -100000),
-    zoomedOutAsFarAsAllowed: (scene) => wheel(scene, 100000),
-    dragged: (scene) => {
+    wheelTurned: (scene: SceneWithoutRenderer) => wheel(scene, -200),
+    wheelTurnedByLines: (scene: SceneWithoutRenderer) => wheel(scene, -5, 1),
+    zoomedInAsFarAsAllowed: (scene: SceneWithoutRenderer) => wheel(scene, -100000),
+    zoomedOutAsFarAsAllowed: (scene: SceneWithoutRenderer) => wheel(scene, 100000),
+    dragged: (scene: SceneWithoutRenderer) => {
       press(scene, 1, 100, 100);
       drag(scene, 1, 150, 130);
     },
-    pinched: (scene) => {
+    pinched: (scene: SceneWithoutRenderer) => {
       press(scene, 1, 100, 100);
       press(scene, 2, 200, 100);
       drag(scene, 2, 260, 140);
     },
-    glidingToWholeFloor: (scene) => {
+    glidingToWholeFloor: (scene: SceneWithoutRenderer) => {
       scene.floorScene.glideViewToWholeFloor();
       scene.tick(300);
     },
-    slowingDownBeforeWholeFloor: (scene) => {
+    slowingDownBeforeWholeFloor: (scene: SceneWithoutRenderer) => {
       scene.floorScene.glideViewToWholeFloor();
       scene.tick(600);
     },
-    arrivedAtWholeFloor: (scene) => {
+    arrivedAtWholeFloor: (scene: SceneWithoutRenderer) => {
       scene.floorScene.glideViewToWholeFloor();
       scene.tick(800);
     },
-    arrivedAtColumnsDown: (scene) => {
+    arrivedAtColumnsDown: (scene: SceneWithoutRenderer) => {
       scene.floorScene.glideViewToWholeFactory("From us");
       scene.tick(800);
     },
-    siloRevealed: (scene) => scene.floorScene.reveal({ kind: FloorHitKind.Silo, lineKey: offscreenSilo.lineKey }),
-    fittedViewResized: (scene) => scene.resize({ width: 900, height: 600 }),
-    draggedViewResized: (scene) => {
+    siloRevealed: (scene: SceneWithoutRenderer) => scene.floorScene.reveal({ kind: FloorHitKind.Silo, lineKey: offscreenSilo.lineKey }),
+    fittedViewResized: (scene: SceneWithoutRenderer) => scene.resize({ width: 900, height: 600 }),
+    draggedViewResized: (scene: SceneWithoutRenderer) => {
       wheel(scene, -200);
       scene.resize({ width: 900, height: 600 });
     },
@@ -351,7 +384,7 @@ describe("the view onto the floor against its recorded places", () => {
     expectAsRecorded(`view/${recordingName}`, [writtenDrawing(world).get("0")!]);
   }
 
-  it.each(Object.entries(viewMoves))("shows the floor where recorded once %s", async (moveName, move) => {
+  it.each(Object.entries(viewMoves))("shows the floor where recorded once %s", async (moveName: string, move: (scene: SceneWithoutRenderer) => void) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout, { reducedMotion: false });
     move(scene);
     expectViewAsRecorded(moveName, scene);
@@ -369,11 +402,11 @@ describe("the view onto the floor against its recorded places", () => {
     const { floorScene }: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const { stations, storages }: FloorLayout = threeFactoriesLayout;
     const centres: (string | Point | null)[][] = [
-      ...stations.map(({ lineKey, step }) => [lineKey, step.label, floorScene.stationScreenCentre(lineKey, step.label)]),
-      ...storages.map(({ lineKey }) => [lineKey, "storage", floorScene.storageScreenCentre(lineKey)]),
+      ...stations.map(({ lineKey, step }: StationLayout) => [lineKey, step.label, floorScene.stationScreenCentre(lineKey, step.label)]),
+      ...storages.map(({ lineKey }: StorageLayout) => [lineKey, "storage", floorScene.storageScreenCentre(lineKey)]),
     ];
     const withoutFloatNoise = (_key: string, value: unknown): unknown => (typeof value === "number" ? Number(value.toFixed(6)) : value);
-    expectAsRecorded("view/centresOnScreen", centres.map((centre) => JSON.stringify(centre, withoutFloatNoise)));
+    expectAsRecorded("view/centresOnScreen", centres.map((centre: (string | Point | null)[]) => JSON.stringify(centre, withoutFloatNoise)));
   });
 
   /** The storage the taps aim at, its left edge in the middle of the view. */
@@ -393,18 +426,18 @@ describe("the view onto the floor against its recorded places", () => {
     // Zoomed out, the reach is held at 0.6 tiles.
     { pointerType: "touch", pixelsPerTile: 10, distance: 5.9, reached: true },
     { pointerType: "touch", pixelsPerTile: 10, distance: 6.1, reached: false },
-  ])("a $pointerType tap $distance pixels beside a storage at $pixelsPerTile pixels per tile reaches it: $reached", async ({ pointerType, pixelsPerTile, distance, reached }) => {
+  ])("a $pointerType tap $distance pixels beside a storage at $pixelsPerTile pixels per tile reaches it: $reached", async ({ pointerType, pixelsPerTile, distance, reached }: StorageTap) => {
     const scene: SceneWithoutRenderer = await sceneAtStorageEdge(pixelsPerTile);
     const pointer: Record<string, string | number> = { pointerId: 1, pointerType, clientX: DESKTOP.width / 2 - distance, clientY: DESKTOP.height / 2 };
     scene.dispatch("pointerdown", pointer);
     scene.dispatch("pointerup", pointer);
-    expect(scene.reportedHits.map((floorHit) => floorHit?.kind === FloorHitKind.Storage)).toEqual([reached]);
+    expect(scene.reportedHits.map((floorHit: FloorHit | null) => floorHit?.kind === FloorHitKind.Storage)).toEqual([reached]);
   });
 
   it.each([
     { distance: 24.1, moves: false },
     { distance: 23.9, moves: true },
-  ])("revealing a storage $distance pixels from the edge of the view moves the view: $moves", async ({ distance, moves }) => {
+  ])("revealing a storage $distance pixels from the edge of the view moves the view: $moves", async ({ distance, moves }: StorageReveal) => {
     const { floorScene, stage }: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     const pixelsPerTile: number = DETAILED_PIXELS_PER_TILE;
     floorScene.lookAt(storageLayout.rect.x + (DESKTOP.width / 2 - distance) / pixelsPerTile, storageLayout.rect.y, pixelsPerTile);
@@ -427,7 +460,7 @@ describe("the view onto the floor against its recorded places", () => {
   it.each([
     { distance: 7.9, tapCount: 1 },
     { distance: 8.1, tapCount: 0 },
-  ])("a press that moves $distance pixels makes $tapCount taps", async ({ distance, tapCount }) => {
+  ])("a press that moves $distance pixels makes $tapCount taps", async ({ distance, tapCount }: MovingPress) => {
     const scene: SceneWithoutRenderer = await openedScene(threeFactoriesLayout);
     press(scene, 1, 100, 100);
     drag(scene, 1, 100 + distance, 100);

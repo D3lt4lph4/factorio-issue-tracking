@@ -12,6 +12,7 @@ import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import { warningWords } from "../station/warningWords";
 import type { StorageSelection } from "./selectedStorage";
+import type { FeatureProgress } from "../api/generated/FeatureProgress";
 
 interface StoragePanelProps {
   floorConfiguration: FloorConfiguration;
@@ -39,7 +40,7 @@ function storageSentence(storageFloor: StorageFloor): string {
   return `${storageFloor.work_item_count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature: FeatureProgress) => [feature.feature_id, feature.title])));
 
 /** A work item in the storage, as the panel lists it. */
 interface ListedStoredWorkItem {
@@ -68,13 +69,13 @@ const storageDescription: ComputedRef<StorageDescription | null> = computed(() =
     return null;
   }
   const listedWorkItems: ListedStoredWorkItem[] = storageFloor.stored_work_items
-    .filter((storedWorkItem) => matchesFilters(storedWorkItem, props.workItemFilters))
-    .map((storedWorkItem) => ({
+    .filter((storedWorkItem: StoredWorkItem) => matchesFilters(storedWorkItem, props.workItemFilters))
+    .map((storedWorkItem: StoredWorkItem) => ({
       workItem: storedWorkItem,
       priority: storedWorkItem.priority === null ? "No priority" : `Priority ${storedWorkItem.priority}`,
       assignees: storedWorkItem.assignees.length > 0 ? storedWorkItem.assignees.join(", ") : "Unassigned",
       age: `Stored ${Math.round(storedWorkItem.days_in_storage)} d`,
-      features: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      features: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: storedWorkItem.work_item_warnings.map(warningWords),
     }));
   return {

@@ -67,32 +67,32 @@ function workItemHit(floorLayout: FloorLayout, point: Point, tolerance: number):
 }
 
 function storageHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const storageLayout: StorageLayout | undefined = floorLayout.storages.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
+  const storageLayout: StorageLayout | undefined = floorLayout.storages.find(({ rect }: StorageLayout) => contains(withNameAbove(rect), point, tolerance));
   return storageLayout ? { kind: FloorHitKind.Storage, lineKey: storageLayout.lineKey } : null;
 }
 
 function spillHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const spillLayout: SpillLayout | undefined = floorLayout.spills.find(({ rect }) => contains(rect, point, tolerance));
+  const spillLayout: SpillLayout | undefined = floorLayout.spills.find(({ rect }: SpillLayout) => contains(rect, point, tolerance));
   return spillLayout ? { kind: FloorHitKind.Spill, lineKey: spillLayout.lineKey } : null;
 }
 
 function parkedTankHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const parkedTankLayout: ParkedTankLayout | undefined = floorLayout.parkedTanks.find(({ rect }) => contains(rect, point, tolerance));
+  const parkedTankLayout: ParkedTankLayout | undefined = floorLayout.parkedTanks.find(({ rect }: ParkedTankLayout) => contains(rect, point, tolerance));
   return parkedTankLayout ? { kind: FloorHitKind.Parked, lineKey: parkedTankLayout.lineKey, label: parkedTankLayout.label } : null;
 }
 
 function oreHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const oreLayout: OreLayout | undefined = floorLayout.ores.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
+  const oreLayout: OreLayout | undefined = floorLayout.ores.find(({ rect }: OreLayout) => contains(withNameAbove(rect), point, tolerance));
   return oreLayout ? { kind: FloorHitKind.Ore, name: oreLayout.patch.name } : null;
 }
 
 function siloHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const siloLayout: SiloLayout | undefined = floorLayout.silos.find(({ rect }) => contains(rect, point, tolerance));
+  const siloLayout: SiloLayout | undefined = floorLayout.silos.find(({ rect }: SiloLayout) => contains(rect, point, tolerance));
   return siloLayout ? { kind: FloorHitKind.Silo, lineKey: siloLayout.lineKey } : null;
 }
 
 function stationHit(floorLayout: FloorLayout, point: Point, tolerance: number): FloorHit | null {
-  const stationLayout: StationLayout | undefined = floorLayout.stations.find(({ rect }) => contains(withNameAbove(rect), point, tolerance));
+  const stationLayout: StationLayout | undefined = floorLayout.stations.find(({ rect }: StationLayout) => contains(withNameAbove(rect), point, tolerance));
   return stationLayout ? { kind: FloorHitKind.Station, lineKey: stationLayout.lineKey, stepLabel: stationLayout.step.label, workItemId: null } : null;
 }
 

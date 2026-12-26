@@ -10,7 +10,7 @@ export interface TrackSide {
 
 /** The last corner is joined to the first. */
 export function sidesOf({ corners }: Pick<TrackLayout, "corners">): TrackSide[] {
-  return corners.map((fromPoint, cornerIndex) => ({ fromPoint, toPoint: corners[(cornerIndex + 1) % corners.length]! }));
+  return corners.map((fromPoint: Point, cornerIndex: number) => ({ fromPoint, toPoint: corners[(cornerIndex + 1) % corners.length]! }));
 }
 
 export function isLevel({ fromPoint, toPoint }: TrackSide): boolean {

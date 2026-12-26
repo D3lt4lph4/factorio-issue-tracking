@@ -17,6 +17,7 @@ import { lineFloorOf } from "../floor/lineFloorOf";
 import type { StationSelection } from "./selectedStation";
 import { stationExplanation } from "./stationExplanation";
 import { warningWords } from "./warningWords";
+import type { FeatureProgress } from "../api/generated/FeatureProgress";
 
 interface StationPanelProps {
   floorConfiguration: FloorConfiguration;
@@ -42,7 +43,7 @@ function daysText(dayCount: number): string {
   return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature: FeatureProgress) => [feature.feature_id, feature.title])));
 
 /** The storage of the line for its first station; null for the others, and for a line without storage. */
 function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
@@ -74,22 +75,22 @@ interface StationDescription {
 
 const stationDescription: ComputedRef<StationDescription | null> = computed(() => {
   const line: Line | undefined = configuredLine(props.floorConfiguration, props.stationSelection.lineKey);
-  const step: Step | undefined = line?.steps.find((candidate) => candidate.label === props.stationSelection.stepLabel);
+  const step: Step | undefined = line?.steps.find((candidate: Step) => candidate.label === props.stationSelection.stepLabel);
   const stationFloor: StationFloor | undefined = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
-    (candidate) => candidate.step_label === props.stationSelection.stepLabel,
+    (candidate: StationFloor) => candidate.step_label === props.stationSelection.stepLabel,
   );
   if (!line || !step || !stationFloor) {
     return null;
   }
   const listedWorkItems: ListedFloorWorkItem[] = stationFloor.floor_work_items
-    .filter((floorWorkItem) => matchesFilters(floorWorkItem, props.workItemFilters))
+    .filter((floorWorkItem: FloorWorkItem) => matchesFilters(floorWorkItem, props.workItemFilters))
     .map((floorWorkItem: FloorWorkItem) => ({
       workItem: floorWorkItem,
       assignees: floorWorkItem.assignees.length > 0 ? floorWorkItem.assignees.join(", ") : "Unassigned",
       place: floorWorkItem.work_item_place === WorkItemPlace.InWork ? "In work" : "Waiting",
       age: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
       deadlineStatus: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
-      features: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      features: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: floorWorkItem.work_item_warnings.map(warningWords),
     }));
   return {
@@ -109,7 +110,7 @@ const stationDescription: ComputedRef<StationDescription | null> = computed(() =
 const list: Ref<HTMLElement | null> = ref(null);
 watch(
   () => props.stationSelection.workItemId,
-  async (id) => {
+  async (id: number | null) => {
     if (id === null) {
       return;
     }

@@ -24,7 +24,7 @@ export function stationPlaces(placeCount: number, machineRect: Rect): Point[] {
   const { rowCount, columnCount }: PlaceGrid = placeGrid(placeCount);
   const placesCentreX: number = machineRect.x + machineRect.w / 2;
   const placesCentreY: number = machineRect.y + MACHINE_HEADER_HEIGHT + (MACHINE_HEIGHT - MACHINE_HEADER_HEIGHT) / 2;
-  return Array.from({ length: placeCount }, (_, index) => {
+  return Array.from({ length: placeCount }, (_: undefined, index: number) => {
     const column: number = Math.floor(index / rowCount);
     const row: number = index % rowCount;
     return {

@@ -140,7 +140,7 @@ export class Machine extends Container {
   }
 
   private drawBody({ rect, slots, lineIndex }: StationLayout): void {
-    const bodySlotPoints: Point[] = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
+    const bodySlotPoints: Point[] = slots.map((slot: Point) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
     drawMachineBody(this.body, { width: rect.w * TILE, height: rect.h * TILE, silhouetteIndex: silhouetteIndexOf(lineIndex), stationState: this.stationState, slotPoints: bodySlotPoints });
     this.body.alpha = this.stationState === StationState.Starved ? STARVED_BODY_OPACITY : 1;
   }

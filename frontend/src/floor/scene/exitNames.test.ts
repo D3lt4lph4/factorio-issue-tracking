@@ -14,6 +14,8 @@ import { type SceneWithoutRenderer, sceneWithoutRenderer } from "./fixtures/scen
 import { Machine } from "./Machine";
 import { StationBlock } from "./StationBlock";
 import { TrainPlatform } from "./TrainPlatform";
+import type { Step } from "../../api/generated/Step";
+import type { Exit } from "../../api/generated/Exit";
 
 /** On the stage, in pixels of the view. */
 function boundsOf(displayObject: Container): Rect {
@@ -29,9 +31,9 @@ function drawnWithin(displayObject: Container): Container[] {
 function columnsWithExitsAndStationTexts(): FloorConfigurationWithSnapshot {
   const { floorConfiguration }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
   const { floorSnapshot }: FloorConfigurationWithSnapshot = withTroubledStations(recordedFloors[RecordedFloorName.ColumnsWithExits]);
-  const lines: Line[] = floorConfiguration.lines.map((line) => ({
+  const lines: Line[] = floorConfiguration.lines.map((line: Line) => ({
     ...line,
-    steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })),
+    steps: line.steps.map((step: Step) => ({ ...step, name: "Validation of the answer", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })),
   }));
   return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot };
 }
@@ -43,10 +45,10 @@ async function drawnColumnsWithExits(): Promise<{ exitNameTexts: Text[]; surroun
   scene.floorScene.show(layoutFloor(floorConfiguration, floorSnapshot), { travels: [], appear: [], vanish: [] });
   scene.tick(0);
   const drawnObjects: Container[] = drawnWithin(scene.stage);
-  const exitNames: Set<string> = new Set(floorConfiguration.lines.flatMap((line) => line.exits.map((exit) => exit.name)));
-  const exitNameTexts: Text[] = drawnObjects.filter((drawnObject): drawnObject is Text => drawnObject instanceof Text && exitNames.has(drawnObject.text));
-  const chestCrates: ContainerChild[] = drawnObjects.filter((drawnObject) => drawnObject instanceof Chest).map((chest) => chest.children[0]!);
-  const solids: (TrainPlatform | Machine | StationBlock)[] = drawnObjects.filter((drawnObject) => drawnObject instanceof Machine || drawnObject instanceof StationBlock || drawnObject instanceof TrainPlatform);
+  const exitNames: Set<string> = new Set(floorConfiguration.lines.flatMap((line: Line) => line.exits.map((exit: Exit) => exit.name)));
+  const exitNameTexts: Text[] = drawnObjects.filter((drawnObject: Container): drawnObject is Text => drawnObject instanceof Text && exitNames.has(drawnObject.text));
+  const chestCrates: ContainerChild[] = drawnObjects.filter((drawnObject: Container) => drawnObject instanceof Chest).map((chest: Chest) => chest.children[0]!);
+  const solids: (TrainPlatform | Machine | StationBlock)[] = drawnObjects.filter((drawnObject: Container) => drawnObject instanceof Machine || drawnObject instanceof StationBlock || drawnObject instanceof TrainPlatform);
   return { exitNameTexts, surroundings: [...chestCrates, ...solids] };
 }
 
@@ -71,16 +73,16 @@ describe("the names of the exits of columns", () => {
   it("overlap nothing drawn around them", () => {
     for (const exitNameText of exitNameTexts) {
       // A name lies on the shadow of its own chest, on every line.
-      const otherSurroundings: Container[] = surroundings.filter((surrounding) => surrounding.parent !== exitNameText.parent);
-      const overlapped: Container[] = otherSurroundings.filter((surrounding) => overlaps(boundsOf(surrounding), boundsOf(exitNameText)));
-      expect(overlapped.map((surrounding) => surrounding.constructor.name), exitNameText.text).toEqual([]);
+      const otherSurroundings: Container[] = surroundings.filter((surrounding: Container) => surrounding.parent !== exitNameText.parent);
+      const overlapped: Container[] = otherSurroundings.filter((surrounding: Container) => overlaps(boundsOf(surrounding), boundsOf(exitNameText)));
+      expect(overlapped.map((surrounding: Container) => surrounding.constructor.name), exitNameText.text).toEqual([]);
     }
   });
 
   it("overlap no other name of an exit", () => {
     for (const exitNameText of exitNameTexts) {
-      const overlapped: Text[] = exitNameTexts.filter((otherText) => otherText !== exitNameText && overlaps(boundsOf(otherText), boundsOf(exitNameText)));
-      expect(overlapped.map((otherText) => otherText.text), exitNameText.text).toEqual([]);
+      const overlapped: Text[] = exitNameTexts.filter((otherText: Text) => otherText !== exitNameText && overlaps(boundsOf(otherText), boundsOf(exitNameText)));
+      expect(overlapped.map((otherText: Text) => otherText.text), exitNameText.text).toEqual([]);
     }
   });
 });

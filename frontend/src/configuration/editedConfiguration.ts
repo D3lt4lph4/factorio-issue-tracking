@@ -7,7 +7,7 @@ import type { WrittenFloorConfiguration } from "../api/generated/WrittenFloorCon
 import { type ConfigurationSaveOutcome, fetchWrittenFloorConfiguration, saveWrittenFloorConfiguration } from "../api/writtenFloorConfiguration";
 import { errorMessage } from "../errorMessage";
 import { configurationDocument, copiedConfiguration } from "./configurationDocument";
-import { refusedKeysLeftInFields } from "./key/refusedKeysLeftInFields";
+import { refusedKeysLeftInFields, type RefusedKey } from "./key/refusedKeysLeftInFields";
 import { openedLineKeys } from "./line/openedLineKeys";
 import { faultyLineKeys } from "./place/faultsAtPlace";
 import { type FoundFaults, standingFaults } from "./place/standingFaults";
@@ -34,7 +34,7 @@ export const hasUnsavedChanges: ComputedRef<boolean> = computed(
 export const isJustSaved: ComputedRef<boolean> = computed(() => wasSaved.value && !hasUnsavedChanges.value);
 
 export const shownPlacedFaults: ComputedRef<PlacedFault[]> = computed(() => {
-  const refusedKeyFaults: PlacedFault[] = refusedKeysLeftInFields.value.map(({ placedFault }) => placedFault);
+  const refusedKeyFaults: PlacedFault[] = refusedKeysLeftInFields.value.map(({ placedFault }: RefusedKey) => placedFault);
   if (foundFaults.value === null || editedWrittenFloorConfiguration.value === null) {
     return refusedKeyFaults;
   }

@@ -26,12 +26,12 @@ export interface TracksInsideFactory {
 
 /** The tracks of a factory of columns. The trains stop half-way between the first platform and the last; without any platform, at half the width of the factory. */
 export function layTrainStation({ factoryWidth, topTrackCentreY, trackCount, wagonStops }: { factoryWidth: number; topTrackCentreY: number; trackCount: number; wagonStops: WagonStop[] }): TracksInsideFactory {
-  const centreLinePositions: number[] = Array.from({ length: trackCount }, (_, trackPosition) => topTrackCentreY + trackPosition * TRACK_PITCH);
+  const centreLinePositions: number[] = Array.from({ length: trackCount }, (_: undefined, trackPosition: number) => topTrackCentreY + trackPosition * TRACK_PITCH);
   let stopX: number = factoryWidth / 2;
   if (wagonStops.length > 0) {
     stopX = (wagonStops[0]!.centreX + wagonStops.at(-1)!.centreX) / 2;
   }
-  return { direction: TrackDirection.Level, centreLinePositions, stopPoints: centreLinePositions.map((y) => ({ x: stopX, y })), wagonStops, yardPlatformRects: [] };
+  return { direction: TrackDirection.Level, centreLinePositions, stopPoints: centreLinePositions.map((y: number) => ({ x: stopX, y })), wagonStops, yardPlatformRects: [] };
 }
 
 /** The ground a yard adds to a factory of rows. */
@@ -43,13 +43,13 @@ export function yardWidth(trackCount: number): number {
 export function layYard(factorySize: Size, trackCount: number): TracksInsideFactory {
   const lastCentreX: number = factorySize.width - FLOOR_MARGIN - RAIL_WIDTH / 2;
   const stopY: number = factorySize.height / 2;
-  const centreLinePositions: number[] = Array.from({ length: trackCount }, (_, trackPosition) => lastCentreX - (trackCount - 1 - trackPosition) * YARD_TRACK_PITCH);
+  const centreLinePositions: number[] = Array.from({ length: trackCount }, (_: undefined, trackPosition: number) => lastCentreX - (trackCount - 1 - trackPosition) * YARD_TRACK_PITCH);
   return {
     direction: TrackDirection.Upright,
     centreLinePositions,
-    stopPoints: centreLinePositions.map((x) => ({ x, y: stopY })),
+    stopPoints: centreLinePositions.map((x: number) => ({ x, y: stopY })),
     wagonStops: [],
-    yardPlatformRects: centreLinePositions.map((x) => ({
+    yardPlatformRects: centreLinePositions.map((x: number) => ({
       x: x - RAIL_WIDTH / 2 - PLATFORM_GAP - SILO_SIZE,
       y: stopY - SILO_SIZE / 2,
       w: SILO_SIZE,

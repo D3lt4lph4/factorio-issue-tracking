@@ -9,6 +9,7 @@ import type { LineFloor } from "../../api/generated/LineFloor";
 import { LineDestinationKind } from "../../api/servedList/LineDestinationKind";
 import { ArrivalKind } from "./ArrivalKind";
 import { DepartureKind } from "./DepartureKind";
+import type { ExitCount } from "../../api/generated/ExitCount";
 
 /** Where a travelling item comes from: a station, the storage of a line (the item was started), or the start of a line for an item new on the floor. */
 export type Departure =
@@ -66,14 +67,14 @@ function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
 /** The line that `ends_at` reached from `lineKey` by following `feeds`; null when the chain ends nowhere or loops. */
 function endingLineOf(floorConfiguration: FloorConfiguration, lineKey: string): string | null {
   const seen: Set<string> = new Set();
-  let currentLine: Line | undefined = floorConfiguration.lines.find((line) => line.key === lineKey);
+  let currentLine: Line | undefined = floorConfiguration.lines.find((line: Line) => line.key === lineKey);
   while (currentLine && !seen.has(currentLine.key)) {
     seen.add(currentLine.key);
     if (currentLine.destination.kind === LineDestinationKind.EndsAt) {
       return currentLine.key;
     }
     const fed: string = currentLine.destination.line;
-    currentLine = floorConfiguration.lines.find((line) => line.key === fed);
+    currentLine = floorConfiguration.lines.find((line: Line) => line.key === fed);
   }
   return null;
 }
@@ -82,9 +83,9 @@ function endingLineOf(floorConfiguration: FloorConfiguration, lineKey: string): 
 function increases(previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): Map<string, number> {
   const budget: Map<string, number> = new Map();
   for (const lineFloor of nextFloorSnapshot.line_floors) {
-    const previousLineFloor: LineFloor | undefined = previousFloorSnapshot.line_floors.find((candidate) => candidate.key === lineFloor.key);
+    const previousLineFloor: LineFloor | undefined = previousFloorSnapshot.line_floors.find((candidate: LineFloor) => candidate.key === lineFloor.key);
     for (const exitCount of lineFloor.exit_counts) {
-      const previousWorkItemCount: number = previousLineFloor?.exit_counts.find((candidate) => candidate.label === exitCount.label)?.work_item_count ?? 0;
+      const previousWorkItemCount: number = previousLineFloor?.exit_counts.find((candidate: ExitCount) => candidate.label === exitCount.label)?.work_item_count ?? 0;
       budget.set(exitKey(lineFloor.key, exitCount.label), Math.max(0, exitCount.work_item_count - previousWorkItemCount));
     }
     budget.set(releasedKey(lineFloor.key), Math.max(0, lineFloor.released_work_item_count - (previousLineFloor?.released_work_item_count ?? 0)));
@@ -129,11 +130,11 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
   }
 
   const budget: Map<string, number> = increases(previousFloorSnapshot, nextFloorSnapshot);
-  const left: [number, Place][] = [...previousPlaces].filter(([workItemId]) => !nextPlaces.has(workItemId)).reverse();
+  const left: [number, Place][] = [...previousPlaces].filter(([workItemId]: [number, Place]) => !nextPlaces.has(workItemId)).reverse();
   for (const [workItemId, previousPlace] of left) {
     const departure: Departure = { kind: DepartureKind.Station, ...previousPlace };
-    const line: Line | undefined = floorConfiguration.lines.find((candidate) => candidate.key === previousPlace.lineKey);
-    const exit: Exit | undefined = line?.exits.find((candidate) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
+    const line: Line | undefined = floorConfiguration.lines.find((candidate: Line) => candidate.key === previousPlace.lineKey);
+    const exit: Exit | undefined = line?.exits.find((candidate: Exit) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
       workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Exit, lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;

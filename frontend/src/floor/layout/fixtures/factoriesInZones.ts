@@ -9,6 +9,7 @@ import { Shipping } from "../../../api/servedList/Shipping";
 import { StationState } from "../../../api/servedList/StationState";
 import { LinesDrawnAs } from "./LinesDrawnAs";
 import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
+import type { Step } from "../../../api/generated/Step";
 
 const FACTORY_FLOWS: Record<LinesDrawnAs, FactoryFlow> = { [LinesDrawnAs.Rows]: FactoryFlow.Right, [LinesDrawnAs.ColumnsDown]: FactoryFlow.Down, [LinesDrawnAs.ColumnsUp]: FactoryFlow.Up };
 
@@ -21,21 +22,21 @@ export interface MadeUpFactory {
 
 /** The factories in the order given, which need not be that of their zones. */
 export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigurationWithSnapshot {
-  const lines: Line[] = madeUpFactories.flatMap(({ zoneName, linesDrawnAs, lineCount = 1 }) => Array.from({ length: lineCount }, (_, lineIndex) => lineOfFactory(zoneName, linesDrawnAs, lineIndex)));
+  const lines: Line[] = madeUpFactories.flatMap(({ zoneName, linesDrawnAs, lineCount = 1 }: MadeUpFactory) => Array.from({ length: lineCount }, (_: undefined, lineIndex: number) => lineOfFactory(zoneName, linesDrawnAs, lineIndex)));
   return {
     floorConfiguration: {
       gitlab: { groups: [], projects: [] },
       feature_source: { kind: FeatureSourceKind.Epic },
-      factories: madeUpFactories.map(({ zoneName, linesDrawnAs }) => ({ name: zoneName, zone: zoneNamed(zoneName), flows: FACTORY_FLOWS[linesDrawnAs] })),
+      factories: madeUpFactories.map(({ zoneName, linesDrawnAs }: MadeUpFactory) => ({ name: zoneName, zone: zoneNamed(zoneName), flows: FACTORY_FLOWS[linesDrawnAs] })),
       lines,
       checks: [],
       clients: [],
       ore_factory_name: null,
     },
     floorSnapshot: {
-      line_floors: lines.map((line) => ({
+      line_floors: lines.map((line: Line) => ({
         key: line.key,
-        station_floors: line.steps.map((step) => ({ step_label: step.label, station_state: StationState.Idle, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 })),
+        station_floors: line.steps.map((step: Step) => ({ step_label: step.label, station_state: StationState.Idle, belt_state: BeltState.Moving, floor_work_items: [], work_item_count_lacking_requirement: 0 })),
         exit_counts: [],
         released_work_item_count: 0,
         silo: { loading_rocket: null, loading_rocket_work_items: [], launched_rockets: [], closed_work_item_count: 0 },

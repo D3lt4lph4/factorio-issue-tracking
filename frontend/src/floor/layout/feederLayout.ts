@@ -72,11 +72,11 @@ export function measureLineNode({ lineWithFloor, feederLineNodes }: LineNode): M
 const ROW_HEIGHT: number = ROW_ABOVE + ROW_BELOW;
 
 export function widestOf(measuredLineNodes: MeasuredLineNode[]): number {
-  return Math.max(...measuredLineNodes.map(({ size }) => size.width));
+  return Math.max(...measuredLineNodes.map(({ size }: MeasuredLineNode) => size.width));
 }
 
 export function stackedHeight(measuredLineNodes: MeasuredLineNode[]): number {
-  return measuredLineNodes.reduce((height, { size }) => height + size.height, 0);
+  return measuredLineNodes.reduce((height: number, { size }: MeasuredLineNode) => height + size.height, 0);
 }
 
 /** A line flowing east and everything feeding it, laid; `beltY` is the centre line of the belts of the line itself. */
@@ -183,13 +183,13 @@ function layMerging(mergingPlace: MergingPlace): MergingLayout {
 
 function layMerger({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: MergingPlace): MergerLayout {
   const inletSides: InletSide[] = [];
-  if (feederBeltYs.some((feederBeltY) => feederBeltY < beltY)) {
+  if (feederBeltYs.some((feederBeltY: number) => feederBeltY < beltY)) {
     inletSides.push(Side.North);
   }
   if (feederBeltYs.includes(beltY)) {
     inletSides.push(Side.West);
   }
-  if (feederBeltYs.some((feederBeltY) => feederBeltY > beltY)) {
+  if (feederBeltYs.some((feederBeltY: number) => feederBeltY > beltY)) {
     inletSides.push(Side.South);
   }
   return { intoLineKey, rect: { x: mergerX, y: beltY - MERGER_SIZE / 2, w: MERGER_SIZE, h: MERGER_SIZE }, inlets: inletSides, state: beltState };
@@ -217,8 +217,8 @@ function layCollectingBelts({ intoLineKey, mergerX, beltY, feederBeltYs, beltSta
 /** The topmost and the lowest feeder turn through a corner, unless they are level with the merger. */
 function layCorners({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: MergingPlace): BeltJunctionLayout[] {
   return [feederBeltYs[0]!, feederBeltYs.at(-1)!]
-    .filter((feederBeltY) => feederBeltY !== beltY)
-    .map((feederBeltY) => ({
+    .filter((feederBeltY: number) => feederBeltY !== beltY)
+    .map((feederBeltY: number) => ({
       lineKey: intoLineKey,
       kind: BeltJunctionKind.Corner,
       rect: junctionTile(mergerX, feederBeltY),
@@ -231,8 +231,8 @@ function layCorners({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: Me
 function layTees({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: MergingPlace): BeltJunctionLayout[] {
   return feederBeltYs
     .slice(1, -1)
-    .filter((feederBeltY) => feederBeltY !== beltY)
-    .map((feederBeltY) => ({
+    .filter((feederBeltY: number) => feederBeltY !== beltY)
+    .map((feederBeltY: number) => ({
       lineKey: intoLineKey,
       kind: BeltJunctionKind.Tee,
       rect: junctionTile(mergerX, feederBeltY),

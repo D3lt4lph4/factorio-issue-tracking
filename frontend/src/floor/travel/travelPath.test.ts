@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
-import type { MergerLayout } from "../layout/feederLayout";
+import type { MergerLayout, BeltJunctionLayout } from "../layout/feederLayout";
 import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
@@ -9,7 +9,7 @@ import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
 import { type Point, type Rect, contains } from "../layout/geometry";
-import type { ChestLayout, RowLayout, SiloLayout, StationLayout, StorageLayout, WorkItemLayout } from "../layout/line/lineLayout";
+import type { ChestLayout, RowLayout, SiloLayout, StationLayout, StorageLayout, WorkItemLayout, BeltLayout } from "../layout/line/lineLayout";
 import { LinePart } from "../layout/line/LinePart";
 import { DepartureKind } from "./DepartureKind";
 import type { Departure } from "./snapshotDiff";
@@ -17,8 +17,8 @@ import { travelPath } from "./travelPath";
 import { TravelTargetKind } from "./TravelTargetKind";
 
 const floorLayout: FloorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
-const station = (label: string): StationLayout => floorLayout.stations.find((candidate) => candidate.step.label === label)!;
-const row = (lineKey: string): RowLayout => floorLayout.rows.find((candidate) => candidate.lineKey === lineKey)!;
+const station = (label: string): StationLayout => floorLayout.stations.find((candidate: StationLayout) => candidate.step.label === label)!;
+const row = (lineKey: string): RowLayout => floorLayout.rows.find((candidate: RowLayout) => candidate.lineKey === lineKey)!;
 
 /** Every segment is horizontal or vertical, and every point lies on a belt, a junction, the merger, a station or the target. */
 function expectAlongBelts(pathPoints: Point[], targetPoint: Point): void {
@@ -28,22 +28,22 @@ function expectAlongBelts(pathPoints: Point[], targetPoint: Point): void {
     expect(startPoint.x === endPoint.x || startPoint.y === endPoint.y, `segment ${index} is straight`).toBe(true);
   }
   const solidRects: Rect[] = [
-    ...floorLayout.belts.map((belt) => belt.rect),
-    ...floorLayout.junctions.map((junction) => junction.rect),
-    ...floorLayout.mergers.map((merger) => merger.rect),
-    ...floorLayout.stations.map((each) => each.rect),
-    ...floorLayout.storages.map((each) => each.rect),
+    ...floorLayout.belts.map((belt: BeltLayout) => belt.rect),
+    ...floorLayout.junctions.map((junction: BeltJunctionLayout) => junction.rect),
+    ...floorLayout.mergers.map((merger: MergerLayout) => merger.rect),
+    ...floorLayout.stations.map((each: StationLayout) => each.rect),
+    ...floorLayout.storages.map((each: StorageLayout) => each.rect),
   ];
   const ROUNDING_ERROR: number = 1e-6;
   for (const point of pathPoints.slice(0, -1)) {
-    expect(solidRects.some((rect) => contains(rect, point, ROUNDING_ERROR)), `${point.x},${point.y} is on the line`).toBe(true);
+    expect(solidRects.some((rect: Rect) => contains(rect, point, ROUNDING_ERROR)), `${point.x},${point.y} is on the line`).toBe(true);
   }
   expect(pathPoints.at(-1)).toEqual(targetPoint);
 }
 
 describe("travelPath", () => {
   it("leaves a storage tank through its outlet into the line's first station", () => {
-    const storageLayout: StorageLayout = floorLayout.storages.find((each) => each.lineKey === "development")!;
+    const storageLayout: StorageLayout = floorLayout.storages.find((each: StorageLayout) => each.lineKey === "development")!;
     const doingStationLayout: StationLayout = station("dev::doing");
     const target: Point = { x: doingStationLayout.slots[0]!.x, y: doingStationLayout.slots[0]!.y };
     const pathPoints: Point[] = travelPath(floorLayout, { kind: DepartureKind.Storage, lineKey: "development" }, {
@@ -59,7 +59,7 @@ describe("travelPath", () => {
   });
 
   it("runs forward along a row from a station's output to a spot on a later belt", () => {
-    const targetWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((placed) => placed.stepLabel === "dev::review" && placed.on === LinePart.Belt)!;
+    const targetWorkItemLayout: WorkItemLayout = floorLayout.workItems.find((placed: WorkItemLayout) => placed.stepLabel === "dev::review" && placed.on === LinePart.Belt)!;
     const pathPoints: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::doing" }, {
       kind: TravelTargetKind.Spot,
       lineKey: "development",
@@ -96,13 +96,13 @@ describe("travelPath", () => {
   });
 
   it("ends in the middle of the silo for a released work item", () => {
-    const siloLayout: SiloLayout = floorLayout.silos.find((silo) => silo.lineKey === "development")!;
+    const siloLayout: SiloLayout = floorLayout.silos.find((silo: SiloLayout) => silo.lineKey === "development")!;
     const pathPointsToRelease: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "development", stepLabel: "dev::release" }, { kind: TravelTargetKind.Released, lineKey: "development" })!;
     expect(pathPointsToRelease.at(-1)).toEqual({ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 });
   });
 
   it("turns off the row into the exit chest of a work item that left by it", () => {
-    const chestLayout: ChestLayout = floorLayout.chests.find((chest) => chest.exitLabel === "bug::not-a-bug")!;
+    const chestLayout: ChestLayout = floorLayout.chests.find((chest: ChestLayout) => chest.exitLabel === "bug::not-a-bug")!;
     const pathPointsToExit: Point[] = travelPath(floorLayout, { kind: DepartureKind.Station, lineKey: "bugs", stepLabel: "bug::triage" }, { kind: TravelTargetKind.Exit, lineKey: "bugs", exitLabel: "bug::not-a-bug" })!;
     expect(pathPointsToExit.at(-1)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 });
     expect(pathPointsToExit.at(-2)).toEqual({ x: chestLayout.rect.x + chestLayout.rect.w / 2, y: row("bugs").y });

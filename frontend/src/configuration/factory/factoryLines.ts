@@ -1,6 +1,7 @@
 // Which lines stand in which factory, as written: a line names its factory.
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
+import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 
 export interface KeyedLine {
   lineKey: string;
@@ -14,16 +15,16 @@ export function standsInFactory(writtenLine: WrittenLine, factoryName: string): 
 
 /** The lines of a factory in the order written. */
 export function factoryLines(writtenFloorConfiguration: WrittenFloorConfiguration, factoryName: string): KeyedLine[] {
-  return keyedLines(writtenFloorConfiguration).filter(({ writtenLine }) => standsInFactory(writtenLine, factoryName));
+  return keyedLines(writtenFloorConfiguration).filter(({ writtenLine }: KeyedLine) => standsInFactory(writtenLine, factoryName));
 }
 
 /** The lines that name no factory, or one that is not listed. */
 export function linesWithoutFactory(writtenFloorConfiguration: WrittenFloorConfiguration): KeyedLine[] {
   return keyedLines(writtenFloorConfiguration).filter(
-    ({ writtenLine }) => !writtenFloorConfiguration.factories.some((writtenFactory) => standsInFactory(writtenLine, writtenFactory.name)),
+    ({ writtenLine }: KeyedLine) => !writtenFloorConfiguration.factories.some((writtenFactory: WrittenFactory) => standsInFactory(writtenLine, writtenFactory.name)),
   );
 }
 
 export function keyedLines(writtenFloorConfiguration: WrittenFloorConfiguration): KeyedLine[] {
-  return Object.entries(writtenFloorConfiguration.lines).map(([lineKey, writtenLine]) => ({ lineKey, writtenLine }));
+  return Object.entries(writtenFloorConfiguration.lines).map(([lineKey, writtenLine]: [string, WrittenLine]) => ({ lineKey, writtenLine }));
 }
