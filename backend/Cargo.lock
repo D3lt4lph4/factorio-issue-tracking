@@ -424,6 +424,7 @@ name = "factory-flow"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "factory-config",
  "factory-domain",
  "regex",
  "serde",

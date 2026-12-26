@@ -1,0 +1,937 @@
+# The functional model of the issue factory: what is kept, what changes it, what is computed from it, and what must
+# always hold. A test named in `stated_by` states the whole invariant; one of `flow/tests/invariants` does so on every
+# case of a small size, any other on examples.
+format = 1
+
+[[model]]
+name = "back end"
+sentence = "The floor configuration, the copy of GitLab and the sync runs, with everything computed from them; the invariants about the configuration are about one without a fault, since a faulty one gives no floor."
+
+[[model]]
+name = "front end"
+sentence = "A view of the back end's state with a small state of its own: the floor and the configuration it is served, even while it holds them to draw them, are not variables of the front end but something it reads."
+
+# ---------------------------------------------------------------- back end: variables
+
+[[variable]]
+model = "back end"
+name = "floor configuration"
+sentence = "The configuration in force, which is the newest one saved: factories, lines with their main label and restriction, the priority between main labels, clients, checks, and what is read from GitLab."
+code = [
+  "backend/crates/domain/src/floor_configuration.rs::FloorConfiguration",
+  "backend/crates/api/src/configuration_in_force.rs::ConfigurationInForce",
+  "backend/crates/store/src/floor_configuration.rs::SavedFloorConfiguration",
+]
+
+[[variable]]
+model = "back end"
+name = "synced floor"
+sentence = "The work items copied from GitLab, with their label changes, their merge requests, the features and which work items belong to them."
+code = ["backend/crates/domain/src/synced_floor.rs::SyncedFloor"]
+
+[[variable]]
+model = "back end"
+name = "last reading of GitLab"
+sentence = "For each group and project that was read, the start of the last sync run that read it to the end."
+code = ["backend/crates/store/src/gitlab_scope_part.rs::last_read_at"]
+
+[[variable]]
+model = "back end"
+name = "sync runs"
+sentence = "Every copying from GitLab ever started, with whether it is running, succeeded or failed."
+code = ["backend/crates/domain/src/sync_run.rs::SyncRun"]
+
+# ---------------------------------------------------------------- back end: actions
+
+[[action]]
+model = "back end"
+name = "import the first configuration"
+sentence = "At its start, the program saves the configuration written in the file `factory.yaml`."
+precondition = "No configuration was ever saved, and the one in the file passes every check."
+changes = ["floor configuration"]
+code = ["backend/crates/api/src/stored_or_imported_configuration.rs::imported_configuration"]
+
+[[action]]
+model = "back end"
+name = "convert an earlier configuration"
+sentence = "At its start, the program puts in force the newest configuration rewritten the way this version writes it, and saves it when it has no fault."
+precondition = "The newest configuration was written by an earlier version of the program."
+changes = ["floor configuration"]
+code = ["backend/crates/api/src/stored_or_imported_configuration.rs::configuration_of_this_version"]
+
+[[action]]
+model = "back end"
+name = "save a configuration"
+sentence = "The owner replaces the floor configuration."
+precondition = "Every check of the configuration passes."
+changes = ["floor configuration"]
+code = ["backend/crates/api/src/route/save_floor_configuration.rs::save_floor_configuration"]
+
+[[action]]
+model = "back end"
+name = "start a sync run"
+sentence = "The program at its start, or the owner with the sync button, starts copying from GitLab."
+precondition = "No sync run is running, the address and the token of GitLab are set, and the configuration in force has no fault."
+changes = ["sync runs"]
+code = [
+  "backend/crates/api/src/route/start_sync.rs::start_sync",
+  "backend/crates/api/src/sync_in_background.rs::sync_in_background",
+  "backend/crates/store/src/sync_run.rs::start",
+]
+
+[[action]]
+model = "back end"
+name = "save a synced work item"
+sentence = "The running sync run replaces one work item and its features by what GitLab says now, and adds its new label changes and merge requests."
+precondition = "A sync run is running and has read the work item from GitLab."
+changes = ["synced floor"]
+code = [
+  "backend/crates/sync/src/run_sync.rs::read_and_save",
+  "backend/crates/store/src/synced_work_item.rs::save",
+]
+
+[[action]]
+model = "back end"
+name = "save the open features"
+sentence = "The running sync run notes which features are open and closes all the others."
+precondition = "A sync run is running, has saved every work item it read, and could ask GitLab for the list of open features."
+changes = ["synced floor"]
+code = [
+  "backend/crates/sync/src/run_sync.rs::read_and_save",
+  "backend/crates/store/src/feature.rs::save_open",
+]
+
+[[action]]
+model = "back end"
+name = "note the reading of GitLab"
+sentence = "The running sync run notes, for one group or project, that it was read up to the start of the run."
+precondition = "A sync run is running and has saved everything it read."
+changes = ["last reading of GitLab"]
+code = [
+  "backend/crates/sync/src/run_sync.rs::read_and_save",
+  "backend/crates/store/src/gitlab_scope_part.rs::save_last_read_at",
+]
+
+[[action]]
+model = "back end"
+name = "end a sync run"
+sentence = "The running sync run becomes succeeded, with what it counted, or failed, with the reason."
+precondition = "A sync run is running and has saved everything, or could not go on."
+changes = ["sync runs"]
+code = [
+  "backend/crates/sync/src/run_sync.rs::run_sync",
+  "backend/crates/store/src/sync_run.rs::finish_succeeded",
+  "backend/crates/store/src/sync_run.rs::finish_failed",
+]
+
+[[action]]
+model = "back end"
+name = "fail the interrupted sync runs"
+sentence = "At its start, the program marks as failed any sync run still noted as running, since it stopped with the program."
+changes = ["sync runs"]
+code = ["backend/crates/store/src/sync_run.rs::fail_interrupted"]
+
+[[action]]
+model = "back end"
+name = "fill with sample work items"
+sentence = "At its start, when asked to, the program saves made-up work items to show the floor without GitLab."
+precondition = "No work item is stored, and the configuration in force has no fault."
+changes = ["synced floor"]
+code = ["backend/crates/api/src/seed_sample_work_items.rs::seed_sample_work_items"]
+
+# ---------------------------------------------------------------- back end: state functions, the checks
+
+[[state_function]]
+model = "back end"
+name = "faults of the configuration"
+sentence = "Everything wrong in a configuration, each fault with its place, or none when it may be in force."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_floor_configuration.rs::validate_floor_configuration"]
+
+[[state_function]]
+model = "back end"
+name = "faults of the factories"
+sentence = "The factories without a name or a zone, and those that share one."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_factories.rs::validate_factories"]
+
+[[state_function]]
+model = "back end"
+name = "faults of a line alone"
+sentence = "What is wrong in one line without looking at the others, for example no step or no main label."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_line.rs::validate_line"]
+
+[[state_function]]
+model = "back end"
+name = "labels used twice in a line"
+sentence = "The labels that one line gives to two of its steps, exits, storage and parked tanks."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_line/validate_labels_of_line.rs::validate_labels_of_line"]
+
+[[state_function]]
+model = "back end"
+name = "clashing lines"
+sentence = "The pairs of lines with the same main label that could take the same work item."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_main_labels.rs::validate_main_labels"]
+
+[[state_function]]
+model = "back end"
+name = "faults of the priority"
+sentence = "The labels in the priority list that are listed twice or are the main label of no line."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_main_label_priority.rs::validate_main_label_priority"]
+
+[[state_function]]
+model = "back end"
+name = "faults of the feeds"
+sentence = "The lines that feed themselves or a line that does not exist, and the loops of lines feeding one another."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_feeds.rs::validate_feeds"]
+
+[[state_function]]
+model = "back end"
+name = "faults between lines and factories"
+sentence = "The lines in a factory that does not exist, the factories without a line, and the lines feeding a line of another factory."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_line_factories.rs::validate_line_factories"]
+
+[[state_function]]
+model = "back end"
+name = "lines for an unknown client"
+sentence = "The lines restricted to a client that the configuration does not list."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_clients.rs::validate_line_clients"]
+
+[[state_function]]
+model = "back end"
+name = "checks for an unknown line"
+sentence = "The checks on work items that apply neither to all lines nor to a line that exists."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_checks.rs::validate_check_scopes"]
+
+[[state_function]]
+model = "back end"
+name = "what the floor cannot draw"
+sentence = "The lines that are sound but cannot be drawn in a factory whose lines run that way."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_drawing_limits.rs::validate_drawing_limits"]
+
+[[state_function]]
+model = "back end"
+name = "factory of the ore"
+sentence = "The factory the ore lies in, none when no ore is shown, or why it cannot lie where the configuration says."
+reads = ["floor configuration"]
+code = ["backend/crates/config/src/validate_ore.rs::validate_ore"]
+
+# ---------------------------------------------------------------- back end: state functions, the floor
+
+[[state_function]]
+model = "back end"
+name = "client of a work item"
+sentence = "The first client whose label the work item carries, else the first whose projects contain its project, else none."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/client_of.rs::client_of"]
+
+[[state_function]]
+model = "back end"
+name = "chosen main label"
+sentence = "The only main label a work item carries, or the one the priority list puts before all the others it carries, or why there is none."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/chosen_main_label.rs::chosen_main_label"]
+
+[[state_function]]
+model = "back end"
+name = "line holding a work item"
+sentence = "The line of the chosen main label whose restriction takes the work item, else the one without a restriction, or why no line holds it."
+reads = ["floor configuration", "synced floor"]
+code = [
+  "backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item",
+  "backend/crates/flow/src/no_line_reason.rs::NoLineReason",
+]
+
+[[state_function]]
+model = "back end"
+name = "position of a work item"
+sentence = "The exit, parked tank, step or storage of its line where a work item is, or that it is spilled beside that line, or that no line holds it."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/work_item_position.rs::work_item_position"]
+
+[[state_function]]
+model = "back end"
+name = "line a closed work item was on"
+sentence = "The line a work item was on when it was closed, told by its labels or, when they were removed, by its label changes."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_that_held_closed_work_item.rs::line_that_held_closed_work_item"]
+
+[[state_function]]
+model = "back end"
+name = "line that released a work item"
+sentence = "The line whose end a closed work item left by, or none when it was not released."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/released.rs::released_from_line"]
+
+[[state_function]]
+model = "back end"
+name = "next step"
+sentence = "The step after a given one, on the same line or at the start of the line it feeds."
+reads = ["floor configuration"]
+code = ["backend/crates/flow/src/next_step.rs::next_step"]
+
+[[state_function]]
+model = "back end"
+name = "work items in work or waiting"
+sentence = "At each station, the work items that entered first are in work, as many as it has places, and the others wait."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/work_item_place.rs::work_items_with_place"]
+
+[[state_function]]
+model = "back end"
+name = "state of a station"
+sentence = "Whether a station is running, a bottleneck, blocked, starved or idle."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/station_state.rs::station_state"]
+
+[[state_function]]
+model = "back end"
+name = "age of a work item"
+sentence = "How long a work item has been at its step, against the days expected there."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/work_item_age.rs::WorkItemAge"]
+
+[[state_function]]
+model = "back end"
+name = "deadline status of a work item"
+sentence = "Whether a work item will make its deadline, by the days expected at the steps ahead of it."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/work_item_deadline_status.rs::work_item_deadline_status"]
+
+[[state_function]]
+model = "back end"
+name = "warnings of a work item"
+sentence = "What a work item at a step lacks or breaks, for example a merge request the step requires."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/work_item_warnings.rs::work_item_warnings"]
+
+[[state_function]]
+model = "back end"
+name = "stored work items"
+sentence = "The work items waiting in the storage of a line, the highest priority first, and whether there are too many."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/storage_floor.rs::storage_floor"]
+
+[[state_function]]
+model = "back end"
+name = "rockets of a line"
+sentence = "For each iteration, the work items closed on a line, as the load of a rocket or a train."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/line_floor/silo.rs::silo"]
+
+[[state_function]]
+model = "back end"
+name = "ore patches"
+sentence = "The open work items no line holds, each with the reason, grouped by where their projects are."
+reads = ["floor configuration", "synced floor"]
+code = [
+  "backend/crates/flow/src/ore_patches.rs::ore_patches",
+  "backend/crates/flow/src/ore_patches/ore_work_item.rs::ore_work_item",
+]
+
+[[state_function]]
+model = "back end"
+name = "progress of the features"
+sentence = "For each feature not closed, how many of its work items are released, open or not started, and where it is stuck."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/feature_progress.rs::feature_progresses"]
+
+[[state_function]]
+model = "back end"
+name = "floor snapshot"
+sentence = "Everything the page needs to draw the floor as it stands now."
+reads = ["floor configuration", "synced floor"]
+code = ["backend/crates/flow/src/floor_snapshot.rs::floor_snapshot"]
+
+# ---------------------------------------------------------------- back end: state functions, the sync
+
+[[state_function]]
+model = "back end"
+name = "what to read from GitLab"
+sentence = "For each group and project of the configuration, from when its changes are read: shortly before its last reading, or from the beginning."
+reads = ["floor configuration", "last reading of GitLab"]
+code = ["backend/crates/sync/src/run_sync.rs::issues_to_read"]
+
+[[state_function]]
+model = "back end"
+name = "sync status"
+sentence = "The latest sync run and the last one that succeeded."
+reads = ["sync runs"]
+code = ["backend/crates/api/src/route/sync_status.rs::sync_status"]
+
+# ---------------------------------------------------------------- back end: invariants of the configuration
+
+[[invariant]]
+model = "back end"
+name = "no floor from a faulty configuration"
+sentence = "While the configuration in force has a fault, no floor is served."
+built_from = ["faults of the configuration", "floor snapshot"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/api/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_configuration"]
+
+[[invariant]]
+model = "back end"
+name = "factories told apart"
+sentence = "No two factories have the same name or stand in the same zone."
+built_from = ["faults of the factories"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+
+[[invariant]]
+model = "back end"
+name = "lines and factories match"
+sentence = "Every line stands in a factory that exists, and every factory has a line."
+built_from = ["faults between lines and factories"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+
+[[invariant]]
+model = "back end"
+name = "every line has a main label"
+sentence = "Every line has a main label, which is not blank."
+built_from = ["faults of a line alone"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+
+[[invariant]]
+model = "back end"
+name = "one place per label in a line"
+sentence = "Within one line, a label belongs to one step, exit, storage or parked tank only."
+built_from = ["labels used twice in a line"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+
+[[invariant]]
+model = "back end"
+name = "priority lists main labels once"
+sentence = "Every label in the priority list is the main label of a line and is listed once."
+built_from = ["faults of the priority"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/flow/tests/invariants/priority_lists_main_labels_once.rs::the_priority_lists_only_main_labels_of_lines_each_once"]
+
+[[invariant]]
+model = "back end"
+name = "feeds never loops"
+sentence = "Going from a line to the one it feeds, and so on, always reaches a line that ends."
+built_from = ["faults of the feeds"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/flow/tests/invariants/feeds_never_loops.rs::following_feeds_from_line_to_line_never_loops"]
+
+[[invariant]]
+model = "back end"
+name = "feeds stays in one factory"
+sentence = "A line feeds only a line of its own factory."
+built_from = ["faults between lines and factories"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/flow/tests/invariants/feeds_stays_in_one_factory.rs::a_line_feeds_only_a_line_of_its_own_factory"]
+
+[[invariant]]
+model = "back end"
+name = "restrictions name listed clients"
+sentence = "A line restricted to a client names one that the configuration lists."
+built_from = ["lines for an unknown client"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+
+[[invariant]]
+model = "back end"
+name = "checks apply to existing lines"
+sentence = "A check on work items applies to all lines or to one that exists."
+built_from = ["checks for an unknown line"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+
+# ---------------------------------------------------------------- back end: invariants of the floor
+
+[[invariant]]
+model = "back end"
+name = "at most one line"
+sentence = "A work item is held by at most one line."
+built_from = ["clashing lines", "chosen main label", "line holding a work item"]
+kept_by = [
+  "import the first configuration",
+  "convert an earlier configuration",
+  "save a configuration",
+  "save a synced work item",
+  "fill with sample work items",
+]
+stated_by = ["backend/crates/flow/tests/invariants/at_most_one_line.rs::a_work_item_is_held_by_at_most_one_line"]
+
+[[invariant]]
+model = "back end"
+name = "held by the line that takes it"
+sentence = "The line shown to hold a work item is the one that takes it by its main label and restriction, and none is shown when none takes it."
+built_from = ["chosen main label", "line holding a work item", "client of a work item"]
+kept_by = [
+  "import the first configuration",
+  "convert an earlier configuration",
+  "save a configuration",
+  "save a synced work item",
+  "fill with sample work items",
+]
+stated_by = ["backend/crates/flow/tests/invariants/held_by_the_line_that_takes_it.rs::a_work_item_is_held_by_the_line_that_takes_it"]
+
+[[invariant]]
+model = "back end"
+name = "exactly one place"
+sentence = "When the ore is shown, an open work item is seen in exactly one place: at a place of its line, spilled beside it, or in the ore."
+built_from = ["position of a work item", "ore patches", "floor snapshot"]
+kept_by = [
+  "import the first configuration",
+  "convert an earlier configuration",
+  "save a configuration",
+  "save a synced work item",
+  "fill with sample work items",
+]
+stated_by = ["backend/crates/flow/tests/invariants/exactly_one_place.rs::an_open_work_item_is_in_exactly_one_place"]
+
+[[invariant]]
+model = "back end"
+name = "ore has a reason"
+sentence = "Every work item in the ore says why no line holds it."
+built_from = ["ore patches"]
+kept_by = [
+  "import the first configuration",
+  "convert an earlier configuration",
+  "save a configuration",
+  "save a synced work item",
+  "fill with sample work items",
+]
+
+[[invariant]]
+model = "back end"
+name = "at most one sync run running"
+sentence = "At most one sync run is running."
+built_from = ["sync status"]
+kept_by = ["start a sync run", "end a sync run", "fail the interrupted sync runs"]
+stated_by = ["backend/crates/api/tests/postgres_integration.rs::only_one_sync_run_runs_at_a_time"]
+
+# ---------------------------------------------------------------- back end: assumptions
+
+[[assumption]]
+model = "back end"
+sentence = "The database returns what was saved, and only this program writes to it."
+
+[[assumption]]
+model = "back end"
+sentence = "GitLab serves a change of a work item at most ten minutes late, and serves all of its label changes."
+
+[[assumption]]
+model = "back end"
+sentence = "The clock does not go backwards."
+
+[[assumption]]
+model = "back end"
+sentence = "A work item deleted in GitLab, or no longer in a group or project that is read, may stay on the floor: nothing removes it."
+
+# ---------------------------------------------------------------- front end: variables
+
+[[variable]]
+model = "front end"
+name = "page shown"
+sentence = "Whether the configuration is shown in place of the floor."
+code = ["frontend/src/configuration/openedConfiguration.ts::configurationIsOpened"]
+
+[[variable]]
+model = "front end"
+name = "selected thing"
+sentence = "The station, storage, silo, spill, parked tank or ore patch tapped on the floor, whose panel is open, or none."
+code = [
+  "frontend/src/station/selectedStation.ts::selectedStation",
+  "frontend/src/storage/selectedStorage.ts::selectedStorage",
+  "frontend/src/silo/selectedSilo.ts::selectedSilo",
+  "frontend/src/stray/selectedStray.ts::selectedStray",
+]
+
+[[variable]]
+model = "front end"
+name = "feature filter"
+sentence = "The feature whose card is chosen, or the card of the work items without a feature, or none."
+code = ["frontend/src/feature/selectedFeature.ts::selectedFeature"]
+
+[[variable]]
+model = "front end"
+name = "client filter"
+sentence = "One client, any client, or no filter."
+code = ["frontend/src/client/selectedClient.ts::selectedClient"]
+
+[[variable]]
+model = "front end"
+name = "team member filter"
+sentence = "The team member whose work items stand out, or everyone."
+code = ["frontend/src/team/selectedTeamMember.ts::selectedTeamMember"]
+
+[[variable]]
+model = "front end"
+name = "view"
+sentence = "Which part of the floor is seen and how close, and whether it is gliding to another part."
+code = ["frontend/src/floor/scene/Camera.ts::Camera"]
+
+[[variable]]
+model = "front end"
+name = "thing under the mouse"
+sentence = "The thing of the floor the mouse rests on, which is outlined."
+code = ["frontend/src/floor/scene/FloorScene.ts::FloorScene"]
+
+[[variable]]
+model = "front end"
+name = "floor drawn last"
+sentence = "The floor as it was drawn before the newest one was read, to show which work items moved."
+code = ["frontend/src/floor/FactoryFloor.vue::drawnFloor"]
+
+[[variable]]
+model = "front end"
+name = "reading problem"
+sentence = "Why the floor could not be read the last time, and whether the configuration in force is the cause."
+code = [
+  "frontend/src/floor/loadedFloor.ts::loadError",
+  "frontend/src/floor/loadedFloor.ts::configurationIsFaulty",
+]
+
+[[variable]]
+model = "front end"
+name = "sync problem"
+sentence = "Why the last sync run could not start, could not be followed or failed."
+code = ["frontend/src/sync/syncRun.ts::syncProblem"]
+
+[[variable]]
+model = "front end"
+name = "edited configuration"
+sentence = "The configuration as the owner is changing it, not saved yet."
+code = ["frontend/src/configuration/editedConfiguration.ts::editedWrittenFloorConfiguration"]
+
+[[variable]]
+model = "front end"
+name = "configuration before editing"
+sentence = "The configuration as it was last read or saved, to know what has changed since."
+code = ["frontend/src/configuration/editedConfiguration.ts::storedWrittenFloorConfiguration"]
+
+[[variable]]
+model = "front end"
+name = "faults found"
+sentence = "The faults found at the last check of the edited configuration, with a copy of what was checked, and those that make a stored one impossible to edit."
+code = [
+  "frontend/src/configuration/editedConfiguration.ts::foundFaults",
+  "frontend/src/configuration/editedConfiguration.ts::placedFaultsOfUnreadableDocument",
+]
+
+[[variable]]
+model = "front end"
+name = "refused keys"
+sentence = "The keys typed for a line, a client or a factory that were refused, each left in its field with the reason."
+code = ["frontend/src/configuration/key/refusedKeysLeftInFields.ts::refusedKeysLeftInFields"]
+
+[[variable]]
+model = "front end"
+name = "opened lines"
+sentence = "The lines whose fields are shown on the page of the configuration."
+code = ["frontend/src/configuration/line/openedLineKeys.ts::openedLineKeys"]
+
+[[variable]]
+model = "front end"
+name = "progress of the save"
+sentence = "Whether a save is under way or went well, and why the configuration could not be read or saved."
+code = [
+  "frontend/src/configuration/editedConfiguration.ts::isSaving",
+  "frontend/src/configuration/editedConfiguration.ts::wasSaved",
+  "frontend/src/configuration/editedConfiguration.ts::configurationProblem",
+]
+
+[[variable]]
+model = "front end"
+name = "question before leaving"
+sentence = "Whether the page asks if the changes not saved may be lost."
+code = ["frontend/src/configuration/ConfigurationBar.vue::isAskingToLeave"]
+
+[[variable]]
+model = "front end"
+name = "exported text shown"
+sentence = "Whether the configuration in force is shown as text to copy."
+code = ["frontend/src/configuration/ConfigurationPage.vue::exportIsShown"]
+
+# ---------------------------------------------------------------- front end: actions
+
+[[action]]
+model = "front end"
+name = "tap the floor"
+sentence = "The user selects what is under the finger or the mouse, the view moving to show it whole, or nothing when the ground is tapped."
+precondition = "The floor is shown."
+changes = ["selected thing", "view"]
+code = ["frontend/src/app/App.vue::select"]
+
+[[action]]
+model = "front end"
+name = "close the panel"
+sentence = "The user closes the panel beside the floor, and nothing is selected any more."
+precondition = "Something is selected."
+changes = ["selected thing"]
+code = ["frontend/src/app/App.vue"]
+
+[[action]]
+model = "front end"
+name = "choose a feature"
+sentence = "The user taps the card of a feature to make its work items stand out, or the chosen card again to stop."
+changes = ["feature filter"]
+code = ["frontend/src/feature/selectedFeature.ts::toggleFeature"]
+
+[[action]]
+model = "front end"
+name = "choose a client"
+sentence = "The user chooses whose work items stand out."
+precondition = "The configuration lists a client."
+changes = ["client filter"]
+code = ["frontend/src/client/ClientFilter.vue::clientOptionValue"]
+
+[[action]]
+model = "front end"
+name = "choose a team member"
+sentence = "The user chooses which team member's work items stand out."
+changes = ["team member filter"]
+code = ["frontend/src/team/TeamFilter.vue::teamMemberOptionValue"]
+
+[[action]]
+model = "front end"
+name = "move the view"
+sentence = "The user drags, zooms or pinches the floor."
+precondition = "The floor is shown."
+changes = ["view", "thing under the mouse"]
+code = ["frontend/src/floor/scene/Camera.ts::Camera"]
+
+[[action]]
+model = "front end"
+name = "go to a factory"
+sentence = "The user asks to see one whole factory, or the whole floor, and the view glides there."
+precondition = "The floor is shown."
+changes = ["view"]
+code = ["frontend/src/floor/scene/FloorScene.ts::FloorScene"]
+
+[[action]]
+model = "front end"
+name = "rest the mouse on the floor"
+sentence = "The user moves the mouse over the floor without pressing a button."
+precondition = "The floor is shown."
+changes = ["thing under the mouse"]
+code = ["frontend/src/floor/scene/FloorScene.ts::FloorScene"]
+
+[[action]]
+model = "front end"
+name = "read the floor"
+sentence = "The page reads the configuration and the floor when it opens or tries again, and draws them unless the reading failed."
+changes = ["reading problem", "floor drawn last", "view"]
+code = ["frontend/src/floor/loadedFloor.ts::loadFloor"]
+
+[[action]]
+model = "front end"
+name = "read the floor after a sync"
+sentence = "The page reads the floor again when a sync run has succeeded, and the work items travel to their new places."
+precondition = "The page has read a floor before, and a sync run it follows has succeeded."
+changes = ["reading problem", "floor drawn last"]
+code = [
+  "frontend/src/floor/loadedFloor.ts::reloadFloorSnapshot",
+  "frontend/src/floor/FactoryFloor.vue::showLayout",
+]
+
+[[action]]
+model = "front end"
+name = "ask for a sync"
+sentence = "The user asks the back end to start a sync run, which the page then follows to its end."
+precondition = "The page knows of no running sync run."
+changes = ["sync problem"]
+code = ["frontend/src/sync/syncRun.ts::startRun"]
+
+[[action]]
+model = "front end"
+name = "open the configuration"
+sentence = "The user, or the page itself when the configuration in force has faults, shows the configuration in place of the floor, read afresh."
+changes = [
+  "page shown",
+  "edited configuration",
+  "configuration before editing",
+  "faults found",
+  "refused keys",
+  "opened lines",
+  "progress of the save",
+]
+code = [
+  "frontend/src/configuration/openedConfiguration.ts::openConfiguration",
+  "frontend/src/configuration/editedConfiguration.ts::loadEditedConfiguration",
+]
+
+[[action]]
+model = "front end"
+name = "leave the configuration"
+sentence = "The user goes back to the floor, which opens again on its first factory, or is asked first when changes would be lost."
+precondition = "The configuration is shown, and a floor was read before."
+changes = ["page shown", "question before leaving", "exported text shown", "view", "floor drawn last"]
+code = [
+  "frontend/src/configuration/ConfigurationBar.vue::leave",
+  "frontend/src/configuration/openedConfiguration.ts::closeConfiguration",
+]
+
+[[action]]
+model = "front end"
+name = "edit a field"
+sentence = "The user changes, adds, moves or removes something of the configuration."
+precondition = "The configuration is shown and could be read."
+changes = ["edited configuration", "refused keys", "opened lines"]
+code = ["frontend/src/configuration/ConfigurationPage.vue"]
+
+[[action]]
+model = "front end"
+name = "rename a thing"
+sentence = "The user types another key for a line, a client or a factory, which everything naming it follows, or which is refused and left in its field."
+precondition = "The configuration is shown and could be read."
+changes = ["edited configuration", "refused keys", "opened lines"]
+code = ["frontend/src/configuration/key/KeyField.vue::renameOnLeavingFieldOrShowWhyNot"]
+
+[[action]]
+model = "front end"
+name = "open or close a line"
+sentence = "The user shows or hides the fields of a line."
+precondition = "The configuration is shown and could be read."
+changes = ["opened lines"]
+code = ["frontend/src/configuration/line/openedLineKeys.ts::toggleOpenedLine"]
+
+[[action]]
+model = "front end"
+name = "go to a fault"
+sentence = "The user taps a fault in the list to be shown the field it is about, its line being opened."
+precondition = "A fault is shown."
+changes = ["opened lines"]
+code = ["frontend/src/configuration/place/showPlace.ts::showPlace"]
+
+[[action]]
+model = "front end"
+name = "show or hide the exported text"
+sentence = "The user shows or hides the configuration in force as text."
+precondition = "The configuration is shown."
+changes = ["exported text shown"]
+code = ["frontend/src/configuration/ConfigurationPage.vue"]
+
+[[action]]
+model = "front end"
+name = "save the edited configuration"
+sentence = "The user sends the edited configuration to the back end, unless a fault is already known, and sees the faults when it is refused."
+precondition = "Something was changed, and no save is under way."
+changes = ["progress of the save", "configuration before editing", "faults found", "opened lines"]
+code = ["frontend/src/configuration/editedConfiguration.ts::saveEditedConfiguration"]
+
+[[action]]
+model = "front end"
+name = "read the floor of the saved configuration"
+sentence = "After a save that went well, the page forgets the selection and the client filter and reads the floor again."
+precondition = "The back end has just accepted the edited configuration."
+changes = ["selected thing", "client filter", "reading problem"]
+code = ["frontend/src/app/App.vue::loadFloorOfSavedConfiguration"]
+
+# ---------------------------------------------------------------- front end: state functions
+
+[[state_function]]
+model = "front end"
+name = "layout of the floor"
+sentence = "Where every factory, line, station, work item and track is drawn, from the configuration and the floor that were read."
+reads = []
+code = ["frontend/src/floor/layout/floorLayout.ts::layoutFloor"]
+
+[[state_function]]
+model = "front end"
+name = "travels of the work items"
+sentence = "Which work items are seen moving, and along which way, from the floor drawn last to the one just read."
+reads = ["floor drawn last"]
+code = ["frontend/src/floor/travel/travelPlan.ts::reloadTravels"]
+
+[[state_function]]
+model = "front end"
+name = "selection on the floor"
+sentence = "The one thing that is outlined on the floor and has its panel open."
+reads = ["selected thing"]
+code = ["frontend/src/app/App.vue::floorSelection"]
+
+[[state_function]]
+model = "front end"
+name = "work item stands out"
+sentence = "Whether a work item matches every filter; the others are drawn dimmed."
+reads = ["feature filter", "client filter", "team member filter"]
+code = ["frontend/src/floor/dimming.ts::matchesFilters"]
+
+[[state_function]]
+model = "front end"
+name = "open work items counted"
+sentence = "How many open work items match the filters: in all, parked, and off the lines."
+reads = ["feature filter", "client filter", "team member filter"]
+code = ["frontend/src/floor/filteredCounts.ts::openWorkItemCounts"]
+
+[[state_function]]
+model = "front end"
+name = "released work items of the feature"
+sentence = "How many work items of the chosen feature are released, shown on the silo."
+reads = ["feature filter"]
+code = ["frontend/src/app/App.vue::releasedWorkItemCount"]
+
+[[state_function]]
+model = "front end"
+name = "level of detail"
+sentence = "Whether the floor is drawn in full or simplified, by how close the view is."
+reads = ["view"]
+code = ["frontend/src/floor/layout/detailLevel.ts::detailLevel"]
+
+[[state_function]]
+model = "front end"
+name = "thing at a point"
+sentence = "What of the floor is at a point of the drawing, for a tap or the mouse."
+reads = ["view"]
+code = ["frontend/src/floor/layout/hitTest.ts::hitTest"]
+
+[[state_function]]
+model = "front end"
+name = "changes not saved"
+sentence = "Whether the edited configuration differs from the one before editing, or a refused key is left in a field."
+reads = ["edited configuration", "configuration before editing", "refused keys"]
+code = ["frontend/src/configuration/editedConfiguration.ts::hasUnsavedChanges"]
+
+[[state_function]]
+model = "front end"
+name = "faults shown"
+sentence = "The faults found whose field was not changed since, and the reasons of the refused keys."
+reads = ["faults found", "edited configuration", "refused keys"]
+code = [
+  "frontend/src/configuration/editedConfiguration.ts::shownPlacedFaults",
+  "frontend/src/configuration/place/standingFaults.ts::standingFaults",
+]
+
+[[state_function]]
+model = "front end"
+name = "refused key of a field"
+sentence = "The refused key left in a field, or none."
+reads = ["refused keys"]
+code = ["frontend/src/configuration/key/refusedKeysLeftInFields.ts::refusedKeyLeftInField"]
+
+# ---------------------------------------------------------------- front end: invariants
+
+[[invariant]]
+model = "front end"
+name = "at most one thing selected"
+sentence = "Of the station, storage, silo and stray work items that can be selected, at most one is."
+built_from = ["selection on the floor"]
+kept_by = ["tap the floor", "close the panel", "read the floor of the saved configuration"]
+
+[[invariant]]
+model = "front end"
+name = "one refused key per field"
+sentence = "A field has at most one refused key left in it."
+built_from = ["refused key of a field"]
+kept_by = ["open the configuration", "edit a field", "rename a thing"]
+stated_by = ["frontend/src/configuration/key/refusedKeysLeftInFields.test.ts::leaves only the last key refused in a field"]
+
+# ---------------------------------------------------------------- front end: assumptions
+
+[[assumption]]
+model = "front end"
+sentence = "The configuration and the floor that are read together were computed from the same saved configuration."
+
+[[assumption]]
+model = "front end"
+sentence = "The back end is the only judge of a configuration: the few checks made in the page only spare a sending."
