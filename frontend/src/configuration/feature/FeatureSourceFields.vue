@@ -5,9 +5,12 @@ import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 
-const props = defineProps<{ writtenFeatureSource: WrittenFeatureSource }>();
+interface FeatureSourceFieldsProps {
+  writtenFeatureSource: WrittenFeatureSource;
+}
+const props: Readonly<FeatureSourceFieldsProps> = defineProps<FeatureSourceFieldsProps>();
 
-const LABEL_PREFIX_SOURCE = "label_prefix";
+const LABEL_PREFIX_SOURCE: string = "label_prefix";
 const SOURCE_FIELD_CHOICES: FieldChoice[] = [
   { writtenValue: "epic", label: "Epics" },
   { writtenValue: "parent", label: "Parents of work items" },

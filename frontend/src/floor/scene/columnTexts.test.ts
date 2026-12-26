@@ -1,17 +1,20 @@
 // The texts around the columns as they are drawn, wrapped and shrunk: the name and the warning of each station, the name and the last launch or departure
 // of each rocket silo and platform, the name of each line and of its storage. They are measured against what they must not touch.
-import { CanvasTextMetrics, type Container, Text } from "pixi.js";
+import { type Bounds, type Container, type ContainerChild, CanvasTextMetrics, Text } from "pixi.js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Line } from "../../api/generated/Line";
+import type { LineFloor } from "../../api/generated/LineFloor";
 import type { Rocket } from "../../api/generated/Rocket";
 import { closeColumnsFloor } from "../layout/fixtures/closeColumnsFloor";
 import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { groundOf } from "../layout/fixtures/trackSides";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
-import { contains, overlaps, type Rect } from "../layout/geometry";
+import { type Point, type Rect, contains, overlaps } from "../layout/geometry";
+import type { ColumnLayout, SiloLayout, StationLayout } from "../layout/line/lineLayout";
 import { sidesOf } from "../layout/track/trackSide";
 import { Chest } from "./Chest";
-import { sceneWithoutRenderer } from "./fixtures/sceneWithoutRenderer";
+import { type SceneWithoutRenderer, sceneWithoutRenderer } from "./fixtures/sceneWithoutRenderer";
 import { writtenDrawing } from "./fixtures/writtenDrawing";
 import { TILE } from "./floorPalette";
 import { LineName } from "./LineName";
@@ -22,8 +25,8 @@ import { StationBlock } from "./StationBlock";
 import { StorageTank } from "./StorageTank";
 import { TrainPlatform } from "./TrainPlatform";
 
-const DETAILED_PIXELS_PER_TILE = 40;
-const SIMPLIFIED_PIXELS_PER_TILE = 10;
+const DETAILED_PIXELS_PER_TILE: number = 40;
+const SIMPLIFIED_PIXELS_PER_TILE: number = 10;
 
 /** A text or a part of the floor as drawn, in pixels of the floor, whatever the view shows of it. */
 interface DrawnPart {
@@ -31,6 +34,11 @@ interface DrawnPart {
   lineKey: string;
   partName: string;
   rect: Rect;
+}
+
+interface LineNameWithKey {
+  lineKey: string;
+  lineName: Container;
 }
 
 interface DrawnColumns {
@@ -75,10 +83,13 @@ function drawnLinesOf(text: Text): string[] {
   return CanvasTextMetrics.measureText(text.text, text.style).lines;
 }
 
+/** What a floor tells of the last rocket or train of a line. */
+type LastLaunch = Pick<Rocket, "title" | "work_item_count">;
+
 /** Every station has a long name, a closed output gate, and work items lacking what its step requires; the last rocket or train of every line left as given. */
-function withStationTextsAndLastLaunch({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, lastLaunch: Pick<Rocket, "title" | "work_item_count">): FloorConfigurationWithSnapshot {
-  const lines = floorConfiguration.lines.map((line) => ({ ...line, steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer by the client", requires: ["merge_request" as const, "reviewer" as const] })) }));
-  const line_floors = floorSnapshot.line_floors.map((lineFloor) => ({
+function withStationTextsAndLastLaunch({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, lastLaunch: LastLaunch): FloorConfigurationWithSnapshot {
+  const lines: Line[] = floorConfiguration.lines.map((line) => ({ ...line, steps: line.steps.map((step) => ({ ...step, name: "Validation of the answer by the client", requires: ["merge_request" as const, "reviewer" as const] })) }));
+  const line_floors: LineFloor[] = floorSnapshot.line_floors.map((lineFloor) => ({
     ...lineFloor,
     station_floors: lineFloor.station_floors.map((stationFloor) => ({ ...stationFloor, station_state: "blocked" as const, work_item_count_lacking_requirement: 12 })),
     silo: { ...lineFloor.silo, launched_rockets: lineFloor.silo.launched_rockets.map((rocket) => ({ ...rocket, ...lastLaunch })) },
@@ -87,25 +98,25 @@ function withStationTextsAndLastLaunch({ floorConfiguration, floorSnapshot }: Fl
 }
 
 async function drawColumns({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, pixelsPerTile: number): Promise<DrawnColumns> {
-  const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
-  const scene = await sceneWithoutRenderer({ viewSize: { width: 1280, height: 800 }, reducedMotion: true });
+  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+  const scene: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: { width: 1280, height: 800 }, reducedMotion: true });
   scene.floorScene.show(floorLayout, { travels: [], appear: [], vanish: [] });
   scene.floorScene.lookAt(0, 0, pixelsPerTile);
   scene.tick(0);
 
-  const world = scene.stage.children[0]!;
+  const world: ContainerChild = scene.stage.children[0]!;
   const drawnPart = (lineKey: string, partName: string, displayObject: Container): DrawnPart => {
-    const { x, y, width, height } = displayObject.getBounds();
+    const { x, y, width, height }: Bounds = displayObject.getBounds();
     return { lineKey, partName, rect: { x: (x - world.x) / world.scale.x, y: (y - world.y) / world.scale.y, w: width / world.scale.x, h: height / world.scale.y } };
   };
-  const drawnObjects = drawnWithin(scene.stage);
-  const silos = drawnObjects.filter((drawnObject) => drawnObject instanceof RocketSilo || drawnObject instanceof TrainPlatform);
-  const machines = drawnObjects.filter((drawnObject) => drawnObject instanceof Machine);
-  const stationBlocks = drawnObjects.filter((drawnObject) => drawnObject instanceof StationBlock);
-  const chestObjects = drawnObjects.filter((drawnObject) => drawnObject instanceof Chest);
-  const storageTanks = drawnObjects.filter((drawnObject) => drawnObject instanceof StorageTank);
+  const drawnObjects: Container[] = drawnWithin(scene.stage);
+  const silos: (RocketSilo | TrainPlatform)[] = drawnObjects.filter((drawnObject) => drawnObject instanceof RocketSilo || drawnObject instanceof TrainPlatform);
+  const machines: Machine[] = drawnObjects.filter((drawnObject) => drawnObject instanceof Machine);
+  const stationBlocks: StationBlock[] = drawnObjects.filter((drawnObject) => drawnObject instanceof StationBlock);
+  const chestObjects: Chest[] = drawnObjects.filter((drawnObject) => drawnObject instanceof Chest);
+  const storageTanks: StorageTank[] = drawnObjects.filter((drawnObject) => drawnObject instanceof StorageTank);
   // The names of the groups and factories are drawn as those of the lines are: the place tells them apart, the large name being a little raised.
-  const lineNamesWithKey = floorLayout.lineNames.flatMap(({ lineKey, at }) =>
+  const lineNamesWithKey: LineNameWithKey[] = floorLayout.lineNames.flatMap(({ lineKey, at }) =>
     drawnObjects
       .filter((drawnObject) => drawnObject instanceof LineName && drawnObject.x === at.x * TILE && Math.abs(drawnObject.y - at.y * TILE) < TILE / 2)
       .map((lineName) => ({ lineKey, lineName })),
@@ -143,12 +154,13 @@ async function drawColumns({ floorConfiguration, floorSnapshot }: FloorConfigura
   };
 }
 
-const TEXT_FLOORS = {
+const TEXT_FLOORS: Record<string, FloorConfigurationWithSnapshot> = {
   "close columns with long names": closeColumnsFloor(),
   "columns with exits": recordedFloors.columnsWithExits,
   "columns with parked tanks and spilled items": recordedFloors.rocketAndTrainColumns,
 };
-const LAST_LAUNCHES = {
+type LaunchName = "dated" | "dated, with a wide count" | "with a title" | "with a title of one long word" | "with a title of many words";
+const LAST_LAUNCHES: Record<LaunchName, LastLaunch> = {
   dated: { title: "", work_item_count: 0 },
   "dated, with a wide count": { title: "", work_item_count: 1234567 },
   "with a title": { title: "Second sprint of November", work_item_count: 141 },
@@ -156,7 +168,15 @@ const LAST_LAUNCHES = {
   "with a title of many words": { title: "Second sprint of November, for the stabilisation of the client portal and the end of the migration of the billing", work_item_count: 1234567 },
 };
 
-const textCases = Object.entries(TEXT_FLOORS).flatMap(([floorName, floor]) =>
+interface TextCase {
+  floorName: string;
+  floor: FloorConfigurationWithSnapshot;
+  launchName: string;
+  lastLaunch: LastLaunch;
+  pixelsPerTile: number;
+}
+
+const textCases: TextCase[] = Object.entries(TEXT_FLOORS).flatMap(([floorName, floor]) =>
   Object.entries(LAST_LAUNCHES).flatMap(([launchName, lastLaunch]) =>
     [DETAILED_PIXELS_PER_TILE, SIMPLIFIED_PIXELS_PER_TILE].map((pixelsPerTile) => ({ floorName, floor, launchName, lastLaunch, pixelsPerTile })),
   ),
@@ -174,24 +194,24 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
   });
 
   it("no line of a last launch or departure starts with the colon", () => {
-    const drawnLines = drawnColumns.lastLaunchTexts.flatMap(drawnLinesOf);
+    const drawnLines: string[] = drawnColumns.lastLaunchTexts.flatMap(drawnLinesOf);
     expect(drawnLines.filter((drawnLine) => drawnLine.trimStart().startsWith(":"))).toEqual([]);
   });
 
   it("the count of a last launch or departure is on the line of the last word before it", () => {
-    const lastLines = drawnColumns.lastLaunchTexts.map((text) => drawnLinesOf(text).at(-1)!);
+    const lastLines: string[] = drawnColumns.lastLaunchTexts.map((text) => drawnLinesOf(text).at(-1)!);
     expect(lastLines.filter((lastLine) => !/[^\s:]:\s\d+$/.test(lastLine))).toEqual([]);
   });
 
   it("the last launches, the departures and the warnings of the stations break between words only", () => {
-    const { lastLaunchTexts, stationWarningTexts } = drawnColumns;
+    const { lastLaunchTexts, stationWarningTexts }: DrawnColumns = drawnColumns;
     for (const text of [...lastLaunchTexts, ...stationWarningTexts]) {
       expect(drawnLinesOf(text).join(" ")).toBe(text.text);
     }
   });
 
   describe.each(["down", "up"] as const)("of the columns flowing %s", (columnFlow) => {
-    const flowing = (drawnParts: DrawnPart[]) => drawnParts.filter(({ lineKey }) => lineKey.endsWith(`-${columnFlow}`));
+    const flowing = (drawnParts: DrawnPart[]): DrawnPart[] => drawnParts.filter(({ lineKey }) => lineKey.endsWith(`-${columnFlow}`));
 
     /** Of each text, the parts it touches. */
     function touchedParts(texts: DrawnPart[], surroundingParts: DrawnPart[]): string[] {
@@ -204,30 +224,30 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
 
     /** The texts that reach out of the frame of their group or, outside any group, out of the walls of their factory. */
     function textsOutOfFrame(texts: DrawnPart[]): string[] {
-      const { groups, columns, factories } = drawnColumns.floorLayout;
+      const { groups, columns, factories }: FloorLayout = drawnColumns.floorLayout;
       return texts
         .filter(({ lineKey, rect }) => {
-          const column = columns.find((candidate) => candidate.lineKey === lineKey)!;
-          const columnTopPoint = { x: column.x, y: column.top };
-          const frameRect = inPixels([...groups, ...factories].map((framed) => framed.rect).find((candidateRect) => contains(candidateRect, columnTopPoint))!);
+          const column: ColumnLayout = columns.find((candidate) => candidate.lineKey === lineKey)!;
+          const columnTopPoint: Point = { x: column.x, y: column.top };
+          const frameRect: Rect = inPixels([...groups, ...factories].map((framed) => framed.rect).find((candidateRect) => contains(candidateRect, columnTopPoint))!);
           return !contains(frameRect, rect) || !contains(frameRect, { x: rect.x + rect.w, y: rect.y + rect.h });
         })
         .map(({ partName, lineKey }) => `${partName} ${lineKey}`);
     }
 
     it("every text to measure is drawn", () => {
-      const lineCount = new Set(flowing(drawnColumns.silos).map(({ lineKey }) => lineKey)).size;
+      const lineCount: number = new Set(flowing(drawnColumns.silos).map(({ lineKey }) => lineKey)).size;
       expect(lineCount).toBeGreaterThan(0);
       expect(flowing(drawnColumns.siloNames)).toHaveLength(lineCount);
       expect(flowing(drawnColumns.lastLaunches)).toHaveLength(lineCount);
       // One on the detailed floor, one on the simplified one.
       expect(flowing(drawnColumns.lineNames)).toHaveLength(2 * lineCount);
-      const everyText = [...drawnColumns.siloNames, ...drawnColumns.lastLaunches, ...drawnColumns.lineNames, ...drawnColumns.storageNames, ...drawnColumns.exitNames];
+      const everyText: DrawnPart[] = [...drawnColumns.siloNames, ...drawnColumns.lastLaunches, ...drawnColumns.lineNames, ...drawnColumns.storageNames, ...drawnColumns.exitNames];
       expect(everyText.filter(({ rect }) => !(rect.w > 0 && rect.h > 0))).toEqual([]);
     });
 
     it("each station has its name and its warning", () => {
-      const stationCount = flowing(drawnColumns.partsOnGround).filter(({ partName }) => partName === "machine").length;
+      const stationCount: number = flowing(drawnColumns.partsOnGround).filter(({ partName }) => partName === "machine").length;
       expect(stationCount).toBeGreaterThan(0);
       expect(flowing(drawnColumns.stepNames).filter(({ rect }) => rect.w > 0 && rect.h > 0)).toHaveLength(stationCount);
       expect(flowing(drawnColumns.stationWarnings).filter(({ rect }) => rect.w > 0 && rect.h > 0)).toHaveLength(stationCount);
@@ -238,15 +258,15 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
     });
 
     it("the names and the warnings of the stations touch nothing standing on the floor nor any other text", () => {
-      const { stepNames, stationWarnings, partsOnGround, outputGates, silos, chests, exitNames, siloNames, lastLaunches, storageNames } = drawnColumns;
-      const surroundingParts = [...stepNames, ...stationWarnings, ...partsOnGround, ...outputGates, ...silos, ...chests, ...exitNames, ...siloNames, ...lastLaunches, ...storageNames];
+      const { stepNames, stationWarnings, partsOnGround, outputGates, silos, chests, exitNames, siloNames, lastLaunches, storageNames }: DrawnColumns = drawnColumns;
+      const surroundingParts: DrawnPart[] = [...stepNames, ...stationWarnings, ...partsOnGround, ...outputGates, ...silos, ...chests, ...exitNames, ...siloNames, ...lastLaunches, ...storageNames];
       expect(touchedParts(flowing([...stepNames, ...stationWarnings]), surroundingParts)).toEqual([]);
     });
 
     it("the names and the warnings of the stations stay out of the other columns", () => {
-      const { stepNames, stationWarnings, floorLayout } = drawnColumns;
-      const columnGrounds = floorLayout.columns.map(({ lineKey, left, right, top, bottom }) => ({ lineKey, partName: "column", rect: inPixels({ x: left, y: top, w: right - left, h: bottom - top }) }));
-      const touchedColumns = flowing([...stepNames, ...stationWarnings]).flatMap((text) => touchedParts([text], columnGrounds.filter(({ lineKey }) => lineKey !== text.lineKey)));
+      const { stepNames, stationWarnings, floorLayout }: DrawnColumns = drawnColumns;
+      const columnGrounds: DrawnPart[] = floorLayout.columns.map(({ lineKey, left, right, top, bottom }) => ({ lineKey, partName: "column", rect: inPixels({ x: left, y: top, w: right - left, h: bottom - top }) }));
+      const touchedColumns: string[] = flowing([...stepNames, ...stationWarnings]).flatMap((text) => touchedParts([text], columnGrounds.filter(({ lineKey }) => lineKey !== text.lineKey)));
       expect(touchedColumns).toEqual([]);
     });
 
@@ -255,7 +275,7 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
     });
 
     it("the last launches and departures touch no silo, platform, station, exit nor other text", () => {
-      const { silos, stations, chests, exitNames, siloNames, lastLaunches } = drawnColumns;
+      const { silos, stations, chests, exitNames, siloNames, lastLaunches }: DrawnColumns = drawnColumns;
       expect(touchedParts(flowing(lastLaunches), [...silos, ...stations, ...chests, ...exitNames, ...siloNames, ...lastLaunches])).toEqual([]);
     });
 
@@ -268,7 +288,7 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
     });
 
     it("the names of the silos and platforms touch no silo, platform, exit, nor station with its texts", () => {
-      const { silos, stations, chests, exitNames, siloNames } = drawnColumns;
+      const { silos, stations, chests, exitNames, siloNames }: DrawnColumns = drawnColumns;
       expect(touchedParts(flowing(siloNames), [...silos, ...stations, ...chests, ...exitNames, ...siloNames])).toEqual([]);
     });
 
@@ -278,7 +298,7 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
 
     it("the names and the last launches of the silos and platforms stay off the tracks", () => {
       expect(drawnColumns.trackGroundRects.length).toBeGreaterThan(0);
-      const textsOnTrack = flowing([...drawnColumns.siloNames, ...drawnColumns.lastLaunches]).filter(({ rect }) => drawnColumns.trackGroundRects.some((groundRect) => overlaps(groundRect, rect)));
+      const textsOnTrack: DrawnPart[] = flowing([...drawnColumns.siloNames, ...drawnColumns.lastLaunches]).filter(({ rect }) => drawnColumns.trackGroundRects.some((groundRect) => overlaps(groundRect, rect)));
       expect(textsOnTrack).toEqual([]);
     });
 
@@ -287,13 +307,13 @@ describe.each(textCases)("on $floorName, the last launch $launchName, at $pixels
     });
 
     it("no name is written smaller than six tenths of its size", () => {
-      const scales = drawnColumns.writtenNames.map(({ nameText }) => nameText.scale.x);
+      const scales: number[] = drawnColumns.writtenNames.map(({ nameText }) => nameText.scale.x);
       expect(Math.min(...scales)).toBeGreaterThanOrEqual(0.6 - 1e-9);
     });
 
     it("the names of the lines and of their storages touch no name of another column", () => {
-      const names = flowing([...drawnColumns.lineNames, ...drawnColumns.storageNames]);
-      const namesTouchedInOtherColumns = names.flatMap((name) => touchedParts([name], names.filter(({ lineKey }) => lineKey !== name.lineKey)));
+      const names: DrawnPart[] = flowing([...drawnColumns.lineNames, ...drawnColumns.storageNames]);
+      const namesTouchedInOtherColumns: string[] = names.flatMap((name) => touchedParts([name], names.filter(({ lineKey }) => lineKey !== name.lineKey)));
       expect(namesTouchedInOtherColumns).toEqual([]);
     });
   });
@@ -303,7 +323,7 @@ describe("the names of close columns", () => {
   let nameOf: (lineKey: string) => string;
 
   beforeAll(async () => {
-    const { writtenNames } = await drawColumns(closeColumnsFloor(), DETAILED_PIXELS_PER_TILE);
+    const { writtenNames }: DrawnColumns = await drawColumns(closeColumnsFloor(), DETAILED_PIXELS_PER_TILE);
     nameOf = (lineKey) => writtenNames.find((writtenName) => writtenName.lineKey === lineKey)!.nameText.text;
   });
 
@@ -321,8 +341,8 @@ describe("the names of close columns", () => {
 });
 
 describe("the last departure of a train", () => {
-  const departureWritten = async (lastLaunch: Pick<Rocket, "title" | "work_item_count">) => {
-    const { lastLaunchTexts } = await drawColumns(withStationTextsAndLastLaunch(closeColumnsFloor(), lastLaunch), DETAILED_PIXELS_PER_TILE);
+  const departureWritten = async (lastLaunch: LastLaunch): Promise<string[]> => {
+    const { lastLaunchTexts }: DrawnColumns = await drawColumns(withStationTextsAndLastLaunch(closeColumnsFloor(), lastLaunch), DETAILED_PIXELS_PER_TILE);
     return drawnLinesOf(lastLaunchTexts[0]!);
   };
 
@@ -340,19 +360,19 @@ describe("the last departure of a train", () => {
 });
 
 it("a machine drawn on a column, then on a row, is written as one drawn on a row from the start", () => {
-  const { floorConfiguration, floorSnapshot } = withStationTextsAndLastLaunch(recordedFloors.rocketColumnDownAlone, LAST_LAUNCHES.dated);
-  const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
-  const stationLayout = floorLayout.stations[0]!;
-  const movedMachine = new Machine(stationLayout, floorLayout.columns[0]!);
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withStationTextsAndLastLaunch(recordedFloors.rocketColumnDownAlone, LAST_LAUNCHES.dated);
+  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+  const stationLayout: StationLayout = floorLayout.stations[0]!;
+  const movedMachine: Machine = new Machine(stationLayout, floorLayout.columns[0]!);
   movedMachine.update(stationLayout, null);
   expect([...writtenDrawing(movedMachine).values()]).toEqual([...writtenDrawing(new Machine(stationLayout, null)).values()]);
 });
 
 it("a silo drawn on a column, then on a row, is written as one drawn on a row from the start", () => {
-  const { floorConfiguration, floorSnapshot } = recordedFloors.rocketColumnDownAlone;
-  const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
-  const siloLayout = floorLayout.silos[0]!;
-  const movedRocketSilo = new RocketSilo(siloLayout, floorLayout.columns[0]!);
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors.rocketColumnDownAlone;
+  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+  const siloLayout: SiloLayout = floorLayout.silos[0]!;
+  const movedRocketSilo: RocketSilo = new RocketSilo(siloLayout, floorLayout.columns[0]!);
   movedRocketSilo.update(siloLayout, null);
   expect([...writtenDrawing(movedRocketSilo).values()]).toEqual([...writtenDrawing(new RocketSilo(siloLayout, null)).values()]);
 });

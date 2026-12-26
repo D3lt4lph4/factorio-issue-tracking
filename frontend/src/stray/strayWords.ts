@@ -9,7 +9,7 @@ export function spillTitle(lineName: string): string {
 
 /** Why the items lie beside the line, naming the label when the line has a category. */
 export function spillSentence(spilledWorkItemCount: number, category: string | null): string {
-  const label = category ? `the ${category} label` : "this line's category";
+  const label: string = category ? `the ${category} label` : "this line's category";
   return `${spilledWorkItemCount} open, carrying ${label} without a step of the line, or a step of the line without it. The longest untouched first.`;
 }
 

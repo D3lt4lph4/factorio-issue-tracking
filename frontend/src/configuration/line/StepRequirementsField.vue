@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // What a work item must have to be in the step. A requirement that is written but unknown is shown too, to be taken out.
-import { computed } from "vue";
+import { type ComputedRef, type ModelRef, computed } from "vue";
 import type { StepRequirement } from "../../api/generated/StepRequirement";
 import YesNoField from "../field/YesNoField.vue";
 import { type Place, placeElementId } from "../place/place";
@@ -8,12 +8,12 @@ import PlaceFaults from "../place/PlaceFaults.vue";
 import { withToggledRequirement } from "./toggledRequirement";
 
 defineProps<{ place: Place }>();
-const requirements = defineModel<string[]>({ required: true });
+const requirements: ModelRef<string[]> = defineModel<string[]>({ required: true });
 
 const KNOWN_REQUIREMENTS: StepRequirement[] = ["merge_request", "reviewer"];
 const REQUIREMENT_LABELS: Record<string, string> = { merge_request: "Merge request", reviewer: "Reviewer" };
 
-const shownRequirements = computed(() => [...new Set<string>([...KNOWN_REQUIREMENTS, ...requirements.value])]);
+const shownRequirements: ComputedRef<string[]> = computed(() => [...new Set<string>([...KNOWN_REQUIREMENTS, ...requirements.value])]);
 </script>
 
 <template>

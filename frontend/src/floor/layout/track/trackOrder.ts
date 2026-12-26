@@ -1,4 +1,5 @@
 // The order of the tracks inside each factory: which of its tracks may lead to which of the factories it is linked to.
+import type { Zone } from "../../../api/generated/Zone";
 import { compareColumnThenRow, compareRowThenColumn } from "../zone/zoneOrder";
 import type { TrackedFactory } from "./gate";
 
@@ -16,8 +17,8 @@ export interface FactoryLink {
  * they lead to: from top to bottom in a train station, from left to right in a yard.
  */
 export function linksInZoneOrder(trackedFactories: TrackedFactory[], linkedFactoryKeyPairs: [string, string][]): FactoryLink[] {
-  const trackedFactoryOf = (factoryKey: string) => trackedFactories.find((trackedFactory) => trackedFactory.factoryKey === factoryKey)!;
-  const factoryPairs = linkedFactoryKeyPairs.map(([firstFactoryKey, secondFactoryKey]): [TrackedFactory, TrackedFactory] => [
+  const trackedFactoryOf = (factoryKey: string): TrackedFactory => trackedFactories.find((trackedFactory) => trackedFactory.factoryKey === factoryKey)!;
+  const factoryPairs: [TrackedFactory, TrackedFactory][] = linkedFactoryKeyPairs.map(([firstFactoryKey, secondFactoryKey]): [TrackedFactory, TrackedFactory] => [
     trackedFactoryOf(firstFactoryKey),
     trackedFactoryOf(secondFactoryKey),
   ]);
@@ -30,8 +31,8 @@ export function linksInZoneOrder(trackedFactories: TrackedFactory[], linkedFacto
 }
 
 function trackPositionTo(linkedTrackedFactory: TrackedFactory, trackedFactory: TrackedFactory, factoryPairs: [TrackedFactory, TrackedFactory][]): number {
-  const compareZones = trackedFactory.tracksInsideFactory.direction === "level" ? compareRowThenColumn : compareColumnThenRow;
-  const linkedTrackedFactories = factoryPairs
+  const compareZones: (zone: Zone, otherZone: Zone) => number = trackedFactory.tracksInsideFactory.direction === "level" ? compareRowThenColumn : compareColumnThenRow;
+  const linkedTrackedFactories: TrackedFactory[] = factoryPairs
     .filter((factoryPair) => factoryPair.includes(trackedFactory))
     .map(([factory, nextFactory]) => (factory === trackedFactory ? nextFactory : factory))
     .sort(({ zone }, { zone: otherZone }) => compareZones(zone, otherZone));
@@ -43,9 +44,9 @@ function trackPositionTo(linkedTrackedFactory: TrackedFactory, trackedFactory: T
  * it is the track that `reachingFactoryLink`, the link of the track before it, leaves free.
  */
 export function linksOfNextTrack(nextFactoryLink: FactoryLink, reachingFactoryLink: FactoryLink | undefined): FactoryLink[] {
-  const trackPositionInFirst = reachingFactoryLink ? otherTrackPosition(reachingFactoryLink.trackPositionInSecond) : nextFactoryLink.trackPositionInFirst;
-  const factoryLink = { ...nextFactoryLink, trackPositionInFirst };
-  const isLastFactoryOfChain = nextFactoryLink.secondTrackedFactory.tracksInsideFactory.centreLinePositions.length === 1;
+  const trackPositionInFirst: number = reachingFactoryLink ? otherTrackPosition(reachingFactoryLink.trackPositionInSecond) : nextFactoryLink.trackPositionInFirst;
+  const factoryLink: FactoryLink = { ...nextFactoryLink, trackPositionInFirst };
+  const isLastFactoryOfChain: boolean = nextFactoryLink.secondTrackedFactory.tracksInsideFactory.centreLinePositions.length === 1;
   return isLastFactoryOfChain ? [factoryLink] : [factoryLink, { ...factoryLink, trackPositionInSecond: otherTrackPosition(factoryLink.trackPositionInSecond) }];
 }
 

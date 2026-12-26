@@ -12,7 +12,7 @@ export interface OreLayout {
 
 /** It grows with the square root of the count, so the area follows the count. */
 function orePatchSide(workItemCount: number): number {
-  const wantedSide = ORE_SIDE_BEFORE_GROWTH + Math.sqrt(workItemCount) / ORE_COUNT_ROOT_PER_TILE;
+  const wantedSide: number = ORE_SIDE_BEFORE_GROWTH + Math.sqrt(workItemCount) / ORE_COUNT_ROOT_PER_TILE;
   return Math.min(ORE_MAX_SIDE, Math.max(ORE_MIN_SIDE, wantedSide));
 }
 
@@ -24,9 +24,9 @@ export function orePatchesHeight(orePatches: OrePatch[]): number {
 /** The patches in their order, stacked on the strip left of the lines, whose top left corner is given. */
 export function layOrePatches(orePatches: OrePatch[], stripTopLeftPoint: Point): OreLayout[] {
   const oreLayouts: OreLayout[] = [];
-  let patchTop = stripTopLeftPoint.y + ORE_NAME_ROOM_HEIGHT;
+  let patchTop: number = stripTopLeftPoint.y + ORE_NAME_ROOM_HEIGHT;
   for (const orePatch of orePatches) {
-    const side = orePatchSide(orePatch.work_item_count);
+    const side: number = orePatchSide(orePatch.work_item_count);
     oreLayouts.push({ patch: orePatch, rect: { x: stripTopLeftPoint.x, y: patchTop, w: side, h: side } });
     patchTop += side + ORE_NAME_ROOM_HEIGHT;
   }

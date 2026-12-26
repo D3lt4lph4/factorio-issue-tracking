@@ -4,7 +4,7 @@ import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, typ
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
 function columnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
-  const keyOf = (name: string) => `${name}-${columnFlow}`;
+  const keyOf = (name: string): string => `${name}-${columnFlow}`;
   return [
     {
       key: keyOf("claims"),

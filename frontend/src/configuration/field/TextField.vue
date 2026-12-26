@@ -1,13 +1,21 @@
 <script setup lang="ts">
 // A text. An `optional` one left empty is not written at all.
+import type { ModelRef } from "vue";
 import type { Place } from "../place/place";
 import FieldFrame from "./FieldFrame.vue";
 
-const props = defineProps<{ label: string; hint?: string; place: Place; placeholder?: string; optional?: boolean }>();
-const text = defineModel<string>();
+interface TextFieldProps {
+  label: string;
+  hint?: string;
+  place: Place;
+  placeholder?: string;
+  optional?: boolean;
+}
+const props: Readonly<TextFieldProps> = defineProps<TextFieldProps>();
+const text: ModelRef<string | undefined> = defineModel<string>();
 
 function takeTypedText(typingEvent: Event): void {
-  const typedText = (typingEvent.target as HTMLInputElement).value;
+  const typedText: string = (typingEvent.target as HTMLInputElement).value;
   text.value = props.optional && typedText === "" ? undefined : typedText;
 }
 </script>

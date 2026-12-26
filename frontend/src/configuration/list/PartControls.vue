@@ -1,7 +1,14 @@
 <script setup lang="ts">
 // The controls that move one thing of a list and, when `removable`, take it out. Without a neighbour on a side, it cannot move there.
 defineProps<{ partName: string; canMoveUp: boolean; canMoveDown: boolean; removable?: boolean }>();
-const emit = defineEmits<{ moveUp: []; moveDown: []; remove: [] }>();
+import type { EmitFn } from "vue";
+
+interface PartControlsEvents {
+  moveUp: [];
+  moveDown: [];
+  remove: [];
+}
+const emit: EmitFn<PartControlsEvents> = defineEmits<PartControlsEvents>();
 </script>
 
 <template>

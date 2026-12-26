@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // The team member filter: everyone, or one of the assignees and reviewers seen on the floor.
-import { computed } from "vue";
+import { type ComputedRef, type WritableComputedRef, computed } from "vue";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { selectedTeamMember } from "./selectedTeamMember";
 import { teamMembers } from "./teamMembers";
 
-const props = defineProps<{ floorSnapshot: FloorSnapshot }>();
-const members = computed(() => teamMembers(props.floorSnapshot));
+interface TeamFilterProps {
+  floorSnapshot: FloorSnapshot;
+}
+const props: Readonly<TeamFilterProps> = defineProps<TeamFilterProps>();
+const members: ComputedRef<string[]> = computed(() => teamMembers(props.floorSnapshot));
 
-const teamMemberOptionValue = computed({
+const teamMemberOptionValue: WritableComputedRef<string> = computed({
   get: () => selectedTeamMember.value ?? "",
   set: (optionValue: string) => {
     selectedTeamMember.value = optionValue === "" ? null : optionValue;

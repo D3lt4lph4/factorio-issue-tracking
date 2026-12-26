@@ -4,6 +4,9 @@ import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import type { Line } from "../api/generated/Line";
+import type { LineFloor } from "../api/generated/LineFloor";
+import type { StationFloor } from "../api/generated/StationFloor";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
@@ -35,8 +38,8 @@ function strayWorkItem(id: number, { projectPath, assignees = [], labels = [] }:
 
 /** The sample configuration with two clients, a parked tank on the development line, the ore, and a support line that ships by train from a factory of its own. */
 function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
-  const floorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
-  const developmentLine = floorConfiguration.lines[3]!;
+  const floorConfiguration: FloorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
+  const developmentLine: Line = floorConfiguration.lines[3]!;
   developmentLine.parked = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.category = "cat::dev";
   floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: "down" });
@@ -60,13 +63,13 @@ function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
 
 /** The sample floor, at most three work items a place, with spilled and parked items, ore, a loading rocket and a loading train. */
 function floorWithEveryKindOfPlace(): FloorSnapshot {
-  const floorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
+  const floorSnapshot: FloorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
   for (const lineFloor of floorSnapshot.line_floors) {
     for (const stationFloor of lineFloor.station_floors) {
       stationFloor.floor_work_items = stationFloor.floor_work_items.slice(0, 3);
     }
   }
-  const developmentLineFloor = floorSnapshot.line_floors[3]!;
+  const developmentLineFloor: LineFloor = floorSnapshot.line_floors[3]!;
   developmentLineFloor.storage_floor!.stored_work_items = developmentLineFloor.storage_floor!.stored_work_items.slice(0, 3);
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "north";
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.feature_ids = [];
@@ -115,13 +118,13 @@ function floorWithEveryKindOfPlace(): FloorSnapshot {
 
 /** The HTML of the first `tag` of the page, one tag a line, without the attributes Vue adds for scoped styles. */
 async function renderedPart(tag: "aside" | "header" | 'ul class="station-list"' | 'p class="open-summary"'): Promise<string | null> {
-  const pageHtml = await renderToString(createSSRApp(App));
-  const tagName = tag.split(" ")[0]!;
-  const startIndex = pageHtml.search(new RegExp(`<${tag}`));
+  const pageHtml: string = await renderToString(createSSRApp(App));
+  const tagName: string = tag.split(" ")[0]!;
+  const startIndex: number = pageHtml.search(new RegExp(`<${tag}`));
   if (startIndex === -1) {
     return null;
   }
-  const endIndex = pageHtml.indexOf(`</${tagName}>`, startIndex) + `</${tagName}>`.length;
+  const endIndex: number = pageHtml.indexOf(`</${tagName}>`, startIndex) + `</${tagName}>`.length;
   return pageHtml.slice(startIndex, endIndex).replaceAll(/ data-v-[0-9a-f]+/g, "").replaceAll("><", ">\n<");
 }
 
@@ -177,7 +180,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("shows a bottleneck with its work items, highlighting the tapped one", async () => {
-    const tappedWorkItemId = floorWithEveryKindOfPlace().line_floors[3]!.station_floors[1]!.floor_work_items[0]!.work_item_id;
+    const tappedWorkItemId: number = floorWithEveryKindOfPlace().line_floors[3]!.station_floors[1]!.floor_work_items[0]!.work_item_id;
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: tappedWorkItemId };
     expect(await renderedPanel()).toMatchSnapshot();
   });
@@ -189,7 +192,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("names the storage before an idle first station", async () => {
-    const stationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[0]!;
+    const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[0]!;
     stationFloor.station_state = "idle";
     stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::doing", workItemId: null };
@@ -197,7 +200,7 @@ describe("the panel beside the floor", () => {
   });
 
   it("gives an idle station that is not the first of its line no storage", async () => {
-    const stationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[1]!;
+    const stationFloor: StationFloor = loadedFloorSnapshot.value!.line_floors[3]!.station_floors[1]!;
     stationFloor.station_state = "idle";
     stationFloor.floor_work_items = [];
     selectedStation.value = { lineKey: "development", stepLabel: "dev::review", workItemId: null };

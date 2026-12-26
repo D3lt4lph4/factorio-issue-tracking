@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The client filter: every work item, those of any client, or those of one client of the configuration.
-import { computed } from "vue";
+import { type WritableComputedRef, computed } from "vue";
 import type { Client } from "../api/generated/Client";
 import { clientChoiceOf, optionValueOf } from "./clientOption";
 import { selectedClient } from "./selectedClient";
 
 defineProps<{ clients: Client[] }>();
 
-const clientOptionValue = computed({
+const clientOptionValue: WritableComputedRef<string> = computed({
   get: () => optionValueOf(selectedClient.value),
   set: (optionValue: string) => {
     selectedClient.value = clientChoiceOf(optionValue);

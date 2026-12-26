@@ -15,62 +15,62 @@ import { shrinkToWidth } from "./shrinkToWidth";
 import { lastLaunchText, writeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 /** The pad is drawn at the large silo's size, then scaled to the layout's. */
-const SIDE = SILO_SIZE * TILE;
+const SIDE: number = SILO_SIZE * TILE;
 
-const PAD_CORNER_RADIUS = 8;
-const PAD_TRIM_THICKNESS = 4;
-const PAD_INNER_CORNER_RADIUS = 5;
-const PAD_BOLT_INSET_WIDTH = 9;
-const PAD_BOLT_RADIUS = 2.2;
+const PAD_CORNER_RADIUS: number = 8;
+const PAD_TRIM_THICKNESS: number = 4;
+const PAD_INNER_CORNER_RADIUS: number = 5;
+const PAD_BOLT_INSET_WIDTH: number = 9;
+const PAD_BOLT_RADIUS: number = 2.2;
 
-const PIT_X = 8;
-const PIT_WIDTH = 34;
-const PIT_INSET_HEIGHT = 14;
-const PIT_CORNER_RADIUS = 4;
-const PIT_TRIM_THICKNESS = 3;
-const PIT_TRIM_CORNER_RADIUS = 6;
+const PIT_X: number = 8;
+const PIT_WIDTH: number = 34;
+const PIT_INSET_HEIGHT: number = 14;
+const PIT_CORNER_RADIUS: number = 4;
+const PIT_TRIM_THICKNESS: number = 3;
+const PIT_TRIM_CORNER_RADIUS: number = 6;
 
-const ROCKET_GAP_BELOW = 8;
-const ROCKET_GAP_ABOVE = 10;
+const ROCKET_GAP_BELOW: number = 8;
+const ROCKET_GAP_ABOVE: number = 10;
 /** Both offsets are from the rocket's upright axis. */
-const FIN_TIP_OFFSET_X = 13;
-const FIN_ROOT_OFFSET_X = 6;
-const FIN_HEIGHT = 22;
-const BODY_WIDTH = 14;
-const BODY_OFFSET_BELOW_TIP = 12;
-const BODY_CORNER_RADIUS = 3;
-const NOSE_HEIGHT = 14;
-const BAND_OFFSET_ABOVE_BASE = 14;
-const BAND_THICKNESS = 3;
-const PORTHOLE_OFFSET_BELOW_TIP = 24;
-const PORTHOLE_RADIUS = 3;
-const BODY_SHADE_OFFSET_X = 3;
-const BODY_SHADE_OFFSET_BELOW_TIP = 14;
-const BODY_SHADE_WIDTH = 2;
-const BODY_SHADE_GAP_ABOVE_BASE = 2;
-const BODY_SHADE_OPACITY = 0.18;
+const FIN_TIP_OFFSET_X: number = 13;
+const FIN_ROOT_OFFSET_X: number = 6;
+const FIN_HEIGHT: number = 22;
+const BODY_WIDTH: number = 14;
+const BODY_OFFSET_BELOW_TIP: number = 12;
+const BODY_CORNER_RADIUS: number = 3;
+const NOSE_HEIGHT: number = 14;
+const BAND_OFFSET_ABOVE_BASE: number = 14;
+const BAND_THICKNESS: number = 3;
+const PORTHOLE_OFFSET_BELOW_TIP: number = 24;
+const PORTHOLE_RADIUS: number = 3;
+const BODY_SHADE_OFFSET_X: number = 3;
+const BODY_SHADE_OFFSET_BELOW_TIP: number = 14;
+const BODY_SHADE_WIDTH: number = 2;
+const BODY_SHADE_GAP_ABOVE_BASE: number = 2;
+const BODY_SHADE_OPACITY: number = 0.18;
 
 /** Moves the count and the caption right of the middle of the room beside the pit. */
-const TEXT_OFFSET_X = 2;
-const COUNT_POSITION_SHARE = 0.46;
+const TEXT_OFFSET_X: number = 2;
+const COUNT_POSITION_SHARE: number = 0.46;
 /** The room kept free beside the text, both sides together. */
-const COUNT_SIDE_GAPS_WIDTH = 14;
-const CAPTION_SIDE_GAPS_WIDTH = 12;
+const COUNT_SIDE_GAPS_WIDTH: number = 14;
+const CAPTION_SIDE_GAPS_WIDTH: number = 12;
 
-const LAUNCH_OFFSET_X = 1;
-const LAUNCH_GAP_BELOW_PAD = 10;
+const LAUNCH_OFFSET_X: number = 1;
+const LAUNCH_GAP_BELOW_PAD: number = 10;
 
-const OUTLINE_CORNER_RADIUS = 12;
+const OUTLINE_CORNER_RADIUS: number = 12;
 
 export class RocketSilo extends Container {
-  private readonly pad = new Graphics();
+  private readonly pad: Graphics = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
   private matchedCount: number | null = null;
   private readonly captionText: Text;
   private readonly launchText: Text;
-  private readonly outline = new Graphics();
-  private readonly hoverOutline = new Graphics();
+  private readonly outline: Graphics = new Graphics();
+  private readonly hoverOutline: Graphics = new Graphics();
   private featureCount: number | null = null;
   layout!: SiloLayout;
 
@@ -89,15 +89,15 @@ export class RocketSilo extends Container {
   /** `columnLayout` is that of the line of the silo; null when the line is a row. */
   update(siloLayout: SiloLayout, columnLayout: ColumnLayout | null): void {
     this.layout = siloLayout;
-    const { rect, silo } = siloLayout;
-    const width = SIDE;
-    const height = SIDE;
+    const { rect, silo }: SiloLayout = siloLayout;
+    const width: number = SIDE;
+    const height: number = SIDE;
     this.position.set(rect.x * TILE, rect.y * TILE);
     this.scale.set(rect.w / SILO_SIZE);
     this.nameText.visible = !siloLayout.small;
     this.launchText.visible = !siloLayout.small;
 
-    const g = this.pad.clear();
+    const g: Graphics = this.pad.clear();
     castTallShadow(g, { width, height, cornerRadius: PAD_CORNER_RADIUS });
     g.roundRect(0, 0, width, height, PAD_CORNER_RADIUS).fill(siloColour.trim);
     g.roundRect(
@@ -115,8 +115,8 @@ export class RocketSilo extends Container {
     ] as const) {
       g.circle(x, y, PAD_BOLT_RADIUS).fill(siloColour.trim);
     }
-    const pitTop = PIT_INSET_HEIGHT;
-    const pitHeight = height - 2 * PIT_INSET_HEIGHT;
+    const pitTop: number = PIT_INSET_HEIGHT;
+    const pitHeight: number = height - 2 * PIT_INSET_HEIGHT;
     g.roundRect(
       PIT_X - PIT_TRIM_THICKNESS,
       pitTop - PIT_TRIM_THICKNESS,
@@ -126,9 +126,9 @@ export class RocketSilo extends Container {
     ).fill(siloColour.trim);
     g.roundRect(PIT_X, pitTop, PIT_WIDTH, pitHeight, PIT_CORNER_RADIUS).fill(siloColour.pit);
     if (silo.loading_rocket) {
-      const centre = PIT_X + PIT_WIDTH / 2;
-      const baseY = pitTop + pitHeight - ROCKET_GAP_BELOW;
-      const top = pitTop + ROCKET_GAP_ABOVE;
+      const centre: number = PIT_X + PIT_WIDTH / 2;
+      const baseY: number = pitTop + pitHeight - ROCKET_GAP_BELOW;
+      const top: number = pitTop + ROCKET_GAP_ABOVE;
       g.poly([centre - FIN_TIP_OFFSET_X, baseY, centre - FIN_ROOT_OFFSET_X, baseY - FIN_HEIGHT, centre - FIN_ROOT_OFFSET_X, baseY]).fill(siloColour.fin);
       g.poly([centre + FIN_TIP_OFFSET_X, baseY, centre + FIN_ROOT_OFFSET_X, baseY - FIN_HEIGHT, centre + FIN_ROOT_OFFSET_X, baseY]).fill(siloColour.fin);
       g.roundRect(centre - BODY_WIDTH / 2, top + BODY_OFFSET_BELOW_TIP, BODY_WIDTH, baseY - top - BODY_OFFSET_BELOW_TIP, BODY_CORNER_RADIUS).fill(
@@ -145,7 +145,7 @@ export class RocketSilo extends Container {
       ).fill({ color: shadeColour, alpha: BODY_SHADE_OPACITY });
     }
 
-    const textX = (PIT_X + PIT_WIDTH + width) / 2 + TEXT_OFFSET_X;
+    const textX: number = (PIT_X + PIT_WIDTH + width) / 2 + TEXT_OFFSET_X;
     this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
     this.captionText.position.set(textX, height * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
@@ -185,9 +185,9 @@ export class RocketSilo extends Container {
   }
 
   private writeCount(): void {
-    const { silo, released } = this.layout;
-    let count = released;
-    let caption = "released";
+    const { silo, released }: SiloLayout = this.layout;
+    let count: number = released;
+    let caption: string = "released";
     if (this.featureCount !== null) {
       count = this.featureCount;
       caption = "released of this feature";

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { Point } from "../layout/geometry";
 import { pathLength, pointAlong } from "./pathPoint";
 
-const path = [
+const path: Point[] = [
   { x: 0, y: 0 },
   { x: 3, y: 0 },
   { x: 3, y: 4 },
@@ -13,7 +14,7 @@ describe("pathPoint", () => {
   });
 
   describe("the point along a path", () => {
-    const out = { x: -1, y: -1 };
+    const out: Point = { x: -1, y: -1 };
 
     it("is written into the given point", () => {
       expect(pointAlong(path, 1.5, out)).toBe(out);

@@ -1,25 +1,44 @@
 <script setup lang="ts">
 // The cards of the features, and a last one for the open work items belonging to no feature. Tapping a card selects or clears it.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
+import type { Line } from "../api/generated/Line";
 import { configuredLine } from "../floor/configuredLine";
 import { cardProgress } from "./featureCounts";
 import { featureLink } from "./featureLink";
 import { featureStateWords } from "./featureStateWords";
 import { selectedFeature, toggleFeature } from "./selectedFeature";
 
-const props = defineProps<{ floorConfiguration: FloorConfiguration; featureProgresses: FeatureProgress[]; openWorkItemCountWithoutFeature: number }>();
+interface FeatureCardsProps {
+  floorConfiguration: FloorConfiguration;
+  featureProgresses: FeatureProgress[];
+  openWorkItemCountWithoutFeature: number;
+}
+const props: Readonly<FeatureCardsProps> = defineProps<FeatureCardsProps>();
 
 function stepName(lineKey: string, stepLabel: string): string {
-  const line = configuredLine(props.floorConfiguration, lineKey);
+  const line: Line | undefined = configuredLine(props.floorConfiguration, lineKey);
   return line?.steps.find((step) => step.label === stepLabel)?.name ?? stepLabel;
 }
 
-const cards = computed(() =>
+/** A feature as its card shows it. */
+interface FeatureCard {
+  id: number;
+  title: string;
+  link: string | null;
+  progress: string;
+  releasedPercentage: number;
+  stateWords: string;
+  stuck: boolean;
+  /** It has no work item, open or released. */
+  empty: boolean;
+}
+
+const cards: ComputedRef<FeatureCard[]> = computed(() =>
   props.featureProgresses.map((featureProgress) => {
-    const workItemCount = featureProgress.released_work_item_count + featureProgress.open_work_item_count;
-    const stuckStepName = featureProgress.stuck_at ? stepName(featureProgress.stuck_at.line_key, featureProgress.stuck_at.step_label) : null;
+    const workItemCount: number = featureProgress.released_work_item_count + featureProgress.open_work_item_count;
+    const stuckStepName: string | null = featureProgress.stuck_at ? stepName(featureProgress.stuck_at.line_key, featureProgress.stuck_at.step_label) : null;
     return {
       id: featureProgress.feature_id,
       title: featureProgress.title,

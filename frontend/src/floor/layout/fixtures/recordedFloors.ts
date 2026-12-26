@@ -9,9 +9,24 @@ import sampleFloor from "./sampleFloor.json";
 import { rocketAndTrainColumnsFloor, rocketColumnAloneFloor, rocketColumnsLinkedFloor } from "./rocketColumnsFloors";
 import { stressSnapshot } from "./stressSnapshot";
 
-const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
+const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 
-export const recordedFloors = {
+/** Each names the files holding what was recorded of the floor. */
+export type RecordedFloorName =
+  | "sample"
+  | "stress"
+  | "threeFactories"
+  | "mainAndColumnsDown"
+  | "mainAndColumnsUp"
+  | "columnsDownAndUp"
+  | "columnsDownOnly"
+  | "columnsWithExits"
+  | "rocketColumnDownAlone"
+  | "rocketColumnUpAlone"
+  | "rocketAndTrainColumns"
+  | "rocketColumnsLinked";
+
+export const recordedFloors: Record<RecordedFloorName, FloorConfigurationWithSnapshot> = {
   sample: { floorConfiguration, floorSnapshot: sampleFloor as FloorSnapshot },
   stress: { floorConfiguration, floorSnapshot: stressSnapshot(floorConfiguration) },
   threeFactories: everyPartFloor({ mainFactory: "withOre", columnsDown: true, columnsUp: true }),
@@ -24,4 +39,4 @@ export const recordedFloors = {
   rocketColumnUpAlone: rocketColumnAloneFloor("up"),
   rocketAndTrainColumns: rocketAndTrainColumnsFloor(),
   rocketColumnsLinked: rocketColumnsLinkedFloor(),
-} satisfies Record<string, FloorConfigurationWithSnapshot>;
+};

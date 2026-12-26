@@ -1,17 +1,17 @@
 // The latest sync run and the last succeeded one as the back end reports them, the message to show when a run cannot start or failed, and the polling while a run is running.
-import { ref } from "vue";
+import { type Ref, ref } from "vue";
 import { fetchSyncStatus, startSync } from "../api/sync";
 import type { SyncRun } from "../api/generated/SyncRun";
 import type { SyncStatus } from "../api/generated/SyncStatus";
 import { errorMessage } from "../errorMessage";
 
-export const latestSyncRun = ref<SyncRun | null>(null);
+export const latestSyncRun: Ref<SyncRun | null> = ref(null);
 /** When the last succeeded run ended, even when a later run failed. */
-export const lastSucceededAt = ref<string | null>(null);
+export const lastSucceededAt: Ref<string | null> = ref(null);
 /** The back end's words when a run could not start or failed. */
-export const syncProblem = ref<string | null>(null);
+export const syncProblem: Ref<string | null> = ref(null);
 
-const POLL_MS = 2000;
+const POLL_MS: number = 2000;
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
 function rememberStatus(syncStatus: SyncStatus): void {

@@ -11,9 +11,9 @@ import { routeLength, routesOfLink, type TrackRoute } from "./trackRoute";
  * way without a crossing. Of 1116 made-up floors of two to five factories, 8 leave 6 floors with a crossing, 4 leave 8 and 16 leave 4; the time
  * taken grows with it.
  */
-const KEPT_CHOICE_COUNT = 8;
+const KEPT_CHOICE_COUNT: number = 8;
 /** Carried on in a second search, made only when the first leaves a track crossing itself or the other track of a factory: 3 of 2000 larger floors. */
-const KEPT_CHOICE_COUNT_WHEN_CROSSING = 32;
+const KEPT_CHOICE_COUNT_WHEN_CROSSING: number = 32;
 
 /** A route for each of the first tracks of the chain. */
 interface RouteChoice {
@@ -31,8 +31,8 @@ const NOTHING_CHOSEN: RouteChoice = { trackRoutes: [], trackCrossingCounts: { cr
  * The routes are chosen track by track along the chain, always from the best few choices for the tracks before.
  */
 export function routeTracks(trackedFactories: TrackedFactory[], linkedFactoryKeyPairs: [string, string][]): TrackRoute[] {
-  const factoryLinks = linksInZoneOrder(trackedFactories, linkedFactoryKeyPairs);
-  const routeChoice = bestRouteChoice(factoryLinks, { trackedFactories, keptChoiceCount: KEPT_CHOICE_COUNT });
+  const factoryLinks: FactoryLink[] = linksInZoneOrder(trackedFactories, linkedFactoryKeyPairs);
+  const routeChoice: RouteChoice = bestRouteChoice(factoryLinks, { trackedFactories, keptChoiceCount: KEPT_CHOICE_COUNT });
   if (routeChoice.trackCrossingCounts.crossingCountWithinFactories === 0) {
     return routeChoice.trackRoutes;
   }
@@ -40,10 +40,10 @@ export function routeTracks(trackedFactories: TrackedFactory[], linkedFactoryKey
 }
 
 function bestRouteChoice(factoryLinks: FactoryLink[], { trackedFactories, keptChoiceCount }: { trackedFactories: TrackedFactory[]; keptChoiceCount: number }): RouteChoice {
-  const zoneGrid = layZoneGrid(trackedFactories, NO_LANES);
-  const bestRouteChoices = factoryLinks.reduce(
+  const zoneGrid: ZoneGrid = layZoneGrid(trackedFactories, NO_LANES);
+  const bestRouteChoices: RouteChoice[] = factoryLinks.reduce(
     (routeChoices, factoryLink) => {
-      const continuedRouteChoices = routeChoices.flatMap((routeChoice) => continuationsOf(routeChoice, factoryLink, zoneGrid));
+      const continuedRouteChoices: RouteChoice[] = routeChoices.flatMap((routeChoice) => continuationsOf(routeChoice, factoryLink, zoneGrid));
       return bestOf(continuedRouteChoices, { trackedFactories, keptChoiceCount });
     },
     [NOTHING_CHOSEN],
@@ -65,11 +65,11 @@ function continuationsOf({ trackRoutes, trackCrossingCounts, totalLength }: Rout
 function bestOf(routeChoices: RouteChoice[], { trackedFactories, keptChoiceCount }: { trackedFactories: TrackedFactory[]; keptChoiceCount: number }): RouteChoice[] {
   let bestRouteChoices: RouteChoice[] = [];
   for (const routeChoice of [...routeChoices].sort(compareChoices)) {
-    const worstKeptRouteChoice = bestRouteChoices[keptChoiceCount - 1];
+    const worstKeptRouteChoice: RouteChoice | undefined = bestRouteChoices[keptChoiceCount - 1];
     if (worstKeptRouteChoice && compareChoices(worstKeptRouteChoice, routeChoice) <= 0) {
       break;
     }
-    const trackCrossingCounts = countTrackCrossings(layTracks(routeChoice.trackRoutes, trackedFactories).trackLayouts);
+    const trackCrossingCounts: TrackCrossingCounts = countTrackCrossings(layTracks(routeChoice.trackRoutes, trackedFactories).trackLayouts);
     bestRouteChoices = [...bestRouteChoices, { ...routeChoice, trackCrossingCounts }].sort(compareChoices).slice(0, keptChoiceCount);
   }
   return bestRouteChoices;
@@ -77,8 +77,8 @@ function bestOf(routeChoices: RouteChoice[], { trackedFactories, keptChoiceCount
 
 /** For sorting: negative when the first choice is the better one. Equal choices keep their order, so the same configuration always gives the same tracks. */
 function compareChoices(routeChoice: RouteChoice, otherRouteChoice: RouteChoice): number {
-  const { crossingCountWithinFactories, crossingCountBetweenFactories } = routeChoice.trackCrossingCounts;
-  const otherTrackCrossingCounts = otherRouteChoice.trackCrossingCounts;
+  const { crossingCountWithinFactories, crossingCountBetweenFactories }: TrackCrossingCounts = routeChoice.trackCrossingCounts;
+  const otherTrackCrossingCounts: TrackCrossingCounts = otherRouteChoice.trackCrossingCounts;
   if (crossingCountWithinFactories !== otherTrackCrossingCounts.crossingCountWithinFactories) {
     return crossingCountWithinFactories - otherTrackCrossingCounts.crossingCountWithinFactories;
   }

@@ -2,7 +2,7 @@ import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloor
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import { standsInFactory } from "./factoryLines";
 
-const FLOWS_OF_COLUMNS = ["down", "up"];
+const FLOWS_OF_COLUMNS: string[] = ["down", "up"];
 
 /** Whether the factory the line names is one of columns; a line in no factory stands in none. */
 export function standsInFactoryOfColumns(writtenFloorConfiguration: WrittenFloorConfiguration, writtenLine: WrittenLine): boolean {

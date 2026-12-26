@@ -6,11 +6,11 @@ import { floorText } from "./floorText";
 import { textColour, TILE } from "./floorPalette";
 
 /** A name written larger than this is a large one: brighter, and raised. In world pixels. */
-const LARGEST_SMALL_NAME_SIZE = 20;
+const LARGEST_SMALL_NAME_SIZE: number = 20;
 /** In tiles. */
-const LARGE_NAME_RAISED_HEIGHT = 0.25;
+const LARGE_NAME_RAISED_HEIGHT: number = 0.25;
 /** The space between two letters is the size of the text divided by this. */
-const TEXT_SIZE_PER_LETTER_SPACING = 12;
+const TEXT_SIZE_PER_LETTER_SPACING: number = 12;
 
 export class LineName extends Container {
   private readonly text: Text;

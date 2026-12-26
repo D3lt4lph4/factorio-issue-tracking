@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { cardProgress, openWorkItemCountWithoutFeature } from "./featureCounts";
@@ -20,14 +21,14 @@ function strayWorkItem(id: number, features: number[]): StrayWorkItem {
 
 describe("cardProgress", () => {
   it("gives the open work items of the feature, then the released ones out of all", () => {
-    const feature = { feature_id: 7, title: "Billing", web_url: null, released_work_item_count: 3, open_work_item_count: 9, not_started_work_item_count: 2, stuck_at: null };
+    const feature: FeatureProgress = { feature_id: 7, title: "Billing", web_url: null, released_work_item_count: 3, open_work_item_count: 9, not_started_work_item_count: 2, stuck_at: null };
     expect(cardProgress(feature)).toBe("9 open · 3 of 12 released");
   });
 });
 
 describe("openWorkItemCountWithoutFeature", () => {
   it("counts the open work items of no feature wherever they are: station, storage, parked tank, spill, ore patch", () => {
-    const floorSnapshot = {
+    const floorSnapshot: FloorSnapshot = {
       line_floors: [
         {
           station_floors: [{ floor_work_items: [strayWorkItem(1, [7]), strayWorkItem(2, [])] }],

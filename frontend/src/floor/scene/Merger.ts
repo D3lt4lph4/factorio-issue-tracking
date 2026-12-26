@@ -3,49 +3,49 @@ import { Container, Graphics } from "pixi.js";
 import type { MergerLayout, Side } from "../layout/feederLayout";
 import { RAIL_THICKNESS } from "./Belt";
 import { FLOOR_SHADOW_OPACITY } from "./castShadow";
-import { beltColour, machineColour, shadowColour, TILE } from "./floorPalette";
+import { type BeltColours, beltColour, machineColour, shadowColour, TILE } from "./floorPalette";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
-const RIM_WIDTH = 6;
+const RIM_WIDTH: number = 6;
 
-const SHADOW_OFFSET_X = 3;
-const SHADOW_OFFSET_Y = 4;
+const SHADOW_OFFSET_X: number = 3;
+const SHADOW_OFFSET_Y: number = 4;
 
 /** How much of each corner is cut off to make an octagon: of the housing, and of the plate on it. */
-const HOUSING_CUT_SIZE = 9;
-const PLATE_INSET_WIDTH = 2;
-const PLATE_CUT_SIZE = 8;
+const HOUSING_CUT_SIZE: number = 9;
+const PLATE_INSET_WIDTH: number = 2;
+const PLATE_CUT_SIZE: number = 8;
 
 /** How far a mouth reaches past the rim, over the merger's own tile. */
-const MOUTH_REACH_INSIDE_RIM = 4;
+const MOUTH_REACH_INSIDE_RIM: number = 4;
 
 /** The round well in the housing where the diverter turns. */
-const WELL_GAP_INSIDE_TILE = 3;
-const WELL_EDGE_THICKNESS = 2;
+const WELL_GAP_INSIDE_TILE: number = 3;
+const WELL_EDGE_THICKNESS: number = 2;
 
-const BOLT_INSET_WIDTH = 5;
-const BOLT_OFFSET_FROM_MIDDLE_Y = 12;
-const BOLT_RADIUS = 1.5;
+const BOLT_INSET_WIDTH: number = 5;
+const BOLT_OFFSET_FROM_MIDDLE_Y: number = 12;
+const BOLT_RADIUS: number = 1.5;
 
 /** Three curved vanes sweep the items round to the outlet; each starts near the centre and bends as it goes out. */
-const VANE_COUNT = 3;
-const VANE_START_RADIUS = 4;
-const VANE_BEND_ANGLE = 0.5;
-const VANE_BEND_RADIUS_SHARE = 0.7;
-const VANE_END_ANGLE = 0.9;
-const VANE_GAP_INSIDE_TILE = 5;
-const VANE_THICKNESS = 3;
+const VANE_COUNT: number = 3;
+const VANE_START_RADIUS: number = 4;
+const VANE_BEND_ANGLE: number = 0.5;
+const VANE_BEND_RADIUS_SHARE: number = 0.7;
+const VANE_END_ANGLE: number = 0.9;
+const VANE_GAP_INSIDE_TILE: number = 5;
+const VANE_THICKNESS: number = 3;
 
-const CAP_RADIUS = 4.5;
-const CAP_EDGE_THICKNESS = 1.5;
+const CAP_RADIUS: number = 4.5;
+const CAP_EDGE_THICKNESS: number = 1.5;
 
 /** The arrow showing the way out, east. */
-const ARROW_BACK_INSET_WIDTH = 9;
-const ARROW_TIP_INSET_WIDTH = 3;
-const ARROW_HALF_HEIGHT = 5;
+const ARROW_BACK_INSET_WIDTH: number = 9;
+const ARROW_TIP_INSET_WIDTH: number = 3;
+const ARROW_HALF_HEIGHT: number = 5;
 
 /** Radians per second. */
-const DIVERTER_SPEED = 1.4;
+const DIVERTER_SPEED: number = 1.4;
 
 function octagon(g: Graphics, { left, top, size, cutSize }: { left: number; top: number; size: number; cutSize: number }): Graphics {
   return g.poly([
@@ -61,10 +61,10 @@ function octagon(g: Graphics, { left, top, size, cutSize }: { left: number; top:
 }
 
 export class Merger extends Container {
-  private readonly housing = new Graphics();
-  private readonly diverter = new Graphics();
-  private readonly cap = new Graphics();
-  private moving = false;
+  private readonly housing: Graphics = new Graphics();
+  private readonly diverter: Graphics = new Graphics();
+  private readonly cap: Graphics = new Graphics();
+  private moving: boolean = false;
 
   constructor(mergerLayout: MergerLayout) {
     super();
@@ -73,13 +73,13 @@ export class Merger extends Container {
   }
 
   update(mergerLayout: MergerLayout): void {
-    const { rect } = mergerLayout;
-    const size = rect.w * TILE;
-    const colour = beltColour[mergerLayout.state];
+    const { rect }: MergerLayout = mergerLayout;
+    const size: number = rect.w * TILE;
+    const colour: BeltColours = beltColour[mergerLayout.state];
     this.moving = mergerLayout.state === "moving";
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const g = this.housing.clear();
+    const g: Graphics = this.housing.clear();
     octagon(g, { left: -RIM_WIDTH + SHADOW_OFFSET_X, top: -RIM_WIDTH + SHADOW_OFFSET_Y, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill({
       color: shadowColour,
       alpha: FLOOR_SHADOW_OPACITY,
@@ -92,8 +92,8 @@ export class Merger extends Container {
       cutSize: PLATE_CUT_SIZE,
     }).fill(machineColour.bodyDark);
     // Mouths: the inlets and, on the east, the outlet onto the fed line.
-    const mouth = (side: Side | "east") => {
-      const mouthWidth = TILE - 2 * RAIL_THICKNESS;
+    const mouth = (side: Side | "east"): void => {
+      const mouthWidth: number = TILE - 2 * RAIL_THICKNESS;
       switch (side) {
         case "north":
           g.rect(RAIL_THICKNESS, -RIM_WIDTH, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
@@ -122,11 +122,11 @@ export class Merger extends Container {
       g.circle(x, y + BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
     }
 
-    const d = this.diverter.clear();
+    const d: Graphics = this.diverter.clear();
     this.diverter.position.set(size / 2, size / 2);
-    const radius = size / 2 - VANE_GAP_INSIDE_TILE;
-    for (let vaneIndex = 0; vaneIndex < VANE_COUNT; vaneIndex += 1) {
-      const angle = (vaneIndex * Math.PI * 2) / VANE_COUNT;
+    const radius: number = size / 2 - VANE_GAP_INSIDE_TILE;
+    for (let vaneIndex: number = 0; vaneIndex < VANE_COUNT; vaneIndex += 1) {
+      const angle: number = (vaneIndex * Math.PI * 2) / VANE_COUNT;
       d.moveTo(Math.cos(angle) * VANE_START_RADIUS, Math.sin(angle) * VANE_START_RADIUS)
         .quadraticCurveTo(
           Math.cos(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,

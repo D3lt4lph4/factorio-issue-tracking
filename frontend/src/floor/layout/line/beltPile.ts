@@ -11,7 +11,7 @@ import {
 
 /** A belt long enough for its waiting items, between the minimum and maximum lengths, in whole tiles. */
 export function beltLength(waitingWorkItemCount: number): number {
-  const neededLength = PILE_GAP + Math.ceil(waitingWorkItemCount / WORK_ITEM_COUNT_ACROSS_BELT) * WORK_ITEM_PITCH + FREE_BELT_LENGTH_BEHIND_PILE;
+  const neededLength: number = PILE_GAP + Math.ceil(waitingWorkItemCount / WORK_ITEM_COUNT_ACROSS_BELT) * WORK_ITEM_PITCH + FREE_BELT_LENGTH_BEHIND_PILE;
   return Math.min(BELT_MAX_LENGTH, Math.max(BELT_MIN_LENGTH, Math.ceil(neededLength)));
 }
 
@@ -32,12 +32,12 @@ export interface BeltPile {
 /** When more items wait than fit on the belt, the ranks nearest the station hold items and the farthest shows the count of the rest. */
 export function beltPile(waitingWorkItemCount: number, lengthOfBelt: number): BeltPile {
   // A rank is the items side by side across the belt; the pile keeps its gap from both ends of the belt.
-  const rankCount = Math.max(1, Math.floor((lengthOfBelt - 2 * PILE_GAP) / WORK_ITEM_PITCH));
-  const distanceOfRank = (rank: number) => PILE_GAP + WORK_ITEM_PITCH * (rank + 0.5);
+  const rankCount: number = Math.max(1, Math.floor((lengthOfBelt - 2 * PILE_GAP) / WORK_ITEM_PITCH));
+  const distanceOfRank = (rank: number): number => PILE_GAP + WORK_ITEM_PITCH * (rank + 0.5);
   if (waitingWorkItemCount <= rankCount * WORK_ITEM_COUNT_ACROSS_BELT) {
     return { beltSpots: pileSpots(waitingWorkItemCount, distanceOfRank), overflow: null };
   }
-  const shownWorkItemCount = (rankCount - 1) * WORK_ITEM_COUNT_ACROSS_BELT;
+  const shownWorkItemCount: number = (rankCount - 1) * WORK_ITEM_COUNT_ACROSS_BELT;
   return {
     beltSpots: pileSpots(shownWorkItemCount, distanceOfRank),
     overflow: {
@@ -50,9 +50,9 @@ export function beltPile(waitingWorkItemCount: number, lengthOfBelt: number): Be
 /** Two by two from the station; the last one of an odd count lies in the middle of the belt. */
 function pileSpots(shownWorkItemCount: number, distanceOfRank: (rank: number) => number): BeltSpot[] {
   return Array.from({ length: shownWorkItemCount }, (_, index) => {
-    const isFirstOfRank = index % WORK_ITEM_COUNT_ACROSS_BELT === 0;
-    const isAloneInRank = isFirstOfRank && index === shownWorkItemCount - 1;
-    let offsetFromCentreLine = WORK_ITEM_LANE_OFFSET;
+    const isFirstOfRank: boolean = index % WORK_ITEM_COUNT_ACROSS_BELT === 0;
+    const isAloneInRank: boolean = isFirstOfRank && index === shownWorkItemCount - 1;
+    let offsetFromCentreLine: number = WORK_ITEM_LANE_OFFSET;
     if (isFirstOfRank) {
       offsetFromCentreLine = -WORK_ITEM_LANE_OFFSET;
     }

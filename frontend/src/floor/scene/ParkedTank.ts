@@ -2,40 +2,41 @@
 // It shows their count, and a pipe joins it to the storage (or, on a line without one, to the first belt).
 import { Container, Graphics, type Text } from "pixi.js";
 import { PARKED_PIPE_LENGTH } from "../layout/floorMeasures";
+import type { Rect } from "../layout/geometry";
 import type { ParkedTankLayout } from "../layout/line/lineLayout";
 import { countBesideLineText, OF_TOTAL_BESIDE_LINE_OFFSET_Y, ofTotalBesideLineText } from "./countBesideLine";
 import { parkedColour, TILE } from "./floorPalette";
 import { CLOSE_OUTLINE_GAPS, outlineBox } from "./outlines";
 
-const PIPE_WIDTH = 8;
+const PIPE_WIDTH: number = 8;
 /** How far the pipe reaches under this tank. */
-const PIPE_OVERLAP_ON_TANK_LENGTH = 4;
+const PIPE_OVERLAP_ON_TANK_LENGTH: number = 4;
 /** How far the pipe reaches onto what it joins the tank to, the storage or the belt. */
-const PIPE_OVERLAP_ON_STORAGE_LENGTH = 4;
-const PIPE_EDGE_THICKNESS = 1;
+const PIPE_OVERLAP_ON_STORAGE_LENGTH: number = 4;
+const PIPE_EDGE_THICKNESS: number = 1;
 
-const SHELL_INSET_WIDTH = 3;
-const SHELL_EDGE_THICKNESS = 2;
+const SHELL_INSET_WIDTH: number = 3;
+const SHELL_EDGE_THICKNESS: number = 2;
 
-const HIGHLIGHT_INSET_WIDTH = 5;
-const HIGHLIGHT_OFFSET_Y = 4;
-const HIGHLIGHT_HEIGHT_SHARE = 0.3;
-const HIGHLIGHT_CORNER_RADIUS_SHARE = 0.5;
-const HIGHLIGHT_OPACITY = 0.6;
+const HIGHLIGHT_INSET_WIDTH: number = 5;
+const HIGHLIGHT_OFFSET_Y: number = 4;
+const HIGHLIGHT_HEIGHT_SHARE: number = 0.3;
+const HIGHLIGHT_CORNER_RADIUS_SHARE: number = 0.5;
+const HIGHLIGHT_OPACITY: number = 0.6;
 
-const BAND_POSITION_SHARES = [0.2, 0.8];
-const BAND_WIDTH = 4;
-const BAND_GAP_TO_SHELL_EDGE = 1;
+const BAND_POSITION_SHARES: number[] = [0.2, 0.8];
+const BAND_WIDTH: number = 4;
+const BAND_GAP_TO_SHELL_EDGE: number = 1;
 
-const OUTLINE_CORNER_RADIUS = 12;
+const OUTLINE_CORNER_RADIUS: number = 12;
 
 export class ParkedTank extends Container {
-  private readonly body = new Graphics();
+  private readonly body: Graphics = new Graphics();
   private readonly countText: Text;
   private readonly ofText: Text;
   private matchedCount: number | null = null;
-  private readonly outline = new Graphics();
-  private readonly hoverOutline = new Graphics();
+  private readonly outline: Graphics = new Graphics();
+  private readonly hoverOutline: Graphics = new Graphics();
   layout!: ParkedTankLayout;
 
   constructor(parkedTankLayout: ParkedTankLayout) {
@@ -50,21 +51,21 @@ export class ParkedTank extends Container {
 
   update(parkedTankLayout: ParkedTankLayout): void {
     this.layout = parkedTankLayout;
-    const { rect, pipe, tone } = parkedTankLayout;
-    const width = rect.w * TILE;
-    const height = rect.h * TILE;
+    const { rect, pipe, tone }: ParkedTankLayout = parkedTankLayout;
+    const width: number = rect.w * TILE;
+    const height: number = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const g = this.body.clear();
+    const g: Graphics = this.body.clear();
     // The pipe first, so the tank covers its end.
-    const reach = PARKED_PIPE_LENGTH * TILE + PIPE_OVERLAP_ON_STORAGE_LENGTH;
-    const across = pipe === "left" || pipe === "right";
-    const pipeRect = across
+    const reach: number = PARKED_PIPE_LENGTH * TILE + PIPE_OVERLAP_ON_STORAGE_LENGTH;
+    const across: boolean = pipe === "left" || pipe === "right";
+    const pipeRect: Rect = across
       ? { x: pipe === "left" ? -reach : width - PIPE_OVERLAP_ON_TANK_LENGTH, y: (height - PIPE_WIDTH) / 2, w: reach + PIPE_OVERLAP_ON_TANK_LENGTH, h: PIPE_WIDTH }
       : { x: (width - PIPE_WIDTH) / 2, y: pipe === "top" ? -reach : height - PIPE_OVERLAP_ON_TANK_LENGTH, w: PIPE_WIDTH, h: reach + PIPE_OVERLAP_ON_TANK_LENGTH };
     g.rect(pipeRect.x, pipeRect.y, pipeRect.w, pipeRect.h).fill(parkedColour.pipe).stroke({ width: PIPE_EDGE_THICKNESS, color: parkedColour.pipeDark });
 
-    const radius = (height - 2 * SHELL_INSET_WIDTH) / 2;
+    const radius: number = (height - 2 * SHELL_INSET_WIDTH) / 2;
     g.roundRect(SHELL_INSET_WIDTH, SHELL_INSET_WIDTH, width - 2 * SHELL_INSET_WIDTH, height - 2 * SHELL_INSET_WIDTH, radius)
       .fill(parkedColour.shell)
       .stroke({ width: SHELL_EDGE_THICKNESS, color: parkedColour.shellDark });
@@ -96,7 +97,7 @@ export class ParkedTank extends Container {
   }
 
   private writeCount(): void {
-    const total = this.layout.workItems.length;
+    const total: number = this.layout.workItems.length;
     this.countText.text = String(this.matchedCount ?? total);
     this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
     this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);

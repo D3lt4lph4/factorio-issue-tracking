@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Every field of one line and its parts.
-import { computed, nextTick } from "vue";
+import { type ComputedRef, computed, nextTick } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import { editedWrittenFloorConfiguration } from "../editedConfiguration";
 import ChoiceField from "../field/ChoiceField.vue";
+import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import KeyField from "../key/KeyField.vue";
 import { keyRefusal } from "../key/keyRefusal";
@@ -22,11 +23,16 @@ import { withRenamedLine } from "./renamedLine";
 import StepFields from "./StepFields.vue";
 import StorageEditor from "./StorageEditor.vue";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; lineKey: string; writtenLine: WrittenLine }>();
+interface LineFieldsProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+  lineKey: string;
+  writtenLine: WrittenLine;
+}
+const props: Readonly<LineFieldsProps> = defineProps<LineFieldsProps>();
 
-const linePlace = computed(() => ["lines", props.lineKey]);
-const factoryFieldChoices = computed(() => props.writtenFloorConfiguration.factories.map(({ name }) => ({ writtenValue: name.trim(), label: name })));
-const otherLineKeys = computed(() => Object.keys(props.writtenFloorConfiguration.lines).filter((lineKey) => lineKey !== props.lineKey));
+const linePlace: ComputedRef<string[]> = computed(() => ["lines", props.lineKey]);
+const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed(() => props.writtenFloorConfiguration.factories.map(({ name }) => ({ writtenValue: name.trim(), label: name })));
+const otherLineKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.lines).filter((lineKey) => lineKey !== props.lineKey));
 
 function renameLine(newKey: string): void {
   openedLineKeys.value.add(newKey);
@@ -36,7 +42,7 @@ function renameLine(newKey: string): void {
 
 /** The line leaves the factory it is shown in: the view follows it. */
 async function moveToFactory(factoryName: string | undefined): Promise<void> {
-  const movedLinePlace = linePlace.value;
+  const movedLinePlace: string[] = linePlace.value;
   props.writtenLine.factory = factoryName;
   await nextTick();
   await showPlace(movedLinePlace);

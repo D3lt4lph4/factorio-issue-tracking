@@ -1,7 +1,7 @@
 // Writes what a tree of display objects draws as text, one paragraph per object, so that two drawings can be compared to the last number.
 // An object starts with its place in the tree and its class. What has Pixi's default value is left out: position 0 0, scale 1 1, rotation 0,
 // alpha 1, visible, anchor 0 0. Under a Graphics stands every fill and stroke with the shapes it paints; colours are hexadecimal.
-import { type Container, Graphics, type GraphicsContext, Matrix, Sprite, Text, type Texture, TilingSprite } from "pixi.js";
+import { type Container, type ConvertedStrokeStyle, type FillInstruction, type GraphicsContext, type StrokeInstruction, type TextStyle, type Texture, Graphics, Matrix, Sprite, Text, TilingSprite } from "pixi.js";
 
 /** The paragraph of every display object, by its place in the tree ("0/3/2" is the third child of the fourth child of the first child). */
 export type WrittenDrawing = Map<string, string>;
@@ -9,7 +9,7 @@ export type WrittenDrawing = Map<string, string>;
 type GraphicsInstruction = GraphicsContext["instructions"][number];
 
 /** Enough decimals to show any change of a drawn value, too few to show the noise of floating point arithmetic. */
-const DECIMAL_COUNT = 6;
+const DECIMAL_COUNT: number = 6;
 
 function writtenNumber(value: number): string {
   // Adding 0 turns -0 into 0.
@@ -32,7 +32,7 @@ function writtenArgument(argument: unknown): string {
     return `[${argument.map(writtenArgument).join(" ")}]`;
   }
   if (argument instanceof Matrix) {
-    const { a, b, c, d, tx, ty } = argument;
+    const { a, b, c, d, tx, ty }: Matrix = argument;
     return `matrix ${writtenArgument([a, b, c, d, tx, ty])}`;
   }
   return JSON.stringify(argument);
@@ -47,13 +47,13 @@ function writtenInstruction(instruction: GraphicsInstruction): string {
   if (instruction.action === "texture") {
     throw new Error("The floor draws no texture inside a Graphics: writing one is not foreseen.");
   }
-  const { style, path } = instruction.data;
-  const styleWords = [instruction.action, writtenColour(style.color), `alpha ${writtenNumber(style.alpha)}`];
+  const { style, path }: FillInstruction["data"] | StrokeInstruction["data"] = instruction.data;
+  const styleWords: string[] = [instruction.action, writtenColour(style.color), `alpha ${writtenNumber(style.alpha)}`];
   if (instruction.action === "stroke") {
-    const { width, cap, join, alignment, miterLimit } = instruction.data.style;
+    const { width, cap, join, alignment, miterLimit }: ConvertedStrokeStyle = instruction.data.style;
     styleWords.push(`width ${writtenNumber(width)}`, `cap ${cap}`, `join ${join}`, `alignment ${alignment}`, `miter ${miterLimit}`);
   }
-  const shapes = path.instructions.map(({ action, data: shapeArguments }) =>
+  const shapes: string[] = path.instructions.map(({ action, data: shapeArguments }) =>
     [action, ...(shapeArguments as unknown[]).filter((argument) => !isLeftOut(argument)).map(writtenArgument)].join(" "),
   );
   return `  ${styleWords.join(" ")}: ${shapes.join(", ")}`;
@@ -64,7 +64,7 @@ export function writtenGraphics(graphics: Graphics): string[] {
 }
 
 function writtenText(text: Text): string[] {
-  const { fontFamily, fontSize, fontWeight, fill, align, letterSpacing, lineHeight, wordWrap, wordWrapWidth } = text.style;
+  const { fontFamily, fontSize, fontWeight, fill, align, letterSpacing, lineHeight, wordWrap, wordWrapWidth }: TextStyle = text.style;
   return [
     `  text ${JSON.stringify(text.text)} resolution ${text.resolution}`,
     `  style size ${fontSize} weight ${fontWeight} fill ${writtenColour(fill as number)} align ${align} letter spacing ${writtenNumber(letterSpacing)} line height ${writtenNumber(lineHeight)} wrap ${
@@ -85,7 +85,7 @@ function writtenContent(displayObject: Container): string[] {
     return writtenText(displayObject);
   }
   if (displayObject instanceof TilingSprite) {
-    const { width, height, tilePosition, tileScale } = displayObject;
+    const { width, height, tilePosition, tileScale }: TilingSprite = displayObject;
     return [`${writtenTexture(displayObject.texture)} size ${writtenNumber(width)} ${writtenNumber(height)} tiles from ${writtenPoint(tilePosition)} tile scale ${writtenPoint(tileScale)}`];
   }
   if (displayObject instanceof Sprite) {
@@ -95,8 +95,8 @@ function writtenContent(displayObject: Container): string[] {
 }
 
 function writtenDisplayObject(displayObject: Container, treePlace: string): string {
-  const { position, scale, rotation, alpha, visible, mask } = displayObject;
-  const words = [treePlace, displayObject.constructor.name];
+  const { position, scale, rotation, alpha, visible, mask }: Container = displayObject;
+  const words: string[] = [treePlace, displayObject.constructor.name];
   if (position.x !== 0 || position.y !== 0) {
     words.push(`at ${writtenPoint(position)}`);
   }
@@ -123,7 +123,7 @@ function writtenDisplayObject(displayObject: Container, treePlace: string): stri
 
 export function writtenDrawing(root: Container): WrittenDrawing {
   const paragraphs: WrittenDrawing = new Map();
-  const write = (displayObject: Container, treePlace: string) => {
+  const write = (displayObject: Container, treePlace: string): void => {
     paragraphs.set(treePlace, writtenDisplayObject(displayObject, treePlace));
     displayObject.children.forEach((child, index) => write(child, `${treePlace}/${index}`));
   };
@@ -133,7 +133,7 @@ export function writtenDrawing(root: Container): WrittenDrawing {
 
 /** The paragraphs of `next` that are not the same in `previous`, and the places in the tree that are empty in `next`. */
 export function drawingChanges(previous: WrittenDrawing, next: WrittenDrawing): string[] {
-  const changedParagraphs = [...next].filter(([treePlace, paragraph]) => previous.get(treePlace) !== paragraph).map(([, paragraph]) => paragraph);
-  const emptiedPlaces = [...previous.keys()].filter((treePlace) => !next.has(treePlace)).map((treePlace) => `${treePlace} gone`);
+  const changedParagraphs: string[] = [...next].filter(([treePlace, paragraph]) => previous.get(treePlace) !== paragraph).map(([, paragraph]) => paragraph);
+  const emptiedPlaces: string[] = [...previous.keys()].filter((treePlace) => !next.has(treePlace)).map((treePlace) => `${treePlace} gone`);
   return [...changedParagraphs, ...emptiedPlaces];
 }

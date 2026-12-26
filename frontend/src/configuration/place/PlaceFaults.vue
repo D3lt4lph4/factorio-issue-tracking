@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // The faults of one place, shown beside it; nothing when it has none.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { PlacedFault } from "../../api/generated/PlacedFault";
 import { shownPlacedFaults } from "../editedConfiguration";
 import type { Place } from "./place";
 import { faultsAtPlace } from "./faultsAtPlace";
 
-const props = defineProps<{ place: Place }>();
+interface PlaceFaultsProps {
+  place: Place;
+}
+const props: Readonly<PlaceFaultsProps> = defineProps<PlaceFaultsProps>();
 
-const placedFaults = computed<PlacedFault[]>(() => faultsAtPlace(shownPlacedFaults.value, props.place));
+const placedFaults: ComputedRef<PlacedFault[]> = computed(() => faultsAtPlace(shownPlacedFaults.value, props.place));
 </script>
 
 <template>

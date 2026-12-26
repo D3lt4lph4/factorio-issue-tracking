@@ -28,64 +28,64 @@ const STATE_WORD: Record<StationState, string> = {
   idle: "IDLE",
 };
 
-const STARVED_BODY_OPACITY = 0.8;
+const STARVED_BODY_OPACITY: number = 0.8;
 
-const DASHED_EDGE_THICKNESS = 2;
-const EDGE_OUTSET_WIDTH = 1;
-const EDGE_CORNER_RADIUS = 6;
-const EDGE_THICKNESS = 1.5;
-const EDGE_OPACITY = 0.6;
+const DASHED_EDGE_THICKNESS: number = 2;
+const EDGE_OUTSET_WIDTH: number = 1;
+const EDGE_CORNER_RADIUS: number = 6;
+const EDGE_THICKNESS: number = 1.5;
+const EDGE_OPACITY: number = 0.6;
 /** The edge of a station whose state calls for attention. */
-const STRONG_EDGE_THICKNESS = 3.5;
+const STRONG_EDGE_THICKNESS: number = 3.5;
 
 /** How far below the middle of the header the status light and the state word are centred. */
-const HEADER_CONTENT_OFFSET_Y = 1;
-const STATUS_LIGHT_CENTRE_X = 17;
-const STATE_WORD_LEFT = 30;
-const STATE_WORD_FONT_SIZE = 11;
-const STATE_WORD_LETTER_SPACING_WIDTH = 0.6;
+const HEADER_CONTENT_OFFSET_Y: number = 1;
+const STATUS_LIGHT_CENTRE_X: number = 17;
+const STATE_WORD_LEFT: number = 30;
+const STATE_WORD_FONT_SIZE: number = 11;
+const STATE_WORD_LETTER_SPACING_WIDTH: number = 0.6;
 
-const ROTOR_OFFSET_FROM_RIGHT = 16;
-const BEACON_OFFSET_FROM_RIGHT = 42;
-const BEACON_OFFSET_Y = -4;
-const GATE_GAP = 2;
+const ROTOR_OFFSET_FROM_RIGHT: number = 16;
+const BEACON_OFFSET_FROM_RIGHT: number = 42;
+const BEACON_OFFSET_Y: number = -4;
+const GATE_GAP: number = 2;
 
 /** Of the texts above and below the body, on a row. */
-const CAPTION_LEFT = 1;
+const CAPTION_LEFT: number = 1;
 
 /** Where the step name's baseline sits above the body, leaving room for what stands on the roof. */
-const NAME_GAP_ABOVE = 22;
+const NAME_GAP_ABOVE: number = 22;
 /** From the baseline of the step name down to the bottom of its text box. */
-const NAME_DESCENT_HEIGHT = 2;
-const NAME_BOTTOM_Y = -NAME_GAP_ABOVE + NAME_DESCENT_HEIGHT;
+const NAME_DESCENT_HEIGHT: number = 2;
+const NAME_BOTTOM_Y: number = -NAME_GAP_ABOVE + NAME_DESCENT_HEIGHT;
 
-const LACKING_FONT_SIZE = 12;
+const LACKING_FONT_SIZE: number = 12;
 /** Until the first update sets it from the width of the body. */
-const LACKING_INITIAL_WRAP_WIDTH_IN_TILES = 4;
-const LACKING_WRAP_OVERHANG_WIDTH = 8;
-const LACKING_GAP_BELOW_BODY = 6;
+const LACKING_INITIAL_WRAP_WIDTH_IN_TILES: number = 4;
+const LACKING_WRAP_OVERHANG_WIDTH: number = 8;
+const LACKING_GAP_BELOW_BODY: number = 6;
 /** On a column. The output gate of a blocked station stands between the body and the text. */
-const LACKING_GAP_BESIDE_BODY = 12;
-const LACKING_TOP_BESIDE_BODY = 4;
+const LACKING_GAP_BESIDE_BODY: number = 12;
+const LACKING_TOP_BESIDE_BODY: number = 4;
 
-const OUTLINE_CORNER_RADIUS = 9;
+const OUTLINE_CORNER_RADIUS: number = 9;
 
 function dashedRect(graphics: Graphics, { width, height }: Size, colour: number): void {
-  const dashLength = 7;
-  const gap = 5;
-  const side = (fromPoint: Point, toPoint: Point) => {
-    const length = Math.hypot(toPoint.x - fromPoint.x, toPoint.y - fromPoint.y);
-    for (let startDistance = 0; startDistance < length; startDistance += dashLength + gap) {
-      const endDistance = Math.min(startDistance + dashLength, length);
+  const dashLength: number = 7;
+  const gap: number = 5;
+  const side = (fromPoint: Point, toPoint: Point): void => {
+    const length: number = Math.hypot(toPoint.x - fromPoint.x, toPoint.y - fromPoint.y);
+    for (let startDistance: number = 0; startDistance < length; startDistance += dashLength + gap) {
+      const endDistance: number = Math.min(startDistance + dashLength, length);
       graphics
         .moveTo(fromPoint.x + ((toPoint.x - fromPoint.x) * startDistance) / length, fromPoint.y + ((toPoint.y - fromPoint.y) * startDistance) / length)
         .lineTo(fromPoint.x + ((toPoint.x - fromPoint.x) * endDistance) / length, fromPoint.y + ((toPoint.y - fromPoint.y) * endDistance) / length);
     }
   };
-  const topLeft = { x: 0, y: 0 };
-  const topRight = { x: width, y: 0 };
-  const bottomRight = { x: width, y: height };
-  const bottomLeft = { x: 0, y: height };
+  const topLeft: Point = { x: 0, y: 0 };
+  const topRight: Point = { x: width, y: 0 };
+  const bottomRight: Point = { x: width, y: height };
+  const bottomLeft: Point = { x: 0, y: height };
   side(topLeft, topRight);
   side(topRight, bottomRight);
   side(bottomRight, bottomLeft);
@@ -94,17 +94,17 @@ function dashedRect(graphics: Graphics, { width, height }: Size, colour: number)
 }
 
 export class Machine extends Container {
-  private readonly body = new Graphics();
-  private readonly edge = new Graphics();
-  private readonly statusLight = new StatusLight();
+  private readonly body: Graphics = new Graphics();
+  private readonly edge: Graphics = new Graphics();
+  private readonly statusLight: StatusLight = new StatusLight();
   private readonly stateWord: Text;
-  private readonly machineRotor = new MachineRotor();
-  private readonly beacon = new Beacon();
-  private readonly outputGate = new OutputGate();
+  private readonly machineRotor: MachineRotor = new MachineRotor();
+  private readonly beacon: Beacon = new Beacon();
+  private readonly outputGate: OutputGate = new OutputGate();
   private readonly nameText: Text;
   private readonly lacking: Text;
-  private readonly outline = new Graphics();
-  private readonly hoverOutline = new Graphics();
+  private readonly outline: Graphics = new Graphics();
+  private readonly hoverOutline: Graphics = new Graphics();
   private stationState: StationState = "starved";
   layout!: StationLayout;
 
@@ -123,15 +123,15 @@ export class Machine extends Container {
   /** `columnLayout` is that of the line of the station; null when the line is a row. */
   update(stationLayout: StationLayout, columnLayout: ColumnLayout | null): void {
     this.layout = stationLayout;
-    const { rect, station, slots, lineIndex } = stationLayout;
-    const width = rect.w * TILE;
-    const height = rect.h * TILE;
-    const stationState = station.station_state;
+    const { rect, station, slots, lineIndex }: StationLayout = stationLayout;
+    const width: number = rect.w * TILE;
+    const height: number = rect.h * TILE;
+    const stationState: StationState = station.station_state;
     this.stationState = stationState;
-    const accentColour = stateColour[stationState];
+    const accentColour: number = stateColour[stationState];
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const bodySlotPoints = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
+    const bodySlotPoints: Point[] = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
     drawMachineBody(this.body, { width, height, silhouetteIndex: silhouetteIndexOf(lineIndex), stationState, slotPoints: bodySlotPoints });
     this.body.alpha = stationState === "starved" ? STARVED_BODY_OPACITY : 1;
 
@@ -139,13 +139,13 @@ export class Machine extends Container {
     if (stationState === "starved") {
       dashedRect(this.edge, { width, height }, accentColour);
     } else {
-      const strong = stationState !== "running" && stationState !== "idle";
+      const strong: boolean = stationState !== "running" && stationState !== "idle";
       this.edge
         .roundRect(-EDGE_OUTSET_WIDTH, -EDGE_OUTSET_WIDTH, width + 2 * EDGE_OUTSET_WIDTH, height + 2 * EDGE_OUTSET_WIDTH, EDGE_CORNER_RADIUS)
         .stroke({ width: strong ? STRONG_EDGE_THICKNESS : EDGE_THICKNESS, color: accentColour, alpha: strong ? 1 : EDGE_OPACITY });
     }
 
-    const headerMiddle = (MACHINE_HEADER_HEIGHT * TILE) / 2 + HEADER_CONTENT_OFFSET_Y;
+    const headerMiddle: number = (MACHINE_HEADER_HEIGHT * TILE) / 2 + HEADER_CONTENT_OFFSET_Y;
     this.statusLight.update(stationState);
     this.statusLight.position.set(STATUS_LIGHT_CENTRE_X, headerMiddle);
     this.stateWord.text = STATE_WORD[stationState];
@@ -170,7 +170,7 @@ export class Machine extends Container {
   }
 
   private writeTextsOnRow(): void {
-    const { rect, step } = this.layout;
+    const { rect, step }: StationLayout = this.layout;
     this.nameText.text = step.name;
     this.nameText.scale.set(1);
     this.nameText.position.set(CAPTION_LEFT, NAME_BOTTOM_Y);
@@ -184,7 +184,7 @@ export class Machine extends Container {
 
   /** Clear of the belts, which touch the machine above and below. */
   private writeTextsOnColumn(columnLayout: ColumnLayout): void {
-    const { rect, step } = this.layout;
+    const { rect, step }: StationLayout = this.layout;
     writeNameBesideBelt({ nameText: this.nameText, name: step.name, partRect: rect, columnLayout, nameBottomY: NAME_BOTTOM_Y });
     if (this.lacking.visible) {
       writeBesideColumnPart({ text: this.lacking, words: this.lackingSentence(), roomHeight: rect.h * TILE - 2 * LACKING_TOP_BESIDE_BODY });
@@ -193,7 +193,7 @@ export class Machine extends Container {
   }
 
   private lackingSentence(): string {
-    const { station, step } = this.layout;
+    const { station, step }: StationLayout = this.layout;
     return `⚠ ${station.work_item_count_lacking_requirement} ${lackingWords(step)}`;
   }
 

@@ -5,8 +5,8 @@ import type { FloorConfiguration } from "./generated/FloorConfiguration";
 import type { WrittenConfigurationInForce } from "./generated/WrittenConfigurationInForce";
 import type { WrittenFloorConfiguration } from "./generated/WrittenFloorConfiguration";
 
-const WRITTEN_CONFIGURATION_PATH = "/api/floor-configuration/written";
-const REFUSED_STATUS = 422;
+const WRITTEN_CONFIGURATION_PATH: string = "/api/floor-configuration/written";
+const REFUSED_STATUS: number = 422;
 
 /** What became of a configuration sent to be saved: in force from now on, or refused with its faults and nothing stored. */
 export type ConfigurationSaveOutcome =
@@ -23,7 +23,7 @@ export async function saveWrittenFloorConfiguration(
   writtenFloorConfiguration: WrittenFloorConfiguration,
 ): Promise<ConfigurationSaveOutcome> {
   try {
-    const floorConfiguration = await askBackEnd<FloorConfiguration>(
+    const floorConfiguration: FloorConfiguration = await askBackEnd<FloorConfiguration>(
       "PUT",
       WRITTEN_CONFIGURATION_PATH,
       writtenFloorConfiguration,

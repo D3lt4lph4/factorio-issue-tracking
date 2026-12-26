@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Mock, afterEach, describe, expect, it, vi } from "vitest";
 import { askBackEnd, askBackEndForText } from "./askBackEnd";
 
-function stubFetch(response: Response) {
-  const fetchStub = vi.fn(async () => response);
+function stubFetch(response: Response): Mock<() => Promise<Response>> {
+  const fetchStub: Mock<() => Promise<Response>> = vi.fn(async () => response);
   vi.stubGlobal("fetch", fetchStub);
   return fetchStub;
 }
@@ -18,7 +18,7 @@ describe("askBackEnd", () => {
   });
 
   it("calls the path with the method", async () => {
-    const fetchStub = stubFetch(Response.json({}));
+    const fetchStub: Mock<() => Promise<Response>> = stubFetch(Response.json({}));
     await askBackEnd("POST", "/api/sync");
     expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/sync", { method: "POST" });
   });
@@ -34,7 +34,7 @@ describe("askBackEnd", () => {
   });
 
   it("throws the network's error when the back end cannot be reached", async () => {
-    const networkError = new TypeError("Failed to fetch");
+    const networkError: TypeError = new TypeError("Failed to fetch");
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(networkError)));
     await expect(askBackEnd("GET", "/api/floor")).rejects.toBe(networkError);
   });

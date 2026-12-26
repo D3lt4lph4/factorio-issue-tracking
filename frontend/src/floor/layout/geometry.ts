@@ -18,7 +18,7 @@ export interface Rect {
   h: number;
 }
 
-export function contains(rect: Rect, point: Point, tolerance = 0): boolean {
+export function contains(rect: Rect, point: Point, tolerance: number = 0): boolean {
   return (
     point.x >= rect.x - tolerance &&
     point.x <= rect.x + rect.w + tolerance &&
@@ -29,7 +29,7 @@ export function contains(rect: Rect, point: Point, tolerance = 0): boolean {
 
 /** True when the two rectangles share more than an edge. */
 export function overlaps(rect: Rect, otherRect: Rect): boolean {
-  const epsilon = 1e-9;
+  const epsilon: number = 1e-9;
   return (
     rect.x < otherRect.x + otherRect.w - epsilon &&
     otherRect.x < rect.x + rect.w - epsilon &&

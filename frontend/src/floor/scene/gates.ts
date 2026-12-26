@@ -16,7 +16,7 @@ export interface GateSpot {
 
 /** Where a level or upright side, from `fromPoint` to `toPoint`, goes through the walls of `rect`. */
 function crossings(rect: Rect, fromPoint: Point, toPoint: Point): Pick<GateSpot, "wall" | "crossingPoint">[] {
-  const between = (position: number, a: number, b: number) => position > Math.min(a, b) && position < Math.max(a, b);
+  const between = (position: number, a: number, b: number): boolean => position > Math.min(a, b) && position < Math.max(a, b);
   if (fromPoint.y === toPoint.y) {
     if (!between(fromPoint.y, rect.y, rect.y + rect.h)) {
       return [];
@@ -37,7 +37,7 @@ function crossings(rect: Rect, fromPoint: Point, toPoint: Point): Pick<GateSpot,
 export function gateSpots(floorLayout: FloorLayout): GateSpot[] {
   return floorLayout.tracks.flatMap(({ corners }, trackIndex) =>
     corners.flatMap((fromPoint, index) => {
-      const toPoint = corners[(index + 1) % corners.length]!;
+      const toPoint: Point = corners[(index + 1) % corners.length]!;
       return floorLayout.factories.flatMap((factory) => crossings(factory.rect, fromPoint, toPoint).map((crossing) => ({ factoryLayout: factory, trackIndex, ...crossing })));
     }),
   );
@@ -45,6 +45,6 @@ export function gateSpots(floorLayout: FloorLayout): GateSpot[] {
 
 /** How wide the north wall of a factory is from its left to the ground of the first track passing it, in tiles; the whole wall without any. */
 export function wallWidthBeforeNorthGates({ factoryKey, rect }: FactoryLayout, factoryGateSpots: GateSpot[]): number {
-  const northGateXs = factoryGateSpots.filter(({ factoryLayout, wall }) => factoryLayout.factoryKey === factoryKey && wall === "north").map(({ crossingPoint }) => crossingPoint.x);
+  const northGateXs: number[] = factoryGateSpots.filter(({ factoryLayout, wall }) => factoryLayout.factoryKey === factoryKey && wall === "north").map(({ crossingPoint }) => crossingPoint.x);
   return Math.min(rect.w, ...northGateXs.map((northGateX) => northGateX - RAIL_WIDTH / 2 - rect.x));
 }

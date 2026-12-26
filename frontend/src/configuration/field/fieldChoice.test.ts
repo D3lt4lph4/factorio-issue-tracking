@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { choicesWithWritten } from "./fieldChoice";
+import { type FieldChoice, choicesWithWritten } from "./fieldChoice";
 
-const fieldChoices = [
+const fieldChoices: FieldChoice[] = [
   { writtenValue: undefined, label: "Rocket" },
   { writtenValue: "train", label: "Train" },
 ];

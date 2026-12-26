@@ -31,13 +31,13 @@ export function lengthAlongFlow(flow: Flow, size: Size): number {
 
 /** The place of a part whose middle is on the centre line. */
 export function placeOnCentreLine(flow: Flow, size: Size, distanceFromStart: number): PlaceOnAxis {
-  const widthAcrossFlow = flow === "east" ? size.height : size.width;
+  const widthAcrossFlow: number = flow === "east" ? size.height : size.width;
   return { distanceFromStart, offsetFromCentreLine: -widthAcrossFlow / 2 };
 }
 
 /** The point of the floor at a distance along the flow and an offset across it. */
 export function pointOnAxis(lineAxis: LineAxis, { distanceFromStart, offsetFromCentreLine }: PlaceOnAxis): Point {
-  const { flow, centreLine, startPosition } = lineAxis;
+  const { flow, centreLine, startPosition }: LineAxis = lineAxis;
   if (flow === "east") {
     return { x: startPosition + distanceFromStart, y: centreLine + offsetFromCentreLine };
   }
@@ -49,8 +49,8 @@ export function pointOnAxis(lineAxis: LineAxis, { distanceFromStart, offsetFromC
 
 /** The ground a part of a line covers. */
 export function rectOnAxis(lineAxis: LineAxis, size: Size, placeOnAxis: PlaceOnAxis): Rect {
-  const { x, y } = pointOnAxis(lineAxis, placeOnAxis);
+  const { x, y }: Point = pointOnAxis(lineAxis, placeOnAxis);
   // On a line flowing north the part starts at its bottom.
-  const top = lineAxis.flow === "north" ? y - size.height : y;
+  const top: number = lineAxis.flow === "north" ? y - size.height : y;
   return { x, y: top, w: size.width, h: size.height };
 }

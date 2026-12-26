@@ -2,9 +2,9 @@
 import type { Graphics } from "pixi.js";
 import { hoverColour, selectionColour } from "./floorPalette";
 
-const SELECTION_OUTLINE_THICKNESS = 3;
-const HOVER_OUTLINE_THICKNESS = 2;
-const HOVER_OUTLINE_OPACITY = 0.75;
+const SELECTION_OUTLINE_THICKNESS: number = 3;
+const HOVER_OUTLINE_THICKNESS: number = 2;
+const HOVER_OUTLINE_OPACITY: number = 0.75;
 
 /** The room left between a thing and each of its outlines. */
 interface OutlineGaps {
@@ -31,7 +31,7 @@ export function outlineBox(
   outlines: Outlines,
   { width, height, cornerRadius, outlineGaps = OUTLINE_GAPS }: { width: number; height: number; cornerRadius: number; outlineGaps?: OutlineGaps },
 ): void {
-  const { selectionGap, hoverGap } = outlineGaps;
+  const { selectionGap, hoverGap }: OutlineGaps = outlineGaps;
   outlines.selectionOutline.clear().roundRect(-selectionGap, -selectionGap, width + 2 * selectionGap, height + 2 * selectionGap, cornerRadius);
   outlines.hoverOutline.clear().roundRect(-hoverGap, -hoverGap, width + 2 * hoverGap, height + 2 * hoverGap, cornerRadius);
   strokeOutlines(outlines);

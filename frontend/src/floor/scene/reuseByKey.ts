@@ -14,10 +14,10 @@ export function reuseByKey<Layout, Drawing extends Container>({
   create: (layout: Layout) => Drawing;
   update: (drawing: Drawing, layout: Layout) => void;
 }): Map<string, Drawing> {
-  const kept = new Map<string, Drawing>();
+  const kept: Map<string, Drawing> = new Map<string, Drawing>();
   for (const layout of layouts) {
-    const key = keyOf(layout);
-    const drawing = existing.get(key);
+    const key: string = keyOf(layout);
+    const drawing: Drawing | undefined = existing.get(key);
     if (drawing && !kept.has(key)) {
       update(drawing, layout);
       kept.set(key, drawing);

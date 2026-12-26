@@ -19,7 +19,7 @@ function turnCountInto(crossedCorridorRun: CorridorRun, corridorSide: CorridorSi
 
 function passesAt(positionAlongCorridor: number, corridorRun: CorridorRun): boolean {
   return corridorRun.runEnds.every((runEnd) => {
-    const distanceToEnd = Math.abs(runEnd.positionAlongCorridor - positionAlongCorridor);
+    const distanceToEnd: number = Math.abs(runEnd.positionAlongCorridor - positionAlongCorridor);
     return distanceToEnd > 0 && distanceToEnd < runLength(corridorRun);
   });
 }

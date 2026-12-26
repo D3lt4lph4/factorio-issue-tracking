@@ -38,7 +38,7 @@ describe("the vehicle", () => {
     ["rocket", "Rocket"],
     ["train", "Train"],
   ])("can be taken away when a line that feeds another says %s", (writtenVehicle, label) => {
-    const writtenLine = columnLine({ feeds: "development", ships_by: writtenVehicle });
+    const writtenLine: WrittenLine = columnLine({ feeds: "development", ships_by: writtenVehicle });
     expect(showsVehicle(writtenLine)).toBe(true);
     expect(offeredVehicles(writtenLine)).toEqual(["None", label]);
   });

@@ -1,6 +1,6 @@
 import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 
-const COLUMN_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+const COLUMN_LETTERS: string[] = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 
 /** A factory with a name no other has, in a zone no other stands in. */
 export function newFactory(writtenFactories: WrittenFactory[]): WrittenFactory {
@@ -8,8 +8,8 @@ export function newFactory(writtenFactories: WrittenFactory[]): WrittenFactory {
 }
 
 function unusedFactoryName(writtenFactories: WrittenFactory[]): string {
-  const takenNames = writtenFactories.map((writtenFactory) => writtenFactory.name.trim().toLowerCase());
-  let factoryNumber = writtenFactories.length + 1;
+  const takenNames: string[] = writtenFactories.map((writtenFactory) => writtenFactory.name.trim().toLowerCase());
+  let factoryNumber: number = writtenFactories.length + 1;
   while (takenNames.includes(`factory ${factoryNumber}`)) {
     factoryNumber += 1;
   }
@@ -18,10 +18,10 @@ function unusedFactoryName(writtenFactories: WrittenFactory[]): string {
 
 /** The first free from left to right, then from top to bottom. */
 function freeZone(writtenFactories: WrittenFactory[]): string {
-  const takenZones = writtenFactories.map((writtenFactory) => writtenFactory.zone.trim().toUpperCase());
-  let rowNumber = 1;
+  const takenZones: string[] = writtenFactories.map((writtenFactory) => writtenFactory.zone.trim().toUpperCase());
+  let rowNumber: number = 1;
   while (true) {
-    const freeColumnLetter = COLUMN_LETTERS.find((columnLetter) => !takenZones.includes(`${columnLetter}${rowNumber}`));
+    const freeColumnLetter: string | undefined = COLUMN_LETTERS.find((columnLetter) => !takenZones.includes(`${columnLetter}${rowNumber}`));
     if (freeColumnLetter !== undefined) {
       return `${freeColumnLetter}${rowNumber}`;
     }

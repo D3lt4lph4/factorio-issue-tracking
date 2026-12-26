@@ -4,10 +4,10 @@ import type { Graphics } from "pixi.js";
 import { shadowColour } from "./floorPalette";
 
 /** The same whatever the height of the thing. */
-export const FLOOR_SHADOW_OPACITY = 0.45;
+export const FLOOR_SHADOW_OPACITY: number = 0.45;
 
-export const TALL_SHADOW_OFFSET_X = 5;
-export const TALL_SHADOW_OFFSET_Y = 7;
+export const TALL_SHADOW_OFFSET_X: number = 5;
+export const TALL_SHADOW_OFFSET_Y: number = 7;
 
 /** The shadow of a tall thing whose outline is a box with rounded corners, its top left corner at 0, 0. */
 export function castTallShadow(g: Graphics, { width, height, cornerRadius }: { width: number; height: number; cornerRadius: number }): void {

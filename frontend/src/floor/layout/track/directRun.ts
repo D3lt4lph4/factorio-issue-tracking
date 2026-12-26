@@ -17,8 +17,8 @@ export function isDirectRun(corridorRun: CorridorRun): corridorRun is DirectRun 
 
 /** Null when the two gates are too little apart for a track to turn twice between them, and not exactly face to face. */
 export function directRunBetween(gate: Gate, otherGate: Gate): DirectRun | null {
-  const [gateBefore, gateAfter] = gate.corridorSide === "before" ? [gate, otherGate] : [otherGate, gate];
-  const distanceBetweenGates = Math.abs(gateBefore.positionAlongCorridor - gateAfter.positionAlongCorridor);
+  const [gateBefore, gateAfter]: [Gate, Gate] = gate.corridorSide === "before" ? [gate, otherGate] : [otherGate, gate];
+  const distanceBetweenGates: number = Math.abs(gateBefore.positionAlongCorridor - gateAfter.positionAlongCorridor);
   if (distanceBetweenGates > 0 && distanceBetweenGates < TRACK_PITCH) {
     return null;
   }
@@ -42,7 +42,7 @@ export function endAtGate({ positionAlongCorridor, corridorSide }: Gate): RunEnd
  * come before another one simply go first.
  */
 export function directRunsInLaneOrder(directRuns: DirectRun[]): DirectRun[] {
-  const comesBeforeAnother = (directRun: DirectRun) => directRuns.some((otherDirectRun) => otherDirectRun !== directRun && mustComeFirst(directRun, otherDirectRun));
+  const comesBeforeAnother = (directRun: DirectRun): boolean => directRuns.some((otherDirectRun) => otherDirectRun !== directRun && mustComeFirst(directRun, otherDirectRun));
   return [...directRuns.filter(comesBeforeAnother), ...directRuns.filter((directRun) => !comesBeforeAnother(directRun))];
 }
 

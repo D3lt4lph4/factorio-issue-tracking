@@ -1,14 +1,20 @@
 <script setup lang="ts">
 // One value of a closed set.
-import { computed } from "vue";
+import { type ComputedRef, type ModelRef, computed } from "vue";
 import type { Place } from "../place/place";
 import { choicesWithWritten, type FieldChoice } from "./fieldChoice";
 import FieldFrame from "./FieldFrame.vue";
 
-const props = defineProps<{ label: string; hint?: string; place: Place; fieldChoices: FieldChoice[] }>();
-const chosenValue = defineModel<string>();
+interface ChoiceFieldProps {
+  label: string;
+  hint?: string;
+  place: Place;
+  fieldChoices: FieldChoice[];
+}
+const props: Readonly<ChoiceFieldProps> = defineProps<ChoiceFieldProps>();
+const chosenValue: ModelRef<string | undefined> = defineModel<string>();
 
-const shownFieldChoices = computed<FieldChoice[]>(() => choicesWithWritten(props.fieldChoices, chosenValue.value));
+const shownFieldChoices: ComputedRef<FieldChoice[]> = computed(() => choicesWithWritten(props.fieldChoices, chosenValue.value));
 </script>
 
 <template>

@@ -1,8 +1,8 @@
 // Whether the configuration is shown in place of the floor.
-import { ref } from "vue";
+import { type Ref, ref } from "vue";
 import { loadEditedConfiguration } from "./editedConfiguration";
 
-export const configurationIsOpened = ref(false);
+export const configurationIsOpened: Ref<boolean> = ref(false);
 
 export async function openConfiguration(): Promise<void> {
   configurationIsOpened.value = true;

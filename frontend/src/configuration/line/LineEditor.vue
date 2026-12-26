@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One line of a factory: its name and its steps, and all its fields once opened.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import { shownPlacedFaults } from "../editedConfiguration";
@@ -11,12 +11,17 @@ import LineFields from "./LineFields.vue";
 import { openedLineKeys, toggleOpenedLine } from "./openedLineKeys";
 import { shownLineName } from "./shownLineName";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; lineKey: string; writtenLine: WrittenLine }>();
+interface LineEditorProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+  lineKey: string;
+  writtenLine: WrittenLine;
+}
+const props: Readonly<LineEditorProps> = defineProps<LineEditorProps>();
 
-const linePlace = computed(() => ["lines", props.lineKey]);
-const isOpened = computed(() => openedLineKeys.value.has(props.lineKey));
-const isFaulty = computed(() => faultsWithinPlace(shownPlacedFaults.value, linePlace.value).length > 0);
-const stepNames = computed(() => props.writtenLine.steps.map(({ name }) => name).join(" → "));
+const linePlace: ComputedRef<string[]> = computed(() => ["lines", props.lineKey]);
+const isOpened: ComputedRef<boolean> = computed(() => openedLineKeys.value.has(props.lineKey));
+const isFaulty: ComputedRef<boolean> = computed(() => faultsWithinPlace(shownPlacedFaults.value, linePlace.value).length > 0);
+const stepNames: ComputedRef<string> = computed(() => props.writtenLine.steps.map(({ name }) => name).join(" → "));
 </script>
 
 <template>

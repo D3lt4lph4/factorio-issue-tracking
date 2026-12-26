@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CorridorRun } from "./corridor";
+import type { Corridor, CorridorRun } from "./corridor";
 import { crossingCount } from "./runCrossing";
 
-const corridor = { direction: "upright", corridorNumber: 1 } as const;
+const corridor: Corridor = { direction: "upright", corridorNumber: 1 };
 
 interface RunToMake {
   startPosition: number;
@@ -21,8 +21,8 @@ function runTurningBefore({ startPosition, endPosition }: RunToMake): CorridorRu
   };
 }
 
-const longCorridorRun = runTurningBefore({ startPosition: 0, endPosition: 90 });
-const shortCorridorRun = runTurningBefore({ startPosition: 20, endPosition: 40 });
+const longCorridorRun: CorridorRun = runTurningBefore({ startPosition: 0, endPosition: 90 });
+const shortCorridorRun: CorridorRun = runTurningBefore({ startPosition: 20, endPosition: 40 });
 
 describe("crossingCount", () => {
   it("counts each end of a run that turns across the lane of the other", () => {

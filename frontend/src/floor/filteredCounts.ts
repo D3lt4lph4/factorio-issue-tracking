@@ -1,8 +1,10 @@
 // The counts the floor shows while a filter is on: how many work items of a station, a storage, a parked tank, spilled items, an ore patch
 // or a rocket match the selected feature, client and team member, and the totals of the sentence beside the legend.
 import type { Client } from "../api/generated/Client";
+import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Silo } from "../api/generated/Silo";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { type ClientChoice, type FilteredWorkItem, filtersActive, type WorkItemFilters, matchesFilters } from "./dimming";
 import { openWorkItems } from "./openWorkItems";
 
@@ -16,7 +18,7 @@ export function matchedCount(filteredWorkItems: FilteredWorkItem[], workItemFilt
  * is being loaded.
  */
 export function loadedCount(silo: Silo, workItemFilters: WorkItemFilters): number | null {
-  const member = workItemFilters.teamMember;
+  const member: string | null = workItemFilters.teamMember;
   if (member === null || !silo.loading_rocket) {
     return null;
   }
@@ -33,9 +35,9 @@ export function openCounts(floorSnapshot: FloorSnapshot, workItemFilters: WorkIt
       off_floor_work_item_count: floorSnapshot.off_floor_work_item_count,
     };
   }
-  const matchingWorkItemCount = (filteredWorkItems: FilteredWorkItem[]) => filteredWorkItems.filter((filteredWorkItem) => matchesFilters(filteredWorkItem, workItemFilters)).length;
-  const parkedStrayWorkItems = floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor) => parkedFloor.stray_work_items));
-  const strayWorkItems = [...floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.spilled_work_items), ...floorSnapshot.ore_patches.flatMap((patch) => patch.stray_work_items)];
+  const matchingWorkItemCount = (filteredWorkItems: FilteredWorkItem[]): number => filteredWorkItems.filter((filteredWorkItem) => matchesFilters(filteredWorkItem, workItemFilters)).length;
+  const parkedStrayWorkItems: StrayWorkItem[] = floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor) => parkedFloor.stray_work_items));
+  const strayWorkItems: StrayWorkItem[] = [...floorSnapshot.line_floors.flatMap((lineFloor) => lineFloor.spilled_work_items), ...floorSnapshot.ore_patches.flatMap((patch) => patch.stray_work_items)];
   return {
     open_work_item_count: matchingWorkItemCount(openWorkItems(floorSnapshot)),
     parked_work_item_count: matchingWorkItemCount(parkedStrayWorkItems),
@@ -48,7 +50,7 @@ export function openCounts(floorSnapshot: FloorSnapshot, workItemFilters: WorkIt
  * the team member, or several of them; null without a filter. `clients` are the clients of the configuration.
  */
 export function filterName(floorSnapshot: FloorSnapshot, clients: Client[], workItemFilters: WorkItemFilters): string | null {
-  const filterNames = [featureFilterName(floorSnapshot, workItemFilters.featureId), clientFilterName(clients, workItemFilters.clientChoice), workItemFilters.teamMember].filter(
+  const filterNames: string[] = [featureFilterName(floorSnapshot, workItemFilters.featureId), clientFilterName(clients, workItemFilters.clientChoice), workItemFilters.teamMember].filter(
     (name) => name !== null,
   );
   return filterNames.length > 0 ? filterNames.join(", ") : null;
@@ -59,7 +61,7 @@ function featureFilterName(floorSnapshot: FloorSnapshot, featureId: WorkItemFilt
   if (featureId === "none") {
     return "No epic";
   }
-  const featureProgress = floorSnapshot.feature_progresses.find((candidate) => candidate.feature_id === featureId);
+  const featureProgress: FeatureProgress | undefined = floorSnapshot.feature_progresses.find((candidate) => candidate.feature_id === featureId);
   return featureProgress ? featureProgress.title : null;
 }
 
@@ -70,6 +72,6 @@ function clientFilterName(clients: Client[], clientChoice: ClientChoice | null):
   if (clientChoice.kind === "any") {
     return "Any client";
   }
-  const client = clients.find((candidate) => candidate.key === clientChoice.key);
+  const client: Client | undefined = clients.find((candidate) => candidate.key === clientChoice.key);
   return client ? client.name : clientChoice.key;
 }

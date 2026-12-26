@@ -4,8 +4,8 @@ import { withChangedLines } from "./withChangedLines";
 
 /** The line under its new key, at the same place in the order, with the lines that feed it and the checks that apply to it following. */
 export function withRenamedLine(writtenFloorConfiguration: WrittenFloorConfiguration, keyRenaming: KeyRenaming): WrittenFloorConfiguration {
-  const { earlierKey, newKey } = keyRenaming;
-  const writtenFloorConfigurationWithFeedsFollowing = withChangedLines(writtenFloorConfiguration, (writtenLine) =>
+  const { earlierKey, newKey }: KeyRenaming = keyRenaming;
+  const writtenFloorConfigurationWithFeedsFollowing: WrittenFloorConfiguration = withChangedLines(writtenFloorConfiguration, (writtenLine) =>
     writtenLine.feeds === earlierKey ? { ...writtenLine, feeds: newKey } : writtenLine,
   );
   return {

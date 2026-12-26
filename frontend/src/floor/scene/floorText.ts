@@ -3,8 +3,8 @@ import { Text } from "pixi.js";
 import { FONT_FAMILY } from "./floorPalette";
 
 /** Text is drawn this much finer than the floor, to stay sharp when zoomed in. */
-const TEXTURE_PIXELS_PER_WORLD_PIXEL = 3;
-const LINE_HEIGHT_RATIO = 1.2;
+const TEXTURE_PIXELS_PER_WORLD_PIXEL: number = 3;
+const LINE_HEIGHT_RATIO: number = 1.2;
 
 export interface FloorTextStyle {
   size: number;

@@ -3,7 +3,7 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import sampleFloor from "./layout/fixtures/sampleFloor.json";
 import { lineFloorOf } from "./lineFloorOf";
 
-const floorSnapshot = sampleFloor as FloorSnapshot;
+const floorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
 
 describe("lineFloorOf", () => {
   it("is what the snapshot holds of the line with the key", () => {

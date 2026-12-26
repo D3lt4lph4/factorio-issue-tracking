@@ -2,12 +2,18 @@
 // What the colours and the mark of a work item on the floor mean; the colours come from the scene's palette.
 import { cssColour, workItemColour, toneColour } from "./scene/floorPalette";
 
-const tones = [
+/** A colour of the work items on the floor, and what it means. */
+interface ToneMeaning {
+  colour: string;
+  text: string;
+}
+
+const tones: ToneMeaning[] = [
   { colour: cssColour(toneColour.within), text: "Within expected time" },
   { colour: cssColour(toneColour.up_to_twice), text: "Up to twice that" },
   { colour: cssColour(toneColour.beyond), text: "Beyond" },
 ];
-const warning = cssColour(workItemColour.warning);
+const warning: string = cssColour(workItemColour.warning);
 </script>
 
 <template>

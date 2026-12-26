@@ -1,6 +1,6 @@
 // The lanes of the corridors: which one each run of each track has, and where it lies. No two runs share a lane.
 import { TRACK_CLEARANCE, TRACK_PITCH } from "../floorMeasures";
-import type { CorridorLaneCounts, ZoneGrid } from "../zone/zoneGrid";
+import type { CorridorLaneCounts, ZoneGrid, ZoneSpan } from "../zone/zoneGrid";
 import { type Corridor, type CorridorRun, type CorridorSide, isSameCorridor, runLength, spansAlong } from "./corridor";
 import { directRunsInLaneOrder, isDirectRun } from "./directRun";
 import { crossingCount } from "./runCrossing";
@@ -22,14 +22,14 @@ export interface CorridorLanes {
  * In the middle come the direct runs, in the order that keeps their rails apart, then the others.
  */
 export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
-  const corridorRuns = trackRoutes.flatMap(corridorRunsOf);
-  const corridors = corridorRuns
+  const corridorRuns: CorridorRun[] = trackRoutes.flatMap(corridorRunsOf);
+  const corridors: Corridor[] = corridorRuns
     .map(({ corridor }) => corridor)
     .filter((corridor, position, allCorridors) => allCorridors.findIndex((otherCorridor) => isSameCorridor(corridor, otherCorridor)) === position);
   return corridors.map((corridor) => {
-    const corridorRunsByLength = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => runLength(run) - runLength(otherRun));
-    const runsOnSide = (laneSide: CorridorRun["laneSide"]) => corridorRunsByLength.filter((corridorRun) => corridorRun.laneSide === laneSide);
-    const corridorRunsInMiddle = runsOnSide("middle");
+    const corridorRunsByLength: CorridorRun[] = corridorRuns.filter((corridorRun) => isSameCorridor(corridorRun.corridor, corridor)).sort((run, otherRun) => runLength(run) - runLength(otherRun));
+    const runsOnSide = (laneSide: CorridorRun["laneSide"]): CorridorRun[] => corridorRunsByLength.filter((corridorRun) => corridorRun.laneSide === laneSide);
+    const corridorRunsInMiddle: CorridorRun[] = runsOnSide("middle");
     return {
       corridor,
       corridorRunsBefore: runsInLaneOrder(runsOnSide("before"), "before"),
@@ -48,8 +48,8 @@ export function assignLanes(trackRoutes: TrackRoute[]): CorridorLanes[] {
  */
 function runsInLaneOrder(corridorRunsByLength: CorridorRun[], startCorridorSide: CorridorSide): CorridorRun[] {
   return corridorRunsByLength.reduce<CorridorRun[]>((placedCorridorRuns, corridorRun) => {
-    const crossingCountsByLane = Array.from({ length: placedCorridorRuns.length + 1 }, (_, laneIndex) => crossingCountInLane(corridorRun, laneIndex, { placedCorridorRuns, startCorridorSide }));
-    const chosenLaneIndex = crossingCountsByLane.lastIndexOf(Math.min(...crossingCountsByLane));
+    const crossingCountsByLane: number[] = Array.from({ length: placedCorridorRuns.length + 1 }, (_, laneIndex) => crossingCountInLane(corridorRun, laneIndex, { placedCorridorRuns, startCorridorSide }));
+    const chosenLaneIndex: number = crossingCountsByLane.lastIndexOf(Math.min(...crossingCountsByLane));
     return [...placedCorridorRuns.slice(0, chosenLaneIndex), corridorRun, ...placedCorridorRuns.slice(chosenLaneIndex)];
   }, []);
 }
@@ -58,7 +58,7 @@ function runsInLaneOrder(corridorRunsByLength: CorridorRun[], startCorridorSide:
 function crossingCountInLane(corridorRun: CorridorRun, laneIndex: number, { placedCorridorRuns, startCorridorSide }: { placedCorridorRuns: CorridorRun[]; startCorridorSide: CorridorSide }): number {
   return placedCorridorRuns
     .map((placedCorridorRun, placedLaneIndex) => {
-      const isNearerToStart = laneIndex <= placedLaneIndex;
+      const isNearerToStart: boolean = laneIndex <= placedLaneIndex;
       return isNearerToStart === (startCorridorSide === "before")
         ? crossingCount({ corridorRunInFirstLane: corridorRun, corridorRunInSecondLane: placedCorridorRun })
         : crossingCount({ corridorRunInFirstLane: placedCorridorRun, corridorRunInSecondLane: corridorRun });
@@ -70,7 +70,7 @@ function crossingCountInLane(corridorRun: CorridorRun, laneIndex: number, { plac
 export function countLanes(allCorridorLanes: CorridorLanes[]): CorridorLaneCounts {
   const corridorLaneCounts: CorridorLaneCounts = { uprightCorridors: [], levelCorridors: [] };
   for (const { corridor, corridorRunsBefore, corridorRunsInMiddle, corridorRunsAfter } of allCorridorLanes) {
-    const laneCountsInDirection = corridor.direction === "upright" ? corridorLaneCounts.uprightCorridors : corridorLaneCounts.levelCorridors;
+    const laneCountsInDirection: number[] = corridor.direction === "upright" ? corridorLaneCounts.uprightCorridors : corridorLaneCounts.levelCorridors;
     laneCountsInDirection[corridor.corridorNumber] = corridorRunsBefore.length + corridorRunsInMiddle.length + corridorRunsAfter.length;
   }
   return corridorLaneCounts;
@@ -83,13 +83,13 @@ export function lanePositions(allCorridorLanes: CorridorLanes[], zoneGrid: ZoneG
 
 /** The lanes on a side start close to its factories; those in the middle lie halfway between the two sides. */
 function lanePositionsInCorridor({ corridor, corridorRunsBefore, corridorRunsInMiddle, corridorRunsAfter }: CorridorLanes, zoneGrid: ZoneGrid): [CorridorRun, number][] {
-  const zoneSpans = spansAlong(corridor.direction, zoneGrid);
-  const zoneSpanBefore = zoneSpans[corridor.corridorNumber - 1];
-  const zoneSpanAfter = zoneSpans[corridor.corridorNumber];
+  const zoneSpans: ZoneSpan[] = spansAlong(corridor.direction, zoneGrid);
+  const zoneSpanBefore: ZoneSpan | undefined = zoneSpans[corridor.corridorNumber - 1];
+  const zoneSpanAfter: ZoneSpan | undefined = zoneSpans[corridor.corridorNumber];
   // The lane next to the last one of a side; a corridor at the edge of the floor has a zone, and so lanes, on one side only.
-  const firstPositionBefore = zoneSpanBefore ? zoneSpanBefore.endPosition + TRACK_CLEARANCE : -Infinity;
-  const firstPositionAfter = zoneSpanAfter ? zoneSpanAfter.startPosition - TRACK_CLEARANCE : Infinity;
-  const firstPositionInMiddle = firstMiddleLanePosition({
+  const firstPositionBefore: number = zoneSpanBefore ? zoneSpanBefore.endPosition + TRACK_CLEARANCE : -Infinity;
+  const firstPositionAfter: number = zoneSpanAfter ? zoneSpanAfter.startPosition - TRACK_CLEARANCE : Infinity;
+  const firstPositionInMiddle: number = firstMiddleLanePosition({
     positionNextToRunsBefore: firstPositionBefore + corridorRunsBefore.length * TRACK_PITCH,
     positionNextToRunsAfter: firstPositionAfter - corridorRunsAfter.length * TRACK_PITCH,
     middleLanesWidth: (corridorRunsInMiddle.length - 1) * TRACK_PITCH,

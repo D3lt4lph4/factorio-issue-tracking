@@ -4,50 +4,50 @@ import { Container, Graphics } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { highlightColour, stateColour } from "./floorPalette";
 
-const RADIUS = 7;
-const INK_COLOUR = 0x0d0f12;
-const UNLIT_COLOUR = 0x1a1d22;
+const RADIUS: number = 7;
+const INK_COLOUR: number = 0x0d0f12;
+const UNLIT_COLOUR: number = 0x1a1d22;
 /** The dark edge of a lit lamp. */
-const LAMP_EDGE_THICKNESS = 1.5;
+const LAMP_EDGE_THICKNESS: number = 1.5;
 
 /** How far the glow reaches beyond the lamp. */
-const GLOW_REACH = 6;
-const GLOW_OPACITY = 0.28;
+const GLOW_REACH: number = 6;
+const GLOW_OPACITY: number = 0.28;
 /** The glow breathes between this opacity plus and minus the amplitude. */
-const BREATHING_MIDDLE_OPACITY = 0.65;
-const BREATHING_OPACITY_AMPLITUDE = 0.35;
+const BREATHING_MIDDLE_OPACITY: number = 0.65;
+const BREATHING_OPACITY_AMPLITUDE: number = 0.35;
 /** Radians per second: about one breath in three seconds. */
-const BREATHING_SPEED = 2.2;
+const BREATHING_SPEED: number = 2.2;
 
 /** The highlight of the round lamp lies this far left of its centre and above it. */
-const HIGHLIGHT_OFFSET = 2.2;
-const HIGHLIGHT_RADIUS = 2;
-const HIGHLIGHT_OPACITY = 0.55;
+const HIGHLIGHT_OFFSET: number = 2.2;
+const HIGHLIGHT_RADIUS: number = 2;
+const HIGHLIGHT_OPACITY: number = 0.55;
 
 /** How far the tip and the two lower corners of the triangle reach beyond the round lamp. */
-const TRIANGLE_OVERHANG_WIDTH = 1;
+const TRIANGLE_OVERHANG_WIDTH: number = 1;
 /** The base of the triangle lies this far above the bottom of the round lamp. */
-const TRIANGLE_BASE_OFFSET_FROM_BOTTOM = 1;
-const EXCLAMATION_MARK_WIDTH = 2;
-const EXCLAMATION_STROKE_TOP = -3;
-const EXCLAMATION_STROKE_HEIGHT = 5;
-const EXCLAMATION_DOT_TOP = 3;
-const EXCLAMATION_DOT_HEIGHT = 2;
+const TRIANGLE_BASE_OFFSET_FROM_BOTTOM: number = 1;
+const EXCLAMATION_MARK_WIDTH: number = 2;
+const EXCLAMATION_STROKE_TOP: number = -3;
+const EXCLAMATION_STROKE_HEIGHT: number = 5;
+const EXCLAMATION_DOT_TOP: number = 3;
+const EXCLAMATION_DOT_HEIGHT: number = 2;
 
 /** The square is this much smaller than the round lamp, on each side. */
-const SQUARE_INSET_WIDTH = 1;
-const SQUARE_BAR_INSET_WIDTH = 3;
-const SQUARE_BAR_THICKNESS = 3;
+const SQUARE_INSET_WIDTH: number = 1;
+const SQUARE_BAR_INSET_WIDTH: number = 3;
+const SQUARE_BAR_THICKNESS: number = 3;
 
-const RING_THICKNESS = 2;
-const PAUSE_BAR_WIDTH = 2;
-const PAUSE_BAR_HEIGHT = 7;
-const PAUSE_BAR_GAP = 2;
+const RING_THICKNESS: number = 2;
+const PAUSE_BAR_WIDTH: number = 2;
+const PAUSE_BAR_HEIGHT: number = 7;
+const PAUSE_BAR_GAP: number = 2;
 
 export class StatusLight extends Container {
-  private readonly glow = new Graphics();
-  private readonly lamp = new Graphics();
-  private lit = false;
+  private readonly glow: Graphics = new Graphics();
+  private readonly lamp: Graphics = new Graphics();
+  private lit: boolean = false;
 
   constructor() {
     super();
@@ -55,15 +55,15 @@ export class StatusLight extends Container {
   }
 
   update(stationState: StationState): void {
-    const colour = stateColour[stationState];
-    const radius = RADIUS;
+    const colour: number = stateColour[stationState];
+    const radius: number = RADIUS;
     this.lit = stationState !== "starved" && stationState !== "idle";
     this.glow.clear();
     if (this.lit) {
       this.glow.circle(0, 0, radius + GLOW_REACH).fill({ color: colour, alpha: GLOW_OPACITY });
     }
     this.glow.alpha = 1;
-    const lamp = this.lamp.clear();
+    const lamp: Graphics = this.lamp.clear();
     switch (stationState) {
       case "running":
         lamp.circle(0, 0, radius).fill(colour).stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });

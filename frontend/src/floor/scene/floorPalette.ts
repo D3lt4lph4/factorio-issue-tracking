@@ -1,13 +1,14 @@
 // The colours and the tile size of the drawn floor. The legend and the station panel read the item colours from here too.
 import type { AgeTone } from "../../api/generated/AgeTone";
+import type { BeltState } from "../../api/generated/BeltState";
 import type { StationState } from "../../api/generated/StationState";
 
 /** Pixels per tile in world space, before the camera's zoom. */
-export const TILE = 40;
+export const TILE: number = 40;
 
-export const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+export const FONT_FAMILY: string = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
-export const floorColour = {
+export const floorColour: Record<"ground" | "tile" | "tileAlternate" | "seam" | "bolt" | "bay" | "bayEdge", number> = {
   ground: 0x111417,
   tile: 0x1a1e23,
   tileAlternate: 0x181c20,
@@ -18,7 +19,19 @@ export const floorColour = {
   bayEdge: 0x6f6640,
 };
 
-export const beltColour = {
+/** The colours of a belt, moving or stopped. */
+export interface BeltColours {
+  surface: number;
+  slat: number;
+  seam: number;
+  chevron: number;
+  rail: number;
+  railLight: number;
+  railDark: number;
+  roller: number;
+}
+
+export const beltColour: Record<BeltState, BeltColours> = {
   moving: {
     surface: 0x24282e,
     slat: 0x2e333a,
@@ -42,15 +55,18 @@ export const beltColour = {
 };
 
 /** What a thing casts on what lies under it. */
-export const shadowColour = 0x000000;
+export const shadowColour: number = 0x000000;
 /** Light falls from the top left: laid thinly over a thing or mixed into its colour, on the sides turned to the light and on those turned away from it. */
-export const highlightColour = 0xffffff;
-export const shadeColour = 0x000000;
+export const highlightColour: number = 0xffffff;
+export const shadeColour: number = 0x000000;
 
 /** A mask shows what it covers, whatever its colour. */
-export const maskColour = 0xffffff;
+export const maskColour: number = 0xffffff;
 
-export const machineColour = {
+export const machineColour: Record<
+  "edge" | "body" | "bodyDark" | "plate" | "bay" | "slot" | "slotEdge" | "port" | "rotor" | "rotorHub" | "bolt",
+  number
+> = {
   edge: 0x15191e,
   body: 0x3a4350,
   bodyDark: 0x2b323c,
@@ -65,7 +81,7 @@ export const machineColour = {
 };
 
 /** One accent per machine silhouette, so lines are told apart at a glance; muted so the state colours stay the loudest. */
-export const silhouetteAccent = [0x5a7fa8, 0x8a6aa6, 0x4f9a94, 0xa8835a];
+export const silhouetteAccent: number[] = [0x5a7fa8, 0x8a6aa6, 0x4f9a94, 0xa8835a];
 
 export const stateColour: Record<StationState, number> = {
   running: 0x4cc985,
@@ -84,7 +100,7 @@ export const stateBlockColour: Record<StationState, number> = {
   idle: 0x1f3347,
 };
 
-export const hazardColour = { stripe: 0xf2b134, dark: 0x1a1a1a };
+export const hazardColour: Record<"stripe" | "dark", number> = { stripe: 0xf2b134, dark: 0x1a1a1a };
 
 /** Differ in lightness as well as hue: light blue, mid amber, dark red. */
 export const toneColour: Record<AgeTone, number> = {
@@ -93,13 +109,13 @@ export const toneColour: Record<AgeTone, number> = {
   beyond: 0x9c2a1e,
 };
 
-export const workItemColour = {
+export const workItemColour: Record<"edge" | "warning" | "warningEdge", number> = {
   edge: 0xf1f3f6,
   warning: 0xffd640,
   warningEdge: 0x1a1a1a,
 };
 
-export const chestColour = {
+export const chestColour: Record<"body" | "seam" | "band" | "rivet", number> = {
   body: 0x4a4136,
   seam: 0x2e2822,
   band: 0x30353d,
@@ -107,7 +123,7 @@ export const chestColour = {
 };
 
 /** The rocket silo: a concrete pad trimmed in brass, the dark pit and the rocket standing in it. */
-export const siloColour = {
+export const siloColour: Record<"pad" | "trim" | "pit" | "rocket" | "fin", number> = {
   pad: 0x3b3a33,
   trim: 0xc9a54a,
   pit: 0x14181d,
@@ -116,14 +132,21 @@ export const siloColour = {
 };
 
 /** The items spilled beside a line: a stain on the ground and the items lying on it. */
-export const spillColour = {
+export const spillColour: Record<"stain" | "workItem" | "workItemEdge", number> = {
   stain: 0x4a3a2c,
   workItem: 0xc3cad4,
   workItemEdge: 0x1d2127,
 };
 
+/** The body of a tank or a mailbox: its shell, the light falling on it and its shaded side. */
+export interface ShellColours {
+  shell: number;
+  shellLight: number;
+  shellDark: number;
+}
+
 /** A parked tank of a line: a squat tank lying on its side, its pipe, and bands whose colour tells the tanks of one line apart. */
-export const parkedColour = {
+export const parkedColour: ShellColours & { bands: number[] } & Record<"pipe" | "pipeDark", number> = {
   shell: 0x4f4a40,
   shellLight: 0x6a6456,
   shellDark: 0x2e2b25,
@@ -133,14 +156,17 @@ export const parkedColour = {
 };
 
 /** An ore patch: darker ground and copper-coloured nuggets. */
-export const oreColour = {
+export const oreColour: Record<"ground" | "nugget" | "nuggetLight", number> = {
   ground: 0x241d17,
   nugget: 0xb8683a,
   nuggetLight: 0xe0935c,
 };
 
 /** The defence around the floor: gun turrets, the biters they shoot and what is left of them. */
-export const defenceColour = {
+export const defenceColour: Record<
+  "base" | "ring" | "gun" | "gunLight" | "barrel" | "tracer" | "flash" | "biter" | "biterLight" | "biterDark" | "blood" | "wall" | "wallLight" | "post" | "gate" | "gateEdge",
+  number
+> = {
   base: 0x4a5462,
   ring: 0x232a32,
   gun: 0x6f7986,
@@ -160,7 +186,10 @@ export const defenceColour = {
 };
 
 /** The platform of a line that ships by train, the track beside it and the train standing on it. */
-export const railColour = {
+export const railColour: Record<
+  "bed" | "sleeper" | "rail" | "platform" | "platformEdge" | "engine" | "engineDark" | "cab" | "wagon" | "wagonEdge" | "hold" | "tank" | "load" | "stripe" | "glass" | "lamp",
+  number
+> = {
   bed: 0x2a2622,
   sleeper: 0x5a4636,
   rail: 0x9aa3ae,
@@ -180,7 +209,7 @@ export const railColour = {
 };
 
 /** The belt of work items created by e-mail: a mailbox for a storage and a blue bay under the row. */
-export const mailColour = {
+export const mailColour: ShellColours & Record<"bay" | "envelope" | "flag", number> = {
   shell: 0x2f6aa8,
   shellLight: 0x4f8dcc,
   shellDark: 0x1d4470,
@@ -190,7 +219,7 @@ export const mailColour = {
 };
 
 /** The storage tank: steel shell, the stored work as a fluid behind the sight glass, and the overflowing look. */
-export const tankColour = {
+export const tankColour: ShellColours & Record<"hoop" | "glass" | "fluid" | "fluidLight" | "overflow" | "overflowLight" | "tick", number> = {
   shell: 0x46505c,
   shellLight: 0x5d6976,
   shellDark: 0x2c333c,
@@ -203,17 +232,17 @@ export const tankColour = {
   tick: 0xc9d3df,
 };
 
-export const selectionColour = 0x5ee3ff;
-export const hoverColour = 0xc9d3df;
+export const selectionColour: number = 0x5ee3ff;
+export const hoverColour: number = 0xc9d3df;
 
-export const textColour = {
+export const textColour: Record<"strong" | "muted" | "warning", number> = {
   strong: 0xeef1f5,
   muted: 0xa3acb8,
   warning: 0xffb35c,
 };
 
-const HEXADECIMAL_BASE = 16;
-const COLOUR_DIGIT_COUNT = 6;
+const HEXADECIMAL_BASE: number = 16;
+const COLOUR_DIGIT_COUNT: number = 6;
 
 /** For CSS: `#rrggbb`. */
 export function cssColour(colour: number): string {

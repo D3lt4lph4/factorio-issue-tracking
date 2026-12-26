@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import { everyPartFloor } from "../fixtures/everyPartFloor";
 import { factoriesInZones } from "../fixtures/factoriesInZones";
+import type { FloorConfigurationWithSnapshot } from "../fixtures/madeUpFloor";
 import { lineTree } from "../lineTree";
 import { linesWithFloor } from "../lineWithFloor";
-import { formFactories } from "./factoryFormation";
+import { type ColumnFlow, type FormedFactory, formFactories } from "./factoryFormation";
 
-const { floorConfiguration, floorSnapshot } = everyPartFloor({ mainFactory: "withOre", columnsDown: true, columnsUp: true });
+const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = everyPartFloor({ mainFactory: "withOre", columnsDown: true, columnsUp: true });
 
-function formedFrom(formedFloorConfiguration: FloorConfiguration) {
+function formedFrom(formedFloorConfiguration: FloorConfiguration): FormedFactory[] {
   return formFactories(formedFloorConfiguration, lineTree(linesWithFloor(formedFloorConfiguration, floorSnapshot)));
 }
 
@@ -28,7 +29,7 @@ describe("formFactories", () => {
   });
 
   it("lets the columns of a factory flow the way it says", () => {
-    const columnFlows = formedFrom(floorConfiguration).map((formedFactory) => (formedFactory.kind === "columns" ? formedFactory.columnFlow : null));
+    const columnFlows: (ColumnFlow | null)[] = formedFrom(floorConfiguration).map((formedFactory) => (formedFactory.kind === "columns" ? formedFactory.columnFlow : null));
     expect(columnFlows).toEqual([null, "up", "down"]);
   });
 
@@ -37,22 +38,22 @@ describe("formFactories", () => {
   });
 
   it("puts the ore nowhere when the configuration names no factory for it", () => {
-    const [mainFormedFactory] = formedFrom({ ...floorConfiguration, ore_factory_name: null });
+    const [mainFormedFactory]: FormedFactory[] = formedFrom({ ...floorConfiguration, ore_factory_name: null });
     expect(mainFormedFactory).toMatchObject({ kind: "rows", holdsOre: false });
   });
 
   it("keeps two factories of columns flowing the same way apart", () => {
-    const twoFactories = factoriesInZones([
+    const twoFactories: FloorConfigurationWithSnapshot = factoriesInZones([
       { zoneName: "A1", linesDrawnAs: "columnsDown" },
       { zoneName: "B1", linesDrawnAs: "columnsDown" },
     ]);
-    const formedFactories = formFactories(twoFactories.floorConfiguration, lineTree(linesWithFloor(twoFactories.floorConfiguration, twoFactories.floorSnapshot)));
+    const formedFactories: FormedFactory[] = formFactories(twoFactories.floorConfiguration, lineTree(linesWithFloor(twoFactories.floorConfiguration, twoFactories.floorSnapshot)));
     expect(formedFactories.map(({ lineKeys }) => lineKeys)).toEqual([["A1-line-0"], ["B1-line-0"]]);
   });
 
   it("orders the factories by zone row, then by zone column, whatever the order of the configuration", () => {
-    const unorderedFactories = factoriesInZones((["B2", "C1", "A2", "A1"] as const).map((zoneName) => ({ zoneName, linesDrawnAs: "rows" })));
-    const formedFactories = formFactories(unorderedFactories.floorConfiguration, lineTree(linesWithFloor(unorderedFactories.floorConfiguration, unorderedFactories.floorSnapshot)));
+    const unorderedFactories: FloorConfigurationWithSnapshot = factoriesInZones((["B2", "C1", "A2", "A1"] as const).map((zoneName) => ({ zoneName, linesDrawnAs: "rows" })));
+    const formedFactories: FormedFactory[] = formFactories(unorderedFactories.floorConfiguration, lineTree(linesWithFloor(unorderedFactories.floorConfiguration, unorderedFactories.floorSnapshot)));
     expect(formedFactories.map(({ factoryKey }) => factoryKey)).toEqual(["A1", "C1", "A2", "B2"]);
   });
 });

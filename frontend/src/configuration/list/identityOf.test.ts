@@ -3,7 +3,7 @@ import { reactive } from "vue";
 import { identityOf } from "./identityOf";
 
 it("gives a thing the same identity seen through Vue or not", () => {
-  const step = { name: "Doing" };
+  const step: { name: string } = { name: "Doing" };
   expect(identityOf(reactive(step))).toBe(identityOf(step));
 });
 

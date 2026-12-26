@@ -16,15 +16,15 @@ describe("detailLevel", () => {
 
   describe("between the two thresholds", () => {
     it("is half detailed in the middle", () => {
-      const middle = (SIMPLIFIED_BELOW_PIXELS_PER_TILE + DETAILED_ABOVE_PIXELS_PER_TILE) / 2;
+      const middle: number = (SIMPLIFIED_BELOW_PIXELS_PER_TILE + DETAILED_ABOVE_PIXELS_PER_TILE) / 2;
       expect(detailLevel(middle)).toBeCloseTo(0.5);
     });
 
     it("grows by small steps, never back", () => {
-      let previousDetailShare = 0;
-      const step = (DETAILED_ABOVE_PIXELS_PER_TILE - SIMPLIFIED_BELOW_PIXELS_PER_TILE) / 40;
-      for (let pixels = SIMPLIFIED_BELOW_PIXELS_PER_TILE; pixels <= DETAILED_ABOVE_PIXELS_PER_TILE; pixels += step) {
-        const detailShare = detailLevel(pixels);
+      let previousDetailShare: number = 0;
+      const step: number = (DETAILED_ABOVE_PIXELS_PER_TILE - SIMPLIFIED_BELOW_PIXELS_PER_TILE) / 40;
+      for (let pixels: number = SIMPLIFIED_BELOW_PIXELS_PER_TILE; pixels <= DETAILED_ABOVE_PIXELS_PER_TILE; pixels += step) {
+        const detailShare: number = detailLevel(pixels);
         expect(detailShare).toBeGreaterThanOrEqual(previousDetailShare);
         expect(detailShare - previousDetailShare).toBeLessThan(0.06);
         previousDetailShare = detailShare;

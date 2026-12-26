@@ -4,7 +4,7 @@ import { cutToWidth } from "./cutToWidth";
 import { shrinkToWidth } from "./shrinkToWidth";
 
 /** A name is written no smaller than this share of its full size. */
-export const SMALLEST_SHARE_OF_SIZE = 0.6;
+export const SMALLEST_SHARE_OF_SIZE: number = 0.6;
 
 /** Writes `name` in `nameText`; `fullScale` is the scale of a name that fits. */
 export function fitName({ nameText, name, roomWidth, fullScale = 1 }: { nameText: Text; name: string; roomWidth: number; fullScale?: number }): void {

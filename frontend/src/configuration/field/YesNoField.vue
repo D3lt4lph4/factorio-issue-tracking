@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // A yes or no.
+import type { ModelRef } from "vue";
+
 defineProps<{ label: string }>();
-const isChosen = defineModel<boolean>({ required: true });
+const isChosen: ModelRef<boolean> = defineModel<boolean>({ required: true });
 </script>
 
 <template>

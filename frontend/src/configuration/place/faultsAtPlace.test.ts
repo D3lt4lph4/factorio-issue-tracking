@@ -5,7 +5,7 @@ import { faultsAtPlace, faultsWithinPlace, faultyLineKeys } from "./faultsAtPlac
 const placedFaultOfLine: PlacedFault = { message: "neither", place: ["lines", "bugs"] };
 const placedFaultOfPlaces: PlacedFault = { message: "too few", place: ["lines", "bugs", "steps", 0, "places"] };
 const placedFaultOfZone: PlacedFault = { message: "shared", place: ["factories", 1, "zone"] };
-const placedFaults = [placedFaultOfLine, placedFaultOfPlaces, placedFaultOfZone];
+const placedFaults: PlacedFault[] = [placedFaultOfLine, placedFaultOfPlaces, placedFaultOfZone];
 
 it("gives a thing only the faults of its own place", () => {
   expect(faultsAtPlace(placedFaults, ["lines", "bugs"])).toEqual([placedFaultOfLine]);

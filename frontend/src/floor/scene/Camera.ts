@@ -1,7 +1,7 @@
 // The view onto the floor: pan by dragging, zoom by wheel or pinch, fit a box (at once or gliding to it), and tell taps apart from drags; reports a resting mouse for hover.
 // It moves and scales the world container; it knows nothing of what the world holds.
 import type { Container } from "pixi.js";
-import type { Size } from "../layout/geometry";
+import type { Point, Size } from "../layout/geometry";
 import { cubicEasedShare } from "./cubicEasedShare";
 
 export interface Box {
@@ -12,23 +12,23 @@ export interface Box {
 }
 
 /** A pointer that moved less than this (in screen pixels) between down and up made a tap. */
-const TAP_SLOP_DISTANCE = 8;
-const MAX_SCALE = 4;
+const TAP_SLOP_DISTANCE: number = 8;
+const MAX_SCALE: number = 4;
 /** The farthest the user can zoom out until the size of the floor is known. */
-const MIN_SCALE_BEFORE_FIRST_FLOOR = 0.1;
-const PINCH_POINTER_COUNT = 2;
+const MIN_SCALE_BEFORE_FIRST_FLOOR: number = 0.1;
+const PINCH_POINTER_COUNT: number = 2;
 
 /** The browser's `deltaMode` of a wheel that counts in lines of text, not in pixels. */
-const WHEEL_DELTA_MODE_LINE = 1;
+const WHEEL_DELTA_MODE_LINE: number = 1;
 /** In pixels. */
-const WHEEL_LINE_HEIGHT = 16;
+const WHEEL_LINE_HEIGHT: number = 16;
 /** One pixel of wheel multiplies the scale by e to the power of this. */
-const WHEEL_ZOOM_PER_PIXEL = 0.0015;
+const WHEEL_ZOOM_PER_PIXEL: number = 0.0015;
 
-const GLIDE_MS = 800;
+const GLIDE_MS: number = 800;
 
 /** How far a revealed box is kept from the edges of the view, in screen pixels. */
-const REVEAL_MARGIN = 24;
+const REVEAL_MARGIN: number = 24;
 
 /** What the middle of the view shows: a point of the world, at a scale. */
 interface Sight {
@@ -37,26 +37,34 @@ interface Sight {
   scale: number;
 }
 
+/** The view moving from one sight to another. */
+interface Glide {
+  fromSight: Sight;
+  toSight: Sight;
+  viewSize: Size;
+  elapsedMs: number;
+}
+
 /** What a camera moves, what it listens to, and whom it tells. */
 interface CameraSetup {
   world: Container;
   element: HTMLElement;
-  onTap: (screen: { x: number; y: number }, pointerType: string) => void;
+  onTap: (screen: Point, pointerType: string) => void;
   /** A mouse moving with no button pressed, or null when it left or started dragging. */
-  onHover: (screen: { x: number; y: number } | null) => void;
+  onHover: (screen: Point | null) => void;
   /** Any press or wheel turn: the user is taking over the view. */
   onInteract: () => void;
 }
 
 export class Camera {
-  private readonly pointers = new Map<number, { x: number; y: number }>();
-  private pressStart: { x: number; y: number } | null = null;
-  private dragged = false;
+  private readonly pointers: Map<number, Point> = new Map();
+  private pressStart: Point | null = null;
+  private dragged: boolean = false;
   private pinch: { distance: number; scale: number } | null = null;
-  private minScale = MIN_SCALE_BEFORE_FIRST_FLOOR;
-  private gliding: { fromSight: Sight; toSight: Sight; viewSize: Size; elapsedMs: number } | null = null;
+  private minScale: number = MIN_SCALE_BEFORE_FIRST_FLOOR;
+  private gliding: Glide | null = null;
   /** True while the view is as `fit` left it, so it can be fitted again when the view changes size. */
-  fitted = false;
+  fitted: boolean = false;
   private readonly listeners: [keyof HTMLElementEventMap, (event: never) => void][] = [];
 
   private readonly world: Container;
@@ -80,7 +88,7 @@ export class Camera {
   }
 
   private listen<K extends keyof HTMLElementEventMap>(type: K, handler: (event: HTMLElementEventMap[K]) => void): void {
-    const options = type === "wheel" ? { passive: false } : undefined;
+    const options: AddEventListenerOptions | undefined = type === "wheel" ? { passive: false } : undefined;
     this.element.addEventListener(type, handler as EventListener, options);
     this.listeners.push([type, handler as (event: never) => void]);
   }
@@ -89,23 +97,23 @@ export class Camera {
     return this.world.scale.x;
   }
 
-  private local(event: PointerEvent | WheelEvent): { x: number; y: number } {
-    const bounds = this.element.getBoundingClientRect();
+  private local(event: PointerEvent | WheelEvent): Point {
+    const bounds: DOMRect = this.element.getBoundingClientRect();
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
   }
 
-  screenToWorld(screen: { x: number; y: number }): { x: number; y: number } {
+  screenToWorld(screen: Point): Point {
     return { x: (screen.x - this.world.x) / this.scale, y: (screen.y - this.world.y) / this.scale };
   }
 
-  worldToScreen(world: { x: number; y: number }): { x: number; y: number } {
+  worldToScreen(world: Point): Point {
     return { x: world.x * this.scale + this.world.x, y: world.y * this.scale + this.world.y };
   }
 
   /** Zooms to `scale`, keeping the world point under `screen` where it is. */
-  private zoomAt(scale: number, screen: { x: number; y: number }): void {
-    const clampedScale = Math.min(MAX_SCALE, Math.max(this.minScale, scale));
-    const anchor = this.screenToWorld(screen);
+  private zoomAt(scale: number, screen: Point): void {
+    const clampedScale: number = Math.min(MAX_SCALE, Math.max(this.minScale, scale));
+    const anchor: Point = this.screenToWorld(screen);
     this.world.scale.set(clampedScale);
     this.world.position.set(screen.x - anchor.x * clampedScale, screen.y - anchor.y * clampedScale);
   }
@@ -120,7 +128,7 @@ export class Camera {
       this.pressStart = this.local(event);
       this.dragged = false;
     } else if (this.pointers.size === PINCH_POINTER_COUNT) {
-      const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      const [a, b]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
       this.pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: this.scale };
       this.dragged = true;
       this.fitted = false;
@@ -128,24 +136,24 @@ export class Camera {
   }
 
   private move(event: PointerEvent): void {
-    const previous = this.pointers.get(event.pointerId);
+    const previous: Point | undefined = this.pointers.get(event.pointerId);
     if (!previous) {
       if (event.pointerType === "mouse") {
         this.onHover(this.local(event));
       }
       return;
     }
-    const current = this.local(event);
+    const current: Point = this.local(event);
     if (this.pointers.size >= PINCH_POINTER_COUNT && this.pinch) {
-      const before = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
-      const midBefore = { x: (before[0].x + before[1].x) / 2, y: (before[0].y + before[1].y) / 2 };
+      const before: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+      const midBefore: Point = { x: (before[0].x + before[1].x) / 2, y: (before[0].y + before[1].y) / 2 };
       this.pointers.set(event.pointerId, current);
-      const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
-      const midAfter = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const [a, b]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+      const midAfter: Point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       this.fitted = false;
       this.world.x += midAfter.x - midBefore.x;
       this.world.y += midAfter.y - midBefore.y;
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      const distance: number = Math.hypot(a.x - b.x, a.y - b.y);
       if (this.pinch.distance > 0) {
         this.zoomAt((this.pinch.scale * distance) / this.pinch.distance, midAfter);
       }
@@ -163,7 +171,7 @@ export class Camera {
     if (!this.pointers.has(event.pointerId)) {
       return;
     }
-    const wasOnly = this.pointers.size === 1;
+    const wasOnly: boolean = this.pointers.size === 1;
     this.pointers.delete(event.pointerId);
     if (this.pointers.size < PINCH_POINTER_COUNT) {
       this.pinch = null;
@@ -181,7 +189,7 @@ export class Camera {
     this.stop();
     this.onInteract();
     this.fitted = false;
-    const deltaUnitSize = event.deltaMode === WHEEL_DELTA_MODE_LINE ? WHEEL_LINE_HEIGHT : 1;
+    const deltaUnitSize: number = event.deltaMode === WHEEL_DELTA_MODE_LINE ? WHEEL_LINE_HEIGHT : 1;
     this.zoomAt(this.scale * Math.exp(-event.deltaY * deltaUnitSize * WHEEL_ZOOM_PER_PIXEL), this.local(event));
   }
 
@@ -190,7 +198,7 @@ export class Camera {
    * there from where the view is when `glide` is set.
    */
   fit({ box, viewSize, scale, glide }: { box: Box; viewSize: Size; scale: number; glide: boolean }): void {
-    const toSight = {
+    const toSight: Sight = {
       x: box.x + box.width / 2,
       y: box.y + box.height / 2,
       scale: Math.max(this.minScale, Math.min(scale, MAX_SCALE)),
@@ -201,7 +209,7 @@ export class Camera {
       this.show(toSight, viewSize);
       return;
     }
-    const fromSight = { ...this.screenToWorld({ x: viewSize.width / 2, y: viewSize.height / 2 }), scale: this.scale };
+    const fromSight: Sight = { ...this.screenToWorld({ x: viewSize.width / 2, y: viewSize.height / 2 }), scale: this.scale };
     this.gliding = { fromSight, toSight, viewSize, elapsedMs: 0 };
   }
 
@@ -215,10 +223,10 @@ export class Camera {
     if (!this.gliding) {
       return;
     }
-    const { fromSight, toSight, viewSize } = this.gliding;
+    const { fromSight, toSight, viewSize }: Glide = this.gliding;
     this.gliding.elapsedMs += deltaMs;
-    const share = Math.min(1, this.gliding.elapsedMs / GLIDE_MS);
-    const easedShare = cubicEasedShare(share);
+    const share: number = Math.min(1, this.gliding.elapsedMs / GLIDE_MS);
+    const easedShare: number = cubicEasedShare(share);
     this.show(
       {
         x: fromSight.x + (toSight.x - fromSight.x) * easedShare,
@@ -246,7 +254,7 @@ export class Camera {
   }
 
   /** Centres the view on `centre` (world pixels) at `scale`. */
-  lookAt(centre: { x: number; y: number }, scale: number, viewSize: Size): void {
+  lookAt(centre: Point, scale: number, viewSize: Size): void {
     this.stop();
     this.fitted = false;
     this.world.scale.set(Math.min(MAX_SCALE, Math.max(this.minScale, scale)));
@@ -260,11 +268,11 @@ export class Camera {
   }
 
   /** Pans (without zooming) so that `box` is in view, when it is not already. */
-  reveal(box: Box, viewSize: Size, margin = REVEAL_MARGIN): void {
+  reveal(box: Box, viewSize: Size, margin: number = REVEAL_MARGIN): void {
     this.stop();
-    const topLeft = this.worldToScreen({ x: box.x, y: box.y });
-    const bottomRight = this.worldToScreen({ x: box.x + box.width, y: box.y + box.height });
-    const inView =
+    const topLeft: Point = this.worldToScreen({ x: box.x, y: box.y });
+    const bottomRight: Point = this.worldToScreen({ x: box.x + box.width, y: box.y + box.height });
+    const inView: boolean =
       topLeft.x >= margin && topLeft.y >= margin && bottomRight.x <= viewSize.width - margin && bottomRight.y <= viewSize.height - margin;
     if (inView) {
       return;

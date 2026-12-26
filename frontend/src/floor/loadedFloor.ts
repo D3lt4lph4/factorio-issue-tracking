@@ -1,5 +1,5 @@
 // The configuration and floor snapshot loaded from the back end, the floor laid out from them, and the error when any of this failed.
-import { ref, shallowRef } from "vue";
+import { type Ref, type ShallowRef, ref, shallowRef } from "vue";
 import { FailedAnswerError } from "../api/askBackEnd";
 import { fetchFloorConfiguration } from "../api/floorConfiguration";
 import { fetchFloor } from "../api/floor";
@@ -9,21 +9,21 @@ import { errorMessage } from "../errorMessage";
 import { type FloorLayout, layoutFloor } from "./layout/floorLayout";
 
 /** The back end answers this while the configuration in force no longer passes its checks. */
-const FAULTY_CONFIGURATION_STATUS = 503;
+const FAULTY_CONFIGURATION_STATUS: number = 503;
 
-export const loadedFloorConfiguration = ref<FloorConfiguration | null>(null);
-export const loadedFloorSnapshot = ref<FloorSnapshot | null>(null);
+export const loadedFloorConfiguration: Ref<FloorConfiguration | null> = ref(null);
+export const loadedFloorSnapshot: Ref<FloorSnapshot | null> = ref(null);
 /** The layout of the loaded floor snapshot; always replaced together with it. */
-export const loadedFloorLayout = shallowRef<FloorLayout | null>(null);
-export const loadError = ref<string | null>(null);
+export const loadedFloorLayout: ShallowRef<FloorLayout | null> = shallowRef(null);
+export const loadError: Ref<string | null> = ref(null);
 /** The last loading failed because of the configuration: there is no floor until it is repaired. */
-export const configurationIsFaulty = ref(false);
+export const configurationIsFaulty: Ref<boolean> = ref(false);
 
 /** Loads both and lays the floor out; on failure keeps what was shown before and sets the error. */
 export async function loadFloor(): Promise<void> {
   try {
-    const [floorConfiguration, floorSnapshot] = await Promise.all([fetchFloorConfiguration(), fetchFloor()]);
-    const floorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const [floorConfiguration, floorSnapshot]: [FloorConfiguration, FloorSnapshot] = await Promise.all([fetchFloorConfiguration(), fetchFloor()]);
+    const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     loadedFloorConfiguration.value = floorConfiguration;
     loadedFloorSnapshot.value = floorSnapshot;
     loadedFloorLayout.value = floorLayout;
@@ -42,8 +42,8 @@ export async function reloadFloorSnapshot(): Promise<void> {
     if (!loadedFloorConfiguration.value) {
       throw new Error("the floor snapshot cannot be reloaded before the configuration is loaded");
     }
-    const floorSnapshot = await fetchFloor();
-    const floorLayout = layoutFloor(loadedFloorConfiguration.value, floorSnapshot);
+    const floorSnapshot: FloorSnapshot = await fetchFloor();
+    const floorLayout: FloorLayout = layoutFloor(loadedFloorConfiguration.value, floorSnapshot);
     loadedFloorSnapshot.value = floorSnapshot;
     loadedFloorLayout.value = floorLayout;
     loadError.value = null;

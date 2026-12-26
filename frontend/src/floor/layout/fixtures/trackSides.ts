@@ -21,8 +21,8 @@ export function meetingOf(trackSide: TrackSide, otherSide: TrackSide): "apart" |
   if (isLevel(trackSide) === isLevel(otherSide)) {
     return "sharedGround";
   }
-  const [levelSide, uprightSide] = isLevel(trackSide) ? [trackSide, otherSide] : [otherSide, trackSide];
-  const crossingPoint = { x: uprightSide.fromPoint.x, y: levelSide.fromPoint.y };
+  const [levelSide, uprightSide]: [TrackSide, TrackSide] = isLevel(trackSide) ? [trackSide, otherSide] : [otherSide, trackSide];
+  const crossingPoint: Point = { x: uprightSide.fromPoint.x, y: levelSide.fromPoint.y };
   return isWellInside(levelSide, crossingPoint) && isWellInside(uprightSide, crossingPoint) ? "crossing" : "sharedGround";
 }
 

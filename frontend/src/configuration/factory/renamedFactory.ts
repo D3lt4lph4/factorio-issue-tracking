@@ -9,9 +9,9 @@ export interface FactoryRenaming {
 
 /** The factory under its new name, with its lines and the ore it holds following. */
 export function withRenamedFactory(writtenFloorConfiguration: WrittenFloorConfiguration, { factoryIndex, newName }: FactoryRenaming): WrittenFloorConfiguration {
-  const { factories: writtenFactories, ore: writtenOre } = writtenFloorConfiguration;
-  const earlierName = writtenFactories[factoryIndex]!.name;
-  const writtenFloorConfigurationWithLinesFollowing = withChangedLines(writtenFloorConfiguration, (writtenLine) =>
+  const { factories: writtenFactories, ore: writtenOre }: WrittenFloorConfiguration = writtenFloorConfiguration;
+  const earlierName: string = writtenFactories[factoryIndex]!.name;
+  const writtenFloorConfigurationWithLinesFollowing: WrittenFloorConfiguration = withChangedLines(writtenFloorConfiguration, (writtenLine) =>
     standsInFactory(writtenLine, earlierName) ? { ...writtenLine, factory: newName } : writtenLine,
   );
   return {

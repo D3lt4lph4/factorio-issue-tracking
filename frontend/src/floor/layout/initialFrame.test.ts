@@ -1,26 +1,29 @@
 import { describe, expect, it } from "vitest";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
+import type { FactoryLayout } from "./factory/factoryLayout";
+import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
 import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
-import { recordedFloors } from "./fixtures/recordedFloors";
+import { type RecordedFloorName, recordedFloors } from "./fixtures/recordedFloors";
 import sampleFloor from "./fixtures/sampleFloor.json";
-import { layoutFloor } from "./floorLayout";
-import { contains } from "./geometry";
+import { type FloorLayout, layoutFloor } from "./floorLayout";
+import { type Rect, type Size, contains } from "./geometry";
 import { factoryFrame, initialFrame } from "./initialFrame";
+import type { StationLayout } from "./line/lineLayout";
 
-const floorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
+const floorLayout: FloorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
 
-const { threeFactories } = recordedFloors;
-const floorLayoutOfThreeFactories = layoutFloor(threeFactories.floorConfiguration, threeFactories.floorSnapshot);
+const { threeFactories }: Record<RecordedFloorName, FloorConfigurationWithSnapshot> = recordedFloors;
+const floorLayoutOfThreeFactories: FloorLayout = layoutFloor(threeFactories.floorConfiguration, threeFactories.floorSnapshot);
 
-const WIDE_VIEW = { width: 1440, height: 780 };
-const PHONE_VIEW = { width: 390, height: 520 };
+const WIDE_VIEW: Size = { width: 1440, height: 780 };
+const PHONE_VIEW: Size = { width: 390, height: 520 };
 
 describe("factoryFrame", () => {
   describe("the frame of one factory", () => {
     it("holds the whole factory", () => {
-      const mainFactoryLayout = floorLayout.factories.find((factory) => factory.factoryKey === "Main")!;
-      const frameRect = factoryFrame(floorLayout, "Main")!;
+      const mainFactoryLayout: FactoryLayout = floorLayout.factories.find((factory) => factory.factoryKey === "Main")!;
+      const frameRect: Rect = factoryFrame(floorLayout, "Main")!;
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x, y: mainFactoryLayout.rect.y })).toBe(true);
       expect(contains(frameRect, { x: mainFactoryLayout.rect.x + mainFactoryLayout.rect.w, y: mainFactoryLayout.rect.y + mainFactoryLayout.rect.h })).toBe(true);
     });
@@ -42,15 +45,15 @@ describe("initialFrame", () => {
   });
 
   it("frames the height of the first factory, inside it, on a phone when the floor has several", () => {
-    const firstFactoryRect = floorLayoutOfThreeFactories.factories[0]!.rect;
-    const frameRect = initialFrame(floorLayoutOfThreeFactories, PHONE_VIEW);
+    const firstFactoryRect: Rect = floorLayoutOfThreeFactories.factories[0]!.rect;
+    const frameRect: Rect = initialFrame(floorLayoutOfThreeFactories, PHONE_VIEW);
     expect([frameRect.y, frameRect.h]).toEqual([firstFactoryRect.y, firstFactoryRect.h]);
     expect(frameRect.x).toBeGreaterThanOrEqual(firstFactoryRect.x);
     expect(frameRect.x + frameRect.w).toBeLessThanOrEqual(firstFactoryRect.x + firstFactoryRect.w);
   });
 
   describe("the frame of a phone", () => {
-    const frameRect = initialFrame(floorLayout, PHONE_VIEW);
+    const frameRect: Rect = initialFrame(floorLayout, PHONE_VIEW);
 
     it("takes the whole height of the floor", () => {
       expect(frameRect.h).toBe(floorLayout.height);
@@ -62,7 +65,7 @@ describe("initialFrame", () => {
     });
 
     it("holds the first bottleneck", () => {
-      const reviewStationLayout = floorLayout.stations.find((station) => station.station.station_state === "bottleneck")!;
+      const reviewStationLayout: StationLayout = floorLayout.stations.find((station) => station.station.station_state === "bottleneck")!;
       expect(frameRect.x).toBeLessThan(reviewStationLayout.rect.x);
       expect(frameRect.x + frameRect.w).toBeGreaterThan(reviewStationLayout.rect.x + reviewStationLayout.rect.w);
     });
@@ -73,14 +76,14 @@ describe("initialFrame", () => {
   });
 
   it("falls back to the first blocked station, else the middle of the floor", () => {
-    const blockedFloorLayout = structuredClone(floorLayout);
+    const blockedFloorLayout: FloorLayout = structuredClone(floorLayout);
     for (const station of blockedFloorLayout.stations) {
       if (station.station.station_state === "bottleneck") {
         station.station = { ...station.station, station_state: "running" };
       }
     }
-    const doingStationLayout = blockedFloorLayout.stations.find((station) => station.station.station_state === "blocked")!;
-    const frameRect = initialFrame(blockedFloorLayout, PHONE_VIEW);
+    const doingStationLayout: StationLayout = blockedFloorLayout.stations.find((station) => station.station.station_state === "blocked")!;
+    const frameRect: Rect = initialFrame(blockedFloorLayout, PHONE_VIEW);
     expect(frameRect.x + frameRect.w / 2).toBeCloseTo(Math.min(blockedFloorLayout.width - frameRect.w / 2, doingStationLayout.rect.x + doingStationLayout.rect.w / 2));
   });
 });

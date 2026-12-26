@@ -18,13 +18,13 @@ interface Trip {
 }
 
 /** The share of a leaving trip at its end during which the item sinks into the chest. */
-const SINK_SHARE = 0.18;
+const SINK_SHARE: number = 0.18;
 /** How much of its size an item has lost when it is wholly sunk. */
-const SIZE_SHARE_LOST_BY_SINKING = 0.75;
+const SIZE_SHARE_LOST_BY_SINKING: number = 0.75;
 /** A trip takes some time, so that the share of it that has passed can be told. */
-const MIN_TRIP_DURATION_MS = 1;
+const MIN_TRIP_DURATION_MS: number = 1;
 /** An item speeds up until here and slows down after. */
-const HALFWAY_SHARE = 0.5;
+const HALFWAY_SHARE: number = 0.5;
 
 function ease(share: number): number {
   return share < HALFWAY_SHARE ? 2 * share * share : 1 - 2 * (1 - share) * (1 - share);
@@ -62,7 +62,7 @@ export class WorkItemTravel {
 
   /** Stops the item's trip where it is, without handing it back. */
   cancel(drawnWorkItem: WorkItem): void {
-    const index = this.trips.findIndex((trip) => trip.drawnWorkItem === drawnWorkItem);
+    const index: number = this.trips.findIndex((trip) => trip.drawnWorkItem === drawnWorkItem);
     if (index >= 0) {
       this.trips[index] = this.trips[this.trips.length - 1]!;
       this.trips.pop();
@@ -73,16 +73,16 @@ export class WorkItemTravel {
     pointAlong(trip.pathPoints, ease(tripShare) * trip.length, this.currentPoint);
     trip.drawnWorkItem.position.set(this.currentPoint.x * TILE, this.currentPoint.y * TILE);
     if (trip.leaves) {
-      const sinkShare = Math.max(0, (tripShare - (1 - SINK_SHARE)) / SINK_SHARE);
+      const sinkShare: number = Math.max(0, (tripShare - (1 - SINK_SHARE)) / SINK_SHARE);
       trip.drawnWorkItem.scale.set(1 - SIZE_SHARE_LOST_BY_SINKING * sinkShare);
     }
   }
 
   advance(deltaMs: number): void {
-    for (let index = this.trips.length - 1; index >= 0; index -= 1) {
-      const trip = this.trips[index]!;
+    for (let index: number = this.trips.length - 1; index >= 0; index -= 1) {
+      const trip: Trip = this.trips[index]!;
       trip.elapsedMs += deltaMs;
-      const tripShare = Math.min(1, Math.max(0, (trip.elapsedMs - trip.delayMs) / trip.durationMs));
+      const tripShare: number = Math.min(1, Math.max(0, (trip.elapsedMs - trip.delayMs) / trip.durationMs));
       this.move(trip, tripShare);
       if (tripShare >= 1) {
         this.trips[index] = this.trips[this.trips.length - 1]!;
@@ -95,7 +95,7 @@ export class WorkItemTravel {
   /** Ends every trip at once, items at their destinations. */
   finishAll(): void {
     while (this.trips.length > 0) {
-      const trip = this.trips.pop()!;
+      const trip: Trip = this.trips.pop()!;
       this.move(trip, 1);
       this.finish(trip);
     }

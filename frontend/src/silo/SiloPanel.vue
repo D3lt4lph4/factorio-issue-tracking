@@ -1,29 +1,55 @@
 <script setup lang="ts">
 // The selected silo, or the platform of a line that ships by train: its line, the rocket or train being loaded with the work items it carries (the most recently released first),
 // and one line per rocket already launched. It must not hold the selection; it is given it.
-import { computed } from "vue";
+import { type ComputedRef, type EmitFn, computed } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import type { Line } from "../api/generated/Line";
+import type { LineFloor } from "../api/generated/LineFloor";
+import type { RocketWorkItem } from "../api/generated/RocketWorkItem";
 import { configuredLine } from "../floor/configuredLine";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import { dayAndMonth, launchLines, siloHeadline } from "./rocketWords";
 import type { SiloSelection } from "./selectedSilo";
 
-const props = defineProps<{
+interface SiloPanelProps {
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   siloSelection: SiloSelection;
-}>();
-const emit = defineEmits<{ close: [] }>();
+}
+const props: Readonly<SiloPanelProps> = defineProps<SiloPanelProps>();
 
-const siloDescription = computed(() => {
-  const line = configuredLine(props.floorConfiguration, props.siloSelection.lineKey);
-  const lineFloor = lineFloorOf(props.floorSnapshot, props.siloSelection.lineKey);
+interface SiloPanelEvents {
+  close: [];
+}
+const emit: EmitFn<SiloPanelEvents> = defineEmits<SiloPanelEvents>();
+
+/** A work item the rocket or train being loaded carries, as the panel lists it. */
+interface ListedRocketWorkItem {
+  workItem: RocketWorkItem;
+  assignees: string;
+  releasedOnText: string;
+}
+
+/** What the panel says of the selected silo or platform. */
+interface SiloDescription {
+  placeName: string;
+  title: string;
+  launchesHeading: string;
+  headline: string;
+  listedWorkItems: ListedRocketWorkItem[];
+  launches: string[];
+  totalSentence: string;
+}
+
+const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
+  const line: Line | undefined = configuredLine(props.floorConfiguration, props.siloSelection.lineKey);
+  const lineFloor: LineFloor | undefined = lineFloorOf(props.floorSnapshot, props.siloSelection.lineKey);
   if (!line || !lineFloor) {
     return null;
   }
-  const shipsByTrain = line.ships_by === "train";
-  const placeName = shipsByTrain ? "Train platform" : "Rocket silo";
+  const shipsByTrain: boolean = line.ships_by === "train";
+  const placeName: string = shipsByTrain ? "Train platform" : "Rocket silo";
   return {
     placeName,
     title: `${line.name} · ${placeName}`,

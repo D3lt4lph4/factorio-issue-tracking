@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // The selected station: its line and step, scoped label, why it is in its state, and its work items (hiding those that do not match the filters).
 // It must not hold the selection or the filters; it is given them.
-import { computed, nextTick, ref, watch } from "vue";
+import { type ComputedRef, type EmitFn, type Ref, computed, nextTick, ref, watch } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
+import type { StationFloor } from "../api/generated/StationFloor";
 import type { Step } from "../api/generated/Step";
 import type { StorageFloor } from "../api/generated/StorageFloor";
 import type { WorkItemDeadlineStatus } from "../api/generated/WorkItemDeadlineStatus";
@@ -16,13 +17,18 @@ import type { StationSelection } from "./selectedStation";
 import { stationExplanation } from "./stationExplanation";
 import { warningWords } from "./warningWords";
 
-const props = defineProps<{
+interface StationPanelProps {
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   stationSelection: StationSelection;
   workItemFilters: WorkItemFilters;
-}>();
-const emit = defineEmits<{ close: [] }>();
+}
+const props: Readonly<StationPanelProps> = defineProps<StationPanelProps>();
+
+interface StationPanelEvents {
+  close: [];
+}
+const emit: EmitFn<StationPanelEvents> = defineEmits<StationPanelEvents>();
 
 const DEADLINE_STATUS_WORDS: Record<WorkItemDeadlineStatus, string> = {
   late: "Late",
@@ -35,7 +41,7 @@ function daysText(dayCount: number): string {
   return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
 
 /** The storage of the line for its first station; null for the others, and for a line without storage. */
 function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
@@ -45,16 +51,36 @@ function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
   return lineFloorOf(props.floorSnapshot, line.key)?.storage_floor ?? null;
 }
 
-const stationDescription = computed(() => {
-  const line = configuredLine(props.floorConfiguration, props.stationSelection.lineKey);
-  const step = line?.steps.find((candidate) => candidate.label === props.stationSelection.stepLabel);
-  const stationFloor = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
+/** A work item at the station, as the panel lists it. */
+interface ListedFloorWorkItem {
+  workItem: FloorWorkItem;
+  assignees: string;
+  place: string;
+  age: string;
+  deadlineStatus: string;
+  features: string[];
+  warnings: string[];
+}
+
+/** What the panel says of the selected station. */
+interface StationDescription {
+  title: string;
+  label: string;
+  explanation: string;
+  listedWorkItems: ListedFloorWorkItem[];
+  hiddenWorkItemCount: number;
+}
+
+const stationDescription: ComputedRef<StationDescription | null> = computed(() => {
+  const line: Line | undefined = configuredLine(props.floorConfiguration, props.stationSelection.lineKey);
+  const step: Step | undefined = line?.steps.find((candidate) => candidate.label === props.stationSelection.stepLabel);
+  const stationFloor: StationFloor | undefined = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
     (candidate) => candidate.step_label === props.stationSelection.stepLabel,
   );
   if (!line || !step || !stationFloor) {
     return null;
   }
-  const listedWorkItems = stationFloor.floor_work_items
+  const listedWorkItems: ListedFloorWorkItem[] = stationFloor.floor_work_items
     .filter((floorWorkItem) => matchesFilters(floorWorkItem, props.workItemFilters))
     .map((floorWorkItem: FloorWorkItem) => ({
       workItem: floorWorkItem,
@@ -79,7 +105,7 @@ const stationDescription = computed(() => {
   };
 });
 
-const list = ref<HTMLElement | null>(null);
+const list: Ref<HTMLElement | null> = ref(null);
 watch(
   () => props.stationSelection.workItemId,
   async (id) => {

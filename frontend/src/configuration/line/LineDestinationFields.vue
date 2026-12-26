@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Where the work items of a line go after its last step: the line it feeds, or the final state it ends at; exactly one of them.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import ChoiceField from "../field/ChoiceField.vue";
@@ -8,9 +8,14 @@ import type { FieldChoice } from "../field/fieldChoice";
 import TextField from "../field/TextField.vue";
 import { changeFedLine, feedsFieldChoices } from "./lineDestination";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; lineKey: string; writtenLine: WrittenLine }>();
+interface LineDestinationFieldsProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+  lineKey: string;
+  writtenLine: WrittenLine;
+}
+const props: Readonly<LineDestinationFieldsProps> = defineProps<LineDestinationFieldsProps>();
 
-const fieldChoices = computed<FieldChoice[]>(() => feedsFieldChoices(props.writtenFloorConfiguration, { lineKey: props.lineKey, writtenLine: props.writtenLine }));
+const fieldChoices: ComputedRef<FieldChoice[]> = computed(() => feedsFieldChoices(props.writtenFloorConfiguration, { lineKey: props.lineKey, writtenLine: props.writtenLine }));
 </script>
 
 <template>

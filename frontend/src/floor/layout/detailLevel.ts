@@ -1,12 +1,12 @@
 // How much of the detailed floor to show at a zoom: 1 = detailed (machines, items, small labels), 0 = simplified (big state blocks and names), blended in between.
 
 /** Below this many screen pixels per tile the floor is simplified; above the second it is detailed. */
-export const SIMPLIFIED_BELOW_PIXELS_PER_TILE = 18;
-export const DETAILED_ABOVE_PIXELS_PER_TILE = 24;
+export const SIMPLIFIED_BELOW_PIXELS_PER_TILE: number = 18;
+export const DETAILED_ABOVE_PIXELS_PER_TILE: number = 24;
 
 /** `pixelsPerTile` is the tile size on screen. Smooth (no jump) across the band between the thresholds. */
 export function detailLevel(pixelsPerTile: number): number {
-  const shareOfBlend = Math.min(1, Math.max(0, (pixelsPerTile - SIMPLIFIED_BELOW_PIXELS_PER_TILE) / (DETAILED_ABOVE_PIXELS_PER_TILE - SIMPLIFIED_BELOW_PIXELS_PER_TILE)));
+  const shareOfBlend: number = Math.min(1, Math.max(0, (pixelsPerTile - SIMPLIFIED_BELOW_PIXELS_PER_TILE) / (DETAILED_ABOVE_PIXELS_PER_TILE - SIMPLIFIED_BELOW_PIXELS_PER_TILE)));
   return shareOfBlend * shareOfBlend * (3 - 2 * shareOfBlend);
 }
 

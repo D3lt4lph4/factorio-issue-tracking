@@ -45,13 +45,13 @@ export function formFactories(floorConfiguration: FloorConfiguration, lineNodes:
 }
 
 function formFactory({ name, zone, flows }: Factory, { lines, ore_factory_name }: FloorConfiguration, lineNodes: LineNode[]): FormedFactory {
-  const lineKeys = lines.filter((line) => line.factory_name === name).map((line) => line.key);
+  const lineKeys: string[] = lines.filter((line) => line.factory_name === name).map((line) => line.key);
   // A line feeds only a line of its own factory, so a line ending the flow has all its feeders with it.
-  const lineNodesOfFactory = lineNodes.filter(({ lineWithFloor }) => lineWithFloor.line.factory_name === name);
+  const lineNodesOfFactory: LineNode[] = lineNodes.filter(({ lineWithFloor }) => lineWithFloor.line.factory_name === name);
   if (flows === "right") {
     return { kind: "rows", factoryKey: name, zone, lineKeys, lineNodes: lineNodesOfFactory, holdsOre: ore_factory_name === name };
   }
   // The back end refuses a line feeding a column, so every line is one ending the flow.
-  const columnLinesWithFloor = lineNodesOfFactory.map(({ lineWithFloor }) => lineWithFloor);
+  const columnLinesWithFloor: LineWithFloor[] = lineNodesOfFactory.map(({ lineWithFloor }) => lineWithFloor);
   return { kind: "columns", factoryKey: name, zone, lineKeys, columnFlow: flows, columnLinesWithFloor };
 }

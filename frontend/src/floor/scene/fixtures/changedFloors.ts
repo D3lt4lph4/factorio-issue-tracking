@@ -1,13 +1,15 @@
 // Floors made from another by changing what its parts say about themselves, to draw the looks the recorded floors do not have.
 import type { AgeTone } from "../../../api/generated/AgeTone";
+import type { Factory } from "../../../api/generated/Factory";
+import type { Line } from "../../../api/generated/Line";
 import type { LineFloor } from "../../../api/generated/LineFloor";
 import type { StationState } from "../../../api/generated/StationState";
 import type { FloorConfigurationWithSnapshot } from "../../layout/fixtures/madeUpFloor";
 
 const AGE_TONES: AgeTone[] = ["within", "up_to_twice", "beyond"];
 /** Wider than the room any part of the floor has for a count. */
-const WIDE_WORK_ITEM_COUNT = 1234567;
-const WIDE_NAME = "A name much wider than the part of the floor it is written on";
+const WIDE_WORK_ITEM_COUNT: number = 1234567;
+const WIDE_NAME: string = "A name much wider than the part of the floor it is written on";
 
 function withLineFloors({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, changedLineFloor: (lineFloor: LineFloor) => LineFloor): FloorConfigurationWithSnapshot {
   return { floorConfiguration, floorSnapshot: { ...floorSnapshot, line_floors: floorSnapshot.line_floors.map(changedLineFloor) } };
@@ -22,7 +24,7 @@ export function withEveryStationIn(stationState: StationState, floor: FloorConfi
 
 /** Every factory, line, group and step has a wide name; the steps have items lacking a requirement; the items take the three age tones in turn, every second one with a warning. */
 export function withTroubledStations(floor: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  const { floorConfiguration, floorSnapshot } = withLineFloors(floor, (lineFloor) => ({
+  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withLineFloors(floor, (lineFloor) => ({
     ...lineFloor,
     station_floors: lineFloor.station_floors.map((stationFloor) => ({
       ...stationFloor,
@@ -35,15 +37,15 @@ export function withTroubledStations(floor: FloorConfigurationWithSnapshot): Flo
       })),
     })),
   }));
-  const lines = floorConfiguration.lines.map((line) => ({
+  const lines: Line[] = floorConfiguration.lines.map((line) => ({
     ...line,
     name: WIDE_NAME,
     factory_name: wideFactoryName(line.factory_name),
     group: line.group && `${WIDE_NAME} ${line.group}`,
     steps: line.steps.map((step) => ({ ...step, name: WIDE_NAME, requires: ["reviewer" as const] })),
   }));
-  const factories = floorConfiguration.factories.map((factory) => ({ ...factory, name: wideFactoryName(factory.name) }));
-  const ore_factory_name = floorConfiguration.ore_factory_name && wideFactoryName(floorConfiguration.ore_factory_name);
+  const factories: Factory[] = floorConfiguration.factories.map((factory) => ({ ...factory, name: wideFactoryName(factory.name) }));
+  const ore_factory_name: string | null = floorConfiguration.ore_factory_name && wideFactoryName(floorConfiguration.ore_factory_name);
   return { floorConfiguration: { ...floorConfiguration, factories, lines, ore_factory_name }, floorSnapshot };
 }
 
@@ -81,8 +83,8 @@ export function withLargeSpills(floor: FloorConfigurationWithSnapshot): FloorCon
 
 /** The floor with none of its lines but one, and only the factory that line stands in. */
 export function withOnlyLine(lineKey: string, { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot): FloorConfigurationWithSnapshot {
-  const lines = floorConfiguration.lines.filter((line) => line.key === lineKey);
-  const factories = floorConfiguration.factories.filter((factory) => lines.some((line) => line.factory_name === factory.name));
+  const lines: Line[] = floorConfiguration.lines.filter((line) => line.key === lineKey);
+  const factories: Factory[] = floorConfiguration.factories.filter((factory) => lines.some((line) => line.factory_name === factory.name));
   return {
     floorConfiguration: { ...floorConfiguration, factories, lines },
     floorSnapshot: { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter((lineFloor) => lineFloor.key === lineKey) },

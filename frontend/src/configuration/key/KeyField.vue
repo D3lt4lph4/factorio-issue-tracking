@@ -1,24 +1,29 @@
 <script setup lang="ts">
 // The field of a key: taken when the cursor leaves it, not at each letter, since what refers to the thing follows its key.
-import { computed } from "vue";
+import { type ComputedRef, type EmitFn, computed } from "vue";
 import FieldFrame from "../field/FieldFrame.vue";
 import type { Place } from "../place/place";
 import { forgetRefusedKeyAt, refusedKeyAt, refuseKey } from "./refusedKeys";
 
-const props = defineProps<{
+interface KeyFieldProps {
   label: string;
   hint?: string;
   place: Place;
   currentKey: string;
   refusalOf: (typedKey: string) => string | null;
-}>();
-const emit = defineEmits<{ rename: [newKey: string] }>();
+}
+const props: Readonly<KeyFieldProps> = defineProps<KeyFieldProps>();
 
-const shownKey = computed(() => refusedKeyAt(props.place)?.typedKey ?? props.currentKey);
+interface KeyFieldEvents {
+  rename: [newKey: string];
+}
+const emit: EmitFn<KeyFieldEvents> = defineEmits<KeyFieldEvents>();
+
+const shownKey: ComputedRef<string> = computed(() => refusedKeyAt(props.place)?.typedKey ?? props.currentKey);
 
 function takeTypedKey(changeEvent: Event): void {
-  const typedKey = (changeEvent.target as HTMLInputElement).value.trim();
-  const refusalMessage = props.refusalOf(typedKey);
+  const typedKey: string = (changeEvent.target as HTMLInputElement).value.trim();
+  const refusalMessage: string | null = props.refusalOf(typedKey);
   if (refusalMessage !== null) {
     refuseKey({ typedKey, placedFault: { message: refusalMessage, place: props.place } });
     return;

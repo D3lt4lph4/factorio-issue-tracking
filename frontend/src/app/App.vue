@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The page: the floor, what filters it above, and the panel of what is selected beside it; or, in its place, the configuration.
 // It wires state to components; it must not hold canvas or drawing code.
-import { computed, onMounted } from "vue";
+import { type ComputedRef, computed, onMounted } from "vue";
+import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import ClientFilter from "../client/ClientFilter.vue";
 import { selectedClient } from "../client/selectedClient";
 import ConfigurationPage from "../configuration/ConfigurationPage.vue";
@@ -28,14 +29,14 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const workItemFilters = computed<WorkItemFilters>(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
+const workItemFilters: ComputedRef<WorkItemFilters> = computed(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
 
-const releasedCount = computed(() => {
-  const featureProgress = loadedFloorSnapshot.value?.feature_progresses.find((candidate) => candidate.feature_id === selectedFeature.value);
+const releasedCount: ComputedRef<number | null> = computed(() => {
+  const featureProgress: FeatureProgress | undefined = loadedFloorSnapshot.value?.feature_progresses.find((candidate) => candidate.feature_id === selectedFeature.value);
   return featureProgress ? featureProgress.released_work_item_count : null;
 });
 
-const floorSelection = computed<FloorHit | null>(() => {
+const floorSelection: ComputedRef<FloorHit | null> = computed(() => {
   if (selectedStation.value) {
     return { kind: "station", ...selectedStation.value };
   }

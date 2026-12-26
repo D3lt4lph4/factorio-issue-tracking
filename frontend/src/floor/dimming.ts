@@ -53,6 +53,6 @@ function matchesTeamMember(filteredWorkItem: FilteredWorkItem, teamMember: strin
   if (teamMember === null) {
     return true;
   }
-  const workItemMergeRequests = filteredWorkItem.work_item_merge_requests ?? [];
+  const workItemMergeRequests: WorkItemMergeRequest[] = filteredWorkItem.work_item_merge_requests ?? [];
   return filteredWorkItem.assignees.includes(teamMember) || workItemMergeRequests.some((mergeRequest) => mergeRequest.reviewers.includes(teamMember));
 }

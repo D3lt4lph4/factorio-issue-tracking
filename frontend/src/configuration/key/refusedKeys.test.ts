@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 import { forgetRefusedKeyAt, refusedKeyAt, refusedKeys, refuseKey } from "./refusedKeys";
 
-const place = ["lines", "bugs", "key"];
+const place: string[] = ["lines", "bugs", "key"];
 
 beforeEach(() => {
   refusedKeys.value = [];

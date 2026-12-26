@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
+import type { WrittenFloorConfiguration } from "../api/generated/WrittenFloorConfiguration";
 import App from "../app/App.vue";
 import type { PlacedFault } from "../api/generated/PlacedFault";
 import { editedWrittenFloorConfiguration, saveEditedConfiguration } from "./editedConfiguration";
@@ -33,14 +34,14 @@ function refusalOf(placedFaults: PlacedFault[]): Response {
 }
 
 async function renderedPage(): Promise<string> {
-  const pageHtml = await renderToString(createSSRApp(App));
+  const pageHtml: string = await renderToString(createSSRApp(App));
   return pageHtml.replaceAll(/ data-v-[0-9a-f]+/g, "").replaceAll(/<!--.*?-->/g, "");
 }
 
 /** The HTML of the field at the place, from its label to its faults. */
 async function renderedField(placeId: string): Promise<string> {
-  const pageHtml = await renderedPage();
-  const startIndex = pageHtml.indexOf(`<div id="${placeId}"`);
+  const pageHtml: string = await renderedPage();
+  const startIndex: number = pageHtml.indexOf(`<div id="${placeId}"`);
   return pageHtml.slice(startIndex, pageHtml.indexOf("</div>", startIndex));
 }
 
@@ -182,7 +183,7 @@ describe("a factory of columns turned into one of rows", () => {
 
   it("shows the refused train beside its field, in its opened line", async () => {
     await saveEditedConfiguration();
-    const vehicleField = await renderedField("place/lines/support/ships_by");
+    const vehicleField: string = await renderedField("place/lines/support/ships_by");
     expect(vehicleField).toMatch(/<option[^>]* selected[^>]*>Train<.*ships by train but its factory is a factory of rows/s);
   });
 });
@@ -206,7 +207,7 @@ describe("a successful save", () => {
   });
 
   it("sends the whole configuration", () => {
-    const expectedWrittenFloorConfiguration = twoFactoryConfiguration();
+    const expectedWrittenFloorConfiguration: WrittenFloorConfiguration = twoFactoryConfiguration();
     expectedWrittenFloorConfiguration.lines.development!.name = "Building";
     expect(JSON.parse(sentDocument!)).toEqual(expectedWrittenFloorConfiguration);
   });

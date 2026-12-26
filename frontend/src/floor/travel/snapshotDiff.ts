@@ -1,8 +1,11 @@
 // What changed for each work item between two floor snapshots: which items moved to another station, which were taken out of a storage,
 // which entered the floor and where the ones that left went. Items coming into or leaving a storage are not moves: the tank's count shows them.
 // Pure TypeScript: it compares snapshots only and knows nothing of positions on screen.
+import type { Exit } from "../../api/generated/Exit";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
+import type { Line } from "../../api/generated/Line";
+import type { LineFloor } from "../../api/generated/LineFloor";
 
 /** Where a travelling item comes from: a station, the storage of a line (the item was started), or the start of a line for an item new on the floor. */
 export type Departure =
@@ -35,7 +38,7 @@ interface Place {
 }
 
 function places(floorSnapshot: FloorSnapshot): Map<number, Place> {
-  const placesByWorkItemId = new Map<number, Place>();
+  const placesByWorkItemId: Map<number, Place> = new Map();
   for (const lineFloor of floorSnapshot.line_floors) {
     for (const stationFloor of lineFloor.station_floors) {
       for (const floorWorkItem of stationFloor.floor_work_items) {
@@ -48,7 +51,7 @@ function places(floorSnapshot: FloorSnapshot): Map<number, Place> {
 
 /** The line whose storage holds each stored item. */
 function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
-  const lineKeysByWorkItemId = new Map<number, string>();
+  const lineKeysByWorkItemId: Map<number, string> = new Map();
   for (const lineFloor of floorSnapshot.line_floors) {
     for (const storedWorkItem of lineFloor.storage_floor?.stored_work_items ?? []) {
       lineKeysByWorkItemId.set(storedWorkItem.work_item_id, lineFloor.key);
@@ -59,14 +62,14 @@ function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
 
 /** The line that `ends_at` reached from `lineKey` by following `feeds`; null when the chain ends nowhere or loops. */
 function endingLineOf(floorConfiguration: FloorConfiguration, lineKey: string): string | null {
-  const seen = new Set<string>();
-  let currentLine = floorConfiguration.lines.find((line) => line.key === lineKey);
+  const seen: Set<string> = new Set();
+  let currentLine: Line | undefined = floorConfiguration.lines.find((line) => line.key === lineKey);
   while (currentLine && !seen.has(currentLine.key)) {
     seen.add(currentLine.key);
     if (currentLine.destination.kind === "ends_at") {
       return currentLine.key;
     }
-    const fed = currentLine.destination.line;
+    const fed: string = currentLine.destination.line;
     currentLine = floorConfiguration.lines.find((line) => line.key === fed);
   }
   return null;
@@ -74,11 +77,11 @@ function endingLineOf(floorConfiguration: FloorConfiguration, lineKey: string): 
 
 /** How many more items each exit (by line and label) and each line's released chest counts in the next snapshot than in the previous one. */
 function increases(previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): Map<string, number> {
-  const budget = new Map<string, number>();
+  const budget: Map<string, number> = new Map();
   for (const lineFloor of nextFloorSnapshot.line_floors) {
-    const previousLineFloor = previousFloorSnapshot.line_floors.find((candidate) => candidate.key === lineFloor.key);
+    const previousLineFloor: LineFloor | undefined = previousFloorSnapshot.line_floors.find((candidate) => candidate.key === lineFloor.key);
     for (const exitCount of lineFloor.exit_counts) {
-      const previousWorkItemCount = previousLineFloor?.exit_counts.find((candidate) => candidate.label === exitCount.label)?.work_item_count ?? 0;
+      const previousWorkItemCount: number = previousLineFloor?.exit_counts.find((candidate) => candidate.label === exitCount.label)?.work_item_count ?? 0;
       budget.set(exitKey(lineFloor.key, exitCount.label), Math.max(0, exitCount.work_item_count - previousWorkItemCount));
     }
     budget.set(releasedKey(lineFloor.key), Math.max(0, lineFloor.released_work_item_count - (previousLineFloor?.released_work_item_count ?? 0)));
@@ -86,11 +89,11 @@ function increases(previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: Floo
   return budget;
 }
 
-const exitKey = (lineKey: string, label: string) => `exit ${lineKey} ${label}`;
-const releasedKey = (lineKey: string) => `released ${lineKey}`;
+const exitKey = (lineKey: string, label: string): string => `exit ${lineKey} ${label}`;
+const releasedKey = (lineKey: string): string => `released ${lineKey}`;
 
 function take(budget: Map<string, number>, key: string): boolean {
-  const left = budget.get(key) ?? 0;
+  const left: number = budget.get(key) ?? 0;
   if (left <= 0) {
     return false;
   }
@@ -103,16 +106,16 @@ function take(budget: Map<string, number>, key: string): boolean {
  * Items at later stations are given out first, as they are the likelier to have been released.
  */
 export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): SnapshotDiff {
-  const previousPlaces = places(previousFloorSnapshot);
-  const nextPlaces = places(nextFloorSnapshot);
-  const storedBefore = storedIn(previousFloorSnapshot);
+  const previousPlaces: Map<number, Place> = places(previousFloorSnapshot);
+  const nextPlaces: Map<number, Place> = places(nextFloorSnapshot);
+  const storedBefore: Map<number, string> = storedIn(previousFloorSnapshot);
   const workItemMoves: WorkItemMove[] = [];
   const vanished: number[] = [];
 
   for (const [workItemId, place] of nextPlaces) {
-    const previousPlace = previousPlaces.get(workItemId);
+    const previousPlace: Place | undefined = previousPlaces.get(workItemId);
     const arrival: Arrival = { kind: "station", lineKey: place.lineKey, stepLabel: place.stepLabel };
-    const storage = storedBefore.get(workItemId);
+    const storage: string | undefined = storedBefore.get(workItemId);
     if (!previousPlace && storage !== undefined) {
       workItemMoves.push({ workItemId, departure: { kind: "storage", lineKey: storage }, arrival });
     } else if (!previousPlace) {
@@ -122,17 +125,17 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
     }
   }
 
-  const budget = increases(previousFloorSnapshot, nextFloorSnapshot);
-  const left = [...previousPlaces].filter(([workItemId]) => !nextPlaces.has(workItemId)).reverse();
+  const budget: Map<string, number> = increases(previousFloorSnapshot, nextFloorSnapshot);
+  const left: [number, Place][] = [...previousPlaces].filter(([workItemId]) => !nextPlaces.has(workItemId)).reverse();
   for (const [workItemId, previousPlace] of left) {
     const departure: Departure = { kind: "station", ...previousPlace };
-    const line = floorConfiguration.lines.find((candidate) => candidate.key === previousPlace.lineKey);
-    const exit = line?.exits.find((candidate) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
+    const line: Line | undefined = floorConfiguration.lines.find((candidate) => candidate.key === previousPlace.lineKey);
+    const exit: Exit | undefined = line?.exits.find((candidate) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
       workItemMoves.push({ workItemId, departure, arrival: { kind: "exit", lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;
     }
-    const ending = endingLineOf(floorConfiguration, previousPlace.lineKey);
+    const ending: string | null = endingLineOf(floorConfiguration, previousPlace.lineKey);
     if (ending && take(budget, releasedKey(ending))) {
       workItemMoves.push({ workItemId, departure, arrival: { kind: "released", lineKey: ending } });
     } else {

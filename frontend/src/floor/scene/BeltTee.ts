@@ -2,21 +2,21 @@
 import { Container, Graphics } from "pixi.js";
 import type { BeltJunctionLayout } from "../layout/feederLayout";
 import { RAIL_LIGHT_EDGE_THICKNESS, RAIL_THICKNESS } from "./Belt";
-import { beltColour, TILE } from "./floorPalette";
+import { type BeltColours, beltColour, TILE } from "./floorPalette";
 
 /** How far the inlet reaches onto the collecting belt, as a share of a tile. */
-const INLET_REACH_SHARE = 0.55;
+const INLET_REACH_SHARE: number = 0.55;
 
 /** The chevron: across, from the end of the inlet; down, in shares of a tile. */
-const CHEVRON_BACK_INSET_WIDTH = 12;
-const CHEVRON_TIP_INSET_WIDTH = 4;
-const CHEVRON_TOP_Y_SHARE = 0.36;
-const CHEVRON_TIP_Y_SHARE = 0.5;
-const CHEVRON_BOTTOM_Y_SHARE = 0.64;
-const CHEVRON_THICKNESS = 2.6;
+const CHEVRON_BACK_INSET_WIDTH: number = 12;
+const CHEVRON_TIP_INSET_WIDTH: number = 4;
+const CHEVRON_TOP_Y_SHARE: number = 0.36;
+const CHEVRON_TIP_Y_SHARE: number = 0.5;
+const CHEVRON_BOTTOM_Y_SHARE: number = 0.64;
+const CHEVRON_THICKNESS: number = 2.6;
 
 export class BeltTee extends Container {
-  private readonly inlet = new Graphics();
+  private readonly inlet: Graphics = new Graphics();
 
   constructor(beltJunctionLayout: BeltJunctionLayout) {
     super();
@@ -25,10 +25,10 @@ export class BeltTee extends Container {
   }
 
   update(beltJunctionLayout: BeltJunctionLayout): void {
-    const colour = beltColour[beltJunctionLayout.state];
+    const colour: BeltColours = beltColour[beltJunctionLayout.state];
     this.position.set(beltJunctionLayout.rect.x * TILE, beltJunctionLayout.rect.y * TILE);
-    const reach = TILE * INLET_REACH_SHARE;
-    const g = this.inlet.clear();
+    const reach: number = TILE * INLET_REACH_SHARE;
+    const g: Graphics = this.inlet.clear();
     // The inlet's surface covers the collecting belt's west rail: the opening.
     g.rect(0, RAIL_THICKNESS, reach, TILE - 2 * RAIL_THICKNESS).fill(colour.surface);
     for (const top of [0, TILE - RAIL_THICKNESS]) {

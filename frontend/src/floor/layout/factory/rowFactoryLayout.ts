@@ -24,10 +24,10 @@ export interface MeasuredRowFactory {
 
 /** `trackCount` tracks run through its yard. */
 export function measureRowFactory(formedRowFactory: FormedRowFactory, { orePatches, trackCount }: { orePatches: OrePatch[]; trackCount: number }): MeasuredRowFactory {
-  const { factoryKey, zone, lineNodes, holdsOre } = formedRowFactory;
-  const orePatchesOfFactory = holdsOre ? orePatches : [];
-  const measuredLineNodes = lineNodes.map(measureLineNode);
-  const size = {
+  const { factoryKey, zone, lineNodes, holdsOre }: FormedRowFactory = formedRowFactory;
+  const orePatchesOfFactory: OrePatch[] = holdsOre ? orePatches : [];
+  const measuredLineNodes: MeasuredLineNode[] = lineNodes.map(measureLineNode);
+  const size: Size = {
     width: 2 * FLOOR_MARGIN + oreStripWidth(orePatchesOfFactory) + widestOf(measuredLineNodes) + yardWidth(trackCount),
     height: 2 * FLOOR_MARGIN + Math.max(stackedHeight(measuredLineNodes), orePatchesHeight(orePatchesOfFactory)),
   };
@@ -42,13 +42,13 @@ export interface RowFactoryContentLayout {
 
 /** The lines ending the flow stand one under the other, each with its feeders on its left; the ore lies on a strip left of them all. */
 export function layRowFactory({ measuredLineNodes, orePatches }: MeasuredRowFactory, factoryTopLeftPoint: Point): RowFactoryContentLayout {
-  const contentLeft = factoryTopLeftPoint.x + FLOOR_MARGIN;
-  const contentTop = factoryTopLeftPoint.y + FLOOR_MARGIN;
-  const linesLeft = contentLeft + oreStripWidth(orePatches);
+  const contentLeft: number = factoryTopLeftPoint.x + FLOOR_MARGIN;
+  const contentTop: number = factoryTopLeftPoint.y + FLOOR_MARGIN;
+  const linesLeft: number = contentLeft + oreStripWidth(orePatches);
   const fedLineLayouts: FedLineLayout[] = [];
-  let lineNodeTop = contentTop;
+  let lineNodeTop: number = contentTop;
   for (const measuredLineNode of measuredLineNodes) {
-    const topLeftPoint = { x: linesLeft, y: lineNodeTop };
+    const topLeftPoint: Point = { x: linesLeft, y: lineNodeTop };
     fedLineLayouts.push(...layLineNode({ measuredLineNode, topLeftPoint, lastBeltState: "moving" }).fedLineLayouts);
     lineNodeTop += measuredLineNode.size.height;
   }

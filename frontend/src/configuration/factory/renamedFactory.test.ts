@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { factoryLines } from "./factoryLines";
 import { withRenamedFactory } from "./renamedFactory";
 
 describe("renaming a factory", () => {
-  const writtenFloorConfiguration = withRenamedFactory(twoFactoryConfiguration(), { factoryIndex: 0, newName: "Workshop" });
+  const writtenFloorConfiguration: WrittenFloorConfiguration = withRenamedFactory(twoFactoryConfiguration(), { factoryIndex: 0, newName: "Workshop" });
 
   it("keeps its lines in it", () => {
     expect(factoryLines(writtenFloorConfiguration, "Workshop").map(({ lineKey }) => lineKey)).toEqual(["bugs", "development"]);

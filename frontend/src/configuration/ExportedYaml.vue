@@ -1,15 +1,18 @@
 <script setup lang="ts">
 // The configuration in force as the text of a factory.yaml, to read, copy or download.
-import { computed, onMounted, ref } from "vue";
+import { type ComputedRef, type EmitFn, type Ref, computed, onMounted, ref } from "vue";
 import { fetchExportedFloorConfiguration } from "../api/exportedFloorConfiguration";
 import { errorMessage } from "../errorMessage";
 import { hasUnsavedChanges } from "./editedConfiguration";
 
-const emit = defineEmits<{ close: [] }>();
+interface ExportedYamlEvents {
+  close: [];
+}
+const emit: EmitFn<ExportedYamlEvents> = defineEmits<ExportedYamlEvents>();
 
-const yamlText = ref<string | null>(null);
-const exportProblem = ref<string | null>(null);
-const downloadAddress = computed(() => `data:text/yaml;charset=utf-8,${encodeURIComponent(yamlText.value ?? "")}`);
+const yamlText: Ref<string | null> = ref(null);
+const exportProblem: Ref<string | null> = ref(null);
+const downloadAddress: ComputedRef<string> = computed(() => `data:text/yaml;charset=utf-8,${encodeURIComponent(yamlText.value ?? "")}`);
 
 async function loadYaml(): Promise<void> {
   try {

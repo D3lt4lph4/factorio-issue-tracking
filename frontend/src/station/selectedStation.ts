@@ -1,5 +1,5 @@
 // The station selected on the floor, and the work item highlighted in it when the tap was on an item; null when nothing is selected.
-import { ref } from "vue";
+import { type Ref, ref } from "vue";
 
 export interface StationSelection {
   lineKey: string;
@@ -8,4 +8,4 @@ export interface StationSelection {
   workItemId: number | null;
 }
 
-export const selectedStation = ref<StationSelection | null>(null);
+export const selectedStation: Ref<StationSelection | null> = ref(null);

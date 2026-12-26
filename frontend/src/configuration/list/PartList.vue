@@ -1,13 +1,21 @@
 <script setup lang="ts" generic="Part extends { name: string }">
 // The things of an ordered list (steps, exits, parked tanks, checks), each with its fields in the slot; one can be added, moved and removed.
+import type { ModelRef } from "vue";
 import { type Place, placeElementId } from "../place/place";
 import PlaceFaults from "../place/PlaceFaults.vue";
 import { identityOf } from "./identityOf";
 import PartControls from "./PartControls.vue";
 import { withMovedPart } from "./movedPart";
 
-const props = defineProps<{ title: string; hint?: string; place: Place; partNoun: string; newPart: () => Part }>();
-const parts = defineModel<Part[]>({ required: true });
+interface PartListProps {
+  title: string;
+  hint?: string;
+  place: Place;
+  partNoun: string;
+  newPart: () => Part;
+}
+const props: Readonly<PartListProps> = defineProps<PartListProps>();
+const parts: ModelRef<Part[]> = defineModel<Part[]>({ required: true });
 
 function movePart(movedIndex: number, takenIndex: number): void {
   parts.value = withMovedPart(parts.value, { movedIndex, takenIndex });

@@ -1,6 +1,6 @@
 // The two gates by which each track passes through a factory, and the corridor outside each of them.
 import type { Zone } from "../../../api/generated/Zone";
-import type { Size } from "../geometry";
+import type { Point, Size } from "../geometry";
 import { factoryTopLeftPoint, gridPosition, type ZoneGrid } from "../zone/zoneGrid";
 import type { Corridor, CorridorSide } from "./corridor";
 import type { TracksInsideFactory } from "./tracksInsideFactory";
@@ -25,8 +25,8 @@ export interface Gate {
 
 /** The gates of one track of a factory: west then east through a train station, north then south through a yard. */
 export function gatesOfTrack({ zone, tracksInsideFactory }: TrackedFactory, trackPosition: number, zoneGrid: ZoneGrid): [Gate, Gate] {
-  const { x, y } = factoryTopLeftPoint(zone, zoneGrid);
-  const centreLinePosition = tracksInsideFactory.centreLinePositions[trackPosition]!;
+  const { x, y }: Point = factoryTopLeftPoint(zone, zoneGrid);
+  const centreLinePosition: number = tracksInsideFactory.centreLinePositions[trackPosition]!;
   if (tracksInsideFactory.direction === "level") {
     return gatesOnBothSides("upright", gridPosition(zone.column_number, zoneGrid.columnZoneSpans), y + centreLinePosition);
   }

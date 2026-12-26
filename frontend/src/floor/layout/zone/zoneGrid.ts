@@ -52,16 +52,16 @@ export function layZoneGrid(factoriesInZones: FactoryInZone[], { uprightCorridor
 }
 
 function laySpans(neededLengths: { zoneNumber: number; neededLength: number }[], corridorLaneCounts: number[]): ZoneSpan[] {
-  const zoneNumbers = [...new Set(neededLengths.map(({ zoneNumber }) => zoneNumber))].sort((one, other) => one - other);
+  const zoneNumbers: number[] = [...new Set(neededLengths.map(({ zoneNumber }) => zoneNumber))].sort((one, other) => one - other);
   const zoneSpans: ZoneSpan[] = [];
   for (const zoneNumber of zoneNumbers) {
-    const previousZoneSpan = zoneSpans.at(-1);
-    let startPosition = 0;
+    const previousZoneSpan: ZoneSpan | undefined = zoneSpans.at(-1);
+    let startPosition: number = 0;
     if (previousZoneSpan) {
-      const emptyZoneCount = zoneNumber - previousZoneSpan.zoneNumber - 1;
+      const emptyZoneCount: number = zoneNumber - previousZoneSpan.zoneNumber - 1;
       startPosition = previousZoneSpan.endPosition + corridorWidth(corridorLaneCounts[zoneSpans.length] ?? 0, emptyZoneCount);
     }
-    const lengthsInZone = neededLengths.filter((needed) => needed.zoneNumber === zoneNumber).map(({ neededLength }) => neededLength);
+    const lengthsInZone: number[] = neededLengths.filter((needed) => needed.zoneNumber === zoneNumber).map(({ neededLength }) => neededLength);
     // The next span starts on a whole tile, as belts do.
     zoneSpans.push({ zoneNumber, startPosition, endPosition: startPosition + Math.ceil(Math.max(...lengthsInZone)) });
   }

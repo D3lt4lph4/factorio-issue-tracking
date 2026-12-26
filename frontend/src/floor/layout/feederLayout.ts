@@ -51,8 +51,8 @@ export interface MeasuredLineNode {
 }
 
 export function measureLineNode({ lineWithFloor, feederLineNodes }: LineNode): MeasuredLineNode {
-  const measuredFeederLineNodes = feederLineNodes.map(measureLineNode);
-  const ownLength = rowLength(lineWithFloor);
+  const measuredFeederLineNodes: MeasuredLineNode[] = feederLineNodes.map(measureLineNode);
+  const ownLength: number = rowLength(lineWithFloor);
   if (measuredFeederLineNodes.length === 0) {
     return { lineWithFloor, measuredFeederLineNodes, size: { width: ownLength, height: ROW_HEIGHT } };
   }
@@ -66,7 +66,7 @@ export function measureLineNode({ lineWithFloor, feederLineNodes }: LineNode): M
   };
 }
 
-const ROW_HEIGHT = ROW_ABOVE + ROW_BELOW;
+const ROW_HEIGHT: number = ROW_ABOVE + ROW_BELOW;
 
 export function widestOf(measuredLineNodes: MeasuredLineNode[]): number {
   return Math.max(...measuredLineNodes.map(({ size }) => size.width));
@@ -74,6 +74,12 @@ export function widestOf(measuredLineNodes: MeasuredLineNode[]): number {
 
 export function stackedHeight(measuredLineNodes: MeasuredLineNode[]): number {
   return measuredLineNodes.reduce((height, { size }) => height + size.height, 0);
+}
+
+/** A line flowing east and everything feeding it, laid; `beltY` is the centre line of the belts of the line itself. */
+interface LaidLineNode {
+  beltY: number;
+  fedLineLayouts: FedLineLayout[];
 }
 
 /**
@@ -84,29 +90,29 @@ export function layLineNode({ measuredLineNode, topLeftPoint, lastBeltState }: {
   measuredLineNode: MeasuredLineNode;
   topLeftPoint: Point;
   lastBeltState: BeltState;
-}): { beltY: number; fedLineLayouts: FedLineLayout[] } {
-  const { lineWithFloor, measuredFeederLineNodes } = measuredLineNode;
+}): LaidLineNode {
+  const { lineWithFloor, measuredFeederLineNodes }: MeasuredLineNode = measuredLineNode;
   if (measuredFeederLineNodes.length === 0) {
-    const beltY = topLeftPoint.y + ROW_ABOVE;
-    const lineLayout = layLineEastwards({ lineWithFloor, startX: topLeftPoint.x, beltY, lastBeltState });
+    const beltY: number = topLeftPoint.y + ROW_ABOVE;
+    const lineLayout: LineLayout = layLineEastwards({ lineWithFloor, startX: topLeftPoint.x, beltY, lastBeltState });
     return { beltY, fedLineLayouts: [{ lineLayout, mergingLayout: null }] };
   }
 
-  const firstBeltState = lineWithFloor.stepsWithFloor[0]!.stationFloor.belt_state;
-  const { feederBeltYs, fedLineLayoutsOfFeeders } = layFeeders(measuredLineNode, topLeftPoint, firstBeltState);
-  const topFeederBeltY = feederBeltYs[0]!;
-  const bottomFeederBeltY = feederBeltYs.at(-1)!;
+  const firstBeltState: BeltState = lineWithFloor.stepsWithFloor[0]!.stationFloor.belt_state;
+  const { feederBeltYs, fedLineLayoutsOfFeeders }: LaidFeeders = layFeeders(measuredLineNode, topLeftPoint, firstBeltState);
+  const topFeederBeltY: number = feederBeltYs[0]!;
+  const bottomFeederBeltY: number = feederBeltYs.at(-1)!;
   // Keep belts on whole tiles: rows sit on half tiles.
-  const beltY = Math.floor((topFeederBeltY + bottomFeederBeltY) / 2) + HALF_TILE;
-  const mergerX = topLeftPoint.x + widestOf(measuredFeederLineNodes);
-  const mergingLayout = layMerging({
+  const beltY: number = Math.floor((topFeederBeltY + bottomFeederBeltY) / 2) + HALF_TILE;
+  const mergerX: number = topLeftPoint.x + widestOf(measuredFeederLineNodes);
+  const mergingLayout: MergingLayout = layMerging({
     intoLineKey: lineWithFloor.line.key,
     mergerX,
     beltY,
     feederBeltYs,
     beltState: firstBeltState,
   });
-  const lineLayout = layLineEastwards({ lineWithFloor, startX: mergerX + MERGER_SIZE, beltY, lastBeltState });
+  const lineLayout: LineLayout = layLineEastwards({ lineWithFloor, startX: mergerX + MERGER_SIZE, beltY, lastBeltState });
   return { beltY, fedLineLayouts: [...fedLineLayoutsOfFeeders, { lineLayout, mergingLayout }] };
 }
 
@@ -125,18 +131,24 @@ function layLineEastwards({ lineWithFloor, startX, beltY, lastBeltState }: {
   });
 }
 
+/** The feeders of a line and everything feeding them, laid; `feederBeltYs` are the centre lines of their belts from top to bottom. */
+interface LaidFeeders {
+  feederBeltYs: number[];
+  fedLineLayoutsOfFeeders: FedLineLayout[];
+}
+
 /** The feeders of a line stacked top to bottom, in the middle of the height the line and its feeders take together. */
 function layFeeders(
   { measuredFeederLineNodes, size }: MeasuredLineNode,
   topLeftPoint: Point,
   fedLineFirstBeltState: BeltState,
-): { feederBeltYs: number[]; fedLineLayoutsOfFeeders: FedLineLayout[] } {
+): LaidFeeders {
   const feederBeltYs: number[] = [];
   const fedLineLayoutsOfFeeders: FedLineLayout[] = [];
-  const feedersRightX = topLeftPoint.x + widestOf(measuredFeederLineNodes);
-  let feederTop = topLeftPoint.y + (size.height - stackedHeight(measuredFeederLineNodes)) / 2;
+  const feedersRightX: number = topLeftPoint.x + widestOf(measuredFeederLineNodes);
+  let feederTop: number = topLeftPoint.y + (size.height - stackedHeight(measuredFeederLineNodes)) / 2;
   for (const measuredFeederLineNode of measuredFeederLineNodes) {
-    const { beltY, fedLineLayouts } = layLineNode({
+    const { beltY, fedLineLayouts }: LaidLineNode = layLineNode({
       measuredLineNode: measuredFeederLineNode,
       topLeftPoint: { x: feedersRightX - measuredFeederLineNode.size.width, y: feederTop },
       lastBeltState: fedLineFirstBeltState,
@@ -182,18 +194,18 @@ function layMerger({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: Mer
 
 /** From the corner of the topmost feeder down to the merger, and from the corner of the lowest one up to it. */
 function layCollectingBelts({ intoLineKey, mergerX, beltY, feederBeltYs, beltState }: MergingPlace): BeltLayout[] {
-  const cornerBottom = feederBeltYs[0]! + BELT_WIDTH / 2;
-  const mergerTop = beltY - MERGER_SIZE / 2;
-  const mergerBottom = beltY + MERGER_SIZE / 2;
-  const cornerTop = feederBeltYs.at(-1)! - BELT_WIDTH / 2;
-  const collectingBelt = { lineKey: intoLineKey, state: beltState, stepLabel: null, overflow: null };
+  const cornerBottom: number = feederBeltYs[0]! + BELT_WIDTH / 2;
+  const mergerTop: number = beltY - MERGER_SIZE / 2;
+  const mergerBottom: number = beltY + MERGER_SIZE / 2;
+  const cornerTop: number = feederBeltYs.at(-1)! - BELT_WIDTH / 2;
+  const collectingBelt: Omit<BeltLayout, "rect" | "flow"> = { lineKey: intoLineKey, state: beltState, stepLabel: null, overflow: null };
   const collectingBeltLayouts: BeltLayout[] = [];
   if (mergerTop > cornerBottom) {
-    const rect = { x: mergerX, y: cornerBottom, w: BELT_WIDTH, h: mergerTop - cornerBottom };
+    const rect: Rect = { x: mergerX, y: cornerBottom, w: BELT_WIDTH, h: mergerTop - cornerBottom };
     collectingBeltLayouts.push({ ...collectingBelt, rect, flow: "south" });
   }
   if (cornerTop > mergerBottom) {
-    const rect = { x: mergerX, y: mergerBottom, w: BELT_WIDTH, h: cornerTop - mergerBottom };
+    const rect: Rect = { x: mergerX, y: mergerBottom, w: BELT_WIDTH, h: cornerTop - mergerBottom };
     collectingBeltLayouts.push({ ...collectingBelt, rect, flow: "north" });
   }
   return collectingBeltLayouts;

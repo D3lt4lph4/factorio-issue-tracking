@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TRACK_PITCH } from "../floorMeasures";
-import { runLength } from "./corridor";
+import { type Corridor, runLength } from "./corridor";
 import { type DirectRun, directRunBetween, directRunsInLaneOrder } from "./directRun";
 import type { Gate } from "./gate";
 
-const corridor = { direction: "upright", corridorNumber: 1 } as const;
+const corridor: Corridor = { direction: "upright", corridorNumber: 1 };
 const gateBefore = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: "before", positionAlongCorridor });
 const gateAfter = (positionAlongCorridor: number): Gate => ({ corridor, corridorSide: "after", positionAlongCorridor });
 const directRun = ({ positionBefore, positionAfter }: { positionBefore: number; positionAfter: number }): DirectRun => directRunBetween(gateBefore(positionBefore), gateAfter(positionAfter))!;
@@ -25,8 +25,8 @@ describe("directRunBetween", () => {
 
 describe("directRunsInLaneOrder", () => {
   it("puts first the run that comes in level with the way out of the other", () => {
-    const directRunLeavingAtForty = directRun({ positionBefore: 10, positionAfter: 40 });
-    const directRunEnteringAtForty = directRun({ positionBefore: 40, positionAfter: 80 });
+    const directRunLeavingAtForty: DirectRun = directRun({ positionBefore: 10, positionAfter: 40 });
+    const directRunEnteringAtForty: DirectRun = directRun({ positionBefore: 40, positionAfter: 80 });
     expect(directRunsInLaneOrder([directRunLeavingAtForty, directRunEnteringAtForty])).toEqual([directRunEnteringAtForty, directRunLeavingAtForty]);
     expect(directRunsInLaneOrder([directRunEnteringAtForty, directRunLeavingAtForty])).toEqual([directRunEnteringAtForty, directRunLeavingAtForty]);
   });

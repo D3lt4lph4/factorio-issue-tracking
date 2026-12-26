@@ -18,7 +18,7 @@ export interface MadeUpFactory {
 
 /** The factories in the order given, which need not be that of their zones. */
 export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigurationWithSnapshot {
-  const lines = madeUpFactories.flatMap(({ zoneName, linesDrawnAs, lineCount = 1 }) => Array.from({ length: lineCount }, (_, lineIndex) => lineOfFactory(zoneName, linesDrawnAs, lineIndex)));
+  const lines: Line[] = madeUpFactories.flatMap(({ zoneName, linesDrawnAs, lineCount = 1 }) => Array.from({ length: lineCount }, (_, lineIndex) => lineOfFactory(zoneName, linesDrawnAs, lineIndex)));
   return {
     floorConfiguration: {
       gitlab: { groups: [], projects: [] },
@@ -56,7 +56,7 @@ export function zoneNamed(zoneName: string): Zone {
 }
 
 function lineOfFactory(factoryName: string, linesDrawnAs: LinesDrawnAs, lineIndex: number): Line {
-  const key = `${factoryName}-line-${lineIndex}`;
+  const key: string = `${factoryName}-line-${lineIndex}`;
   return {
     key,
     name: `Line ${lineIndex} of ${factoryName}`,

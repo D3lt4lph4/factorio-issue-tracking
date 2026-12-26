@@ -11,11 +11,11 @@ export interface TrackCrossingCounts {
 
 /** `trackLayouts` in the order of the chain: only a track and the next one share a factory. */
 export function countTrackCrossings(trackLayouts: TrackLayout[]): TrackCrossingCounts {
-  const trackSidesByTrack = trackLayouts.map(sidesOf);
-  let crossingCountWithinFactories = 0;
-  let crossingCountBetweenFactories = 0;
+  const trackSidesByTrack: TrackSide[][] = trackLayouts.map(sidesOf);
+  let crossingCountWithinFactories: number = 0;
+  let crossingCountBetweenFactories: number = 0;
   trackSidesByTrack.forEach((trackSides, trackIndex) => {
-    const [nextTrackSides = [], ...trackSidesFurtherOn] = trackSidesByTrack.slice(trackIndex + 1);
+    const [nextTrackSides = [], ...trackSidesFurtherOn]: TrackSide[][] = trackSidesByTrack.slice(trackIndex + 1);
     crossingCountWithinFactories += selfCrossingCount(trackSides) + crossingCountBetween(trackSides, nextTrackSides);
     crossingCountBetweenFactories += crossingCountBetween(trackSides, trackSidesFurtherOn.flat());
   });
@@ -35,7 +35,7 @@ function cross(trackSide: TrackSide, otherTrackSide: TrackSide): boolean {
   if (isLevel(trackSide) === isLevel(otherTrackSide)) {
     return false;
   }
-  const [levelTrackSide, uprightTrackSide] = isLevel(trackSide) ? [trackSide, otherTrackSide] : [otherTrackSide, trackSide];
+  const [levelTrackSide, uprightTrackSide]: [TrackSide, TrackSide] = isLevel(trackSide) ? [trackSide, otherTrackSide] : [otherTrackSide, trackSide];
   return (
     isBetween(uprightTrackSide.fromPoint.x, levelTrackSide.fromPoint.x, levelTrackSide.toPoint.x) && isBetween(levelTrackSide.fromPoint.y, uprightTrackSide.fromPoint.y, uprightTrackSide.toPoint.y)
   );

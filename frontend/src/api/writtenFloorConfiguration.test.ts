@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Mock, afterEach, describe, expect, it, vi } from "vitest";
+import type { ConfigurationRefusal } from "./generated/ConfigurationRefusal";
 import type { WrittenFloorConfiguration } from "./generated/WrittenFloorConfiguration";
 import { saveWrittenFloorConfiguration } from "./writtenFloorConfiguration";
 
@@ -11,8 +12,8 @@ const writtenFloorConfiguration: WrittenFloorConfiguration = {
   clients: {},
 };
 
-function stubFetch(response: Response) {
-  const fetchStub = vi.fn(async () => response);
+function stubFetch(response: Response): Mock<() => Promise<Response>> {
+  const fetchStub: Mock<() => Promise<Response>> = vi.fn(async () => response);
   vi.stubGlobal("fetch", fetchStub);
   return fetchStub;
 }
@@ -23,7 +24,7 @@ afterEach(() => {
 
 describe("saveWrittenFloorConfiguration", () => {
   it("sends the configuration as JSON", async () => {
-    const fetchStub = stubFetch(Response.json({}));
+    const fetchStub: Mock<() => Promise<Response>> = stubFetch(Response.json({}));
     await saveWrittenFloorConfiguration(writtenFloorConfiguration);
     expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/floor-configuration/written", {
       method: "PUT",
@@ -41,7 +42,7 @@ describe("saveWrittenFloorConfiguration", () => {
   });
 
   it("returns the faults of a refused configuration", async () => {
-    const configurationRefusal = {
+    const configurationRefusal: ConfigurationRefusal = {
       error: "The configuration was not saved: it has faults.",
       placed_faults: [{ message: "the configuration has no line", place: ["lines"] }],
     };

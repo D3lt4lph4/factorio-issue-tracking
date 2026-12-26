@@ -21,14 +21,14 @@ export function showsGroup(writtenFloorConfiguration: WrittenFloorConfiguration,
 
 /** The vehicle as the field shows it: on a line that ends, `rocket` is what is meant when nothing is written, and is shown as that. */
 export function shownVehicle(writtenLine: WrittenLine): string | undefined {
-  const isRocketOfEndingLine = writtenLine.ships_by === "rocket" && !feedsAnother(writtenLine);
+  const isRocketOfEndingLine: boolean = writtenLine.ships_by === "rocket" && !feedsAnother(writtenLine);
   return isRocketOfEndingLine ? undefined : writtenLine.ships_by;
 }
 
 /** The vehicles the line can have, and the one it has when it can no longer have it: that one stays readable until another is chosen. */
 export function vehicleFieldChoices(writtenFloorConfiguration: WrittenFloorConfiguration, writtenLine: WrittenLine): FieldChoice[] {
-  const possibleFieldChoices = possibleVehicles(writtenFloorConfiguration, writtenLine);
-  const writtenFieldChoice = [WRITTEN_ROCKET, TRAIN].find(({ writtenValue }) => writtenValue === shownVehicle(writtenLine));
+  const possibleFieldChoices: FieldChoice[] = possibleVehicles(writtenFloorConfiguration, writtenLine);
+  const writtenFieldChoice: FieldChoice | undefined = [WRITTEN_ROCKET, TRAIN].find(({ writtenValue }) => writtenValue === shownVehicle(writtenLine));
   if (writtenFieldChoice === undefined || possibleFieldChoices.includes(writtenFieldChoice)) {
     return possibleFieldChoices;
   }

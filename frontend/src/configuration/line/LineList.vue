@@ -7,10 +7,14 @@ import { identityOf } from "../list/identityOf";
 import PartControls from "../list/PartControls.vue";
 import LineEditor from "./LineEditor.vue";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; listedKeyedLines: KeyedLine[] }>();
+interface LineListProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+  listedKeyedLines: KeyedLine[];
+}
+const props: Readonly<LineListProps> = defineProps<LineListProps>();
 
 function moveLine(movedKey: string, neighbourIndex: number): void {
-  const neighbourKey = props.listedKeyedLines[neighbourIndex]!.lineKey;
+  const neighbourKey: string = props.listedKeyedLines[neighbourIndex]!.lineKey;
   props.writtenFloorConfiguration.lines = withMovedKey(props.writtenFloorConfiguration.lines, { movedKey, neighbourKey });
 }
 </script>

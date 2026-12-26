@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The factory the ore is shown in, or none.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import ChoiceField from "../field/ChoiceField.vue";
 import type { FieldChoice } from "../field/fieldChoice";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration }>();
+interface OreFieldProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+}
+const props: Readonly<OreFieldProps> = defineProps<OreFieldProps>();
 
-const factoryFieldChoices = computed<FieldChoice[]>(() => [
+const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
   { writtenValue: undefined, label: "Not shown" },
   ...props.writtenFloorConfiguration.factories.map(({ name }) => ({ writtenValue: name.trim(), label: name })),
 ]);

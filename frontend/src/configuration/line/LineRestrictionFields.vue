@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Which work items a line takes among those carrying its labels.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenClient } from "../../api/generated/WrittenClient";
 import type { WrittenLine } from "../../api/generated/WrittenLine";
 import type { WrittenLineOnly } from "../../api/generated/WrittenLineOnly";
@@ -12,7 +12,12 @@ import PlaceFaults from "../place/PlaceFaults.vue";
 import { changedLineRestriction } from "./lineRestriction";
 import { shownClientName } from "../client/shownClientName";
 
-const props = defineProps<{ writtenLine: WrittenLine; writtenClients: Record<string, WrittenClient>; restrictionPlace: Place }>();
+interface LineRestrictionFieldsProps {
+  writtenLine: WrittenLine;
+  writtenClients: Record<string, WrittenClient>;
+  restrictionPlace: Place;
+}
+const props: Readonly<LineRestrictionFieldsProps> = defineProps<LineRestrictionFieldsProps>();
 
 const CREATION_FIELD_CHOICES: FieldChoice[] = [
   { writtenValue: undefined, label: "Any way" },
@@ -20,7 +25,7 @@ const CREATION_FIELD_CHOICES: FieldChoice[] = [
   { writtenValue: "false", label: "Never by e-mail" },
 ];
 
-const clientFieldChoices = computed<FieldChoice[]>(() => [
+const clientFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
   { writtenValue: undefined, label: "Any" },
   ...Object.entries(props.writtenClients).map(([clientKey, writtenClient]) => ({ writtenValue: clientKey, label: shownClientName(clientKey, writtenClient) })),
 ]);

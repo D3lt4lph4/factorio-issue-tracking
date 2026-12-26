@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The page where the configuration is edited, shown in place of the floor: the factories with their lines, then what is in no factory.
 // It holds the look shared by its fields and buttons; it must not hold what a field does.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { type ComputedRef, type EmitFn, type Ref, computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import CheckList from "./check/CheckList.vue";
 import ClientList from "./client/ClientList.vue";
 import ConfigurationBar from "./ConfigurationBar.vue";
@@ -29,14 +29,19 @@ import OreField from "./ore/OreField.vue";
 import { placeElementId } from "./place/place";
 
 defineProps<{ hasFloorBehind: boolean }>();
-const emit = defineEmits<{ close: []; saved: [] }>();
 
-const exportIsShown = ref(false);
-const pageElement = ref<HTMLElement | null>(null);
-const keyedLinesOutsideFactories = computed<KeyedLine[]>(() => (editedWrittenFloorConfiguration.value ? linesWithoutFactory(editedWrittenFloorConfiguration.value) : []));
+interface ConfigurationPageEvents {
+  close: [];
+  saved: [];
+}
+const emit: EmitFn<ConfigurationPageEvents> = defineEmits<ConfigurationPageEvents>();
+
+const exportIsShown: Ref<boolean> = ref(false);
+const pageElement: Ref<HTMLElement | null> = ref(null);
+const keyedLinesOutsideFactories: ComputedRef<KeyedLine[]> = computed(() => (editedWrittenFloorConfiguration.value ? linesWithoutFactory(editedWrittenFloorConfiguration.value) : []));
 
 async function save(): Promise<void> {
-  const isInForce = await saveEditedConfiguration();
+  const isInForce: boolean = await saveEditedConfiguration();
   if (isInForce) {
     emit("saved");
     return;

@@ -14,6 +14,6 @@ export function lineTree(allLinesWithFloor: LineWithFloor[]): LineNode[] {
 }
 
 function lineNodeOf(lineWithFloor: LineWithFloor, allLinesWithFloor: LineWithFloor[]): LineNode {
-  const feederLinesWithFloor = allLinesWithFloor.filter(({ line }) => line.destination.kind === "feeds" && line.destination.line === lineWithFloor.line.key);
+  const feederLinesWithFloor: LineWithFloor[] = allLinesWithFloor.filter(({ line }) => line.destination.kind === "feeds" && line.destination.line === lineWithFloor.line.key);
   return { lineWithFloor, feederLineNodes: feederLinesWithFloor.map((feeder) => lineNodeOf(feeder, allLinesWithFloor)) };
 }

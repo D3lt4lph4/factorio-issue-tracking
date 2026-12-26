@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The order of the lines of all factories together. Within a factory it is changed there too; between two factories, only here.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { type KeyedLine, keyedLines } from "../factory/factoryLines";
 import { withMovedKey } from "../key/movedKey";
@@ -8,12 +8,15 @@ import { identityOf } from "../list/identityOf";
 import PartControls from "../list/PartControls.vue";
 import { shownLineName } from "./shownLineName";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration }>();
+interface LineOrderProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+}
+const props: Readonly<LineOrderProps> = defineProps<LineOrderProps>();
 
-const orderedKeyedLines = computed<KeyedLine[]>(() => keyedLines(props.writtenFloorConfiguration));
+const orderedKeyedLines: ComputedRef<KeyedLine[]> = computed(() => keyedLines(props.writtenFloorConfiguration));
 
 function moveLine(movedKey: string, neighbourIndex: number): void {
-  const neighbourKey = orderedKeyedLines.value[neighbourIndex]!.lineKey;
+  const neighbourKey: string = orderedKeyedLines.value[neighbourIndex]!.lineKey;
   props.writtenFloorConfiguration.lines = withMovedKey(props.writtenFloorConfiguration.lines, { movedKey, neighbourKey });
 }
 </script>

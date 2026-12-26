@@ -11,8 +11,8 @@ export interface FoundFaults {
 /** The faults whose place still holds what was checked. One whose field was changed since is no longer known to be a fault: the next save tells. */
 export function standingFaults(foundFaults: FoundFaults, editedWrittenFloorConfiguration: WrittenFloorConfiguration): PlacedFault[] {
   return foundFaults.placedFaults.filter(({ place }) => {
-    const heldNow = JSON.stringify(heldAtPlace(editedWrittenFloorConfiguration, place));
-    const heldWhenChecked = JSON.stringify(heldAtPlace(foundFaults.checkedWrittenFloorConfiguration, place));
+    const heldNow: string = JSON.stringify(heldAtPlace(editedWrittenFloorConfiguration, place));
+    const heldWhenChecked: string = JSON.stringify(heldAtPlace(foundFaults.checkedWrittenFloorConfiguration, place));
     return heldNow === heldWhenChecked && surroundingThingExists(editedWrittenFloorConfiguration, place);
   });
 }

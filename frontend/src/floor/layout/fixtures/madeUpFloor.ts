@@ -47,7 +47,7 @@ export function factoryOf({ column }: MadeUpLine): Factory {
 }
 
 function lineOf(madeUpLine: MadeUpLine): Line {
-  const { key, steps, feeds, exitNames = [], storage, parkedWorkItemCounts = [], column, shipsBy = column ? "train" : "rocket", group, byEmail } = madeUpLine;
+  const { key, steps, feeds, exitNames = [], storage, parkedWorkItemCounts = [], column, shipsBy = column ? "train" : "rocket", group, byEmail }: MadeUpLine = madeUpLine;
   return {
     key,
     name: `Line ${key}`,
@@ -65,7 +65,9 @@ function lineOf(madeUpLine: MadeUpLine): Line {
 }
 
 /** What every made-up work item has, whatever holds it. */
-function workItem(workItemId: number) {
+type MadeUpWorkItem = Omit<StrayWorkItem, "labels" | "updated_at">;
+
+function workItem(workItemId: number): MadeUpWorkItem {
   return {
     work_item_id: workItemId,
     iid: workItemId,
@@ -109,12 +111,12 @@ function storedWorkItems(firstWorkItemId: number, workItemCount: number): Stored
 }
 
 function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
-  const { key, steps, parkedWorkItemCounts = [], spilledWorkItemCount = 0, storage, loadingCount } = madeUpLine;
-  const line = lineOf(madeUpLine);
+  const { key, steps, parkedWorkItemCounts = [], spilledWorkItemCount = 0, storage, loadingCount }: MadeUpLine = madeUpLine;
+  const line: Line = lineOf(madeUpLine);
   // Every line numbers its work items in its own ten thousand, every part of it in its own hundred.
-  const firstWorkItemId = (lineIndex + 1) * 10000;
-  const stationFloors = steps.map(({ places, workItemCount }, index): StationFloor => {
-    const isBottleneck = workItemCount >= 2 * places;
+  const firstWorkItemId: number = (lineIndex + 1) * 10000;
+  const stationFloors: StationFloor[] = steps.map(({ places, workItemCount }, index): StationFloor => {
+    const isBottleneck: boolean = workItemCount >= 2 * places;
     return {
       step_label: `${key}::${index}`,
       station_state: isBottleneck ? "bottleneck" : "running",

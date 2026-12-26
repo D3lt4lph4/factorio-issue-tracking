@@ -14,12 +14,12 @@ interface FactoryAtZone {
  * the zone columns plus the zone rows between them; of several equally close, the first in the order of the zones is taken.
  */
 export function linkedFactoryPairs<Factory extends FactoryAtZone>(factories: Factory[]): [Factory, Factory][] {
-  const [topLeftFactory, ...otherFactories] = [...factories].sort(({ zone }, { zone: otherZone }) => compareRowThenColumn(zone, otherZone));
+  const [topLeftFactory, ...otherFactories]: Factory[] = [...factories].sort(({ zone }, { zone: otherZone }) => compareRowThenColumn(zone, otherZone));
   const factoryPairs: [Factory, Factory][] = [];
-  let factoryJustReached = topLeftFactory!;
-  let factoriesNotReached = otherFactories;
+  let factoryJustReached: Factory = topLeftFactory!;
+  let factoriesNotReached: Factory[] = otherFactories;
   while (factoriesNotReached.length > 0) {
-    const closestFactory = closestTo(factoryJustReached, factoriesNotReached);
+    const closestFactory: Factory = closestTo(factoryJustReached, factoriesNotReached);
     factoryPairs.push([factoryJustReached, closestFactory]);
     factoriesNotReached = factoriesNotReached.filter((factory) => factory !== closestFactory);
     factoryJustReached = closestFactory;

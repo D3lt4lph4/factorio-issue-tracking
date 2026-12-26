@@ -3,7 +3,7 @@ import { withMovedKey } from "./movedKey";
 import { withRenamedKey } from "./renamedKey";
 import { unusedKey } from "./unusedKey";
 
-const nameByKey = { bugs: "Client bugs", support: "Support", development: "Development" };
+const nameByKey: Record<string, string> = { bugs: "Client bugs", support: "Support", development: "Development" };
 
 it("keeps the position of a renamed key", () => {
   expect(Object.keys(withRenamedKey(nameByKey, { earlierKey: "support", newKey: "help" }))).toEqual(["bugs", "help", "development"]);

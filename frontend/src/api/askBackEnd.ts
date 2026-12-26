@@ -20,13 +20,13 @@ export async function askBackEnd<Answer>(
   path: string,
   sentBody?: object,
 ): Promise<Answer> {
-  const response = await succeededResponse(path, requestWith(method, sentBody));
+  const response: Response = await succeededResponse(path, requestWith(method, sentBody));
   return (await response.json()) as Answer;
 }
 
 /** The back end's answer to `GET path` when it is a text, not JSON. On a failed status, throws a `FailedAnswerError`. */
 export async function askBackEndForText(path: string): Promise<string> {
-  const response = await succeededResponse(path, { method: "GET" });
+  const response: Response = await succeededResponse(path, { method: "GET" });
   return response.text();
 }
 
@@ -37,11 +37,16 @@ function requestWith(method: string, sentBody: object | undefined): RequestInit 
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(sentBody) };
 }
 
+/** What the back end sends with a failed status, when it says why. */
+interface FailedAnswer {
+  error?: string;
+}
+
 async function succeededResponse(path: string, request: RequestInit): Promise<Response> {
-  const response = await fetch(path, request);
+  const response: Response = await fetch(path, request);
   if (!response.ok) {
-    const failure = (await response.json().catch(() => null)) as { error?: string } | null;
-    const message = failure?.error ?? `${request.method} ${path} answered ${response.status}`;
+    const failure: FailedAnswer | null = (await response.json().catch(() => null)) as FailedAnswer | null;
+    const message: string = failure?.error ?? `${request.method} ${path} answered ${response.status}`;
     throw new FailedAnswerError(message, response.status, failure);
   }
   return response;

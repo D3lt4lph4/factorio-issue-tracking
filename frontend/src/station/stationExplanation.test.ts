@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import type { StationFloor } from "../api/generated/StationFloor";
+import type { Step } from "../api/generated/Step";
+import type { StorageFloor } from "../api/generated/StorageFloor";
 import sampleFloorConfiguration from "../floor/layout/fixtures/sampleFloorConfiguration.json";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
 import { lackingWords, nextStep, stationExplanation } from "./stationExplanation";
 
-const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
-const floorSnapshot = sampleFloor as FloorSnapshot;
+const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
+const floorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
 
 function explanationOf({ lineKey, stepLabel }: { lineKey: string; stepLabel: string }): string {
-  const step = floorConfiguration.lines.find((line) => line.key === lineKey)!.steps.find((each) => each.label === stepLabel)!;
-  const stationFloor = floorSnapshot.line_floors.find((line) => line.key === lineKey)!.station_floors.find((each) => each.step_label === stepLabel)!;
+  const step: Step = floorConfiguration.lines.find((line) => line.key === lineKey)!.steps.find((each) => each.label === stepLabel)!;
+  const stationFloor: StationFloor = floorSnapshot.line_floors.find((line) => line.key === lineKey)!.station_floors.find((each) => each.step_label === stepLabel)!;
   return stationExplanation(floorConfiguration, { lineKey, step, stationFloor });
 }
 
@@ -26,8 +29,8 @@ describe("stationExplanation", () => {
   });
 
   it("names the line of the full station when it is another line", () => {
-    const step = floorConfiguration.lines.find((line) => line.key === "bugs")!.steps[1]!;
-    const blocked = { step_label: step.label, station_state: "blocked" as const, belt_state: "moving" as const, floor_work_items: [], work_item_count_lacking_requirement: 0 };
+    const step: Step = floorConfiguration.lines.find((line) => line.key === "bugs")!.steps[1]!;
+    const blocked: StationFloor = { step_label: step.label, station_state: "blocked", belt_state: "moving", floor_work_items: [], work_item_count_lacking_requirement: 0 };
     expect(stationExplanation(floorConfiguration, { lineKey: "bugs", step, stationFloor: blocked })).toBe("Work finished here has nowhere to go: Doing in Development is full.");
   });
 
@@ -36,9 +39,9 @@ describe("stationExplanation", () => {
   });
 
   it("points to the storage for an idle station", () => {
-    const step = floorConfiguration.lines[3]!.steps[0]!;
-    const idle = { step_label: step.label, station_state: "idle" as const, belt_state: "moving" as const, floor_work_items: [], work_item_count_lacking_requirement: 0 };
-    const storageFloor = floorSnapshot.line_floors[3]!.storage_floor!;
+    const step: Step = floorConfiguration.lines[3]!.steps[0]!;
+    const idle: StationFloor = { step_label: step.label, station_state: "idle", belt_state: "moving", floor_work_items: [], work_item_count_lacking_requirement: 0 };
+    const storageFloor: StorageFloor = floorSnapshot.line_floors[3]!.storage_floor!;
     expect(stationExplanation(floorConfiguration, { lineKey: "development", step, stationFloor: idle, storageFloor })).toBe(
       `Nothing in work, although Backlog holds ${storageFloor.work_item_count} not started.`,
     );
@@ -60,7 +63,7 @@ describe("nextStep", () => {
 
 describe("lackingWords", () => {
   it("names what the step requires", () => {
-    const reviewStep = floorConfiguration.lines.find((line) => line.key === "development")!.steps[1]!;
+    const reviewStep: Step = floorConfiguration.lines.find((line) => line.key === "development")!.steps[1]!;
     expect(lackingWords(reviewStep)).toBe("lack a merge request or reviewer");
     expect(lackingWords({ ...reviewStep, requires: ["reviewer"] })).toBe("lack a reviewer");
   });

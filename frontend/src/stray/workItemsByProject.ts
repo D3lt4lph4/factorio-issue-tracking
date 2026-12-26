@@ -10,9 +10,9 @@ export interface ProjectWorkItems {
 
 /** The project holding the most items first, then by path. */
 export function workItemsByProject(strayWorkItems: StrayWorkItem[]): ProjectWorkItems[] {
-  const strayWorkItemsByProject = new Map<string, StrayWorkItem[]>();
+  const strayWorkItemsByProject: Map<string, StrayWorkItem[]> = new Map();
   for (const strayWorkItem of strayWorkItems) {
-    const strayWorkItemsOfProject = strayWorkItemsByProject.get(strayWorkItem.project_path);
+    const strayWorkItemsOfProject: StrayWorkItem[] | undefined = strayWorkItemsByProject.get(strayWorkItem.project_path);
     if (strayWorkItemsOfProject) {
       strayWorkItemsOfProject.push(strayWorkItem);
     } else {

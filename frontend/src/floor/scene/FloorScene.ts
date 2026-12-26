@@ -8,22 +8,23 @@ import { detailLevel, settledPixelsPerTile } from "../layout/detailLevel";
 import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
 import { COLUMN_NAME_AFTER_LEFT_EDGE } from "../layout/floorMeasures";
-import type { ColumnLayout, WorkItemLayout, SiloLayout } from "../layout/line/lineLayout";
+import type { ColumnLayout, LineNameLayout, ParkedTankLayout, RowLayout, SiloLayout, SpillLayout, StationLayout, StorageLayout, WorkItemLayout } from "../layout/line/lineLayout";
 import { type FloorHit, hitTest } from "../layout/hitTest";
 import { factoryFrame, initialFrame, wholeFrame } from "../layout/initialFrame";
-import type { Rect, Size } from "../layout/geometry";
+import type { Point, Rect, Size } from "../layout/geometry";
+import type { OreLayout } from "../layout/oreLayout";
 import type { ReloadPlan, Travel } from "../travel/travelPlan";
 import { Arm } from "./Arm";
 import { Belt, type BeltTextures, createBeltTextures } from "./Belt";
 import { BeltCorner } from "./BeltCorner";
 import { BeltTee } from "./BeltTee";
-import { Camera } from "./Camera";
+import { type Box, Camera } from "./Camera";
 import { Chest } from "./Chest";
 import { Defence, DEFENCE_APRON_WIDTH } from "./Defence";
 import { DetailLevel } from "./DetailLevel";
 import { FloorTiles } from "./FloorTiles";
 import { floorColour, TILE } from "./floorPalette";
-import { gateSpots, wallWidthBeforeNorthGates } from "./gates";
+import { type GateSpot, gateSpots, wallWidthBeforeNorthGates } from "./gates";
 import { createWorkItemTextures, destroyWorkItemTextures, WorkItem, type WorkItemTextures } from "./WorkItem";
 import { WorkItemTooltip } from "./WorkItemTooltip";
 import { WorkItemTravel } from "./WorkItemTravel";
@@ -48,37 +49,37 @@ export type FloorSelection = FloorHit;
 type Hoverable = Machine | StorageTank | RocketSilo | TrainPlatform | Spill | ParkedTank | OrePatch;
 
 /** Screen pixels around a tap that still reach a target, so small items stay tappable by a finger. */
-const TOUCH_REACH = 14;
-const MOUSE_REACH = 4;
-const SMALL_NAME_SIZE = 15;
-const LARGE_NAME_SIZE = 30;
-const GROUP_NAME_SIZE = 22;
+const TOUCH_REACH: number = 14;
+const MOUSE_REACH: number = 4;
+const SMALL_NAME_SIZE: number = 15;
+const LARGE_NAME_SIZE: number = 30;
+const GROUP_NAME_SIZE: number = 22;
 
 /** The farthest a tap reaches around itself, however far out the zoom is. In tiles. */
-const MAX_TAP_REACH = 0.6;
+const MAX_TAP_REACH: number = 0.6;
 /** From this level of detail on, the work items answer to taps and to the pointer. */
-const WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL = 0.5;
+const WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL: number = 0.5;
 
 /** Room for the names, in tiles. */
-const ROOM_WIDTH_BESIDE_GROUP_NAME = 0.8;
-const FACTORY_NAME_HEIGHT_ABOVE_WALL = 1;
-const ROOM_WIDTH_BESIDE_ROW_NAME = 0.6;
-const NAME_MAX_WIDTH_WITHOUT_ROW = 8;
+const ROOM_WIDTH_BESIDE_GROUP_NAME: number = 0.8;
+const FACTORY_NAME_HEIGHT_ABOVE_WALL: number = 1;
+const ROOM_WIDTH_BESIDE_ROW_NAME: number = 0.6;
+const NAME_MAX_WIDTH_WITHOUT_ROW: number = 8;
 
-const MIN_CANVAS_SIZE = 1;
+const MIN_CANVAS_SIZE: number = 1;
 /** The user can zoom out until the whole floor takes this share of the view. */
-const WHOLE_FLOOR_MIN_SHARE_OF_VIEW = 0.35;
+const WHOLE_FLOOR_MIN_SHARE_OF_VIEW: number = 0.35;
 /** What is shown above and below a revealed place along with it, in tiles. */
-const REVEALED_HEIGHT_ABOVE = 1;
-const REVEALED_HEIGHT_BELOW = 0.5;
+const REVEALED_HEIGHT_ABOVE: number = 1;
+const REVEALED_HEIGHT_BELOW: number = 0.5;
 /** From the top of a station to the point of it that scripted checks aim at, in tiles. */
-const STATION_CHECK_POINT_OFFSET_Y = 0.4;
+const STATION_CHECK_POINT_OFFSET_Y: number = 0.4;
 
 /** The smoothed work per frame is mostly what it was, plus a little of the last frame's. */
-const PREVIOUS_WORK_SHARE = 0.95;
-const LAST_FRAME_WORK_SHARE = 0.05;
+const PREVIOUS_WORK_SHARE: number = 0.95;
+const LAST_FRAME_WORK_SHARE: number = 0.05;
 
-const stationKey = (layout: { lineKey: string; step: { label: string } }) => `${layout.lineKey}|${layout.step.label}`;
+const stationKey = (layout: { lineKey: string; step: { label: string } }): string => `${layout.lineKey}|${layout.step.label}`;
 
 /** The host the floor is drawn in, and what it tells the page and asks of it. */
 interface FloorSceneSetup {
@@ -93,7 +94,7 @@ type ShownArea = { kind: "opening" } | { kind: "wholeFloor" } | { kind: "factory
 
 /** Only a column ships by train. */
 function columnOfPlatform({ lineKey }: SiloLayout, columnLayouts: Map<string, ColumnLayout>): ColumnLayout {
-  const columnLayout = columnLayouts.get(lineKey);
+  const columnLayout: ColumnLayout | undefined = columnLayouts.get(lineKey);
   if (!columnLayout) {
     throw new Error(`Drawing the train platform of the line ${lineKey}: the layout holds no column of this line.`);
   }
@@ -101,49 +102,49 @@ function columnOfPlatform({ lineKey }: SiloLayout, columnLayouts: Map<string, Co
 }
 
 export class FloorScene {
-  private readonly world = new Container();
-  private readonly tilesLayer = new Container();
-  private readonly defenceLayer = new Container();
-  private readonly railLayer = new Container();
-  private readonly beltLayer = new Container();
-  private readonly chestLayer = new Container();
-  private readonly machineLayer = new Container();
-  private readonly workItemLayer = new Container();
-  private readonly armLayer = new Container();
-  private readonly nameLayer = new Container();
-  private readonly travelLayer = new Container();
-  private readonly simplifiedLayer = new Container();
+  private readonly world: Container = new Container();
+  private readonly tilesLayer: Container = new Container();
+  private readonly defenceLayer: Container = new Container();
+  private readonly railLayer: Container = new Container();
+  private readonly beltLayer: Container = new Container();
+  private readonly chestLayer: Container = new Container();
+  private readonly machineLayer: Container = new Container();
+  private readonly workItemLayer: Container = new Container();
+  private readonly armLayer: Container = new Container();
+  private readonly nameLayer: Container = new Container();
+  private readonly travelLayer: Container = new Container();
+  private readonly simplifiedLayer: Container = new Container();
   private readonly camera: Camera;
   private readonly beltTextures: BeltTextures;
   private readonly workItemTextures: WorkItemTextures;
   private readonly workItemTravel: WorkItemTravel;
   private readonly detailLevel: DetailLevel;
-  private readonly workItemTooltip = new WorkItemTooltip();
+  private readonly workItemTooltip: WorkItemTooltip = new WorkItemTooltip();
   private readonly resizeObserver: ResizeObserver;
-  private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  private readonly onMotionChange = () => this.settle();
+  private readonly reducedMotion: MediaQueryList = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private readonly onMotionChange = (): void => this.settle();
   private floorLayout: FloorLayout | null = null;
   private floorTiles: FloorTiles | null = null;
   private defence: Defence | null = null;
-  private belts = new Map<string, Belt>();
-  private beltCorners = new Map<string, BeltCorner>();
-  private beltTees = new Map<string, BeltTee>();
-  private mergers = new Map<string, Merger>();
-  private chests = new Map<string, Chest>();
-  private silos = new Map<string, RocketSilo | TrainPlatform>();
+  private belts: Map<string, Belt> = new Map();
+  private beltCorners: Map<string, BeltCorner> = new Map();
+  private beltTees: Map<string, BeltTee> = new Map();
+  private mergers: Map<string, Merger> = new Map();
+  private chests: Map<string, Chest> = new Map();
+  private silos: Map<string, RocketSilo | TrainPlatform> = new Map();
   private railway: Railway | null = null;
-  private groupNames = new Map<string, LineName>();
-  private factoryNames = new Map<string, LineName>();
-  private spills = new Map<string, Spill>();
-  private parkedTanks = new Map<string, ParkedTank>();
-  private orePatches = new Map<string, OrePatch>();
-  private storageTanks = new Map<string, StorageTank>();
-  private machines = new Map<string, Machine>();
-  private arms = new Map<string, Arm>();
-  private stationBlocks = new Map<string, StationBlock>();
-  private smallLineNames = new Map<string, LineName>();
-  private largeLineNames = new Map<string, LineName>();
-  private drawnWorkItems = new Map<number, WorkItem>();
+  private groupNames: Map<string, LineName> = new Map();
+  private factoryNames: Map<string, LineName> = new Map();
+  private spills: Map<string, Spill> = new Map();
+  private parkedTanks: Map<string, ParkedTank> = new Map();
+  private orePatches: Map<string, OrePatch> = new Map();
+  private storageTanks: Map<string, StorageTank> = new Map();
+  private machines: Map<string, Machine> = new Map();
+  private arms: Map<string, Arm> = new Map();
+  private stationBlocks: Map<string, StationBlock> = new Map();
+  private smallLineNames: Map<string, LineName> = new Map();
+  private largeLineNames: Map<string, LineName> = new Map();
+  private drawnWorkItems: Map<number, WorkItem> = new Map();
   private readonly spareWorkItems: WorkItem[] = [];
   /** Flat lists of what moves, rebuilt on each reload so the ticker walks arrays without allocating. */
   private beltList: Belt[] = [];
@@ -160,10 +161,10 @@ export class FloorScene {
   private loaded: (silo: Silo) => number | null = () => null;
   private releasedCount: number | null = null;
   private currentHoverable: Hoverable | null = null;
-  private seconds = 0;
+  private seconds: number = 0;
   /** Milliseconds spent in the ticker's work per frame, smoothed; for the stress measurement. */
-  private workMs = 0;
-  private frameCount = 0;
+  private workMs: number = 0;
+  private frameCount: number = 0;
   private readonly host: HTMLElement;
   private readonly onSelect: FloorSceneSetup["onSelect"];
   private readonly coveredTopHeight: FloorSceneSetup["coveredTopHeight"];
@@ -218,8 +219,8 @@ export class FloorScene {
   }
 
   static async create(floorSceneSetup: FloorSceneSetup): Promise<FloorScene> {
-    const { host } = floorSceneSetup;
-    const app = new Application();
+    const { host }: FloorSceneSetup = floorSceneSetup;
+    const app: Application = new Application();
     await app.init({
       width: Math.max(MIN_CANVAS_SIZE, host.clientWidth),
       height: Math.max(MIN_CANVAS_SIZE, host.clientHeight),
@@ -240,10 +241,10 @@ export class FloorScene {
   }
 
   private animate(deltaMs: number): void {
-    const startedMs = performance.now();
+    const startedMs: number = performance.now();
     this.camera.advance(deltaMs);
     this.detailLevel.apply(this.camera.scale * TILE);
-    for (let index = 0; index < this.storageTankList.length; index += 1) {
+    for (let index: number = 0; index < this.storageTankList.length; index += 1) {
       this.storageTankList[index]!.setDetail(this.detailLevel.current);
     }
     if (this.workItemTooltip.visible && this.detailLevel.current < WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL) {
@@ -251,23 +252,23 @@ export class FloorScene {
     }
     if (this.motion) {
       this.seconds += deltaMs / MILLISECONDS_PER_SECOND;
-      const seconds = this.seconds;
-      for (let index = 0; index < this.beltList.length; index += 1) {
+      const seconds: number = this.seconds;
+      for (let index: number = 0; index < this.beltList.length; index += 1) {
         this.beltList[index]!.advance(deltaMs);
       }
-      for (let index = 0; index < this.beltCornerList.length; index += 1) {
+      for (let index: number = 0; index < this.beltCornerList.length; index += 1) {
         this.beltCornerList[index]!.advance(deltaMs);
       }
-      for (let index = 0; index < this.mergerList.length; index += 1) {
+      for (let index: number = 0; index < this.mergerList.length; index += 1) {
         this.mergerList[index]!.advance(deltaMs);
       }
-      for (let index = 0; index < this.machineList.length; index += 1) {
+      for (let index: number = 0; index < this.machineList.length; index += 1) {
         this.machineList[index]!.animate(deltaMs, seconds);
       }
-      for (let index = 0; index < this.armList.length; index += 1) {
+      for (let index: number = 0; index < this.armList.length; index += 1) {
         this.armList[index]!.animate(seconds);
       }
-      for (let index = 0; index < this.storageTankList.length; index += 1) {
+      for (let index: number = 0; index < this.storageTankList.length; index += 1) {
         this.storageTankList[index]!.animate(deltaMs);
       }
       if (this.railway) {
@@ -302,13 +303,13 @@ export class FloorScene {
   }
 
   private resize(): void {
-    const width = this.host.clientWidth;
-    const height = this.host.clientHeight;
+    const width: number = this.host.clientWidth;
+    const height: number = this.host.clientHeight;
     if (width === 0 || height === 0 || (width === this.viewSize.width && height === this.viewSize.height)) {
       return;
     }
     this.app.renderer.resize(width, height);
-    const previousViewSize = this.viewSize;
+    const previousViewSize: Size = this.viewSize;
     this.viewSize = { width, height };
     if (this.camera.fitted) {
       this.showWholeArea(this.lastShownArea);
@@ -317,16 +318,16 @@ export class FloorScene {
     }
   }
 
-  private worldPoint(screen: { x: number; y: number }): { x: number; y: number } {
-    const world = this.camera.screenToWorld(screen);
+  private worldPoint(screen: Point): Point {
+    const world: Point = this.camera.screenToWorld(screen);
     return { x: world.x / TILE, y: world.y / TILE };
   }
 
-  private tap(screen: { x: number; y: number }, pointerType: string): void {
+  private tap(screen: Point, pointerType: string): void {
     if (!this.floorLayout) {
       return;
     }
-    const reach = (pointerType === "mouse" ? MOUSE_REACH : TOUCH_REACH) / this.camera.scale / TILE;
+    const reach: number = (pointerType === "mouse" ? MOUSE_REACH : TOUCH_REACH) / this.camera.scale / TILE;
     this.onSelect(
       hitTest(this.floorLayout, this.worldPoint(screen), {
         tolerance: Math.min(reach, MAX_TAP_REACH),
@@ -335,9 +336,9 @@ export class FloorScene {
     );
   }
 
-  private hover(screen: { x: number; y: number } | null): void {
-    const detailed = this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL;
-    const floorHit =
+  private hover(screen: Point | null): void {
+    const detailed: boolean = this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL;
+    const floorHit: FloorHit | null =
       screen && this.floorLayout
         ? hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems: detailed })
         : null;
@@ -360,7 +361,7 @@ export class FloorScene {
       nextHoverable?.setHovered(true);
       this.currentHoverable = nextHoverable;
     }
-    const drawnWorkItem = floorHit?.kind === "station" && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
+    const drawnWorkItem: WorkItem | undefined = floorHit?.kind === "station" && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
     if (screen && drawnWorkItem) {
       this.workItemTooltip.show(drawnWorkItem.workItemLayout.workItem, screen, this.viewSize);
     } else {
@@ -374,7 +375,7 @@ export class FloorScene {
    * `reloadPlan` says which items travel (the first-load slide, or the trips after a reload).
    */
   show(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
-    const first = this.floorLayout === null;
+    const first: boolean = this.floorLayout === null;
     this.floorLayout = floorLayout;
     this.workItemTravel.finishAll();
 
@@ -397,7 +398,7 @@ export class FloorScene {
       create: (belt) => this.beltLayer.addChild(new Belt(belt, this.beltTextures)),
       update: (drawn, belt) => drawn.update(belt),
     });
-    const junctionKey = (junction: { lineKey: string; rect: Rect }) => `${junction.lineKey}|${junction.rect.y}`;
+    const junctionKey = (junction: { lineKey: string; rect: Rect }): string => `${junction.lineKey}|${junction.rect.y}`;
     this.beltCorners = reuseByKey({
       existing: this.beltCorners,
       layouts: floorLayout.junctions.filter((junction) => junction.kind === "corner"),
@@ -426,8 +427,8 @@ export class FloorScene {
       create: (chest) => this.chestLayer.addChild(new Chest(chest)),
       update: (drawn, chest) => drawn.update(chest),
     });
-    const columnLayouts = new Map(floorLayout.columns.map((column) => [column.lineKey, column]));
-    const columnLayoutOf = (lineKey: string) => columnLayouts.get(lineKey) ?? null;
+    const columnLayouts: Map<string, ColumnLayout> = new Map(floorLayout.columns.map((column) => [column.lineKey, column]));
+    const columnLayoutOf = (lineKey: string): ColumnLayout | null => columnLayouts.get(lineKey) ?? null;
     this.silos = reuseByKey({
       existing: this.silos,
       layouts: floorLayout.silos,
@@ -518,8 +519,8 @@ export class FloorScene {
         lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME),
     });
     // A factory's name is written above its top wall, at its left, clear of the tracks that leave a yard by that wall.
-    const factoryGateSpots = gateSpots(floorLayout);
-    const factoryName = ({ factoryKey, name, rect }: FactoryLayout) => ({ lineKey: factoryKey, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
+    const factoryGateSpots: GateSpot[] = gateSpots(floorLayout);
+    const factoryName = ({ factoryKey, name, rect }: FactoryLayout): LineNameLayout => ({ lineKey: factoryKey, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
     this.factoryNames = reuseByKey({
       existing: this.factoryNames,
       layouts: floorLayout.factories,
@@ -527,12 +528,12 @@ export class FloorScene {
       create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
       update: (drawn, factory) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
     });
-    const lineNameMaxWidth = (lineKey: string) => {
-      const columnLayout = columnLayoutOf(lineKey);
+    const lineNameMaxWidth = (lineKey: string): number => {
+      const columnLayout: ColumnLayout | null = columnLayoutOf(lineKey);
       if (columnLayout) {
         return columnLayout.right - columnLayout.left - 2 * COLUMN_NAME_AFTER_LEFT_EDGE;
       }
-      const rowLayout = floorLayout.rows.find((candidate) => candidate.lineKey === lineKey);
+      const rowLayout: RowLayout | undefined = floorLayout.rows.find((candidate) => candidate.lineKey === lineKey);
       return rowLayout ? rowLayout.endX - rowLayout.startX - ROOM_WIDTH_BESIDE_ROW_NAME : NAME_MAX_WIDTH_WITHOUT_ROW;
     };
     this.smallLineNames = reuseByKey({
@@ -574,15 +575,15 @@ export class FloorScene {
   }
 
   private showWorkItems(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
-    const travels = new Map<number, Travel>((this.motion ? reloadPlan.travels : []).map((travel) => [travel.workItemId, travel]));
-    const nextDrawnWorkItems = new Map<number, WorkItem>();
+    const travels: Map<number, Travel> = new Map((this.motion ? reloadPlan.travels : []).map((travel) => [travel.workItemId, travel]));
+    const nextDrawnWorkItems: Map<number, WorkItem> = new Map();
     for (const workItemLayout of floorLayout.workItems) {
-      const id = workItemLayout.workItem.work_item_id;
-      const drawnWorkItem = this.drawnWorkItems.get(id) ?? this.takeWorkItem(workItemLayout);
+      const id: number = workItemLayout.workItem.work_item_id;
+      const drawnWorkItem: WorkItem = this.drawnWorkItems.get(id) ?? this.takeWorkItem(workItemLayout);
       this.drawnWorkItems.delete(id);
       drawnWorkItem.update(workItemLayout);
       nextDrawnWorkItems.set(id, drawnWorkItem);
-      const travel = travels.get(id);
+      const travel: Travel | undefined = travels.get(id);
       if (travel) {
         this.workItemTravel.send(drawnWorkItem, travel);
       } else {
@@ -591,7 +592,7 @@ export class FloorScene {
       }
     }
     for (const [id, drawnWorkItem] of this.drawnWorkItems) {
-      const travel = travels.get(id);
+      const travel: Travel | undefined = travels.get(id);
       if (travel?.leaves) {
         this.workItemTravel.send(drawnWorkItem, travel);
       } else {
@@ -602,7 +603,7 @@ export class FloorScene {
   }
 
   private takeWorkItem(workItemLayout: WorkItemLayout): WorkItem {
-    const spareWorkItem = this.spareWorkItems.pop();
+    const spareWorkItem: WorkItem | undefined = this.spareWorkItems.pop();
     if (spareWorkItem) {
       spareWorkItem.update(workItemLayout);
       return spareWorkItem;
@@ -641,8 +642,8 @@ export class FloorScene {
   }
 
   private applySelection(): void {
-    const floorSelection = this.floorSelection;
-    const selected = (layout: { lineKey: string; step: { label: string } }) =>
+    const floorSelection: FloorSelection | null = this.floorSelection;
+    const selected = (layout: { lineKey: string; step: { label: string } }): boolean =>
       floorSelection?.kind === "station" && layout.lineKey === floorSelection.lineKey && layout.step.label === floorSelection.stepLabel;
     for (const machine of this.machines.values()) {
       machine.setSelected(selected(machine.layout));
@@ -705,19 +706,19 @@ export class FloorScene {
    * the height of that factory around its most troubled station. Gliding there is for the user's own moves, never with reduced motion.
    */
   private showWholeArea(shownArea: ShownArea, { glide = false }: { glide?: boolean } = {}): void {
-    const floorLayout = this.floorLayout;
+    const floorLayout: FloorLayout | null = this.floorLayout;
     if (!floorLayout) {
       return;
     }
     this.lastShownArea = shownArea;
-    const padding = 12;
+    const padding: number = 12;
     // The top track of the whole floor would lie under the buttons over the view. A floor without tracks keeps the whole height.
-    const coveredHeight = shownArea.kind === "wholeFloor" && floorLayout.tracks.length > 0 ? this.coveredTopHeight() : 0;
-    const room = (boxRect: Rect) =>
+    const coveredHeight: number = shownArea.kind === "wholeFloor" && floorLayout.tracks.length > 0 ? this.coveredTopHeight() : 0;
+    const room = (boxRect: Rect): number =>
       Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - coveredHeight - 2 * padding) / (boxRect.h * TILE));
-    const wholeRect = wholeFrame(floorLayout);
+    const wholeRect: Rect = wholeFrame(floorLayout);
     this.camera.setMinScale(Math.min(room(wholeRect) * WHOLE_FLOOR_MIN_SHARE_OF_VIEW, 1));
-    let framedRect = wholeRect;
+    let framedRect: Rect = wholeRect;
     if (shownArea.kind === "opening") {
       framedRect = initialFrame(floorLayout, this.viewSize);
       // A floor opened whole is framed with the ground around it, where the turrets fight.
@@ -727,9 +728,9 @@ export class FloorScene {
     } else if (shownArea.kind === "factory") {
       framedRect = factoryFrame(floorLayout, shownArea.factoryKey) ?? wholeRect;
     }
-    const scale = settledPixelsPerTile(room(framedRect) * TILE) / TILE;
-    const worldHeightUnderButtons = coveredHeight / scale;
-    const worldBox = {
+    const scale: number = settledPixelsPerTile(room(framedRect) * TILE) / TILE;
+    const worldHeightUnderButtons: number = coveredHeight / scale;
+    const worldBox: Box = {
       x: framedRect.x * TILE,
       y: framedRect.y * TILE - worldHeightUnderButtons,
       width: framedRect.w * TILE,
@@ -771,9 +772,9 @@ export class FloorScene {
 
   /** Pans so what is selected is in view, when it is not. */
   reveal(floorSelection: FloorSelection): void {
-    const selectedHoverable = this.drawnFor(floorSelection);
+    const selectedHoverable: Hoverable | undefined = this.drawnFor(floorSelection);
     if (selectedHoverable) {
-      const { rect } = selectedHoverable.layout;
+      const { rect }: StorageLayout | StationLayout | SiloLayout | SpillLayout | ParkedTankLayout | OreLayout = selectedHoverable.layout;
       this.camera.reveal(
         {
           x: rect.x * TILE,
@@ -787,22 +788,22 @@ export class FloorScene {
   }
 
   /** Where the station's body is on screen, in CSS pixels from the canvas' top-left; for scripted checks. */
-  stationScreenCentre(lineKey: string, stepLabel: string): { x: number; y: number } | null {
-    const machine = this.machines.get(`${lineKey}|${stepLabel}`);
+  stationScreenCentre(lineKey: string, stepLabel: string): Point | null {
+    const machine: Machine | undefined = this.machines.get(`${lineKey}|${stepLabel}`);
     if (!machine) {
       return null;
     }
-    const { rect } = machine.layout;
+    const { rect }: StationLayout = machine.layout;
     return this.camera.worldToScreen({ x: (rect.x + rect.w / 2) * TILE, y: (rect.y + STATION_CHECK_POINT_OFFSET_Y) * TILE });
   }
 
   /** Where the line's storage tank is on screen, in CSS pixels from the canvas' top-left; for scripted checks. */
-  storageScreenCentre(lineKey: string): { x: number; y: number } | null {
-    const storageTank = this.storageTanks.get(lineKey);
+  storageScreenCentre(lineKey: string): Point | null {
+    const storageTank: StorageTank | undefined = this.storageTanks.get(lineKey);
     if (!storageTank) {
       return null;
     }
-    const { rect } = storageTank.layout;
+    const { rect }: StorageLayout = storageTank.layout;
     return this.camera.worldToScreen({ x: (rect.x + rect.w / 2) * TILE, y: (rect.y + rect.h / 2) * TILE });
   }
 

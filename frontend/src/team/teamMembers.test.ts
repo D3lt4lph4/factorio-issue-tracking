@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import sampleFloor from "../floor/layout/fixtures/sampleFloor.json";
 import { teamMembers } from "./teamMembers";
 
@@ -9,8 +10,8 @@ describe("teamMembers", () => {
   });
 
   it("lists those assigned to work items on no line too", () => {
-    const floorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
-    const of = (id: number, assignee: string) => ({
+    const floorSnapshot: FloorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
+    const of = (id: number, assignee: string): StrayWorkItem => ({
       work_item_id: id, iid: id, project_path: "group/project", title: "Item", web_url: "https://gitlab.example/item",
       assignees: [assignee], feature_ids: [], client_key: null, labels: [], updated_at: "2026-11-03T09:00:00Z",
     });

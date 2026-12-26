@@ -4,7 +4,9 @@ import type { AgeTone } from "../../../api/generated/AgeTone";
 import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
 import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
+import type { Line } from "../../../api/generated/Line";
 import type { StationState } from "../../../api/generated/StationState";
+import type { Step } from "../../../api/generated/Step";
 import type { StoredWorkItem } from "../../../api/generated/StoredWorkItem";
 
 const TONES: AgeTone[] = ["within", "within", "up_to_twice", "beyond"];
@@ -16,13 +18,18 @@ function stationState(workItemCount: number, waitingWorkItemCount: number, place
   return waitingWorkItemCount >= places ? "bottleneck" : "running";
 }
 
+interface StepOfLine {
+  line: Line;
+  step: Step;
+}
+
 /** Items are dealt to the stations in turn, more to the later lines; each station's state follows from how many it holds. */
-export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 300): FloorSnapshot {
-  const steps = floorConfiguration.lines.flatMap((line) => line.steps.map((step) => ({ line, step })));
-  const held = steps.map(() => [] as FloorWorkItem[]);
-  for (let index = 0; index < count; index += 1) {
-    const at = (index * 7 + Math.floor(index / steps.length)) % steps.length;
-    const step = steps[at]!.step;
+export function stressSnapshot(floorConfiguration: FloorConfiguration, count: number = 300): FloorSnapshot {
+  const steps: StepOfLine[] = floorConfiguration.lines.flatMap((line) => line.steps.map((step) => ({ line, step })));
+  const held: FloorWorkItem[][] = steps.map(() => [] as FloorWorkItem[]);
+  for (let index: number = 0; index < count; index += 1) {
+    const at: number = (index * 7 + Math.floor(index / steps.length)) % steps.length;
+    const step: Step = steps[at]!.step;
     held[at]!.push({
       work_item_id: 100000 + index,
       iid: 1000 + index,
@@ -41,15 +48,15 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count = 3
       work_item_merge_requests: [],
     });
   }
-  let cursor = 0;
+  let cursor: number = 0;
   return {
     line_floors: floorConfiguration.lines.map((line) => ({
       key: line.key,
       station_floors: line.steps.map((step) => {
-        const floorWorkItems = held[cursor]!;
+        const floorWorkItems: FloorWorkItem[] = held[cursor]!;
         cursor += 1;
-        const waiting = Math.max(0, floorWorkItems.length - step.places);
-        const currentStationState = stationState(floorWorkItems.length, waiting, step.places);
+        const waiting: number = Math.max(0, floorWorkItems.length - step.places);
+        const currentStationState: StationState = stationState(floorWorkItems.length, waiting, step.places);
         return {
           step_label: step.label,
           station_state: currentStationState,

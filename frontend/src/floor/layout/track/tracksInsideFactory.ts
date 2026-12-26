@@ -25,8 +25,8 @@ export interface TracksInsideFactory {
 
 /** The tracks of a factory of columns. The trains stop half-way between the first platform and the last; without any platform, at half the width of the factory. */
 export function layTrainStation({ factoryWidth, topTrackCentreY, trackCount, wagonStops }: { factoryWidth: number; topTrackCentreY: number; trackCount: number; wagonStops: WagonStop[] }): TracksInsideFactory {
-  const centreLinePositions = Array.from({ length: trackCount }, (_, trackPosition) => topTrackCentreY + trackPosition * TRACK_PITCH);
-  let stopX = factoryWidth / 2;
+  const centreLinePositions: number[] = Array.from({ length: trackCount }, (_, trackPosition) => topTrackCentreY + trackPosition * TRACK_PITCH);
+  let stopX: number = factoryWidth / 2;
   if (wagonStops.length > 0) {
     stopX = (wagonStops[0]!.centreX + wagonStops.at(-1)!.centreX) / 2;
   }
@@ -40,9 +40,9 @@ export function yardWidth(trackCount: number): number {
 
 /** The tracks of a factory of rows, the last one along its east wall. The trains stop at half its height, east of the platform built for their track. */
 export function layYard(factorySize: Size, trackCount: number): TracksInsideFactory {
-  const lastCentreX = factorySize.width - FLOOR_MARGIN - RAIL_WIDTH / 2;
-  const stopY = factorySize.height / 2;
-  const centreLinePositions = Array.from({ length: trackCount }, (_, trackPosition) => lastCentreX - (trackCount - 1 - trackPosition) * YARD_TRACK_PITCH);
+  const lastCentreX: number = factorySize.width - FLOOR_MARGIN - RAIL_WIDTH / 2;
+  const stopY: number = factorySize.height / 2;
+  const centreLinePositions: number[] = Array.from({ length: trackCount }, (_, trackPosition) => lastCentreX - (trackCount - 1 - trackPosition) * YARD_TRACK_PITCH);
   return {
     direction: "upright",
     centreLinePositions,

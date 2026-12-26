@@ -3,7 +3,7 @@ import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import { configuredLine } from "./configuredLine";
 import sampleFloorConfiguration from "./layout/fixtures/sampleFloorConfiguration.json";
 
-const floorConfiguration = sampleFloorConfiguration as FloorConfiguration;
+const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 
 describe("configuredLine", () => {
   it("is the line of the configuration with the key", () => {

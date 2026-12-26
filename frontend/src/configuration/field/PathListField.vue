@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The full paths of GitLab groups or projects.
+import type { ModelRef } from "vue";
 import { type Place, placeElementId } from "../place/place";
 import PlaceFaults from "../place/PlaceFaults.vue";
 
 defineProps<{ label: string; hint?: string; place: Place }>();
-const paths = defineModel<string[]>({ required: true });
+const paths: ModelRef<string[]> = defineModel<string[]>({ required: true });
 </script>
 
 <template>

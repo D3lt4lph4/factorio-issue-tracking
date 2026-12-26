@@ -1,12 +1,21 @@
 <script setup lang="ts">
 // The controls that stay in view while the page scrolls: back to the floor, export, save. Leaving with changes not saved asks first, here.
-import { ref } from "vue";
+import { type EmitFn, type Ref, ref } from "vue";
 import { editedWrittenFloorConfiguration, hasUnsavedChanges, isJustSaved, isSaving } from "./editedConfiguration";
 
-const props = defineProps<{ hasFloorBehind: boolean }>();
-const emit = defineEmits<{ close: []; export: []; save: [] }>();
+interface ConfigurationBarProps {
+  hasFloorBehind: boolean;
+}
+const props: Readonly<ConfigurationBarProps> = defineProps<ConfigurationBarProps>();
 
-const isAskingToLeave = ref(false);
+interface ConfigurationBarEvents {
+  close: [];
+  export: [];
+  save: [];
+}
+const emit: EmitFn<ConfigurationBarEvents> = defineEmits<ConfigurationBarEvents>();
+
+const isAskingToLeave: Ref<boolean> = ref(false);
 
 function leave(): void {
   if (hasUnsavedChanges.value) {

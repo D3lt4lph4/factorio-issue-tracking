@@ -1,15 +1,20 @@
 <script setup lang="ts">
 // What surrounds the control of every field: its label, its hint and the faults of its place. The control goes in the slot.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import { shownPlacedFaults } from "../editedConfiguration";
 import { type Place, placeElementId } from "../place/place";
 import { faultsAtPlace } from "../place/faultsAtPlace";
 import PlaceFaults from "../place/PlaceFaults.vue";
 
-const props = defineProps<{ label: string; hint?: string; place: Place }>();
+interface FieldFrameProps {
+  label: string;
+  hint?: string;
+  place: Place;
+}
+const props: Readonly<FieldFrameProps> = defineProps<FieldFrameProps>();
 
-const elementId = computed(() => placeElementId(props.place));
-const isFaulty = computed(() => faultsAtPlace(shownPlacedFaults.value, props.place).length > 0);
+const elementId: ComputedRef<string> = computed(() => placeElementId(props.place));
+const isFaulty: ComputedRef<boolean> = computed(() => faultsAtPlace(shownPlacedFaults.value, props.place).length > 0);
 </script>
 
 <template>

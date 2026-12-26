@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // The selected stray work items: the ones spilled beside a line, the ones in its parked tank, or an ore patch
 // (hiding those that do not match the filters). It must not hold the selection; it is given it.
-import { computed } from "vue";
+import { type ComputedRef, type EmitFn, computed } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import type { Line } from "../api/generated/Line";
+import type { OrePatch } from "../api/generated/OrePatch";
+import type { ParkedFloor } from "../api/generated/ParkedFloor";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { configuredLine } from "../floor/configuredLine";
 import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
@@ -12,40 +15,79 @@ import { workItemsByProject } from "./workItemsByProject";
 import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
 
-const props = defineProps<{
+interface StrayPanelProps {
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   straySelection: StraySelection;
   workItemFilters: WorkItemFilters;
-}>();
-const emit = defineEmits<{ close: [] }>();
+}
+const props: Readonly<StrayPanelProps> = defineProps<StrayPanelProps>();
 
-function selectedStrayPlace(): { title: string; sentence: string; strayWorkItems: StrayWorkItem[]; byProject: boolean } | null {
-  const straySelection = props.straySelection;
+interface StrayPanelEvents {
+  close: [];
+}
+const emit: EmitFn<StrayPanelEvents> = defineEmits<StrayPanelEvents>();
+
+/** Where the selected work items lie: spilled beside a line, in a parked tank or on an ore patch. */
+interface StrayPlace {
+  title: string;
+  sentence: string;
+  strayWorkItems: StrayWorkItem[];
+  byProject: boolean;
+}
+
+function selectedStrayPlace(): StrayPlace | null {
+  const straySelection: StraySelection = props.straySelection;
   if (straySelection.kind === "ore") {
-    const orePatch = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
+    const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate) => candidate.name === straySelection.name);
     return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.stray_work_items, byProject: true } : null;
   }
-  const line = configuredLine(props.floorConfiguration, straySelection.lineKey);
+  const line: Line | undefined = configuredLine(props.floorConfiguration, straySelection.lineKey);
   if (straySelection.kind === "parked") {
-    const parkedFloor = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
+    const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate) => candidate.label === straySelection.label);
     return line && parkedFloor
       ? { title: parkedTitle(line.name, parkedFloor.name), sentence: parkedSentence(parkedFloor.stray_work_items.length, parkedFloor.label), strayWorkItems: parkedFloor.stray_work_items, byProject: false }
       : null;
   }
-  const spilledStrayWorkItems = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled_work_items;
+  const spilledStrayWorkItems: StrayWorkItem[] | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.spilled_work_items;
   return line && spilledStrayWorkItems
     ? { title: spillTitle(line.name), sentence: spillSentence(spilledStrayWorkItems.length, line.category), strayWorkItems: spilledStrayWorkItems, byProject: false }
     : null;
 }
 
-const strayDescription = computed(() => {
-  const strayPlace = selectedStrayPlace();
+/** Work items listed together, under their project when there is one. */
+interface StrayWorkItemGroup {
+  project: string | null;
+  strayWorkItems: StrayWorkItem[];
+}
+
+interface ListedStrayWorkItem {
+  workItem: StrayWorkItem;
+  assignees: string;
+  lastTouchedText: string;
+}
+
+/** A group as the panel lists it. */
+interface ListedStrayWorkItemGroup {
+  project: string | null;
+  listedWorkItems: ListedStrayWorkItem[];
+}
+
+/** What the panel says of the selected place. */
+interface StrayDescription {
+  title: string;
+  sentence: string;
+  hiddenWorkItemCount: number;
+  groups: ListedStrayWorkItemGroup[];
+}
+
+const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
+  const strayPlace: StrayPlace | null = selectedStrayPlace();
   if (strayPlace === null) {
     return null;
   }
-  const matchingStrayWorkItems = strayPlace.strayWorkItems.filter((strayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
-  const groups = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ project: null, strayWorkItems: matchingStrayWorkItems }];
+  const matchingStrayWorkItems: StrayWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
+  const groups: StrayWorkItemGroup[] = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ project: null, strayWorkItems: matchingStrayWorkItems }];
   return {
     title: strayPlace.title,
     sentence: strayPlace.sentence,

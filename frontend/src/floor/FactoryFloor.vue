@@ -2,7 +2,7 @@
 // The floor on a canvas: mounts the drawn scene, feeds it the layout, the selection and the dimming, and reports taps.
 // It decides which items travel when the floor is shown (travel/), from the previous and the new snapshot.
 // It must not fetch data or draw anything itself (drawing is in scene/, positions in layout/).
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { type ComputedRef, type EmitFn, type Ref, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { errorMessage } from "../errorMessage";
@@ -11,9 +11,9 @@ import { loadedCount, matchedCount } from "./filteredCounts";
 import type { FloorLayout } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
 import { FloorScene } from "./scene/FloorScene";
-import { arrivalTravels, reloadTravels } from "./travel/travelPlan";
+import { type FloorSnapshotWithLayout, type ReloadPlan, arrivalTravels, reloadTravels } from "./travel/travelPlan";
 
-const props = defineProps<{
+interface FactoryFloorProps {
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   /** The layout of `floorSnapshot`. */
@@ -22,35 +22,46 @@ const props = defineProps<{
   workItemFilters: WorkItemFilters;
   /** Shown on the silo instead of its rocket: what the selected feature released. */
   releasedCount: number | null;
-}>();
+}
+const props: Readonly<FactoryFloorProps> = defineProps<FactoryFloorProps>();
 
-const emit = defineEmits<{ select: [hit: FloorHit | null] }>();
+interface FactoryFloorEvents {
+  select: [hit: FloorHit | null];
+}
+const emit: EmitFn<FactoryFloorEvents> = defineEmits<FactoryFloorEvents>();
 
-const canvasHost = ref<HTMLDivElement | null>(null);
+const canvasHost: Ref<HTMLDivElement | null> = ref(null);
 /** The row of "Go to" buttons over the top of the canvas. */
-const goToButtons = ref<HTMLDivElement | null>(null);
-const failure = ref<string | null>(null);
-const rendered = ref(false);
+const goToButtons: Ref<HTMLDivElement | null> = ref(null);
+const failure: Ref<string | null> = ref(null);
+const rendered: Ref<boolean> = ref(false);
 let floorScene: FloorScene | null = null;
-let unmounted = false;
+let unmounted: boolean = false;
 
 /** What the scene shows now, to tell which items travel when the next snapshot arrives. */
-let drawnFloor: { floorSnapshot: FloorSnapshot; floorLayout: FloorLayout } | null = null;
+let drawnFloor: FloorSnapshotWithLayout | null = null;
 
 function showLayout(floorLayoutToDraw: FloorLayout): void {
   if (!floorScene) {
     return;
   }
-  const floorToDraw = { floorSnapshot: props.floorSnapshot, floorLayout: floorLayoutToDraw };
-  const reloadPlan = drawnFloor
+  const floorToDraw: FloorSnapshotWithLayout = { floorSnapshot: props.floorSnapshot, floorLayout: floorLayoutToDraw };
+  const reloadPlan: ReloadPlan = drawnFloor
     ? reloadTravels(props.floorConfiguration, drawnFloor, floorToDraw)
     : { travels: arrivalTravels(floorLayoutToDraw), appear: [], vanish: [] };
   floorScene.show(floorLayoutToDraw, reloadPlan);
   drawnFloor = floorToDraw;
 }
 
+/** One thing of the floor that can be selected, with its name for a screen reader. */
+interface FloorTarget {
+  hit: FloorHit;
+  key: string;
+  name: string;
+}
+
 /** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
-const targets = computed(() => [
+const targets: ComputedRef<FloorTarget[]> = computed(() => [
   ...props.floorLayout.storages.map((storage) => ({
     hit: { kind: "storage", lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
@@ -99,12 +110,17 @@ function applyFilters(): void {
   );
 }
 
+/** The window as the screenshot script finds it, while developing only. */
+interface WindowForScreenshots {
+  issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "glideViewToWholeFloor" | "glideViewToWholeFactory" | "stats">;
+}
+
 onMounted(async () => {
   if (!canvasHost.value) {
     return;
   }
   try {
-    const createdFloorScene = await FloorScene.create({
+    const createdFloorScene: FloorScene = await FloorScene.create({
       host: canvasHost.value,
       onSelect: (hit) => emit("select", hit),
       coveredTopHeight: () => (goToButtons.value ? goToButtons.value.offsetTop + goToButtons.value.offsetHeight : 0),
@@ -124,9 +140,7 @@ onMounted(async () => {
   floorScene.setReleasedCount(props.releasedCount);
   if (import.meta.env.DEV) {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
-    const windowForScreenshots = window as unknown as {
-      issueFactoryFloor?: Pick<FloorScene, "stationScreenCentre" | "storageScreenCentre" | "lookAt" | "glideViewToWholeFloor" | "glideViewToWholeFactory" | "stats">;
-    };
+    const windowForScreenshots: WindowForScreenshots = window as unknown as WindowForScreenshots;
     windowForScreenshots.issueFactoryFloor = {
       stationScreenCentre: (lineKey, stepLabel) => floorScene?.stationScreenCentre(lineKey, stepLabel) ?? null,
       storageScreenCentre: (lineKey) => floorScene?.storageScreenCentre(lineKey) ?? null,

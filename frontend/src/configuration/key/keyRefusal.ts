@@ -1,7 +1,7 @@
 // Why a typed key cannot be taken; null when it can.
 
 /** JavaScript puts such keys before all others, whatever the order written, and the order of lines and clients matters. */
-export const WHOLE_NUMBER_KEY_MESSAGE = "a key cannot be a whole number: the order would be lost; add a letter, for example line-10";
+export const WHOLE_NUMBER_KEY_MESSAGE: string = "a key cannot be a whole number: the order would be lost; add a letter, for example line-10";
 
 export function isWholeNumberKey(key: string): boolean {
   return /^\d+$/.test(key);
@@ -23,6 +23,6 @@ export function factoryNameRefusal(typedName: string, otherFactoryNames: string[
   if (typedName === "") {
     return "a factory needs a name";
   }
-  const isTaken = otherFactoryNames.some((factoryName) => factoryName.trim().toLowerCase() === typedName.toLowerCase());
+  const isTaken: boolean = otherFactoryNames.some((factoryName) => factoryName.trim().toLowerCase() === typedName.toLowerCase());
   return isTaken ? `another factory is already named ${typedName}` : null;
 }

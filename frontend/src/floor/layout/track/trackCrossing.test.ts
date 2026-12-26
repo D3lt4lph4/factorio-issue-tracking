@@ -17,9 +17,9 @@ function trackAround({ x, y, w, h }: Rect): TrackLayout {
   ]);
 }
 
-const trackLayout = trackAround({ x: 0, y: 0, w: 40, h: 40 });
-const overlappingTrackLayout = trackAround({ x: 20, y: 20, w: 40, h: 40 });
-const distantTrackLayout = trackAround({ x: 200, y: 200, w: 40, h: 40 });
+const trackLayout: TrackLayout = trackAround({ x: 0, y: 0, w: 40, h: 40 });
+const overlappingTrackLayout: TrackLayout = trackAround({ x: 20, y: 20, w: 40, h: 40 });
+const distantTrackLayout: TrackLayout = trackAround({ x: 200, y: 200, w: 40, h: 40 });
 
 describe("countTrackCrossings", () => {
   it("counts nothing on a track that only turns", () => {
@@ -27,7 +27,7 @@ describe("countTrackCrossings", () => {
   });
 
   it("counts a track that crosses itself", () => {
-    const trackLayoutInFigureOfEight = trackOfCorners([
+    const trackLayoutInFigureOfEight: TrackLayout = trackOfCorners([
       { x: 0, y: 0 },
       { x: 20, y: 0 },
       { x: 20, y: 40 },

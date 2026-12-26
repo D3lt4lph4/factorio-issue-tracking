@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One factory: its name, its zone, the way its lines flow, and its lines.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenFactory } from "../../api/generated/WrittenFactory";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { editedWrittenFloorConfiguration } from "../editedConfiguration";
@@ -13,13 +13,18 @@ import { forgetRefusedKeysOfSection } from "../key/refusedKeys";
 import { unusedKey } from "../key/unusedKey";
 import LineList from "../line/LineList.vue";
 import { newLine } from "../line/newLine";
-import { placeElementId } from "../place/place";
+import { type Place, placeElementId } from "../place/place";
 import PlaceFaults from "../place/PlaceFaults.vue";
 import { showPlace } from "../place/showPlace";
 import { type KeyedLine, factoryLines } from "./factoryLines";
 import { withRenamedFactory } from "./renamedFactory";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration; factoryIndex: number; writtenFactory: WrittenFactory }>();
+interface FactoryEditorProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+  factoryIndex: number;
+  writtenFactory: WrittenFactory;
+}
+const props: Readonly<FactoryEditorProps> = defineProps<FactoryEditorProps>();
 
 const FLOW_FIELD_CHOICES: FieldChoice[] = [
   { writtenValue: undefined, label: "Right" },
@@ -27,9 +32,9 @@ const FLOW_FIELD_CHOICES: FieldChoice[] = [
   { writtenValue: "up", label: "Up" },
 ];
 
-const factoryPlace = computed(() => ["factories", props.factoryIndex]);
-const keyedLinesOfFactory = computed<KeyedLine[]>(() => factoryLines(props.writtenFloorConfiguration, props.writtenFactory.name));
-const otherFactoryNames = computed(() => props.writtenFloorConfiguration.factories.filter((_, index) => index !== props.factoryIndex).map(({ name }) => name));
+const factoryPlace: ComputedRef<Place> = computed(() => ["factories", props.factoryIndex]);
+const keyedLinesOfFactory: ComputedRef<KeyedLine[]> = computed(() => factoryLines(props.writtenFloorConfiguration, props.writtenFactory.name));
+const otherFactoryNames: ComputedRef<string[]> = computed(() => props.writtenFloorConfiguration.factories.filter((_, index) => index !== props.factoryIndex).map(({ name }) => name));
 
 function renameFactory(newName: string): void {
   editedWrittenFloorConfiguration.value = withRenamedFactory(props.writtenFloorConfiguration, { factoryIndex: props.factoryIndex, newName });
@@ -42,7 +47,7 @@ function removeFactory(): void {
 }
 
 async function addLine(): Promise<void> {
-  const lineKey = unusedKey("line", Object.keys(props.writtenFloorConfiguration.lines));
+  const lineKey: string = unusedKey("line", Object.keys(props.writtenFloorConfiguration.lines));
   props.writtenFloorConfiguration.lines[lineKey] = newLine(props.writtenFactory.name);
   await showPlace(["lines", lineKey]);
 }

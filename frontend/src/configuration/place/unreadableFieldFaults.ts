@@ -6,9 +6,9 @@ import { WHOLE_NUMBER_KEY_MESSAGE, isWholeNumberKey } from "../key/keyRefusal";
 import { type Place, keyPlace } from "./place";
 
 /** The back end holds a count of places and a capacity in 32 bits. */
-const LARGEST_READABLE_AMOUNT = 4_294_967_295;
-const WHOLE_AMOUNT_MESSAGE = `write a whole number, from 0 to ${LARGEST_READABLE_AMOUNT}`;
-const DAYS_MESSAGE = "write a number of days, for example 1.5";
+const LARGEST_READABLE_AMOUNT: number = 4_294_967_295;
+const WHOLE_AMOUNT_MESSAGE: string = `write a whole number, from 0 to ${LARGEST_READABLE_AMOUNT}`;
+const DAYS_MESSAGE: string = "write a number of days, for example 1.5";
 
 export function unreadableFieldFaults(writtenFloorConfiguration: WrittenFloorConfiguration): PlacedFault[] {
   return [
@@ -23,14 +23,14 @@ function wholeNumberKeyFaults(sectionKey: "lines" | "clients", keys: string[]): 
 }
 
 function unreadableNumberFaults(linePlace: Place, writtenLine: WrittenLine): PlacedFault[] {
-  const placedFaultsOfSteps = writtenLine.steps.flatMap((writtenStep, stepIndex): PlacedFault[] => {
-    const stepPlace = [...linePlace, "steps", stepIndex];
+  const placedFaultsOfSteps: PlacedFault[] = writtenLine.steps.flatMap((writtenStep, stepIndex): PlacedFault[] => {
+    const stepPlace: Place = [...linePlace, "steps", stepIndex];
     return [
       ...(isReadableAmount(writtenStep.places) ? [] : [{ message: WHOLE_AMOUNT_MESSAGE, place: [...stepPlace, "places"] }]),
       ...(Number.isFinite(writtenStep.expected_days) ? [] : [{ message: DAYS_MESSAGE, place: [...stepPlace, "expected_days"] }]),
     ];
   });
-  const storageCapacity = writtenLine.storage?.capacity;
+  const storageCapacity: number | undefined = writtenLine.storage?.capacity;
   if (storageCapacity === undefined || isReadableAmount(storageCapacity)) {
     return placedFaultsOfSteps;
   }

@@ -4,144 +4,145 @@
 // it must stay a decoration, and never carry a figure.
 import { Container, Graphics } from "pixi.js";
 import type { FloorLayout } from "../layout/floorLayout";
+import type { Point, Rect } from "../layout/geometry";
 import { defenceColour, shadowColour, TILE } from "./floorPalette";
 import { type GateSpot, gateSpots } from "./gates";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Tiles between two turrets along an edge. */
-const TURRET_DISTANCE = 9;
+const TURRET_DISTANCE: number = 9;
 /** Tiles of bare ground shown around the floor so the fights are in view. */
-export const DEFENCE_APRON_WIDTH = 6.5;
+export const DEFENCE_APRON_WIDTH: number = 6.5;
 /** The wall's thickness, and the opening of a gate, in pixels. */
-const WALL_THICKNESS = 14;
-const GATE_LENGTH = 2.6 * TILE;
+const WALL_THICKNESS: number = 14;
+const GATE_LENGTH: number = 2.6 * TILE;
 /** No turret stands nearer than this to a gate, in tiles: it would be on the track. */
-const GATE_CLEARANCE = 2;
-const SHOOTING_DISTANCE = 4.2 * TILE;
-const REACH_DISTANCE = 0.75 * TILE;
-const SHOT_SECONDS = 0.14;
-const TRACER_SECONDS = 0.07;
-const CORPSE_SECONDS = 4;
-const TURN_PER_SECOND = 9;
+const GATE_CLEARANCE: number = 2;
+const SHOOTING_DISTANCE: number = 4.2 * TILE;
+const REACH_DISTANCE: number = 0.75 * TILE;
+const SHOT_SECONDS: number = 0.14;
+const TRACER_SECONDS: number = 0.07;
+const CORPSE_SECONDS: number = 4;
+const TURN_PER_SECOND: number = 9;
 /** A turret fires once its gun points this near to its biter, in radians. */
-const AIM_TOLERANCE_ANGLE = 0.3;
+const AIM_TOLERANCE_ANGLE: number = 0.3;
 /** From the centre of the gun to the middle of the flash of its shot. */
-const FLASH_DISTANCE = 22;
+const FLASH_DISTANCE: number = 22;
 /** From the floor's edge to the centre of a turret, in tiles. */
-const TURRET_INSET_DISTANCE = 0.5;
+const TURRET_INSET_DISTANCE: number = 0.5;
 
-const WALL_SHADOW_OFFSET_X = 3;
-const WALL_SHADOW_OFFSET_Y = 4;
-const WALL_SHADOW_OPACITY = 0.4;
-const WALL_HIGHLIGHT_THICKNESS = 3;
-const WALL_JOINT_THICKNESS = 1;
-const WALL_JOINT_COLOUR = 0x000000;
-const WALL_JOINT_OPACITY = 0.3;
+const WALL_SHADOW_OFFSET_X: number = 3;
+const WALL_SHADOW_OFFSET_Y: number = 4;
+const WALL_SHADOW_OPACITY: number = 0.4;
+const WALL_HIGHLIGHT_THICKNESS: number = 3;
+const WALL_JOINT_THICKNESS: number = 1;
+const WALL_JOINT_COLOUR: number = 0x000000;
+const WALL_JOINT_OPACITY: number = 0.3;
 
-const GATE_POST_LENGTH = 8;
+const GATE_POST_LENGTH: number = 8;
 /** A post stands out of the wall by this much on each side. */
-const GATE_POST_OVERHANG_WIDTH = 3;
-const GATE_LEAF_INSET_WIDTH = 2;
-const GATE_LEAF_EDGE_LENGTH = 3;
+const GATE_POST_OVERHANG_WIDTH: number = 3;
+const GATE_LEAF_INSET_WIDTH: number = 2;
+const GATE_LEAF_EDGE_LENGTH: number = 3;
 /** Of an opening gate, a leaf shorter than this is no longer drawn. */
-const SHORTEST_GATE_LEAF_LENGTH = 1;
+const SHORTEST_GATE_LEAF_LENGTH: number = 1;
 
-const TURRET_RING_RADIUS = 15;
-const TURRET_BASE_RADIUS = 12.5;
-const TURRET_SHADOW_OFFSET_X = 2;
-const TURRET_SHADOW_OFFSET_Y = 3;
-const TURRET_SHADOW_OPACITY = 0.4;
+const TURRET_RING_RADIUS: number = 15;
+const TURRET_BASE_RADIUS: number = 12.5;
+const TURRET_SHADOW_OFFSET_X: number = 2;
+const TURRET_SHADOW_OFFSET_Y: number = 3;
+const TURRET_SHADOW_OPACITY: number = 0.4;
 
 /** The gun is drawn pointing east, around its own centre: offsets along it are x, and its two barrels lie on either side of its axis. */
-const BARREL_OFFSET_X = 4;
-const BARREL_LENGTH = 15;
-const BARREL_THICKNESS = 3;
-const BARREL_GAP_FROM_AXIS = 2;
-const MUZZLE_OFFSET_X = 17;
-const MUZZLE_LENGTH = 3;
-const MUZZLE_THICKNESS = 4;
-const MUZZLE_GAP_FROM_AXIS = 1.5;
-const GUN_BODY_BACK_DISTANCE = 9;
-const GUN_BODY_LENGTH = 16;
-const GUN_BODY_WIDTH = 16;
-const GUN_BODY_CORNER_RADIUS = 4;
-const HATCH_BACK_DISTANCE = 6;
-const HATCH_LENGTH = 8;
-const HATCH_WIDTH = 10;
-const HATCH_CORNER_RADIUS = 2;
+const BARREL_OFFSET_X: number = 4;
+const BARREL_LENGTH: number = 15;
+const BARREL_THICKNESS: number = 3;
+const BARREL_GAP_FROM_AXIS: number = 2;
+const MUZZLE_OFFSET_X: number = 17;
+const MUZZLE_LENGTH: number = 3;
+const MUZZLE_THICKNESS: number = 4;
+const MUZZLE_GAP_FROM_AXIS: number = 1.5;
+const GUN_BODY_BACK_DISTANCE: number = 9;
+const GUN_BODY_LENGTH: number = 16;
+const GUN_BODY_WIDTH: number = 16;
+const GUN_BODY_CORNER_RADIUS: number = 4;
+const HATCH_BACK_DISTANCE: number = 6;
+const HATCH_LENGTH: number = 8;
+const HATCH_WIDTH: number = 10;
+const HATCH_CORNER_RADIUS: number = 2;
 
-const FIRST_WAVE_DELAY_SECONDS = 1;
-const SHORTEST_WAVE_DELAY_SECONDS = 0.2;
-const RANDOM_WAVE_DELAY_SECONDS = 0.7;
+const FIRST_WAVE_DELAY_SECONDS: number = 1;
+const SHORTEST_WAVE_DELAY_SECONDS: number = 0.2;
+const RANDOM_WAVE_DELAY_SECONDS: number = 0.7;
 /** No wave is sent while there are this many biters for each turret, the dead ones included. */
-const BITER_COUNT_LIMIT_PER_TURRET = 8;
+const BITER_COUNT_LIMIT_PER_TURRET: number = 8;
 /** A wave has at least the smallest count; chance adds up to one less than the random count. */
-const SMALLEST_WAVE_BITER_COUNT = 3;
-const RANDOM_WAVE_BITER_COUNT = 6;
+const SMALLEST_WAVE_BITER_COUNT: number = 3;
+const RANDOM_WAVE_BITER_COUNT: number = 6;
 /** Where a wave starts, in tiles: how far out from its turret, and over what width beside it and around the wave's middle. */
-const SHORTEST_WAVE_DISTANCE = 7;
-const RANDOM_WAVE_DISTANCE = 3;
-const WAVE_START_WIDTH = 8;
-const WAVE_SCATTER_WIDTH = 4;
+const SHORTEST_WAVE_DISTANCE: number = 7;
+const RANDOM_WAVE_DISTANCE: number = 3;
+const WAVE_START_WIDTH: number = 8;
+const WAVE_SCATTER_WIDTH: number = 4;
 
 /** A biter's size is a scale: 1 is the size its radius is given for. */
-const SMALLEST_BITER_SCALE = 0.7;
-const RANDOM_BITER_SCALE = 0.7;
+const SMALLEST_BITER_SCALE: number = 0.7;
+const RANDOM_BITER_SCALE: number = 0.7;
 /** Tiles per second. */
-const SLOWEST_BITER_SPEED = 1.6;
-const RANDOM_BITER_SPEED = 1.6;
+const SLOWEST_BITER_SPEED: number = 1.6;
+const RANDOM_BITER_SPEED: number = 1.6;
 /** The number of shots a biter takes: a fixed part, and what its size adds. */
-const BASE_SHOT_COUNT = 1;
-const SHOT_COUNT_PER_BITER_SCALE = 3;
+const BASE_SHOT_COUNT: number = 1;
+const SHOT_COUNT_PER_BITER_SCALE: number = 3;
 /** The biters' legs do not swing in step: each starts at a random angle below this one. */
-const RANDOM_STRIDE_ANGLE = 6;
-const STRIDE_ANGLE_PER_SECOND = 14;
+const RANDOM_STRIDE_ANGLE: number = 6;
+const STRIDE_ANGLE_PER_SECOND: number = 14;
 /** A running biter weaves: how far it turns aside, and how fast compared with its legs. */
-const WEAVE_ANGLE = 0.35;
-const WEAVE_TO_STRIDE_RATIO = 0.35;
+const WEAVE_ANGLE: number = 0.35;
+const WEAVE_TO_STRIDE_RATIO: number = 0.35;
 
 /** After a pause of the page, the fight goes on as if no more than this had passed. */
-const LONGEST_FRAME_MILLISECONDS = 100;
+const LONGEST_FRAME_MILLISECONDS: number = 100;
 
-const BITER_RADIUS = 9;
+const BITER_RADIUS: number = 9;
 
 /** The parts of a biter, alive or dead, are measured as shares of its radius. */
-const CORPSE_FADE_SECONDS = 1.5;
-const CORPSE_OPACITY = 0.8;
-const CORPSE_RADIUS_SHARE = 0.8;
+const CORPSE_FADE_SECONDS: number = 1.5;
+const CORPSE_OPACITY: number = 0.8;
+const CORPSE_RADIUS_SHARE: number = 0.8;
 /** The blood's opacity, as a share of the corpse's. */
-const BLOOD_OPACITY_SHARE = 0.7;
-const BLOOD_POOL_RADIUS_SHARE = 1.5;
-const BLOOD_SPLASH_OFFSET_X_SHARE = 0.9;
-const BLOOD_SPLASH_OFFSET_Y_SHARE = 0.5;
-const BLOOD_SPLASH_RADIUS_SHARE = 0.6;
+const BLOOD_OPACITY_SHARE: number = 0.7;
+const BLOOD_POOL_RADIUS_SHARE: number = 1.5;
+const BLOOD_SPLASH_OFFSET_X_SHARE: number = 0.9;
+const BLOOD_SPLASH_OFFSET_Y_SHARE: number = 0.5;
+const BLOOD_SPLASH_RADIUS_SHARE: number = 0.6;
 
-const LEG_PAIR_GAP_SHARE = 0.55;
-const LEG_REACH_SHARE = 1.5;
-const LEG_SWING_DISTANCE_SHARE = 0.35;
+const LEG_PAIR_GAP_SHARE: number = 0.55;
+const LEG_REACH_SHARE: number = 1.5;
+const LEG_SWING_DISTANCE_SHARE: number = 0.35;
 /** How far each pair of legs is in its stride ahead of the pair behind it. */
-const LEG_PAIR_STRIDE_ANGLE = 2;
-const LEG_THICKNESS = 1.6;
-const ABDOMEN_DISTANCE_SHARE = 0.9;
-const ABDOMEN_RADIUS_SHARE = 0.75;
-const BODY_RADIUS_SHARE = 0.85;
-const HEAD_DISTANCE_SHARE = 0.95;
-const HEAD_RADIUS_SHARE = 0.55;
+const LEG_PAIR_STRIDE_ANGLE: number = 2;
+const LEG_THICKNESS: number = 1.6;
+const ABDOMEN_DISTANCE_SHARE: number = 0.9;
+const ABDOMEN_RADIUS_SHARE: number = 0.75;
+const BODY_RADIUS_SHARE: number = 0.85;
+const HEAD_DISTANCE_SHARE: number = 0.95;
+const HEAD_RADIUS_SHARE: number = 0.55;
 /** A mandible runs from its root on the head to its tip: how far each is ahead of the body's centre, and to the side of its axis. */
-const MANDIBLE_ROOT_DISTANCE_SHARE = 1.3;
-const MANDIBLE_ROOT_SIDE_OFFSET_SHARE = 0.35;
-const MANDIBLE_TIP_DISTANCE_SHARE = 1.85;
-const MANDIBLE_TIP_SIDE_OFFSET_SHARE = 0.12;
-const MANDIBLE_THICKNESS = 1.6;
+const MANDIBLE_ROOT_DISTANCE_SHARE: number = 1.3;
+const MANDIBLE_ROOT_SIDE_OFFSET_SHARE: number = 0.35;
+const MANDIBLE_TIP_DISTANCE_SHARE: number = 1.85;
+const MANDIBLE_TIP_SIDE_OFFSET_SHARE: number = 0.12;
+const MANDIBLE_THICKNESS: number = 1.6;
 
 /** The shots at a biter end anywhere in a square of this width around its centre. */
-const SHOT_SCATTER_WIDTH = 6;
-const TRACER_THICKNESS = 1.5;
-const TRACER_OPACITY = 0.9;
-const IMPACT_RADIUS = 2.5;
-const IMPACT_OPACITY = 0.9;
-const FLASH_RADIUS = 5;
-const FLASH_OPACITY = 0.85;
+const SHOT_SCATTER_WIDTH: number = 6;
+const TRACER_THICKNESS: number = 1.5;
+const TRACER_OPACITY: number = 0.9;
+const IMPACT_RADIUS: number = 2.5;
+const IMPACT_OPACITY: number = 0.9;
+const FLASH_RADIUS: number = 5;
+const FLASH_OPACITY: number = 0.85;
 
 /** A gate as it is drawn: its centre along its wall and the outer or inner edge it starts from across it, in pixels. */
 interface Gate {
@@ -162,18 +163,19 @@ function inWall(
 
 /** The gate of a spot: across its wall it starts at the left or top edge of the wall. */
 function gateOf({ factoryLayout, wall, crossingPoint }: GateSpot): Gate {
-  const { x, y, w, h } = factoryLayout.rect;
-  const level = wall === "north" || wall === "south";
-  const across = { north: y * TILE - WALL_THICKNESS, south: (y + h) * TILE, west: x * TILE - WALL_THICKNESS, east: (x + w) * TILE }[wall];
+  const { x, y, w, h }: Rect = factoryLayout.rect;
+  const level: boolean = wall === "north" || wall === "south";
+  const across: number = { north: y * TILE - WALL_THICKNESS, south: (y + h) * TILE, west: x * TILE - WALL_THICKNESS, east: (x + w) * TILE }[wall];
   return { level, along: (level ? crossingPoint.x : crossingPoint.y) * TILE, across };
 }
 
-interface Turret {
-  x: number;
-  y: number;
+interface TurretSpot extends Point {
   /** Unit vector pointing away from the floor: where its biters come from. */
   outX: number;
   outY: number;
+}
+
+interface Turret extends TurretSpot {
   gun: Graphics;
   cooldownSeconds: number;
   flashSeconds: number;
@@ -201,23 +203,23 @@ interface Tracer {
   secondsLeft: number;
 }
 
-function turretSpots(width: number, height: number): { x: number; y: number; outX: number; outY: number }[] {
-  const spots: { x: number; y: number; outX: number; outY: number }[] = [];
-  const acrossCount = Math.max(1, Math.round(width / TURRET_DISTANCE));
-  for (let index = 0; index <= acrossCount; index += 1) {
-    const x = TURRET_INSET_DISTANCE + (index / acrossCount) * (width - 2 * TURRET_INSET_DISTANCE);
+function turretSpots(width: number, height: number): TurretSpot[] {
+  const spots: TurretSpot[] = [];
+  const acrossCount: number = Math.max(1, Math.round(width / TURRET_DISTANCE));
+  for (let index: number = 0; index <= acrossCount; index += 1) {
+    const x: number = TURRET_INSET_DISTANCE + (index / acrossCount) * (width - 2 * TURRET_INSET_DISTANCE);
     spots.push({ x, y: TURRET_INSET_DISTANCE, outX: 0, outY: -1 }, { x, y: height - TURRET_INSET_DISTANCE, outX: 0, outY: 1 });
   }
-  const downCount = Math.max(1, Math.round(height / TURRET_DISTANCE));
-  for (let index = 1; index < downCount; index += 1) {
-    const y = TURRET_INSET_DISTANCE + (index / downCount) * (height - 2 * TURRET_INSET_DISTANCE);
+  const downCount: number = Math.max(1, Math.round(height / TURRET_DISTANCE));
+  for (let index: number = 1; index < downCount; index += 1) {
+    const y: number = TURRET_INSET_DISTANCE + (index / downCount) * (height - 2 * TURRET_INSET_DISTANCE);
     spots.push({ x: TURRET_INSET_DISTANCE, y, outX: -1, outY: 0 }, { x: width - TURRET_INSET_DISTANCE, y, outX: 1, outY: 0 });
   }
   return spots;
 }
 
 function drawGun(): Graphics {
-  const g = new Graphics();
+  const g: Graphics = new Graphics();
   g.rect(BARREL_OFFSET_X, -(BARREL_GAP_FROM_AXIS + BARREL_THICKNESS), BARREL_LENGTH, BARREL_THICKNESS).fill(defenceColour.barrel);
   g.rect(BARREL_OFFSET_X, BARREL_GAP_FROM_AXIS, BARREL_LENGTH, BARREL_THICKNESS).fill(defenceColour.barrel);
   g.rect(MUZZLE_OFFSET_X, -(MUZZLE_GAP_FROM_AXIS + MUZZLE_THICKNESS), MUZZLE_LENGTH, MUZZLE_THICKNESS).fill(defenceColour.ring);
@@ -228,20 +230,20 @@ function drawGun(): Graphics {
 }
 
 export class Defence extends Container {
-  private readonly bases = new Graphics();
-  private readonly ground = new Graphics();
-  private readonly guns = new Container();
-  private readonly air = new Graphics();
-  private readonly walls = new Graphics();
-  private readonly gateLeaves = new Graphics();
+  private readonly bases: Graphics = new Graphics();
+  private readonly ground: Graphics = new Graphics();
+  private readonly guns: Container = new Container();
+  private readonly air: Graphics = new Graphics();
+  private readonly walls: Graphics = new Graphics();
+  private readonly gateLeaves: Graphics = new Graphics();
   /** The gates in the order of `gateSpots`. */
   private gates: Gate[] = [];
-  private drawnFor = "";
+  private drawnFor: string = "";
   private turrets: Turret[] = [];
   private biters: Biter[] = [];
   private tracers: Tracer[] = [];
-  private secondsToNextWave = FIRST_WAVE_DELAY_SECONDS;
-  private turretsFor = "";
+  private secondsToNextWave: number = FIRST_WAVE_DELAY_SECONDS;
+  private turretsFor: string = "";
 
   constructor(floorLayout: FloorLayout) {
     super();
@@ -252,25 +254,25 @@ export class Defence extends Container {
   /** Turrets follow the factories' rects and stay clear of the gates; the biters on their way are dropped when they change. */
   update(floorLayout: FloorLayout): void {
     this.drawWalls(floorLayout);
-    const gatePoints = gateSpots(floorLayout).map((spot) => spot.crossingPoint);
-    const turretsFor = JSON.stringify([floorLayout.factories.map((factory) => factory.rect), gatePoints]);
+    const gatePoints: Point[] = gateSpots(floorLayout).map((spot) => spot.crossingPoint);
+    const turretsFor: string = JSON.stringify([floorLayout.factories.map((factory) => factory.rect), gatePoints]);
     if (turretsFor === this.turretsFor) {
       return;
     }
     this.turretsFor = turretsFor;
     this.guns.removeChildren().forEach((gun) => gun.destroy());
     this.rest();
-    const g = this.bases.clear();
-    const spots = floorLayout.factories
+    const g: Graphics = this.bases.clear();
+    const spots: TurretSpot[] = floorLayout.factories
       .flatMap(({ rect }) => turretSpots(rect.w, rect.h).map((spot) => ({ ...spot, x: rect.x + spot.x, y: rect.y + spot.y })))
       .filter((spot) => gatePoints.every((gate) => Math.hypot(spot.x - gate.x, spot.y - gate.y) >= GATE_CLEARANCE));
     this.turrets = spots.map((spot) => {
-      const x = spot.x * TILE;
-      const y = spot.y * TILE;
+      const x: number = spot.x * TILE;
+      const y: number = spot.y * TILE;
       g.circle(x + TURRET_SHADOW_OFFSET_X, y + TURRET_SHADOW_OFFSET_Y, TURRET_RING_RADIUS).fill({ color: shadowColour, alpha: TURRET_SHADOW_OPACITY });
       g.circle(x, y, TURRET_RING_RADIUS).fill(defenceColour.ring);
       g.circle(x, y, TURRET_BASE_RADIUS).fill(defenceColour.base);
-      const gun = drawGun();
+      const gun: Graphics = drawGun();
       gun.position.set(x, y);
       gun.rotation = Math.atan2(spot.outY, spot.outX);
       this.guns.addChild(gun);
@@ -280,34 +282,34 @@ export class Defence extends Container {
 
   /** The wall around each factory, left open at its gates. */
   private drawWalls(floorLayout: FloorLayout): void {
-    const wallGateSpots = gateSpots(floorLayout);
-    const drawnFor = JSON.stringify([floorLayout.factories.map((factory) => factory.rect), wallGateSpots]);
+    const wallGateSpots: GateSpot[] = gateSpots(floorLayout);
+    const drawnFor: string = JSON.stringify([floorLayout.factories.map((factory) => factory.rect), wallGateSpots]);
     if (drawnFor === this.drawnFor) {
       return;
     }
     this.drawnFor = drawnFor;
     this.gates = wallGateSpots.map(gateOf);
-    const g = this.walls.clear();
-    const block = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }) => {
+    const g: Graphics = this.walls.clear();
+    const block = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }): void => {
       g.rect(left + WALL_SHADOW_OFFSET_X, top + WALL_SHADOW_OFFSET_Y, width, height).fill({ color: shadowColour, alpha: WALL_SHADOW_OPACITY });
       g.rect(left, top, width, height).fill(defenceColour.wall);
       g.rect(left, top, width, Math.min(height, WALL_HIGHLIGHT_THICKNESS)).fill(defenceColour.wallLight);
     };
     for (const factory of floorLayout.factories) {
-      const left = factory.rect.x * TILE;
-      const top = factory.rect.y * TILE;
-      const width = factory.rect.w * TILE;
-      const height = factory.rect.h * TILE;
+      const left: number = factory.rect.x * TILE;
+      const top: number = factory.rect.y * TILE;
+      const width: number = factory.rect.w * TILE;
+      const height: number = factory.rect.h * TILE;
       for (const wall of ["north", "south", "west", "east"] as const) {
-        const level = wall === "north" || wall === "south";
-        const { across } = gateOf({ factoryLayout: factory, wall, crossingPoint: factory.rect, trackIndex: 0 });
-        const piece = (fromPosition: number, toPosition: number) =>
+        const level: boolean = wall === "north" || wall === "south";
+        const { across }: Gate = gateOf({ factoryLayout: factory, wall, crossingPoint: factory.rect, trackIndex: 0 });
+        const piece = (fromPosition: number, toPosition: number): void =>
           level
             ? block({ left: fromPosition, top: across, width: toPosition - fromPosition, height: WALL_THICKNESS })
             : block({ left: across, top: fromPosition, width: WALL_THICKNESS, height: toPosition - fromPosition });
         // The north and south walls cover the corners.
-        let fromPosition = level ? left - WALL_THICKNESS : top;
-        const openings = wallGateSpots.filter((spot) => spot.factoryLayout === factory && spot.wall === wall).map((spot) => gateOf(spot).along);
+        let fromPosition: number = level ? left - WALL_THICKNESS : top;
+        const openings: number[] = wallGateSpots.filter((spot) => spot.factoryLayout === factory && spot.wall === wall).map((spot) => gateOf(spot).along);
         for (const centrePosition of openings.sort((a, b) => a - b)) {
           piece(fromPosition, centrePosition - GATE_LENGTH / 2);
           for (const postPosition of [centrePosition - GATE_LENGTH / 2 - GATE_POST_LENGTH, centrePosition + GATE_LENGTH / 2]) {
@@ -318,7 +320,7 @@ export class Defence extends Container {
         piece(fromPosition, level ? left + width + WALL_THICKNESS : top + height);
         if (level) {
           // The joints between the wall's segments.
-          for (let x = left; x < left + width; x += TILE) {
+          for (let x: number = left; x < left + width; x += TILE) {
             if (openings.every((centre) => Math.abs(x - centre) > GATE_LENGTH / 2 + GATE_POST_LENGTH)) {
               g.rect(x, across, WALL_JOINT_THICKNESS, WALL_THICKNESS).fill({ color: WALL_JOINT_COLOUR, alpha: WALL_JOINT_OPACITY });
             }
@@ -334,13 +336,13 @@ export class Defence extends Container {
    * A missing value is a closed gate. The two leaves of a gate slide apart along the wall.
    */
   setGates(openings: number[]): void {
-    const g = this.gateLeaves.clear();
+    const g: Graphics = this.gateLeaves.clear();
     this.gates.forEach(({ level, along, across }, index) => {
-      const leafLength = (GATE_LENGTH / 2) * (1 - (openings[index] ?? 0));
+      const leafLength: number = (GATE_LENGTH / 2) * (1 - (openings[index] ?? 0));
       if (leafLength < SHORTEST_GATE_LEAF_LENGTH) {
         return;
       }
-      const slab = (fromPosition: number, length: number, colour: number) =>
+      const slab = (fromPosition: number, length: number, colour: number): Graphics =>
         inWall(g, level, { along: fromPosition, across: across + GATE_LEAF_INSET_WIDTH, length, thickness: WALL_THICKNESS - 2 * GATE_LEAF_INSET_WIDTH }).fill(colour);
       slab(along - GATE_LENGTH / 2, leafLength, defenceColour.gate);
       slab(along + GATE_LENGTH / 2 - leafLength, leafLength, defenceColour.gate);
@@ -358,15 +360,15 @@ export class Defence extends Container {
   }
 
   private sendWave(): void {
-    const turret = this.turrets[Math.floor(Math.random() * this.turrets.length)];
+    const turret: Turret | undefined = this.turrets[Math.floor(Math.random() * this.turrets.length)];
     if (!turret) {
       return;
     }
-    const count = SMALLEST_WAVE_BITER_COUNT + Math.floor(Math.random() * RANDOM_WAVE_BITER_COUNT);
-    const distance = (SHORTEST_WAVE_DISTANCE + Math.random() * RANDOM_WAVE_DISTANCE) * TILE;
-    const along = (Math.random() - 0.5) * WAVE_START_WIDTH * TILE;
-    for (let index = 0; index < count; index += 1) {
-      const size = SMALLEST_BITER_SCALE + Math.random() * RANDOM_BITER_SCALE;
+    const count: number = SMALLEST_WAVE_BITER_COUNT + Math.floor(Math.random() * RANDOM_WAVE_BITER_COUNT);
+    const distance: number = (SHORTEST_WAVE_DISTANCE + Math.random() * RANDOM_WAVE_DISTANCE) * TILE;
+    const along: number = (Math.random() - 0.5) * WAVE_START_WIDTH * TILE;
+    for (let index: number = 0; index < count; index += 1) {
+      const size: number = SMALLEST_BITER_SCALE + Math.random() * RANDOM_BITER_SCALE;
       this.biters.push({
         x: turret.x + turret.outX * distance - turret.outY * along + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
         y: turret.y + turret.outY * distance + turret.outX * along + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
@@ -383,7 +385,7 @@ export class Defence extends Container {
   }
 
   advance(deltaMs: number): void {
-    const elapsedSeconds = Math.min(deltaMs, LONGEST_FRAME_MILLISECONDS) / MILLISECONDS_PER_SECOND;
+    const elapsedSeconds: number = Math.min(deltaMs, LONGEST_FRAME_MILLISECONDS) / MILLISECONDS_PER_SECOND;
     this.secondsToNextWave -= elapsedSeconds;
     if (this.secondsToNextWave <= 0) {
       this.secondsToNextWave = SHORTEST_WAVE_DELAY_SECONDS + Math.random() * RANDOM_WAVE_DELAY_SECONDS;
@@ -397,13 +399,13 @@ export class Defence extends Container {
         biter.corpseSeconds -= elapsedSeconds;
         continue;
       }
-      const dx = biter.targetTurret.x - biter.x;
-      const dy = biter.targetTurret.y - biter.y;
-      const distance = Math.hypot(dx, dy);
+      const dx: number = biter.targetTurret.x - biter.x;
+      const dy: number = biter.targetTurret.y - biter.y;
+      const distance: number = Math.hypot(dx, dy);
       biter.headingAngle = Math.atan2(dy, dx);
       biter.strideAngle += elapsedSeconds * STRIDE_ANGLE_PER_SECOND;
       if (distance > REACH_DISTANCE) {
-        const weaveAngle = Math.sin(biter.strideAngle * WEAVE_TO_STRIDE_RATIO) * WEAVE_ANGLE;
+        const weaveAngle: number = Math.sin(biter.strideAngle * WEAVE_TO_STRIDE_RATIO) * WEAVE_ANGLE;
         biter.x += Math.cos(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
         biter.y += Math.sin(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
       }
@@ -414,12 +416,12 @@ export class Defence extends Container {
       turret.flashSeconds -= elapsedSeconds;
       turret.cooldownSeconds -= elapsedSeconds;
       let preyBiter: Biter | null = null;
-      let nearestDistance = SHOOTING_DISTANCE;
+      let nearestDistance: number = SHOOTING_DISTANCE;
       for (const biter of this.biters) {
         if (biter.dead) {
           continue;
         }
-        const distance = Math.hypot(biter.x - turret.x, biter.y - turret.y);
+        const distance: number = Math.hypot(biter.x - turret.x, biter.y - turret.y);
         if (distance < nearestDistance) {
           nearestDistance = distance;
           preyBiter = biter;
@@ -428,13 +430,13 @@ export class Defence extends Container {
       if (!preyBiter) {
         continue;
       }
-      const aimAngle = Math.atan2(preyBiter.y - turret.y, preyBiter.x - turret.x);
-      const turnAngle = Math.atan2(Math.sin(aimAngle - turret.gun.rotation), Math.cos(aimAngle - turret.gun.rotation));
+      const aimAngle: number = Math.atan2(preyBiter.y - turret.y, preyBiter.x - turret.x);
+      const turnAngle: number = Math.atan2(Math.sin(aimAngle - turret.gun.rotation), Math.cos(aimAngle - turret.gun.rotation));
       turret.gun.rotation += Math.max(-TURN_PER_SECOND * elapsedSeconds, Math.min(TURN_PER_SECOND * elapsedSeconds, turnAngle));
       if (turret.cooldownSeconds <= 0 && Math.abs(turnAngle) < AIM_TOLERANCE_ANGLE) {
         turret.cooldownSeconds = SHOT_SECONDS;
         turret.flashSeconds = TRACER_SECONDS;
-        const muzzleDistance = 20;
+        const muzzleDistance: number = 20;
         this.tracers.push({
           fromX: turret.x + Math.cos(turret.gun.rotation) * muzzleDistance,
           fromY: turret.y + Math.sin(turret.gun.rotation) * muzzleDistance,
@@ -456,12 +458,12 @@ export class Defence extends Container {
   }
 
   private draw(): void {
-    const ground = this.ground.clear();
-    const air = this.air.clear();
+    const ground: Graphics = this.ground.clear();
+    const air: Graphics = this.air.clear();
     for (const biter of this.biters) {
-      const radius = BITER_RADIUS * biter.size;
+      const radius: number = BITER_RADIUS * biter.size;
       if (biter.dead) {
-        const alpha = Math.min(1, biter.corpseSeconds / CORPSE_FADE_SECONDS) * CORPSE_OPACITY;
+        const alpha: number = Math.min(1, biter.corpseSeconds / CORPSE_FADE_SECONDS) * CORPSE_OPACITY;
         ground.circle(biter.x, biter.y, radius * BLOOD_POOL_RADIUS_SHARE).fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
         ground
           .circle(biter.x + radius * BLOOD_SPLASH_OFFSET_X_SHARE, biter.y - radius * BLOOD_SPLASH_OFFSET_Y_SHARE, radius * BLOOD_SPLASH_RADIUS_SHARE)
@@ -469,13 +471,13 @@ export class Defence extends Container {
         ground.circle(biter.x, biter.y, radius * CORPSE_RADIUS_SHARE).fill({ color: defenceColour.biterDark, alpha });
         continue;
       }
-      const cos = Math.cos(biter.headingAngle);
-      const sin = Math.sin(biter.headingAngle);
+      const cos: number = Math.cos(biter.headingAngle);
+      const sin: number = Math.sin(biter.headingAngle);
       // Three pairs of legs swinging in turn, then the abdomen, the body and the head with its two mandibles.
-      for (let legPairIndex = -1; legPairIndex <= 1; legPairIndex += 1) {
-        const swingDistance = Math.sin(biter.strideAngle + legPairIndex * LEG_PAIR_STRIDE_ANGLE) * radius * LEG_SWING_DISTANCE_SHARE;
-        const rootX = biter.x + cos * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
-        const rootY = biter.y + sin * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
+      for (let legPairIndex: number = -1; legPairIndex <= 1; legPairIndex += 1) {
+        const swingDistance: number = Math.sin(biter.strideAngle + legPairIndex * LEG_PAIR_STRIDE_ANGLE) * radius * LEG_SWING_DISTANCE_SHARE;
+        const rootX: number = biter.x + cos * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
+        const rootY: number = biter.y + sin * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
         air
           .moveTo(rootX - sin * radius * LEG_REACH_SHARE + cos * swingDistance, rootY + cos * radius * LEG_REACH_SHARE + sin * swingDistance)
           .lineTo(rootX, rootY)

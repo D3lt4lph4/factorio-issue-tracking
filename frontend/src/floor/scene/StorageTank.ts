@@ -2,126 +2,133 @@
 // (full and pale without a capacity), the count in large figures readable at both detail levels, an outlet pipe onto the belt that runs with fluid
 // while the tank holds work, and an overflowing look (orange fluid spilling over the rim) beyond the capacity. The level eases to a new count.
 import { Container, Graphics, type Text } from "pixi.js";
+import type { StorageFloor } from "../../api/generated/StorageFloor";
 import type { ColumnLayout, StorageLayout } from "../layout/line/lineLayout";
 import { castTallShadow } from "./castShadow";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { fitName } from "./fitName";
 import { floorText } from "./floorText";
-import { highlightColour, mailColour, shadeColour, tankColour, textColour, TILE } from "./floorPalette";
+import { type ShellColours, highlightColour, mailColour, shadeColour, tankColour, textColour, TILE } from "./floorPalette";
 import { GAP_BESIDE_COLUMN_EDGE, GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
 import { outlineBox } from "./outlines";
 import { shrinkToWidth } from "./shrinkToWidth";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Share of the gauge per second while the level moves to a new count. */
-const LEVEL_SPEED = 0.6;
+const LEVEL_SPEED: number = 0.6;
 /** Below every real level: the tank has not been drawn yet, so its first level is shown at once instead of eased to. */
-const LEVEL_BEFORE_FIRST_DRAWING = -1;
+const LEVEL_BEFORE_FIRST_DRAWING: number = -1;
 
-const PIPE_LENGTH = 26;
-const PIPE_WIDTH = 16;
+const PIPE_LENGTH: number = 26;
+const PIPE_WIDTH: number = 16;
 /** How far the pipe and its fluid reach under the shell. */
-const PIPE_OVERLAP_LENGTH = 6;
-const PIPE_FLUID_LENGTH = 24;
-const PIPE_FLUID_WIDTH = 8;
-const PIPE_FLANGE_OFFSET_X = 16;
-const PIPE_FLANGE_THICKNESS = 5;
-const PIPE_FLANGE_WIDTH = 20;
+const PIPE_OVERLAP_LENGTH: number = 6;
+const PIPE_FLUID_LENGTH: number = 24;
+const PIPE_FLUID_WIDTH: number = 8;
+const PIPE_FLANGE_OFFSET_X: number = 16;
+const PIPE_FLANGE_THICKNESS: number = 5;
+const PIPE_FLANGE_WIDTH: number = 20;
 
-const SHELL_CORNER_RADIUS = 16;
-const SHELL_EDGE_THICKNESS = 3;
-const SHELL_INNER_CORNER_RADIUS = 13;
+const SHELL_CORNER_RADIUS: number = 16;
+const SHELL_EDGE_THICKNESS: number = 3;
+const SHELL_INNER_CORNER_RADIUS: number = 13;
 
 /** The cylinder's light and shade are two upright stripes that stop this far from the top and the bottom of the shell. */
-const STRIPE_INSET_HEIGHT = 6;
-const LIGHT_STRIPE_GAP_AFTER_GLASS = 6;
-const LIGHT_STRIPE_WIDTH = 5;
-const LIGHT_STRIPE_OPACITY = 0.55;
-const SHADE_STRIPE_OFFSET_FROM_RIGHT = 14;
-const SHADE_STRIPE_WIDTH = 8;
-const SHADE_STRIPE_OPACITY = 0.18;
+const STRIPE_INSET_HEIGHT: number = 6;
+const LIGHT_STRIPE_GAP_AFTER_GLASS: number = 6;
+const LIGHT_STRIPE_WIDTH: number = 5;
+const LIGHT_STRIPE_OPACITY: number = 0.55;
+const SHADE_STRIPE_OFFSET_FROM_RIGHT: number = 14;
+const SHADE_STRIPE_WIDTH: number = 8;
+const SHADE_STRIPE_OPACITY: number = 0.18;
 
-const CAP_CENTRE_Y = 10;
-const CAP_INSET_WIDTH = 8;
-const CAP_RADIUS_Y = 5;
-const CAP_EDGE_THICKNESS = 1.5;
+const CAP_CENTRE_Y: number = 10;
+const CAP_INSET_WIDTH: number = 8;
+const CAP_RADIUS_Y: number = 5;
+const CAP_EDGE_THICKNESS: number = 1.5;
 
-const HOOP_POSITION_SHARES = [0.3, 0.74];
-const HOOP_THICKNESS = 3;
-const HOOP_LIGHT_THICKNESS = 1;
-const HOOP_LIGHT_OPACITY = 0.08;
+const HOOP_POSITION_SHARES: number[] = [0.3, 0.74];
+const HOOP_THICKNESS: number = 3;
+const HOOP_LIGHT_THICKNESS: number = 1;
+const HOOP_LIGHT_OPACITY: number = 0.08;
 
-const ENVELOPE_OFFSET_FROM_RIGHT = 44;
-const ENVELOPE_TOP = 20;
-const ENVELOPE_WIDTH = 30;
-const ENVELOPE_HEIGHT = 20;
-const ENVELOPE_CORNER_RADIUS = 2;
-const ENVELOPE_FLAP_TOP = 21;
-const ENVELOPE_FLAP_POINT_Y = 32;
-const ENVELOPE_FLAP_LINE_THICKNESS = 1.6;
-const FLAG_TOP = 14;
-const FLAG_POLE_WIDTH = 3;
-const FLAG_POLE_HEIGHT = 30;
-const FLAG_WIDTH = 13;
-const FLAG_HEIGHT = 9;
+const ENVELOPE_OFFSET_FROM_RIGHT: number = 44;
+const ENVELOPE_TOP: number = 20;
+const ENVELOPE_WIDTH: number = 30;
+const ENVELOPE_HEIGHT: number = 20;
+const ENVELOPE_CORNER_RADIUS: number = 2;
+const ENVELOPE_FLAP_TOP: number = 21;
+const ENVELOPE_FLAP_POINT_Y: number = 32;
+const ENVELOPE_FLAP_LINE_THICKNESS: number = 1.6;
+const FLAG_TOP: number = 14;
+const FLAG_POLE_WIDTH: number = 3;
+const FLAG_POLE_HEIGHT: number = 30;
+const FLAG_WIDTH: number = 13;
+const FLAG_HEIGHT: number = 9;
 
-const GLASS_X = 12;
-const GLASS_WIDTH = 24;
-const GLASS_TOP = 22;
-const GLASS_BOTTOM_GAP = 20;
-const GLASS_CORNER_RADIUS = 3;
-const GLASS_FRAME_THICKNESS = 3;
-const GLASS_FRAME_CORNER_RADIUS = 5;
+const GLASS_X: number = 12;
+const GLASS_WIDTH: number = 24;
+const GLASS_TOP: number = 22;
+const GLASS_BOTTOM_GAP: number = 20;
+const GLASS_CORNER_RADIUS: number = 3;
+const GLASS_FRAME_THICKNESS: number = 3;
+const GLASS_FRAME_CORNER_RADIUS: number = 5;
 
-const HALF_FULL_LEVEL = 0.5;
-const TICK_LEVELS = [0.25, HALF_FULL_LEVEL, 0.75];
+const HALF_FULL_LEVEL: number = 0.5;
+const TICK_LEVELS: number[] = [0.25, HALF_FULL_LEVEL, 0.75];
 /** The half full tick crosses the whole glass; the others only this share of its width. */
-const SHORT_TICK_WIDTH_SHARE = 0.45;
-const TICK_THICKNESS = 1.2;
-const TICK_OPACITY = 0.55;
+const SHORT_TICK_WIDTH_SHARE: number = 0.45;
+const TICK_THICKNESS: number = 1.2;
+const TICK_OPACITY: number = 0.55;
 
-const REFLECTION_INSET_WIDTH = 3;
-const REFLECTION_WIDTH = 3;
-const REFLECTION_COLOUR = 0xffffff;
-const REFLECTION_OPACITY = 0.12;
+const REFLECTION_INSET_WIDTH: number = 3;
+const REFLECTION_WIDTH: number = 3;
+const REFLECTION_COLOUR: number = 0xffffff;
+const REFLECTION_OPACITY: number = 0.12;
 
-const FLUID_INSET_WIDTH = 1;
-const FLUID_CORNER_RADIUS = 2;
-const FLUID_SURFACE_THICKNESS = 2;
-const PALE_FLUID_OPACITY = 0.45;
+const FLUID_INSET_WIDTH: number = 1;
+const FLUID_CORNER_RADIUS: number = 2;
+const FLUID_SURFACE_THICKNESS: number = 2;
+const PALE_FLUID_OPACITY: number = 0.45;
 
-const OVERFLOW_POOL_INSET_WIDTH = 12;
-const OVERFLOW_POOL_RADIUS_Y = 3.5;
-const OVERFLOW_DRIPS = [
+const OVERFLOW_POOL_INSET_WIDTH: number = 12;
+const OVERFLOW_POOL_RADIUS_Y: number = 3.5;
+interface OverflowDrip {
+  /** From the left of the tank, as a share of its width. */
+  positionShare: number;
+  length: number;
+}
+
+const OVERFLOW_DRIPS: OverflowDrip[] = [
   { positionShare: 0.3, length: 22 },
   { positionShare: 0.55, length: 34 },
   { positionShare: 0.78, length: 16 },
 ];
-const OVERFLOW_DRIP_WIDTH = 5;
-const OVERFLOW_DROP_RADIUS = 3.6;
-const OVERFLOW_OUTLINE = { gap: 2, cornerRadius: 17, thickness: 3 };
+const OVERFLOW_DRIP_WIDTH: number = 5;
+const OVERFLOW_DROP_RADIUS: number = 3.6;
+const OVERFLOW_OUTLINE: Record<"gap" | "cornerRadius" | "thickness", number> = { gap: 2, cornerRadius: 17, thickness: 3 };
 
 /** Moves the count and the capacity right of the middle of the room beside the glass. */
-const TEXT_OFFSET_X = 2;
-const COUNT_FONT_SIZE = 38;
-const COUNT_POSITION_SHARE = 0.5;
+const TEXT_OFFSET_X: number = 2;
+const COUNT_FONT_SIZE: number = 38;
+const COUNT_POSITION_SHARE: number = 0.5;
 /** The room kept free beside the count, both sides together. */
-const COUNT_SIDE_GAPS_WIDTH = 14;
-const CAPACITY_FONT_SIZE = 13;
-const CAPACITY_GAP_BELOW_COUNT = 1;
+const COUNT_SIDE_GAPS_WIDTH: number = 14;
+const CAPACITY_FONT_SIZE: number = 13;
+const CAPACITY_GAP_BELOW_COUNT: number = 1;
 /** How much the text has grown once fully zoomed out, as a share of its size. */
-const CAPACITY_GROWTH_SHARE = 0.7;
+const CAPACITY_GROWTH_SHARE: number = 0.7;
 
 /** From the bottom of the tank to the bottom of the name, when the name is below. */
-const NAME_OFFSET_BELOW_TANK = 22;
+const NAME_OFFSET_BELOW_TANK: number = 22;
 /** How much the text has grown once fully zoomed out, as a share of its size. */
-const NAME_GROWTH_SHARE = 0.9;
+const NAME_GROWTH_SHARE: number = 0.9;
 
-const OUTLINE_CORNER_RADIUS = 18;
+const OUTLINE_CORNER_RADIUS: number = 18;
 
 /** The fill shown in the gauge, 0 to 1. */
 function levelOf(storageLayout: StorageLayout): number {
-  const { work_item_count: workItemCount, capacity } = storageLayout.storage;
+  const { work_item_count: workItemCount, capacity }: StorageFloor = storageLayout.storage;
   if (capacity === null) {
     return workItemCount > 0 ? 1 : 0;
   }
@@ -129,22 +136,22 @@ function levelOf(storageLayout: StorageLayout): number {
 }
 
 export class StorageTank extends Container {
-  private readonly shell = new Graphics();
-  private readonly fluid = new Graphics();
-  private readonly glassFront = new Graphics();
-  private readonly spill = new Graphics();
+  private readonly shell: Graphics = new Graphics();
+  private readonly fluid: Graphics = new Graphics();
+  private readonly glassFront: Graphics = new Graphics();
+  private readonly spill: Graphics = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
   private readonly capacityText: Text;
   private matchedCount: number | null = null;
-  private readonly outline = new Graphics();
-  private readonly hoverOutline = new Graphics();
-  private shownLevel = LEVEL_BEFORE_FIRST_DRAWING;
-  private targetLevel = 0;
+  private readonly outline: Graphics = new Graphics();
+  private readonly hoverOutline: Graphics = new Graphics();
+  private shownLevel: number = LEVEL_BEFORE_FIRST_DRAWING;
+  private targetLevel: number = 0;
   /** On a column, up to the edge of the room the column takes; without a limit on a row. */
-  private nameRoomWidth = Number.POSITIVE_INFINITY;
+  private nameRoomWidth: number = Number.POSITIVE_INFINITY;
   /** The detail level of the floor: 1 detailed, 0 simplified. */
-  private detailLevel = 1;
+  private detailLevel: number = 1;
   layout!: StorageLayout;
 
   /** `columnLayout` is that of the line of the storage; null when the line is a row. */
@@ -163,19 +170,19 @@ export class StorageTank extends Container {
 
   update(storageLayout: StorageLayout, columnLayout: ColumnLayout | null): void {
     this.layout = storageLayout;
-    const { rect, storage } = storageLayout;
-    const width = rect.w * TILE;
-    const height = rect.h * TILE;
-    const stocked = storage.work_item_count > 0;
-    const overflowing = storage.overflowing;
-    const fluidColour = overflowing ? tankColour.overflow : tankColour.fluid;
+    const { rect, storage }: StorageLayout = storageLayout;
+    const width: number = rect.w * TILE;
+    const height: number = rect.h * TILE;
+    const stocked: boolean = storage.work_item_count > 0;
+    const overflowing: boolean = storage.overflowing;
+    const fluidColour: number = overflowing ? tankColour.overflow : tankColour.fluid;
     // The storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag.
-    const body = storageLayout.byEmail ? mailColour : tankColour;
+    const body: ShellColours = storageLayout.byEmail ? mailColour : tankColour;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const g = this.shell.clear();
+    const g: Graphics = this.shell.clear();
     // The outlet pipe onto the first belt, running with fluid while the tank holds work.
-    const pipeY = height / 2;
+    const pipeY: number = height / 2;
     g.rect(width - PIPE_OVERLAP_LENGTH, pipeY - PIPE_WIDTH / 2, PIPE_LENGTH, PIPE_WIDTH).fill(body.shellDark);
     g.rect(width - PIPE_OVERLAP_LENGTH, pipeY - PIPE_FLUID_WIDTH / 2, PIPE_FLUID_LENGTH, PIPE_FLUID_WIDTH).fill(
       stocked ? fluidColour : tankColour.glass,
@@ -202,7 +209,7 @@ export class StorageTank extends Container {
       .fill(body.shellLight)
       .stroke({ width: CAP_EDGE_THICKNESS, color: body.shellDark });
     for (const positionShare of HOOP_POSITION_SHARES) {
-      const y = height * positionShare;
+      const y: number = height * positionShare;
       g.rect(SHELL_EDGE_THICKNESS, y, width - 2 * SHELL_EDGE_THICKNESS, HOOP_THICKNESS).fill(tankColour.hoop);
       g.rect(SHELL_EDGE_THICKNESS, y + HOOP_THICKNESS, width - 2 * SHELL_EDGE_THICKNESS, HOOP_LIGHT_THICKNESS).fill({
         color: highlightColour,
@@ -210,7 +217,7 @@ export class StorageTank extends Container {
       });
     }
     if (storageLayout.byEmail) {
-      const left = width - ENVELOPE_OFFSET_FROM_RIGHT;
+      const left: number = width - ENVELOPE_OFFSET_FROM_RIGHT;
       g.roundRect(left, ENVELOPE_TOP, ENVELOPE_WIDTH, ENVELOPE_HEIGHT, ENVELOPE_CORNER_RADIUS).fill(mailColour.envelope);
       g.moveTo(left, ENVELOPE_FLAP_TOP)
         .lineTo(left + ENVELOPE_WIDTH / 2, ENVELOPE_FLAP_POINT_Y)
@@ -220,7 +227,7 @@ export class StorageTank extends Container {
       g.rect(width - FLAG_POLE_WIDTH, FLAG_TOP, FLAG_WIDTH, FLAG_HEIGHT).fill(mailColour.flag);
     }
     // The sight glass, behind the fluid.
-    const glassHeight = height - GLASS_TOP - GLASS_BOTTOM_GAP;
+    const glassHeight: number = height - GLASS_TOP - GLASS_BOTTOM_GAP;
     g.roundRect(
       GLASS_X - GLASS_FRAME_THICKNESS,
       GLASS_TOP - GLASS_FRAME_THICKNESS,
@@ -231,10 +238,10 @@ export class StorageTank extends Container {
     g.roundRect(GLASS_X, GLASS_TOP, GLASS_WIDTH, glassHeight, GLASS_CORNER_RADIUS).fill(tankColour.glass);
 
     // Ticks only when there is a capacity to measure against.
-    const front = this.glassFront.clear();
+    const front: Graphics = this.glassFront.clear();
     if (storage.capacity !== null) {
       for (const tickLevel of TICK_LEVELS) {
-        const y = GLASS_TOP + glassHeight * (1 - tickLevel);
+        const y: number = GLASS_TOP + glassHeight * (1 - tickLevel);
         front
           .rect(GLASS_X, y - TICK_THICKNESS / 2, tickLevel === HALF_FULL_LEVEL ? GLASS_WIDTH : GLASS_WIDTH * SHORT_TICK_WIDTH_SHARE, TICK_THICKNESS)
           .fill({ color: tankColour.tick, alpha: TICK_OPACITY });
@@ -245,11 +252,11 @@ export class StorageTank extends Container {
       .fill({ color: REFLECTION_COLOUR, alpha: REFLECTION_OPACITY });
 
     // Spilling over the rim when overflowing.
-    const spill = this.spill.clear();
+    const spill: Graphics = this.spill.clear();
     if (overflowing) {
       spill.ellipse(width / 2, CAP_CENTRE_Y, width / 2 - OVERFLOW_POOL_INSET_WIDTH, OVERFLOW_POOL_RADIUS_Y).fill(tankColour.overflow);
       for (const { positionShare, length } of OVERFLOW_DRIPS) {
-        const x = width * positionShare;
+        const x: number = width * positionShare;
         spill.roundRect(x - OVERFLOW_DRIP_WIDTH / 2, CAP_CENTRE_Y, OVERFLOW_DRIP_WIDTH, length, OVERFLOW_DRIP_WIDTH / 2).fill(tankColour.overflow);
         spill.circle(x, CAP_CENTRE_Y + length, OVERFLOW_DROP_RADIUS).fill(tankColour.overflow);
       }
@@ -264,7 +271,7 @@ export class StorageTank extends Container {
         .stroke({ width: OVERFLOW_OUTLINE.thickness, color: tankColour.overflow });
     }
 
-    const textX = (GLASS_X + GLASS_WIDTH + width) / 2 + TEXT_OFFSET_X;
+    const textX: number = (GLASS_X + GLASS_WIDTH + width) / 2 + TEXT_OFFSET_X;
     this.countText.style.fill = overflowing ? tankColour.overflowLight : textColour.strong;
     this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
     this.capacityText.position.set(textX, height * COUNT_POSITION_SHARE + COUNT_FONT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
@@ -284,20 +291,20 @@ export class StorageTank extends Container {
   }
 
   private drawFluid(): void {
-    const { storage, rect } = this.layout;
-    const height = rect.h * TILE;
-    const glassHeight = height - GLASS_TOP - GLASS_BOTTOM_GAP;
-    const g = this.fluid.clear();
-    const level = this.shownLevel;
+    const { storage, rect }: StorageLayout = this.layout;
+    const height: number = rect.h * TILE;
+    const glassHeight: number = height - GLASS_TOP - GLASS_BOTTOM_GAP;
+    const g: Graphics = this.fluid.clear();
+    const level: number = this.shownLevel;
     if (level <= 0) {
       return;
     }
     // Without a capacity the level says nothing: the fluid is shown pale.
-    const alpha = storage.capacity === null ? PALE_FLUID_OPACITY : 1;
-    const colour = storage.overflowing ? tankColour.overflow : tankColour.fluid;
-    const lightColour = storage.overflowing ? tankColour.overflowLight : tankColour.fluidLight;
-    const fluidHeight = (glassHeight - 2 * FLUID_INSET_WIDTH) * level;
-    const top = GLASS_TOP + glassHeight - FLUID_INSET_WIDTH - fluidHeight;
+    const alpha: number = storage.capacity === null ? PALE_FLUID_OPACITY : 1;
+    const colour: number = storage.overflowing ? tankColour.overflow : tankColour.fluid;
+    const lightColour: number = storage.overflowing ? tankColour.overflowLight : tankColour.fluidLight;
+    const fluidHeight: number = (glassHeight - 2 * FLUID_INSET_WIDTH) * level;
+    const top: number = GLASS_TOP + glassHeight - FLUID_INSET_WIDTH - fluidHeight;
     g.roundRect(GLASS_X + FLUID_INSET_WIDTH, top, GLASS_WIDTH - 2 * FLUID_INSET_WIDTH, fluidHeight, FLUID_CORNER_RADIUS).fill({ color: colour, alpha });
     g.rect(GLASS_X + FLUID_INSET_WIDTH, top, GLASS_WIDTH - 2 * FLUID_INSET_WIDTH, FLUID_SURFACE_THICKNESS).fill({ color: lightColour, alpha });
   }
@@ -309,10 +316,10 @@ export class StorageTank extends Container {
   }
 
   private writeCount(): void {
-    const { rect, storage } = this.layout;
+    const { rect, storage }: StorageLayout = this.layout;
     this.countText.text = String(this.matchedCount ?? storage.work_item_count);
     shrinkToWidth(this.countText, rect.w * TILE - GLASS_X - GLASS_WIDTH - COUNT_SIDE_GAPS_WIDTH);
-    const ofCount = this.matchedCount !== null ? storage.work_item_count : storage.capacity;
+    const ofCount: number | null = this.matchedCount !== null ? storage.work_item_count : storage.capacity;
     this.capacityText.visible = ofCount !== null;
     this.capacityText.text = ofCount !== null ? `of ${ofCount}` : "";
   }
@@ -344,8 +351,8 @@ export class StorageTank extends Container {
     if (this.shownLevel === this.targetLevel) {
       return;
     }
-    const step = (LEVEL_SPEED * deltaMs) / MILLISECONDS_PER_SECOND;
-    const levelDifference = this.targetLevel - this.shownLevel;
+    const step: number = (LEVEL_SPEED * deltaMs) / MILLISECONDS_PER_SECOND;
+    const levelDifference: number = this.targetLevel - this.shownLevel;
     this.shownLevel = Math.abs(levelDifference) <= step ? this.targetLevel : this.shownLevel + Math.sign(levelDifference) * step;
     this.drawFluid();
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
-import { matchesFilters } from "./dimming";
+import { type WorkItemFilters, matchesFilters } from "./dimming";
 
 const floorWorkItem: FloorWorkItem = {
   work_item_id: 1,
@@ -37,7 +37,7 @@ describe("matchesFilters", () => {
   });
 
   describe("the no-feature filter", () => {
-    const withoutFeature = { featureId: "none" as const, teamMember: null, clientChoice: null };
+    const withoutFeature: WorkItemFilters = { featureId: "none", teamMember: null, clientChoice: null };
 
     it("matches the work items of no feature only", () => {
       expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, withoutFeature)).toBe(true);
@@ -51,8 +51,8 @@ describe("matchesFilters", () => {
   });
 
   describe("the client filter", () => {
-    const ofAnyClient = { featureId: null, teamMember: null, clientChoice: { kind: "any" as const } };
-    const of = (key: string) => ({ featureId: null, teamMember: null, clientChoice: { kind: "one" as const, key } });
+    const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: "any" } };
+    const of = (key: string): WorkItemFilters => ({ featureId: null, teamMember: null, clientChoice: { kind: "one" as const, key } });
 
     it("matches the work items of any client", () => {
       expect(matchesFilters(floorWorkItem, ofAnyClient)).toBe(true);

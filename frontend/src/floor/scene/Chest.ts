@@ -7,39 +7,39 @@ import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
 import { chestColour, highlightColour, shadowColour, TILE, textColour } from "./floorPalette";
 
-const SHADOW_OFFSET_X = 4;
-const SHADOW_OFFSET_Y = 6;
+const SHADOW_OFFSET_X: number = 4;
+const SHADOW_OFFSET_Y: number = 6;
 
-const CORNER_RADIUS = 5;
-const INSET_WIDTH = 3;
-const BODY_CORNER_RADIUS = 3;
+const CORNER_RADIUS: number = 5;
+const INSET_WIDTH: number = 3;
+const BODY_CORNER_RADIUS: number = 3;
 
-const PLANK_COUNT = 3;
-const PLANK_SEAM_THICKNESS = 1.2;
+const PLANK_COUNT: number = 3;
+const PLANK_SEAM_THICKNESS: number = 1.2;
 
-const LID_EDGE_HEIGHT_SHARE = 0.3;
-const LID_EDGE_THICKNESS = 2;
-const LID_SHADOW_THICKNESS = 1.5;
-const LID_SHADOW_OPACITY = 0.35;
+const LID_EDGE_HEIGHT_SHARE: number = 0.3;
+const LID_EDGE_THICKNESS: number = 2;
+const LID_SHADOW_THICKNESS: number = 1.5;
+const LID_SHADOW_OPACITY: number = 0.35;
 
-const BAND_POSITION_SHARES = [0.18, 0.82];
-const BAND_WIDTH = 4;
-const BAND_OPACITY = 0.85;
+const BAND_POSITION_SHARES: number[] = [0.18, 0.82];
+const BAND_WIDTH: number = 4;
+const BAND_OPACITY: number = 0.85;
 
-const HIGHLIGHT_THICKNESS = 1.5;
-const HIGHLIGHT_OPACITY = 0.12;
+const HIGHLIGHT_THICKNESS: number = 1.5;
+const HIGHLIGHT_OPACITY: number = 0.12;
 
-const RIVET_INSET_WIDTH = 4;
-const RIVET_RADIUS = 1.4;
+const RIVET_INSET_WIDTH: number = 4;
+const RIVET_RADIUS: number = 1.4;
 
-const LABEL_FONT_SIZE = 12;
-const LABEL_GAP_BELOW_CHEST = 4;
+const LABEL_FONT_SIZE: number = 12;
+const LABEL_GAP_BELOW_CHEST: number = 4;
 
-const COUNT_FONT_SIZE = 15;
-const COUNT_POSITION_SHARE = 0.62;
+const COUNT_FONT_SIZE: number = 15;
+const COUNT_POSITION_SHARE: number = 0.62;
 
 export class Chest extends Container {
-  private readonly crate = new Graphics();
+  private readonly crate: Graphics = new Graphics();
   private readonly labelText: Text;
   private readonly countText: Text;
 
@@ -53,17 +53,17 @@ export class Chest extends Container {
   }
 
   update(chestLayout: ChestLayout): void {
-    const { rect } = chestLayout;
-    const width = rect.w * TILE;
-    const height = rect.h * TILE;
+    const { rect }: ChestLayout = chestLayout;
+    const width: number = rect.w * TILE;
+    const height: number = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const g = this.crate.clear();
+    const g: Graphics = this.crate.clear();
     g.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, CORNER_RADIUS).fill({ color: shadowColour, alpha: FLOOR_SHADOW_OPACITY });
     g.roundRect(0, 0, width, height, CORNER_RADIUS).fill(chestColour.band);
     g.roundRect(INSET_WIDTH, INSET_WIDTH, width - 2 * INSET_WIDTH, height - 2 * INSET_WIDTH, BODY_CORNER_RADIUS).fill(chestColour.body);
-    for (let plankIndex = 1; plankIndex < PLANK_COUNT; plankIndex += 1) {
-      const y = INSET_WIDTH + ((height - 2 * INSET_WIDTH) * plankIndex) / PLANK_COUNT;
+    for (let plankIndex: number = 1; plankIndex < PLANK_COUNT; plankIndex += 1) {
+      const y: number = INSET_WIDTH + ((height - 2 * INSET_WIDTH) * plankIndex) / PLANK_COUNT;
       g.rect(INSET_WIDTH, y - PLANK_SEAM_THICKNESS / 2, width - 2 * INSET_WIDTH, PLANK_SEAM_THICKNESS).fill(chestColour.seam);
     }
     g.rect(INSET_WIDTH, height * LID_EDGE_HEIGHT_SHARE, width - 2 * INSET_WIDTH, LID_EDGE_THICKNESS).fill(chestColour.band);

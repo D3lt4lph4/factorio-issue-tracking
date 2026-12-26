@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { factoryLines, linesWithoutFactory } from "./factoryLines";
 
@@ -7,7 +8,7 @@ it("lists the lines of a factory in the order written", () => {
 });
 
 it("finds the lines left in no factory when theirs is removed", () => {
-  const writtenFloorConfiguration = twoFactoryConfiguration();
+  const writtenFloorConfiguration: WrittenFloorConfiguration = twoFactoryConfiguration();
   writtenFloorConfiguration.factories.splice(1, 1);
   expect(linesWithoutFactory(writtenFloorConfiguration).map(({ lineKey }) => lineKey)).toEqual(["support"]);
 });

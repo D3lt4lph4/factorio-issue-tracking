@@ -1,5 +1,6 @@
 // A station in the simplified (zoomed-out) floor: a large block in its state's colour with the step name, how many items it holds, and the state's light shape.
 import { Container, Graphics, type Text } from "pixi.js";
+import type { StationState } from "../../api/generated/StationState";
 import type { StationLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
@@ -8,45 +9,45 @@ import { shrinkToWidth } from "./shrinkToWidth";
 import { StatusLight } from "./StatusLight";
 
 /** The block also covers the room above the machine where the detailed floor writes the step name. */
-const NAME_ROOM_HEIGHT = 0.7;
+const NAME_ROOM_HEIGHT: number = 0.7;
 /** How far the block reaches beyond the machine, on the left and on the right. */
-const BLOCK_OVERHANG_WIDTH = 4;
-const BLOCK_CORNER_RADIUS = 10;
-const BLOCK_EDGE_THICKNESS = 6;
-const RUNNING_BLOCK_EDGE_THICKNESS = 3;
+const BLOCK_OVERHANG_WIDTH: number = 4;
+const BLOCK_CORNER_RADIUS: number = 10;
+const BLOCK_EDGE_THICKNESS: number = 6;
+const RUNNING_BLOCK_EDGE_THICKNESS: number = 3;
 
-const SHADOW_OFFSET_X = 6;
-const SHADOW_OFFSET_Y = 8;
-const SHADOW_OPACITY = 0.5;
+const SHADOW_OFFSET_X: number = 6;
+const SHADOW_OFFSET_Y: number = 8;
+const SHADOW_OPACITY: number = 0.5;
 
-const NAME_SIZE = 30;
-const NAME_TOP = 10;
+const NAME_SIZE: number = 30;
+const NAME_TOP: number = 10;
 /** Kept free on each side of the step name. */
-const NAME_MARGIN_WIDTH = 7;
+const NAME_MARGIN_WIDTH: number = 7;
 
-const COUNT_FONT_SIZE = 64;
+const COUNT_FONT_SIZE: number = 64;
 /** Where the middle of the count is, down the height of the block. */
-const COUNT_POSITION_SHARE = 0.56;
-const OF_TEXT_FONT_SIZE = 20;
-const OF_TEXT_GAP = 6;
+const COUNT_POSITION_SHARE: number = 0.56;
+const OF_TEXT_FONT_SIZE: number = 20;
+const OF_TEXT_GAP: number = 6;
 /** Below the middle of the count, so both texts seem to stand on one baseline. */
-const OF_TEXT_OFFSET_Y = 14;
+const OF_TEXT_OFFSET_Y: number = 14;
 
-const STATUS_LIGHT_SCALE = 2.2;
-const STATUS_LIGHT_OFFSET_FROM_BOTTOM = 24;
+const STATUS_LIGHT_SCALE: number = 2.2;
+const STATUS_LIGHT_OFFSET_FROM_BOTTOM: number = 24;
 
-const SELECTION_OUTLINE_GAP = 8;
-const SELECTION_OUTLINE_CORNER_RADIUS = 14;
-const SELECTION_OUTLINE_THICKNESS = 6;
+const SELECTION_OUTLINE_GAP: number = 8;
+const SELECTION_OUTLINE_CORNER_RADIUS: number = 14;
+const SELECTION_OUTLINE_THICKNESS: number = 6;
 
 export class StationBlock extends Container {
-  private readonly block = new Graphics();
+  private readonly block: Graphics = new Graphics();
   private readonly nameText: Text;
   private readonly count: Text;
   private readonly ofText: Text;
   private matchedCount: number | null = null;
-  private readonly statusLight = new StatusLight();
-  private readonly outline = new Graphics();
+  private readonly statusLight: StatusLight = new StatusLight();
+  private readonly outline: Graphics = new Graphics();
   stationLayout!: StationLayout;
 
   constructor(stationLayout: StationLayout) {
@@ -65,10 +66,10 @@ export class StationBlock extends Container {
 
   update(stationLayout: StationLayout): void {
     this.stationLayout = stationLayout;
-    const { rect, station, step } = stationLayout;
-    const stationState = station.station_state;
-    const width = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
-    const height = (rect.h + NAME_ROOM_HEIGHT) * TILE;
+    const { rect, station, step }: StationLayout = stationLayout;
+    const stationState: StationState = station.station_state;
+    const width: number = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
+    const height: number = (rect.h + NAME_ROOM_HEIGHT) * TILE;
     this.position.set(rect.x * TILE - BLOCK_OVERHANG_WIDTH, (rect.y - NAME_ROOM_HEIGHT) * TILE);
 
     this.block.clear();
@@ -97,14 +98,14 @@ export class StationBlock extends Container {
   }
 
   private writeCount(): void {
-    const { rect, station } = this.stationLayout;
-    const width = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
-    const height = (rect.h + NAME_ROOM_HEIGHT) * TILE;
+    const { rect, station }: StationLayout = this.stationLayout;
+    const width: number = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
+    const height: number = (rect.h + NAME_ROOM_HEIGHT) * TILE;
     this.count.text = String(this.matchedCount ?? station.floor_work_items.length);
     this.ofText.text = this.matchedCount === null ? "" : `of ${station.floor_work_items.length}`;
     // The two together stay centred on the block.
-    const gap = this.matchedCount === null ? 0 : OF_TEXT_GAP;
-    const left = (width - this.count.width - gap - this.ofText.width) / 2;
+    const gap: number = this.matchedCount === null ? 0 : OF_TEXT_GAP;
+    const left: number = (width - this.count.width - gap - this.ofText.width) / 2;
     this.count.position.set(left + this.count.width / 2, height * COUNT_POSITION_SHARE);
     this.ofText.position.set(left + this.count.width + gap, height * COUNT_POSITION_SHARE + OF_TEXT_OFFSET_Y);
   }

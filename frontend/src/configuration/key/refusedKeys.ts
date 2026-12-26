@@ -1,5 +1,5 @@
 // The keys typed but not taken: the thing keeps its earlier key, and the field what was typed, until another is typed.
-import { ref } from "vue";
+import { type Ref, ref } from "vue";
 import type { PlacedFault } from "../../api/generated/PlacedFault";
 import { type Place, placeText } from "../place/place";
 
@@ -8,7 +8,7 @@ export interface RefusedKey {
   placedFault: PlacedFault;
 }
 
-export const refusedKeys = ref<RefusedKey[]>([]);
+export const refusedKeys: Ref<RefusedKey[]> = ref([]);
 
 export function refusedKeyAt(place: Place): RefusedKey | undefined {
   return refusedKeys.value.find(({ placedFault }) => placeText(placedFault.place) === placeText(place));

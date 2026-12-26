@@ -1,8 +1,9 @@
 // The way an item travels along the belts of a floor layout: out of a storage tank or a station, along its line's row, through the corner and merger
 // into the line it feeds, to a spot, a station or a chest.
 // Pure TypeScript on the layout; null when no forward way along the belts exists (the item then simply appears).
+import type { MergerLayout } from "../layout/feederLayout";
 import type { FloorLayout } from "../layout/floorLayout";
-import type { RowLayout } from "../layout/line/lineLayout";
+import type { ChestLayout, RowLayout, SiloLayout, StationLayout, StorageLayout } from "../layout/line/lineLayout";
 import type { Point } from "../layout/geometry";
 import type { Departure } from "./snapshotDiff";
 
@@ -13,10 +14,10 @@ export type TravelTarget =
   | { kind: "exit"; lineKey: string; exitLabel: string };
 
 /** Two points no farther apart than this, in tiles, are one place. */
-export const SAME_PLACE_DISTANCE = 1e-6;
+export const SAME_PLACE_DISTANCE: number = 1e-6;
 
 function push(pathPoints: Point[], point: Point): void {
-  const lastPoint = pathPoints[pathPoints.length - 1];
+  const lastPoint: Point | undefined = pathPoints[pathPoints.length - 1];
   if (!lastPoint || Math.abs(lastPoint.x - point.x) > SAME_PLACE_DISTANCE || Math.abs(lastPoint.y - point.y) > SAME_PLACE_DISTANCE) {
     pathPoints.push(point);
   }
@@ -36,24 +37,24 @@ function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Appro
       if (travelTarget.on === "belt") {
         return { lineKey: travelTarget.lineKey, x: travelTarget.centrePoint.x, finishPoints: [travelTarget.centrePoint] };
       }
-      const stationLayout = floorLayout.stations.find(
+      const stationLayout: StationLayout | undefined = floorLayout.stations.find(
         (candidate) => candidate.lineKey === travelTarget.lineKey && candidate.step.label === travelTarget.stepLabel,
       );
       return stationLayout ? { lineKey: travelTarget.lineKey, x: stationLayout.rect.x, finishPoints: [travelTarget.centrePoint] } : null;
     }
     case "released": {
-      const siloLayout = floorLayout.silos.find((candidate) => candidate.lineKey === travelTarget.lineKey);
+      const siloLayout: SiloLayout | undefined = floorLayout.silos.find((candidate) => candidate.lineKey === travelTarget.lineKey);
       return siloLayout
         ? { lineKey: travelTarget.lineKey, x: siloLayout.rect.x, finishPoints: [{ x: siloLayout.rect.x + siloLayout.rect.w / 2, y: siloLayout.rect.y + siloLayout.rect.h / 2 }] }
         : null;
     }
     case "exit": {
-      const chestLayoutsOfLine = floorLayout.chests.filter((candidate) => candidate.lineKey === travelTarget.lineKey);
-      const chestLayout = chestLayoutsOfLine.find((candidate) => candidate.exitLabel === travelTarget.exitLabel);
+      const chestLayoutsOfLine: ChestLayout[] = floorLayout.chests.filter((candidate) => candidate.lineKey === travelTarget.lineKey);
+      const chestLayout: ChestLayout | undefined = chestLayoutsOfLine.find((candidate) => candidate.exitLabel === travelTarget.exitLabel);
       if (!chestLayout) {
         return null;
       }
-      const centre = { x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 };
+      const centre: Point = { x: chestLayout.rect.x + chestLayout.rect.w / 2, y: chestLayout.rect.y + chestLayout.rect.h / 2 };
       return { lineKey: travelTarget.lineKey, x: centre.x, finishPoints: [centre] };
     }
   }
@@ -61,9 +62,9 @@ function approachOf(floorLayout: FloorLayout, travelTarget: TravelTarget): Appro
 
 /** Points in tiles, from where the item leaves its departure to its target. */
 export function travelPath(floorLayout: FloorLayout, departure: Departure, travelTarget: TravelTarget): Point[] | null {
-  const rowLayouts = new Map<string, RowLayout>(floorLayout.rows.map((row) => [row.lineKey, row]));
-  const approach = approachOf(floorLayout, travelTarget);
-  const startRowLayout = rowLayouts.get(departure.lineKey);
+  const rowLayouts: Map<string, RowLayout> = new Map(floorLayout.rows.map((row) => [row.lineKey, row]));
+  const approach: Approach | null = approachOf(floorLayout, travelTarget);
+  const startRowLayout: RowLayout | undefined = rowLayouts.get(departure.lineKey);
   if (!approach || !startRowLayout) {
     return null;
   }
@@ -71,7 +72,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
   const pathPoints: Point[] = [];
   let x: number;
   if (departure.kind === "station") {
-    const stationLayout = floorLayout.stations.find(
+    const stationLayout: StationLayout | undefined = floorLayout.stations.find(
       (candidate) => candidate.lineKey === departure.lineKey && candidate.step.label === departure.stepLabel,
     );
     if (!stationLayout) {
@@ -80,7 +81,7 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
     x = stationLayout.rect.x + stationLayout.rect.w;
     push(pathPoints, { x: stationLayout.rect.x + stationLayout.rect.w / 2, y: startRowLayout.y });
   } else if (departure.kind === "storage") {
-    const storageLayout = floorLayout.storages.find((candidate) => candidate.lineKey === departure.lineKey);
+    const storageLayout: StorageLayout | undefined = floorLayout.storages.find((candidate) => candidate.lineKey === departure.lineKey);
     if (!storageLayout) {
       return null;
     }
@@ -91,16 +92,16 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
   }
   push(pathPoints, { x, y: startRowLayout.y });
 
-  let rowLayout = startRowLayout;
-  const seen = new Set<string>([rowLayout.lineKey]);
+  let rowLayout: RowLayout = startRowLayout;
+  const seen: Set<string> = new Set([rowLayout.lineKey]);
   while (rowLayout.lineKey !== approach.lineKey) {
-    const fedRowLayout = rowLayout.feeds === null ? undefined : rowLayouts.get(rowLayout.feeds);
-    const mergerLayout = floorLayout.mergers.find((candidate) => candidate.intoLineKey === rowLayout.feeds);
+    const fedRowLayout: RowLayout | undefined = rowLayout.feeds === null ? undefined : rowLayouts.get(rowLayout.feeds);
+    const mergerLayout: MergerLayout | undefined = floorLayout.mergers.find((candidate) => candidate.intoLineKey === rowLayout.feeds);
     if (!fedRowLayout || !mergerLayout || seen.has(fedRowLayout.lineKey)) {
       return null;
     }
     seen.add(fedRowLayout.lineKey);
-    const mergerX = mergerLayout.rect.x + mergerLayout.rect.w / 2;
+    const mergerX: number = mergerLayout.rect.x + mergerLayout.rect.w / 2;
     push(pathPoints, { x: mergerX, y: rowLayout.y });
     push(pathPoints, { x: mergerX, y: fedRowLayout.y });
     x = mergerX;

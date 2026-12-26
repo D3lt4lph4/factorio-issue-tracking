@@ -8,7 +8,7 @@ export interface KeyMove {
 
 /** The same things under the same keys, one of them at another position. */
 export function withMovedKey<Thing>(thingByKey: Record<string, Thing>, { movedKey, neighbourKey }: KeyMove): Record<string, Thing> {
-  const keys = Object.keys(thingByKey);
-  const keyedThings = withMovedPart(Object.entries(thingByKey), { movedIndex: keys.indexOf(movedKey), takenIndex: keys.indexOf(neighbourKey) });
+  const keys: string[] = Object.keys(thingByKey);
+  const keyedThings: [string, Thing][] = withMovedPart(Object.entries(thingByKey), { movedIndex: keys.indexOf(movedKey), takenIndex: keys.indexOf(neighbourKey) });
   return Object.fromEntries(keyedThings);
 }

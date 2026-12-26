@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { withRenamedLine } from "./renamedLine";
 
 describe("renaming the key of a line", () => {
-  const writtenFloorConfiguration = withRenamedLine(twoFactoryConfiguration(), { earlierKey: "development", newKey: "dev" });
+  const writtenFloorConfiguration: WrittenFloorConfiguration = withRenamedLine(twoFactoryConfiguration(), { earlierKey: "development", newKey: "dev" });
 
   it("keeps its place in the order", () => {
     expect(Object.keys(writtenFloorConfiguration.lines)).toEqual(["bugs", "support", "dev"]);

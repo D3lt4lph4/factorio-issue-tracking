@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
+import type { Client } from "../api/generated/Client";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { Silo } from "../api/generated/Silo";
 import type { StoredWorkItem } from "../api/generated/StoredWorkItem";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
+import type { WorkItemFilters } from "./dimming";
 import { filterName, loadedCount, matchedCount, openCounts } from "./filteredCounts";
 
-const none = { featureId: null, teamMember: null, clientChoice: null };
-const ofAlice = { featureId: null, teamMember: "alice", clientChoice: null };
-const ofBilling = { featureId: 7, teamMember: null, clientChoice: null };
+const none: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: null };
+const ofAlice: WorkItemFilters = { featureId: null, teamMember: "alice", clientChoice: null };
+const ofBilling: WorkItemFilters = { featureId: 7, teamMember: null, clientChoice: null };
 
 function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] }: { assignees: string[]; featureIds?: number[]; reviewers?: string[] }): FloorWorkItem {
   return {
@@ -46,18 +48,18 @@ function strayWorkItem(id: number, { assignees, featureIds = [] }: { assignees: 
   };
 }
 
-const clients = [
+const clients: Client[] = [
   { key: "haropa", name: "Haropa", label: "Haropa", projects: [] },
   { key: "rouen", name: "Rouen", label: "Rouen", projects: [] },
 ];
-const withoutFeature = { featureId: "none" as const, teamMember: null, clientChoice: null };
-const ofAnyClient = { featureId: null, teamMember: null, clientChoice: { kind: "any" as const } };
-const ofHaropa = { featureId: null, teamMember: null, clientChoice: { kind: "one" as const, key: "haropa" } };
+const withoutFeature: WorkItemFilters = { featureId: "none", teamMember: null, clientChoice: null };
+const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: "any" } };
+const ofHaropa: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: "one", key: "haropa" } };
 
 /** The floor where item 1 (at the station) and item 20 (spilled) are of Haropa, and item 10 (stored) of Rouen. */
 function floorWithClients(): FloorSnapshot {
-  const floorSnapshot = floor();
-  const lineFloor = floorSnapshot.line_floors[0]!;
+  const floorSnapshot: FloorSnapshot = floor();
+  const lineFloor: LineFloor = floorSnapshot.line_floors[0]!;
   lineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "haropa";
   lineFloor.spilled_work_items[0]!.client_key = "haropa";
   lineFloor.storage_floor!.stored_work_items[0]!.client_key = "rouen";
@@ -127,7 +129,7 @@ describe("matchedCount", () => {
   });
 
   describe("the places other than stations", () => {
-    const lineFloor = floor().line_floors[0]!;
+    const lineFloor: LineFloor = floor().line_floors[0]!;
 
     it("count the matching work items of a storage", () => {
       expect(matchedCount(lineFloor.storage_floor!.stored_work_items, ofAlice)).toBe(1);
@@ -147,7 +149,7 @@ describe("matchedCount", () => {
   });
 
   describe("the feature filter", () => {
-    const lineFloor = floor().line_floors[0]!;
+    const lineFloor: LineFloor = floor().line_floors[0]!;
 
     it("counts the work items of the feature", () => {
       expect(matchedCount(lineFloor.station_floors[0]!.floor_work_items, ofBilling)).toBe(2);

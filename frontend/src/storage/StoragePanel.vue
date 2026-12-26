@@ -1,23 +1,30 @@
 <script setup lang="ts">
 // The selected storage: its line and name, scoped label, how full it is, and its work items in the order they should be started
 // (hiding those that do not match the filters). It must not hold the selection or the filters; it is given them.
-import { computed } from "vue";
+import { type ComputedRef, type EmitFn, computed } from "vue";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
+import type { Line } from "../api/generated/Line";
 import type { StorageFloor } from "../api/generated/StorageFloor";
+import type { StoredWorkItem } from "../api/generated/StoredWorkItem";
 import { configuredLine } from "../floor/configuredLine";
 import { type WorkItemFilters, matchesFilters } from "../floor/dimming";
 import { lineFloorOf } from "../floor/lineFloorOf";
 import { warningWords } from "../station/warningWords";
 import type { StorageSelection } from "./selectedStorage";
 
-const props = defineProps<{
+interface StoragePanelProps {
   floorConfiguration: FloorConfiguration;
   floorSnapshot: FloorSnapshot;
   storageSelection: StorageSelection;
   workItemFilters: WorkItemFilters;
-}>();
-const emit = defineEmits<{ close: [] }>();
+}
+const props: Readonly<StoragePanelProps> = defineProps<StoragePanelProps>();
+
+interface StoragePanelEvents {
+  close: [];
+}
+const emit: EmitFn<StoragePanelEvents> = defineEmits<StoragePanelEvents>();
 
 function storageSentence(storageFloor: StorageFloor): string {
   if (storageFloor.work_item_count === 0) {
@@ -32,15 +39,35 @@ function storageSentence(storageFloor: StorageFloor): string {
   return `${storageFloor.work_item_count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
 }
 
-const featureTitles = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature) => [feature.feature_id, feature.title])));
 
-const storageDescription = computed(() => {
-  const line = configuredLine(props.floorConfiguration, props.storageSelection.lineKey);
-  const storageFloor = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage_floor;
+/** A work item in the storage, as the panel lists it. */
+interface ListedStoredWorkItem {
+  workItem: StoredWorkItem;
+  priority: string;
+  assignees: string;
+  age: string;
+  features: string[];
+  warnings: string[];
+}
+
+/** What the panel says of the selected storage. */
+interface StorageDescription {
+  title: string;
+  label: string;
+  sentence: string;
+  overflowing: boolean;
+  listedWorkItems: ListedStoredWorkItem[];
+  hiddenWorkItemCount: number;
+}
+
+const storageDescription: ComputedRef<StorageDescription | null> = computed(() => {
+  const line: Line | undefined = configuredLine(props.floorConfiguration, props.storageSelection.lineKey);
+  const storageFloor: StorageFloor | null | undefined = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage_floor;
   if (!line || !storageFloor) {
     return null;
   }
-  const listedWorkItems = storageFloor.stored_work_items
+  const listedWorkItems: ListedStoredWorkItem[] = storageFloor.stored_work_items
     .filter((storedWorkItem) => matchesFilters(storedWorkItem, props.workItemFilters))
     .map((storedWorkItem) => ({
       workItem: storedWorkItem,

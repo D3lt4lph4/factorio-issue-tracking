@@ -1,9 +1,11 @@
 // Joins each configured line with what the floor snapshot says of it, once, so that nothing after it looks the snapshot up again.
 import type { Exit } from "../../api/generated/Exit";
+import type { ExitCount } from "../../api/generated/ExitCount";
 import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
+import type { ParkedFloor } from "../../api/generated/ParkedFloor";
 import type { ParkedTank } from "../../api/generated/ParkedTank";
 import type { Silo } from "../../api/generated/Silo";
 import type { StationFloor } from "../../api/generated/StationFloor";
@@ -52,7 +54,7 @@ export interface LineWithFloor {
 /** Every configured line with its floor, in the order of the configuration. Throws when the floor snapshot was made from another configuration. */
 export function linesWithFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): LineWithFloor[] {
   return floorConfiguration.lines.map((line, lineIndex) => {
-    const lineFloor = sentFor(line, "entry", lineFloorOf(floorSnapshot, line.key));
+    const lineFloor: LineFloor = sentFor(line, "entry", lineFloorOf(floorSnapshot, line.key));
     return lineWithFloor(line, lineIndex, lineFloor);
   });
 }
@@ -63,16 +65,16 @@ function lineWithFloor(line: Line, lineIndex: number, lineFloor: LineFloor): Lin
     lineIndex,
     takesOnlyEmail: line.only?.by_email === true,
     stepsWithFloor: line.steps.map((step) => {
-      const stationFloor = lineFloor.station_floors.find(({ step_label }) => step_label === step.label);
+      const stationFloor: StationFloor | undefined = lineFloor.station_floors.find(({ step_label }) => step_label === step.label);
       return { step, stationFloor: sentFor(line, `station "${step.label}"`, stationFloor) };
     }),
     storageFloor: line.storage ? sentFor(line, `storage "${line.storage.label}"`, lineFloor.storage_floor) : null,
     exitsWithCount: line.exits.map((exit) => {
-      const exitCount = lineFloor.exit_counts.find(({ label }) => label === exit.label);
+      const exitCount: ExitCount | undefined = lineFloor.exit_counts.find(({ label }) => label === exit.label);
       return { exit, workItemCount: sentFor(line, `exit "${exit.label}"`, exitCount).work_item_count };
     }),
     parkedTanksWithWorkItems: line.parked.map((parkedTank, position) => {
-      const parkedFloor = lineFloor.parked_tank_floors.find(({ label }) => label === parkedTank.label);
+      const parkedFloor: ParkedFloor | undefined = lineFloor.parked_tank_floors.find(({ label }) => label === parkedTank.label);
       return { parkedTank, position, strayWorkItems: sentFor(line, `parked tank "${parkedTank.label}"`, parkedFloor).stray_work_items };
     }),
     spilledStrayWorkItems: lineFloor.spilled_work_items,

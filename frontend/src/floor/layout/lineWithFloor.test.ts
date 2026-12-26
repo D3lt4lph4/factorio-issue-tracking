@@ -1,40 +1,46 @@
 import { describe, expect, it } from "vitest";
+import type { LineFloor } from "../../api/generated/LineFloor";
 import { everyPartFloor } from "./fixtures/everyPartFloor";
+import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
 import { layoutFloor } from "./floorLayout";
 
 describe("layoutFloor with a floor snapshot made from another configuration", () => {
   /** The made-up floor, and the entry of its line `design`, which has two stations, two exits and two parked tanks. */
-  function floorWithDesignLine() {
-    const { floorConfiguration, floorSnapshot } = everyPartFloor({ mainFactory: "withoutOre", columnsDown: false, columnsUp: false });
+  interface FloorWithDesignLine extends FloorConfigurationWithSnapshot {
+    designFloor: LineFloor;
+  }
+
+  function floorWithDesignLine(): FloorWithDesignLine {
+    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = everyPartFloor({ mainFactory: "withoutOre", columnsDown: false, columnsUp: false });
     return { floorConfiguration, floorSnapshot, designFloor: floorSnapshot.line_floors.find(({ key }) => key === "design")! };
   }
 
   it("names the configured line the snapshot does not have", () => {
-    const { floorConfiguration, floorSnapshot } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot }: FloorWithDesignLine = floorWithDesignLine();
     floorSnapshot.line_floors = floorSnapshot.line_floors.filter(({ key }) => key !== "design");
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('the floor snapshot has no entry for the line "design"');
   });
 
   it("names the step of a missing station with its line", () => {
-    const { floorConfiguration, floorSnapshot, designFloor } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot, designFloor }: FloorWithDesignLine = floorWithDesignLine();
     designFloor.station_floors.pop();
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no station "design::1" for the line "design"');
   });
 
   it("names the label of a missing exit with its line", () => {
-    const { floorConfiguration, floorSnapshot, designFloor } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot, designFloor }: FloorWithDesignLine = floorWithDesignLine();
     designFloor.exit_counts.pop();
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no exit "design::exit-1" for the line "design"');
   });
 
   it("names the label of a missing parked tank with its line", () => {
-    const { floorConfiguration, floorSnapshot, designFloor } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot, designFloor }: FloorWithDesignLine = floorWithDesignLine();
     designFloor.parked_tank_floors.pop();
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no parked tank "design::parked-1" for the line "design"');
   });
 
   it("names the label of a missing storage with its line", () => {
-    const { floorConfiguration, floorSnapshot } = floorWithDesignLine();
+    const { floorConfiguration, floorSnapshot }: FloorWithDesignLine = floorWithDesignLine();
     floorSnapshot.line_floors.find(({ key }) => key === "support")!.storage_floor = null;
     expect(() => layoutFloor(floorConfiguration, floorSnapshot)).toThrow('no storage "support::backlog" for the line "support"');
   });

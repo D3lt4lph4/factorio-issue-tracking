@@ -8,7 +8,7 @@ import { TILE } from "./floorPalette";
 import { GAP_BESIDE_COLUMN_EDGE } from "./nameText";
 
 /** From the edge of the belt to the name. */
-const NAME_GAP_BESIDE_BELT = 6;
+const NAME_GAP_BESIDE_BELT: number = 6;
 
 /** Writes `name` in `nameText`, which is positioned from the top left corner of the named part, `partRect`, with its bottom at `nameBottomY`. */
 export function writeNameBesideBelt({ nameText, name, partRect, columnLayout, nameBottomY }: {
@@ -18,8 +18,8 @@ export function writeNameBesideBelt({ nameText, name, partRect, columnLayout, na
   columnLayout: ColumnLayout;
   nameBottomY: number;
 }): void {
-  const nameX = (columnLayout.x + BELT_WIDTH / 2 - partRect.x) * TILE + NAME_GAP_BESIDE_BELT;
-  const columnRightX = (columnLayout.right - partRect.x) * TILE;
+  const nameX: number = (columnLayout.x + BELT_WIDTH / 2 - partRect.x) * TILE + NAME_GAP_BESIDE_BELT;
+  const columnRightX: number = (columnLayout.right - partRect.x) * TILE;
   fitName({ nameText, name, roomWidth: columnRightX - GAP_BESIDE_COLUMN_EDGE - nameX });
   nameText.position.set(nameX, nameBottomY);
 }

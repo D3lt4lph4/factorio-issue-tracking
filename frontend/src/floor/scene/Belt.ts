@@ -5,56 +5,56 @@ import type { BeltState } from "../../api/generated/BeltState";
 import type { BeltLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
-import { beltColour, hazardColour, TILE, textColour } from "./floorPalette";
+import { type BeltColours, beltColour, hazardColour, TILE, textColour } from "./floorPalette";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
 /** Tiles per second. */
-export const BELT_SPEED = 0.7;
+export const BELT_SPEED: number = 0.7;
 /** Height of a rail, in pixels of a tile. */
-export const RAIL_THICKNESS = 6;
-export const SLATS_PER_TILE = 4;
+export const RAIL_THICKNESS: number = 6;
+export const SLATS_PER_TILE: number = 4;
 
-const TEXTURE_PIXELS_PER_WORLD_PIXEL = 3;
+const TEXTURE_PIXELS_PER_WORLD_PIXEL: number = 3;
 /** Between the seam behind a slat and the slat. */
-const SLAT_GAP = 1;
-const SEAM_THICKNESS = 1.5;
+const SLAT_GAP: number = 1;
+const SEAM_THICKNESS: number = 1.5;
 
 /** A rail has a light top edge and a dark lip towards the surface; the ends of the rollers show along it. */
-export const RAIL_LIGHT_EDGE_THICKNESS = 1.2;
-const RAIL_DARK_LIP_THICKNESS = 1.2;
-const ROLLER_RADIUS = 1.4;
+export const RAIL_LIGHT_EDGE_THICKNESS: number = 1.2;
+const RAIL_DARK_LIP_THICKNESS: number = 1.2;
+const ROLLER_RADIUS: number = 1.4;
 
 /** The chevron, in shares of a tile. */
-const CHEVRON_BACK_X_SHARE = 0.36;
-const CHEVRON_TIP_X_SHARE = 0.56;
-const CHEVRON_TOP_Y_SHARE = 0.34;
-const CHEVRON_TIP_Y_SHARE = 0.5;
-const CHEVRON_BOTTOM_Y_SHARE = 0.66;
-const CHEVRON_THICKNESS = 3.2;
+const CHEVRON_BACK_X_SHARE: number = 0.36;
+const CHEVRON_TIP_X_SHARE: number = 0.56;
+const CHEVRON_TOP_Y_SHARE: number = 0.34;
+const CHEVRON_TIP_Y_SHARE: number = 0.5;
+const CHEVRON_BOTTOM_Y_SHARE: number = 0.66;
+const CHEVRON_THICKNESS: number = 3.2;
 
-const EDGE_COLOUR = 0x000000;
-const EDGE_THICKNESS = 1;
-const EDGE_OPACITY = 0.5;
+const EDGE_COLOUR: number = 0x000000;
+const EDGE_THICKNESS: number = 1;
+const EDGE_OPACITY: number = 0.5;
 
-const STOP_BAR_WIDTH = 4;
-const STOP_BAR_GAP_AT_BELT_EDGE = 2;
-const HAZARD_STRIPE_HEIGHT = 3;
+const STOP_BAR_WIDTH: number = 4;
+const STOP_BAR_GAP_AT_BELT_EDGE: number = 2;
+const HAZARD_STRIPE_HEIGHT: number = 3;
 /** From the top of one hazard stripe to the top of the next. */
-const HAZARD_STRIPE_PITCH = 6;
+const HAZARD_STRIPE_PITCH: number = 6;
 
-const OVERFLOW_FONT_SIZE = 13;
+const OVERFLOW_FONT_SIZE: number = 13;
 
 export type BeltTextures = Record<BeltState, Texture>;
 
 /** One tile of belt surface, pointing east. Made once per scene and shared by all belts and junctions. */
 export function createBeltTextures(renderer: Renderer): BeltTextures {
   const make = (beltState: BeltState): Texture => {
-    const colour = beltColour[beltState];
-    const g = new Graphics();
+    const colour: BeltColours = beltColour[beltState];
+    const g: Graphics = new Graphics();
     g.rect(0, 0, TILE, TILE).fill(colour.surface);
-    const pitch = TILE / SLATS_PER_TILE;
-    for (let slatIndex = 0; slatIndex < SLATS_PER_TILE; slatIndex += 1) {
-      const x = slatIndex * pitch;
+    const pitch: number = TILE / SLATS_PER_TILE;
+    for (let slatIndex: number = 0; slatIndex < SLATS_PER_TILE; slatIndex += 1) {
+      const x: number = slatIndex * pitch;
       g.rect(x + SLAT_GAP, RAIL_THICKNESS, pitch - (SLAT_GAP + SEAM_THICKNESS), TILE - 2 * RAIL_THICKNESS).fill(colour.slat);
       g.rect(x + pitch - SEAM_THICKNESS, RAIL_THICKNESS, SEAM_THICKNESS, TILE - 2 * RAIL_THICKNESS).fill(colour.seam);
     }
@@ -62,7 +62,7 @@ export function createBeltTextures(renderer: Renderer): BeltTextures {
       g.rect(0, top, TILE, RAIL_THICKNESS).fill(colour.rail);
       g.rect(0, top, TILE, RAIL_LIGHT_EDGE_THICKNESS).fill(colour.railLight);
       g.rect(0, top === 0 ? RAIL_THICKNESS - RAIL_DARK_LIP_THICKNESS : top, TILE, RAIL_DARK_LIP_THICKNESS).fill(colour.railDark);
-      for (let rollerIndex = 0; rollerIndex < SLATS_PER_TILE; rollerIndex += 1) {
+      for (let rollerIndex: number = 0; rollerIndex < SLATS_PER_TILE; rollerIndex += 1) {
         g.circle(rollerIndex * pitch + pitch / 2, top + RAIL_THICKNESS / 2, ROLLER_RADIUS).fill(colour.roller);
       }
     }
@@ -71,7 +71,7 @@ export function createBeltTextures(renderer: Renderer): BeltTextures {
       .lineTo(TILE * CHEVRON_TIP_X_SHARE, TILE * CHEVRON_TIP_Y_SHARE)
       .lineTo(TILE * CHEVRON_BACK_X_SHARE, TILE * CHEVRON_BOTTOM_Y_SHARE)
       .stroke({ width: CHEVRON_THICKNESS, color: colour.chevron, cap: "round", join: "round" });
-    const texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, TILE, TILE), resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL });
+    const texture: Texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, TILE, TILE), resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL });
     g.destroy();
     return texture;
   };
@@ -80,10 +80,10 @@ export function createBeltTextures(renderer: Renderer): BeltTextures {
 
 export class Belt extends Container {
   private readonly surface: TilingSprite;
-  private readonly edge = new Graphics();
-  private readonly stopBar = new Graphics();
+  private readonly edge: Graphics = new Graphics();
+  private readonly stopBar: Graphics = new Graphics();
   private overflowText: Text | null = null;
-  private moving = false;
+  private moving: boolean = false;
 
   constructor(beltLayout: BeltLayout, private readonly beltTextures: BeltTextures) {
     super();
@@ -93,9 +93,9 @@ export class Belt extends Container {
   }
 
   update(beltLayout: BeltLayout): void {
-    const { rect, flow, state } = beltLayout;
+    const { rect, flow, state }: BeltLayout = beltLayout;
     this.moving = state === "moving";
-    const length = (flow === "east" ? rect.w : rect.h) * TILE;
+    const length: number = (flow === "east" ? rect.w : rect.h) * TILE;
     this.surface.texture = this.beltTextures[state];
     this.surface.width = length;
     this.surface.height = TILE;
@@ -115,9 +115,9 @@ export class Belt extends Container {
     // A stopped belt into a station: hazard bar across its end, where the pile presses against the station.
     this.stopBar.clear();
     if (!this.moving && beltLayout.stepLabel !== null) {
-      const x = length - STOP_BAR_WIDTH;
+      const x: number = length - STOP_BAR_WIDTH;
       this.stopBar.rect(x, STOP_BAR_GAP_AT_BELT_EDGE, STOP_BAR_WIDTH, TILE - 2 * STOP_BAR_GAP_AT_BELT_EDGE).fill(hazardColour.dark);
-      for (let y = STOP_BAR_GAP_AT_BELT_EDGE; y < TILE - STOP_BAR_GAP_AT_BELT_EDGE; y += HAZARD_STRIPE_PITCH) {
+      for (let y: number = STOP_BAR_GAP_AT_BELT_EDGE; y < TILE - STOP_BAR_GAP_AT_BELT_EDGE; y += HAZARD_STRIPE_PITCH) {
         this.stopBar.rect(x, y, STOP_BAR_WIDTH, HAZARD_STRIPE_HEIGHT).fill(hazardColour.stripe);
       }
     }

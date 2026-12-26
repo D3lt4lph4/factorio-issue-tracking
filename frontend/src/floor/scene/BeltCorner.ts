@@ -1,36 +1,37 @@
 // A belt corner: the quarter turn where a feeder's row turns onto the belt collecting into a merger. Its slats sweep round the turn while the belt moves.
 import { Container, Graphics } from "pixi.js";
 import type { BeltJunctionLayout } from "../layout/feederLayout";
+import type { Point } from "../layout/geometry";
 import { BELT_SPEED, RAIL_LIGHT_EDGE_THICKNESS, RAIL_THICKNESS, SLATS_PER_TILE } from "./Belt";
-import { beltColour, machineColour, maskColour, TILE } from "./floorPalette";
+import { type BeltColours, beltColour, machineColour, maskColour, TILE } from "./floorPalette";
 import { MILLISECONDS_PER_SECOND } from "./timeUnits";
 
-const QUARTER_TURN_ANGLE = Math.PI / 2;
+const QUARTER_TURN_ANGLE: number = Math.PI / 2;
 
 /** Angle between two slats, measured on the turn's centre line. */
-const SLAT_ANGLE = TILE / SLATS_PER_TILE / (TILE / 2);
-const SLAT_SEAM_THICKNESS = 1.6;
+const SLAT_ANGLE: number = TILE / SLATS_PER_TILE / (TILE / 2);
+const SLAT_SEAM_THICKNESS: number = 1.6;
 
 /** The rail on the inside of the turn is a quarter disc in the corner; this is its radius for a rail 1 thick. */
-const INNER_RAIL_RADIUS_RATIO = 1.6;
+const INNER_RAIL_RADIUS_RATIO: number = 1.6;
 /** The dark pin in the corner the belt turns around. */
-const PIN_INSET_WIDTH = 2;
-const PIN_RADIUS = 2;
+const PIN_INSET_WIDTH: number = 2;
+const PIN_RADIUS: number = 2;
 
 /** A curved arrow on the centre line, pointing round the turn: it starts this far into the turn and ends this far past its middle. */
-const ARROW_START_ANGLE = 0.35;
-const ARROW_TIP_ANGLE_PAST_MIDDLE = 0.25;
-const ARROW_THICKNESS = 2.4;
+const ARROW_START_ANGLE: number = 0.35;
+const ARROW_TIP_ANGLE_PAST_MIDDLE: number = 0.25;
+const ARROW_THICKNESS: number = 2.4;
 /** From the arrow's tip to the end of each of the two strokes of its head: far along one axis, near along the other. */
-const ARROWHEAD_FAR_OFFSET = 6;
-const ARROWHEAD_NEAR_OFFSET = 1;
+const ARROWHEAD_FAR_OFFSET: number = 6;
+const ARROWHEAD_NEAR_OFFSET: number = 1;
 
 export class BeltCorner extends Container {
-  private readonly frame = new Graphics();
-  private readonly slats = new Graphics();
-  private readonly slatMask = new Graphics();
-  private readonly rails = new Graphics();
-  private moving = false;
+  private readonly frame: Graphics = new Graphics();
+  private readonly slats: Graphics = new Graphics();
+  private readonly slatMask: Graphics = new Graphics();
+  private readonly rails: Graphics = new Graphics();
+  private moving: boolean = false;
 
   constructor(beltJunctionLayout: BeltJunctionLayout) {
     super();
@@ -42,9 +43,9 @@ export class BeltCorner extends Container {
   }
 
   update(beltJunctionLayout: BeltJunctionLayout): void {
-    const colour = beltColour[beltJunctionLayout.state];
+    const colour: BeltColours = beltColour[beltJunctionLayout.state];
     this.moving = beltJunctionLayout.state === "moving";
-    const { rect } = beltJunctionLayout;
+    const { rect }: BeltJunctionLayout = beltJunctionLayout;
     if (beltJunctionLayout.turn === "south") {
       this.position.set(rect.x * TILE, rect.y * TILE);
       this.scale.set(1, 1);
@@ -59,9 +60,9 @@ export class BeltCorner extends Container {
 
     this.slatMask.clear().moveTo(0, TILE).arc(0, TILE, TILE - RAIL_THICKNESS, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(maskColour);
     this.slats.clear();
-    for (let angle = 0; angle < Math.PI * 2; angle += SLAT_ANGLE) {
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
+    for (let angle: number = 0; angle < Math.PI * 2; angle += SLAT_ANGLE) {
+      const cos: number = Math.cos(angle);
+      const sin: number = Math.sin(angle);
       this.slats.moveTo(cos * RAIL_THICKNESS * INNER_RAIL_RADIUS_RATIO, sin * RAIL_THICKNESS * INNER_RAIL_RADIUS_RATIO).lineTo(cos * TILE, sin * TILE);
     }
     this.slats.stroke({ width: SLAT_SEAM_THICKNESS, color: colour.seam });
@@ -71,10 +72,10 @@ export class BeltCorner extends Container {
     this.rails.arc(0, TILE, TILE - RAIL_LIGHT_EDGE_THICKNESS / 2, -QUARTER_TURN_ANGLE, 0).stroke({ width: RAIL_LIGHT_EDGE_THICKNESS, color: colour.railLight });
     this.rails.moveTo(0, TILE).arc(0, TILE, RAIL_THICKNESS * INNER_RAIL_RADIUS_RATIO, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(colour.rail);
     this.rails.circle(PIN_INSET_WIDTH, TILE - PIN_INSET_WIDTH, PIN_RADIUS).fill(colour.railDark);
-    const radius = TILE / 2;
-    const tipAngle = -QUARTER_TURN_ANGLE / 2 + ARROW_TIP_ANGLE_PAST_MIDDLE;
+    const radius: number = TILE / 2;
+    const tipAngle: number = -QUARTER_TURN_ANGLE / 2 + ARROW_TIP_ANGLE_PAST_MIDDLE;
     this.rails.arc(0, TILE, radius, -QUARTER_TURN_ANGLE + ARROW_START_ANGLE, tipAngle).stroke({ width: ARROW_THICKNESS, color: colour.chevron, cap: "round" });
-    const tip = { x: Math.cos(tipAngle) * radius, y: TILE + Math.sin(tipAngle) * radius };
+    const tip: Point = { x: Math.cos(tipAngle) * radius, y: TILE + Math.sin(tipAngle) * radius };
     this.rails
       .moveTo(tip.x - ARROWHEAD_FAR_OFFSET, tip.y - ARROWHEAD_NEAR_OFFSET)
       .lineTo(tip.x, tip.y)

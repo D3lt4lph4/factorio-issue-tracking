@@ -2,48 +2,53 @@
 import { Container, Graphics } from "pixi.js";
 import { highlightColour, machineColour, stateColour } from "./floorPalette";
 
-const UNLIT_DOME_COLOUR = 0x6e1e17;
+const UNLIT_DOME_COLOUR: number = 0x6e1e17;
 
-const GLOW_CENTRE_Y = -1;
+const GLOW_CENTRE_Y: number = -1;
+interface GlowDisc {
+  radius: number;
+  opacity: number;
+}
+
 /** Laid over each other, so the glow fades outwards. */
-const GLOW_DISCS = [
+const GLOW_DISCS: GlowDisc[] = [
   { radius: 20, opacity: 0.12 },
   { radius: 14, opacity: 0.18 },
   { radius: 9, opacity: 0.3 },
 ];
 
-const BASE_TOP = 1;
-const BASE_WIDTH = 18;
-const BASE_HEIGHT = 6;
-const BASE_CORNER_RADIUS = 2;
+const BASE_TOP: number = 1;
+const BASE_WIDTH: number = 18;
+const BASE_HEIGHT: number = 6;
+const BASE_CORNER_RADIUS: number = 2;
 
 /** The flat side of the half circles of the dome and of the lens in it. */
-const DOME_BOTTOM = 2;
-const DOME_RADIUS = 7;
-const DOME_EDGE_THICKNESS = 1.4;
-const LENS_RADIUS = 5.6;
-const LENS_HIGHLIGHT_X = -2;
-const LENS_HIGHLIGHT_Y = -1;
-const LENS_HIGHLIGHT_RADIUS = 1.7;
-const LENS_HIGHLIGHT_OPACITY = 0.75;
+const DOME_BOTTOM: number = 2;
+const DOME_RADIUS: number = 7;
+const DOME_EDGE_THICKNESS: number = 1.4;
+const LENS_RADIUS: number = 5.6;
+const LENS_HIGHLIGHT_X: number = -2;
+const LENS_HIGHLIGHT_Y: number = -1;
+const LENS_HIGHLIGHT_RADIUS: number = 1.7;
+const LENS_HIGHLIGHT_OPACITY: number = 0.75;
 
-const FLASHES_PER_SECOND = 1.1;
+const FLASHES_PER_SECOND: number = 1.1;
 /** A `GAIN` is what the height of a flash adds to the look between two flashes. */
-const GLOW_OPACITY_BETWEEN_FLASHES = 0.15;
-const GLOW_OPACITY_GAIN = 0.85;
-const GLOW_SCALE_BETWEEN_FLASHES = 0.8;
-const GLOW_SCALE_GAIN = 0.35;
-const LENS_OPACITY_BETWEEN_FLASHES = 0.55;
-const LENS_OPACITY_GAIN = 0.45;
+const GLOW_OPACITY_BETWEEN_FLASHES: number = 0.15;
+const GLOW_OPACITY_GAIN: number = 0.85;
+const GLOW_SCALE_BETWEEN_FLASHES: number = 0.8;
+const GLOW_SCALE_GAIN: number = 0.35;
+const LENS_OPACITY_BETWEEN_FLASHES: number = 0.55;
+const LENS_OPACITY_GAIN: number = 0.45;
 
 export class Beacon extends Container {
-  private readonly glow = new Graphics();
-  private readonly dome = new Graphics();
-  private readonly lens = new Graphics();
+  private readonly glow: Graphics = new Graphics();
+  private readonly dome: Graphics = new Graphics();
+  private readonly lens: Graphics = new Graphics();
 
   constructor() {
     super();
-    const redColour = stateColour.bottleneck;
+    const redColour: number = stateColour.bottleneck;
     for (const { radius, opacity } of GLOW_DISCS) {
       this.glow.circle(0, GLOW_CENTRE_Y, radius).fill({ color: redColour, alpha: opacity });
     }
@@ -60,8 +65,8 @@ export class Beacon extends Container {
   }
 
   animate(seconds: number): void {
-    const waveLevel = Math.max(0, Math.sin(seconds * FLASHES_PER_SECOND * Math.PI * 2));
-    const flashLevel = waveLevel * waveLevel * waveLevel;
+    const waveLevel: number = Math.max(0, Math.sin(seconds * FLASHES_PER_SECOND * Math.PI * 2));
+    const flashLevel: number = waveLevel * waveLevel * waveLevel;
     this.glow.alpha = GLOW_OPACITY_BETWEEN_FLASHES + GLOW_OPACITY_GAIN * flashLevel;
     this.glow.scale.set(GLOW_SCALE_BETWEEN_FLASHES + GLOW_SCALE_GAIN * flashLevel);
     this.lens.alpha = LENS_OPACITY_BETWEEN_FLASHES + LENS_OPACITY_GAIN * flashLevel;

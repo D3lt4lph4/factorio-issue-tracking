@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { withMovedPart } from "./movedPart";
 
-const stepNames = ["Doing", "Review", "Test"];
+const stepNames: string[] = ["Doing", "Review", "Test"];
 
 it("moves a thing down to the position of the next", () => {
   expect(withMovedPart(stepNames, { movedIndex: 0, takenIndex: 1 })).toEqual(["Review", "Doing", "Test"]);

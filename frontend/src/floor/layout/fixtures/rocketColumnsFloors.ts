@@ -25,7 +25,7 @@ export function rocketColumnAloneFloor(columnFlow: "down" | "up"): FloorConfigur
 
 /** In a group a rocket between two trains, then two rockets as close as columns stand; outside it a last rocket. */
 function rocketAndTrainColumnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
-  const keyOf = (name: string) => `${name}-${columnFlow}`;
+  const keyOf = (name: string): string => `${name}-${columnFlow}`;
   return [
     { key: keyOf("support"), steps: [{ places: 2, workItemCount: 3 }], column: columnFlow, group: "From clients", loadingCount: 6 },
     { ...urgentColumn(columnFlow), group: "From clients" },

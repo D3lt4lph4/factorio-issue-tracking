@@ -3,11 +3,11 @@ import type { Rocket } from "../api/generated/Rocket";
 import type { Silo } from "../api/generated/Silo";
 import { writtenDay } from "../writtenDay";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "19 Dec" from a date or an instant written `2026-12-19…`; the day is the one written, not converted to a time zone. */
 export function dayAndMonth(date: string): string {
-  const [, month, day] = writtenDay(date).split("-");
+  const [, month, day]: string[] = writtenDay(date).split("-");
   return `${Number(day)} ${MONTHS[Number(month) - 1]}`;
 }
 
@@ -33,6 +33,6 @@ export function launchName(rocket: Rocket, verb: string): string {
  * One line per launched rocket, in the order of the silo (the most recent first): "Launched 21 Nov: 141";
  * `verb` is what a train does instead ("Departed").
  */
-export function launchLines(silo: Silo, verb = "Launched"): string[] {
+export function launchLines(silo: Silo, verb: string = "Launched"): string[] {
   return silo.launched_rockets.map((rocket) => `${launchName(rocket, verb)}: ${rocket.work_item_count}`);
 }

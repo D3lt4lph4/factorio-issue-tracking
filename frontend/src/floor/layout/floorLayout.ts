@@ -4,17 +4,17 @@ import type { FloorConfiguration } from "../../api/generated/FloorConfiguration"
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { OrePatch } from "../../api/generated/OrePatch";
 import { type ColumnFactoryContentLayout, type GroupLayout, layColumnFactory } from "./factory/columnFactoryLayout";
-import { type FormedFactory, formFactories } from "./factory/factoryFormation";
+import { type FormedColumnFactory, type FormedFactory, type FormedRowFactory, formFactories } from "./factory/factoryFormation";
 import { type FactoryLayout, type MeasuredFactory, measureFactory } from "./factory/factoryLayout";
 import { layRowFactory, type RowFactoryContentLayout } from "./factory/rowFactoryLayout";
-import type { BeltJunctionLayout, FedLineLayout, MergerLayout } from "./feederLayout";
+import type { BeltJunctionLayout, FedLineLayout, MergerLayout, MergingLayout } from "./feederLayout";
 import { RAIL_WIDTH } from "./floorMeasures";
 import type { Point, Rect } from "./geometry";
 import type {
   BeltLayout,
   ChestLayout,
   ColumnLayout,
-  WorkItemLayout,
+  LineLayout,
   LineNameLayout,
   ParkedTankLayout,
   RowLayout,
@@ -22,11 +22,12 @@ import type {
   SpillLayout,
   StationLayout,
   StorageLayout,
+  WorkItemLayout,
 } from "./line/lineLayout";
 import { lineTree } from "./lineTree";
 import { linesWithFloor } from "./lineWithFloor";
 import type { OreLayout } from "./oreLayout";
-import { layTracks } from "./track/laidTracks";
+import { type LaidTracks, layTracks } from "./track/laidTracks";
 import { linkedFactoryPairs } from "./track/linkedFactoryPairs";
 import { routeTracks } from "./track/routeChoice";
 import { layYardPlatforms, type YardPlatformLayout, type TrackLayout } from "./track/trackLayout";
@@ -65,10 +66,10 @@ export interface FloorLayout {
 
 /** The factories stand in their zones, linked into one chain by closed tracks. */
 export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
-  const formedFactories = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
-  const linkedFactoryKeyPairs = linkedFactoryPairs(formedFactories).map(([factory, nextFactory]): [string, string] => [factory.factoryKey, nextFactory.factoryKey]);
-  const measuredFactories = measureFactories(formedFactories, { linkedFactoryKeyPairs, orePatches: floorSnapshot.ore_patches });
-  const { zoneGrid, trackLayouts } = layTracks(routeTracks(measuredFactories, linkedFactoryKeyPairs), measuredFactories);
+  const formedFactories: FormedFactory[] = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
+  const linkedFactoryKeyPairs: [string, string][] = linkedFactoryPairs(formedFactories).map(([factory, nextFactory]): [string, string] => [factory.factoryKey, nextFactory.factoryKey]);
+  const measuredFactories: MeasuredFactory[] = measureFactories(formedFactories, { linkedFactoryKeyPairs, orePatches: floorSnapshot.ore_patches });
+  const { zoneGrid, trackLayouts }: LaidTracks = layTracks(routeTracks(measuredFactories, linkedFactoryKeyPairs), measuredFactories);
   return joinFactories({
     laidFactories: measuredFactories.map((measuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
     trackLayouts,
@@ -82,7 +83,7 @@ function measureFactories(
   { linkedFactoryKeyPairs, orePatches }: { linkedFactoryKeyPairs: [string, string][]; orePatches: OrePatch[] },
 ): MeasuredFactory[] {
   return formedFactories.map((formedFactory) => {
-    const trackCount = linkedFactoryKeyPairs.filter((linkedFactoryKeys) => linkedFactoryKeys.includes(formedFactory.factoryKey)).length;
+    const trackCount: number = linkedFactoryKeyPairs.filter((linkedFactoryKeys) => linkedFactoryKeys.includes(formedFactory.factoryKey)).length;
     return measureFactory(formedFactory, { orePatches, trackCount });
   });
 }
@@ -91,14 +92,14 @@ function measureFactories(
 type LaidFactory = { factoryLayout: FactoryLayout } & RowFactoryContentLayout & Pick<ColumnFactoryContentLayout, "groupLayouts">;
 
 function layFactory(measuredFactory: MeasuredFactory, topLeftPoint: Point): LaidFactory {
-  const { factoryKey, size } = measuredFactory;
-  const rect = { x: topLeftPoint.x, y: topLeftPoint.y, w: size.width, h: size.height };
+  const { factoryKey, size }: MeasuredFactory = measuredFactory;
+  const rect: Rect = { x: topLeftPoint.x, y: topLeftPoint.y, w: size.width, h: size.height };
   if (measuredFactory.kind === "rows") {
-    const { lineKeys } = measuredFactory.formedRowFactory;
+    const { lineKeys }: FormedRowFactory = measuredFactory.formedRowFactory;
     return { factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys }, ...layRowFactory(measuredFactory, topLeftPoint), groupLayouts: [] };
   }
-  const { lineKeys } = measuredFactory.formedColumnFactory;
-  const { lineLayouts, groupLayouts } = layColumnFactory(measuredFactory, topLeftPoint);
+  const { lineKeys }: FormedColumnFactory = measuredFactory.formedColumnFactory;
+  const { lineLayouts, groupLayouts }: ColumnFactoryContentLayout = layColumnFactory(measuredFactory, topLeftPoint);
   return {
     factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys },
     // Nothing feeds a column.
@@ -116,10 +117,10 @@ interface FloorParts {
 }
 
 function joinFactories({ laidFactories, trackLayouts, yardPlatformLayouts }: FloorParts): FloorLayout {
-  const factoryLayouts = laidFactories.map(({ factoryLayout }) => factoryLayout);
+  const factoryLayouts: FactoryLayout[] = laidFactories.map(({ factoryLayout }) => factoryLayout);
   const fedLineLayouts: FedLineLayout[] = laidFactories.flatMap((laidFactory) => laidFactory.fedLineLayouts);
-  const lineLayouts = fedLineLayouts.map(({ lineLayout }) => lineLayout);
-  const mergingLayouts = fedLineLayouts.flatMap(({ mergingLayout }) => mergingLayout ?? []);
+  const lineLayouts: LineLayout[] = fedLineLayouts.map(({ lineLayout }) => lineLayout);
+  const mergingLayouts: MergingLayout[] = fedLineLayouts.flatMap(({ mergingLayout }) => mergingLayout ?? []);
   return {
     width: Math.max(...factoryLayouts.map(({ rect }) => rect.x + rect.w)),
     height: Math.max(...factoryLayouts.map(({ rect }) => rect.y + rect.h)),
@@ -148,15 +149,15 @@ function joinFactories({ laidFactories, trackLayouts, yardPlatformLayouts }: Flo
 
 /** The smallest rectangle around the factories and the ground of the tracks. */
 function groundBounds(factoryLayouts: FactoryLayout[], trackLayouts: TrackLayout[]): Rect {
-  const groundRects = [
+  const groundRects: Rect[] = [
     ...factoryLayouts.map(({ rect }) => rect),
     ...trackLayouts.flatMap(({ corners }) =>
       corners.map(({ x, y }) => ({ x: x - RAIL_WIDTH / 2, y: y - RAIL_WIDTH / 2, w: RAIL_WIDTH, h: RAIL_WIDTH })),
     ),
   ];
-  const leftX = Math.min(...groundRects.map(({ x }) => x));
-  const topY = Math.min(...groundRects.map(({ y }) => y));
-  const rightX = Math.max(...groundRects.map(({ x, w }) => x + w));
-  const bottomY = Math.max(...groundRects.map(({ y, h }) => y + h));
+  const leftX: number = Math.min(...groundRects.map(({ x }) => x));
+  const topY: number = Math.min(...groundRects.map(({ y }) => y));
+  const rightX: number = Math.max(...groundRects.map(({ x, w }) => x + w));
+  const bottomY: number = Math.max(...groundRects.map(({ y, h }) => y + h));
   return { x: leftX, y: topY, w: rightX - leftX, h: bottomY - topY };
 }

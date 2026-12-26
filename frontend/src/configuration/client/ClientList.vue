@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The clients a line can be only for, in the order in which a work item is given to one.
-import { computed } from "vue";
+import { type ComputedRef, computed } from "vue";
 import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloorConfiguration";
 import { editedWrittenFloorConfiguration } from "../editedConfiguration";
 import PathListField from "../field/PathListField.vue";
@@ -17,12 +17,15 @@ import PlaceFaults from "../place/PlaceFaults.vue";
 import { withRenamedClient } from "./renamedClient";
 import { shownClientName } from "./shownClientName";
 
-const props = defineProps<{ writtenFloorConfiguration: WrittenFloorConfiguration }>();
+interface ClientListProps {
+  writtenFloorConfiguration: WrittenFloorConfiguration;
+}
+const props: Readonly<ClientListProps> = defineProps<ClientListProps>();
 
-const clientKeys = computed(() => Object.keys(props.writtenFloorConfiguration.clients));
+const clientKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.clients));
 
 function refusalOfClientKey(typedKey: string, earlierKey: string): string | null {
-  const otherClientKeys = clientKeys.value.filter((clientKey) => clientKey !== earlierKey);
+  const otherClientKeys: string[] = clientKeys.value.filter((clientKey) => clientKey !== earlierKey);
   return keyRefusal(typedKey, otherClientKeys);
 }
 
