@@ -1,3 +1,4 @@
+use reqwest::header::HeaderValue;
 use std::time::Duration;
 
 use reqwest::header::RETRY_AFTER;
@@ -30,10 +31,10 @@ impl GitlabClient {
         query: &[(&str, String)],
         resource_read: &str,
     ) -> Result<Response, GitlabError> {
-        let mut retry_count = 0;
+        let mut retry_count: u32 = 0;
         loop {
-            let response = self.send_once(path, query, resource_read).await?;
-            let status = response.status();
+            let response: Response = self.send_once(path, query, resource_read).await?;
+            let status: StatusCode = response.status();
             if status.is_success() {
                 return Ok(response);
             }
@@ -42,7 +43,7 @@ impl GitlabClient {
                 return Err(error_of_status(status, resource_read));
             }
             retry_count += 1;
-            let retry_wait = self.wait_before_retry(&response, resource_read);
+            let retry_wait: Duration = self.wait_before_retry(&response, resource_read);
             tracing::warn!(
                 "GitLab answered 429 (too many requests) while reading {resource_read}: retry {retry_count} of {MAX_RETRY_COUNT} in {} s",
                 retry_wait.as_secs()
@@ -77,11 +78,11 @@ impl GitlabClient {
 
     /// The wait `Retry-After` asks for, up to the longest the client accepts.
     fn wait_before_retry(&self, response: &Response, resource_read: &str) -> Duration {
-        let retry_after = response.headers().get(RETRY_AFTER);
-        let seconds_asked = retry_after
+        let retry_after: Option<&HeaderValue> = response.headers().get(RETRY_AFTER);
+        let seconds_asked: Option<u64> = retry_after
             .and_then(|header_value| header_value.to_str().ok())
             .and_then(|header_text| header_text.trim().parse::<u64>().ok());
-        let Some(seconds) = seconds_asked else {
+        let Some(seconds): Option<u64> = seconds_asked else {
             tracing::warn!(
                 "GitLab's 429 while reading {resource_read} names no readable wait (Retry-After: {retry_after:?})"
             );
@@ -94,7 +95,7 @@ impl GitlabClient {
 /// Writes the refusal to the log with GitLab's own explanation. A body of another shape (a proxy's page, for example)
 /// is not written: it could hold private text.
 async fn log_refusal(response: Response, resource_read: &str) {
-    let status = response.status();
+    let status: StatusCode = response.status();
     let refusal_json: RefusalJson = response.json().await.unwrap_or_default();
     let explanation: String = [
         refusal_json.message,
@@ -118,7 +119,7 @@ async fn log_refusal(response: Response, resource_read: &str) {
 }
 
 fn error_of_status(status: StatusCode, resource_read: &str) -> GitlabError {
-    let resource_read = resource_read.to_string();
+    let resource_read: String = resource_read.to_string();
     match status {
         StatusCode::TOO_MANY_REQUESTS => GitlabError::RateLimited { resource_read },
         StatusCode::UNAUTHORIZED => GitlabError::Unauthorized { resource_read },

@@ -1,3 +1,4 @@
+use crate::world::feature::Feature;
 use serde_json::{Value, json};
 
 use crate::gitlab_layout::GitlabLayout;
@@ -11,7 +12,7 @@ pub fn listed_epic_json(
     gitlab_layout: &GitlabLayout,
     feature_index: usize,
 ) -> Value {
-    let mut epic_json = epic_json(world, feature_index);
+    let mut epic_json: serde_json::Value = epic_json(world, feature_index);
     epic_json["state"] = json!("opened");
     epic_json["web_url"] = json!(epic_address(gitlab_layout, feature_index));
     epic_json
@@ -23,14 +24,14 @@ pub fn epic_json_in_issue(
     gitlab_layout: &GitlabLayout,
     feature_index: usize,
 ) -> Value {
-    let mut epic_json = epic_json(world, feature_index);
+    let mut epic_json: serde_json::Value = epic_json(world, feature_index);
     epic_json["url"] = json!(epic_address(gitlab_layout, feature_index));
     epic_json
 }
 
 /// What both show.
 fn epic_json(world: &World, feature_index: usize) -> Value {
-    let feature = &world.features[feature_index];
+    let feature: &Feature = &world.features[feature_index];
     json!({
         "id": feature.id,
         "iid": epic_iid(feature_index),
@@ -41,11 +42,11 @@ fn epic_json(world: &World, feature_index: usize) -> Value {
 
 /// The address of the epic, under the first configured group.
 fn epic_address(gitlab_layout: &GitlabLayout, feature_index: usize) -> String {
-    let group_path = gitlab_layout
+    let group_path: &str = gitlab_layout
         .group_paths
         .first()
         .map_or("group", String::as_str);
-    let epic_iid = epic_iid(feature_index);
+    let epic_iid: usize = epic_iid(feature_index);
     format!("{WEB_ADDRESS}/groups/{group_path}/-/epics/{epic_iid}")
 }
 

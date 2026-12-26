@@ -99,14 +99,15 @@ fn factory_in_zone(factory_name: &str, zone_name: &str, factory_flow: FactoryFlo
 }
 
 pub fn rich_features() -> Vec<Feature> {
-    let feature = |id: i64, title: &str, feature_state: Option<FeatureState>| Feature {
-        id,
-        source_ref: format!("source-{id}"),
-        title: title.to_string(),
-        web_url: feature_state.map(|_| format!("https://gitlab.example/epics/{id}")),
-        state: feature_state,
-        synced_at: now(),
-    };
+    let feature: fn(i64, &str, Option<FeatureState>) -> Feature =
+        |id: i64, title: &str, feature_state: Option<FeatureState>| Feature {
+            id,
+            source_ref: format!("source-{id}"),
+            title: title.to_string(),
+            web_url: feature_state.map(|_| format!("https://gitlab.example/epics/{id}")),
+            state: feature_state,
+            synced_at: now(),
+        };
     vec![
         feature(PORTAL_ID, "Client portal", None),
         feature(BILLING_ID, "Billing", Some(FeatureState::Opened)),

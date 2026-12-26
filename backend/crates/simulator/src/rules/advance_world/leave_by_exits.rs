@@ -15,19 +15,19 @@ pub fn leave_by_exits(world: &mut World, gitlab_layout: &GitlabLayout, now: Date
         if line.exits.is_empty() {
             continue;
         }
-        let one_issue_leaves = world.random.chance(EXIT_CHANCE_PERCENT);
+        let one_issue_leaves: bool = world.random.chance(EXIT_CHANCE_PERCENT);
         if !one_issue_leaves {
             continue;
         }
-        let step_address = StepAddress {
+        let step_address: StepAddress = StepAddress {
             line_index,
             step_index: random_step_index_to_leave_from(&mut world.random, line),
         };
-        let issue_ids_at_step = world.open_issue_ids_at_step(gitlab_layout, step_address);
-        let Some(&issue_id) = issue_ids_at_step.last() else {
+        let issue_ids_at_step: Vec<i64> = world.open_issue_ids_at_step(gitlab_layout, step_address);
+        let Some(&issue_id): Option<&i64> = issue_ids_at_step.last() else {
             continue;
         };
-        let exit_taken = ExitTaken {
+        let exit_taken: ExitTaken<'_> = ExitTaken {
             issue_id,
             left_step: gitlab_layout.step_at(step_address),
             exit: world.random.pick(&line.exits),
@@ -51,8 +51,8 @@ mod tests {
     }
 
     fn issues_that_left() -> Vec<Issue> {
-        let gitlab_layout = example_layout();
-        let mut world = example_world(&gitlab_layout);
+        let gitlab_layout: GitlabLayout = example_layout();
+        let mut world: World = example_world(&gitlab_layout);
         for _ in 0..40 {
             leave_by_exits(&mut world, &gitlab_layout, left_at());
         }

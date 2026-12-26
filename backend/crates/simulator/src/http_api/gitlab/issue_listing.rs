@@ -1,6 +1,8 @@
+use crate::world::World;
 use axum::response::Response;
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
+use std::sync::MutexGuard;
 
 use crate::http_api::gitlab::issue_json::issue_json;
 use crate::http_api::gitlab::page_of_list::{PageQuery, page_of_list};
@@ -25,7 +27,7 @@ pub fn issue_listing(
     issue_list_query: &IssueListQuery,
     is_in_scope: impl Fn(&Issue) -> bool,
 ) -> Response {
-    let updated_after = match &issue_list_query.updated_after {
+    let updated_after: Option<DateTime<Utc>> = match &issue_list_query.updated_after {
         None => None,
         Some(given_text) => match DateTime::parse_from_rfc3339(given_text) {
             Ok(instant) => Some(instant.with_timezone(&Utc)),
@@ -37,8 +39,8 @@ pub fn issue_listing(
             }
         },
     };
-    let world = simulator_state.locked_world();
-    let issues_json = world
+    let world: MutexGuard<'_, World> = simulator_state.locked_world();
+    let issues_json: Vec<serde_json::Value> = world
         .issues
         .iter()
         .filter(|issue| is_in_scope(issue))

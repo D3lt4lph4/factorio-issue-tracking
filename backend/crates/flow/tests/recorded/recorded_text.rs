@@ -8,14 +8,14 @@ const REWRITE_VARIABLE_NAME: &str = "RECORD_SNAPSHOT";
 /// Fails at the first line of `current_text` that differs from the recorded file. Writes the file instead when it is
 /// absent or when `RECORD_SNAPSHOT=1`.
 pub fn assert_matches_recorded_file(recorded_file: &Path, current_text: &str) {
-    let rewrite_requested =
+    let rewrite_requested: bool =
         std::env::var(REWRITE_VARIABLE_NAME).is_ok_and(|variable_text| variable_text == "1");
     if rewrite_requested || !recorded_file.exists() {
         std::fs::write(recorded_file, current_text)
             .unwrap_or_else(|error| panic!("cannot write {}: {error}", recorded_file.display()));
         return;
     }
-    let recorded_text = std::fs::read_to_string(recorded_file)
+    let recorded_text: String = std::fs::read_to_string(recorded_file)
         .unwrap_or_else(|error| panic!("cannot read {}: {error}", recorded_file.display()));
     if recorded_text != current_text {
         panic!(
@@ -32,13 +32,13 @@ fn first_difference(recorded_text: &str, current_text: &str) -> String {
 
     let recorded_lines: Vec<&str> = recorded_text.lines().collect();
     let current_lines: Vec<&str> = current_text.lines().collect();
-    let longest_line_count = recorded_lines.len().max(current_lines.len());
-    let Some(differing_line_index) = (0..longest_line_count)
+    let longest_line_count: usize = recorded_lines.len().max(current_lines.len());
+    let Some(differing_line_index): Option<usize> = (0..longest_line_count)
         .find(|&line_index| recorded_lines.get(line_index) != current_lines.get(line_index))
     else {
         return "only the line endings differ".to_string();
     };
-    let lines_before = &recorded_lines
+    let lines_before: &[&str] = &recorded_lines
         [differing_line_index.saturating_sub(LINE_COUNT_SHOWN_BEFORE)..differing_line_index];
     format!(
         "first difference at line {}:\n{}\n- recorded: {}\n- now:      {}",

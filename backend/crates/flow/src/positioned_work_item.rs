@@ -2,6 +2,8 @@
 
 use chrono::{DateTime, Utc};
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label_change::LabelChange;
+use factory_domain::work_item::WorkItem;
 
 use crate::released::{closed_on_line, released_from_line};
 use crate::spilled::spilled_from_line;
@@ -51,11 +53,12 @@ fn positioned_work_item<'a>(
     work_item_with_history: WorkItemWithHistory<'a>,
     released_since: Option<DateTime<Utc>>,
 ) -> PositionedWorkItem<'a> {
-    let work_item = work_item_with_history.work_item;
-    let label_changes = &work_item_with_history.label_changes;
-    let work_item_position = work_item_position(floor_configuration, work_item, label_changes);
-    let is_stray = is_open(work_item) && work_item_position == WorkItemPosition::OffFloor;
-    let spilled_from_line_index = if is_stray {
+    let work_item: &WorkItem = work_item_with_history.work_item;
+    let label_changes: &Vec<&LabelChange> = &work_item_with_history.label_changes;
+    let work_item_position: WorkItemPosition =
+        work_item_position(floor_configuration, work_item, label_changes);
+    let is_stray: bool = is_open(work_item) && work_item_position == WorkItemPosition::OffFloor;
+    let spilled_from_line_index: Option<usize> = if is_stray {
         spilled_from_line(floor_configuration, work_item)
     } else {
         None

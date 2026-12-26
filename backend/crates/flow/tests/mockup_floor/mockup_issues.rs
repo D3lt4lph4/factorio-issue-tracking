@@ -67,7 +67,8 @@ impl MockupIssue {
 
     /// Gives the merge request added last its reviewer.
     fn reviewed_by(mut self, reviewer: &'static str) -> Self {
-        let last_merge_request = self.mockup_merge_requests.last_mut();
+        let last_merge_request: Option<&mut MockupMergeRequest> =
+            self.mockup_merge_requests.last_mut();
         last_merge_request.unwrap().reviewer = Some(reviewer);
         self
     }

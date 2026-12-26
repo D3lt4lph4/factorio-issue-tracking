@@ -11,12 +11,12 @@ use crate::validated::{Validated, sound_unless};
 pub fn validate_line_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
     // First on its own: a misspelt factory name would also be reported as a factory without a line.
     refuse_unknown_factories(lines, factories)?;
-    let factories_without_line = factories_without_line(lines, factories);
+    let factories_without_line: Vec<PlacedFault> = factories_without_line(lines, factories);
     sound_unless([factories_without_line, feeds_between_factories(lines)].concat())
 }
 
 fn refuse_unknown_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
-    let placed_faults = lines
+    let placed_faults: Vec<PlacedFault> = lines
         .iter()
         .filter(|line| {
             !factories
@@ -50,7 +50,7 @@ fn factories_without_line(lines: &[Line], factories: &[Factory]) -> Vec<PlacedFa
 }
 
 fn feeds_between_factories(lines: &[Line]) -> Vec<PlacedFault> {
-    let mut placed_faults = vec![];
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let LineDestination::Feeds {
             line: target_line_key,
@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn a_line_feeding_a_line_of_its_own_factory_is_accepted() {
-        let lines = [
+        let lines: [Line; 2] = [
             line("spec").in_factory("Main").feeding("dev"),
             line("dev").in_factory("Main"),
         ];
@@ -90,24 +90,24 @@ mod tests {
 
     #[test]
     fn a_line_in_a_factory_that_is_not_listed_is_rejected_naming_both() {
-        let lines = [
+        let lines: [Line; 2] = [
             line("dev").in_factory("Main"),
             line("support").in_factory("Clients"),
         ];
-        let configuration_fault =
+        let configuration_fault: ConfigurationFault =
             validate_line_factories(&lines, &factories_named(&["Main"])).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::LineInUnknownFactory { .. }
         ));
-        let error_message = configuration_fault.to_string();
-        assert!(error_message.contains("`support`") && error_message.contains("`Clients`"));
+        let fault_message: String = configuration_fault.to_string();
+        assert!(fault_message.contains("`support`") && fault_message.contains("`Clients`"));
     }
 
     #[test]
     fn a_factory_without_a_line_is_rejected_naming_it() {
-        let lines = [line("dev").in_factory("Main")];
-        let configuration_fault =
+        let lines: [Line; 1] = [line("dev").in_factory("Main")];
+        let configuration_fault: ConfigurationFault =
             validate_line_factories(&lines, &factories_named(&["Main", "From us"])).only_fault();
         assert!(matches!(
             configuration_fault,
@@ -118,17 +118,17 @@ mod tests {
 
     #[test]
     fn a_line_feeding_a_line_of_another_factory_is_rejected_naming_both_factories() {
-        let lines = [
+        let lines: [Line; 2] = [
             line("spec").in_factory("From us").feeding("dev"),
             line("dev").in_factory("Main"),
         ];
-        let configuration_fault =
+        let configuration_fault: ConfigurationFault =
             validate_line_factories(&lines, &factories_named(&["Main", "From us"])).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::FeedsAnotherFactory { .. }
         ));
-        let error_message = configuration_fault.to_string();
-        assert!(error_message.contains("`Main`") && error_message.contains("`From us`"));
+        let fault_message: String = configuration_fault.to_string();
+        assert!(fault_message.contains("`Main`") && fault_message.contains("`From us`"));
     }
 }

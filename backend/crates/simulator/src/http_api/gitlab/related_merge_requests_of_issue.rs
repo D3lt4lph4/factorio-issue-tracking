@@ -1,6 +1,9 @@
+use crate::world::World;
+use crate::world::issue::Issue;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use serde_json::{Value, json};
+use std::sync::MutexGuard;
 
 use crate::http_api::gitlab::made_up_ids::MADE_UP_REPOSITORY_ID;
 use crate::http_api::gitlab::page_of_list::{PageQuery, page_of_list};
@@ -16,13 +19,13 @@ pub async fn related_merge_requests_of_issue(
     Path((project_path, issue_iid)): Path<(String, i64)>,
     Query(page_query): Query<PageQuery>,
 ) -> Response {
-    let world = simulator_state.locked_world();
-    let Some(issue) = world.issue_in_project(&project_path, issue_iid) else {
+    let world: MutexGuard<'_, World> = simulator_state.locked_world();
+    let Some(issue): Option<&Issue> = world.issue_in_project(&project_path, issue_iid) else {
         return not_found(&format!(
             "listing the merge requests of the issue {project_path}#{issue_iid}: there is no such issue"
         ));
     };
-    let merge_requests_json = world
+    let merge_requests_json: Vec<serde_json::Value> = world
         .merge_requests
         .iter()
         .filter(|merge_request| merge_request.issue_id == issue.id)
@@ -36,7 +39,7 @@ fn merge_request_json(merge_request: &MergeRequest) -> Value {
         iid,
         repository_path,
         ..
-    } = merge_request;
+    }: &MergeRequest = merge_request;
     json!({
         "id": merge_request.id,
         "iid": iid,

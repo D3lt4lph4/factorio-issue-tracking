@@ -42,17 +42,18 @@ struct JourneyStop<'a> {
 impl WorldBeingFilled<'_> {
     /// Creates the issue of a journey, with its label changes dated in the past, and returns its id.
     pub fn add_issue_of_journey(&mut self, journey: &Journey) -> i64 {
-        let line = self.gitlab_layout.line_at(journey.line_index);
-        let mut journey_stops = stops_of_journey(&mut self.world.random, line, journey);
+        let line: &Line = self.gitlab_layout.line_at(journey.line_index);
+        let mut journey_stops: Vec<JourneyStop<'_>> =
+            stops_of_journey(&mut self.world.random, line, journey);
         date_earlier_stops_backwards(&mut journey_stops);
         move_stops_into_history(&mut journey_stops, self.history_window.starts_at);
-        let new_issue_of_line = NewIssueOfLine {
+        let new_issue_of_line: NewIssueOfLine = NewIssueOfLine {
             line_index: journey.line_index,
             feature_index: journey.feature_index,
             is_assigned: journey.last_step_index.is_some(),
             created_at: journey_stops[0].entered_at,
         };
-        let issue_id =
+        let issue_id: i64 =
             create_issue_of_line(&mut self.world, self.gitlab_layout, &new_issue_of_line);
         self.walk_through_stops(issue_id, line, &journey_stops);
         issue_id
@@ -62,11 +63,11 @@ impl WorldBeingFilled<'_> {
     fn walk_through_stops(&mut self, issue_id: i64, line: &Line, journey_stops: &[JourneyStop]) {
         for (stop_index, journey_stop) in journey_stops.iter().enumerate() {
             if stop_index > 0 {
-                let label_before = journey_stops[stop_index - 1].label;
+                let label_before: &Label = journey_stops[stop_index - 1].label;
                 self.world
                     .remove_label(issue_id, label_before, journey_stop.entered_at);
             }
-            let label_added_at =
+            let label_added_at: DateTime<Utc> =
                 journey_stop.entered_at + Duration::seconds(LABEL_ADDED_AFTER_REMOVAL_IN_SECONDS);
             match &line.storage {
                 Some(storage) if stop_index == 0 => {
@@ -86,7 +87,7 @@ fn stops_of_journey<'a>(
     line: &'a Line,
     journey: &Journey,
 ) -> Vec<JourneyStop<'a>> {
-    let mut journey_stops = Vec::new();
+    let mut journey_stops: Vec<JourneyStop<'_>> = Vec::new();
     if let Some(storage) = &line.storage {
         journey_stops.push(JourneyStop {
             label: &storage.label,
@@ -96,7 +97,7 @@ fn stops_of_journey<'a>(
     }
     if let Some(last_step_index) = journey.last_step_index {
         for step in &line.steps[..=last_step_index] {
-            let stay_ratio = random.decimal_number_in(STAY_RATIO_AT_LEFT_STEP);
+            let stay_ratio: f64 = random.decimal_number_in(STAY_RATIO_AT_LEFT_STEP);
             journey_stops.push(JourneyStop {
                 label: &step.label,
                 stay: days(step.expected_days * stay_ratio),
@@ -114,14 +115,14 @@ fn stops_of_journey<'a>(
 /// Each stop but the last was entered its own stay before the next one.
 fn date_earlier_stops_backwards(journey_stops: &mut [JourneyStop]) {
     for stop_index in (0..journey_stops.len() - 1).rev() {
-        let left_at = journey_stops[stop_index + 1].entered_at;
-        let journey_stop = &mut journey_stops[stop_index];
+        let left_at: DateTime<Utc> = journey_stops[stop_index + 1].entered_at;
+        let journey_stop: &mut JourneyStop<'_> = &mut journey_stops[stop_index];
         journey_stop.entered_at = left_at - journey_stop.stay;
     }
 }
 
 fn move_stops_into_history(journey_stops: &mut [JourneyStop], history_starts_at: DateTime<Utc>) {
-    let mut earliest_entered_at = history_starts_at;
+    let mut earliest_entered_at: DateTime<Utc> = history_starts_at;
     for journey_stop in journey_stops {
         journey_stop.entered_at = journey_stop.entered_at.max(earliest_entered_at);
         earliest_entered_at += Duration::seconds(GAP_BETWEEN_MOVED_STOPS_IN_SECONDS);
@@ -131,6 +132,7 @@ fn move_stops_into_history(journey_stops: &mut [JourneyStop], history_starts_at:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gitlab_layout::GitlabLayout;
     use crate::rules::starting_world::history_window::HistoryWindow;
     use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, TEST_ADDRESS, example_layout, example_now};
     use crate::world::World;
@@ -164,9 +166,9 @@ mod tests {
         }
 
         fn walk(journey: Journey) -> Self {
-            let history_starts_at = example_now() - Duration::days(60);
-            let gitlab_layout = example_layout();
-            let mut world_being_filled = WorldBeingFilled {
+            let history_starts_at: DateTime<Utc> = example_now() - Duration::days(60);
+            let gitlab_layout: GitlabLayout = example_layout();
+            let mut world_being_filled: WorldBeingFilled<'_> = WorldBeingFilled {
                 world: World::new(5),
                 gitlab_layout: &gitlab_layout,
                 history_window: HistoryWindow {
@@ -174,7 +176,7 @@ mod tests {
                     ends_at: example_now(),
                 },
             };
-            let issue_id = world_being_filled.add_issue_of_journey(&journey);
+            let issue_id: i64 = world_being_filled.add_issue_of_journey(&journey);
             Self {
                 world: world_being_filled.world,
                 issue_id,
@@ -202,7 +204,7 @@ mod tests {
 
     #[test]
     fn a_started_issue_carries_the_label_of_its_last_step_only() {
-        let walked_journey = WalkedJourney::to_test_step(yesterday());
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(yesterday());
         let line_labels: Vec<&str> = walked_journey
             .issue()
             .labels
@@ -215,19 +217,19 @@ mod tests {
 
     #[test]
     fn a_started_issue_is_assigned_to_one_person() {
-        let walked_journey = WalkedJourney::to_test_step(yesterday());
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(yesterday());
         assert_eq!(walked_journey.issue().assignees.len(), 1);
     }
 
     #[test]
     fn the_label_changes_are_in_the_order_of_time() {
-        let walked_journey = WalkedJourney::to_test_step(yesterday());
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(yesterday());
         assert!(walked_journey.label_change_instants().is_sorted());
     }
 
     #[test]
     fn the_last_step_is_entered_when_the_journey_says() {
-        let walked_journey = WalkedJourney::to_test_step(yesterday());
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(yesterday());
         assert_eq!(
             walked_journey
                 .world
@@ -238,9 +240,9 @@ mod tests {
 
     #[test]
     fn stops_older_than_the_history_are_moved_to_its_start_in_their_order() {
-        let before_history = example_now() - Duration::days(70);
-        let walked_journey = WalkedJourney::to_test_step(before_history);
-        let label_change_instants = walked_journey.label_change_instants();
+        let before_history: DateTime<Utc> = example_now() - Duration::days(70);
+        let walked_journey: WalkedJourney = WalkedJourney::to_test_step(before_history);
+        let label_change_instants: Vec<DateTime<Utc>> = walked_journey.label_change_instants();
         assert!(label_change_instants.is_sorted());
         assert_eq!(
             label_change_instants[0],
@@ -250,7 +252,7 @@ mod tests {
 
     #[test]
     fn an_issue_still_in_storage_carries_no_step_label() {
-        let walked_journey = WalkedJourney::to_storage();
+        let walked_journey: WalkedJourney = WalkedJourney::to_storage();
         let labels_beside_priority: Vec<&str> = walked_journey
             .issue()
             .labels

@@ -19,14 +19,14 @@ pub fn work_items_with_place(
     places: u32,
 ) -> Vec<(WorkItemAtStep, WorkItemPlace)> {
     work_items_at_step.sort_by_key(|work_item_at_step| {
-        let work_item_id = work_item_at_step.work_item_with_history.work_item.id;
+        let work_item_id: i64 = work_item_at_step.work_item_with_history.work_item.id;
         (work_item_at_step.entered_at, work_item_id)
     });
     work_items_at_step
         .into_iter()
         .enumerate()
         .map(|(arrival_index, work_item_at_step)| {
-            let work_item_place = if arrival_index < places as usize {
+            let work_item_place: WorkItemPlace = if arrival_index < places as usize {
                 WorkItemPlace::InWork
             } else {
                 WorkItemPlace::Waiting
@@ -41,19 +41,22 @@ mod tests {
     use super::*;
     use crate::step_address::StepAddress;
     use crate::test_fixtures::*;
+    use crate::work_item_with_history::WorkItemWithHistory;
     use chrono::{DateTime, Utc};
+    use factory_domain::work_item::WorkItem;
 
     /// The ids and places at a station with that many places, of work items given by their id and when they entered it.
     fn places_of(
         work_item_ids_and_arrivals: &[(i64, DateTime<Utc>)],
         places: u32,
     ) -> Vec<(i64, WorkItemPlace)> {
-        let work_items: Vec<_> = work_item_ids_and_arrivals
+        let work_items: Vec<WorkItem> = work_item_ids_and_arrivals
             .iter()
             .map(|&(work_item_id, _)| work_item(work_item_id))
             .collect();
-        let work_items_with_history: Vec<_> = work_items.iter().map(without_history).collect();
-        let work_items_at_step = work_items_with_history
+        let work_items_with_history: Vec<WorkItemWithHistory<'_>> =
+            work_items.iter().map(without_history).collect();
+        let work_items_at_step: Vec<WorkItemAtStep<'_>> = work_items_with_history
             .iter()
             .zip(work_item_ids_and_arrivals)
             .map(
@@ -71,7 +74,7 @@ mod tests {
         work_items_with_place(work_items_at_step, places)
             .into_iter()
             .map(|(work_item_at_step, work_item_place)| {
-                let work_item = work_item_at_step.work_item_with_history.work_item;
+                let work_item: &WorkItem = work_item_at_step.work_item_with_history.work_item;
                 (work_item.id, work_item_place)
             })
             .collect()

@@ -11,18 +11,20 @@ use crate::world::World;
 /// this spawns issues for the fed line; on a line that ends, the closed issue is released.
 pub fn finish_last_steps(world: &mut World, gitlab_layout: &GitlabLayout, now: DateTime<Utc>) {
     for (line_index, line) in gitlab_layout.lines().enumerate() {
-        let last_step_address = StepAddress {
+        let last_step_address: StepAddress = StepAddress {
             line_index,
             step_index: line.steps.len() - 1,
         };
-        let finish_chance_percent = move_chance_percent(gitlab_layout.step_at(last_step_address));
-        let fed_line_index = gitlab_layout.simulated_lines[line_index].fed_line_index;
+        let finish_chance_percent: usize =
+            move_chance_percent(gitlab_layout.step_at(last_step_address));
+        let fed_line_index: Option<usize> =
+            gitlab_layout.simulated_lines[line_index].fed_line_index;
         for issue_id in worked_issue_ids(world, gitlab_layout, last_step_address) {
-            let is_finished = world.random.chance(finish_chance_percent);
+            let is_finished: bool = world.random.chance(finish_chance_percent);
             if is_finished {
                 world.close_issue(issue_id, now);
                 if let Some(fed_line_index) = fed_line_index {
-                    let finished_issue = FinishedIssue {
+                    let finished_issue: FinishedIssue = FinishedIssue {
                         issue_id,
                         fed_line_index,
                         finished_at: now,
@@ -52,9 +54,9 @@ mod tests {
 
     impl FinishedSteps {
         fn on_every_line() -> Self {
-            let gitlab_layout = example_layout();
-            let mut world = example_world(&gitlab_layout);
-            let issue_count_before = world.issues.len();
+            let gitlab_layout: GitlabLayout = example_layout();
+            let mut world: World = example_world(&gitlab_layout);
+            let issue_count_before: usize = world.issues.len();
             for _ in 0..10 {
                 finish_last_steps(&mut world, &gitlab_layout, finished_at());
             }
@@ -85,7 +87,7 @@ mod tests {
 
     #[test]
     fn some_issues_at_the_last_step_of_a_feeding_line_close() {
-        let finished_steps = FinishedSteps::on_every_line();
+        let finished_steps: FinishedSteps = FinishedSteps::on_every_line();
         assert!(
             !finished_steps
                 .issues_finished_in("example-group/functional")
@@ -95,7 +97,7 @@ mod tests {
 
     #[test]
     fn some_issues_at_the_last_step_of_the_ending_line_close() {
-        let finished_steps = FinishedSteps::on_every_line();
+        let finished_steps: FinishedSteps = FinishedSteps::on_every_line();
         assert!(
             !finished_steps
                 .issues_finished_in("example-group/development")
@@ -105,8 +107,8 @@ mod tests {
 
     #[test]
     fn the_finished_issues_of_feeding_lines_fill_the_storage_of_the_fed_line() {
-        let finished_steps = FinishedSteps::on_every_line();
-        let stored_issue_ids = finished_steps
+        let finished_steps: FinishedSteps = FinishedSteps::on_every_line();
+        let stored_issue_ids: Vec<i64> = finished_steps
             .world
             .open_issue_ids_in_storage(&example_layout(), DEVELOPMENT_LINE_INDEX);
         assert!(!finished_steps.new_issues().is_empty());

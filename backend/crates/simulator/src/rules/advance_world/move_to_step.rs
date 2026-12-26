@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use factory_domain::step::Step;
 use factory_domain::step::StepRequirement;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -28,13 +29,13 @@ pub fn move_to_step(world: &mut World, gitlab_layout: &GitlabLayout, step_move: 
         from_step_address,
         to_step_address,
         moved_at,
-    } = step_move;
-    let left_step = gitlab_layout.step_at(from_step_address);
-    let entered_step = gitlab_layout.step_at(to_step_address);
+    }: &StepMove = step_move;
+    let left_step: &Step = gitlab_layout.step_at(from_step_address);
+    let entered_step: &Step = gitlab_layout.step_at(to_step_address);
     world.remove_label(issue_id, &left_step.label, moved_at);
     world.add_label(issue_id, &entered_step.label, moved_at);
     if world.issue(issue_id).assignees.is_empty() {
-        let assignee = random_username(&mut world.random);
+        let assignee: String = random_username(&mut world.random);
         world.issue_mut(issue_id).assignees.push(assignee);
     }
     if left_step.requires.contains(&StepRequirement::MergeRequest) {
@@ -53,9 +54,9 @@ fn open_merge_request_now_and_then(
     gitlab_layout: &GitlabLayout,
     step_move: &StepMove,
 ) {
-    let has_merge_request = world.random.chance(MERGE_REQUEST_CHANCE_PERCENT);
+    let has_merge_request: bool = world.random.chance(MERGE_REQUEST_CHANCE_PERCENT);
     if has_merge_request {
-        let new_merge_request = NewMergeRequest {
+        let new_merge_request: NewMergeRequest = NewMergeRequest {
             issue_id: step_move.issue_id,
             has_reviewer: world.random.chance(REVIEWER_CHANCE_PERCENT),
             opened_at: step_move.moved_at,
@@ -76,9 +77,9 @@ mod tests {
 
     /// A hundred issues moved from Doing to Review, an hour after they were created.
     fn world_moved_to_review() -> World {
-        let mut world = World::new(1);
+        let mut world: World = World::new(1);
         for _ in 0..100 {
-            let step_move = StepMove {
+            let step_move: StepMove = StepMove {
                 issue_id: issue_created_at(example_now())
                     .labelled(&["dev::doing"])
                     .add_to(&mut world),
@@ -106,7 +107,7 @@ mod tests {
 
     #[test]
     fn most_issues_entering_the_review_get_a_merge_request() {
-        let merge_request_count = world_moved_to_review().merge_requests.len();
+        let merge_request_count: usize = world_moved_to_review().merge_requests.len();
         assert!(
             (75..100).contains(&merge_request_count),
             "{merge_request_count}"
@@ -115,9 +116,9 @@ mod tests {
 
     #[test]
     fn leaving_the_review_merges_the_merge_request() {
-        let mut world = world_moved_to_review();
-        let merged_at = example_now() + Duration::hours(2);
-        let step_move = StepMove {
+        let mut world: World = world_moved_to_review();
+        let merged_at: DateTime<Utc> = example_now() + Duration::hours(2);
+        let step_move: StepMove = StepMove {
             issue_id: world.merge_requests[0].issue_id,
             from_step_address: REVIEW_ADDRESS,
             to_step_address: TEST_ADDRESS,

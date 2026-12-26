@@ -3,8 +3,12 @@
 #[path = "captured_log/captured_log.rs"]
 mod captured_log;
 
+use chrono::DateTime;
 use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::MutexGuard;
 use std::sync::{Arc, Mutex};
+use tokio::net::TcpListener;
 
 use axum::Router;
 use axum::extract::{Path, Query, State};
@@ -69,7 +73,7 @@ async fn issues(
         "behind-a-proxy" => (StatusCode::BAD_GATEWAY, "A private page").into_response(),
         "busy" => {
             // First request is refused with Retry-After: 0, the retry is served.
-            let is_first_request = received_requests
+            let is_first_request: bool = received_requests
                 .lock()
                 .unwrap()
                 .iter()
@@ -124,7 +128,7 @@ async fn client() -> (GitlabClient, ReceivedRequests) {
 
 async fn client_with_token(token: &str) -> (GitlabClient, ReceivedRequests) {
     let received_requests: ReceivedRequests = Arc::default();
-    let app = Router::new()
+    let app: Router = Router::new()
         .route("/api/v4/groups/{group_or_project_path}/issues", get(issues))
         .route(
             "/api/v4/projects/{group_or_project_path}/issues",
@@ -140,8 +144,8 @@ async fn client_with_token(token: &str) -> (GitlabClient, ReceivedRequests) {
             get(related_merge_requests),
         )
         .with_state(received_requests.clone());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
+    let listener: TcpListener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address: SocketAddr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     (
         GitlabClient::new(&format!("http://{address}/"), token).unwrap(),
@@ -168,8 +172,8 @@ fn whole_group(path: &str) -> IssuesToRead {
 
 /// The two issues of the mock, one per page: one open with everything set, one closed that a customer sent by e-mail.
 async fn two_issues() -> [Issue; 2] {
-    let (client, _) = client().await;
-    let issues = client
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let issues: Vec<Issue> = client
         .changed_issues(&[whole_group("example-group")], &FeatureSource::Epic)
         .await
         .unwrap();
@@ -178,9 +182,9 @@ async fn two_issues() -> [Issue; 2] {
 
 #[tokio::test]
 async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
-    let (client, received_requests) = client().await;
-    let since = Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap();
-    let issues = client
+    let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
+    let since: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap();
+    let issues: Vec<Issue> = client
         .changed_issues(
             &[IssuesToRead {
                 updated_since: Some(since),
@@ -191,7 +195,7 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
         .await
         .unwrap();
     assert_eq!(issues.len(), 2);
-    let requests = received_requests.lock().unwrap().join("\n");
+    let requests: String = received_requests.lock().unwrap().join("\n");
     for expected_query in [
         "2026-12-01T08:30:00Z",
         "\"page\": \"2\"",
@@ -203,7 +207,7 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
 
 #[tokio::test]
 async fn an_issue_becomes_a_work_item_with_all_it_says() {
-    let [Issue { work_item, .. }, _] = two_issues().await;
+    let [Issue { work_item, .. }, _]: [Issue; 2] = two_issues().await;
     assert_eq!(work_item.id, 76);
     assert_eq!(work_item.project_path, "example-group/connectors");
     assert_eq!(work_item.assignees, ["user-a"]);
@@ -217,7 +221,7 @@ async fn an_issue_becomes_a_work_item_with_all_it_says() {
 
 #[tokio::test]
 async fn an_issue_belongs_to_the_feature_of_its_epic() {
-    let [issue_with_epic, issue_without_epic] = two_issues().await;
+    let [issue_with_epic, issue_without_epic]: [Issue; 2] = two_issues().await;
     assert_eq!(issue_with_epic.features[0].source_ref, "41");
     assert_eq!(issue_with_epic.features[0].title, "Billing connector");
     assert!(issue_without_epic.features.is_empty());
@@ -225,7 +229,7 @@ async fn an_issue_belongs_to_the_feature_of_its_epic() {
 
 #[tokio::test]
 async fn a_closed_issue_keeps_the_instant_it_was_closed() {
-    let [_, closed_issue] = two_issues().await;
+    let [_, closed_issue]: [Issue; 2] = two_issues().await;
     assert_eq!(closed_issue.work_item.project_path, "example-group/sub/web");
     assert_eq!(closed_issue.work_item.state, "closed");
     assert!(closed_issue.work_item.closed_at.is_some());
@@ -234,14 +238,14 @@ async fn a_closed_issue_keeps_the_instant_it_was_closed() {
 /// The type `ticket` is what GitLab gives an issue created from an e-mail.
 #[tokio::test]
 async fn only_an_issue_of_the_type_ticket_was_created_by_email() {
-    let [ordinary_issue, ticket_issue] = two_issues().await;
+    let [ordinary_issue, ticket_issue]: [Issue; 2] = two_issues().await;
     assert!(!ordinary_issue.work_item.created_by_email);
     assert!(ticket_issue.work_item.created_by_email);
 }
 
 #[tokio::test]
 async fn without_a_since_instant_no_updated_after_is_sent() {
-    let (client, received_requests) = client().await;
+    let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
     client
         .changed_issues(&[whole_group("example-group")], &FeatureSource::Epic)
         .await
@@ -257,8 +261,8 @@ async fn without_a_since_instant_no_updated_after_is_sent() {
 
 #[tokio::test]
 async fn each_group_is_asked_only_for_what_changed_since_its_own_instant() {
-    let (client, received_requests) = client().await;
-    let recent_issues_to_read = IssuesToRead {
+    let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
+    let recent_issues_to_read: IssuesToRead = IssuesToRead {
         updated_since: Some(Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap()),
         ..whole_group("read-group")
     };
@@ -280,14 +284,14 @@ async fn each_group_is_asked_only_for_what_changed_since_its_own_instant() {
 
 #[tokio::test]
 async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
-    let (client, _) = client().await;
-    let project_issues_to_read = IssuesToRead {
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let project_issues_to_read: IssuesToRead = IssuesToRead {
         gitlab_scope_part: GitlabScopePart::Project {
             path: "example-group/connectors".to_string(),
         },
         updated_since: None,
     };
-    let issues = client
+    let issues: Vec<Issue> = client
         .changed_issues(
             &[whole_group("example-group"), project_issues_to_read],
             &FeatureSource::Epic,
@@ -300,11 +304,11 @@ async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
 
 #[tokio::test]
 async fn a_label_with_the_configured_prefix_becomes_the_feature() {
-    let (client, _) = client().await;
-    let feature_source = FeatureSource::LabelPrefix {
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let feature_source: FeatureSource = FeatureSource::LabelPrefix {
         prefix: "feature::".to_string(),
     };
-    let issues = client
+    let issues: Vec<Issue> = client
         .changed_issues(&[whole_group("example-group")], &feature_source)
         .await
         .unwrap();
@@ -324,8 +328,8 @@ fn two_groups_with_a_project() -> GitlabScope {
 
 #[tokio::test]
 async fn an_epic_listed_under_two_groups_is_read_once() {
-    let (client, _) = client().await;
-    let open_epics = client
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let open_epics: Vec<FeatureAtSource> = client
         .open_epics(&two_groups_with_a_project())
         .await
         .unwrap();
@@ -343,12 +347,12 @@ async fn an_epic_listed_under_two_groups_is_read_once() {
 
 #[tokio::test]
 async fn each_group_is_asked_once_for_its_open_epics() {
-    let (client, received_requests) = client().await;
+    let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
     client
         .open_epics(&two_groups_with_a_project())
         .await
         .unwrap();
-    let received_requests = received_requests.lock().unwrap();
+    let received_requests: MutexGuard<'_, Vec<String>> = received_requests.lock().unwrap();
     assert_eq!(received_requests.len(), 2);
     assert!(
         received_requests
@@ -360,16 +364,16 @@ async fn each_group_is_asked_once_for_its_open_epics() {
 
 #[tokio::test]
 async fn a_group_whose_epics_cannot_be_read_says_so() {
-    let (client, _) = client().await;
-    let error = client.open_epics(&group("secret")).await.unwrap_err();
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let error: GitlabError = client.open_epics(&group("secret")).await.unwrap_err();
     assert!(matches!(error, GitlabError::Forbidden { .. }));
     assert!(error.to_string().contains("the epics of group `secret`"));
 }
 
 #[tokio::test]
 async fn the_parent_feature_source_is_refused_clearly() {
-    let (client, _) = client().await;
-    let error = client
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let error: GitlabError = client
         .changed_issues(&[whole_group("example-group")], &FeatureSource::Parent)
         .await
         .unwrap_err();
@@ -381,7 +385,7 @@ async fn the_parent_feature_source_is_refused_clearly() {
 
 /// The error of a client with that token reading the issues of `group_path`.
 async fn error_of_failed_read(token: &str, group_path: &str) -> GitlabError {
-    let (client, _) = client_with_token(token).await;
+    let (client, _): (GitlabClient, ReceivedRequests) = client_with_token(token).await;
     client
         .changed_issues(&[whole_group(group_path)], &FeatureSource::Epic)
         .await
@@ -390,27 +394,27 @@ async fn error_of_failed_read(token: &str, group_path: &str) -> GitlabError {
 
 #[tokio::test]
 async fn the_error_about_a_missing_group_names_it() {
-    let gitlab_error = error_of_failed_read(TOKEN, "missing").await;
+    let gitlab_error: GitlabError = error_of_failed_read(TOKEN, "missing").await;
     assert!(matches!(gitlab_error, GitlabError::NotFound { .. }));
     assert!(gitlab_error.to_string().contains("group `missing`"));
 }
 
 #[tokio::test]
 async fn the_error_about_a_forbidden_group_names_the_scope_the_token_needs() {
-    let gitlab_error = error_of_failed_read(TOKEN, "secret").await;
+    let gitlab_error: GitlabError = error_of_failed_read(TOKEN, "secret").await;
     assert!(gitlab_error.to_string().contains("read_api"));
 }
 
 #[tokio::test]
 async fn the_error_about_a_refused_token_names_its_setting() {
-    let gitlab_error = error_of_failed_read(REFUSED_TOKEN, "example-group").await;
+    let gitlab_error: GitlabError = error_of_failed_read(REFUSED_TOKEN, "example-group").await;
     assert!(gitlab_error.to_string().contains("GITLAB_TOKEN"));
 }
 
 #[tokio::test]
 async fn a_429_is_retried_after_the_wait_it_names() {
-    let (client, received_requests) = client().await;
-    let issues = client
+    let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
+    let issues: Vec<Issue> = client
         .changed_issues(&[whole_group("busy")], &FeatureSource::Epic)
         .await
         .unwrap();
@@ -428,8 +432,8 @@ async fn a_429_is_retried_after_the_wait_it_names() {
 
 #[tokio::test]
 async fn a_429_that_never_ends_becomes_an_error() {
-    let (client, _) = client().await;
-    let error = client
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let error: GitlabError = client
         .changed_issues(&[whole_group("always-busy")], &FeatureSource::Epic)
         .await
         .unwrap_err();
@@ -438,7 +442,7 @@ async fn a_429_that_never_ends_becomes_an_error() {
 
 /// The issue whose label events and related merge requests the mock serves.
 fn work_item() -> WorkItem {
-    let created_at = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
     WorkItem {
         id: 76,
         iid: 6,
@@ -461,13 +465,13 @@ fn work_item() -> WorkItem {
 
 /// The label changes the mock serves; one of its four events is about a label deleted since.
 async fn label_changes() -> Vec<LabelChange> {
-    let (client, _) = client().await;
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
     client.label_changes(&work_item()).await.unwrap()
 }
 
 #[tokio::test]
 async fn a_label_event_becomes_a_label_change_of_the_work_item() {
-    let label_changes = label_changes().await;
+    let label_changes: Vec<LabelChange> = label_changes().await;
     assert_eq!(label_changes[0].label, Label::from("dev::doing"));
     assert_eq!(label_changes[0].action, LabelAction::Added);
     assert_eq!(label_changes[0].work_item_id, 76);
@@ -476,14 +480,15 @@ async fn a_label_event_becomes_a_label_change_of_the_work_item() {
 
 #[tokio::test]
 async fn an_event_about_a_label_deleted_since_is_skipped() {
-    let label_changes = label_changes().await;
+    let label_changes: Vec<LabelChange> = label_changes().await;
     assert_eq!(label_changes.len(), 3);
     assert_eq!(label_changes[2].label, Label::from("dev::review"));
 }
 
 async fn two_merge_requests() -> [MergeRequest; 2] {
-    let (client, _) = client().await;
-    let merge_requests = client.related_merge_requests(&work_item()).await.unwrap();
+    let (client, _): (GitlabClient, ReceivedRequests) = client().await;
+    let merge_requests: Vec<MergeRequest> =
+        client.related_merge_requests(&work_item()).await.unwrap();
     merge_requests
         .try_into()
         .expect("the mock serves two merge requests")
@@ -491,7 +496,7 @@ async fn two_merge_requests() -> [MergeRequest; 2] {
 
 #[tokio::test]
 async fn a_related_merge_request_tells_its_repository_with_its_reviewers() {
-    let [open_merge_request, _] = two_merge_requests().await;
+    let [open_merge_request, _]: [MergeRequest; 2] = two_merge_requests().await;
     assert_eq!(open_merge_request.repository, "example-group/api");
     assert_eq!(open_merge_request.reviewers, ["user-b"]);
     assert_eq!(open_merge_request.work_item_id, Some(76));
@@ -499,7 +504,7 @@ async fn a_related_merge_request_tells_its_repository_with_its_reviewers() {
 
 #[tokio::test]
 async fn a_merged_merge_request_keeps_the_instant_it_was_merged() {
-    let [_, merged_merge_request] = two_merge_requests().await;
+    let [_, merged_merge_request]: [MergeRequest; 2] = two_merge_requests().await;
     assert_eq!(merged_merge_request.state, "merged");
     assert!(merged_merge_request.merged_at.is_some());
     assert!(merged_merge_request.reviewers.is_empty());
@@ -507,14 +512,14 @@ async fn a_merged_merge_request_keeps_the_instant_it_was_merged() {
 
 /// What the client writes to the log while failing to read the issues of `group_path`.
 async fn log_of_failed_read(token: &str, group_path: &str) -> String {
-    let captured_log = CapturedLog::start();
+    let captured_log: CapturedLog = CapturedLog::start();
     error_of_failed_read(token, group_path).await;
     captured_log.text()
 }
 
 #[tokio::test]
 async fn the_log_of_a_failed_status_tells_what_was_read_with_the_message_of_gitlab() {
-    let log = log_of_failed_read(TOKEN, "failing").await;
+    let log: String = log_of_failed_read(TOKEN, "failing").await;
     assert!(log.contains("ERROR"), "{log}");
     assert!(
         log.contains("group `failing`: 500 Internal Server Error"),
@@ -525,7 +530,7 @@ async fn the_log_of_a_failed_status_tells_what_was_read_with_the_message_of_gitl
 #[tokio::test]
 async fn the_rest_of_the_body_of_a_failed_answer_is_not_logged() {
     for group_path in ["failing", "behind-a-proxy"] {
-        let log = log_of_failed_read(TOKEN, group_path).await;
+        let log: String = log_of_failed_read(TOKEN, group_path).await;
         assert!(log.contains(group_path), "{log}");
         assert!(!log.contains("private"), "{log}");
     }
@@ -533,14 +538,14 @@ async fn the_rest_of_the_body_of_a_failed_answer_is_not_logged() {
 
 #[tokio::test]
 async fn a_refused_token_is_not_logged() {
-    let log = log_of_failed_read(REFUSED_TOKEN, "example-group").await;
+    let log: String = log_of_failed_read(REFUSED_TOKEN, "example-group").await;
     assert!(log.contains("401"), "{log}");
     assert!(!log.contains(REFUSED_TOKEN), "{log}");
 }
 
 #[tokio::test]
 async fn every_wait_on_a_429_is_logged() {
-    let log = log_of_failed_read(TOKEN, "always-busy").await;
+    let log: String = log_of_failed_read(TOKEN, "always-busy").await;
     for retry in 1..=5 {
         assert!(log.contains(&format!("retry {retry} of 5 in 0 s")), "{log}");
     }

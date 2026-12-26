@@ -70,7 +70,7 @@ pub fn floor_configuration_with_categories() -> FloorConfiguration {
 
 /// `floor_configuration_with_categories`, whose line `dev` parks `dev::stale`, then `waiting::client`.
 pub fn floor_configuration_with_parked_tanks() -> FloorConfiguration {
-    let mut floor_configuration = floor_configuration_with_categories();
+    let mut floor_configuration: FloorConfiguration = floor_configuration_with_categories();
     floor_configuration.lines[1] = floor_configuration.lines[1]
         .clone()
         .with_parked_tank("dev::stale")
@@ -105,7 +105,7 @@ pub fn bugs_dev_and_support_floor_configuration() -> FloorConfiguration {
 /// `haropa-email` (the client Haropa, created by e-mail), `haropa` (the client Haropa), `support` (everything else).
 /// Haropa is told by the label `Haropa` or by the projects under `acme/clients/haropa`.
 pub fn support_belts_floor_configuration() -> FloorConfiguration {
-    let belt = |key: &str| {
+    let belt: fn(&str) -> Line = |key: &str| {
         line(key)
             .in_category("cat::support")
             .with_storage("support::new")

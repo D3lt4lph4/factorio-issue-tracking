@@ -3,6 +3,9 @@
 #[path = "../../flow/tests/recorded/recorded_text.rs"]
 mod recorded_text;
 
+use chrono::DateTime;
+use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::synced_work_item::SyncedWorkItem;
 use std::path::Path;
 
 use chrono::{TimeZone, Utc};
@@ -12,14 +15,14 @@ use crate::recorded_text::assert_matches_recorded_file;
 
 #[test]
 fn the_sample_work_items_of_the_repository_floor_configuration_are_the_recorded_ones() {
-    let crate_folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let floor_configuration =
+    let crate_folder: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let floor_configuration: FloorConfiguration =
         factory_config::load_floor_configuration(&crate_folder.join("../../../factory.yaml"))
             .unwrap();
     // Wednesday 16 December 2026: the entry times go back over several weekends.
-    let now = Utc.with_ymd_and_hms(2026, 12, 16, 15, 0, 0).unwrap();
+    let now: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 16, 15, 0, 0).unwrap();
 
-    let synced_work_items = sample_work_items(&floor_configuration, now);
+    let synced_work_items: Vec<SyncedWorkItem> = sample_work_items(&floor_configuration, now);
 
     assert_matches_recorded_file(
         &crate_folder.join("tests/recorded/sample_work_items.txt"),

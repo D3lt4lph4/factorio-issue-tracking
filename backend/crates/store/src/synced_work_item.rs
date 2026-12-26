@@ -1,25 +1,27 @@
 use factory_domain::synced_work_item::SyncedWorkItem;
-use sqlx::PgPool;
+use factory_domain::work_item::WorkItem;
+use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::error::StoreError;
 use crate::{feature, feature_membership, label_change, merge_request, work_item};
 
 /// Saves a work item with its features, label changes and merge requests in one transaction.
 pub async fn save(database: &PgPool, synced_work_item: &SyncedWorkItem) -> Result<(), StoreError> {
-    let work_item = &synced_work_item.work_item;
+    let work_item: &WorkItem = &synced_work_item.work_item;
     let while_saving = |saved_part: &str| {
         StoreError::while_doing(format!(
             "saving work item {} ({}#{}): {saved_part}",
             work_item.id, work_item.project_path, work_item.iid
         ))
     };
-    let mut transaction = database.begin().await.map_err(while_saving("starting"))?;
+    let mut transaction: Transaction<Postgres> =
+        database.begin().await.map_err(while_saving("starting"))?;
     work_item::upsert(&mut transaction, work_item)
         .await
         .map_err(while_saving("the work item itself"))?;
-    let mut feature_ids = Vec::new();
+    let mut feature_ids: Vec<i64> = Vec::new();
     for feature_at_source in &synced_work_item.features {
-        let feature_id = feature::upsert(&mut transaction, feature_at_source)
+        let feature_id: i64 = feature::upsert(&mut transaction, feature_at_source)
             .await
             .map_err(while_saving("its features"))?;
         feature_ids.push(feature_id);

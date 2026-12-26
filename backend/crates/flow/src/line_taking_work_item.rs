@@ -2,6 +2,7 @@
 
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::line::Line;
+use factory_domain::line::LineOnly;
 use factory_domain::step::Step;
 use factory_domain::work_item::WorkItem;
 
@@ -31,19 +32,19 @@ pub fn restriction_takes(
     line: &Line,
     work_item: &WorkItem,
 ) -> bool {
-    let Some(line_only) = &line.only else {
+    let Some(line_only): &Option<LineOnly> = &line.only else {
         return true;
     };
-    let takes_client = match &line_only.client {
+    let takes_client: bool = match &line_only.client {
         None => true,
         Some(client_key) => client_of(&floor_configuration.clients, work_item)
             .is_some_and(|client| &client.key == client_key),
     };
-    let takes_origin = match line_only.by_email {
+    let takes_origin: bool = match line_only.by_email {
         None => true,
         Some(created_by_email) => created_by_email == work_item.created_by_email,
     };
-    let takes_categories = !line_only.no_other_category
+    let takes_categories: bool = !line_only.no_other_category
         || !carries_another_category(floor_configuration, line, work_item);
     takes_client && takes_origin && takes_categories
 }
@@ -115,7 +116,7 @@ pub fn steps_of<'a>(
             .iter()
             .enumerate()
             .map(|(step_index, step)| {
-                let step_address = StepAddress {
+                let step_address: StepAddress = StepAddress {
                     line_index: taking_line.line_index,
                     step_index,
                 };

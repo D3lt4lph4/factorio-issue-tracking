@@ -1,4 +1,7 @@
+use chrono::{DateTime, Utc};
 use factory_domain::gitlab_scope_part::GitlabScopePart;
+use factory_domain::label_change::LabelChange;
+use factory_domain::merge_request::MergeRequest;
 use factory_domain::sync_run::{SyncCounts, SyncRun};
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_gitlab::{Issue, IssuesToRead};
@@ -37,7 +40,7 @@ pub async fn run_sync<S: IssueSource, T: SyncStore>(
     sync_store: &T,
     sync_run: &SyncRun,
 ) -> Result<SyncRun, StoreError> {
-    let sync_run_id = sync_run.id;
+    let sync_run_id: i64 = sync_run.id;
     tracing::info!("sync run {sync_run_id} started");
     match read_and_save(issue_source, sync_store, sync_run).await {
         Ok(sync_counts) => {
@@ -64,10 +67,10 @@ async fn read_and_save<S: IssueSource, T: SyncStore>(
     sync_store: &T,
     sync_run: &SyncRun,
 ) -> Result<SyncCounts, SyncError> {
-    let gitlab_scope_parts = issue_source.gitlab_scope_parts();
-    let issues_to_read = issues_to_read(&gitlab_scope_parts, sync_store).await?;
-    let issues = issue_source.changed_issues(&issues_to_read).await?;
-    let mut sync_counts = SyncCounts::default();
+    let gitlab_scope_parts: Vec<GitlabScopePart> = issue_source.gitlab_scope_parts();
+    let issues_to_read: Vec<IssuesToRead> = issues_to_read(&gitlab_scope_parts, sync_store).await?;
+    let issues: Vec<Issue> = issue_source.changed_issues(&issues_to_read).await?;
+    let mut sync_counts: SyncCounts = SyncCounts::default();
     let mut synced_work_items = futures::stream::iter(issues)
         .map(|issue| read_synced_work_item(issue_source, issue))
         .buffer_unordered(MAX_ISSUE_COUNT_READ_AT_ONCE);
@@ -94,9 +97,10 @@ async fn issues_to_read<T: SyncStore>(
     gitlab_scope_parts: &[GitlabScopePart],
     sync_store: &T,
 ) -> Result<Vec<IssuesToRead>, StoreError> {
-    let mut issues_to_read = vec![];
+    let mut issues_to_read: Vec<IssuesToRead> = vec![];
     for gitlab_scope_part in gitlab_scope_parts {
-        let last_read_at = sync_store.last_read_at(gitlab_scope_part).await?;
+        let last_read_at: Option<DateTime<Utc>> =
+            sync_store.last_read_at(gitlab_scope_part).await?;
         issues_to_read.push(IssuesToRead {
             gitlab_scope_part: gitlab_scope_part.clone(),
             updated_since: last_read_at
@@ -116,7 +120,7 @@ async fn read_synced_work_item<S: IssueSource>(
     issue_source: &S,
     issue: Issue,
 ) -> Result<SyncedWorkItem, SyncError> {
-    let (label_changes, merge_requests) = futures::try_join!(
+    let (label_changes, merge_requests): (Vec<LabelChange>, Vec<MergeRequest>) = futures::try_join!(
         issue_source.label_changes(&issue.work_item),
         issue_source.merge_requests(&issue.work_item)
     )?;
@@ -137,10 +141,13 @@ mod tests {
     use crate::test_fakes::{FakeSource, FakeStore, group, issue, open_feature};
 
     use super::*;
+    use factory_domain::feature::FeatureAtSource;
+    use std::sync::MutexGuard;
 
     /// Per run, since when it read each group or project; `None` for one read whole.
     fn updated_since_by_run(fake_source: &FakeSource) -> Vec<Vec<Option<DateTime<Utc>>>> {
-        let issues_to_read_by_run = fake_source.issues_to_read_by_run.lock().unwrap();
+        let issues_to_read_by_run: MutexGuard<Vec<Vec<IssuesToRead>>> =
+            fake_source.issues_to_read_by_run.lock().unwrap();
         issues_to_read_by_run
             .iter()
             .map(|issues_to_read| {
@@ -154,24 +161,25 @@ mod tests {
 
     /// Shortly before the start of the run at this position among those of the store.
     fn overlap_before_run(fake_store: &FakeStore, run_index: usize) -> Option<DateTime<Utc>> {
-        let started_at = fake_store.sync_runs.lock().unwrap()[run_index].started_at;
+        let started_at: DateTime<Utc> = fake_store.sync_runs.lock().unwrap()[run_index].started_at;
         Some(started_at - chrono::Duration::minutes(10))
     }
 
     #[tokio::test]
     async fn a_first_run_reads_everything() {
-        let fake_source = FakeSource::with_issues(vec![issue(1), issue(2), issue(3)]);
-        let fake_store = FakeStore::default();
+        let fake_source: FakeSource = FakeSource::with_issues(vec![issue(1), issue(2), issue(3)]);
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(updated_since_by_run(&fake_source), [[None]]);
-        let saved_synced_work_items = fake_store.saved_synced_work_items.lock().unwrap();
+        let saved_synced_work_items: MutexGuard<Vec<SyncedWorkItem>> =
+            fake_store.saved_synced_work_items.lock().unwrap();
         assert_eq!(saved_synced_work_items.len(), 3);
     }
 
     #[tokio::test]
     async fn a_run_that_succeeds_records_what_it_saved() {
-        let fake_source = FakeSource::with_issues(vec![issue(1), issue(2), issue(3)]);
-        let sync_run = sync_now(&fake_source, &FakeStore::default()).await.unwrap();
+        let fake_source: FakeSource = FakeSource::with_issues(vec![issue(1), issue(2), issue(3)]);
+        let sync_run: SyncRun = sync_now(&fake_source, &FakeStore::default()).await.unwrap();
         assert_eq!(sync_run.state, SyncState::Succeeded);
         assert_eq!(
             sync_run.counts,
@@ -186,23 +194,23 @@ mod tests {
 
     /// Runs a sync of one issue from a source where the features 41 and 52 are open.
     async fn store_synced_with_open_features() -> FakeStore {
-        let fake_source = FakeSource {
+        let fake_source: FakeSource = FakeSource {
             open_features_at_source: Some(vec![open_feature("41"), open_feature("52")]),
             ..FakeSource::with_issues(vec![issue(1)])
         };
-        let fake_store = FakeStore::default();
-        let sync_run = sync_now(&fake_source, &fake_store).await.unwrap();
+        let fake_store: FakeStore = FakeStore::default();
+        let sync_run: SyncRun = sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(sync_run.state, SyncState::Succeeded);
         fake_store
     }
 
     #[tokio::test]
     async fn the_features_open_at_the_source_are_saved_once() {
-        let fake_store = store_synced_with_open_features().await;
-        let saved_open_features_at_source =
+        let fake_store: FakeStore = store_synced_with_open_features().await;
+        let saved_open_features_at_source: MutexGuard<Vec<Vec<FeatureAtSource>>> =
             fake_store.saved_open_features_at_source.lock().unwrap();
         assert_eq!(saved_open_features_at_source.len(), 1);
-        let saved_source_refs: Vec<_> = saved_open_features_at_source[0]
+        let saved_source_refs: Vec<&str> = saved_open_features_at_source[0]
             .iter()
             .map(|feature_at_source| feature_at_source.source_ref.as_str())
             .collect();
@@ -211,7 +219,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_open_features_are_saved_after_the_issues() {
-        let fake_store = store_synced_with_open_features().await;
+        let fake_store: FakeStore = store_synced_with_open_features().await;
         assert_eq!(
             fake_store
                 .work_item_counts_before_open_features
@@ -224,8 +232,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_source_that_tells_no_state_leaves_the_features_alone() {
-        let fake_source = FakeSource::with_issues(vec![issue(1)]);
-        let fake_store = FakeStore::default();
+        let fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         assert!(
             fake_store
@@ -238,11 +246,11 @@ mod tests {
 
     #[tokio::test]
     async fn no_open_feature_at_all_is_still_saved_so_that_all_become_closed() {
-        let mut fake_source = FakeSource::with_issues(vec![]);
+        let mut fake_source: FakeSource = FakeSource::with_issues(vec![]);
         fake_source.open_features_at_source = Some(vec![]);
-        let fake_store = FakeStore::default();
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
-        let saved_open_features_at_source =
+        let saved_open_features_at_source: MutexGuard<Vec<Vec<FeatureAtSource>>> =
             fake_store.saved_open_features_at_source.lock().unwrap();
         assert_eq!(saved_open_features_at_source.len(), 1);
         assert!(saved_open_features_at_source[0].is_empty());
@@ -250,8 +258,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_next_run_reads_a_group_since_ten_minutes_before_the_start_of_the_last_one() {
-        let fake_source = FakeSource::with_issues(vec![issue(1)]);
-        let fake_store = FakeStore::default();
+        let fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         sync_now(&fake_source, &fake_store).await.unwrap();
         // A change the source served late to the first run is read again by the second.
@@ -263,8 +271,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_group_the_configuration_gains_is_read_whole_beside_one_already_read() {
-        let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
-        let fake_store = FakeStore::default();
+        let mut fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         fake_source.gitlab_scope_parts.push(group("new-group"));
         sync_now(&fake_source, &fake_store).await.unwrap();
@@ -276,8 +284,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_group_that_comes_back_is_read_since_the_last_run_that_read_it() {
-        let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
-        let fake_store = FakeStore::default();
+        let mut fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         fake_source.gitlab_scope_parts = vec![group("other-group")];
         sync_now(&fake_source, &fake_store).await.unwrap();
@@ -291,10 +299,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_failed_read_records_the_run_as_failed_with_the_message() {
-        let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
+        let mut fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
         fake_source.fail_label_changes = true;
-        let fake_store = FakeStore::default();
-        let sync_run = sync_now(&fake_source, &fake_store).await.unwrap();
+        let fake_store: FakeStore = FakeStore::default();
+        let sync_run: SyncRun = sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(sync_run.state, SyncState::Failed);
         assert!(sync_run.error_message.unwrap().contains("read_api"));
         assert_eq!(sync_run.counts, None);
@@ -302,9 +310,9 @@ mod tests {
 
     #[tokio::test]
     async fn a_group_only_a_failed_run_read_is_read_whole_again() {
-        let mut fake_source = FakeSource::with_issues(vec![issue(1)]);
+        let mut fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
         fake_source.fail_label_changes = true;
-        let fake_store = FakeStore::default();
+        let fake_store: FakeStore = FakeStore::default();
         sync_now(&fake_source, &fake_store).await.unwrap();
         sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(updated_since_by_run(&fake_source), [[None], [None]]);
@@ -312,7 +320,7 @@ mod tests {
 
     /// A store where a run is already running, and that run.
     async fn store_with_running_sync_run() -> (FakeStore, SyncRun) {
-        let fake_store = FakeStore::default();
+        let fake_store: FakeStore = FakeStore::default();
         match fake_store.start().await.unwrap() {
             SyncRunStart::Started(sync_run) => (fake_store, sync_run),
             SyncRunStart::AlreadyRunning(_) => panic!("nothing was running"),
@@ -321,17 +329,18 @@ mod tests {
 
     #[tokio::test]
     async fn a_second_sync_while_one_runs_reports_the_running_one() {
-        let fake_source = FakeSource::with_issues(vec![issue(1)]);
-        let (fake_store, running_sync_run) = store_with_running_sync_run().await;
-        let reported_sync_run = sync_now(&fake_source, &fake_store).await.unwrap();
+        let fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
+        let (fake_store, running_sync_run): (FakeStore, SyncRun) =
+            store_with_running_sync_run().await;
+        let reported_sync_run: SyncRun = sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(reported_sync_run, running_sync_run);
         assert_eq!(reported_sync_run.state, SyncState::Running);
     }
 
     #[tokio::test]
     async fn a_second_sync_while_one_runs_does_nothing() {
-        let fake_source = FakeSource::with_issues(vec![issue(1)]);
-        let (fake_store, _) = store_with_running_sync_run().await;
+        let fake_source: FakeSource = FakeSource::with_issues(vec![issue(1)]);
+        let (fake_store, _): (FakeStore, SyncRun) = store_with_running_sync_run().await;
         sync_now(&fake_source, &fake_store).await.unwrap();
         assert!(updated_since_by_run(&fake_source).is_empty());
         assert_eq!(fake_store.sync_runs.lock().unwrap().len(), 1);
@@ -339,10 +348,10 @@ mod tests {
 
     #[tokio::test]
     async fn more_issues_than_are_read_at_once_are_all_saved() {
-        let issues: Vec<_> = (1..=30).map(issue).collect();
-        let fake_source = FakeSource::with_issues(issues);
-        let fake_store = FakeStore::default();
-        let sync_run = sync_now(&fake_source, &fake_store).await.unwrap();
+        let issues: Vec<Issue> = (1..=30).map(issue).collect();
+        let fake_source: FakeSource = FakeSource::with_issues(issues);
+        let fake_store: FakeStore = FakeStore::default();
+        let sync_run: SyncRun = sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(sync_run.counts.unwrap().work_items, 30);
     }
 }

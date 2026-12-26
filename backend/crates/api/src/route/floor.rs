@@ -1,6 +1,10 @@
+use std::sync::Arc;
+
 use axum::Json;
 use axum::extract::State;
 use chrono::Utc;
+use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::synced_floor::SyncedFloor;
 use factory_flow::{FloorSnapshot, SnapshotPeriod, floor_snapshot};
 
 use crate::api_error::{ApiError, FailedAction};
@@ -9,11 +13,11 @@ use crate::app_state::AppState;
 /// GET /api/floor: the floor computed from the stored data at the current time, with the configuration in force; 503
 /// when that one no longer passes the checks.
 pub async fn floor(State(app_state): State<AppState>) -> Result<Json<FloorSnapshot>, ApiError> {
-    let floor_configuration = app_state
+    let floor_configuration: Arc<FloorConfiguration> = app_state
         .configuration_in_force
         .current_floor_configuration()
         .map_err(|error| ApiError::faulty_configuration("GET /api/floor", &error))?;
-    let synced_floor = factory_store::synced_floor::load(&app_state.database)
+    let synced_floor: SyncedFloor = factory_store::synced_floor::load(&app_state.database)
         .await
         .map_err(|store_error| {
             ApiError::logged(

@@ -1,3 +1,4 @@
+use std::slice::Iter;
 use std::str::FromStr;
 
 use crate::simulator_settings::simulator_flag::SimulatorFlag;
@@ -17,15 +18,16 @@ struct CommandLineFlag {
 impl<Environment: Fn(&str) -> Option<String>> GivenFlags<Environment> {
     /// Reads `--flag text` and `--flag=text`; `environment` gives the text of a variable by its name.
     pub fn read(command_line: &[String], environment: Environment) -> Result<Self, String> {
-        let mut command_line_flags = Vec::new();
-        let mut remaining_arguments = command_line.iter();
+        let mut command_line_flags: Vec<CommandLineFlag> = Vec::new();
+        let mut remaining_arguments: Iter<'_, String> = command_line.iter();
         while let Some(argument) = remaining_arguments.next() {
-            let (flag_name, text_after_equals_sign) = match argument.split_once('=') {
-                Some((flag_name, given_text)) => (flag_name, Some(given_text)),
-                None => (argument.as_str(), None),
-            };
-            let simulator_flag = simulator_flag_named(flag_name)?;
-            let given_text = text_after_equals_sign
+            let (flag_name, text_after_equals_sign): (&str, Option<&str>) =
+                match argument.split_once('=') {
+                    Some((flag_name, given_text)) => (flag_name, Some(given_text)),
+                    None => (argument.as_str(), None),
+                };
+            let simulator_flag: SimulatorFlag = simulator_flag_named(flag_name)?;
+            let given_text: &str = text_after_equals_sign
                 .or_else(|| remaining_arguments.next().map(String::as_str))
                 .ok_or_else(|| format!("`{flag_name}` needs a value"))?;
             command_line_flags.push(CommandLineFlag {
@@ -74,7 +76,7 @@ fn simulator_flag_named(flag_name: &str) -> Result<SimulatorFlag, String> {
         .into_iter()
         .find(|simulator_flag| simulator_flag.flag_name() == flag_name)
         .ok_or_else(|| {
-            let known_flag_names =
+            let known_flag_names: [&str; 10] =
                 SimulatorFlag::ALL.map(|simulator_flag| simulator_flag.flag_name());
             format!(
                 "unknown argument `{flag_name}`; flags are {}",

@@ -45,7 +45,7 @@ mod tests {
     }
 
     fn key_of(labels: &[&str], project_path: &str) -> Option<String> {
-        let work_item = work_item(1).labelled(labels).in_project(project_path);
+        let work_item: WorkItem = work_item(1).labelled(labels).in_project(project_path);
         client_of(&clients(), &work_item).map(|client| client.key.clone())
     }
 

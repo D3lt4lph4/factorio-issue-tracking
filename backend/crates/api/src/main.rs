@@ -4,13 +4,17 @@ mod server_log;
 mod start_up_error;
 
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use factory_api::{
     AppState, CheckedConfiguration, ConfigurationInForce, Environment, SyncStartError, router,
     seed_sample_work_items, stored_or_imported_configuration, sync_in_background,
 };
+use factory_config::PlacedFault;
+use factory_domain::floor_configuration::FloorConfiguration;
 use factory_gitlab::GitlabClient;
 use factory_store::PgPool;
+use tokio::net::TcpListener;
 
 use crate::server_log::start_server_log;
 use crate::start_up_error::StartUpError;
@@ -30,14 +34,14 @@ async fn main() -> ExitCode {
 }
 
 async fn run() -> Result<(), StartUpError> {
-    let environment = Environment::from_env()?;
-    let database = prepared_database(&environment.database_url).await?;
-    let checked_configuration =
+    let environment: Environment = Environment::from_env()?;
+    let database: PgPool = prepared_database(&environment.database_url).await?;
+    let checked_configuration: CheckedConfiguration =
         stored_or_imported_configuration(&database, &environment.floor_configuration_path).await?;
     if environment.fills_with_sample_work_items {
         fill_with_sample_work_items(&database, &checked_configuration).await?;
     }
-    let app_state = AppState {
+    let app_state: AppState = AppState {
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
         database,
         gitlab_client: gitlab_client(&environment)?,
@@ -48,7 +52,7 @@ async fn run() -> Result<(), StartUpError> {
 
 /// The database with its schema up to date and no sync run left `running` by a process that stopped.
 async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
-    let database = factory_store::connect(database_url).await?;
+    let database: PgPool = factory_store::connect(database_url).await?;
     factory_store::run_migrations(&database).await?;
     factory_store::sync_run::fail_interrupted(&database).await?;
     Ok(database)
@@ -56,7 +60,9 @@ async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
 
 /// `None` when GITLAB_URL or GITLAB_TOKEN is not set.
 fn gitlab_client(environment: &Environment) -> Result<Option<GitlabClient>, StartUpError> {
-    let (Some(url), Some(token)) = (&environment.gitlab_url, &environment.gitlab_token) else {
+    let (Some(url), Some(token)): (&Option<String>, &Option<String>) =
+        (&environment.gitlab_url, &environment.gitlab_token)
+    else {
         return Ok(None);
     };
     Ok(Some(GitlabClient::new(url, token)?))
@@ -67,11 +73,13 @@ async fn fill_with_sample_work_items(
     database: &PgPool,
     checked_configuration: &CheckedConfiguration,
 ) -> Result<(), StartUpError> {
-    let Ok(floor_configuration) = &checked_configuration.floor_configuration else {
+    let Ok(floor_configuration): &Result<Arc<FloorConfiguration>, Vec<PlacedFault>> =
+        &checked_configuration.floor_configuration
+    else {
         tracing::warn!("no sample work item is made up: the stored configuration has faults");
         return Ok(());
     };
-    let saved_work_item_count =
+    let saved_work_item_count: usize =
         seed_sample_work_items(database, floor_configuration, chrono::Utc::now())
             .await
             .map_err(StartUpError::SampleWorkItems)?;
@@ -98,7 +106,7 @@ async fn start_first_sync(app_state: &AppState) {
 }
 
 async fn serve(app_state: AppState) -> Result<(), StartUpError> {
-    let listener = tokio::net::TcpListener::bind(LISTEN_ADDRESS)
+    let listener: TcpListener = tokio::net::TcpListener::bind(LISTEN_ADDRESS)
         .await
         .map_err(|source| StartUpError::Listen {
             address: LISTEN_ADDRESS,

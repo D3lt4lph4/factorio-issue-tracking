@@ -1,3 +1,6 @@
+use chrono::DateTime;
+use chrono::Utc;
+use factory_domain::step::Step;
 use factory_domain::step::StepRequirement;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -31,7 +34,7 @@ impl WorldBeingFilled<'_> {
             .iter()
             .filter_map(|issue| need_of_merge_request(self.gitlab_layout, issue))
             .collect();
-        let mut issue_count_at_required_step = 0;
+        let mut issue_count_at_required_step: usize = 0;
         for issue_needing_merge_request in issues_needing_merge_request {
             if issue_needing_merge_request.is_still_at_required_step() {
                 issue_count_at_required_step += 1;
@@ -54,11 +57,12 @@ impl WorldBeingFilled<'_> {
         if lacks_merge_request(issue_rank_at_step) {
             return;
         }
-        let required_step = self
+        let required_step: &Step = self
             .gitlab_layout
             .step_at(issue_needing_merge_request.required_step_address);
-        let is_reviewer_required = required_step.requires.contains(&StepRequirement::Reviewer);
-        let has_reviewer = !is_reviewer_required || !lacks_reviewer(issue_rank_at_step);
+        let is_reviewer_required: bool =
+            required_step.requires.contains(&StepRequirement::Reviewer);
+        let has_reviewer: bool = !is_reviewer_required || !lacks_reviewer(issue_rank_at_step);
         self.open_one_or_two_merge_requests(issue_needing_merge_request, has_reviewer);
     }
 
@@ -67,14 +71,14 @@ impl WorldBeingFilled<'_> {
         &mut self,
         issue_needing_merge_request: &IssueNeedingMergeRequest,
     ) {
-        let lacks_merge_request = self.world.random.chance(NO_MERGE_REQUEST_CHANCE_PERCENT);
+        let lacks_merge_request: bool = self.world.random.chance(NO_MERGE_REQUEST_CHANCE_PERCENT);
         if lacks_merge_request {
             return;
         }
-        let has_reviewer = true;
+        let has_reviewer: bool = true;
         self.open_one_or_two_merge_requests(issue_needing_merge_request, has_reviewer);
-        let issue_id = issue_needing_merge_request.issue_id;
-        let last_step_entered_at = self.world.entered_step_at(
+        let issue_id: i64 = issue_needing_merge_request.issue_id;
+        let last_step_entered_at: DateTime<Utc> = self.world.entered_step_at(
             self.gitlab_layout,
             IssueAtStep {
                 issue_id,
@@ -90,20 +94,20 @@ impl WorldBeingFilled<'_> {
         issue_needing_merge_request: &IssueNeedingMergeRequest,
         has_reviewer: bool,
     ) {
-        let issue_id = issue_needing_merge_request.issue_id;
-        let opened_at = self.world.entered_step_at(
+        let issue_id: i64 = issue_needing_merge_request.issue_id;
+        let opened_at: DateTime<Utc> = self.world.entered_step_at(
             self.gitlab_layout,
             IssueAtStep {
                 issue_id,
                 step_address: issue_needing_merge_request.required_step_address,
             },
         );
-        let new_merge_request = NewMergeRequest {
+        let new_merge_request: NewMergeRequest = NewMergeRequest {
             issue_id,
             has_reviewer,
             opened_at,
         };
-        let has_second_merge_request = self
+        let has_second_merge_request: bool = self
             .world
             .random
             .chance(SECOND_MERGE_REQUEST_CHANCE_PERCENT);
@@ -125,11 +129,12 @@ fn need_of_merge_request(
     gitlab_layout: &GitlabLayout,
     issue: &Issue,
 ) -> Option<IssueNeedingMergeRequest> {
-    let IssuePosition::AtStep(last_step_address) = position_of(gitlab_layout, issue) else {
+    let IssuePosition::AtStep(last_step_address): IssuePosition = position_of(gitlab_layout, issue)
+    else {
         return None;
     };
-    let line_index = last_step_address.line_index;
-    let required_step_index = gitlab_layout
+    let line_index: usize = last_step_address.line_index;
+    let required_step_index: usize = gitlab_layout
         .line_at(line_index)
         .steps
         .iter()
@@ -189,7 +194,7 @@ mod tests {
 
     #[test]
     fn some_issues_in_review_have_an_open_merge_request_with_a_reviewer() {
-        let world = example_world(&example_layout());
+        let world: World = example_world(&example_layout());
         assert!(
             merge_requests_by_issue_at(&world, REVIEW_ADDRESS)
                 .iter()
@@ -201,7 +206,7 @@ mod tests {
 
     #[test]
     fn some_issues_in_review_have_a_merge_request_without_reviewer() {
-        let world = example_world(&example_layout());
+        let world: World = example_world(&example_layout());
         assert!(
             merge_requests_by_issue_at(&world, REVIEW_ADDRESS)
                 .iter()
@@ -212,7 +217,7 @@ mod tests {
 
     #[test]
     fn some_issues_in_review_have_no_merge_request() {
-        let world = example_world(&example_layout());
+        let world: World = example_world(&example_layout());
         assert!(
             merge_requests_by_issue_at(&world, REVIEW_ADDRESS)
                 .iter()
@@ -222,8 +227,8 @@ mod tests {
 
     #[test]
     fn the_merge_requests_of_issues_past_the_review_are_merged() {
-        let world = example_world(&example_layout());
-        let merge_requests_past_review =
+        let world: World = example_world(&example_layout());
+        let merge_requests_past_review: Vec<&MergeRequest> =
             merge_requests_by_issue_at(&world, RELEASE_ADDRESS).concat();
         assert!(!merge_requests_past_review.is_empty());
         assert!(

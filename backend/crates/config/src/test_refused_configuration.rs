@@ -28,8 +28,8 @@ impl<T: Debug> RefusedConfiguration for Validated<T> {
     }
 
     fn only_placed_fault(self) -> PlacedFault {
-        let placed_faults = self.unwrap_err();
-        let [placed_fault] = placed_faults.as_slice() else {
+        let placed_faults: Vec<PlacedFault> = self.unwrap_err();
+        let [placed_fault]: &[PlacedFault] = placed_faults.as_slice() else {
             panic!("one fault is expected, not {placed_faults:?}");
         };
         placed_fault.clone()

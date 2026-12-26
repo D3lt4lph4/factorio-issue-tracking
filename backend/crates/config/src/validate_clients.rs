@@ -6,6 +6,7 @@ use indexmap::IndexMap;
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
 use crate::gitlab_path::is_full_gitlab_path;
+use crate::placed_fault::PlacedFault;
 use crate::validated::{Validated, all_sound, sound_unless};
 use crate::written_floor_configuration::WrittenClient;
 
@@ -22,7 +23,7 @@ pub fn validate_clients(
 
 /// A client is told by a label, by projects, or both: one with neither could own no work item.
 fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validated<Client> {
-    let label = written_client
+    let label: Option<Label> = written_client
         .label
         .as_deref()
         .map(Label::from)
@@ -35,13 +36,13 @@ fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validate
             .at(ConfigurationPlace::section("clients").key(client_key)),
         ]);
     }
-    let project_faults = written_client
+    let project_faults: Vec<PlacedFault> = written_client
         .projects
         .iter()
         .enumerate()
         .filter(|(_, project_path)| !is_full_gitlab_path(project_path))
         .map(|(project_index, project_path)| {
-            let projects_place = ConfigurationPlace::section("clients")
+            let projects_place: ConfigurationPlace = ConfigurationPlace::section("clients")
                 .key(client_key)
                 .key("projects");
             ConfigurationFault::InvalidClientProject {
@@ -62,12 +63,12 @@ fn validate_client(client_key: &str, written_client: &WrittenClient) -> Validate
 
 /// A line that is only for a client must name one the `clients` section lists.
 pub fn validate_line_clients(lines: &[Line], clients: &[Client]) -> Validated<()> {
-    let mut placed_faults = vec![];
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let Some(client_key) = line.only.as_ref().and_then(|only| only.client.as_ref())
             && !clients.iter().any(|client| &client.key == client_key)
         {
-            let line_place = ConfigurationPlace::line(&line.key);
+            let line_place: ConfigurationPlace = ConfigurationPlace::line(&line.key);
             placed_faults.push(
                 ConfigurationFault::UnknownClient {
                     line_key: line.key.clone(),
@@ -99,20 +100,22 @@ mod tests {
 
     #[test]
     fn a_client_keeps_the_full_paths_of_its_projects() {
-        let client = validate_client("acme", &acme_with_projects(&["group/acme", "acme"])).unwrap();
+        let client: Client =
+            validate_client("acme", &acme_with_projects(&["group/acme", "acme"])).unwrap();
         assert_eq!(client.projects, ["group/acme", "acme"]);
     }
 
     #[test]
     fn a_client_project_that_is_not_a_full_path_is_refused_at_its_place_in_the_list() {
         for invalid_path in ["", "/acme", "acme/", "group//acme", "my group/acme"] {
-            let written_client = acme_with_projects(&["group/acme", invalid_path]);
-            let placed_fault = validate_client("acme", &written_client).only_placed_fault();
+            let written_client: WrittenClient = acme_with_projects(&["group/acme", invalid_path]);
+            let placed_fault: PlacedFault =
+                validate_client("acme", &written_client).only_placed_fault();
             assert_eq!(
                 placed_fault.configuration_place.to_string(),
                 "clients.acme.projects[1]"
             );
-            let message = placed_fault.configuration_fault.to_string();
+            let message: String = placed_fault.configuration_fault.to_string();
             assert!(
                 message.contains(&format!("`{invalid_path}` is not a full path")),
                 "{message}"

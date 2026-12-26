@@ -30,11 +30,11 @@ impl GitlabClient {
         &self,
         work_item: &WorkItem,
     ) -> Result<Vec<MergeRequest>, GitlabError> {
-        let resource_read = format!(
+        let resource_read: String = format!(
             "the merge requests related to issue {}#{}",
             work_item.project_path, work_item.iid
         );
-        let path = format!(
+        let path: String = format!(
             "/projects/{}/issues/{}/related_merge_requests",
             encoded_path(&work_item.project_path),
             work_item.iid

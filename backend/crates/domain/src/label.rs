@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn what_follows_its_prefix_is_read_from_a_label() {
-        let priority_label = Label::from("priority::1");
+        let priority_label: Label = Label::from("priority::1");
         assert_eq!(priority_label.after_prefix("priority::"), Some("1"));
         assert_eq!(priority_label.after_prefix("feature::"), None);
     }

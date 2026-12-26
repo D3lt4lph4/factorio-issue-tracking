@@ -30,13 +30,13 @@ pub fn work_items_with_history<'a>(
     floor_configuration: &'a FloorConfiguration,
     synced_floor: &'a SyncedFloor,
 ) -> Vec<WorkItemWithHistory<'a>> {
-    let label_changes = grouped_per_work_item(
+    let label_changes: HashMap<i64, Vec<&LabelChange>> = grouped_per_work_item(
         synced_floor
             .label_changes
             .iter()
             .map(|label_change| (label_change.work_item_id, label_change)),
     );
-    let merge_requests = grouped_per_work_item(
+    let merge_requests: HashMap<i64, Vec<&MergeRequest>> = grouped_per_work_item(
         synced_floor
             .merge_requests
             .iter()
@@ -44,7 +44,7 @@ pub fn work_items_with_history<'a>(
             .filter(|merge_request| merge_request.state != "closed")
             .filter_map(|merge_request| Some((merge_request.work_item_id?, merge_request))),
     );
-    let feature_ids = grouped_per_work_item(
+    let feature_ids: HashMap<i64, Vec<i64>> = grouped_per_work_item(
         synced_floor
             .feature_memberships
             .iter()

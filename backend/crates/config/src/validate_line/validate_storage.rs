@@ -3,6 +3,7 @@ use factory_domain::storage::Storage;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
 use crate::validated::{Validated, sound_unless};
 use crate::written_floor_configuration::WrittenStorage;
 
@@ -11,8 +12,8 @@ const DEFAULT_PRIORITY_PREFIX: &str = "priority::";
 
 /// A storage needs a name, a label, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
 pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Validated<Storage> {
-    let storage_place = ConfigurationPlace::line(line_key).key("storage");
-    let mut placed_faults = vec![];
+    let storage_place: ConfigurationPlace = ConfigurationPlace::line(line_key).key("storage");
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     if written_storage.name.trim().is_empty() {
         placed_faults.push(
             ConfigurationFault::StorageWithoutName {
@@ -21,7 +22,7 @@ pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Val
             .at(storage_place.clone().key("name")),
         );
     }
-    let label = Label::from(written_storage.label.as_str());
+    let label: Label = Label::from(written_storage.label.as_str());
     if label.is_blank() {
         placed_faults.push(
             ConfigurationFault::StorageWithoutLabel {
@@ -77,7 +78,7 @@ mod tests {
 
     #[test]
     fn a_storage_with_a_capacity_is_accepted_with_the_default_priority_prefix() {
-        let written_storage = WrittenStorage {
+        let written_storage: WrittenStorage = WrittenStorage {
             capacity: Some(150),
             ..written_storage()
         };
@@ -94,22 +95,23 @@ mod tests {
 
     #[test]
     fn a_storage_may_have_a_priority_prefix_but_no_capacity() {
-        let written_storage = WrittenStorage {
+        let written_storage: WrittenStorage = WrittenStorage {
             priority_prefix: Some("prio::".to_string()),
             ..written_storage()
         };
-        let storage = validate_storage("development", &written_storage).unwrap();
+        let storage: Storage = validate_storage("development", &written_storage).unwrap();
         assert_eq!(storage.capacity, None);
         assert_eq!(storage.priority_prefix, "prio::");
     }
 
     #[test]
     fn an_empty_name_is_rejected() {
-        let written_storage = WrittenStorage {
+        let written_storage: WrittenStorage = WrittenStorage {
             name: "  ".to_string(),
             ..written_storage()
         };
-        let configuration_fault = validate_storage("development", &written_storage).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_storage("development", &written_storage).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::StorageWithoutName { .. }
@@ -120,11 +122,11 @@ mod tests {
     #[test]
     fn a_blank_label_is_refused_at_the_label() {
         for blank_label in ["", "  "] {
-            let written_storage = WrittenStorage {
+            let written_storage: WrittenStorage = WrittenStorage {
                 label: blank_label.to_string(),
                 ..written_storage()
             };
-            let placed_fault =
+            let placed_fault: PlacedFault =
                 validate_storage("development", &written_storage).only_placed_fault();
             assert_eq!(
                 placed_fault.to_string(),
@@ -135,11 +137,12 @@ mod tests {
 
     #[test]
     fn a_zero_capacity_is_rejected() {
-        let written_storage = WrittenStorage {
+        let written_storage: WrittenStorage = WrittenStorage {
             capacity: Some(0),
             ..written_storage()
         };
-        let configuration_fault = validate_storage("development", &written_storage).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_storage("development", &written_storage).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::StorageCapacityZero { .. }
@@ -153,11 +156,12 @@ mod tests {
 
     #[test]
     fn an_empty_priority_prefix_is_rejected() {
-        let written_storage = WrittenStorage {
+        let written_storage: WrittenStorage = WrittenStorage {
             priority_prefix: Some(String::new()),
             ..written_storage()
         };
-        let configuration_fault = validate_storage("development", &written_storage).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_storage("development", &written_storage).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::StoragePriorityPrefixEmpty { .. }

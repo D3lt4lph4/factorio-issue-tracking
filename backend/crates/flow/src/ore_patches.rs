@@ -41,7 +41,7 @@ pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
     {
         return Vec::new();
     }
-    let ore_work_items_with_history = positioned_floor
+    let ore_work_items_with_history: Vec<&WorkItemWithHistory<'_>> = positioned_floor
         .positioned_work_items
         .iter()
         .filter(|positioned_work_item| {
@@ -65,7 +65,7 @@ fn patches_of_ore(
     let mut work_items_with_history_per_patch_name: BTreeMap<&str, Vec<&WorkItemWithHistory>> =
         BTreeMap::new();
     for work_item_with_history in ore_work_items_with_history {
-        let project_path = &work_item_with_history.work_item.project_path;
+        let project_path: &String = &work_item_with_history.work_item.project_path;
         work_items_with_history_per_patch_name
             .entry(patch_name(group_paths, project_path))
             .or_default()
@@ -117,29 +117,29 @@ mod tests {
 
     #[test]
     fn a_work_item_is_in_the_patch_of_the_subgroup_of_its_project() {
-        let work_items = [
+        let work_items: [WorkItem; 2] = [
             in_project(1, "acme/product/mobile/app"),
             in_project(2, "acme/product/mobile/docker/app-image"),
         ];
-        let ore_patches = patches_of(&work_items);
+        let ore_patches: Vec<OrePatch> = patches_of(&work_items);
         assert_eq!(names_and_counts(&ore_patches), vec![("mobile", 2)]);
     }
 
     #[test]
     fn a_project_directly_in_the_group_is_its_own_patch() {
-        let work_item = in_project(1, "acme/product/roadmap");
-        let ore_patches = patches_of(&[work_item]);
+        let work_item: WorkItem = in_project(1, "acme/product/roadmap");
+        let ore_patches: Vec<OrePatch> = patches_of(&[work_item]);
         assert_eq!(names_and_counts(&ore_patches), vec![("roadmap", 1)]);
     }
 
     #[test]
     fn a_project_inside_no_read_group_is_a_patch_named_by_its_full_path() {
-        let work_items = [
+        let work_items: [WorkItem; 2] = [
             in_project(1, "other/tools/api"),
             // Only whole path segments count: `acme/products` is not inside `acme/product`.
             in_project(2, "acme/products/app"),
         ];
-        let ore_patches = patches_of(&work_items);
+        let ore_patches: Vec<OrePatch> = patches_of(&work_items);
         assert_eq!(
             names_and_counts(&ore_patches),
             vec![("acme/products/app", 1), ("other/tools/api", 1)]
@@ -148,13 +148,13 @@ mod tests {
 
     #[test]
     fn the_largest_group_patch_comes_first_then_by_name() {
-        let work_items = [
+        let work_items: [WorkItem; 4] = [
             in_project(1, "acme/product/web/front"),
             in_project(2, "acme/product/roadmap"),
             in_project(3, "acme/product/web/api"),
             in_project(4, "acme/product/mobile/app"),
         ];
-        let ore_patches = patches_of(&work_items);
+        let ore_patches: Vec<OrePatch> = patches_of(&work_items);
         assert_eq!(
             names_and_counts(&ore_patches),
             vec![("web", 2), ("mobile", 1), ("roadmap", 1)]
@@ -163,9 +163,10 @@ mod tests {
 
     #[test]
     fn a_group_patch_lists_its_work_items_the_longest_untouched_first() {
-        let recent = in_project(1, "acme/product/web/front").last_touched_on(december(10));
-        let old = in_project(2, "acme/product/web/api").last_touched_on(december(8));
-        let ore_patches = patches_of(&[recent, old]);
+        let recent: WorkItem =
+            in_project(1, "acme/product/web/front").last_touched_on(december(10));
+        let old: WorkItem = in_project(2, "acme/product/web/api").last_touched_on(december(8));
+        let ore_patches: Vec<OrePatch> = patches_of(&[recent, old]);
         assert_eq!(work_item_ids(&ore_patches[0].stray_work_items), vec![2, 1]);
     }
 
@@ -182,15 +183,15 @@ mod tests {
 
     #[test]
     fn a_project_at_the_path_of_a_read_group_is_named_from_the_group_around_it() {
-        let groups = ["acme".to_string(), "acme/product".to_string()];
+        let groups: [String; 2] = ["acme".to_string(), "acme/product".to_string()];
         assert_eq!(patch_name(&groups, "acme/product"), "product");
     }
 
     #[test]
     fn the_ore_is_one_patch_per_subgroup_or_project_of_the_read_group() {
-        let mut floor_configuration = floor_configuration_with_categories();
+        let mut floor_configuration: FloorConfiguration = floor_configuration_with_categories();
         floor_configuration.gitlab.groups = vec!["acme/product".to_string()];
-        let work_items = [
+        let work_items: [WorkItem; 4] = [
             work_item(1)
                 .labelled(&["cat::support"])
                 .in_project("acme/product/mobile/app"),
@@ -203,7 +204,7 @@ mod tests {
                 .labelled(&["cat::dev"])
                 .in_project("acme/product/mobile/app"),
         ];
-        let floor_snapshot =
+        let floor_snapshot: FloorSnapshot =
             floor_snapshot_of(&floor_configuration, &synced_work_items(&work_items));
         assert_eq!(
             work_item_ids_per_patch(&floor_snapshot),
@@ -226,7 +227,7 @@ mod tests {
 
     #[test]
     fn every_other_open_work_item_on_no_line_is_ore() {
-        let work_items = [
+        let work_items: [WorkItem; 7] = [
             work_item(1).labelled(&["cat::support"]),
             work_item(2).labelled(&["cat::support"]),
             work_item(3),
@@ -238,7 +239,7 @@ mod tests {
                 .labelled(&["cat::support"])
                 .closed_on(december(8)),
         ];
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_categories(),
             &synced_work_items(&work_items),
         );
@@ -253,11 +254,11 @@ mod tests {
 
     /// Two work items on no line, on a floor that does not show the ore.
     fn floor_without_ore() -> FloorSnapshot {
-        let floor_configuration = FloorConfiguration {
+        let floor_configuration: FloorConfiguration = FloorConfiguration {
             ore_factory_name: None,
             ..floor_configuration_with_categories()
         };
-        let work_items = [work_item(1).labelled(&["cat::support"]), work_item(2)];
+        let work_items: [WorkItem; 2] = [work_item(1).labelled(&["cat::support"]), work_item(2)];
         floor_snapshot_of(&floor_configuration, &synced_work_items(&work_items))
     }
 

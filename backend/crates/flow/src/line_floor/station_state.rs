@@ -36,8 +36,8 @@ pub fn station_state(
     next_station_load: Option<StationLoad>,
     stored_work_item_count: usize,
 ) -> StationState {
-    let is_empty = station_load.held_work_item_count == 0;
-    let is_next_a_bottleneck =
+    let is_empty: bool = station_load.held_work_item_count == 0;
+    let is_next_a_bottleneck: bool =
         next_station_load.is_some_and(|next_station_load| next_station_load.is_bottleneck());
     if station_load.is_bottleneck() {
         StationState::Bottleneck
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn a_station_with_fewer_work_items_waiting_than_places_is_running() {
-        let station_load_five_on_four = StationLoad {
+        let station_load_five_on_four: StationLoad = StationLoad {
             held_work_item_count: 5,
             places: 4,
         };
@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn a_station_feeding_a_bottleneck_is_blocked() {
-        let bottleneck = two_places_holding(4);
+        let bottleneck: StationLoad = two_places_holding(4);
         assert_eq!(
             station_state(two_places_holding(1), Some(bottleneck), 0),
             StationState::Blocked
@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn a_bottleneck_feeding_a_bottleneck_is_not_blocked() {
-        let bottleneck = two_places_holding(4);
+        let bottleneck: StationLoad = two_places_holding(4);
         assert_eq!(
             station_state(bottleneck, Some(bottleneck), 0),
             StationState::Bottleneck
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn an_empty_station_is_starved_even_before_a_bottleneck() {
-        let bottleneck = two_places_holding(4);
+        let bottleneck: StationLoad = two_places_holding(4);
         assert_eq!(
             station_state(two_places_holding(0), Some(bottleneck), 0),
             StationState::Starved
@@ -133,12 +133,12 @@ mod tests {
 
     #[test]
     fn an_empty_station_with_stored_work_items_before_it_is_idle() {
-        let stored_work_item_count = 3;
+        let stored_work_item_count: usize = 3;
         assert_eq!(
             station_state(two_places_holding(0), None, stored_work_item_count),
             StationState::Idle
         );
-        let bottleneck = two_places_holding(4);
+        let bottleneck: StationLoad = two_places_holding(4);
         assert_eq!(
             station_state(
                 two_places_holding(0),
@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn stored_work_items_never_make_a_station_a_bottleneck() {
-        let stored_work_item_count = 300;
+        let stored_work_item_count: usize = 300;
         for held_work_item_count in [1, 2] {
             assert_eq!(
                 station_state(

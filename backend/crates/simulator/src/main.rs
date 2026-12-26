@@ -1,5 +1,8 @@
 //! The binary entry: reads the settings and the configuration, builds the starting world, starts the advance timer and serves the GitLab-shaped API.
 
+use factory_simulator::gitlab_layout::GitlabLayout;
+use factory_simulator::http_api::world_summary::WorldSummary;
+use factory_simulator::world::World;
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -25,13 +28,14 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let command_line: Vec<String> = std::env::args().skip(1).collect();
-    let simulator_settings = read_settings(&command_line, |variable_name| {
+    let simulator_settings: SimulatorSettings = read_settings(&command_line, |variable_name| {
         std::env::var(variable_name).ok()
     })
     .map_err(|error| format!("reading the settings: {error}"))?;
-    let simulator_state = starting_state(&simulator_settings).await?;
+    let simulator_state: SimulatorState = starting_state(&simulator_settings).await?;
     if simulator_settings.advance_every_seconds > 0 {
-        let advance_interval = Duration::from_secs(simulator_settings.advance_every_seconds);
+        let advance_interval: Duration =
+            Duration::from_secs(simulator_settings.advance_every_seconds);
         start_advance_timer(simulator_state.clone(), advance_interval);
     }
     serve(simulator_state, simulator_settings.port).await
@@ -39,14 +43,14 @@ async fn run() -> Result<(), String> {
 
 /// The database of the back end. The simulator may be the first to open it, so its tables may still have to be made.
 async fn prepared_database(database_url: &str) -> Result<PgPool, StoreError> {
-    let database = factory_store::connect(database_url).await?;
+    let database: PgPool = factory_store::connect(database_url).await?;
     factory_store::run_migrations(&database).await?;
     Ok(database)
 }
 
 /// Reads the configuration and builds the starting world from it.
 async fn starting_state(simulator_settings: &SimulatorSettings) -> Result<SimulatorState, String> {
-    let database = match &simulator_settings.database_url {
+    let database: Option<PgPool> = match &simulator_settings.database_url {
         Some(database_url) => Some(
             prepared_database(database_url)
                 .await
@@ -54,18 +58,18 @@ async fn starting_state(simulator_settings: &SimulatorSettings) -> Result<Simula
         ),
         None => None,
     };
-    let gitlab_layout = configured_gitlab_layout(
+    let gitlab_layout: GitlabLayout = configured_gitlab_layout(
         database.as_ref(),
         &simulator_settings.floor_configuration_path,
     )
     .await
     .map_err(|error| error.to_string())?;
-    let world_start = WorldStart {
+    let world_start: WorldStart = WorldStart {
         starting_size: simulator_settings.starting_size.clone(),
         seed: simulator_settings.seed,
         started_at: Utc::now(),
     };
-    let world = starting_world(&gitlab_layout, &world_start);
+    let world: World = starting_world(&gitlab_layout, &world_start);
     println!(
         "factory-simulator: {} issues, {} merge requests, {} label changes",
         world.issues.len(),
@@ -79,7 +83,7 @@ fn start_advance_timer(simulator_state: SimulatorState, advance_interval: Durati
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(advance_interval).await;
-            let world_summary = simulator_state.advance_to_current_time();
+            let world_summary: WorldSummary = simulator_state.advance_to_current_time();
             println!(
                 "factory-simulator: advanced ({} so far)",
                 world_summary.advance_count
@@ -89,7 +93,7 @@ fn start_advance_timer(simulator_state: SimulatorState, advance_interval: Durati
 }
 
 async fn serve(simulator_state: SimulatorState, port: u16) -> Result<(), String> {
-    let tcp_listener = TcpListener::bind(("127.0.0.1", port))
+    let tcp_listener: TcpListener = TcpListener::bind(("127.0.0.1", port))
         .await
         .map_err(|error| format!("listening on port {port}: {error}"))?;
     println!("factory-simulator: listening on http://127.0.0.1:{port}");

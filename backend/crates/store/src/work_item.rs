@@ -12,7 +12,7 @@ pub(crate) async fn upsert(
     connection: &mut PgConnection,
     work_item: &WorkItem,
 ) -> Result<(), sqlx::Error> {
-    let iteration = work_item.iteration.as_ref();
+    let iteration: Option<&Iteration> = work_item.iteration.as_ref();
     let label_names: Vec<&str> = work_item.labels.iter().map(Label::as_str).collect();
     sqlx::query(
         "INSERT INTO work_item (id, iid, project_path, title, description, state, web_url, assignees,

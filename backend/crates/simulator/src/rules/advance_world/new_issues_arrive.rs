@@ -18,7 +18,7 @@ pub fn new_issues_arrive(world: &mut World, gitlab_layout: &GitlabLayout, now: D
             continue;
         }
         for _ in 0..random_arriving_issue_count(&mut world.random) {
-            let arriving_issue = ArrivingIssue {
+            let arriving_issue: ArrivingIssue = ArrivingIssue {
                 line_index,
                 feature_index: random_feature_index(world, FEATURE_CHANCE_PERCENT),
                 arrived_at: now,
@@ -29,11 +29,11 @@ pub fn new_issues_arrive(world: &mut World, gitlab_layout: &GitlabLayout, now: D
 }
 
 fn random_arriving_issue_count(random: &mut Random) -> usize {
-    let two_arrive = random.chance(TWO_ARRIVALS_CHANCE_PERCENT);
+    let two_arrive: bool = random.chance(TWO_ARRIVALS_CHANCE_PERCENT);
     if two_arrive {
         return 2;
     }
-    let one_arrives = random.chance(ONE_ARRIVAL_CHANCE_PERCENT);
+    let one_arrives: bool = random.chance(ONE_ARRIVAL_CHANCE_PERCENT);
     if one_arrives { 1 } else { 0 }
 }
 
@@ -43,7 +43,7 @@ mod tests {
     use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, example_layout, example_now};
 
     fn world_after_many_arrivals() -> World {
-        let mut world = World::new(1);
+        let mut world: World = World::new(1);
         for _ in 0..100 {
             new_issues_arrive(&mut world, &example_layout(), example_now());
         }
@@ -52,7 +52,7 @@ mod tests {
 
     #[test]
     fn issues_arrive_on_every_line_that_is_not_fed() {
-        let world = world_after_many_arrivals();
+        let world: World = world_after_many_arrivals();
         for project_path in [
             "example-group/functional",
             "example-group/bugs",
@@ -64,9 +64,9 @@ mod tests {
 
     #[test]
     fn no_issue_arrives_on_a_fed_line() {
-        let fed_project_path =
+        let fed_project_path: &String =
             &example_layout().simulated_lines[DEVELOPMENT_LINE_INDEX].project_path;
-        let world = world_after_many_arrivals();
+        let world: World = world_after_many_arrivals();
         assert!(world.issue_in_project(fed_project_path, 1).is_none());
     }
 }

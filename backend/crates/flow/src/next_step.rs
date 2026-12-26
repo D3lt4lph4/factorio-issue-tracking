@@ -1,6 +1,7 @@
 //! The step an item goes to after a given one: the next step of its line, or the first step of the line it feeds.
 
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::line::Line;
 use factory_domain::line::LineDestination;
 
 use crate::step_address::StepAddress;
@@ -10,7 +11,7 @@ pub fn next_step(
     floor_configuration: &FloorConfiguration,
     step_address: StepAddress,
 ) -> Option<StepAddress> {
-    let line = step_address.line_in(floor_configuration);
+    let line: &Line = step_address.line_in(floor_configuration);
     if step_address.step_index + 1 < line.steps.len() {
         return Some(StepAddress {
             line_index: step_address.line_index,
@@ -20,7 +21,7 @@ pub fn next_step(
     match &line.destination {
         LineDestination::EndsAt { .. } => None,
         LineDestination::Feeds { line: line_key } => {
-            let fed_line_index = floor_configuration
+            let fed_line_index: usize = floor_configuration
                 .lines
                 .iter()
                 .position(|line| &line.key == line_key)?;
@@ -87,7 +88,7 @@ mod tests {
 
     #[test]
     fn the_last_step_of_a_line_feeding_one_without_steps_leads_to_none() {
-        let floor_configuration = floor_configuration(vec![
+        let floor_configuration: FloorConfiguration = floor_configuration(vec![
             line("spec").with_step(step("spec::a")).feeding("dev"),
             line("dev"),
         ]);

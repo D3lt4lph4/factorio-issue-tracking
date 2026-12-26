@@ -95,6 +95,7 @@ fn spilled_work_items(positioned_floor: &PositionedFloor, line_index: usize) -> 
 #[cfg(test)]
 mod tests {
     use crate::floor_snapshot::FloorSnapshot;
+    use crate::line_floor::storage_floor::StorageFloor;
     use crate::test_fixtures::*;
 
     fn work_item_ids_at_first_station(
@@ -121,30 +122,31 @@ mod tests {
 
     #[test]
     fn a_line_with_a_category_holds_only_the_work_items_carrying_it() {
-        let floor_snapshot = floor_of_work_items_with_or_without_category();
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 1), vec![2]);
-        let storage_floor = floor_snapshot.line_floors[1].storage_floor.as_ref();
-        let storage_floor = storage_floor.unwrap();
+        let storage_floor: Option<&StorageFloor> =
+            floor_snapshot.line_floors[1].storage_floor.as_ref();
+        let storage_floor: &StorageFloor = storage_floor.unwrap();
         assert_eq!(storage_floor.work_item_count, 1);
         assert_eq!(storage_floor.stored_work_items[0].work_item_id, 4);
     }
 
     #[test]
     fn a_line_without_a_category_holds_a_work_item_by_its_step_label_alone() {
-        let floor_snapshot = floor_of_work_items_with_or_without_category();
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 2), vec![5]);
     }
 
     #[test]
     fn a_work_item_with_a_label_of_a_line_without_its_category_is_spilled_beside_it() {
-        let floor_snapshot = floor_of_work_items_with_or_without_category();
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![1, 3]);
         assert!(floor_snapshot.ore_patches.is_empty());
     }
 
     #[test]
     fn the_spilled_work_items_count_as_on_no_line() {
-        let floor_snapshot = floor_of_work_items_with_or_without_category();
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_with_or_without_category();
         assert_eq!(floor_snapshot.open_work_item_count, 5);
         assert_eq!(floor_snapshot.off_floor_work_item_count, 2);
     }
@@ -171,7 +173,7 @@ mod tests {
 
     #[test]
     fn an_open_work_item_of_a_line_category_with_none_of_its_labels_is_spilled_beside_it() {
-        let floor_snapshot = floor_of_work_items_of_the_dev_category();
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_of_the_dev_category();
         // The longest untouched first.
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![2, 1]);
         assert!(floor_snapshot.ore_patches.is_empty());
@@ -180,7 +182,7 @@ mod tests {
 
     #[test]
     fn a_work_item_of_two_categories_is_spilled_beside_the_first_line_in_file_order() {
-        let floor_snapshot = floor_of_work_items_of_the_dev_category();
+        let floor_snapshot: FloorSnapshot = floor_of_work_items_of_the_dev_category();
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 0), vec![5]);
         assert!(spilled_work_item_ids(&floor_snapshot, 2).is_empty());
     }
@@ -209,7 +211,7 @@ mod tests {
 
     #[test]
     fn each_belt_of_a_shared_process_works_only_on_the_work_items_it_takes() {
-        let floor_snapshot = floor_of_support_belts();
+        let floor_snapshot: FloorSnapshot = floor_of_support_belts();
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 0), vec![2]);
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 1), vec![1]);
         assert_eq!(work_item_ids_at_first_station(&floor_snapshot, 2), vec![3]);
@@ -217,7 +219,7 @@ mod tests {
 
     #[test]
     fn each_belt_of_a_shared_process_stores_only_the_work_items_it_takes() {
-        let floor_snapshot = floor_of_support_belts();
+        let floor_snapshot: FloorSnapshot = floor_of_support_belts();
         let stored_work_item_counts: Vec<u32> = floor_snapshot
             .line_floors
             .iter()
@@ -228,7 +230,7 @@ mod tests {
 
     #[test]
     fn a_work_item_is_spilled_beside_the_only_belt_that_takes_it() {
-        let floor_snapshot = floor_of_support_belts();
+        let floor_snapshot: FloorSnapshot = floor_of_support_belts();
         assert!(spilled_work_item_ids(&floor_snapshot, 0).is_empty());
         assert_eq!(spilled_work_item_ids(&floor_snapshot, 1), vec![6]);
         assert!(spilled_work_item_ids(&floor_snapshot, 2).is_empty());

@@ -1,3 +1,5 @@
+use crate::positioned_work_item::PositionedWorkItem;
+use crate::work_item_with_history::WorkItemWithHistory;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::synced_floor::SyncedFloor;
 use factory_domain::work_item::WorkItem;
@@ -38,8 +40,9 @@ pub fn positioned_floor<'a>(
     synced_floor: &'a SyncedFloor,
     snapshot_period: &'a SnapshotPeriod,
 ) -> PositionedFloor<'a> {
-    let work_items_with_history = work_items_with_history(floor_configuration, synced_floor);
-    let positioned_work_items = positioned_work_items(
+    let work_items_with_history: Vec<WorkItemWithHistory<'_>> =
+        work_items_with_history(floor_configuration, synced_floor);
+    let positioned_work_items: Vec<PositionedWorkItem<'_>> = positioned_work_items(
         floor_configuration,
         work_items_with_history,
         snapshot_period.released_since,

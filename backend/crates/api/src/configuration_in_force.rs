@@ -1,4 +1,4 @@
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock, RwLockWriteGuard};
 
 use chrono::{DateTime, Utc};
 use factory_config::{
@@ -47,7 +47,7 @@ impl ConfigurationInForce {
     pub fn current_floor_configuration(
         &self,
     ) -> Result<Arc<FloorConfiguration>, FaultyConfiguration> {
-        let checked_configuration = self.current();
+        let checked_configuration: Arc<CheckedConfiguration> = self.current();
         checked_configuration
             .floor_configuration
             .clone()
@@ -58,7 +58,8 @@ impl ConfigurationInForce {
 
     /// Of two configurations saved at the same moment the newest stays, in whatever order they arrive here.
     pub fn replace_with(&self, checked_configuration: CheckedConfiguration) {
-        let mut in_force = self.0.write().unwrap_or_else(PoisonError::into_inner);
+        let mut in_force: RwLockWriteGuard<Arc<CheckedConfiguration>> =
+            self.0.write().unwrap_or_else(PoisonError::into_inner);
         if checked_configuration.saved_floor_configuration.id
             > in_force.saved_floor_configuration.id
         {
@@ -116,8 +117,9 @@ mod tests {
 
     #[test]
     fn who_holds_the_configuration_keeps_it_when_a_newer_one_is_saved() {
-        let configuration_in_force = ConfigurationInForce::new(checked(1, SOUND_DOCUMENT));
-        let held_configuration = configuration_in_force.current();
+        let configuration_in_force: ConfigurationInForce =
+            ConfigurationInForce::new(checked(1, SOUND_DOCUMENT));
+        let held_configuration: Arc<CheckedConfiguration> = configuration_in_force.current();
         configuration_in_force.replace_with(checked(2, SOUND_DOCUMENT));
         assert_eq!(held_configuration.saved_floor_configuration.id, 1);
         assert_eq!(
@@ -131,7 +133,8 @@ mod tests {
 
     #[test]
     fn a_configuration_saved_earlier_does_not_replace_a_newer_one() {
-        let configuration_in_force = ConfigurationInForce::new(checked(2, SOUND_DOCUMENT));
+        let configuration_in_force: ConfigurationInForce =
+            ConfigurationInForce::new(checked(2, SOUND_DOCUMENT));
         configuration_in_force.replace_with(checked(1, SOUND_DOCUMENT));
         assert_eq!(
             configuration_in_force
@@ -144,8 +147,9 @@ mod tests {
 
     #[test]
     fn a_faulty_configuration_gives_no_floor_configuration() {
-        let faulty_document = SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"");
-        let configuration_in_force = ConfigurationInForce::new(checked(1, &faulty_document));
+        let faulty_document: String = SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"");
+        let configuration_in_force: ConfigurationInForce =
+            ConfigurationInForce::new(checked(1, &faulty_document));
         assert!(
             configuration_in_force
                 .current_floor_configuration()
@@ -156,7 +160,7 @@ mod tests {
 
     #[test]
     fn a_document_without_the_shape_of_a_configuration_has_a_fault_saying_so() {
-        let checked_configuration = checked(1, "{}");
+        let checked_configuration: CheckedConfiguration = checked(1, "{}");
         assert!(checked_configuration.written_floor_configuration.is_none());
         assert!(
             checked_configuration.placed_faults()[0]

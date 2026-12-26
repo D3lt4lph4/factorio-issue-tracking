@@ -3,8 +3,11 @@ use factory_domain::feature::FeatureAtSource;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::label::Label;
 use factory_domain::label_change::{LabelAction, LabelChange};
+use factory_domain::line::Exit;
 use factory_domain::line::Line;
 use factory_domain::merge_request::MergeRequest;
+use factory_domain::step::Step;
+use factory_domain::storage::Storage;
 use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
 
@@ -42,14 +45,15 @@ fn started_work_items(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let mut started_work_items = Vec::new();
-    let mut last_merge_request_number = 0;
+    let mut started_work_items: Vec<SyncedWorkItem> = Vec::new();
+    let mut last_merge_request_number: i64 = 0;
     for started in STARTED {
-        let line = line_with_key(floor_configuration, started.line_key);
-        let Some(step) = line.and_then(|line| line.steps.get(started.step_index)) else {
+        let line: Option<&Line> = line_with_key(floor_configuration, started.line_key);
+        let Some(step): Option<&Step> = line.and_then(|line| line.steps.get(started.step_index))
+        else {
             continue;
         };
-        let mut synced_work_item = LabelledWorkItem {
+        let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
             issue_number: started.issue_number,
             title: started.title,
             label: &step.label,
@@ -75,14 +79,14 @@ fn stored_work_items(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let line = line_with_key(floor_configuration, "development");
-    let Some(storage) = line.and_then(|line| line.storage.as_ref()) else {
+    let line: Option<&Line> = line_with_key(floor_configuration, "development");
+    let Some(storage): Option<&Storage> = line.and_then(|line| line.storage.as_ref()) else {
         return vec![];
     };
     STORED
         .iter()
         .map(|stored| {
-            let mut synced_work_item = LabelledWorkItem {
+            let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
                 issue_number: stored.issue_number,
                 title: stored.title,
                 label: &storage.label,
@@ -90,9 +94,10 @@ fn stored_work_items(
                 sample_feature: stored.sample_feature,
             }
             .synced(now);
-            let work_item = &mut synced_work_item.work_item;
+            let work_item: &mut WorkItem = &mut synced_work_item.work_item;
             if let Some(priority) = stored.priority {
-                let priority_label = Label::from(format!("{}{priority}", storage.priority_prefix));
+                let priority_label: Label =
+                    Label::from(format!("{}{priority}", storage.priority_prefix));
                 work_item.labels.push(priority_label);
             }
             work_item.assignees = stored.assignee.map(str::to_string).into_iter().collect();
@@ -105,8 +110,8 @@ fn released_work_items(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let line = line_with_key(floor_configuration, "development");
-    let Some(last_step) = line.and_then(|line| line.steps.last()) else {
+    let line: Option<&Line> = line_with_key(floor_configuration, "development");
+    let Some(last_step): Option<&Step> = line.and_then(|line| line.steps.last()) else {
         return vec![];
     };
     RELEASED
@@ -128,8 +133,8 @@ fn work_items_closed_through_exit(
     floor_configuration: &FloorConfiguration,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let line = line_with_key(floor_configuration, "functional");
-    let Some(first_exit) = line.and_then(|line| line.exits.first()) else {
+    let line: Option<&Line> = line_with_key(floor_configuration, "functional");
+    let Some(first_exit): Option<&Exit> = line.and_then(|line| line.exits.first()) else {
         return vec![];
     };
     CLOSED_THROUGH_EXIT
@@ -169,8 +174,8 @@ struct LabelledWorkItem<'a> {
 impl LabelledWorkItem<'_> {
     /// As a sync would save it: open, nobody assigned, no merge request, last touched when it got its label.
     fn synced(&self, now: DateTime<Utc>) -> SyncedWorkItem {
-        let issue_number = self.issue_number;
-        let work_item_id = WORK_ITEM_ID_BASE + issue_number;
+        let issue_number: i64 = self.issue_number;
+        let work_item_id: i64 = WORK_ITEM_ID_BASE + issue_number;
         SyncedWorkItem {
             work_item: WorkItem {
                 id: work_item_id,
@@ -207,7 +212,7 @@ impl LabelledWorkItem<'_> {
 
     /// The same, closed as soon as it got its label.
     fn synced_and_closed(&self, now: DateTime<Utc>) -> SyncedWorkItem {
-        let mut synced_work_item = self.synced(now);
+        let mut synced_work_item: SyncedWorkItem = self.synced(now);
         synced_work_item.work_item.state = "closed".to_string();
         synced_work_item.work_item.closed_at = Some(self.label_added_at);
         synced_work_item
@@ -215,7 +220,7 @@ impl LabelledWorkItem<'_> {
 }
 
 fn feature_at_source(sample_feature: SampleFeature) -> FeatureAtSource {
-    let (source_ref, title) = match sample_feature {
+    let (source_ref, title): (&str, &str) = match sample_feature {
         SampleFeature::Billing => ("sample-billing", "Billing connector"),
         SampleFeature::Portal => ("sample-portal", "Client portal"),
         SampleFeature::Erp => ("sample-erp", "ERP sync"),
@@ -234,8 +239,8 @@ fn merge_request(
     merge_request_number: i64,
     now: DateTime<Utc>,
 ) -> MergeRequest {
-    let repository = format!("sample-group/{}", sample_merge_request.repository);
-    let reviewer = sample_merge_request.reviewer;
+    let repository: String = format!("sample-group/{}", sample_merge_request.repository);
+    let reviewer: Option<&str> = sample_merge_request.reviewer;
     MergeRequest {
         id: MERGE_REQUEST_ID_BASE + merge_request_number,
         iid: merge_request_number,
@@ -306,13 +311,13 @@ mod tests {
     }
 
     fn stored_work_items() -> Vec<SyncedWorkItem> {
-        let storage = Storage {
+        let storage: Storage = Storage {
             name: "Backlog".to_string(),
             label: Label::from("dev::backlog"),
             capacity: Some(150),
             priority_prefix: "priority::".to_string(),
         };
-        let now = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
+        let now: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
         sample_work_items(
             &floor_configuration(vec![development_line(Some(storage))]),
             now,
@@ -321,7 +326,7 @@ mod tests {
 
     #[test]
     fn the_development_storage_gets_forty_work_items() {
-        let stored_work_items = stored_work_items();
+        let stored_work_items: Vec<SyncedWorkItem> = stored_work_items();
         assert_eq!(stored_work_items.len(), 40);
         assert!(
             stored_work_items
@@ -332,7 +337,7 @@ mod tests {
 
     #[test]
     fn some_stored_work_items_have_a_priority_but_not_all() {
-        let stored_work_items = stored_work_items();
+        let stored_work_items: Vec<SyncedWorkItem> = stored_work_items();
         assert!(
             stored_work_items
                 .iter()
@@ -348,7 +353,8 @@ mod tests {
 
     #[test]
     fn a_line_without_a_storage_stores_nothing() {
-        let floor_configuration = floor_configuration(vec![development_line(None)]);
+        let floor_configuration: FloorConfiguration =
+            floor_configuration(vec![development_line(None)]);
         assert!(sample_work_items(&floor_configuration, Utc::now()).is_empty());
     }
 

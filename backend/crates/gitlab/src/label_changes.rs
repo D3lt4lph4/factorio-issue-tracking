@@ -29,23 +29,23 @@ impl GitlabClient {
         &self,
         work_item: &WorkItem,
     ) -> Result<Vec<LabelChange>, GitlabError> {
-        let resource_read = format!(
+        let resource_read: String = format!(
             "the label events of issue {}#{}",
             work_item.project_path, work_item.iid
         );
-        let path = format!(
+        let path: String = format!(
             "/projects/{}/issues/{}/resource_label_events",
             encoded_path(&work_item.project_path),
             work_item.iid
         );
         let label_events_json: Vec<LabelEventJson> =
             self.get_all(&path, &[], &resource_read).await?;
-        let mut label_changes = Vec::new();
+        let mut label_changes: Vec<LabelChange> = Vec::new();
         for label_event_json in label_events_json {
-            let Some(label_json) = label_event_json.label else {
+            let Some(label_json): Option<LabelJson> = label_event_json.label else {
                 continue;
             };
-            let action = match label_event_json.action.as_str() {
+            let action: LabelAction = match label_event_json.action.as_str() {
                 "add" => LabelAction::Added,
                 "remove" => LabelAction::Removed,
                 unknown_action => {

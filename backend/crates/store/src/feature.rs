@@ -1,6 +1,6 @@
 use factory_domain::feature::{Feature, FeatureAtSource, FeatureState};
 use sqlx::postgres::PgRow;
-use sqlx::{PgConnection, PgPool, Row};
+use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 
 use crate::error::StoreError;
 use crate::stored_word::StoredWord;
@@ -36,9 +36,9 @@ pub async fn save_open(
     database: &PgPool,
     open_features_at_source: &[FeatureAtSource],
 ) -> Result<(), StoreError> {
-    let mut transaction = database.begin().await.map_err(StoreError::while_doing(
-        "starting to save the open features",
-    ))?;
+    let mut transaction: Transaction<Postgres> = database.begin().await.map_err(
+        StoreError::while_doing("starting to save the open features"),
+    )?;
     let mut open_source_refs: Vec<&str> = Vec::new();
     for open_feature in open_features_at_source {
         upsert(&mut transaction, open_feature)

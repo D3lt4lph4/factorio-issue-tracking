@@ -14,7 +14,7 @@ mod tests {
 
     #[test]
     fn closed_state_is_not_open() {
-        let mut work_item = work_item(1);
+        let mut work_item: WorkItem = work_item(1);
         assert!(is_open(&work_item));
         work_item.state = "closed".to_string();
         assert!(!is_open(&work_item));

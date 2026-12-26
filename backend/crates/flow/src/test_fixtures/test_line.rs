@@ -97,19 +97,19 @@ impl LineBuilder for Line {
     }
 
     fn only_for_client(mut self, client_key: &str) -> Self {
-        let line_only = self.only.get_or_insert(NO_RESTRICTION);
+        let line_only: &mut LineOnly = self.only.get_or_insert(NO_RESTRICTION);
         line_only.client = Some(client_key.to_string());
         self
     }
 
     fn only_for_emails(mut self) -> Self {
-        let line_only = self.only.get_or_insert(NO_RESTRICTION);
+        let line_only: &mut LineOnly = self.only.get_or_insert(NO_RESTRICTION);
         line_only.by_email = Some(true);
         self
     }
 
     fn only_without_other_category(mut self) -> Self {
-        let line_only = self.only.get_or_insert(NO_RESTRICTION);
+        let line_only: &mut LineOnly = self.only.get_or_insert(NO_RESTRICTION);
         line_only.no_other_category = true;
         self
     }

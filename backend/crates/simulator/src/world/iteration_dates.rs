@@ -11,7 +11,7 @@ pub struct IterationDates {
 
 impl IterationDates {
     pub fn of(iteration_number: i64) -> Self {
-        let first_day = first_day_of_iteration_0()
+        let first_day: NaiveDate = first_day_of_iteration_0()
             + Duration::days(ITERATION_LENGTH_IN_DAYS * iteration_number);
         Self {
             first_day,
@@ -38,7 +38,7 @@ mod tests {
 
     #[test]
     fn an_iteration_lasts_two_weeks() {
-        let iteration_dates = IterationDates::of(0);
+        let iteration_dates: IterationDates = IterationDates::of(0);
         assert_eq!(iteration_dates.first_day.to_string(), "2026-01-05");
         assert_eq!(iteration_dates.last_day.to_string(), "2026-01-18");
     }
@@ -58,7 +58,7 @@ mod tests {
 
     #[test]
     fn a_day_before_the_first_iteration_has_a_negative_number() {
-        let day_before = IterationDates::of(0).first_day - Duration::days(1);
+        let day_before: NaiveDate = IterationDates::of(0).first_day - Duration::days(1);
         assert_eq!(iteration_number_on(day_before), -1);
     }
 }

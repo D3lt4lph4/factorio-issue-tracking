@@ -3,6 +3,7 @@ use factory_domain::step::{Step, StepRequirement};
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
 use crate::validate_line::named_label::NamedLabel;
 use crate::validated::{Validated, all_sound, faults_of, sound_unless};
 use crate::written_floor_configuration::WrittenStep;
@@ -13,11 +14,11 @@ pub fn validate_step(
     step_index: usize,
     written_step: &WrittenStep,
 ) -> Validated<Step> {
-    let step_place = ConfigurationPlace::line(line_key)
+    let step_place: ConfigurationPlace = ConfigurationPlace::line(line_key)
         .key("steps")
         .list_position(step_index);
-    let label = Label::from(written_step.label.as_str());
-    let mut placed_faults = NamedLabel {
+    let label: Label = Label::from(written_step.label.as_str());
+    let mut placed_faults: Vec<PlacedFault> = NamedLabel {
         line_key,
         line_part: "step",
         list_position: step_index,
@@ -47,21 +48,22 @@ pub fn validate_step(
             .at(step_place.clone().key("expected_days")),
         );
     }
-    let requires = all_sound(written_step.requires.iter().enumerate().map(
-        |(requirement_index, requirement)| {
-            StepRequirement::from_config_name(requirement).ok_or_else(|| {
-                let requires_place = step_place.clone().key("requires");
-                vec![
-                    ConfigurationFault::UnknownRequirement {
-                        line_key: line_key.to_string(),
-                        step_name: written_step.name.clone(),
-                        requirement: requirement.clone(),
-                    }
-                    .at(requires_place.list_position(requirement_index)),
-                ]
-            })
-        },
-    ));
+    let requires: Validated<Vec<StepRequirement>> =
+        all_sound(written_step.requires.iter().enumerate().map(
+            |(requirement_index, requirement)| {
+                StepRequirement::from_config_name(requirement).ok_or_else(|| {
+                    let requires_place: ConfigurationPlace = step_place.clone().key("requires");
+                    vec![
+                        ConfigurationFault::UnknownRequirement {
+                            line_key: line_key.to_string(),
+                            step_name: written_step.name.clone(),
+                            requirement: requirement.clone(),
+                        }
+                        .at(requires_place.list_position(requirement_index)),
+                    ]
+                })
+            },
+        ));
     placed_faults.extend(faults_of(&requires));
     sound_unless(placed_faults)?;
     Ok(Step {

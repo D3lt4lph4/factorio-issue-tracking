@@ -9,7 +9,7 @@ use crate::validated::{Validated, sound_unless};
 /// What a line may not be because of the way the lines of its factory run: limits of what the floor can draw, not rules
 /// of the process.
 pub fn validate_drawing_limits(lines: &[Line], factories: &[Factory]) -> Validated<()> {
-    let placed_faults = factories
+    let placed_faults: Vec<PlacedFault> = factories
         .iter()
         .flat_map(|factory| {
             let lines_of_factory: Vec<&Line> = lines
@@ -19,7 +19,8 @@ pub fn validate_drawing_limits(lines: &[Line], factories: &[Factory]) -> Validat
             if factory.has_columns() {
                 fed_columns(factory, &lines_of_factory)
             } else {
-                let mut placed_faults = train_lines_in_rows(factory, &lines_of_factory);
+                let mut placed_faults: Vec<PlacedFault> =
+                    train_lines_in_rows(factory, &lines_of_factory);
                 placed_faults.extend(groups_in_rows(factory, &lines_of_factory));
                 placed_faults
             }
@@ -65,7 +66,7 @@ fn fed_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault
         .filter_map(|feeder_line| {
             let LineDestination::Feeds {
                 line: target_line_key,
-            } = &feeder_line.destination
+            }: &LineDestination = &feeder_line.destination
             else {
                 return None;
             };
@@ -103,13 +104,13 @@ mod tests {
 
     #[test]
     fn train_lines_stand_in_factories_flowing_down_or_up() {
-        let lines = [
+        let lines: [Line; 2] = [
             line("support")
                 .in_factory("From clients")
                 .shipping_by_train(),
             line("audits").in_factory("From us").shipping_by_train(),
         ];
-        let factories = [
+        let factories: [Factory; 2] = [
             factory("From clients").flowing(FactoryFlow::Up),
             factory("From us").flowing(FactoryFlow::Down),
         ];
@@ -118,8 +119,8 @@ mod tests {
 
     #[test]
     fn a_train_line_in_a_factory_of_rows_is_refused_at_its_vehicle() {
-        let lines = [line("dev"), line("support").shipping_by_train()];
-        let placed_fault = validated_in_rows(&lines).only_placed_fault();
+        let lines: [Line; 2] = [line("dev"), line("support").shipping_by_train()];
+        let placed_fault: PlacedFault = validated_in_rows(&lines).only_placed_fault();
         assert!(matches!(
             placed_fault.configuration_fault,
             ConfigurationFault::TrainLineInFactoryOfRows { .. }
@@ -132,8 +133,8 @@ mod tests {
 
     #[test]
     fn the_message_about_a_train_line_in_rows_says_what_to_write_on_the_factory() {
-        let lines = [line("support").shipping_by_train()];
-        let error_message = validated_in_rows(&lines).only_fault().to_string();
+        let lines: [Line; 1] = [line("support").shipping_by_train()];
+        let error_message: String = validated_in_rows(&lines).only_fault().to_string();
         assert!(
             error_message.contains("`flows: down`") && error_message.contains("`Main`"),
             "{error_message}"
@@ -142,7 +143,7 @@ mod tests {
 
     #[test]
     fn a_group_in_a_factory_of_rows_is_refused_at_the_group() {
-        let placed_fault =
+        let placed_fault: PlacedFault =
             validated_in_rows(&[line("dev").in_group("From us")]).only_placed_fault();
         assert!(matches!(
             placed_fault.configuration_fault,
@@ -156,17 +157,17 @@ mod tests {
 
     #[test]
     fn a_group_in_a_factory_of_columns_is_accepted() {
-        let lines = [line("support").shipping_by_train().in_group("From us")];
+        let lines: [Line; 1] = [line("support").shipping_by_train().in_group("From us")];
         assert!(validated_in_columns(&lines).is_ok());
     }
 
     #[test]
     fn a_line_feeding_a_column_is_refused_at_what_it_feeds() {
-        let lines = [
+        let lines: [Line; 2] = [
             line("spec").feeding("support"),
             line("support").shipping_by_train(),
         ];
-        let placed_fault = validated_in_columns(&lines).only_placed_fault();
+        let placed_fault: PlacedFault = validated_in_columns(&lines).only_placed_fault();
         assert!(matches!(
             placed_fault.configuration_fault,
             ConfigurationFault::ColumnIsFed { .. }
@@ -184,7 +185,7 @@ mod tests {
 
     #[test]
     fn a_rocket_line_stands_beside_train_lines_in_a_factory_of_columns() {
-        let lines = [line("support").shipping_by_train(), line("urgent")];
+        let lines: [Line; 2] = [line("support").shipping_by_train(), line("urgent")];
         assert!(validated_in_columns(&lines).is_ok());
     }
 }

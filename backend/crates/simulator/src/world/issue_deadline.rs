@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, Duration, Utc};
@@ -15,15 +16,15 @@ const ITERATION_COUNT_AHEAD: RangeInclusive<i64> = 0..=2;
 impl World {
     /// Gives an issue a due date, or an iteration, or neither.
     pub fn give_issue_deadline(&mut self, issue_id: i64, created_at: DateTime<Utc>) {
-        let percent_drawn = self.random.percent_drawn();
-        let created_on = created_at.date_naive();
+        let percent_drawn: usize = self.random.percent_drawn();
+        let created_on: NaiveDate = created_at.date_naive();
         if percent_drawn < DUE_DATE_CHANCE_PERCENT {
-            let day_count = self
+            let day_count: i64 = self
                 .random
                 .whole_number_in(DAY_COUNT_FROM_CREATION_TO_DUE_DATE);
             self.issue_mut(issue_id).due_date = Some(created_on + Duration::days(day_count));
         } else if percent_drawn < DUE_DATE_CHANCE_PERCENT + ITERATION_CHANCE_PERCENT {
-            let iteration_count_ahead = self.random.whole_number_in(ITERATION_COUNT_AHEAD);
+            let iteration_count_ahead: i64 = self.random.whole_number_in(ITERATION_COUNT_AHEAD);
             self.issue_mut(issue_id).iteration_number =
                 Some(iteration_number_on(created_on) + iteration_count_ahead);
         }
@@ -38,9 +39,9 @@ mod tests {
     const ISSUE_COUNT: usize = 200;
 
     fn world_of_issues_given_deadlines() -> World {
-        let mut world = World::new(4);
+        let mut world: World = World::new(4);
         for _ in 0..ISSUE_COUNT {
-            let issue_id = issue_created_at(example_now()).add_to(&mut world);
+            let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
             world.give_issue_deadline(issue_id, example_now());
         }
         world
@@ -48,8 +49,8 @@ mod tests {
 
     #[test]
     fn about_two_issues_in_three_get_a_due_date() {
-        let world = world_of_issues_given_deadlines();
-        let dated_issue_count = world
+        let world: World = world_of_issues_given_deadlines();
+        let dated_issue_count: usize = world
             .issues
             .iter()
             .filter(|issue| issue.due_date.is_some())
@@ -62,8 +63,8 @@ mod tests {
 
     #[test]
     fn about_one_issue_in_six_gets_an_iteration() {
-        let world = world_of_issues_given_deadlines();
-        let planned_issue_count = world
+        let world: World = world_of_issues_given_deadlines();
+        let planned_issue_count: usize = world
             .issues
             .iter()
             .filter(|issue| issue.iteration_number.is_some())
@@ -76,7 +77,7 @@ mod tests {
 
     #[test]
     fn no_issue_has_both_a_due_date_and_an_iteration() {
-        let world = world_of_issues_given_deadlines();
+        let world: World = world_of_issues_given_deadlines();
         assert!(
             world
                 .issues

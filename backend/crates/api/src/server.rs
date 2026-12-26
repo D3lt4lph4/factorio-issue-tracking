@@ -44,11 +44,14 @@ mod tests {
 
     use super::*;
     use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+    use axum::body::Bytes;
+    use axum::http::Response;
+    use sqlx::PgPool;
 
     /// The router of a floor of one line, without GitLab settings. The pool never connects: no route tested here touches
     /// the database.
     fn test_router() -> Router {
-        let saved_floor_configuration = SavedFloorConfiguration {
+        let saved_floor_configuration: SavedFloorConfiguration = SavedFloorConfiguration {
             id: 1,
             saved_at: Utc::now(),
             document: r#"{
@@ -61,7 +64,7 @@ mod tests {
             }"#
             .to_string(),
         };
-        let database = sqlx::postgres::PgPoolOptions::new()
+        let database: PgPool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody@localhost/none")
             .unwrap();
         router(AppState {
@@ -74,9 +77,9 @@ mod tests {
     }
 
     async fn answer_to(request: Request<Body>) -> (StatusCode, Value) {
-        let response = test_router().oneshot(request).await.unwrap();
-        let status = response.status();
-        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let response: Response<Body> = test_router().oneshot(request).await.unwrap();
+        let status: StatusCode = response.status();
+        let body: Bytes = response.into_body().collect().await.unwrap().to_bytes();
         (status, serde_json::from_slice(&body).unwrap())
     }
 
@@ -86,15 +89,15 @@ mod tests {
 
     #[tokio::test]
     async fn the_health_route_answers_ok() {
-        let (status, body) = answer_to(get("/api/health")).await;
+        let (status, body): (StatusCode, Value) = answer_to(get("/api/health")).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["status"], "ok");
     }
 
     #[tokio::test]
     async fn starting_a_sync_without_gitlab_settings_says_so() {
-        let request = Request::post("/api/sync").body(Body::empty()).unwrap();
-        let (status, body) = answer_to(request).await;
+        let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
+        let (status, body): (StatusCode, Value) = answer_to(request).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert!(
             body["error"]
@@ -106,7 +109,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_floor_configuration_route_serves_the_lines_in_order() {
-        let (status, body) = answer_to(get("/api/floor-configuration")).await;
+        let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["lines"][0]["key"], "development");
         assert_eq!(body["lines"][0]["steps"][0]["label"], "dev::doing");
@@ -114,7 +117,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_floor_configuration_route_serves_each_factory_with_its_zone_and_direction() {
-        let (_, body) = answer_to(get("/api/floor-configuration")).await;
+        let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
         assert_eq!(
             body["factories"],
             serde_json::json!([{ "name": "Main", "zone": { "column_number": 1, "row_number": 1 }, "flows": "right" }])
@@ -123,7 +126,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_floor_configuration_route_serves_the_factory_of_a_line() {
-        let (_, body) = answer_to(get("/api/floor-configuration")).await;
+        let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
         assert_eq!(body["lines"][0]["factory_name"], "Main");
     }
 }

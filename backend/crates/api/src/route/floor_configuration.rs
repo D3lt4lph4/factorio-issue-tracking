@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use axum::Json;
 use axum::extract::State;
 use factory_domain::floor_configuration::FloorConfiguration;
@@ -10,7 +12,7 @@ use crate::app_state::AppState;
 pub async fn floor_configuration(
     State(app_state): State<AppState>,
 ) -> Result<Json<FloorConfiguration>, ApiError> {
-    let floor_configuration = app_state
+    let floor_configuration: Arc<FloorConfiguration> = app_state
         .configuration_in_force
         .current_floor_configuration()
         .map_err(|error| ApiError::faulty_configuration("GET /api/floor-configuration", &error))?;

@@ -7,8 +7,8 @@ pub struct TaskIdentifierShape {
 impl TaskIdentifierShape {
     /// `None` when the pattern is not a literal prefix followed by `\d+`.
     pub fn from_pattern(pattern: &str) -> Option<Self> {
-        let literal_prefix = pattern.strip_suffix("\\d+")?;
-        let is_literal = !literal_prefix.is_empty()
+        let literal_prefix: &str = pattern.strip_suffix("\\d+")?;
+        let is_literal: bool = !literal_prefix.is_empty()
             && literal_prefix.chars().all(|character| {
                 character.is_ascii_alphanumeric() || character == '-' || character == '_'
             });
@@ -28,7 +28,8 @@ mod tests {
 
     #[test]
     fn a_literal_prefix_followed_by_digits_is_understood() {
-        let task_identifier_shape = TaskIdentifierShape::from_pattern("TASK-\\d+").unwrap();
+        let task_identifier_shape: TaskIdentifierShape =
+            TaskIdentifierShape::from_pattern("TASK-\\d+").unwrap();
         assert_eq!(task_identifier_shape.identifier(42), "TASK-42");
     }
 

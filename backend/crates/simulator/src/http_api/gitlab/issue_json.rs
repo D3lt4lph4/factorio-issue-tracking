@@ -45,7 +45,7 @@ fn epic_of_issue_json(world: &World, gitlab_layout: &GitlabLayout, issue: &Issue
 }
 
 fn issue_references_json(issue: &Issue) -> Value {
-    let project_name = issue
+    let project_name: &str = issue
         .project_path
         .rsplit('/')
         .next()

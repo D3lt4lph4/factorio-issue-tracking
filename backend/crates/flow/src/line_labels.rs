@@ -20,11 +20,11 @@ mod tests {
 
     #[test]
     fn the_labels_of_a_line_are_those_of_its_steps_exits_storage_and_parked_tanks() {
-        let bare_line = line("dev").with_step(step("dev::doing"));
-        let line_with_exit = bare_line.with_exit("dev::wont-do");
-        let line_with_storage = line_with_exit.with_storage("dev::backlog");
-        let line_with_parked_tank = line_with_storage.with_parked_tank("dev::on-hold");
-        let whole_line = line_with_parked_tank.in_category("cat::dev");
+        let bare_line: Line = line("dev").with_step(step("dev::doing"));
+        let line_with_exit: Line = bare_line.with_exit("dev::wont-do");
+        let line_with_storage: Line = line_with_exit.with_storage("dev::backlog");
+        let line_with_parked_tank: Line = line_with_storage.with_parked_tank("dev::on-hold");
+        let whole_line: Line = line_with_parked_tank.in_category("cat::dev");
         assert_eq!(
             line_labels(&whole_line)
                 .map(Label::as_str)

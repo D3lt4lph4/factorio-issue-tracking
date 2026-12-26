@@ -19,15 +19,15 @@ const LONGEST_STAY_RATIO_AT_BOTTLENECK: f64 = 4.0;
 impl WorldBeingFilled<'_> {
     /// Puts issues on the steps of a line, about as many as each step has places, and a queue before the bottleneck step.
     pub fn add_started_issues(&mut self, line_index: usize) {
-        let steps = &self.gitlab_layout.line_at(line_index).steps;
-        let bottleneck_step_index = bottleneck_step_index(steps);
+        let steps: &Vec<Step> = &self.gitlab_layout.line_at(line_index).steps;
+        let bottleneck_step_index: Option<usize> = bottleneck_step_index(steps);
         for (step_index, step) in steps.iter().enumerate() {
-            let step_address = StepAddress {
+            let step_address: StepAddress = StepAddress {
                 line_index,
                 step_index,
             };
             if Some(step_index) == bottleneck_step_index {
-                let issue_count = step.places + ISSUE_COUNT_QUEUED_BEFORE_BOTTLENECK;
+                let issue_count: u32 = step.places + ISSUE_COUNT_QUEUED_BEFORE_BOTTLENECK;
                 for _ in 0..issue_count {
                     self.add_started_issue(step_address, LONGEST_STAY_RATIO_AT_BOTTLENECK);
                 }
@@ -41,11 +41,11 @@ impl WorldBeingFilled<'_> {
 
     /// The places of the step, sometimes less one. The first step and a step with a single place are always filled.
     fn random_issue_count(&mut self, step_address: StepAddress) -> u32 {
-        let place_count = self.gitlab_layout.step_at(step_address).places;
+        let place_count: u32 = self.gitlab_layout.step_at(step_address).places;
         if step_address.step_index == 0 || place_count == 1 {
             return place_count;
         }
-        let has_unfilled_place = self.world.random.chance(UNFILLED_PLACE_CHANCE_PERCENT);
+        let has_unfilled_place: bool = self.world.random.chance(UNFILLED_PLACE_CHANCE_PERCENT);
         if has_unfilled_place {
             place_count - 1
         } else {
@@ -54,9 +54,10 @@ impl WorldBeingFilled<'_> {
     }
 
     fn add_started_issue(&mut self, step_address: StepAddress, longest_stay_ratio: f64) {
-        let expected_days = self.gitlab_layout.step_at(step_address).expected_days;
-        let days_at_step = expected_days * self.world.random.fraction() * longest_stay_ratio;
-        let feature_index = random_feature_index(&mut self.world, FEATURE_CHANCE_PERCENT);
+        let expected_days: f64 = self.gitlab_layout.step_at(step_address).expected_days;
+        let days_at_step: f64 = expected_days * self.world.random.fraction() * longest_stay_ratio;
+        let feature_index: Option<usize> =
+            random_feature_index(&mut self.world, FEATURE_CHANCE_PERCENT);
         self.add_issue_of_journey(&Journey {
             line_index: step_address.line_index,
             last_step_index: Some(step_address.step_index),
@@ -76,13 +77,14 @@ fn bottleneck_step_index(steps: &[Step]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
+    use crate::gitlab_layout::GitlabLayout;
     use crate::gitlab_layout::step_address::StepAddress;
     use crate::test_fixtures::{
         DOING_ADDRESS, RELEASE_ADDRESS, REVIEW_ADDRESS, TEST_ADDRESS, example_layout, example_world,
     };
 
     fn open_issue_count_at(step_address: StepAddress) -> usize {
-        let gitlab_layout = example_layout();
+        let gitlab_layout: GitlabLayout = example_layout();
         example_world(&gitlab_layout)
             .open_issue_ids_at_step(&gitlab_layout, step_address)
             .len()

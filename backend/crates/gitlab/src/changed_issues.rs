@@ -73,11 +73,13 @@ impl GitlabClient {
         issues_to_read: &[IssuesToRead],
         feature_source: &FeatureSource,
     ) -> Result<Vec<Issue>, GitlabError> {
-        let readable_feature_source = ReadableFeatureSource::of(feature_source)?;
+        let readable_feature_source: ReadableFeatureSource<'_> =
+            ReadableFeatureSource::of(feature_source)?;
         let mut issues: Vec<Issue> = Vec::new();
         for issues_of_part in issues_to_read {
-            let issue_list = issue_list_of(&issues_of_part.gitlab_scope_part);
-            let query = query_for_issues_updated_since(issues_of_part.updated_since);
+            let issue_list: IssueList = issue_list_of(&issues_of_part.gitlab_scope_part);
+            let query: Vec<(&str, String)> =
+                query_for_issues_updated_since(issues_of_part.updated_since);
             let listed_issues_json: Vec<IssueJson> = self
                 .get_all(&issue_list.url_path, &query, &issue_list.resource_read)
                 .await?;
@@ -110,7 +112,8 @@ fn issue_list_of(gitlab_scope_part: &GitlabScopePart) -> IssueList {
 fn query_for_issues_updated_since(
     updated_since: Option<DateTime<Utc>>,
 ) -> Vec<(&'static str, String)> {
-    let mut query = vec![("scope", "all".to_string()), ("state", "all".to_string())];
+    let mut query: Vec<(&str, String)> =
+        vec![("scope", "all".to_string()), ("state", "all".to_string())];
     if let Some(updated_since) = updated_since {
         query.push((
             "updated_after",
@@ -121,7 +124,7 @@ fn query_for_issues_updated_since(
 }
 
 fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSource) -> Issue {
-    let features = features_of_issue(
+    let features: Vec<FeatureAtSource> = features_of_issue(
         readable_feature_source,
         issue_json.epic.as_ref(),
         &issue_json.labels,

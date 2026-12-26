@@ -9,20 +9,25 @@ mod test_database;
 use std::path::{Path, PathBuf};
 
 use axum::Router;
-use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::body::{Body, Bytes};
+use axum::http::{Request, Response, StatusCode};
+use factory_api::CheckedConfiguration;
 use factory_api::{
     AppState, ConfigurationInForce, StartUpConfigurationError, router,
     stored_or_imported_configuration,
 };
+use factory_config::WrittenLine;
 use factory_config::{
     WrittenFactory, WrittenFloorConfiguration, document_of, load_written_floor_configuration,
     written_in_document,
 };
+use factory_domain::sync_run::SyncRun;
 use factory_gitlab::GitlabClient;
-use factory_store::floor_configuration;
+use factory_store::floor_configuration::SavedFloorConfiguration;
+use factory_store::{StoreError, floor_configuration};
 use http_body_util::BodyExt;
 use serde_json::Value;
+use sqlx::PgPool;
 use tower::ServiceExt;
 
 use crate::captured_log::CapturedLog;
@@ -42,14 +47,14 @@ fn repository_configuration() -> WrittenFloorConfiguration {
 
 /// The repository's configuration with its development line named `line_name`.
 fn configuration_naming_development(line_name: &str) -> WrittenFloorConfiguration {
-    let mut written_floor_configuration = repository_configuration();
+    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
     written_floor_configuration.lines["development"].name = line_name.to_string();
     written_floor_configuration
 }
 
 /// A configuration that an earlier version could have saved and that the checks refuse: a step without a place.
 fn faulty_document() -> String {
-    let mut written_floor_configuration = repository_configuration();
+    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
     written_floor_configuration.lines["development"].steps[1].places = 0;
     document_of(&written_floor_configuration)
 }
@@ -57,7 +62,7 @@ fn faulty_document() -> String {
 /// The repository's configuration as an earlier version stored it: the line `bugs` ships by train from a factory of its
 /// own, and says itself that it flows up.
 fn configuration_with_flows_on_a_line() -> WrittenFloorConfiguration {
-    let mut written_floor_configuration = repository_configuration();
+    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
     written_floor_configuration
         .written_factories
         .push(WrittenFactory {
@@ -65,7 +70,7 @@ fn configuration_with_flows_on_a_line() -> WrittenFloorConfiguration {
             zone: "B1".to_string(),
             flows: None,
         });
-    let written_bugs_line = &mut written_floor_configuration.lines["bugs"];
+    let written_bugs_line: &mut WrittenLine = &mut written_floor_configuration.lines["bugs"];
     written_bugs_line.factory_name = Some("Clients".to_string());
     written_bugs_line.ships_by = Some("train".to_string());
     written_bugs_line.flows = Some("up".to_string());
@@ -76,11 +81,11 @@ fn configuration_with_flows_on_a_line() -> WrittenFloorConfiguration {
 
 /// The routes as they are after a start on this database, with a GitLab nobody answers for.
 async fn started_app(test_database: &TestDatabase) -> Router {
-    let checked_configuration =
+    let checked_configuration: CheckedConfiguration =
         stored_or_imported_configuration(&test_database.pool, &repository_file())
             .await
             .unwrap();
-    let token = "no-token";
+    let token: &str = "no-token";
     router(AppState {
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
         database: test_database.pool.clone(),
@@ -89,23 +94,23 @@ async fn started_app(test_database: &TestDatabase) -> Router {
 }
 
 async fn text_answer(app: &Router, request: Request<Body>) -> (StatusCode, String) {
-    let response = app.clone().oneshot(request).await.unwrap();
-    let status = response.status();
-    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let response: Response<Body> = app.clone().oneshot(request).await.unwrap();
+    let status: StatusCode = response.status();
+    let body: Bytes = response.into_body().collect().await.unwrap().to_bytes();
     (status, String::from_utf8(body.to_vec()).unwrap())
 }
 
 async fn get(app: &Router, route_path: &str) -> (StatusCode, Value) {
-    let request = Request::get(route_path).body(Body::empty()).unwrap();
-    let (status, body) = text_answer(app, request).await;
+    let request: Request<Body> = Request::get(route_path).body(Body::empty()).unwrap();
+    let (status, body): (StatusCode, String) = text_answer(app, request).await;
     (status, serde_json::from_str(&body).unwrap())
 }
 
 async fn put_document(app: &Router, document: String) -> (StatusCode, Value) {
-    let request = Request::put(WRITTEN_ROUTE)
+    let request: Request<Body> = Request::put(WRITTEN_ROUTE)
         .body(Body::from(document))
         .unwrap();
-    let (status, body) = text_answer(app, request).await;
+    let (status, body): (StatusCode, String) = text_answer(app, request).await;
     (status, serde_json::from_str(&body).unwrap())
 }
 
@@ -126,32 +131,35 @@ async fn saved_configuration_count(test_database: &TestDatabase) -> i64 {
 
 #[tokio::test]
 async fn a_database_without_a_saved_configuration_has_no_newest_one() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let newest_configuration = floor_configuration::newest(&test_database.pool).await;
+    let newest_configuration: Result<Option<SavedFloorConfiguration>, StoreError> =
+        floor_configuration::newest(&test_database.pool).await;
     assert_eq!(newest_configuration.unwrap(), None);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn the_newest_configuration_is_the_one_saved_last_exactly_as_written() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let pool = &test_database.pool;
+    let pool: &PgPool = &test_database.pool;
     floor_configuration::save(pool, "{}").await.unwrap();
-    let document = r#"{"lines": {"zeta": 1, "alpha": 2}}"#;
-    let last_saved = floor_configuration::save(pool, document).await.unwrap();
+    let document: &str = r#"{"lines": {"zeta": 1, "alpha": 2}}"#;
+    let last_saved: SavedFloorConfiguration =
+        floor_configuration::save(pool, document).await.unwrap();
     assert_eq!(last_saved.document, document);
-    let newest_configuration = floor_configuration::newest(pool).await.unwrap();
+    let newest_configuration: Option<SavedFloorConfiguration> =
+        floor_configuration::newest(pool).await.unwrap();
     assert_eq!(newest_configuration, Some(last_saved));
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn saving_a_configuration_keeps_the_earlier_ones() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     for _ in 0..2 {
@@ -165,14 +173,15 @@ async fn saving_a_configuration_keeps_the_earlier_ones() {
 
 #[tokio::test]
 async fn the_first_start_imports_the_file() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let _app = started_app(&test_database).await;
-    let newest_configuration = floor_configuration::newest(&test_database.pool)
-        .await
-        .unwrap()
-        .unwrap();
+    let _app: Router = started_app(&test_database).await;
+    let newest_configuration: SavedFloorConfiguration =
+        floor_configuration::newest(&test_database.pool)
+            .await
+            .unwrap()
+            .unwrap();
     assert_eq!(
         written_in_document(&newest_configuration.document).unwrap(),
         repository_configuration()
@@ -182,16 +191,18 @@ async fn the_first_start_imports_the_file() {
 
 #[tokio::test]
 async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let pool = &test_database.pool;
-    let document = document_of(&configuration_naming_development("Stored"));
-    let saved_floor_configuration = floor_configuration::save(pool, &document).await.unwrap();
-    let missing_file = Path::new("does-not-exist.yaml");
-    let checked_configuration = stored_or_imported_configuration(pool, missing_file)
-        .await
-        .unwrap();
+    let pool: &PgPool = &test_database.pool;
+    let document: String = document_of(&configuration_naming_development("Stored"));
+    let saved_floor_configuration: SavedFloorConfiguration =
+        floor_configuration::save(pool, &document).await.unwrap();
+    let missing_file: &Path = Path::new("does-not-exist.yaml");
+    let checked_configuration: CheckedConfiguration =
+        stored_or_imported_configuration(pool, missing_file)
+            .await
+            .unwrap();
     assert_eq!(
         checked_configuration.saved_floor_configuration,
         saved_floor_configuration
@@ -201,11 +212,11 @@ async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() 
 
 #[tokio::test]
 async fn a_first_start_with_a_faulty_file_stops_with_nothing_stored() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let missing_file = Path::new("does-not-exist.yaml");
-    let checked_configuration =
+    let missing_file: &Path = Path::new("does-not-exist.yaml");
+    let checked_configuration: Result<CheckedConfiguration, StartUpConfigurationError> =
         stored_or_imported_configuration(&test_database.pool, missing_file).await;
     assert!(matches!(
         checked_configuration,
@@ -225,11 +236,11 @@ async fn app_with_faulty_configuration(test_database: &TestDatabase) -> Router {
 
 #[tokio::test]
 async fn a_stored_configuration_that_fails_the_checks_is_served_with_its_faults() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = app_with_faulty_configuration(&test_database).await;
-    let (status, body) = get(&app, WRITTEN_ROUTE).await;
+    let app: Router = app_with_faulty_configuration(&test_database).await;
+    let (status, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body["written_floor_configuration"]["lines"]["development"]["steps"][1]["places"],
@@ -244,14 +255,14 @@ async fn a_stored_configuration_that_fails_the_checks_is_served_with_its_faults(
 
 #[tokio::test]
 async fn a_stored_configuration_that_fails_the_checks_gives_no_floor_but_a_clear_message() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = app_with_faulty_configuration(&test_database).await;
+    let app: Router = app_with_faulty_configuration(&test_database).await;
     for route_path in ["/api/floor", "/api/floor-configuration"] {
-        let (status, body) = get(&app, route_path).await;
+        let (status, body): (StatusCode, Value) = get(&app, route_path).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-        let message = body["error"].as_str().unwrap();
+        let message: &str = body["error"].as_str().unwrap();
         assert!(message.contains("no longer passes the checks"), "{message}");
     }
     test_database.drop_schema().await;
@@ -259,18 +270,20 @@ async fn a_stored_configuration_that_fails_the_checks_gives_no_floor_but_a_clear
 
 #[tokio::test]
 async fn a_start_saves_a_configuration_with_flows_on_its_lines_again_with_them_on_its_factories() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let pool = &test_database.pool;
-    let earlier_document = document_of(&configuration_with_flows_on_a_line());
+    let pool: &PgPool = &test_database.pool;
+    let earlier_document: String = document_of(&configuration_with_flows_on_a_line());
     floor_configuration::save(pool, &earlier_document)
         .await
         .unwrap();
-    let app = started_app(&test_database).await;
-    let (_, served_configuration) = get(&app, "/api/floor-configuration").await;
+    let app: Router = started_app(&test_database).await;
+    let (_, served_configuration): (StatusCode, Value) =
+        get(&app, "/api/floor-configuration").await;
     assert_eq!(served_configuration["factories"][1]["flows"], "up");
-    let mut converted_configuration = configuration_with_flows_on_a_line();
+    let mut converted_configuration: WrittenFloorConfiguration =
+        configuration_with_flows_on_a_line();
     converted_configuration.written_factories[1].flows = Some("up".to_string());
     converted_configuration.lines["bugs"].flows = None;
     assert_eq!(
@@ -282,15 +295,15 @@ async fn a_start_saves_a_configuration_with_flows_on_its_lines_again_with_them_o
 
 #[tokio::test]
 async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let earlier_document = document_of(&configuration_with_flows_on_a_line());
+    let earlier_document: String = document_of(&configuration_with_flows_on_a_line());
     floor_configuration::save(&test_database.pool, &earlier_document)
         .await
         .unwrap();
     for _ in 0..2 {
-        let _app = started_app(&test_database).await;
+        let _app: Router = started_app(&test_database).await;
     }
     assert_eq!(saved_configuration_count(&test_database).await, 2);
     test_database.drop_schema().await;
@@ -298,26 +311,27 @@ async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
 
 /// As an earlier version could have stored it, with a fault that has nothing to do with the direction: a step without a place.
 fn faulty_document_with_flows_on_a_line() -> String {
-    let mut written_floor_configuration = configuration_with_flows_on_a_line();
+    let mut written_floor_configuration: WrittenFloorConfiguration =
+        configuration_with_flows_on_a_line();
     written_floor_configuration.lines["development"].steps[1].places = 0;
     document_of(&written_floor_configuration)
 }
 
 #[tokio::test]
 async fn a_faulty_configuration_with_flows_on_its_lines_is_served_converted_for_repair() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
     floor_configuration::save(&test_database.pool, &faulty_document_with_flows_on_a_line())
         .await
         .unwrap();
-    let app = started_app(&test_database).await;
-    let (_, body) = get(&app, WRITTEN_ROUTE).await;
+    let app: Router = started_app(&test_database).await;
+    let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
     assert_eq!(
         body["written_floor_configuration"]["factories"][1]["flows"],
         "up"
     );
-    let placed_faults = body["placed_faults"].as_array().unwrap();
+    let placed_faults: &Vec<Value> = body["placed_faults"].as_array().unwrap();
     assert_eq!(placed_faults.len(), 1, "{placed_faults:?}");
     assert_eq!(
         placed_faults[0]["place"],
@@ -328,106 +342,110 @@ async fn a_faulty_configuration_with_flows_on_its_lines_is_served_converted_for_
 
 #[tokio::test]
 async fn a_faulty_configuration_with_flows_on_its_lines_stays_stored_as_it_is() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let faulty_document = faulty_document_with_flows_on_a_line();
+    let faulty_document: String = faulty_document_with_flows_on_a_line();
     floor_configuration::save(&test_database.pool, &faulty_document)
         .await
         .unwrap();
-    let _app = started_app(&test_database).await;
+    let _app: Router = started_app(&test_database).await;
     assert_eq!(saved_documents(&test_database).await, [faulty_document]);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn no_sync_starts_while_the_stored_configuration_fails_the_checks() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = app_with_faulty_configuration(&test_database).await;
-    let request = Request::post("/api/sync").body(Body::empty()).unwrap();
-    let (status, _) = text_answer(&app, request).await;
+    let app: Router = app_with_faulty_configuration(&test_database).await;
+    let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
+    let (status, _): (StatusCode, String) = text_answer(&app, request).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-    let latest_sync_run = factory_store::sync_run::latest(&test_database.pool).await;
+    let latest_sync_run: Result<Option<SyncRun>, StoreError> =
+        factory_store::sync_run::latest(&test_database.pool).await;
     assert_eq!(latest_sync_run.unwrap(), None);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn saving_a_repaired_configuration_brings_the_floor_back() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = app_with_faulty_configuration(&test_database).await;
-    let (status, _) = put_document(&app, document_of(&repository_configuration())).await;
+    let app: Router = app_with_faulty_configuration(&test_database).await;
+    let (status, _): (StatusCode, Value) =
+        put_document(&app, document_of(&repository_configuration())).await;
     assert_eq!(status, StatusCode::OK);
-    let (floor_status, _) = get(&app, "/api/floor").await;
+    let (floor_status, _): (StatusCode, Value) = get(&app, "/api/floor").await;
     assert_eq!(floor_status, StatusCode::OK);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn the_configuration_as_written_is_saved_back_unchanged() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let (_, body) = get(&app, WRITTEN_ROUTE).await;
-    let (status, _) = put_document(&app, body["written_floor_configuration"].to_string()).await;
+    let app: Router = started_app(&test_database).await;
+    let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
+    let (status, _): (StatusCode, Value) =
+        put_document(&app, body["written_floor_configuration"].to_string()).await;
     assert_eq!(status, StatusCode::OK);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn a_saved_configuration_is_answered_validated() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let document = document_of(&configuration_naming_development("Renamed"));
-    let (_, saved_answer) = put_document(&app, document).await;
+    let app: Router = started_app(&test_database).await;
+    let document: String = document_of(&configuration_naming_development("Renamed"));
+    let (_, saved_answer): (StatusCode, Value) = put_document(&app, document).await;
     assert_eq!(saved_answer["lines"][3]["name"], "Renamed");
-    let (_, floor_configuration) = get(&app, "/api/floor-configuration").await;
+    let (_, floor_configuration): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
     assert_eq!(saved_answer, floor_configuration);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn the_next_floor_after_a_save_follows_the_new_configuration() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let mut written_floor_configuration = repository_configuration();
+    let app: Router = started_app(&test_database).await;
+    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
     written_floor_configuration.lines.shift_remove("bugs");
     put_document(&app, document_of(&written_floor_configuration)).await;
-    let (_, floor) = get(&app, "/api/floor").await;
+    let (_, floor): (StatusCode, Value) = get(&app, "/api/floor").await;
     assert_eq!(floor["line_floors"].as_array().unwrap().len(), 3);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn a_saved_configuration_is_the_one_of_the_next_start() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let first_app = started_app(&test_database).await;
-    let document = document_of(&configuration_naming_development("Renamed"));
+    let first_app: Router = started_app(&test_database).await;
+    let document: String = document_of(&configuration_naming_development("Renamed"));
     put_document(&first_app, document).await;
-    let second_app = started_app(&test_database).await;
-    let (_, floor_configuration) = get(&second_app, "/api/floor-configuration").await;
+    let second_app: Router = started_app(&test_database).await;
+    let (_, floor_configuration): (StatusCode, Value) =
+        get(&second_app, "/api/floor-configuration").await;
     assert_eq!(floor_configuration["lines"][3]["name"], "Renamed");
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn a_refused_configuration_is_answered_with_its_faults() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let (status, body) = put_document(&app, faulty_document()).await;
+    let app: Router = started_app(&test_database).await;
+    let (status, body): (StatusCode, Value) = put_document(&app, faulty_document()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(
         body["placed_faults"],
@@ -441,10 +459,10 @@ async fn a_refused_configuration_is_answered_with_its_faults() {
 
 #[tokio::test]
 async fn a_refused_configuration_is_not_stored() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
+    let app: Router = started_app(&test_database).await;
     put_document(&app, faulty_document()).await;
     assert_eq!(saved_configuration_count(&test_database).await, 1);
     test_database.drop_schema().await;
@@ -452,26 +470,28 @@ async fn a_refused_configuration_is_not_stored() {
 
 #[tokio::test]
 async fn a_refused_configuration_leaves_the_one_in_force() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let (_, configuration_before) = get(&app, "/api/floor-configuration").await;
+    let app: Router = started_app(&test_database).await;
+    let (_, configuration_before): (StatusCode, Value) =
+        get(&app, "/api/floor-configuration").await;
     put_document(&app, faulty_document()).await;
-    let (_, configuration_after) = get(&app, "/api/floor-configuration").await;
+    let (_, configuration_after): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
     assert_eq!(configuration_after, configuration_before);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn a_body_without_the_shape_of_a_configuration_is_refused_at_the_wrong_field() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let body_without_zone =
+    let app: Router = started_app(&test_database).await;
+    let body_without_zone: &str =
         r#"{"features": {"source": "epic"}, "factories": [{"name": "Main", "zone": null}]}"#;
-    let (status, body) = put_document(&app, body_without_zone.to_string()).await;
+    let (status, body): (StatusCode, Value) =
+        put_document(&app, body_without_zone.to_string()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(
         body["placed_faults"][0]["place"],
@@ -482,13 +502,13 @@ async fn a_body_without_the_shape_of_a_configuration_is_refused_at_the_wrong_fie
 
 #[tokio::test]
 async fn the_log_of_a_refused_save_tells_its_route_with_the_place_of_the_fault() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let captured_log = CapturedLog::start();
+    let app: Router = started_app(&test_database).await;
+    let captured_log: CapturedLog = CapturedLog::start();
     put_document(&app, faulty_document()).await;
-    let log = captured_log.text();
+    let log: String = captured_log.text();
     assert!(
         log.contains("PUT /api/floor-configuration/written: checking the configuration to save, not saved: lines.development.steps[1].places: step `Review`"),
         "{log}"
@@ -498,16 +518,17 @@ async fn the_log_of_a_refused_save_tells_its_route_with_the_place_of_the_fault()
 
 #[tokio::test]
 async fn the_exported_yaml_read_back_gives_the_configuration_in_force() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let app = started_app(&test_database).await;
-    let written_floor_configuration = configuration_naming_development("Renamed: \"now\"");
+    let app: Router = started_app(&test_database).await;
+    let written_floor_configuration: WrittenFloorConfiguration =
+        configuration_naming_development("Renamed: \"now\"");
     put_document(&app, document_of(&written_floor_configuration)).await;
-    let request = Request::get("/api/floor-configuration/factory.yaml")
+    let request: Request<Body> = Request::get("/api/floor-configuration/factory.yaml")
         .body(Body::empty())
         .unwrap();
-    let (status, yaml_text) = text_answer(&app, request).await;
+    let (status, yaml_text): (StatusCode, String) = text_answer(&app, request).await;
     assert_eq!(status, StatusCode::OK);
     let exported_written_floor_configuration: WrittenFloorConfiguration =
         serde_yaml_ng::from_str(&yaml_text).unwrap();

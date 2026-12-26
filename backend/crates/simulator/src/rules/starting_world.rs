@@ -43,8 +43,8 @@ pub fn starting_world(gitlab_layout: &GitlabLayout, world_start: &WorldStart) ->
         starting_size,
         seed,
         started_at,
-    } = world_start;
-    let mut world_being_filled = WorldBeingFilled {
+    }: &WorldStart = world_start;
+    let mut world_being_filled: WorldBeingFilled<'_> = WorldBeingFilled {
         world: World::new(*seed),
         gitlab_layout,
         history_window: HistoryWindow {
@@ -67,16 +67,17 @@ pub fn starting_world(gitlab_layout: &GitlabLayout, world_start: &WorldStart) ->
 
 impl WorldBeingFilled<'_> {
     fn add_open_issues(&mut self, line_index: usize, starting_size: &StartingSize) {
-        let has_storage = self.gitlab_layout.line_at(line_index).storage.is_some();
-        let feeds_a_line = self.gitlab_layout.simulated_lines[line_index]
+        let has_storage: bool = self.gitlab_layout.line_at(line_index).storage.is_some();
+        let feeds_a_line: bool = self.gitlab_layout.simulated_lines[line_index]
             .fed_line_index
             .is_some();
         match (has_storage, feeds_a_line) {
             (true, true) => {
-                let issue_count_before = self.world.issues.len();
+                let issue_count_before: usize = self.world.issues.len();
                 self.add_started_issues(line_index);
-                let started_issue_count = (self.world.issues.len() - issue_count_before) as u32;
-                let stored_issue_count = starting_size
+                let started_issue_count: u32 =
+                    (self.world.issues.len() - issue_count_before) as u32;
+                let stored_issue_count: u32 = starting_size
                     .open_issue_count_per_feeding_line
                     .saturating_sub(started_issue_count);
                 self.add_stored_issues(line_index, stored_issue_count);
@@ -122,16 +123,16 @@ mod tests {
 
     #[test]
     fn the_storage_of_a_line_that_ends_holds_the_stored_issues_of_the_size() {
-        let gitlab_layout = example_layout();
-        let stored_issue_ids = example_world(&gitlab_layout)
+        let gitlab_layout: GitlabLayout = example_layout();
+        let stored_issue_ids: Vec<i64> = example_world(&gitlab_layout)
             .open_issue_ids_in_storage(&gitlab_layout, DEVELOPMENT_LINE_INDEX);
         assert_eq!(stored_issue_ids.len(), 300);
     }
 
     #[test]
     fn each_feeding_line_has_the_open_issues_of_the_size() {
-        let gitlab_layout = example_layout();
-        let world = example_world(&gitlab_layout);
+        let gitlab_layout: GitlabLayout = example_layout();
+        let world: World = example_world(&gitlab_layout);
         for line_index in [FUNCTIONAL_LINE_INDEX, BUGS_LINE_INDEX, TECHNICAL_LINE_INDEX] {
             assert_eq!(
                 open_issue_count_of_line(&gitlab_layout, &world, line_index),
@@ -143,8 +144,8 @@ mod tests {
 
     #[test]
     fn a_feeding_line_with_a_storage_has_the_open_issues_of_the_size() {
-        let gitlab_layout = example_layout_with_functional_storage();
-        let world = example_world(&gitlab_layout);
+        let gitlab_layout: GitlabLayout = example_layout_with_functional_storage();
+        let world: World = example_world(&gitlab_layout);
         assert_eq!(
             open_issue_count_of_line(&gitlab_layout, &world, FUNCTIONAL_LINE_INDEX),
             20
@@ -153,9 +154,9 @@ mod tests {
 
     #[test]
     fn a_feeding_line_stores_the_open_issues_that_are_not_started() {
-        let gitlab_layout = example_layout_with_functional_storage();
-        let world = example_world(&gitlab_layout);
-        let stored_issue_count = world
+        let gitlab_layout: GitlabLayout = example_layout_with_functional_storage();
+        let world: World = example_world(&gitlab_layout);
+        let stored_issue_count: usize = world
             .open_issue_ids_in_storage(&gitlab_layout, FUNCTIONAL_LINE_INDEX)
             .len();
         // 2 at Drafting, and at Validation its 2 places plus the 3 waiting before the bottleneck.
@@ -164,7 +165,7 @@ mod tests {
 
     #[test]
     fn no_label_change_is_older_than_the_history() {
-        let history_starts_at = example_now() - Duration::days(60);
+        let history_starts_at: DateTime<Utc> = example_now() - Duration::days(60);
         assert!(
             example_world(&example_layout())
                 .label_changes
@@ -175,7 +176,7 @@ mod tests {
 
     #[test]
     fn some_label_changes_are_from_the_beginning_of_the_history() {
-        let first_quarter_ends_at = example_now() - Duration::days(45);
+        let first_quarter_ends_at: DateTime<Utc> = example_now() - Duration::days(45);
         assert!(
             example_world(&example_layout())
                 .label_changes
@@ -195,7 +196,7 @@ mod tests {
     }
 
     fn world_from_seed(seed: u64) -> World {
-        let world_start = WorldStart {
+        let world_start: WorldStart = WorldStart {
             seed,
             ..example_world_start()
         };
@@ -204,8 +205,8 @@ mod tests {
 
     #[test]
     fn the_same_seed_gives_the_same_world() {
-        let world = world_from_seed(9);
-        let other_world = world_from_seed(9);
+        let world: World = world_from_seed(9);
+        let other_world: World = world_from_seed(9);
         assert_eq!(world.issues, other_world.issues);
         assert_eq!(world.merge_requests, other_world.merge_requests);
     }

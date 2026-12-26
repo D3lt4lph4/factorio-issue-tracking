@@ -2,9 +2,13 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use factory_config::{PlacedFault, document_of, validate_floor_configuration, written_in_document};
+use factory_config::{
+    PlacedFault, WrittenFloorConfiguration, document_of, validate_floor_configuration,
+    written_in_document,
+};
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_store::StoreError;
+use factory_store::floor_configuration::SavedFloorConfiguration;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -35,12 +39,12 @@ pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,
 ) -> Result<Json<FloorConfiguration>, SaveConfigurationError> {
-    let written_floor_configuration =
+    let written_floor_configuration: WrittenFloorConfiguration =
         written_in_document(&body).map_err(|unexpected_shape| refused(vec![unexpected_shape]))?;
-    let floor_configuration =
+    let floor_configuration: FloorConfiguration =
         validate_floor_configuration(&written_floor_configuration).map_err(refused)?;
-    let document = document_of(&written_floor_configuration);
-    let saved_floor_configuration =
+    let document: String = document_of(&written_floor_configuration);
+    let saved_floor_configuration: SavedFloorConfiguration =
         factory_store::floor_configuration::save(&app_state.database, &document)
             .await
             .map_err(not_stored)?;

@@ -30,7 +30,7 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
         .iter()
         .enumerate()
         .map(|(exit_index, exit)| {
-            let work_item_position_in_exit = WorkItemPosition::InExit {
+            let work_item_position_in_exit: WorkItemPosition = WorkItemPosition::InExit {
                 line_index,
                 exit_index,
             };
@@ -57,8 +57,10 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::snapshot_period::SnapshotPeriod;
     use crate::test_fixtures::*;
     use factory_domain::floor_configuration::FloorConfiguration;
+    use factory_domain::synced_floor::SyncedFloor;
 
     /// The line `a` has two exits, `b` has none.
     fn floor_configuration_with_two_exits() -> FloorConfiguration {
@@ -70,14 +72,14 @@ mod tests {
 
     #[test]
     fn each_exit_of_a_line_counts_its_own_work_items() {
-        let floor_configuration = floor_configuration_with_two_exits();
-        let synced_floor = synced_work_items(&[
+        let floor_configuration: FloorConfiguration = floor_configuration_with_two_exits();
+        let synced_floor: SyncedFloor = synced_work_items(&[
             work_item(1).labelled(&["a::dup"]),
             work_item(2).labelled(&["a::dup"]),
             work_item(3).labelled(&["a::no"]),
         ]);
-        let snapshot_period = everything_until(december(11));
-        let positioned_floor =
+        let snapshot_period: SnapshotPeriod = everything_until(december(11));
+        let positioned_floor: PositionedFloor<'_> =
             positioned_floor(&floor_configuration, &synced_floor, &snapshot_period);
         assert_eq!(
             exit_counts(&positioned_floor, 0),
@@ -97,17 +99,17 @@ mod tests {
 
     #[test]
     fn a_work_item_closed_through_an_exit_of_a_line_shipping_by_train_counts_in_that_exit() {
-        let floor_configuration = floor_configuration(vec![
+        let floor_configuration: FloorConfiguration = floor_configuration(vec![
             line("support")
                 .with_step(step("support::doing"))
                 .with_exit("support::refused")
                 .shipping_by_train(),
         ]);
-        let synced_floor = synced_work_items(&[work_item(1)
+        let synced_floor: SyncedFloor = synced_work_items(&[work_item(1)
             .labelled(&["support::doing", "support::refused"])
             .closed_on(december(10))]);
-        let snapshot_period = everything_until(december(11));
-        let positioned_floor =
+        let snapshot_period: SnapshotPeriod = everything_until(december(11));
+        let positioned_floor: PositionedFloor<'_> =
             positioned_floor(&floor_configuration, &synced_floor, &snapshot_period);
         assert_eq!(
             exit_counts(&positioned_floor, 0),
@@ -125,7 +127,7 @@ mod tests {
 
     #[test]
     fn a_closed_work_item_counts_in_its_exit_only_when_closed_within_the_period() {
-        let closed_work_item = work_item(1).closed_on(december(10));
+        let closed_work_item: WorkItem = work_item(1).closed_on(december(10));
         assert!(counts_in_exit(&closed_work_item, None));
         assert!(counts_in_exit(&closed_work_item, Some(december(9))));
         assert!(!counts_in_exit(&closed_work_item, Some(december(11))));

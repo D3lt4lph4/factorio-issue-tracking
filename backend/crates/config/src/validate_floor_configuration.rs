@@ -1,4 +1,9 @@
+use factory_domain::check::Check;
+use factory_domain::client::Client;
+use factory_domain::factory::Factory;
+use factory_domain::feature_source::FeatureSource;
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::Line;
 use indexmap::IndexMap;
 
@@ -25,12 +30,14 @@ use crate::written_floor_configuration::{WrittenFloorConfiguration, WrittenLine,
 pub fn validate_floor_configuration(
     written_floor_configuration: &WrittenFloorConfiguration,
 ) -> Validated<FloorConfiguration> {
-    let gitlab = validate_gitlab_scope(&written_floor_configuration.gitlab);
-    let feature_source = validate_feature_source(&written_floor_configuration.features);
-    let factories = validate_factories(&written_floor_configuration.written_factories);
-    let lines = validate_lines(&written_floor_configuration.lines);
-    let clients = validate_clients(&written_floor_configuration.clients);
-    let checks = validate_checks(&written_floor_configuration.checks);
+    let gitlab: Validated<GitlabScope> = validate_gitlab_scope(&written_floor_configuration.gitlab);
+    let feature_source: Validated<FeatureSource> =
+        validate_feature_source(&written_floor_configuration.features);
+    let factories: Validated<Vec<Factory>> =
+        validate_factories(&written_floor_configuration.written_factories);
+    let lines: Validated<Vec<Line>> = validate_lines(&written_floor_configuration.lines);
+    let clients: Validated<Vec<Client>> = validate_clients(&written_floor_configuration.clients);
+    let checks: Validated<Vec<Check>> = validate_checks(&written_floor_configuration.checks);
     sound_unless(
         [
             faults_of(&gitlab),
@@ -42,7 +49,7 @@ pub fn validate_floor_configuration(
         ]
         .concat(),
     )?;
-    let floor_configuration_without_ore = FloorConfiguration {
+    let floor_configuration_without_ore: FloorConfiguration = FloorConfiguration {
         gitlab: gitlab?,
         feature_source: feature_source?,
         factories: factories?,
@@ -51,7 +58,7 @@ pub fn validate_floor_configuration(
         ore_factory_name: None,
         clients: clients?,
     };
-    let ore_factory_name = validate_between_parts(
+    let ore_factory_name: Option<String> = validate_between_parts(
         &floor_configuration_without_ore,
         written_floor_configuration.written_ore.as_ref(),
     )?;
@@ -64,7 +71,7 @@ pub fn validate_floor_configuration(
 /// The lines in the order written, each checked on its own.
 fn validate_lines(written_lines: &IndexMap<String, WrittenLine>) -> Validated<Vec<Line>> {
     if written_lines.is_empty() {
-        let lines_place = ConfigurationPlace::section("lines");
+        let lines_place: ConfigurationPlace = ConfigurationPlace::section("lines");
         return Err(vec![ConfigurationFault::NoLines.at(lines_place)]);
     }
     all_sound(
@@ -85,8 +92,8 @@ fn validate_between_parts(
         checks,
         clients,
         ..
-    } = floor_configuration;
-    let ore_factory_name = validate_ore(written_ore, factories);
+    }: &FloorConfiguration = floor_configuration;
+    let ore_factory_name: Validated<Option<String>> = validate_ore(written_ore, factories);
     sound_unless(
         [
             faults_of(&validate_line_clients(lines, clients)),
@@ -134,12 +141,13 @@ checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
 
     /// The places of the faults of `SOUND` once each text is replaced by the one beside it.
     fn places_of_faults(replacements: &[(&str, &str)]) -> Vec<String> {
-        let mut text = SOUND.to_string();
+        let mut text: String = SOUND.to_string();
         for (sound_text, faulty_text) in replacements {
             assert!(text.contains(sound_text), "{sound_text}");
             text = text.replacen(sound_text, faulty_text, 1);
         }
-        let written_floor_configuration = serde_yaml_ng::from_str(&text).unwrap();
+        let written_floor_configuration: WrittenFloorConfiguration =
+            serde_yaml_ng::from_str(&text).unwrap();
         faults_of(&validate_floor_configuration(&written_floor_configuration))
             .iter()
             .map(|placed_fault| placed_fault.configuration_place.to_string())

@@ -18,9 +18,9 @@ mod tests {
 
     #[test]
     fn a_closed_issue_keeps_the_instant_it_was_closed() {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now()).add_to(&mut world);
-        let closed_at = example_now() + Duration::hours(1);
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
+        let closed_at: DateTime<Utc> = example_now() + Duration::hours(1);
         world.close_issue(issue_id, closed_at);
         assert!(world.issue(issue_id).is_closed());
         assert_eq!(world.issue(issue_id).closed_at, Some(closed_at));
@@ -28,9 +28,9 @@ mod tests {
 
     #[test]
     fn closing_an_issue_updates_it() {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now()).add_to(&mut world);
-        let closed_at = example_now() + Duration::hours(1);
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
+        let closed_at: DateTime<Utc> = example_now() + Duration::hours(1);
         world.close_issue(issue_id, closed_at);
         assert_eq!(world.issue(issue_id).updated_at, closed_at);
     }

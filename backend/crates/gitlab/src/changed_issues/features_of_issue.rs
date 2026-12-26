@@ -56,7 +56,7 @@ fn feature_of_epic(epic_json: &EpicJson) -> FeatureAtSource {
 
 /// `None` for a label without the prefix, or holding nothing after it.
 fn feature_of_label(label: &Label, prefix: &str) -> Option<FeatureAtSource> {
-    let title = label.after_prefix(prefix)?;
+    let title: &str = label.after_prefix(prefix)?;
     if title.is_empty() {
         return None;
     }
@@ -74,12 +74,13 @@ mod tests {
 
     #[test]
     fn the_epic_becomes_the_feature() {
-        let epic_json = EpicJson {
+        let epic_json: EpicJson = EpicJson {
             id: 7,
             title: "Billing".to_string(),
             url: Some("https://gitlab.example/groups/g/-/epics/1".to_string()),
         };
-        let features = features_of_issue(&ReadableFeatureSource::Epic, Some(&epic_json), &[]);
+        let features: Vec<FeatureAtSource> =
+            features_of_issue(&ReadableFeatureSource::Epic, Some(&epic_json), &[]);
         assert_eq!(features[0].source_ref, "7");
         assert_eq!(features[0].title, "Billing");
         assert!(features_of_issue(&ReadableFeatureSource::Epic, None, &[]).is_empty());
@@ -87,16 +88,18 @@ mod tests {
 
     #[test]
     fn labels_with_the_prefix_become_features_titled_by_the_rest() {
-        let labels = [
+        let labels: [Label; 4] = [
             "dev::doing",
             "feature::Billing",
             "feature::",
             "feature::Portal",
         ]
         .map(Label::from);
-        let readable_feature_source = ReadableFeatureSource::LabelPrefix("feature::");
-        let features = features_of_issue(&readable_feature_source, None, &labels);
-        let titles: Vec<_> = features
+        let readable_feature_source: ReadableFeatureSource<'_> =
+            ReadableFeatureSource::LabelPrefix("feature::");
+        let features: Vec<FeatureAtSource> =
+            features_of_issue(&readable_feature_source, None, &labels);
+        let titles: Vec<&str> = features
             .iter()
             .map(|feature| feature.title.as_str())
             .collect();
@@ -106,7 +109,7 @@ mod tests {
 
     #[test]
     fn the_parent_of_an_issue_cannot_be_its_feature_yet() {
-        let error = ReadableFeatureSource::of(&FeatureSource::Parent).unwrap_err();
+        let error: GitlabError = ReadableFeatureSource::of(&FeatureSource::Parent).unwrap_err();
         assert!(error.to_string().contains("not supported yet"));
     }
 }

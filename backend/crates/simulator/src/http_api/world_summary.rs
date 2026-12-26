@@ -1,4 +1,5 @@
 use factory_domain::label::Label;
+use factory_domain::line::Line;
 use serde::Serialize;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -48,7 +49,7 @@ impl WorldSummary {
     pub fn of(world: &World, gitlab_layout: &GitlabLayout) -> Self {
         let (closed_issues, open_issues): (Vec<&Issue>, Vec<&Issue>) =
             world.issues.iter().partition(|issue| issue.is_closed());
-        let positions_in_world = PositionsInWorld {
+        let positions_in_world: PositionsInWorld = PositionsInWorld {
             open_issue_positions: positions_of(gitlab_layout, &open_issues),
             closed_issue_positions: positions_of(gitlab_layout, &closed_issues),
         };
@@ -79,7 +80,7 @@ struct PositionsInWorld {
 
 impl PositionsInWorld {
     fn line_summary(&self, gitlab_layout: &GitlabLayout, line_index: usize) -> LineSummary {
-        let line = gitlab_layout.line_at(line_index);
+        let line: &Line = gitlab_layout.line_at(line_index);
         LineSummary {
             key: line.key.clone(),
             stored_label_count: line.storage.as_ref().map(|storage| LabelCount {
@@ -136,7 +137,7 @@ mod tests {
     use crate::test_fixtures::{DEVELOPMENT_LINE_INDEX, example_layout, example_world};
 
     fn example_summary() -> WorldSummary {
-        let gitlab_layout = example_layout();
+        let gitlab_layout: GitlabLayout = example_layout();
         WorldSummary::of(&example_world(&gitlab_layout), &gitlab_layout)
     }
 
@@ -155,8 +156,8 @@ mod tests {
 
     #[test]
     fn the_stored_issues_are_counted_under_the_label_of_the_storage() {
-        let world_summary = example_summary();
-        let stored_label_count = world_summary.line_summaries[DEVELOPMENT_LINE_INDEX]
+        let world_summary: WorldSummary = example_summary();
+        let stored_label_count: &LabelCount = world_summary.line_summaries[DEVELOPMENT_LINE_INDEX]
             .stored_label_count
             .as_ref()
             .unwrap();
@@ -166,7 +167,7 @@ mod tests {
 
     #[test]
     fn every_open_issue_is_counted_in_one_storage_or_at_one_step() {
-        let world_summary = example_summary();
+        let world_summary: WorldSummary = example_summary();
         let counted_issue_count: usize = world_summary
             .line_summaries
             .iter()
@@ -183,9 +184,9 @@ mod tests {
 
     #[test]
     fn every_issue_is_counted_as_open_or_closed() {
-        let gitlab_layout = example_layout();
-        let world = example_world(&gitlab_layout);
-        let world_summary = WorldSummary::of(&world, &gitlab_layout);
+        let gitlab_layout: GitlabLayout = example_layout();
+        let world: World = example_world(&gitlab_layout);
+        let world_summary: WorldSummary = WorldSummary::of(&world, &gitlab_layout);
         assert_eq!(
             world_summary.open_issue_count + world_summary.closed_issue_count,
             world.issues.len()

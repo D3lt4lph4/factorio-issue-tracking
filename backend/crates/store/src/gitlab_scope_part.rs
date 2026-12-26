@@ -9,7 +9,7 @@ pub async fn last_read_at(
     database: &PgPool,
     gitlab_scope_part: &GitlabScopePart,
 ) -> Result<Option<DateTime<Utc>>, StoreError> {
-    let (kind, path) = kind_and_path(gitlab_scope_part);
+    let (kind, path): (&str, &str) = kind_and_path(gitlab_scope_part);
     sqlx::query_scalar("SELECT last_read_at FROM gitlab_scope_part WHERE kind = $1 AND path = $2")
         .bind(kind)
         .bind(path)
@@ -26,7 +26,7 @@ pub async fn save_last_read_at(
     gitlab_scope_part: &GitlabScopePart,
     last_read_at: DateTime<Utc>,
 ) -> Result<(), StoreError> {
-    let (kind, path) = kind_and_path(gitlab_scope_part);
+    let (kind, path): (&str, &str) = kind_and_path(gitlab_scope_part);
     sqlx::query(
         "INSERT INTO gitlab_scope_part (kind, path, last_read_at) VALUES ($1, $2, $3)
          ON CONFLICT (kind, path) DO UPDATE SET last_read_at = EXCLUDED.last_read_at",

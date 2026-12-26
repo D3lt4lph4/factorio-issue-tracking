@@ -1,5 +1,6 @@
 use axum::Json;
 use axum::extract::State;
+use factory_domain::sync_run::SyncRun;
 use factory_domain::sync_status::SyncStatus;
 use factory_store::StoreError;
 
@@ -8,12 +9,13 @@ use crate::app_state::AppState;
 
 /// GET /api/sync: the latest sync run and the last succeeded one (either `null` when there is none).
 pub async fn sync_status(State(app_state): State<AppState>) -> Result<Json<SyncStatus>, ApiError> {
-    let latest_sync_run = factory_store::sync_run::latest(&app_state.database)
+    let latest_sync_run: Option<SyncRun> = factory_store::sync_run::latest(&app_state.database)
         .await
         .map_err(sync_status_not_loaded)?;
-    let last_succeeded_sync_run = factory_store::sync_run::last_succeeded(&app_state.database)
-        .await
-        .map_err(sync_status_not_loaded)?;
+    let last_succeeded_sync_run: Option<SyncRun> =
+        factory_store::sync_run::last_succeeded(&app_state.database)
+            .await
+            .map_err(sync_status_not_loaded)?;
     Ok(Json(SyncStatus {
         latest: latest_sync_run,
         last_succeeded: last_succeeded_sync_run,

@@ -81,14 +81,14 @@ mod tests {
 
     #[test]
     fn a_work_item_that_just_entered_is_within_even_where_nothing_was_expected() {
-        let just_entered = after_days_with_nothing_expected(0.0);
+        let just_entered: WorkItemAge = after_days_with_nothing_expected(0.0);
         assert_eq!(just_entered.age_tone(), AgeTone::Within);
         assert_eq!(just_entered.times_expected(), 0.0);
     }
 
     #[test]
     fn a_work_item_is_beyond_as_soon_as_time_passes_where_nothing_was_expected() {
-        let half_a_day_later = after_days_with_nothing_expected(0.5);
+        let half_a_day_later: WorkItemAge = after_days_with_nothing_expected(0.5);
         assert_eq!(half_a_day_later.age_tone(), AgeTone::Beyond);
         assert_eq!(half_a_day_later.times_expected(), f64::INFINITY);
     }

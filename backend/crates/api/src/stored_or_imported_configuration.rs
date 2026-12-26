@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use factory_config::WrittenFloorConfiguration;
 use factory_config::{
     ConfigError, document_of, document_with_flows_on_factories, load_written_floor_configuration,
     validate_floor_configuration,
@@ -24,7 +25,9 @@ pub async fn stored_or_imported_configuration(
     database: &PgPool,
     file_path: &Path,
 ) -> Result<CheckedConfiguration, StartUpConfigurationError> {
-    let Some(saved_floor_configuration) = floor_configuration::newest(database).await? else {
+    let Some(saved_floor_configuration): Option<SavedFloorConfiguration> =
+        floor_configuration::newest(database).await?
+    else {
         return imported_configuration(database, file_path).await;
     };
     tracing::info!(
@@ -35,7 +38,7 @@ pub async fn stored_or_imported_configuration(
             .format("%Y-%m-%d %H:%M:%S"),
         file_path.display()
     );
-    let checked_configuration =
+    let checked_configuration: CheckedConfiguration =
         configuration_with_flows_on_factories(database, saved_floor_configuration).await?;
     for placed_fault in checked_configuration.placed_faults() {
         tracing::error!(
@@ -53,21 +56,22 @@ async fn configuration_with_flows_on_factories(
     database: &PgPool,
     saved_floor_configuration: SavedFloorConfiguration,
 ) -> Result<CheckedConfiguration, StoreError> {
-    let Some(converted_document) =
+    let Some(converted_document): Option<String> =
         document_with_flows_on_factories(&saved_floor_configuration.document)
     else {
         return Ok(CheckedConfiguration::of(saved_floor_configuration));
     };
-    let earlier_id = saved_floor_configuration.id;
-    let converted_configuration = CheckedConfiguration::of(SavedFloorConfiguration {
-        document: converted_document,
-        ..saved_floor_configuration
-    });
+    let earlier_id: i64 = saved_floor_configuration.id;
+    let converted_configuration: CheckedConfiguration =
+        CheckedConfiguration::of(SavedFloorConfiguration {
+            document: converted_document,
+            ..saved_floor_configuration
+        });
     if converted_configuration.floor_configuration.is_err() {
         return Ok(converted_configuration);
     }
-    let converted_document = &converted_configuration.saved_floor_configuration.document;
-    let newest_floor_configuration =
+    let converted_document: &String = &converted_configuration.saved_floor_configuration.document;
+    let newest_floor_configuration: SavedFloorConfiguration =
         floor_configuration::save(database, converted_document).await?;
     tracing::info!(
         "the stored configuration {earlier_id} says on its lines which way they run: saved it as {} with the direction on the factories",
@@ -80,9 +84,10 @@ async fn imported_configuration(
     database: &PgPool,
     file_path: &Path,
 ) -> Result<CheckedConfiguration, StartUpConfigurationError> {
-    let written_floor_configuration = load_written_floor_configuration(file_path)?;
+    let written_floor_configuration: WrittenFloorConfiguration =
+        load_written_floor_configuration(file_path)?;
     validate_floor_configuration(&written_floor_configuration).map_err(ConfigError::Faulty)?;
-    let saved_floor_configuration =
+    let saved_floor_configuration: SavedFloorConfiguration =
         floor_configuration::save(database, &document_of(&written_floor_configuration)).await?;
     tracing::info!(
         "the database held no configuration: imported {} as the stored configuration {}",

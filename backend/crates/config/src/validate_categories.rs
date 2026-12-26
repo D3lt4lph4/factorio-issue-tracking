@@ -5,15 +5,16 @@ use factory_domain::line::Line;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
 use crate::validated::{Validated, sound_unless};
 
 /// A category label names one line, unless the lines sharing it are told apart: a later line may declare the category
 /// of an earlier one that is only for some work items (it has an `only`).
 pub fn validate_categories(lines: &[Line]) -> Validated<()> {
     let mut last_line_of_category: HashMap<&Label, &Line> = HashMap::new();
-    let mut placed_faults = vec![];
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
-        let Some(category) = &line.category else {
+        let Some(category): &Option<Label> = &line.category else {
             continue;
         };
         if let Some(earlier_line) = last_line_of_category.get(category)
@@ -41,7 +42,7 @@ mod tests {
 
     #[test]
     fn lines_of_distinct_categories_or_of_none_are_accepted() {
-        let lines = [
+        let lines: [Line; 4] = [
             line("spec").in_category("cat::func"),
             line("split"),
             line("ops"),
@@ -52,11 +53,11 @@ mod tests {
 
     #[test]
     fn the_same_category_on_two_lines_is_rejected_naming_both() {
-        let lines = [
+        let lines: [Line; 2] = [
             line("spec").in_category("cat::dev"),
             line("dev").in_category("cat::dev"),
         ];
-        let error_message = validate_categories(&lines).only_fault().to_string();
+        let error_message: String = validate_categories(&lines).only_fault().to_string();
         assert!(error_message.contains("`cat::dev`"));
         assert!(error_message.contains("`spec`") && error_message.contains("`dev`"));
     }

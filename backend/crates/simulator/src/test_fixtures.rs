@@ -144,7 +144,7 @@ impl ExampleIssue {
 
     /// Returns the id of the issue.
     pub fn add_to(self, world: &mut World) -> i64 {
-        let issue_id = world.create_issue(NewIssue {
+        let issue_id: i64 = world.create_issue(NewIssue {
             project_path: self.project_path,
             title: "An example".to_string(),
             assignees: Vec::new(),

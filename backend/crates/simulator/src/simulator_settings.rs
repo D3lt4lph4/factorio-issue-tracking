@@ -35,7 +35,7 @@ pub fn read_settings(
     environment: impl Fn(&str) -> Option<String>,
 ) -> Result<SimulatorSettings, String> {
     let given_flags = GivenFlags::read(command_line, environment)?;
-    let floor_configuration_path = given_flags
+    let floor_configuration_path: PathBuf = given_flags
         .text_of(SimulatorFlag::Config)
         .map_or_else(|| DEFAULT_FLOOR_CONFIGURATION_PATH.into(), PathBuf::from);
     Ok(SimulatorSettings {
@@ -54,7 +54,7 @@ pub fn read_settings(
 fn read_starting_size(
     given_flags: &GivenFlags<impl Fn(&str) -> Option<String>>,
 ) -> Result<StartingSize, String> {
-    let default_starting_size = StartingSize::default();
+    let default_starting_size: StartingSize = StartingSize::default();
     Ok(StartingSize {
         open_issue_count_per_feeding_line: given_flags.number_of(
             SimulatorFlag::OpenWorkItemsPerFeedingLine,
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn defaults_apply_without_flags_or_environment() {
-        let default_simulator_settings = SimulatorSettings {
+        let default_simulator_settings: SimulatorSettings = SimulatorSettings {
             port: 8710,
             seed: 1,
             advance_every_seconds: 30,
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn every_flag_sets_its_setting() {
-        let settings = settings_from_flags(&[
+        let settings: Result<SimulatorSettings, String> = settings_from_flags(&[
             "--port=11",
             "--seed=12",
             "--advance-every-seconds=13",
@@ -142,8 +142,8 @@ mod tests {
 
     #[test]
     fn every_environment_variable_sets_its_setting() {
-        let settings = read_settings(&[], |variable_name| {
-            let given_text = match variable_name {
+        let settings: Result<SimulatorSettings, String> = read_settings(&[], |variable_name| {
+            let given_text: &str = match variable_name {
                 "SIMULATOR_PORT" => "11",
                 "SIMULATOR_SEED" => "12",
                 "SIMULATOR_ADVANCE_EVERY_SECONDS" => "13",
@@ -163,39 +163,42 @@ mod tests {
 
     #[test]
     fn a_flag_may_be_followed_by_its_value() {
-        let settings = settings_from_flags(&["--advance-every-seconds", "0"]).unwrap();
+        let settings: SimulatorSettings =
+            settings_from_flags(&["--advance-every-seconds", "0"]).unwrap();
         assert_eq!(settings.advance_every_seconds, 0);
     }
 
     #[test]
     fn a_flag_beats_the_environment() {
-        let settings = read_settings(&command_line(&["--seed=7"]), |variable_name| {
-            (variable_name == "SIMULATOR_SEED").then(|| "5".to_string())
-        });
+        let settings: Result<SimulatorSettings, String> =
+            read_settings(&command_line(&["--seed=7"]), |variable_name| {
+                (variable_name == "SIMULATOR_SEED").then(|| "5".to_string())
+            });
         assert_eq!(settings.unwrap().seed, 7);
     }
 
     #[test]
     fn an_empty_environment_variable_counts_as_not_given() {
-        let settings = read_settings(&[], |_| Some(String::new()));
+        let settings: Result<SimulatorSettings, String> =
+            read_settings(&[], |_| Some(String::new()));
         assert_eq!(settings, settings_from_flags(&[]));
     }
 
     #[test]
     fn an_unknown_flag_is_refused_naming_it() {
-        let error_message = settings_from_flags(&["--bogus"]).unwrap_err();
+        let error_message: String = settings_from_flags(&["--bogus"]).unwrap_err();
         assert!(error_message.contains("--bogus"), "{error_message}");
     }
 
     #[test]
     fn a_flag_without_a_value_is_refused() {
-        let error_message = settings_from_flags(&["--port"]).unwrap_err();
+        let error_message: String = settings_from_flags(&["--port"]).unwrap_err();
         assert_eq!(error_message, "`--port` needs a value");
     }
 
     #[test]
     fn a_text_in_place_of_a_number_is_refused() {
-        let error_message = settings_from_flags(&["--port", "x"]).unwrap_err();
+        let error_message: String = settings_from_flags(&["--port", "x"]).unwrap_err();
         assert_eq!(error_message, "`--port` must be a whole number, not `x`");
     }
 }

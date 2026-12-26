@@ -54,7 +54,8 @@ mod tests {
 
     #[test]
     fn a_fault_is_served_as_its_message_with_its_place() {
-        let placed_fault = ConfigurationFault::NoLines.at(ConfigurationPlace::section("lines"));
+        let placed_fault: PlacedFault =
+            ConfigurationFault::NoLines.at(ConfigurationPlace::section("lines"));
         assert_eq!(
             serde_json::to_value(&placed_fault).unwrap(),
             serde_json::json!({

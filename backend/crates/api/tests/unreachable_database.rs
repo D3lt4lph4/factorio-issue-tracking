@@ -3,11 +3,12 @@
 #[path = "../../gitlab/tests/captured_log/captured_log.rs"]
 mod captured_log;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::Router;
+use axum::body::{Body, Bytes};
+use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
 use factory_api::{AppState, CheckedConfiguration, ConfigurationInForce, router};
 use factory_gitlab::GitlabClient;
@@ -24,20 +25,21 @@ const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
 fn repository_document() -> String {
-    let file_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
+    let file_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
     factory_config::document_of(
         &factory_config::load_written_floor_configuration(&file_path).unwrap(),
     )
 }
 
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
-    let checked_configuration = CheckedConfiguration::of(SavedFloorConfiguration {
-        id: 1,
-        saved_at: Utc::now(),
-        document: repository_document(),
-    });
-    let token = "no-token";
-    let app = router(AppState {
+    let checked_configuration: CheckedConfiguration =
+        CheckedConfiguration::of(SavedFloorConfiguration {
+            id: 1,
+            saved_at: Utc::now(),
+            document: repository_document(),
+        });
+    let token: &str = "no-token";
+    let app: Router = router(AppState {
         // Never asked: a sync is recorded in the database before anything is read from GitLab.
         gitlab_client: Some(GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap()),
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
@@ -46,9 +48,9 @@ async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) 
             .connect_lazy(UNREACHABLE_DATABASE_URL)
             .unwrap(),
     });
-    let response = app.oneshot(request).await.unwrap();
-    let status = response.status();
-    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let response: Response<Body> = app.oneshot(request).await.unwrap();
+    let status: StatusCode = response.status();
+    let body: Bytes = response.into_body().collect().await.unwrap().to_bytes();
     (status, serde_json::from_slice(&body).unwrap())
 }
 
@@ -60,7 +62,7 @@ fn get(route_path: &str) -> Request<Body> {
 fn assert_tells_only(body: &Value, user_message: &str) {
     let keys: Vec<&String> = body.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["error"]);
-    let time_as_zeros = body["error"]
+    let time_as_zeros: String = body["error"]
         .as_str()
         .unwrap()
         .replace(|character: char| character.is_ascii_digit(), "0");
@@ -72,31 +74,31 @@ fn assert_tells_only(body: &Value, user_message: &str) {
 
 #[tokio::test]
 async fn the_floor_answers_an_internal_error_when_the_database_is_unreachable() {
-    let (status, body) = answer_without_database(get("/api/floor")).await;
+    let (status, body): (StatusCode, Value) = answer_without_database(get("/api/floor")).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_tells_only(&body, "The floor could not be loaded");
 }
 
 #[tokio::test]
 async fn the_sync_status_answers_an_internal_error_when_the_database_is_unreachable() {
-    let (status, body) = answer_without_database(get("/api/sync")).await;
+    let (status, body): (StatusCode, Value) = answer_without_database(get("/api/sync")).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_tells_only(&body, "The state of the sync could not be loaded");
 }
 
 #[tokio::test]
 async fn starting_a_sync_answers_an_internal_error_when_the_database_is_unreachable() {
-    let request = Request::post("/api/sync").body(Body::empty()).unwrap();
-    let (status, body) = answer_without_database(request).await;
+    let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
+    let (status, body): (StatusCode, Value) = answer_without_database(request).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_tells_only(&body, "The sync could not be started");
 }
 
 #[tokio::test]
 async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause() {
-    let captured_log = CapturedLog::start();
+    let captured_log: CapturedLog = CapturedLog::start();
     answer_without_database(get("/api/floor")).await;
-    let log = captured_log.text();
+    let log: String = captured_log.text();
     assert!(
         log.contains("ERROR") && log.contains("GET /api/floor: loading the synced floor: the database query failed while loading the work items: pool timed out"),
         "{log}"
@@ -105,10 +107,10 @@ async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause()
 
 #[tokio::test]
 async fn saving_a_configuration_answers_an_internal_error_when_the_database_is_unreachable() {
-    let request = Request::put("/api/floor-configuration/written")
+    let request: Request<Body> = Request::put("/api/floor-configuration/written")
         .body(Body::from(repository_document()))
         .unwrap();
-    let (status, body) = answer_without_database(request).await;
+    let (status, body): (StatusCode, Value) = answer_without_database(request).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_tells_only(&body, "The configuration could not be saved");
 }

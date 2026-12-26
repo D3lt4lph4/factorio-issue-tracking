@@ -6,11 +6,11 @@ const SECONDS_PER_DAY: f64 = 86_400.0;
 
 /// Working days between two instants; zero when `to` is not after `from`.
 pub fn working_days_between(from: DateTime<Utc>, to: DateTime<Utc>) -> f64 {
-    let mut seconds = 0i64;
-    let mut cursor = from;
+    let mut seconds: i64 = 0i64;
+    let mut cursor: DateTime<Utc> = from;
     while cursor < to {
-        let next_midnight = start_of_day(cursor.date_naive() + Days::new(1));
-        let segment_end = next_midnight.min(to);
+        let next_midnight: DateTime<Utc> = start_of_day(cursor.date_naive() + Days::new(1));
+        let segment_end: DateTime<Utc> = next_midnight.min(to);
         if !is_weekend(cursor.weekday()) {
             seconds += (segment_end - cursor).num_seconds();
         }
@@ -39,23 +39,23 @@ mod tests {
 
     #[test]
     fn hours_of_one_day_count_as_a_part_of_it() {
-        let morning = utc("2026-12-08 06:00");
-        let evening = utc("2026-12-08 18:00");
+        let morning: DateTime<Utc> = utc("2026-12-08 06:00");
+        let evening: DateTime<Utc> = utc("2026-12-08 18:00");
         assert_eq!(working_days_between(morning, evening), 0.5);
     }
 
     #[test]
     fn each_whole_working_day_counts_as_one() {
-        let monday = utc("2026-12-07 00:00");
-        let thursday = utc("2026-12-10 00:00");
+        let monday: DateTime<Utc> = utc("2026-12-07 00:00");
+        let thursday: DateTime<Utc> = utc("2026-12-10 00:00");
         assert_eq!(working_days_between(monday, thursday), 3.0);
     }
 
     #[test]
     fn the_first_day_and_the_last_count_for_the_part_that_passed() {
-        let monday = utc("2026-12-07 00:00");
-        let monday_noon = utc("2026-12-07 12:00");
-        let wednesday_noon = utc("2026-12-09 12:00");
+        let monday: DateTime<Utc> = utc("2026-12-07 00:00");
+        let monday_noon: DateTime<Utc> = utc("2026-12-07 12:00");
+        let wednesday_noon: DateTime<Utc> = utc("2026-12-09 12:00");
         assert_eq!(working_days_between(monday_noon, wednesday_noon), 2.0);
         assert_eq!(working_days_between(monday, wednesday_noon), 2.5);
     }
@@ -63,44 +63,44 @@ mod tests {
     #[test]
     fn a_weekend_in_between_does_not_count() {
         // Half of Friday and half of Monday.
-        let friday_noon = utc("2026-12-11 12:00");
-        let monday_noon = utc("2026-12-14 12:00");
+        let friday_noon: DateTime<Utc> = utc("2026-12-11 12:00");
+        let monday_noon: DateTime<Utc> = utc("2026-12-14 12:00");
         assert_eq!(working_days_between(friday_noon, monday_noon), 1.0);
     }
 
     #[test]
     fn none_of_several_weekends_in_between_counts() {
         // Three full working weeks.
-        let first_monday = utc("2026-12-07 00:00");
-        let fourth_monday = utc("2026-12-28 00:00");
+        let first_monday: DateTime<Utc> = utc("2026-12-07 00:00");
+        let fourth_monday: DateTime<Utc> = utc("2026-12-28 00:00");
         assert_eq!(working_days_between(first_monday, fourth_monday), 15.0);
     }
 
     #[test]
     fn time_that_starts_during_a_weekend_counts_from_monday() {
-        let saturday_evening = utc("2026-12-12 20:00");
-        let monday_noon = utc("2026-12-14 12:00");
+        let saturday_evening: DateTime<Utc> = utc("2026-12-12 20:00");
+        let monday_noon: DateTime<Utc> = utc("2026-12-14 12:00");
         assert_eq!(working_days_between(saturday_evening, monday_noon), 0.5);
     }
 
     #[test]
     fn time_entirely_inside_a_weekend_counts_for_nothing() {
-        let saturday = utc("2026-12-12 01:00");
-        let sunday = utc("2026-12-13 23:00");
+        let saturday: DateTime<Utc> = utc("2026-12-12 01:00");
+        let sunday: DateTime<Utc> = utc("2026-12-13 23:00");
         assert_eq!(working_days_between(saturday, sunday), 0.0);
     }
 
     #[test]
     fn reversed_or_equal_instants_give_zero() {
-        let tuesday = utc("2026-12-08 00:00");
-        let wednesday = utc("2026-12-09 00:00");
+        let tuesday: DateTime<Utc> = utc("2026-12-08 00:00");
+        let wednesday: DateTime<Utc> = utc("2026-12-09 00:00");
         assert_eq!(working_days_between(wednesday, tuesday), 0.0);
         assert_eq!(working_days_between(wednesday, wednesday), 0.0);
     }
 
     #[test]
     fn a_day_starts_at_midnight_utc() {
-        let date = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap();
+        let date: NaiveDate = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap();
         assert_eq!(start_of_day(date), utc("2026-12-09 00:00"));
     }
 }

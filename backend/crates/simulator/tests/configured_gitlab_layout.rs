@@ -4,6 +4,9 @@
 #[path = "../../api/tests/test_database/test_database.rs"]
 mod test_database;
 
+use factory_domain::line::Line;
+use factory_store::floor_configuration::SavedFloorConfiguration;
+use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 
 use factory_config::{WrittenFloorConfiguration, document_of, load_written_floor_configuration};
@@ -25,14 +28,15 @@ fn repository_file() -> PathBuf {
 
 /// The repository's configuration with its development line named `Stored`.
 fn configuration_to_store() -> WrittenFloorConfiguration {
-    let mut written_floor_configuration =
+    let mut written_floor_configuration: WrittenFloorConfiguration =
         load_written_floor_configuration(&repository_file()).unwrap();
     written_floor_configuration.lines["development"].name = "Stored".to_string();
     written_floor_configuration
 }
 
 fn development_name(gitlab_layout: &GitlabLayout) -> &str {
-    let development_line = gitlab_layout.lines().find(|line| line.key == "development");
+    let development_line: Option<&Line> =
+        gitlab_layout.lines().find(|line| line.key == "development");
     &development_line.unwrap().name
 }
 
@@ -41,7 +45,7 @@ async fn layout_with_stored(
     test_database: &TestDatabase,
     written_floor_configuration: &WrittenFloorConfiguration,
 ) -> GitlabLayout {
-    let pool = &test_database.pool;
+    let pool: &PgPool = &test_database.pool;
     floor_configuration::save(pool, &document_of(written_floor_configuration))
         .await
         .unwrap();
@@ -52,14 +56,14 @@ async fn layout_with_stored(
 
 #[tokio::test]
 async fn the_stored_configuration_is_simulated_without_reading_the_file() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let pool = &test_database.pool;
+    let pool: &PgPool = &test_database.pool;
     floor_configuration::save(pool, &document_of(&configuration_to_store()))
         .await
         .unwrap();
-    let gitlab_layout = configured_gitlab_layout(Some(pool), Path::new(MISSING_FILE))
+    let gitlab_layout: GitlabLayout = configured_gitlab_layout(Some(pool), Path::new(MISSING_FILE))
         .await
         .unwrap();
     assert_eq!(development_name(&gitlab_layout), "Stored");
@@ -68,22 +72,24 @@ async fn the_stored_configuration_is_simulated_without_reading_the_file() {
 
 #[tokio::test]
 async fn a_stored_configuration_with_flows_on_its_lines_is_simulated_without_being_saved_again() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut written_floor_configuration = configuration_to_store();
+    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
     for written_line in written_floor_configuration.lines.values_mut() {
         written_line.ships_by = Some("train".to_string());
         written_line.flows = Some("up".to_string());
         written_line.feeds = None;
         written_line.ends_at = Some("done".to_string());
     }
-    let gitlab_layout = layout_with_stored(&test_database, &written_floor_configuration).await;
+    let gitlab_layout: GitlabLayout =
+        layout_with_stored(&test_database, &written_floor_configuration).await;
     assert_eq!(development_name(&gitlab_layout), "Stored");
-    let newest_configuration = floor_configuration::newest(&test_database.pool)
-        .await
-        .unwrap()
-        .unwrap();
+    let newest_configuration: SavedFloorConfiguration =
+        floor_configuration::newest(&test_database.pool)
+            .await
+            .unwrap()
+            .unwrap();
     assert_eq!(
         newest_configuration.document,
         document_of(&written_floor_configuration)
@@ -93,11 +99,11 @@ async fn a_stored_configuration_with_flows_on_its_lines_is_simulated_without_bei
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_database_holds_no_configuration() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let pool = &test_database.pool;
-    let gitlab_layout = configured_gitlab_layout(Some(pool), &repository_file())
+    let pool: &PgPool = &test_database.pool;
+    let gitlab_layout: GitlabLayout = configured_gitlab_layout(Some(pool), &repository_file())
         .await
         .unwrap();
     assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
@@ -106,10 +112,10 @@ async fn the_file_is_simulated_while_the_database_holds_no_configuration() {
 
 #[tokio::test]
 async fn the_simulator_stores_no_configuration() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let pool = &test_database.pool;
+    let pool: &PgPool = &test_database.pool;
     configured_gitlab_layout(Some(pool), &repository_file())
         .await
         .unwrap();
@@ -119,31 +125,33 @@ async fn the_simulator_stores_no_configuration() {
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_stored_configuration_has_faults() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut written_floor_configuration = configuration_to_store();
+    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
     written_floor_configuration.lines["development"].steps[0].places = 0;
-    let gitlab_layout = layout_with_stored(&test_database, &written_floor_configuration).await;
+    let gitlab_layout: GitlabLayout =
+        layout_with_stored(&test_database, &written_floor_configuration).await;
     assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_stored_configuration_reads_nothing_from_gitlab() {
-    let Some(test_database) = TestDatabase::create().await else {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut written_floor_configuration = configuration_to_store();
+    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
     written_floor_configuration.gitlab.groups.clear();
-    let gitlab_layout = layout_with_stored(&test_database, &written_floor_configuration).await;
+    let gitlab_layout: GitlabLayout =
+        layout_with_stored(&test_database, &written_floor_configuration).await;
     assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
 async fn the_file_is_simulated_without_a_database() {
-    let gitlab_layout = configured_gitlab_layout(None, &repository_file())
+    let gitlab_layout: GitlabLayout = configured_gitlab_layout(None, &repository_file())
         .await
         .unwrap();
     assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
@@ -151,7 +159,7 @@ async fn the_file_is_simulated_without_a_database() {
 
 #[tokio::test]
 async fn the_error_about_a_missing_file_names_it() {
-    let error = configured_gitlab_layout(None, Path::new(MISSING_FILE))
+    let error: ConfiguredLayoutError = configured_gitlab_layout(None, Path::new(MISSING_FILE))
         .await
         .unwrap_err();
     assert!(matches!(error, ConfiguredLayoutError::File { .. }));

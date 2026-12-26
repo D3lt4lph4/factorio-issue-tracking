@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -30,7 +31,7 @@ pub fn position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> IssuePosition
 fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
     let mut lines = gitlab_layout.lines().enumerate();
     lines.find_map(|(line_index, line)| {
-        let exit_index = line
+        let exit_index: usize = line
             .exits
             .iter()
             .position(|exit| issue.has_label(&exit.label))?;
@@ -44,7 +45,7 @@ fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
     let mut lines_from_the_last = gitlab_layout.lines().enumerate().rev();
     lines_from_the_last.find_map(|(line_index, line)| {
-        let step_index = line
+        let step_index: usize = line
             .steps
             .iter()
             .rposition(|step| issue.has_label(&step.label))?;
@@ -56,7 +57,7 @@ fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 }
 
 fn storage_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    let line_index = gitlab_layout.lines().position(|line| {
+    let line_index: usize = gitlab_layout.lines().position(|line| {
         line.storage
             .as_ref()
             .is_some_and(|storage| issue.has_label(&storage.label))
@@ -78,8 +79,8 @@ impl World {
         gitlab_layout: &GitlabLayout,
         step_address: StepAddress,
     ) -> Vec<i64> {
-        let step_label = &gitlab_layout.step_at(step_address).label;
-        let mut issue_ids =
+        let step_label: &Label = &gitlab_layout.step_at(step_address).label;
+        let mut issue_ids: Vec<i64> =
             self.open_issue_ids_at(gitlab_layout, IssuePosition::AtStep(step_address));
         issue_ids.sort_by_key(|&issue_id| (self.label_added_at(issue_id, step_label), issue_id));
         issue_ids
@@ -131,7 +132,7 @@ impl World {
         let IssueAtStep {
             issue_id,
             step_address,
-        } = issue_at_step;
+        }: IssueAtStep = issue_at_step;
         self.label_added_at(issue_id, &gitlab_layout.step_at(step_address).label)
     }
 }
@@ -145,8 +146,8 @@ mod tests {
     };
 
     fn position_with_labels(labels: &[&str]) -> IssuePosition {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now())
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now())
             .labelled(labels)
             .add_to(&mut world);
         position_of(&example_layout(), world.issue(issue_id))

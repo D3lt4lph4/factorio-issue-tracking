@@ -9,8 +9,8 @@ pub fn now() -> DateTime<Utc> {
 
 /// The instant that many whole working days before `now` (which is a midnight).
 pub fn working_days_before(working_day_count: u32) -> DateTime<Utc> {
-    let mut day_start = now();
-    let mut remaining_day_count = working_day_count;
+    let mut day_start: DateTime<Utc> = now();
+    let mut remaining_day_count: u32 = working_day_count;
     while remaining_day_count > 0 {
         day_start = day_start - Days::new(1);
         if !matches!(day_start.weekday(), Weekday::Sat | Weekday::Sun) {

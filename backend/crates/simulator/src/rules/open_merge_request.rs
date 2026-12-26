@@ -25,19 +25,19 @@ pub fn open_merge_request(
         issue_id,
         has_reviewer,
         opened_at,
-    } = new_merge_request;
-    let repository_path = world.random.pick(&gitlab_layout.repository_paths).clone();
-    let reviewers = if has_reviewer {
+    }: &NewMergeRequest = new_merge_request;
+    let repository_path: String = world.random.pick(&gitlab_layout.repository_paths).clone();
+    let reviewers: Vec<String> = if has_reviewer {
         vec![random_username(&mut world.random)]
     } else {
         Vec::new()
     };
-    let merge_request_count_in_repository = world
+    let merge_request_count_in_repository: usize = world
         .merge_requests
         .iter()
         .filter(|merge_request| merge_request.repository_path == repository_path)
         .count();
-    let title = world.issue(issue_id).title.clone();
+    let title: String = world.issue(issue_id).title.clone();
     world.merge_requests.push(MergeRequest {
         id: FIRST_MERGE_REQUEST_ID + world.merge_requests.len() as i64,
         iid: merge_request_count_in_repository as i64 + 1,
@@ -58,8 +58,8 @@ mod tests {
     use crate::test_fixtures::{example_layout, example_now, issue_created_at};
 
     fn reviewer_count_of_new_merge_request(has_reviewer: bool) -> usize {
-        let mut world = World::new(2);
-        let new_merge_request = NewMergeRequest {
+        let mut world: World = World::new(2);
+        let new_merge_request: NewMergeRequest = NewMergeRequest {
             issue_id: issue_created_at(example_now()).add_to(&mut world),
             has_reviewer,
             opened_at: example_now(),
@@ -70,13 +70,13 @@ mod tests {
 
     #[test]
     fn a_merge_request_to_review_has_one_reviewer() {
-        let has_reviewer = true;
+        let has_reviewer: bool = true;
         assert_eq!(reviewer_count_of_new_merge_request(has_reviewer), 1);
     }
 
     #[test]
     fn a_merge_request_may_have_no_reviewer() {
-        let has_reviewer = false;
+        let has_reviewer: bool = false;
         assert_eq!(reviewer_count_of_new_merge_request(has_reviewer), 0);
     }
 }

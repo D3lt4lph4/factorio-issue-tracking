@@ -1,5 +1,6 @@
 //! The floor snapshot (everything the front end needs to draw the floor and its panels) and the one function that assembles it.
 
+use crate::work_item_with_history::WorkItemWithHistory;
 use factory_domain::floor_configuration::FloorConfiguration;
 use factory_domain::synced_floor::SyncedFloor;
 use serde::Serialize;
@@ -38,16 +39,17 @@ pub fn floor_snapshot(
     synced_floor: &SyncedFloor,
     snapshot_period: &SnapshotPeriod,
 ) -> FloorSnapshot {
-    let work_items_with_history = work_items_with_history(floor_configuration, synced_floor);
-    let positioned_work_items = positioned_work_items(
+    let work_items_with_history: Vec<WorkItemWithHistory<'_>> =
+        work_items_with_history(floor_configuration, synced_floor);
+    let positioned_work_items: Vec<PositionedWorkItem<'_>> = positioned_work_items(
         floor_configuration,
         work_items_with_history,
         snapshot_period.released_since,
     );
-    let positioned_floor =
+    let positioned_floor: PositionedFloor<'_> =
         PositionedFloor::new(floor_configuration, positioned_work_items, snapshot_period);
 
-    let line_floors = line_floors(&positioned_floor);
+    let line_floors: Vec<LineFloor> = line_floors(&positioned_floor);
 
     FloorSnapshot {
         feature_progresses: feature_progresses(
@@ -106,7 +108,9 @@ mod tests {
     use super::*;
     use crate::line_floor::exit_count::ExitCount;
     use crate::line_floor::station_state::StationState;
+    use crate::line_floor::storage_floor::StorageFloor;
     use crate::test_fixtures::*;
+    use factory_domain::feature::Feature;
     use factory_domain::label::Label;
 
     fn nothing_synced() -> SyncedFloor {
@@ -115,7 +119,7 @@ mod tests {
 
     /// The floor on Friday 11 December, counting only what was closed since Wednesday 9 December.
     fn floor_snapshot_since_december_9(synced_floor: &SyncedFloor) -> FloorSnapshot {
-        let snapshot_period = SnapshotPeriod {
+        let snapshot_period: SnapshotPeriod = SnapshotPeriod {
             now: december(11),
             released_since: Some(december(9)),
         };
@@ -128,7 +132,7 @@ mod tests {
 
     #[test]
     fn every_line_is_on_the_floor_even_when_nothing_is_synced() {
-        let floor_snapshot =
+        let floor_snapshot: FloorSnapshot =
             floor_snapshot_of(&spec_and_dev_floor_configuration(), &nothing_synced());
         assert_eq!(floor_snapshot.line_floors.len(), 3);
         assert!(floor_snapshot.line_floors[2].station_floors.is_empty());
@@ -136,7 +140,7 @@ mod tests {
 
     #[test]
     fn every_station_is_starved_when_nothing_is_synced() {
-        let floor_snapshot =
+        let floor_snapshot: FloorSnapshot =
             floor_snapshot_of(&spec_and_dev_floor_configuration(), &nothing_synced());
         assert!(
             floor_snapshot
@@ -149,7 +153,7 @@ mod tests {
 
     #[test]
     fn every_count_is_zero_when_nothing_is_synced() {
-        let floor_snapshot =
+        let floor_snapshot: FloorSnapshot =
             floor_snapshot_of(&spec_and_dev_floor_configuration(), &nothing_synced());
         assert_eq!(floor_snapshot.released_work_item_count, 0);
         assert_eq!(floor_snapshot.off_floor_work_item_count, 0);
@@ -170,7 +174,7 @@ mod tests {
 
     #[test]
     fn only_the_open_work_items_on_no_line_count_as_off_the_floor() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &off_floor_or_in_an_exit(),
         );
@@ -179,7 +183,7 @@ mod tests {
 
     #[test]
     fn an_exit_counts_its_open_work_items_with_its_closed_ones() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &off_floor_or_in_an_exit(),
         );
@@ -194,7 +198,8 @@ mod tests {
 
     #[test]
     fn an_exit_leaves_out_the_work_items_closed_before_the_period() {
-        let floor_snapshot = floor_snapshot_since_december_9(&off_floor_or_in_an_exit());
+        let floor_snapshot: FloorSnapshot =
+            floor_snapshot_since_december_9(&off_floor_or_in_an_exit());
         assert_eq!(
             floor_snapshot.line_floors[0].exit_counts[0].work_item_count,
             1
@@ -203,7 +208,7 @@ mod tests {
 
     /// Feature 7 has two work items released on 8 and 10 December, and one open. A fourth was closed on the feeding line.
     fn two_released_and_one_open_member() -> SyncedFloor {
-        let feature = feature(7);
+        let feature: Feature = feature(7);
         SyncedFloor {
             work_items: vec![
                 work_item(1)
@@ -225,7 +230,7 @@ mod tests {
 
     #[test]
     fn the_work_items_closed_on_a_line_that_ends_are_released() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &two_released_and_one_open_member(),
         );
@@ -242,18 +247,18 @@ mod tests {
 
     #[test]
     fn a_feature_counts_its_released_work_items_apart_from_its_open_ones() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &two_released_and_one_open_member(),
         );
-        let feature_progress = &floor_snapshot.feature_progresses[0];
+        let feature_progress: &FeatureProgress = &floor_snapshot.feature_progresses[0];
         assert_eq!(feature_progress.released_work_item_count, 2);
         assert_eq!(feature_progress.open_work_item_count, 1);
     }
 
     #[test]
     fn a_work_item_at_a_station_names_its_feature() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
             &two_released_and_one_open_member(),
         );
@@ -265,7 +270,8 @@ mod tests {
 
     #[test]
     fn the_work_items_closed_before_the_period_are_not_counted_as_released() {
-        let floor_snapshot = floor_snapshot_since_december_9(&two_released_and_one_open_member());
+        let floor_snapshot: FloorSnapshot =
+            floor_snapshot_since_december_9(&two_released_and_one_open_member());
         assert_eq!(floor_snapshot.released_work_item_count, 1);
         assert_eq!(
             floor_snapshot.feature_progresses[0].released_work_item_count,
@@ -275,7 +281,7 @@ mod tests {
 
     #[test]
     fn the_parked_work_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &synced_work_items(&[
                 work_item(1).labelled(&["cat::dev", "dev::doing"]),
@@ -294,7 +300,7 @@ mod tests {
 
     #[test]
     fn the_open_count_is_every_open_work_item_on_a_line_or_not() {
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_categories(),
             &synced_work_items(&[
                 work_item(1).labelled(&["cat::dev", "dev::doing"]),
@@ -312,7 +318,7 @@ mod tests {
 
     /// The support belts with a parked tank on the belt `haropa`, and work items of Haropa and of nobody in every place.
     fn floor_with_clients_everywhere() -> FloorSnapshot {
-        let mut floor_configuration = support_belts_floor_configuration();
+        let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
         floor_configuration.lines[1] = floor_configuration.lines[1]
             .clone()
             .with_parked_tank("support::stale");
@@ -342,7 +348,7 @@ mod tests {
 
     #[test]
     fn a_work_item_at_a_station_names_its_client() {
-        let floor_snapshot = floor_with_clients_everywhere();
+        let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
         let client_keys_at_station = |line_index: usize| -> Vec<Option<String>> {
             floor_snapshot.line_floors[line_index].station_floors[0]
                 .floor_work_items
@@ -356,9 +362,9 @@ mod tests {
 
     #[test]
     fn a_stored_work_item_names_its_client() {
-        let floor_snapshot = floor_with_clients_everywhere();
+        let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
         let first_stored_client_key = |line_index: usize| {
-            let storage_floor = floor_snapshot.line_floors[line_index]
+            let storage_floor: Option<&StorageFloor> = floor_snapshot.line_floors[line_index]
                 .storage_floor
                 .as_ref();
             storage_floor.unwrap().stored_work_items[0]
@@ -371,7 +377,7 @@ mod tests {
 
     #[test]
     fn a_parked_work_item_names_its_client() {
-        let floor_snapshot = floor_with_clients_everywhere();
+        let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
         assert_eq!(
             floor_snapshot.line_floors[1].parked_tank_floors[0].stray_work_items[0].client_key,
             haropa()
@@ -380,7 +386,7 @@ mod tests {
 
     #[test]
     fn a_spilled_work_item_names_its_client() {
-        let floor_snapshot = floor_with_clients_everywhere();
+        let floor_snapshot: FloorSnapshot = floor_with_clients_everywhere();
         let first_spilled_client_key = |line_index: usize| {
             floor_snapshot.line_floors[line_index].spilled_work_items[0]
                 .client_key

@@ -18,7 +18,7 @@ use crate::mockup_instants::now;
 use crate::mockup_synced_floor::mockup_synced_floor;
 
 fn mockup_floor_snapshot() -> FloorSnapshot {
-    let snapshot_period = SnapshotPeriod {
+    let snapshot_period: SnapshotPeriod = SnapshotPeriod {
         now: now(),
         released_since: None,
     };
@@ -70,14 +70,14 @@ fn every_station_is_in_the_state_the_mockup_shows() {
 
 #[test]
 fn review_has_three_work_items_lacking_a_merge_request_or_reviewer() {
-    let review_station = station_floor("dev::review");
+    let review_station: StationFloor = station_floor("dev::review");
     assert_eq!(review_station.work_item_count_lacking_requirement, 3);
     assert_eq!(review_station.floor_work_items.len(), 7);
 }
 
 #[test]
 fn billing_and_portal_are_stuck_in_review_but_erp_sync_is_not() {
-    let in_review = Some(StuckAt {
+    let in_review: Option<StuckAt> = Some(StuckAt {
         line_key: "development".to_string(),
         step_label: Label::from("dev::review"),
     });
@@ -88,8 +88,8 @@ fn billing_and_portal_are_stuck_in_review_but_erp_sync_is_not() {
 
 #[test]
 fn each_feature_has_the_released_and_open_counts_the_mockup_shows() {
-    let released_and_open_counts = |feature_id: i64| {
-        let feature_progress = feature_progress(feature_id);
+    let released_and_open_counts: fn(i64) -> (u32, u32) = |feature_id: i64| {
+        let feature_progress: FeatureProgress = feature_progress(feature_id);
         (
             feature_progress.released_work_item_count,
             feature_progress.open_work_item_count,
@@ -102,7 +102,7 @@ fn each_feature_has_the_released_and_open_counts_the_mockup_shows() {
 
 #[test]
 fn the_released_exit_and_off_floor_counts_match_the_mockup() {
-    let floor_snapshot = mockup_floor_snapshot();
+    let floor_snapshot: FloorSnapshot = mockup_floor_snapshot();
     assert_eq!(floor_snapshot.released_work_item_count, 6);
     assert_eq!(
         floor_snapshot.line_floors[0].exit_counts[0].work_item_count,

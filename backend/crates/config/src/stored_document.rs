@@ -1,5 +1,7 @@
 //! The document: the JSON text in which a written configuration is stored, sent by the page, and exported as YAML.
 
+use serde_json::Deserializer;
+use serde_json::de::StrRead;
 use serde_path_to_error::Segment;
 
 use crate::configuration_fault::ConfigurationFault;
@@ -15,9 +17,10 @@ pub fn document_of(written_floor_configuration: &WrittenFloorConfiguration) -> S
 
 /// The configuration written in the document; the fault says where the document has not the shape of one.
 pub fn written_in_document(document: &str) -> Result<WrittenFloorConfiguration, PlacedFault> {
-    let mut deserializer = serde_json::Deserializer::from_str(document);
-    let written_floor_configuration = serde_path_to_error::deserialize(&mut deserializer)
-        .map_err(|error| unexpected_shape(error.inner()).at(place_of_path(error.path())))?;
+    let mut deserializer: Deserializer<StrRead> = serde_json::Deserializer::from_str(document);
+    let written_floor_configuration: WrittenFloorConfiguration =
+        serde_path_to_error::deserialize(&mut deserializer)
+            .map_err(|error| unexpected_shape(error.inner()).at(place_of_path(error.path())))?;
     // Nothing may follow the configuration.
     deserializer
         .end()
@@ -70,7 +73,7 @@ mod tests {
 
     #[test]
     fn a_document_is_read_back_as_the_configuration_it_was_written_from() {
-        let document = document_of(&repository_configuration());
+        let document: String = document_of(&repository_configuration());
         assert_eq!(
             written_in_document(&document).unwrap(),
             repository_configuration()
@@ -79,7 +82,7 @@ mod tests {
 
     #[test]
     fn a_document_keeps_the_lines_in_the_order_written() {
-        let document = document_of(&repository_configuration());
+        let document: String = document_of(&repository_configuration());
         let line_keys: Vec<String> = written_in_document(&document)
             .unwrap()
             .lines
@@ -93,7 +96,8 @@ mod tests {
 
     #[test]
     fn the_yaml_of_a_document_is_read_back_as_the_same_configuration() {
-        let yaml_text = yaml_of_document(&document_of(&repository_configuration())).unwrap();
+        let yaml_text: String =
+            yaml_of_document(&document_of(&repository_configuration())).unwrap();
         let written_floor_configuration: WrittenFloorConfiguration =
             serde_yaml_ng::from_str(&yaml_text).unwrap();
         assert_eq!(written_floor_configuration, repository_configuration());
@@ -101,14 +105,15 @@ mod tests {
 
     #[test]
     fn the_yaml_of_a_document_leaves_out_the_keys_not_written() {
-        let yaml_text = yaml_of_document(&document_of(&repository_configuration())).unwrap();
+        let yaml_text: String =
+            yaml_of_document(&document_of(&repository_configuration())).unwrap();
         assert!(!yaml_text.contains("null"), "{yaml_text}");
     }
 
     #[test]
     fn a_number_that_is_not_one_is_refused_at_its_field() {
-        let document = document_of(&repository_configuration());
-        let placed_fault =
+        let document: String = document_of(&repository_configuration());
+        let placed_fault: PlacedFault =
             written_in_document(&document.replacen("\"places\":2", "\"places\":null", 1))
                 .unwrap_err();
         assert_eq!(
@@ -119,7 +124,7 @@ mod tests {
 
     #[test]
     fn a_text_that_is_not_json_is_refused_as_a_whole() {
-        let placed_fault = written_in_document("not JSON").unwrap_err();
+        let placed_fault: PlacedFault = written_in_document("not JSON").unwrap_err();
         assert_eq!(
             placed_fault.configuration_place,
             ConfigurationPlace::whole_configuration()

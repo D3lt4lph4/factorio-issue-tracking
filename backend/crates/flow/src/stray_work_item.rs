@@ -3,6 +3,7 @@
 
 use chrono::{DateTime, Utc};
 use factory_domain::label::Label;
+use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -36,7 +37,7 @@ pub fn stray_work_items(
     mut work_items_with_history: Vec<&WorkItemWithHistory>,
 ) -> Vec<StrayWorkItem> {
     work_items_with_history.sort_by_key(|work_item_with_history| {
-        let work_item = work_item_with_history.work_item;
+        let work_item: &WorkItem = work_item_with_history.work_item;
         (work_item.updated_at, work_item.id)
     });
     work_items_with_history
@@ -46,7 +47,7 @@ pub fn stray_work_items(
 }
 
 fn stray_work_item(work_item_with_history: &WorkItemWithHistory) -> StrayWorkItem {
-    let work_item = work_item_with_history.work_item;
+    let work_item: &WorkItem = work_item_with_history.work_item;
     StrayWorkItem {
         work_item_id: work_item.id,
         iid: work_item.iid,
@@ -65,18 +66,21 @@ fn stray_work_item(work_item_with_history: &WorkItemWithHistory) -> StrayWorkIte
 mod tests {
     use super::*;
     use crate::floor_snapshot::FloorSnapshot;
+    use crate::line_floor::LineFloor;
     use crate::test_fixtures::*;
+    use factory_domain::feature::Feature;
     use factory_domain::synced_floor::SyncedFloor;
+    use factory_domain::work_item::WorkItem;
 
     #[test]
     fn the_longest_untouched_comes_first() {
-        let recent_work_item = work_item(1)
+        let recent_work_item: WorkItem = work_item(1)
             .labelled(&["cat::dev"])
             .last_touched_on(december(10));
-        let old_work_item = work_item(2)
+        let old_work_item: WorkItem = work_item(2)
             .labelled(&["cat::dev"])
             .last_touched_on(december(8));
-        let stray_work_items = stray_work_items(vec![
+        let stray_work_items: Vec<StrayWorkItem> = stray_work_items(vec![
             &without_history(&recent_work_item),
             &without_history(&old_work_item),
         ]);
@@ -87,7 +91,7 @@ mod tests {
 
     /// Two parked work items, two spilled ones and two of the ore; the first of each belongs to feature 7.
     fn floor_with_strays_of_a_feature() -> FloorSnapshot {
-        let feature = feature(7);
+        let feature: Feature = feature(7);
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
             &SyncedFloor {
@@ -107,7 +111,7 @@ mod tests {
 
     #[test]
     fn a_parked_spilled_or_ore_work_item_lists_the_features_it_belongs_to() {
-        let floor_snapshot = floor_with_strays_of_a_feature();
+        let floor_snapshot: FloorSnapshot = floor_with_strays_of_a_feature();
         let ids_and_feature_ids = |stray_work_items: &[StrayWorkItem]| -> Vec<(i64, Vec<i64>)> {
             stray_work_items
                 .iter()
@@ -119,7 +123,7 @@ mod tests {
                 })
                 .collect()
         };
-        let dev_floor = &floor_snapshot.line_floors[1];
+        let dev_floor: &LineFloor = &floor_snapshot.line_floors[1];
         assert_eq!(
             ids_and_feature_ids(&dev_floor.parked_tank_floors[0].stray_work_items),
             vec![(1, vec![7]), (4, vec![])]

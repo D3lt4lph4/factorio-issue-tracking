@@ -29,7 +29,7 @@ impl SimulatorState {
 
     /// Advances the world once, stamped with the real current time.
     pub fn advance_to_current_time(&self) -> WorldSummary {
-        let mut world = self.locked_world();
+        let mut world: MutexGuard<'_, World> = self.locked_world();
         advance_world(&mut world, &self.gitlab_layout, Utc::now());
         WorldSummary::of(&world, &self.gitlab_layout)
     }

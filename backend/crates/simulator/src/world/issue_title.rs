@@ -22,9 +22,9 @@ const SUBJECTS: [&str; 16] = [
 
 /// A new title with the next task identifier when the configuration shows what one looks like.
 pub fn new_title(world: &mut World, gitlab_layout: &GitlabLayout) -> String {
-    let task_number = world.next_task_number;
+    let task_number: u32 = world.next_task_number;
     world.next_task_number += 1;
-    let subject = *world.random.pick(&SUBJECTS);
+    let subject: &str = world.random.pick(&SUBJECTS);
     match &gitlab_layout.task_identifier_shape {
         Some(task_identifier_shape) => {
             format!(
@@ -38,7 +38,7 @@ pub fn new_title(world: &mut World, gitlab_layout: &GitlabLayout) -> String {
 
 /// The title without its task identifier, to make an issue fail the identifier check.
 pub fn title_without_identifier(title: &str) -> String {
-    let (_, subject) = title
+    let (_, subject): (&str, &str) = title
         .split_once(' ')
         .expect("a title has at least two words");
     subject.to_string()

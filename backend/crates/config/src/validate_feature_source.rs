@@ -8,7 +8,7 @@ use crate::written_floor_configuration::WrittenFeatureSource;
 pub fn validate_feature_source(
     written_feature_source: &WrittenFeatureSource,
 ) -> Validated<FeatureSource> {
-    let features_place = ConfigurationPlace::section("features");
+    let features_place: ConfigurationPlace = ConfigurationPlace::section("features");
     match written_feature_source.source.as_str() {
         "epic" => Ok(FeatureSource::Epic),
         "parent" => Ok(FeatureSource::Parent),
@@ -43,7 +43,7 @@ mod tests {
 
     #[test]
     fn label_prefix_requires_a_prefix() {
-        let configuration_fault =
+        let configuration_fault: ConfigurationFault =
             validate_feature_source(&written("label_prefix", None)).only_fault();
         assert!(matches!(
             configuration_fault,
@@ -53,7 +53,8 @@ mod tests {
 
     #[test]
     fn label_prefix_with_prefix_is_accepted() {
-        let source = validate_feature_source(&written("label_prefix", Some("feature::"))).unwrap();
+        let source: FeatureSource =
+            validate_feature_source(&written("label_prefix", Some("feature::"))).unwrap();
         assert_eq!(
             source,
             FeatureSource::LabelPrefix {
@@ -64,7 +65,8 @@ mod tests {
 
     #[test]
     fn unknown_source_is_rejected() {
-        let configuration_fault = validate_feature_source(&written("project", None)).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_feature_source(&written("project", None)).only_fault();
         assert!(configuration_fault.to_string().contains("`project`"));
     }
 }

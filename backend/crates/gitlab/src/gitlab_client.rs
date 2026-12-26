@@ -1,3 +1,4 @@
+use reqwest::Client;
 use std::time::Duration;
 
 use crate::error::GitlabError;
@@ -19,7 +20,7 @@ pub struct GitlabClient {
 impl GitlabClient {
     /// `base_url` is the address of the GitLab instance, for example `https://gitlab.example.com`.
     pub fn new(base_url: &str, token: &str) -> Result<Self, GitlabError> {
-        let http_client = reqwest::Client::builder()
+        let http_client: Client = reqwest::Client::builder()
             .timeout(REQUEST_TIMEOUT)
             .build()
             .map_err(|source| GitlabError::Transport {

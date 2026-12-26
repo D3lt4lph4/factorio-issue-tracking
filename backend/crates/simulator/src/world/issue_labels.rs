@@ -80,8 +80,8 @@ mod tests {
 
     #[test]
     fn a_label_the_issue_already_has_is_not_added_again() {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.add_label(issue_id, &doing_label(), hours_after_creation(2));
         assert_eq!(world.issue(issue_id).labels, [doing_label()]);
@@ -90,8 +90,8 @@ mod tests {
 
     #[test]
     fn a_label_the_issue_no_longer_has_is_not_removed_again() {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(3));
@@ -106,8 +106,8 @@ mod tests {
 
     #[test]
     fn an_issue_is_updated_at_its_last_label_change() {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
         assert_eq!(world.issue(issue_id).updated_at, hours_after_creation(2));
@@ -115,8 +115,8 @@ mod tests {
 
     #[test]
     fn a_label_received_twice_counts_from_the_second_time() {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now()).add_to(&mut world);
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now()).add_to(&mut world);
         world.add_label(issue_id, &doing_label(), hours_after_creation(1));
         world.remove_label(issue_id, &doing_label(), hours_after_creation(2));
         world.add_label(issue_id, &doing_label(), hours_after_creation(3));

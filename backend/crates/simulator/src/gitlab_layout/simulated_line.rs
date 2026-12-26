@@ -1,4 +1,5 @@
 use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::gitlab_scope::GitlabScope;
 use factory_domain::line::{Line, LineDestination};
 
 /// A line of the floor, with the GitLab project holding its issues.
@@ -14,7 +15,7 @@ impl SimulatedLine {
     /// The lines of the floor in file order: each in a project of its own under the first group or, without a group,
     /// spread over the configured projects, of which there is at least one.
     pub fn all_of(floor_configuration: &FloorConfiguration) -> Vec<Self> {
-        let gitlab_scope = &floor_configuration.gitlab;
+        let gitlab_scope: &GitlabScope = &floor_configuration.gitlab;
         floor_configuration
             .lines
             .iter()
@@ -24,7 +25,7 @@ impl SimulatedLine {
                 project_path: match gitlab_scope.groups.first() {
                     Some(group_path) => format!("{group_path}/{}", line.key),
                     None => {
-                        let project_index = line_index % gitlab_scope.projects.len();
+                        let project_index: usize = line_index % gitlab_scope.projects.len();
                         gitlab_scope.projects[project_index].clone()
                     }
                 },

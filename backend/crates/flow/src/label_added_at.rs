@@ -28,7 +28,7 @@ mod tests {
 
     #[test]
     fn without_history_the_label_dates_from_the_creation() {
-        let work_item = work_item(1).labelled(&["dev::doing"]);
+        let work_item: WorkItem = work_item(1).labelled(&["dev::doing"]);
         assert_eq!(
             label_added_at(&work_item, &Label::from("dev::doing"), &[]),
             work_item.created_at
@@ -37,15 +37,15 @@ mod tests {
 
     #[test]
     fn a_label_added_twice_dates_from_the_last_time() {
-        let work_item = work_item(1).labelled(&["dev::doing"]);
-        let added_first = added(1, "dev::doing", december(8));
-        let removing_label_change = LabelChange {
+        let work_item: WorkItem = work_item(1).labelled(&["dev::doing"]);
+        let added_first: LabelChange = added(1, "dev::doing", december(8));
+        let removing_label_change: LabelChange = LabelChange {
             action: LabelAction::Removed,
             ..added(1, "dev::doing", december(9))
         };
-        let other_label_added = added(1, "dev::review", december(10));
-        let added_again = added(1, "dev::doing", december(11));
-        let label_changes = [
+        let other_label_added: LabelChange = added(1, "dev::review", december(10));
+        let added_again: LabelChange = added(1, "dev::doing", december(11));
+        let label_changes: [&LabelChange; 4] = [
             &added_again,
             &added_first,
             &other_label_added,
@@ -59,8 +59,8 @@ mod tests {
 
     #[test]
     fn with_a_history_of_other_labels_only_the_label_dates_from_the_creation() {
-        let work_item = work_item(1).labelled(&["dev::doing"]);
-        let other_label_added = added(1, "dev::review", december(10));
+        let work_item: WorkItem = work_item(1).labelled(&["dev::doing"]);
+        let other_label_added: LabelChange = added(1, "dev::review", december(10));
         assert_eq!(
             label_added_at(
                 &work_item,

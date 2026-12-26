@@ -4,6 +4,7 @@ use regex::Regex;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
 use crate::validated::{Validated, all_sound, sound_unless};
 use crate::written_floor_configuration::WrittenCheck;
 
@@ -13,19 +14,23 @@ pub fn validate_checks(written_checks: &[WrittenCheck]) -> Validated<Vec<Check>>
         written_checks
             .iter()
             .enumerate()
-            .map(|(check_index, written_check)| validate_check(check_index, written_check)),
+            .map(|(check_index, written_check)| {
+                validate_check(check_place(check_index), check_index + 1, written_check)
+            }),
     )
 }
 
 /// A check needs a name and a pattern that is a regular expression.
-fn validate_check(check_index: usize, written_check: &WrittenCheck) -> Validated<Check> {
-    let mut placed_faults = vec![];
+fn validate_check(
+    check_place: ConfigurationPlace,
+    check_number: usize,
+    written_check: &WrittenCheck,
+) -> Validated<Check> {
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     if written_check.name.trim().is_empty() {
         placed_faults.push(
-            ConfigurationFault::CheckWithoutName {
-                check_number: check_index + 1,
-            }
-            .at(check_place(check_index).key("name")),
+            ConfigurationFault::CheckWithoutName { check_number }
+                .at(check_place.clone().key("name")),
         );
     }
     if let Err(source) = Regex::new(&written_check.pattern) {
@@ -34,7 +39,7 @@ fn validate_check(check_index: usize, written_check: &WrittenCheck) -> Validated
                 check_name: written_check.name.clone(),
                 source,
             }
-            .at(check_place(check_index).key("pattern")),
+            .at(check_place.key("pattern")),
         );
     }
     sound_unless(placed_faults)?;
@@ -47,7 +52,7 @@ fn validate_check(check_index: usize, written_check: &WrittenCheck) -> Validated
 
 /// A check applies to all lines or to one that exists.
 pub fn validate_check_scopes(checks: &[Check], lines: &[Line]) -> Validated<()> {
-    let placed_faults = checks
+    let placed_faults: Vec<PlacedFault> = checks
         .iter()
         .enumerate()
         .filter(|(_, check)| {
@@ -99,11 +104,12 @@ mod tests {
     #[test]
     fn a_check_with_a_blank_name_is_refused_at_its_name() {
         for blank_name in ["", "  "] {
-            let written_check = WrittenCheck {
+            let written_check: WrittenCheck = WrittenCheck {
                 name: blank_name.to_string(),
                 ..task_check()
             };
-            let placed_fault = validate_checks(&[task_check(), written_check]).only_placed_fault();
+            let placed_fault: PlacedFault =
+                validate_checks(&[task_check(), written_check]).only_placed_fault();
             assert!(matches!(
                 placed_fault.configuration_fault,
                 ConfigurationFault::CheckWithoutName { check_number: 2 }
@@ -117,11 +123,12 @@ mod tests {
 
     #[test]
     fn a_pattern_that_does_not_compile_is_rejected_naming_the_check() {
-        let written_check = WrittenCheck {
+        let written_check: WrittenCheck = WrittenCheck {
             pattern: "TASK-(".to_string(),
             ..task_check()
         };
-        let configuration_fault = validate_checks(&[written_check]).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_checks(&[written_check]).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::InvalidPattern { .. }
@@ -135,8 +142,9 @@ mod tests {
 
     #[test]
     fn a_check_applying_to_an_unknown_line_is_rejected() {
-        let check = check_applying_to("nowhere");
-        let configuration_fault = validate_check_scopes(&[check], &[]).only_fault();
+        let check: Check = check_applying_to("nowhere");
+        let configuration_fault: ConfigurationFault =
+            validate_check_scopes(&[check], &[]).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::UnknownCheckScope { .. }

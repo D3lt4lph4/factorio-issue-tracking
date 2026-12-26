@@ -47,7 +47,7 @@ impl GitlabLayout {
         if matches!(floor_configuration.feature_source, FeatureSource::Parent) {
             return Err(GitlabLayoutError::ParentFeatureSource);
         }
-        let namespace_path =
+        let namespace_path: &str =
             namespace_path(&floor_configuration.gitlab).ok_or(GitlabLayoutError::NoGitlabScope)?;
         Ok(Self {
             simulated_lines: SimulatedLine::all_of(floor_configuration),
@@ -96,7 +96,7 @@ impl GitlabLayout {
 
     /// Whether the path is that of a group holding issues: a configured group or a parent of an issue project.
     pub fn knows_group(&self, group_path: &str) -> bool {
-        let path_prefix = format!("{group_path}/");
+        let path_prefix: String = format!("{group_path}/");
         self.group_paths
             .iter()
             .any(|known_path| known_path == group_path)
@@ -113,7 +113,7 @@ fn namespace_path(gitlab_scope: &GitlabScope) -> Option<&str> {
     if let Some(group_path) = gitlab_scope.groups.first() {
         return Some(group_path);
     }
-    let project_path = gitlab_scope.projects.first()?;
+    let project_path: &String = gitlab_scope.projects.first()?;
     match project_path.rsplit_once('/') {
         Some((parent_path, _)) => Some(parent_path),
         None => Some(project_path),
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn without_a_group_the_lines_share_the_configured_projects() {
-        let mut floor_configuration = example_floor_configuration();
+        let mut floor_configuration: FloorConfiguration = example_floor_configuration();
         floor_configuration.gitlab.groups.clear();
         floor_configuration.gitlab.projects = vec!["acme/app".to_string(), "acme/site".to_string()];
         let project_paths: Vec<String> = GitlabLayout::new(&floor_configuration)
@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn a_feeding_line_knows_the_line_it_feeds() {
-        let simulated_lines = example_layout().simulated_lines;
+        let simulated_lines: Vec<SimulatedLine> = example_layout().simulated_lines;
         assert_eq!(
             simulated_lines[FUNCTIONAL_LINE_INDEX].fed_line_index,
             Some(DEVELOPMENT_LINE_INDEX)
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn features_told_by_a_parent_are_refused() {
-        let mut floor_configuration = example_floor_configuration();
+        let mut floor_configuration: FloorConfiguration = example_floor_configuration();
         floor_configuration.feature_source = FeatureSource::Parent;
         assert_eq!(
             GitlabLayout::new(&floor_configuration).unwrap_err(),
@@ -202,7 +202,7 @@ mod tests {
 
     #[test]
     fn a_configuration_without_group_or_project_is_refused() {
-        let mut floor_configuration = example_floor_configuration();
+        let mut floor_configuration: FloorConfiguration = example_floor_configuration();
         floor_configuration.gitlab.groups.clear();
         floor_configuration.gitlab.projects.clear();
         assert_eq!(

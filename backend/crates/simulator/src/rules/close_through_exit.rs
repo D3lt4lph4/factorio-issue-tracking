@@ -20,7 +20,7 @@ pub fn close_through_exit(world: &mut World, exit_taken: &ExitTaken) {
         left_step,
         exit,
         left_at,
-    } = *exit_taken;
+    }: ExitTaken<'_> = *exit_taken;
     world.remove_label(issue_id, &left_step.label, left_at);
     world.add_label(issue_id, &exit.label, left_at);
     world.close_issue(issue_id, left_at);
@@ -28,6 +28,6 @@ pub fn close_through_exit(world: &mut World, exit_taken: &ExitTaken) {
 
 /// The step an issue leaves by an exit from: any but the last, unless the line has only that one.
 pub fn random_step_index_to_leave_from(random: &mut Random, line: &Line) -> usize {
-    let step_count_before_last = line.steps.len() - 1;
+    let step_count_before_last: usize = line.steps.len() - 1;
     random.below(step_count_before_last.max(1))
 }

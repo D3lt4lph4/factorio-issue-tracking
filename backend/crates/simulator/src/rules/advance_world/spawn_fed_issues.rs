@@ -21,7 +21,7 @@ pub fn spawn_fed_issues(
     gitlab_layout: &GitlabLayout,
     finished_issue: &FinishedIssue,
 ) {
-    let arriving_issue = ArrivingIssue {
+    let arriving_issue: ArrivingIssue = ArrivingIssue {
         line_index: finished_issue.fed_line_index,
         feature_index: world.issue(finished_issue.issue_id).feature_index,
         arrived_at: finished_issue.finished_at,
@@ -37,24 +37,25 @@ mod tests {
     use crate::test_fixtures::{
         DEVELOPMENT_LINE_INDEX, example_layout, example_now, example_world,
     };
+    use crate::world::issue::Issue;
 
     #[test]
     fn the_issues_of_the_fed_line_are_in_the_feature_of_the_finished_one() {
-        let gitlab_layout = example_layout();
-        let mut world = example_world(&gitlab_layout);
-        let issue_count_before = world.issues.len();
-        let issue_in_feature = world
+        let gitlab_layout: GitlabLayout = example_layout();
+        let mut world: World = example_world(&gitlab_layout);
+        let issue_count_before: usize = world.issues.len();
+        let issue_in_feature: &Issue = world
             .issues
             .iter()
             .find(|issue| issue.feature_index == Some(2))
             .unwrap();
-        let finished_issue = FinishedIssue {
+        let finished_issue: FinishedIssue = FinishedIssue {
             issue_id: issue_in_feature.id,
             fed_line_index: DEVELOPMENT_LINE_INDEX,
             finished_at: example_now(),
         };
         spawn_fed_issues(&mut world, &gitlab_layout, &finished_issue);
-        let fed_issues = &world.issues[issue_count_before..];
+        let fed_issues: &[Issue] = &world.issues[issue_count_before..];
         assert!(!fed_issues.is_empty());
         assert!(
             fed_issues

@@ -1,5 +1,10 @@
+use crate::gitlab_layout::GitlabLayout;
+use crate::gitlab_layout::step_address::StepAddress;
+use chrono::DateTime;
 use chrono::Duration;
+use chrono::Utc;
 use factory_domain::label::Label;
+use factory_domain::step::Step;
 
 use crate::rules::starting_world::WorldBeingFilled;
 
@@ -15,14 +20,15 @@ struct IssueWithNextStep<'a> {
 impl WorldBeingFilled<'_> {
     /// Gives a couple of issues the label of the next step beside their own, to show the warning.
     pub fn add_some_second_step_labels(&mut self) {
-        let issues_with_next_step = self.issues_with_next_step();
+        let issues_with_next_step: Vec<IssueWithNextStep<'_>> = self.issues_with_next_step();
         if issues_with_next_step.is_empty() {
             return;
         }
-        let label_added_at =
+        let label_added_at: DateTime<Utc> =
             self.history_window.ends_at - Duration::minutes(MINUTES_SINCE_SECOND_LABEL_ADDED);
         for _ in 0..ISSUE_COUNT_WITH_TWO_STEP_LABELS {
-            let issue_with_next_step = self.world.random.pick(&issues_with_next_step);
+            let issue_with_next_step: &IssueWithNextStep<'_> =
+                self.world.random.pick(&issues_with_next_step);
             self.world.add_label(
                 issue_with_next_step.issue_id,
                 issue_with_next_step.next_step_label,
@@ -34,14 +40,14 @@ impl WorldBeingFilled<'_> {
 
 impl<'a> WorldBeingFilled<'a> {
     fn issues_with_next_step(&self) -> Vec<IssueWithNextStep<'a>> {
-        let gitlab_layout = self.gitlab_layout;
+        let gitlab_layout: &GitlabLayout = self.gitlab_layout;
         self.world
             .open_issues_at_steps(gitlab_layout)
             .into_iter()
             .filter_map(|issue_at_step| {
-                let step_address = issue_at_step.step_address;
-                let steps = &gitlab_layout.line_at(step_address.line_index).steps;
-                let next_step = steps.get(step_address.step_index + 1)?;
+                let step_address: StepAddress = issue_at_step.step_address;
+                let steps: &Vec<Step> = &gitlab_layout.line_at(step_address.line_index).steps;
+                let next_step: &Step = steps.get(step_address.step_index + 1)?;
                 Some(IssueWithNextStep {
                     issue_id: issue_at_step.issue_id,
                     next_step_label: &next_step.label,
@@ -64,8 +70,8 @@ mod tests {
 
     #[test]
     fn a_couple_of_open_issues_carry_two_step_labels() {
-        let gitlab_layout = example_layout();
-        let issue_count_with_two_step_labels = example_world(&gitlab_layout)
+        let gitlab_layout: GitlabLayout = example_layout();
+        let issue_count_with_two_step_labels: usize = example_world(&gitlab_layout)
             .issues
             .iter()
             .filter(|issue| !issue.is_closed() && step_label_count(&gitlab_layout, issue) == 2)

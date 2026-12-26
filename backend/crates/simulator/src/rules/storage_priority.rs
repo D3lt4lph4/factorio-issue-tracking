@@ -31,12 +31,12 @@ const PRIORITY_SHARES: [PriorityShare; 4] = [
 
 /// The priority of a newly stored issue; `None` for an issue stored without one.
 pub fn random_priority_number(random: &mut Random) -> Option<u32> {
-    let lacks_priority = random.chance(NO_PRIORITY_CHANCE_PERCENT);
+    let lacks_priority: bool = random.chance(NO_PRIORITY_CHANCE_PERCENT);
     if lacks_priority {
         return None;
     }
-    let percent_drawn = random.percent_drawn();
-    let mut percent_reached = 0;
+    let percent_drawn: usize = random.percent_drawn();
+    let mut percent_reached: usize = 0;
     for priority_share in &PRIORITY_SHARES {
         percent_reached += priority_share.share_percent;
         if percent_drawn < percent_reached {
@@ -62,8 +62,8 @@ mod tests {
     use crate::world::World;
 
     fn priority_number_with_labels(labels: &[&str]) -> Option<u32> {
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now())
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now())
             .labelled(labels)
             .add_to(&mut world);
         priority_number_of(world.issue(issue_id), "priority::")
@@ -84,7 +84,7 @@ mod tests {
 
     #[test]
     fn every_priority_and_the_lack_of_one_are_drawn() {
-        let mut random = Random::new(3);
+        let mut random: Random = Random::new(3);
         let drawn_priority_numbers: Vec<Option<u32>> = (0..400)
             .map(|_| random_priority_number(&mut random))
             .collect();

@@ -1,3 +1,4 @@
+use reqwest::Response;
 use serde::de::DeserializeOwned;
 
 use crate::error::GitlabError;
@@ -15,14 +16,14 @@ impl GitlabClient {
         query: &[(&str, String)],
         resource_read: &str,
     ) -> Result<Vec<T>, GitlabError> {
-        let mut items_of_all_pages = Vec::new();
-        let mut page_number = "1".to_string();
+        let mut items_of_all_pages: Vec<T> = Vec::new();
+        let mut page_number: String = "1".to_string();
         loop {
-            let mut page_query = query.to_vec();
+            let mut page_query: Vec<(&str, String)> = query.to_vec();
             page_query.push(("per_page", ITEMS_PER_PAGE.to_string()));
             page_query.push(("page", page_number));
-            let response = self.send(path, &page_query, resource_read).await?;
-            let next_page_number = response
+            let response: Response = self.send(path, &page_query, resource_read).await?;
+            let next_page_number: String = response
                 .headers()
                 .get("x-next-page")
                 .and_then(|header_value| header_value.to_str().ok())

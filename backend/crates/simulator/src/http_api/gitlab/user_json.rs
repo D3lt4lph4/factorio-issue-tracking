@@ -17,7 +17,7 @@ pub fn assignees_json(usernames: &[String]) -> Vec<Value> {
         .iter()
         .enumerate()
         .map(|(user_index, username)| {
-            let mut assignee_json = user_json(user_index, username);
+            let mut assignee_json: serde_json::Value = user_json(user_index, username);
             assignee_json["web_url"] = json!(format!("{WEB_ADDRESS}/{username}"));
             assignee_json
         })

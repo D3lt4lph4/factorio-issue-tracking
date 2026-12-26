@@ -9,8 +9,8 @@ const RUNNING_STATE_NUMBER: i64 = 2;
 
 /// The iteration an issue is in.
 pub fn iteration_json(iteration_number: i64) -> Value {
-    let iteration_dates = IterationDates::of(iteration_number);
-    let iteration_id = iteration_number + 1;
+    let iteration_dates: IterationDates = IterationDates::of(iteration_number);
+    let iteration_id: i64 = iteration_number + 1;
     json!({
         "id": iteration_id,
         "iid": iteration_id,

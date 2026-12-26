@@ -1,5 +1,8 @@
 //! An item at a station, as the floor shows it: what its work item says, how late it is, its warnings and its merge requests.
 
+use crate::work_item_with_history::WorkItemWithHistory;
+use factory_domain::step::Step;
+use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -51,12 +54,12 @@ pub fn floor_work_item(
     work_item_at_step: &WorkItemAtStep,
     work_item_place: WorkItemPlace,
 ) -> FloorWorkItem {
-    let work_item_with_history = work_item_at_step.work_item_with_history;
-    let work_item = work_item_with_history.work_item;
-    let step = work_item_at_step
+    let work_item_with_history: &WorkItemWithHistory<'_> = work_item_at_step.work_item_with_history;
+    let work_item: &WorkItem = work_item_with_history.work_item;
+    let step: &Step = work_item_at_step
         .step_address
         .step_in(positioned_floor.floor_configuration);
-    let work_item_age = WorkItemAge {
+    let work_item_age: WorkItemAge = WorkItemAge {
         days_in_step: work_item_at_step.days_in_step(positioned_floor.snapshot_period.now),
         expected_days: step.expected_days,
     };

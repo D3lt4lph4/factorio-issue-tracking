@@ -2,6 +2,7 @@ use factory_domain::line::{Line, LineDestination};
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
+use crate::placed_fault::PlacedFault;
 use crate::validated::{Validated, sound_unless};
 
 /// Every `feeds` names another existing line, and following `feeds` never loops back.
@@ -11,13 +12,13 @@ pub fn validate_feeds(lines: &[Line]) -> Validated<()> {
 }
 
 fn refuse_invalid_targets(lines: &[Line]) -> Validated<()> {
-    let mut placed_faults = vec![];
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let LineDestination::Feeds {
             line: target_line_key,
         } = &line.destination
         {
-            let feeds_place = ConfigurationPlace::line(&line.key).key("feeds");
+            let feeds_place: ConfigurationPlace = ConfigurationPlace::line(&line.key).key("feeds");
             if target_line_key == &line.key {
                 placed_faults.push(
                     ConfigurationFault::FeedsItself {
@@ -49,13 +50,13 @@ struct FeedsLoop<'a> {
 
 /// Follows `feeds` from every line; every target must exist. A cycle is reported once, at the line that closes it.
 fn refuse_cycles(lines: &[Line]) -> Validated<()> {
-    let mut placed_faults = vec![];
+    let mut placed_faults: Vec<PlacedFault> = vec![];
     let mut line_keys_of_reported_cycles: Vec<&str> = vec![];
     for feeds_loop in lines
         .iter()
         .filter_map(|start_line| feeds_loop(start_line, lines))
     {
-        let already_reported = feeds_loop
+        let already_reported: bool = feeds_loop
             .line_keys_followed
             .iter()
             .any(|line_key| line_keys_of_reported_cycles.contains(line_key));
@@ -75,13 +76,13 @@ fn refuse_cycles(lines: &[Line]) -> Validated<()> {
 
 /// `None` when the way from the line ends.
 fn feeds_loop<'a>(start_line: &'a Line, lines: &'a [Line]) -> Option<FeedsLoop<'a>> {
-    let mut line_keys_followed = vec![start_line.key.as_str()];
-    let mut followed_line = start_line;
+    let mut line_keys_followed: Vec<&str> = vec![start_line.key.as_str()];
+    let mut followed_line: &Line = start_line;
     while let LineDestination::Feeds {
         line: target_line_key,
     } = &followed_line.destination
     {
-        let loops_back = line_keys_followed.contains(&target_line_key.as_str());
+        let loops_back: bool = line_keys_followed.contains(&target_line_key.as_str());
         line_keys_followed.push(target_line_key);
         if loops_back {
             return Some(FeedsLoop {
@@ -114,19 +115,21 @@ mod tests {
 
     #[test]
     fn a_chain_of_lines_whose_last_ends_is_accepted() {
-        let lines = [line("a").feeding("b"), line("b").feeding("c"), line("c")];
+        let lines: [Line; 3] = [line("a").feeding("b"), line("b").feeding("c"), line("c")];
         assert!(validate_feeds(&lines).is_ok());
     }
 
     #[test]
     fn a_line_feeding_an_unknown_line_is_rejected_naming_it() {
-        let configuration_fault = validate_feeds(&[line("a").feeding("nowhere")]).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_feeds(&[line("a").feeding("nowhere")]).only_fault();
         assert!(configuration_fault.to_string().contains("`nowhere`"));
     }
 
     #[test]
     fn a_line_feeding_itself_is_rejected() {
-        let configuration_fault = validate_feeds(&[line("a").feeding("a")]).only_fault();
+        let configuration_fault: ConfigurationFault =
+            validate_feeds(&[line("a").feeding("a")]).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::FeedsItself { .. }
@@ -135,12 +138,12 @@ mod tests {
 
     #[test]
     fn a_cycle_of_lines_is_rejected_naming_every_line() {
-        let lines = [
+        let lines: [Line; 3] = [
             line("a").feeding("b"),
             line("b").feeding("c"),
             line("c").feeding("a"),
         ];
-        let configuration_fault = validate_feeds(&lines).only_fault();
+        let configuration_fault: ConfigurationFault = validate_feeds(&lines).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::FeedsCycle { .. }

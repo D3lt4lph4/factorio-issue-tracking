@@ -1,6 +1,10 @@
+use crate::gitlab_layout::GitlabLayout;
+use crate::world::World;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use factory_domain::feature_source::FeatureSource;
+use std::sync::Arc;
+use std::sync::MutexGuard;
 
 use crate::http_api::gitlab::epic_json::listed_epic_json;
 use crate::http_api::gitlab::page_of_list::{PageQuery, page_of_list};
@@ -14,14 +18,14 @@ pub async fn group_epics(
     Path(group_path): Path<String>,
     Query(page_query): Query<PageQuery>,
 ) -> Response {
-    let gitlab_layout = &simulator_state.gitlab_layout;
+    let gitlab_layout: &Arc<GitlabLayout> = &simulator_state.gitlab_layout;
     if !gitlab_layout.knows_group(&group_path) {
         return not_found(&format!(
             "listing the epics of the group `{group_path}`: it is not in the configuration"
         ));
     }
-    let world = simulator_state.locked_world();
-    let epics_json = match gitlab_layout.feature_source {
+    let world: MutexGuard<'_, World> = simulator_state.locked_world();
+    let epics_json: Vec<serde_json::Value> = match gitlab_layout.feature_source {
         FeatureSource::Epic => (0..world.features.len())
             .map(|feature_index| listed_epic_json(&world, gitlab_layout, feature_index))
             .collect(),

@@ -80,7 +80,7 @@ fn released_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -
 
 /// An open member standing in an exit left its line: it no longer counts.
 fn open_member_count(positioned_member_work_items: &[&PositionedWorkItem]) -> u32 {
-    let at_step_member_count = positioned_member_work_items
+    let at_step_member_count: u32 = positioned_member_work_items
         .iter()
         .filter(|positioned_member_work_item| {
             matches!(
@@ -118,7 +118,7 @@ struct MemberAtStep<'a> {
 
 impl MemberAtStep<'_> {
     fn times_expected(&self) -> f64 {
-        let work_item_age = WorkItemAge {
+        let work_item_age: WorkItemAge = WorkItemAge {
             days_in_step: self.floor_work_item.days_in_step,
             expected_days: self.floor_work_item.expected_days,
         };
@@ -129,14 +129,14 @@ impl MemberAtStep<'_> {
 /// The step of the member the most times over its expected time, the first of equals; `None` when no member is beyond twice its
 /// expected time.
 fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
-    let members_at_steps = members_at_steps(feature_id, line_floors);
-    let is_stuck = members_at_steps
+    let members_at_steps: Vec<MemberAtStep<'_>> = members_at_steps(feature_id, line_floors);
+    let is_stuck: bool = members_at_steps
         .iter()
         .any(|member_at_step| member_at_step.floor_work_item.age_tone == AgeTone::Beyond);
     if !is_stuck {
         return None;
     }
-    let worst_member_at_step =
+    let worst_member_at_step: MemberAtStep<'_> =
         members_at_steps
             .into_iter()
             .reduce(|worst_member_at_step, member_at_step| {
@@ -154,7 +154,7 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
 
 /// Line by line and step by step, in the order of the configuration.
 fn members_at_steps(feature_id: i64, line_floors: &[LineFloor]) -> Vec<MemberAtStep<'_>> {
-    let mut members_at_steps = Vec::new();
+    let mut members_at_steps: Vec<MemberAtStep<'_>> = Vec::new();
     for line_floor in line_floors {
         for station_floor in &line_floor.station_floors {
             for floor_work_item in &station_floor.floor_work_items {
@@ -260,7 +260,7 @@ mod tests {
 
     /// The progress of one feature with the members on the floor and these others.
     fn progress_of(feature_id: i64, other_members: Vec<Member>) -> FeatureProgress {
-        let mut synced_floor = SyncedFloor {
+        let mut synced_floor: SyncedFloor = SyncedFloor {
             features: vec![feature(feature_id)],
             ..SyncedFloor::default()
         };
@@ -273,7 +273,7 @@ mod tests {
             synced_floor.label_changes.extend(member.label_changes);
             synced_floor.work_items.push(member.work_item);
         }
-        let floor_snapshot = floor_snapshot(
+        let floor_snapshot: FloorSnapshot = floor_snapshot(
             &dev_floor_configuration(),
             &synced_floor,
             &everything_until(december(28)),
@@ -283,14 +283,14 @@ mod tests {
 
     #[test]
     fn a_stored_member_counts_as_open_but_not_started() {
-        let progress_of_stored_only = progress_of(4, vec![]);
+        let progress_of_stored_only: FeatureProgress = progress_of(4, vec![]);
         assert_eq!(progress_of_stored_only.open_work_item_count, 2);
         assert_eq!(progress_of_stored_only.not_started_work_item_count, 2);
     }
 
     #[test]
     fn a_started_member_does_not_count_as_not_started() {
-        let progress_with_one_stored = progress_of(1, vec![]);
+        let progress_with_one_stored: FeatureProgress = progress_of(1, vec![]);
         assert_eq!(progress_with_one_stored.open_work_item_count, 3);
         assert_eq!(progress_with_one_stored.not_started_work_item_count, 1);
     }
@@ -302,10 +302,10 @@ mod tests {
 
     #[test]
     fn a_feature_is_stuck_where_its_worst_member_is() {
-        let released_members = (11..14)
+        let released_members: Vec<Member> = (11..14)
             .map(|work_item_id| member(work_item_id).of_features(&[1]).released())
             .collect();
-        let feature_progress = progress_of(1, released_members);
+        let feature_progress: FeatureProgress = progress_of(1, released_members);
         assert_eq!(feature_progress.released_work_item_count, 3);
         assert_eq!(feature_progress.open_work_item_count, 3);
         assert_eq!(
@@ -320,7 +320,7 @@ mod tests {
     #[test]
     fn a_feature_is_stuck_at_the_first_of_two_members_equally_late() {
         // 12 days of 4, then 9 days of 3.
-        let equally_late_members = vec![
+        let equally_late_members: Vec<Member> = vec![
             member(21)
                 .of_features(&[5])
                 .at_step_since("dev::doing", december(10)),
@@ -339,7 +339,7 @@ mod tests {
 
     #[test]
     fn a_feature_is_not_stuck_while_its_members_are_within_twice_their_expected_time() {
-        let feature_progress = progress_of(3, vec![]);
+        let feature_progress: FeatureProgress = progress_of(3, vec![]);
         assert_eq!(feature_progress.open_work_item_count, 1);
         assert_eq!(feature_progress.released_work_item_count, 0);
         assert_eq!(feature_progress.stuck_at, None);
@@ -348,17 +348,17 @@ mod tests {
     #[test]
     fn a_member_on_no_line_counts_as_open_but_not_started() {
         // Feature 4 has two stored members already.
-        let members_on_no_line = (31..34)
+        let members_on_no_line: Vec<Member> = (31..34)
             .map(|work_item_id| member(work_item_id).of_features(&[4]))
             .collect();
-        let feature_progress = progress_of(4, members_on_no_line);
+        let feature_progress: FeatureProgress = progress_of(4, members_on_no_line);
         assert_eq!(feature_progress.open_work_item_count, 5);
         assert_eq!(feature_progress.not_started_work_item_count, 5);
     }
 
     #[test]
     fn a_feature_whose_members_are_all_on_no_line_is_not_stuck() {
-        let feature_progress = progress_of(
+        let feature_progress: FeatureProgress = progress_of(
             9,
             vec![member(41).of_features(&[9]), member(42).of_features(&[9])],
         );
@@ -369,7 +369,7 @@ mod tests {
 
     #[test]
     fn a_feature_whose_members_are_all_released_has_nothing_open() {
-        let feature_progress = progress_of(
+        let feature_progress: FeatureProgress = progress_of(
             9,
             vec![
                 member(51).of_features(&[9]).released(),
@@ -384,7 +384,7 @@ mod tests {
     /// Work item 9, at a station, belongs to a feature open at its source, to a closed one, and to one whose source tells
     /// no state.
     fn floor_with_a_closed_feature() -> FloorSnapshot {
-        let features = vec![
+        let features: Vec<Feature> = vec![
             feature(1).in_state(FeatureState::Opened),
             feature(2).in_state(FeatureState::Closed),
             feature(3),
@@ -429,12 +429,12 @@ mod tests {
         floor_configuration: &FloorConfiguration,
         member_work_items: &[WorkItem],
     ) -> FeatureProgress {
-        let feature = feature(7);
+        let feature: Feature = feature(7);
         let member_ids: Vec<i64> = member_work_items
             .iter()
             .map(|work_item| work_item.id)
             .collect();
-        let floor_snapshot = floor_snapshot_of(
+        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             floor_configuration,
             &SyncedFloor {
                 feature_memberships: feature.memberships_of(&member_ids),
@@ -447,7 +447,7 @@ mod tests {
 
     #[test]
     fn a_feature_counts_its_open_work_items_on_no_line_spilled_or_ore_as_not_started() {
-        let feature_progress = progress_with_members(
+        let feature_progress: FeatureProgress = progress_with_members(
             &floor_configuration_with_categories(),
             &[
                 work_item(1).labelled(&["cat::dev", "dev::doing"]),
@@ -465,7 +465,7 @@ mod tests {
 
     #[test]
     fn a_parked_member_counts_as_open_but_not_started() {
-        let feature_progress = progress_with_members(
+        let feature_progress: FeatureProgress = progress_with_members(
             &floor_configuration_with_parked_tanks(),
             &[
                 work_item(1).labelled(&["cat::dev", "dev::doing"]),

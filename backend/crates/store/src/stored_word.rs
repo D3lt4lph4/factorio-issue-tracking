@@ -63,14 +63,15 @@ mod tests {
     #[test]
     fn a_stored_word_is_read_back_as_the_value_it_was_written_for() {
         for sync_state in SyncState::EVERY_VALUE {
-            let read_back = SyncState::from_stored_word(sync_state.stored_word(), "state");
+            let read_back: Result<SyncState, sqlx::Error> =
+                SyncState::from_stored_word(sync_state.stored_word(), "state");
             assert_eq!(read_back.unwrap(), *sync_state);
         }
     }
 
     #[test]
     fn the_error_about_an_unknown_word_names_it_with_its_column() {
-        let message = FeatureState::from_stored_word("paused", "state")
+        let message: String = FeatureState::from_stored_word("paused", "state")
             .unwrap_err()
             .to_string();
         assert!(

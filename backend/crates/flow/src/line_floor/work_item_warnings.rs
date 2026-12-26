@@ -1,5 +1,8 @@
 //! What is wrong with an item at its step: several step labels, failed checks, missing merge request or reviewer, no date.
 
+use factory_domain::line::Line;
+use factory_domain::merge_request::MergeRequest;
+use factory_domain::step::Step;
 use factory_domain::step::StepRequirement;
 use factory_domain::work_item::WorkItem;
 use serde::Serialize;
@@ -39,15 +42,16 @@ pub fn work_item_warnings(
     positioned_floor: &PositionedFloor,
     work_item_at_step: &WorkItemAtStep,
 ) -> Vec<WorkItemWarning> {
-    let work_item = work_item_at_step.work_item_with_history.work_item;
-    let merge_requests = &work_item_at_step.work_item_with_history.merge_requests;
-    let line = work_item_at_step
+    let work_item: &WorkItem = work_item_at_step.work_item_with_history.work_item;
+    let merge_requests: &Vec<&MergeRequest> =
+        &work_item_at_step.work_item_with_history.merge_requests;
+    let line: &Line = work_item_at_step
         .step_address
         .line_in(positioned_floor.floor_configuration);
-    let step = work_item_at_step
+    let step: &Step = work_item_at_step
         .step_address
         .step_in(positioned_floor.floor_configuration);
-    let mut warnings = Vec::new();
+    let mut warnings: Vec<WorkItemWarning> = Vec::new();
     if work_item_at_step.several_steps {
         warnings.push(WorkItemWarning::SeveralSteps);
     }
@@ -97,6 +101,7 @@ mod tests {
     use crate::work_item_with_history::WorkItemWithHistory;
     use factory_domain::floor_configuration::FloorConfiguration;
     use factory_domain::iteration::Iteration;
+    use factory_domain::merge_request::MergeRequest;
     use factory_domain::step::Step;
 
     /// The line `dev`, with that only step.
@@ -149,22 +154,23 @@ mod tests {
 
     #[test]
     fn a_work_item_with_nothing_wrong_has_no_warning() {
-        let floor_configuration = floor_configuration_with_step(step("dev::doing"));
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_step(step("dev::doing"));
         assert!(warnings_of_work_item(&floor_configuration, &work_item(1)).is_empty());
     }
 
     #[test]
     fn the_warning_about_several_steps_comes_before_those_of_the_failed_checks() {
-        let floor_configuration = FloorConfiguration {
+        let floor_configuration: FloorConfiguration = FloorConfiguration {
             checks: vec![
                 check("Task").matching("TASK"),
                 check("Bug ref").matching("ZD").applying_to_line("bugs"),
             ],
             ..floor_configuration_with_step(step("dev::doing"))
         };
-        let work_item = work_item(1);
-        let work_item_with_history = without_history(&work_item);
-        let work_item_at_step_and_others = WorkItemAtStep {
+        let work_item: WorkItem = work_item(1);
+        let work_item_with_history: WorkItemWithHistory<'_> = without_history(&work_item);
+        let work_item_at_step_and_others: WorkItemAtStep<'_> = WorkItemAtStep {
             several_steps: true,
             ..at_the_only_step(&work_item_with_history)
         };
@@ -185,7 +191,7 @@ mod tests {
             warnings_of_work_item(&floor_configuration_with_review(), &work_item(1)),
             vec![WorkItemWarning::NoMergeRequest]
         );
-        let floor_configuration_requiring_nothing =
+        let floor_configuration_requiring_nothing: FloorConfiguration =
             floor_configuration_with_step(step("dev::doing"));
         assert!(
             warnings_of_work_item(&floor_configuration_requiring_nothing, &work_item(1)).is_empty()
@@ -194,15 +200,15 @@ mod tests {
 
     #[test]
     fn of_several_merge_requests_only_the_one_lacking_a_reviewer_gets_a_warning() {
-        let work_item = work_item(1);
-        let reviewed_merge_request = merge_request(10)
+        let work_item: WorkItem = work_item(1);
+        let reviewed_merge_request: MergeRequest = merge_request(10)
             .of_work_item(1)
             .in_repository("api")
             .reviewed_by("ak");
-        let unreviewed_merge_request = merge_request(11)
+        let unreviewed_merge_request: MergeRequest = merge_request(11)
             .of_work_item(1)
             .in_repository("connectors");
-        let work_item_with_history = WorkItemWithHistory {
+        let work_item_with_history: WorkItemWithHistory<'_> = WorkItemWithHistory {
             merge_requests: vec![&reviewed_merge_request, &unreviewed_merge_request],
             ..without_history(&work_item)
         };
@@ -219,20 +225,21 @@ mod tests {
 
     #[test]
     fn a_step_requiring_only_a_reviewer_does_not_warn_about_a_missing_merge_request() {
-        let floor_configuration =
+        let floor_configuration: FloorConfiguration =
             floor_configuration_with_step(step("dev::review").requiring(StepRequirement::Reviewer));
         assert!(warnings_of_work_item(&floor_configuration, &work_item(1)).is_empty());
     }
 
     #[test]
     fn a_missing_due_date_is_warned_about_unless_the_work_item_has_an_iteration() {
-        let floor_configuration = floor_configuration_with_step(step("dev::doing"));
-        let undated_work_item = work_item(1).without_due_date();
+        let floor_configuration: FloorConfiguration =
+            floor_configuration_with_step(step("dev::doing"));
+        let undated_work_item: WorkItem = work_item(1).without_due_date();
         assert_eq!(
             warnings_of_work_item(&floor_configuration, &undated_work_item),
             vec![WorkItemWarning::NoDueDate]
         );
-        let planned_work_item = undated_work_item.planned_in(Iteration {
+        let planned_work_item: WorkItem = undated_work_item.planned_in(Iteration {
             title: "Sprint 1".to_string(),
             start_date: None,
             due_date: None,

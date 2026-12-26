@@ -18,7 +18,7 @@ impl StationLoad {
     }
 
     pub fn is_bottleneck(&self) -> bool {
-        let waiting_work_item_count = self.waiting_work_item_count();
+        let waiting_work_item_count: usize = self.waiting_work_item_count();
         waiting_work_item_count > 0 && waiting_work_item_count >= self.places as usize
     }
 }

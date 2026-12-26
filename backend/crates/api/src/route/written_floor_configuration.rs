@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
@@ -5,6 +7,7 @@ use factory_config::{PlacedFault, WrittenFloorConfiguration};
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::CheckedConfiguration;
 use crate::app_state::AppState;
 
 /// The configuration in force as it was written, for editing, with its faults.
@@ -23,7 +26,8 @@ pub struct WrittenConfigurationInForce {
 pub async fn written_floor_configuration(
     State(app_state): State<AppState>,
 ) -> Json<WrittenConfigurationInForce> {
-    let checked_configuration = app_state.configuration_in_force.current();
+    let checked_configuration: Arc<CheckedConfiguration> =
+        app_state.configuration_in_force.current();
     Json(WrittenConfigurationInForce {
         saved_at: checked_configuration.saved_floor_configuration.saved_at,
         written_floor_configuration: checked_configuration.written_floor_configuration.clone(),

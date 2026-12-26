@@ -62,14 +62,14 @@ mod tests {
 
     #[test]
     fn a_work_item_passes_a_check_matching_its_title_or_its_description() {
-        let work_item_matching_in_title = WorkItem {
+        let work_item_matching_in_title: WorkItem = WorkItem {
             title: "Fix TASK-12".to_string(),
             ..work_item(1)
         };
         assert!(
             failed_check_names(&[task_check()], "dev", &work_item_matching_in_title).is_empty()
         );
-        let work_item_matching_in_description = WorkItem {
+        let work_item_matching_in_description: WorkItem = WorkItem {
             title: "Fix".to_string(),
             description: Some("See TASK-12".to_string()),
             ..work_item(1)
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn a_check_applying_to_one_line_is_not_asked_of_the_others() {
-        let checks = [check("Ticket").matching(r"ZD-\d+").applying_to_line("bugs")];
+        let checks: [Check; 1] = [check("Ticket").matching(r"ZD-\d+").applying_to_line("bugs")];
         assert_eq!(
             failed_check_names(&checks, "bugs", &work_item(1)),
             vec!["Ticket"]
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn a_check_whose_pattern_does_not_compile_is_left_out() {
-        let checks = [check("Broken").matching("(")];
+        let checks: [Check; 1] = [check("Broken").matching("(")];
         assert!(failed_check_names(&checks, "dev", &work_item(1)).is_empty());
     }
 }

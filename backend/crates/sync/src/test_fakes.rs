@@ -1,7 +1,7 @@
 //! A fake GitLab side and an in-memory store for the orchestration tests.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::feature::{FeatureAtSource, FeatureState};
@@ -20,7 +20,7 @@ use crate::issue_source::IssueSource;
 use crate::sync_store::SyncStore;
 
 pub fn issue(id: i64) -> Issue {
-    let created_at = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
     Issue {
         work_item: WorkItem {
             id,
@@ -146,14 +146,14 @@ pub struct FakeStore {
 
 impl SyncStore for FakeStore {
     async fn start(&self) -> Result<SyncRunStart, StoreError> {
-        let mut sync_runs = self.sync_runs.lock().unwrap();
+        let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
         if let Some(running_sync_run) = sync_runs
             .iter()
             .find(|sync_run| sync_run.state == SyncState::Running)
         {
             return Ok(SyncRunStart::AlreadyRunning(running_sync_run.clone()));
         }
-        let sync_run = SyncRun {
+        let sync_run: SyncRun = SyncRun {
             id: sync_runs.len() as i64 + 1,
             state: SyncState::Running,
             // Each run starts a minute after the previous one.
@@ -171,7 +171,8 @@ impl SyncStore for FakeStore {
         &self,
         gitlab_scope_part: &GitlabScopePart,
     ) -> Result<Option<DateTime<Utc>>, StoreError> {
-        let last_read_at_by_scope_part = self.last_read_at_by_scope_part.lock().unwrap();
+        let last_read_at_by_scope_part: MutexGuard<HashMap<GitlabScopePart, DateTime<Utc>>> =
+            self.last_read_at_by_scope_part.lock().unwrap();
         Ok(last_read_at_by_scope_part.get(gitlab_scope_part).copied())
     }
 
@@ -199,7 +200,7 @@ impl SyncStore for FakeStore {
         &self,
         open_features_at_source: &[FeatureAtSource],
     ) -> Result<(), StoreError> {
-        let saved_work_item_count = self.saved_synced_work_items.lock().unwrap().len();
+        let saved_work_item_count: usize = self.saved_synced_work_items.lock().unwrap().len();
         self.work_item_counts_before_open_features
             .lock()
             .unwrap()
@@ -216,8 +217,8 @@ impl SyncStore for FakeStore {
         sync_run_id: i64,
         sync_counts: SyncCounts,
     ) -> Result<SyncRun, StoreError> {
-        let mut sync_runs = self.sync_runs.lock().unwrap();
-        let sync_run = &mut sync_runs[sync_run_id as usize - 1];
+        let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
+        let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
         sync_run.state = SyncState::Succeeded;
         sync_run.finished_at = Some(Utc::now());
         sync_run.counts = Some(sync_counts);
@@ -229,8 +230,8 @@ impl SyncStore for FakeStore {
         sync_run_id: i64,
         error_message: &str,
     ) -> Result<SyncRun, StoreError> {
-        let mut sync_runs = self.sync_runs.lock().unwrap();
-        let sync_run = &mut sync_runs[sync_run_id as usize - 1];
+        let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
+        let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
         sync_run.state = SyncState::Failed;
         sync_run.finished_at = Some(Utc::now());
         sync_run.error_message = Some(error_message.to_string());

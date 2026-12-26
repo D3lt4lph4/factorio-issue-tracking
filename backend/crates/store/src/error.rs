@@ -15,7 +15,7 @@ pub enum StoreError {
 impl StoreError {
     /// Turns the failure of a query into an error saying what the query was for; given to `map_err`.
     pub(crate) fn while_doing(action: impl Into<String>) -> impl FnOnce(sqlx::Error) -> Self {
-        let action = action.into();
+        let action: String = action.into();
         move |source| Self::Query { action, source }
     }
 }

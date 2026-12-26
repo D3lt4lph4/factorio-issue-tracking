@@ -14,7 +14,7 @@ impl Random {
     /// The shifts and multipliers are those of SplitMix64.
     pub fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut mixed = self.state;
+        let mut mixed: u64 = self.state;
         mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         mixed ^ (mixed >> 31)
@@ -64,7 +64,7 @@ mod tests {
     const DRAW_COUNT: usize = 500;
 
     fn first_draws(seed: u64) -> Vec<u64> {
-        let mut random = Random::new(seed);
+        let mut random: Random = Random::new(seed);
         (0..5).map(|_| random.next_u64()).collect()
     }
 
@@ -80,13 +80,13 @@ mod tests {
 
     #[test]
     fn a_number_below_a_limit_never_reaches_it() {
-        let mut random = Random::new(1);
+        let mut random: Random = Random::new(1);
         assert!((0..DRAW_COUNT).all(|_| random.below(3) < 3));
     }
 
     #[test]
     fn a_whole_number_of_a_range_may_be_either_end() {
-        let mut random = Random::new(1);
+        let mut random: Random = Random::new(1);
         let mut drawn_numbers: Vec<i64> = (0..DRAW_COUNT)
             .map(|_| random.whole_number_in(-2..=2))
             .collect();
@@ -97,19 +97,19 @@ mod tests {
 
     #[test]
     fn a_fraction_is_from_0_to_below_1() {
-        let mut random = Random::new(1);
+        let mut random: Random = Random::new(1);
         assert!((0..DRAW_COUNT).all(|_| (0.0..1.0).contains(&random.fraction())));
     }
 
     #[test]
     fn a_chance_of_0_percent_never_comes() {
-        let mut random = Random::new(1);
+        let mut random: Random = Random::new(1);
         assert!((0..DRAW_COUNT).all(|_| !random.chance(0)));
     }
 
     #[test]
     fn a_chance_of_100_percent_always_comes() {
-        let mut random = Random::new(1);
+        let mut random: Random = Random::new(1);
         assert!((0..DRAW_COUNT).all(|_| random.chance(100)));
     }
 }

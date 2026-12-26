@@ -27,7 +27,7 @@ pub fn closed_on_line(
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<usize> {
-    let left_by_exit = floor_configuration
+    let left_by_exit: bool = floor_configuration
         .lines
         .iter()
         .flat_map(|line| &line.exits)
@@ -46,13 +46,13 @@ pub fn released_from_line(
     work_item_with_history: &WorkItemWithHistory,
     released_since: Option<DateTime<Utc>>,
 ) -> Option<usize> {
-    let work_item = work_item_with_history.work_item;
-    let line_index = closed_on_line(
+    let work_item: &WorkItem = work_item_with_history.work_item;
+    let line_index: usize = closed_on_line(
         floor_configuration,
         work_item,
         &work_item_with_history.label_changes,
     )?;
-    let line_ends = matches!(
+    let line_ends: bool = matches!(
         floor_configuration.lines[line_index].destination,
         LineDestination::EndsAt { .. }
     );
@@ -125,10 +125,10 @@ mod tests {
 
     #[test]
     fn a_work_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
-        let closed_work_item = closed_work_item(&[]);
-        let into_spec = added(1, "spec::draft", december(7));
-        let into_release = added(1, "dev::release", december(9));
-        let work_item_with_history = WorkItemWithHistory {
+        let closed_work_item: WorkItem = closed_work_item(&[]);
+        let into_spec: LabelChange = added(1, "spec::draft", december(7));
+        let into_release: LabelChange = added(1, "dev::release", december(9));
+        let work_item_with_history: WorkItemWithHistory<'_> = WorkItemWithHistory {
             label_changes: vec![&into_spec, &into_release],
             ..without_history(&closed_work_item)
         };
@@ -138,15 +138,15 @@ mod tests {
 
     #[test]
     fn a_work_item_closed_before_the_period_is_not_released_in_it() {
-        let closed_work_item = closed_work_item(&["dev::release"]);
-        let work_item_with_history = without_history(&closed_work_item);
+        let closed_work_item: WorkItem = closed_work_item(&["dev::release"]);
+        let work_item_with_history: WorkItemWithHistory<'_> = without_history(&closed_work_item);
         assert!(is_released(&work_item_with_history, Some(december(10))));
         assert!(!is_released(&work_item_with_history, Some(december(11))));
     }
 
     #[test]
     fn a_closed_work_item_ended_on_the_line_of_its_last_step_feeding_or_not() {
-        let floor_configuration = floor_configuration_with_a_feeding_line();
+        let floor_configuration: FloorConfiguration = floor_configuration_with_a_feeding_line();
         assert_eq!(
             closed_on_line(
                 &floor_configuration,
@@ -163,8 +163,8 @@ mod tests {
             ),
             Some(1)
         );
-        let into_spec = added(1, "spec::draft", december(7));
-        let into_release = added(1, "dev::release", december(9));
+        let into_spec: LabelChange = added(1, "spec::draft", december(7));
+        let into_release: LabelChange = added(1, "dev::release", december(9));
         assert_eq!(
             closed_on_line(
                 &floor_configuration,
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn an_open_work_item_ended_on_no_line() {
-        let open_work_item = work_item(1).labelled(&["spec::draft"]);
+        let open_work_item: WorkItem = work_item(1).labelled(&["spec::draft"]);
         assert_eq!(
             closed_on_line(
                 &floor_configuration_with_a_feeding_line(),
@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn a_closed_work_item_that_was_never_at_a_step_ended_on_no_line() {
-        let never_started = closed_work_item(&["unrelated"]);
+        let never_started: WorkItem = closed_work_item(&["unrelated"]);
         assert_eq!(
             closed_on_line(
                 &floor_configuration_with_a_feeding_line(),
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn a_work_item_closed_through_an_exit_ended_on_no_line() {
-        let left_by_exit = closed_work_item(&["dev::release", "dev::wont-do"]);
+        let left_by_exit: WorkItem = closed_work_item(&["dev::release", "dev::wont-do"]);
         assert_eq!(
             closed_on_line(
                 &floor_configuration_with_a_feeding_line(),
@@ -216,13 +216,13 @@ mod tests {
 
     #[test]
     fn each_ending_line_releases_its_own_work_items() {
-        let floor_configuration = floor_configuration(vec![
+        let floor_configuration: FloorConfiguration = floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev").with_step(step("dev::release")),
             line("ops").with_step(step("ops::done")),
         ]);
         let released_from = |step_label: &str| {
-            let closed_work_item = closed_work_item(&[step_label]);
+            let closed_work_item: WorkItem = closed_work_item(&[step_label]);
             released_from_line(
                 &floor_configuration,
                 &without_history(&closed_work_item),
@@ -236,8 +236,8 @@ mod tests {
 
     #[test]
     fn among_lines_sharing_a_step_a_closed_work_item_ended_on_the_first_that_takes_it() {
-        let floor_configuration = support_belts_floor_configuration();
-        let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
+        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let of_haropa: WorkItem = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
         assert_eq!(
             closed_on_line(&floor_configuration, &of_haropa, &[]),
             Some(1)
@@ -246,7 +246,7 @@ mod tests {
             closed_on_line(&floor_configuration, &of_haropa.created_by_email(), &[]),
             Some(0)
         );
-        let of_nobody = closed_work_item(&["cat::support", "support::doing"]);
+        let of_nobody: WorkItem = closed_work_item(&["cat::support", "support::doing"]);
         assert_eq!(
             closed_on_line(&floor_configuration, &of_nobody, &[]),
             Some(2)
@@ -255,7 +255,7 @@ mod tests {
 
     #[test]
     fn among_lines_sharing_a_step_the_first_that_takes_a_closed_work_item_releases_it() {
-        let of_haropa = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
+        let of_haropa: WorkItem = closed_work_item(&["cat::support", "support::doing", "Haropa"]);
         assert_eq!(
             released_from_line(
                 &support_belts_floor_configuration(),

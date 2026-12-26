@@ -19,8 +19,8 @@ pub struct NamedLabel<'a> {
 
 impl NamedLabel<'_> {
     pub fn faults(&self) -> Vec<PlacedFault> {
-        let line_part_number = self.list_position + 1;
-        let mut placed_faults = vec![];
+        let line_part_number: usize = self.list_position + 1;
+        let mut placed_faults: Vec<PlacedFault> = vec![];
         if self.name.trim().is_empty() {
             placed_faults.push(
                 ConfigurationFault::LinePartWithoutName {
@@ -82,9 +82,9 @@ mod tests {
 
     #[test]
     fn a_blank_name_is_refused_at_the_name() {
-        let label = dropped_label();
+        let label: Label = dropped_label();
         for blank_name in ["", "  "] {
-            let named_label = NamedLabel {
+            let named_label: NamedLabel = NamedLabel {
                 name: blank_name,
                 ..exit_labelled(&label)
             };
@@ -111,8 +111,8 @@ mod tests {
 
     #[test]
     fn a_blank_name_and_a_blank_label_are_two_faults() {
-        let blank_label = Label::from("");
-        let named_label = NamedLabel {
+        let blank_label: Label = Label::from("");
+        let named_label: NamedLabel = NamedLabel {
             name: "",
             ..exit_labelled(&blank_label)
         };

@@ -9,8 +9,9 @@ const SLOWDOWN_RATIO_OF_REQUIREMENTS: usize = 2;
 
 /// How likely an issue worked on at a step moves on in one advance: the shorter the expected stay, the likelier.
 pub fn move_chance_percent(step: &Step) -> usize {
-    let chance_percent = (CHANCE_PERCENT_OF_ONE_DAY_STEP / step.expected_days)
-        .clamp(LOWEST_CHANCE_PERCENT, HIGHEST_CHANCE_PERCENT) as usize;
+    let chance_percent: usize = (CHANCE_PERCENT_OF_ONE_DAY_STEP / step.expected_days)
+        .clamp(LOWEST_CHANCE_PERCENT, HIGHEST_CHANCE_PERCENT)
+        as usize;
     if step.requires.is_empty() {
         chance_percent
     } else {
@@ -20,6 +21,7 @@ pub fn move_chance_percent(step: &Step) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use crate::gitlab_layout::GitlabLayout;
     use factory_domain::step::StepRequirement;
 
     use super::*;
@@ -27,7 +29,7 @@ mod tests {
 
     #[test]
     fn a_longer_expected_stay_lowers_the_chance() {
-        let gitlab_layout = example_layout();
+        let gitlab_layout: GitlabLayout = example_layout();
         // Four days expected at Doing, two at Test.
         assert_eq!(
             move_chance_percent(gitlab_layout.step_at(DOING_ADDRESS)),
@@ -38,7 +40,7 @@ mod tests {
 
     #[test]
     fn a_requirement_halves_the_chance() {
-        let mut step = example_layout().step_at(TEST_ADDRESS).clone();
+        let mut step: Step = example_layout().step_at(TEST_ADDRESS).clone();
         step.requires = vec![StepRequirement::Reviewer];
         assert_eq!(move_chance_percent(&step), 40);
     }

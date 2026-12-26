@@ -16,7 +16,7 @@ pub async fn group_issues(
             "listing the issues of the group `{group_path}`: it is not in the configuration"
         ));
     }
-    let path_prefix = format!("{group_path}/");
+    let path_prefix: String = format!("{group_path}/");
     issue_listing(&simulator_state, &issue_list_query, |issue| {
         issue.project_path.starts_with(&path_prefix)
     })

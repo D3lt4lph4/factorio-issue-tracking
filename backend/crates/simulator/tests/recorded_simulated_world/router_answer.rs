@@ -2,6 +2,7 @@
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use tokio::net::TcpListener;
 
 use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
@@ -9,8 +10,8 @@ use serde_json::Value;
 
 /// Serves the simulator on a free local port and returns its address.
 pub async fn serve_on_free_port(simulator_state: SimulatorState) -> SocketAddr {
-    let tcp_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let simulator_address = tcp_listener.local_addr().unwrap();
+    let tcp_listener: TcpListener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let simulator_address: SocketAddr = tcp_listener.local_addr().unwrap();
     tokio::spawn(axum::serve(tcp_listener, simulator_router(simulator_state)).into_future());
     simulator_address
 }
@@ -25,15 +26,15 @@ pub struct RouterAnswer {
 impl RouterAnswer {
     /// Asks for a path of the simulator. Blocks: call it outside the threads that serve.
     pub fn get(simulator_address: SocketAddr, path: &str) -> Self {
-        let mut tcp_stream = TcpStream::connect(simulator_address).unwrap();
+        let mut tcp_stream: TcpStream = TcpStream::connect(simulator_address).unwrap();
         write!(
             tcp_stream,
             "GET {path} HTTP/1.1\r\nHost: {simulator_address}\r\nConnection: close\r\n\r\n"
         )
         .unwrap();
-        let mut answer_text = String::new();
+        let mut answer_text: String = String::new();
         tcp_stream.read_to_string(&mut answer_text).unwrap();
-        let (head, body) = answer_text.split_once("\r\n\r\n").unwrap();
+        let (head, body): (&str, &str) = answer_text.split_once("\r\n\r\n").unwrap();
         Self {
             head: head.to_string(),
             body: body.to_string(),

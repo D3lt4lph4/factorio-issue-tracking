@@ -34,6 +34,7 @@ pub fn advance_world(world: &mut World, gitlab_layout: &GitlabLayout, now: DateT
 
 #[cfg(test)]
 mod tests {
+    use crate::world::label_change::LabelChange;
     use chrono::Duration;
 
     use super::*;
@@ -46,8 +47,8 @@ mod tests {
     }
 
     fn advanced_example_world() -> World {
-        let gitlab_layout = example_layout();
-        let mut world = example_world(&gitlab_layout);
+        let gitlab_layout: GitlabLayout = example_layout();
+        let mut world: World = example_world(&gitlab_layout);
         for _ in 0..ADVANCE_COUNT {
             advance_world(&mut world, &gitlab_layout, advanced_at());
         }
@@ -61,9 +62,9 @@ mod tests {
 
     #[test]
     fn every_label_change_of_an_advance_is_stamped_with_its_instant() {
-        let label_change_count_before = example_world(&example_layout()).label_changes.len();
-        let world = advanced_example_world();
-        let new_label_changes = &world.label_changes[label_change_count_before..];
+        let label_change_count_before: usize = example_world(&example_layout()).label_changes.len();
+        let world: World = advanced_example_world();
+        let new_label_changes: &[LabelChange] = &world.label_changes[label_change_count_before..];
         assert!(!new_label_changes.is_empty());
         assert!(
             new_label_changes
@@ -74,8 +75,8 @@ mod tests {
 
     #[test]
     fn an_advance_leaves_most_issues_as_they_were() {
-        let world = advanced_example_world();
-        let changed_issue_count = world
+        let world: World = advanced_example_world();
+        let changed_issue_count: usize = world
             .issues
             .iter()
             .filter(|issue| issue.updated_at == advanced_at())
@@ -86,8 +87,8 @@ mod tests {
 
     #[test]
     fn two_worlds_from_the_same_seed_advance_identically() {
-        let world = advanced_example_world();
-        let other_world = advanced_example_world();
+        let world: World = advanced_example_world();
+        let other_world: World = advanced_example_world();
         assert_eq!(world.issues, other_world.issues);
         assert_eq!(world.label_changes, other_world.label_changes);
     }

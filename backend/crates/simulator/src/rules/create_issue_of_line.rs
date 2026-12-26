@@ -29,14 +29,14 @@ pub fn create_issue_of_line(
         feature_index,
         is_assigned,
         created_at,
-    } = new_issue_of_line;
-    let title = new_title(world, gitlab_layout);
-    let assignees = if is_assigned {
+    }: &NewIssueOfLine = new_issue_of_line;
+    let title: String = new_title(world, gitlab_layout);
+    let assignees: Vec<String> = if is_assigned {
         vec![random_username(&mut world.random)]
     } else {
         Vec::new()
     };
-    let issue_id = world.create_issue(NewIssue {
+    let issue_id: i64 = world.create_issue(NewIssue {
         project_path: gitlab_layout.simulated_lines[line_index]
             .project_path
             .clone(),
@@ -49,7 +49,8 @@ pub fn create_issue_of_line(
     if let (Some(feature_index), FeatureSource::LabelPrefix { prefix }) =
         (feature_index, &gitlab_layout.feature_source)
     {
-        let feature_label = Label::from(format!("{prefix}{}", world.features[feature_index].title));
+        let feature_label: Label =
+            Label::from(format!("{prefix}{}", world.features[feature_index].title));
         world.add_label(issue_id, &feature_label, created_at);
     }
     issue_id
@@ -66,12 +67,12 @@ mod tests {
     use crate::world::issue::Issue;
 
     fn issue_created_in_invoice_export(gitlab_layout: &GitlabLayout) -> Issue {
-        let mut world = World::new(1);
+        let mut world: World = World::new(1);
         world.features.push(Feature {
             id: 5000,
             title: "Invoice export".to_string(),
         });
-        let issue_id = create_issue_of_line(
+        let issue_id: i64 = create_issue_of_line(
             &mut world,
             gitlab_layout,
             &NewIssueOfLine {
@@ -86,13 +87,14 @@ mod tests {
 
     #[test]
     fn with_features_told_by_label_an_issue_carries_the_label_of_its_feature() {
-        let issue = issue_created_in_invoice_export(&example_layout_with_label_prefix_features());
+        let issue: Issue =
+            issue_created_in_invoice_export(&example_layout_with_label_prefix_features());
         assert_eq!(issue.labels, [Label::from("feature::Invoice export")]);
     }
 
     #[test]
     fn with_features_told_by_epic_an_issue_carries_no_label_for_its_feature() {
-        let issue = issue_created_in_invoice_export(&example_layout());
+        let issue: Issue = issue_created_in_invoice_export(&example_layout());
         assert!(issue.labels.is_empty());
     }
 }

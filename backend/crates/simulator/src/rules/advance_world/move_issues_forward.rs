@@ -15,27 +15,27 @@ const MAXIMUM_ISSUE_COUNT_ON_BELT: usize = 3;
 pub fn move_issues_forward(world: &mut World, gitlab_layout: &GitlabLayout, now: DateTime<Utc>) {
     for (line_index, line) in gitlab_layout.lines().enumerate() {
         for step_index in (0..line.steps.len() - 1).rev() {
-            let from_step_address = StepAddress {
+            let from_step_address: StepAddress = StepAddress {
                 line_index,
                 step_index,
             };
-            let to_step_address = StepAddress {
+            let to_step_address: StepAddress = StepAddress {
                 line_index,
                 step_index: step_index + 1,
             };
-            let move_chance_percent = move_chance_percent(&line.steps[step_index]);
-            let maximum_issue_count_at_next_step =
+            let move_chance_percent: usize = move_chance_percent(&line.steps[step_index]);
+            let maximum_issue_count_at_next_step: usize =
                 line.steps[step_index + 1].places as usize + MAXIMUM_ISSUE_COUNT_ON_BELT;
-            let mut issue_count_at_next_step = world
+            let mut issue_count_at_next_step: usize = world
                 .open_issue_ids_at_step(gitlab_layout, to_step_address)
                 .len();
             for issue_id in worked_issue_ids(world, gitlab_layout, from_step_address) {
                 if issue_count_at_next_step >= maximum_issue_count_at_next_step {
                     break;
                 }
-                let moves_on = world.random.chance(move_chance_percent);
+                let moves_on: bool = world.random.chance(move_chance_percent);
                 if moves_on {
-                    let step_move = StepMove {
+                    let step_move: StepMove = StepMove {
                         issue_id,
                         from_step_address,
                         to_step_address,
@@ -66,8 +66,8 @@ mod tests {
     /// How many issues Review holds once many issues at Doing were moved forward many times. Nothing leaves the last
     /// step here, so every step after the first fills up.
     fn issue_count_in_full_review(seed: u64) -> usize {
-        let gitlab_layout = example_layout();
-        let mut world = World::new(seed);
+        let gitlab_layout: GitlabLayout = example_layout();
+        let mut world: World = World::new(seed);
         for _ in 0..40 {
             issue_created_at(example_now())
                 .labelled(&["dev::doing"])
@@ -91,9 +91,9 @@ mod tests {
 
     #[test]
     fn an_issue_moves_at_most_one_step_at_a_time() {
-        let gitlab_layout = example_layout();
-        let mut world = World::new(1);
-        let issue_id = issue_created_at(example_now())
+        let gitlab_layout: GitlabLayout = example_layout();
+        let mut world: World = World::new(1);
+        let issue_id: i64 = issue_created_at(example_now())
             .labelled(&["dev::doing"])
             .add_to(&mut world);
         // Moved until it leaves the first step: it is then at the second, not further.

@@ -11,13 +11,14 @@ const UNWRITTEN_LINE_FLOW: &str = "down";
 ///
 /// A factory whose lines shipping by train flow opposite ways is left as it is, for the checks to refuse.
 pub fn document_with_flows_on_factories(document: &str) -> Option<String> {
-    let mut written_floor_configuration = written_in_document(document).ok()?;
+    let mut written_floor_configuration: WrittenFloorConfiguration =
+        written_in_document(document).ok()?;
     let WrittenFloorConfiguration {
         written_factories,
         lines: written_lines,
         ..
-    } = &mut written_floor_configuration;
-    let mut some_flow_moved = false;
+    }: &mut WrittenFloorConfiguration = &mut written_floor_configuration;
+    let mut some_flow_moved: bool = false;
     for written_factory in written_factories {
         let mut written_train_lines: Vec<&mut WrittenLine> = written_lines
             .values_mut()
@@ -36,7 +37,7 @@ fn move_flow_to_factory(
     if written_factory.flows.is_some() {
         return false;
     }
-    let Some(shared_flow) = shared_flow(written_train_lines) else {
+    let Some(shared_flow): Option<String> = shared_flow(written_train_lines) else {
         return false;
     };
     written_factory.flows = Some(shared_flow);
@@ -48,8 +49,9 @@ fn move_flow_to_factory(
 
 /// `None` when there is no line, or when two flow opposite ways.
 fn shared_flow(written_train_lines: &[&mut WrittenLine]) -> Option<String> {
-    let (first_line, later_lines) = written_train_lines.split_first()?;
-    let first_flow = line_flow(first_line);
+    let (first_line, later_lines): (&&mut WrittenLine, &[&mut WrittenLine]) =
+        written_train_lines.split_first()?;
+    let first_flow: &str = line_flow(first_line);
     later_lines
         .iter()
         .all(|written_train_line| line_flow(written_train_line) == first_flow)
@@ -64,7 +66,7 @@ fn line_flow(written_train_line: &WrittenLine) -> &str {
 }
 
 fn is_train_line_of(written_line: &WrittenLine, written_factory: &WrittenFactory) -> bool {
-    let line_factory_name = written_line.factory_name.as_deref().map(str::trim);
+    let line_factory_name: Option<&str> = written_line.factory_name.as_deref().map(str::trim);
     written_line.ships_by.as_deref() == Some("train")
         && line_factory_name == Some(written_factory.name.trim())
 }
@@ -97,7 +99,7 @@ mod tests {
     }"#;
 
     fn converted_configuration(document: &str) -> WrittenFloorConfiguration {
-        let converted_document = document_with_flows_on_factories(document).unwrap();
+        let converted_document: String = document_with_flows_on_factories(document).unwrap();
         written_in_document(&converted_document).unwrap()
     }
 
@@ -116,7 +118,8 @@ mod tests {
 
     #[test]
     fn no_line_of_a_converted_document_says_which_way_it_flows() {
-        let written_floor_configuration = converted_configuration(EARLIER_DOCUMENT);
+        let written_floor_configuration: WrittenFloorConfiguration =
+            converted_configuration(EARLIER_DOCUMENT);
         assert!(
             written_floor_configuration
                 .lines
@@ -127,8 +130,10 @@ mod tests {
 
     #[test]
     fn a_converted_document_differs_only_by_the_flows() {
-        let mut earlier_configuration = written_in_document(EARLIER_DOCUMENT).unwrap();
-        let mut converted_configuration = converted_configuration(EARLIER_DOCUMENT);
+        let mut earlier_configuration: WrittenFloorConfiguration =
+            written_in_document(EARLIER_DOCUMENT).unwrap();
+        let mut converted_configuration: WrittenFloorConfiguration =
+            converted_configuration(EARLIER_DOCUMENT);
         for written_line in earlier_configuration.lines.values_mut() {
             written_line.flows = None;
         }
@@ -144,19 +149,21 @@ mod tests {
 
     #[test]
     fn a_converted_document_passes_the_checks() {
-        let written_floor_configuration = converted_configuration(EARLIER_DOCUMENT);
+        let written_floor_configuration: WrittenFloorConfiguration =
+            converted_configuration(EARLIER_DOCUMENT);
         assert!(validate_floor_configuration(&written_floor_configuration).is_ok());
     }
 
     #[test]
     fn a_converted_document_is_not_converted_again() {
-        let converted_document = document_with_flows_on_factories(EARLIER_DOCUMENT).unwrap();
+        let converted_document: String =
+            document_with_flows_on_factories(EARLIER_DOCUMENT).unwrap();
         assert_eq!(document_with_flows_on_factories(&converted_document), None);
     }
 
     #[test]
     fn a_document_without_a_train_line_is_not_converted() {
-        let document = EARLIER_DOCUMENT
+        let document: String = EARLIER_DOCUMENT
             .replace(r#""ships_by": "train", "flows": "up","#, "")
             .replace(r#""ships_by": "train", "flows": "down","#, "")
             .replace(r#""ships_by": "train","#, "");
@@ -165,8 +172,10 @@ mod tests {
 
     #[test]
     fn a_factory_whose_train_lines_flow_opposite_ways_is_left_as_it_is() {
-        let document = EARLIER_DOCUMENT.replacen(r#""flows": "up""#, r#""flows": "down""#, 1);
-        let written_floor_configuration = converted_configuration(&document);
+        let document: String =
+            EARLIER_DOCUMENT.replacen(r#""flows": "up""#, r#""flows": "down""#, 1);
+        let written_floor_configuration: WrittenFloorConfiguration =
+            converted_configuration(&document);
         assert_eq!(written_floor_configuration.written_factories[1].flows, None);
         assert_eq!(
             written_floor_configuration.lines["mail"].flows.as_deref(),

@@ -28,7 +28,7 @@ pub fn parked_tank_floors(
         .iter()
         .enumerate()
         .map(|(parked_tank_index, parked_tank)| {
-            let work_item_position_in_tank = WorkItemPosition::Parked {
+            let work_item_position_in_tank: WorkItemPosition = WorkItemPosition::Parked {
                 line_index,
                 parked_tank_index,
             };
@@ -54,6 +54,8 @@ pub fn parked_tank_floors(
 #[cfg(test)]
 mod tests {
     use crate::floor_snapshot::FloorSnapshot;
+    use crate::line_floor::LineFloor;
+    use crate::line_floor::parked_tank_floor::ParkedFloor;
     use crate::test_fixtures::*;
     use factory_domain::label::Label;
 
@@ -92,15 +94,16 @@ mod tests {
 
     #[test]
     fn the_parked_tanks_of_a_line_are_in_the_order_of_the_configuration() {
-        let floor_snapshot = floor_with_two_filled_tanks();
-        let parked_tank_floors = &floor_snapshot.line_floors[1].parked_tank_floors;
+        let floor_snapshot: FloorSnapshot = floor_with_two_filled_tanks();
+        let parked_tank_floors: &Vec<ParkedFloor> =
+            &floor_snapshot.line_floors[1].parked_tank_floors;
         assert_eq!(parked_tank_floors[0].label, Label::from("dev::stale"));
         assert_eq!(parked_tank_floors[1].label, Label::from("waiting::client"));
     }
 
     #[test]
     fn the_parked_count_of_the_floor_covers_every_tank() {
-        let floor_snapshot = floor_with_two_filled_tanks();
+        let floor_snapshot: FloorSnapshot = floor_with_two_filled_tanks();
         assert_eq!(floor_snapshot.open_work_item_count, 4);
         assert_eq!(floor_snapshot.parked_work_item_count, 4);
         assert_eq!(floor_snapshot.off_floor_work_item_count, 0);
@@ -129,7 +132,7 @@ mod tests {
 
     #[test]
     fn the_open_work_items_set_aside_are_in_the_parked_tank_of_their_line() {
-        let floor_snapshot = floor_with_parked_and_other_work_items();
+        let floor_snapshot: FloorSnapshot = floor_with_parked_and_other_work_items();
         assert!(parked_work_item_ids(&floor_snapshot, 0).is_empty());
         assert_eq!(
             parked_work_item_ids(&floor_snapshot, 1),
@@ -140,8 +143,8 @@ mod tests {
 
     #[test]
     fn a_parked_work_item_is_neither_at_a_station_nor_in_the_storage() {
-        let floor_snapshot = floor_with_parked_and_other_work_items();
-        let dev_floor = &floor_snapshot.line_floors[1];
+        let floor_snapshot: FloorSnapshot = floor_with_parked_and_other_work_items();
+        let dev_floor: &LineFloor = &floor_snapshot.line_floors[1];
         assert_eq!(
             work_item_ids(&dev_floor.station_floors[0].floor_work_items),
             vec![6]

@@ -19,10 +19,10 @@ pub struct Zone {
 impl Zone {
     /// Reads `B2`, or `b2`; `None` when the text is not letters followed by a number of at least 1.
     pub fn from_name(zone_name: &str) -> Option<Self> {
-        let letters_length = zone_name
+        let letters_length: usize = zone_name
             .find(|character: char| !character.is_ascii_alphabetic())
             .unwrap_or(zone_name.len());
-        let (column_letters, row_digits) = zone_name.split_at(letters_length);
+        let (column_letters, row_digits): (&str, &str) = zone_name.split_at(letters_length);
         // Checked here because parsing a number would also accept a sign, as in `B+2`.
         if !row_digits
             .chars()
@@ -30,8 +30,8 @@ impl Zone {
         {
             return None;
         }
-        let column_number = column_number_of(column_letters)?;
-        let row_number = row_digits.parse().ok()?;
+        let column_number: u32 = column_number_of(column_letters)?;
+        let row_number: u32 = row_digits.parse().ok()?;
         if column_number < 1 || row_number < 1 {
             return None;
         }
@@ -58,7 +58,7 @@ impl fmt::Display for Zone {
 fn column_number_of(column_letters: &str) -> Option<u32> {
     let mut column_number: u32 = 0;
     for letter in column_letters.bytes() {
-        let place_in_alphabet = u32::from(letter.to_ascii_uppercase() - b'A') + 1;
+        let place_in_alphabet: u32 = u32::from(letter.to_ascii_uppercase() - b'A') + 1;
         column_number = column_number
             .checked_mul(ALPHABET_LETTER_COUNT)?
             .checked_add(place_in_alphabet)?;
@@ -68,10 +68,10 @@ fn column_number_of(column_letters: &str) -> Option<u32> {
 
 /// 2 gives `B`, 27 gives `AA`.
 fn column_letters_of(column_number: u32) -> String {
-    let mut letters_from_last = Vec::new();
-    let mut remaining_column_number = column_number;
+    let mut letters_from_last: Vec<char> = Vec::new();
+    let mut remaining_column_number: u32 = column_number;
     while remaining_column_number > 0 {
-        let letter_index = (remaining_column_number - 1) % ALPHABET_LETTER_COUNT;
+        let letter_index: u32 = (remaining_column_number - 1) % ALPHABET_LETTER_COUNT;
         letters_from_last.extend(('A'..='Z').nth(letter_index as usize));
         remaining_column_number = (remaining_column_number - 1) / ALPHABET_LETTER_COUNT;
     }

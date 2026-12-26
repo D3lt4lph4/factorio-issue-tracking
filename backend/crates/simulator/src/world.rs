@@ -68,7 +68,7 @@ impl World {
 
     /// Marks the issue as changed at `changed_at` (never earlier than its last change).
     pub fn touch_issue(&mut self, issue_id: i64, changed_at: DateTime<Utc>) {
-        let issue = self.issue_mut(issue_id);
+        let issue: &mut Issue = self.issue_mut(issue_id);
         issue.updated_at = issue.updated_at.max(changed_at);
     }
 }

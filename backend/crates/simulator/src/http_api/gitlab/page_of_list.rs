@@ -31,20 +31,20 @@ fn positive_number(given_text: Option<&str>) -> Option<usize> {
 
 /// One page of a list endpoint, as GitLab answers: what is on the page, `x-next-page` (empty on the last page) and `x-total`.
 pub fn page_of_list(whole_list: Vec<Value>, page_query: &PageQuery) -> Response {
-    let page_number = page_query.page_number();
-    let count_per_page = page_query.count_per_page();
-    let total_count = whole_list.len();
+    let page_number: usize = page_query.page_number();
+    let count_per_page: usize = page_query.count_per_page();
+    let total_count: usize = whole_list.len();
     let listed_on_page: Vec<Value> = whole_list
         .into_iter()
         .skip((page_number - 1) * count_per_page)
         .take(count_per_page)
         .collect();
-    let next_page = if page_number * count_per_page < total_count {
+    let next_page: String = if page_number * count_per_page < total_count {
         (page_number + 1).to_string()
     } else {
         String::new()
     };
-    let page_headers = [
+    let page_headers: [(&str, String); 2] = [
         ("x-next-page", next_page),
         ("x-total", total_count.to_string()),
     ];

@@ -31,7 +31,7 @@ impl ApiError {
             route,
             action,
             user_message,
-        } = failed_action;
+        }: FailedAction = failed_action;
         tracing::error!("{route}: {action}: {cause}");
         Self {
             status: StatusCode::INTERNAL_SERVER_ERROR,
