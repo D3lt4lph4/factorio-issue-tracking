@@ -183,7 +183,7 @@ mod tests {
 
     /// Two work items on no line and two in the exit of `spec`, one of each closed on 8 December.
     fn off_floor_or_in_an_exit() -> SyncedFloor {
-        synced_work_items(&[
+        synced_floor_of(&[
             any_work_item().labelled(&["unrelated"]),
             any_work_item()
                 .labelled(&["unrelated"])
@@ -257,7 +257,7 @@ mod tests {
                 open_member_work_item.id,
             ]),
             features: vec![feature],
-            ..synced_work_items(&[
+            ..synced_floor_of(&[
                 work_item_released_on_december_8,
                 work_item_released_on_december_10,
                 open_member_work_item,
@@ -333,7 +333,7 @@ mod tests {
     fn the_open_parked_work_items_have_a_count_of_their_own_apart_from_those_on_no_line() {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 // At a step.
                 any_work_item().labelled(&["cat::dev", "dev::doing"]),
                 // Parked.
@@ -362,7 +362,7 @@ mod tests {
             .closed_on(december(8));
         floor_snapshot_of(
             &floor_configuration_with_ore(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item_at_step,
                 stored_work_item,
                 spilled_work_item,
@@ -391,7 +391,7 @@ mod tests {
             &support_belts_floor_configuration().changing_line("haropa", |line: Line| {
                 line.with_parked_tank("support::stale")
             }),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 // At a station: of Haropa told by its label, of Haropa told by its project, of nobody.
                 any_work_item().labelled(&["cat::support", "support::doing", "Haropa"]),
                 any_work_item()
@@ -412,7 +412,7 @@ mod tests {
         )
     }
 
-    fn haropa() -> Option<String> {
+    fn haropa_client_key() -> Option<String> {
         Some("haropa".to_string())
     }
 
@@ -426,7 +426,10 @@ mod tests {
                 .map(|floor_work_item: &FloorWorkItem| floor_work_item.client_key.clone())
                 .collect()
         };
-        assert_eq!(client_keys_at_station("haropa"), vec![haropa(), haropa()]);
+        assert_eq!(
+            client_keys_at_station("haropa"),
+            vec![haropa_client_key(), haropa_client_key()]
+        );
         assert_eq!(client_keys_at_station("support"), vec![None]);
     }
 
@@ -439,7 +442,7 @@ mod tests {
                 .client_key
                 .clone()
         };
-        assert_eq!(first_stored_client_key("haropa-email"), haropa());
+        assert_eq!(first_stored_client_key("haropa-email"), haropa_client_key());
         assert_eq!(first_stored_client_key("support"), None);
     }
 
@@ -449,7 +452,7 @@ mod tests {
         let haropa_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "haropa");
         assert_eq!(
             haropa_line_floor.parked_tank_floors[0].stray_work_items[0].client_key,
-            haropa()
+            haropa_client_key()
         );
     }
 
@@ -461,7 +464,7 @@ mod tests {
                 .client_key
                 .clone()
         };
-        assert_eq!(first_spilled_client_key("haropa"), haropa());
+        assert_eq!(first_spilled_client_key("haropa"), haropa_client_key());
         assert_eq!(first_spilled_client_key("support"), None);
     }
 }

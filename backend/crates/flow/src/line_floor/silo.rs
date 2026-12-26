@@ -469,7 +469,7 @@ mod tests {
     fn floor_with_a_work_item_closed_on_two_lines() -> FloorSnapshot {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(CLOSED_ON_DEV_ID)
                     .labelled(&["cat::dev", "dev::review"])
                     .planned_in(december_iteration())
@@ -543,7 +543,7 @@ mod tests {
                     added(work_item.id, "cat::dev", december(9)),
                     added(work_item.id, "dev::doing", december(9)),
                 ],
-                ..synced_work_items(&[work_item])
+                ..synced_floor_of(&[work_item])
             },
         )
     }
@@ -589,7 +589,7 @@ mod tests {
             .closed_on(december(8));
         assert!(no_line_closed_a_work_item(&floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[work_item_closed_through_exit]),
+            &synced_floor_of(&[work_item_closed_through_exit]),
         )));
     }
 
@@ -601,7 +601,7 @@ mod tests {
             .closed_on(december(8));
         assert!(no_line_closed_a_work_item(&floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[work_item_closed_before_it_started]),
+            &synced_floor_of(&[work_item_closed_before_it_started]),
         )));
     }
 
@@ -618,7 +618,7 @@ mod tests {
         ]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration,
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(REFUSED_ID)
                     .labelled(&["cat::support", "support::doing", "support::refused"])
                     .planned_in(december_iteration())
@@ -656,7 +656,7 @@ mod tests {
     fn dev_floor_without_iteration() -> LineFloor {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[any_work_item()
+            &synced_floor_of(&[any_work_item()
                 .labelled(&["cat::dev", "dev::review"])
                 .closed_on(december(8))]),
         );

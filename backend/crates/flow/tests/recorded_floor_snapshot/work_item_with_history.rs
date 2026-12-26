@@ -88,7 +88,7 @@ impl WorkItemWithHistory {
     pub fn label_removed(mut self, label: &str, removed_at: DateTime<Utc>) -> Self {
         self.work_item
             .labels
-            .retain(|carried: &Label| carried.as_str() != label);
+            .retain(|carried_label: &Label| carried_label.as_str() != label);
         self.push_label_change(label, LabelAction::Removed, removed_at);
         self
     }

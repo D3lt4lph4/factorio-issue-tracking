@@ -58,9 +58,9 @@ mod tests {
             .iter()
             .filter(|issue: &&Issue| issue.due_date.is_some())
             .count();
-        let about_two_in_three: Range<usize> = 100..160;
+        let about_two_in_three_issue_counts: Range<usize> = 100..160;
         assert!(
-            about_two_in_three.contains(&dated_issue_count),
+            about_two_in_three_issue_counts.contains(&dated_issue_count),
             "{dated_issue_count}"
         );
     }
@@ -73,9 +73,9 @@ mod tests {
             .iter()
             .filter(|issue: &&Issue| issue.iteration_number.is_some())
             .count();
-        let about_one_in_six: Range<usize> = 15..55;
+        let about_one_in_six_issue_counts: Range<usize> = 15..55;
         assert!(
-            about_one_in_six.contains(&planned_issue_count),
+            about_one_in_six_issue_counts.contains(&planned_issue_count),
             "{planned_issue_count}"
         );
     }

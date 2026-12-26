@@ -17,8 +17,8 @@ pub fn rich_work_items() -> Vec<WorkItemWithHistory> {
         in_the_parked_tanks(),
         on_the_support_belts(),
         on_the_bugs_and_operations_lines(),
-        spilled(),
-        ore(),
+        spilled_work_items(),
+        ore_work_items(),
         through_an_exit(),
         closed_on_a_line(),
         closed_in_no_rocket(),
@@ -287,7 +287,7 @@ fn on_the_bugs_and_operations_lines() -> Vec<WorkItemWithHistory> {
     ]
 }
 
-fn spilled() -> Vec<WorkItemWithHistory> {
+fn spilled_work_items() -> Vec<WorkItemWithHistory> {
     vec![
         work_item(601, "TASK-601 a main label and no other label of its line")
             .with_labels(&["cat::dev"])
@@ -304,7 +304,7 @@ fn spilled() -> Vec<WorkItemWithHistory> {
     ]
 }
 
-fn ore() -> Vec<WorkItemWithHistory> {
+fn ore_work_items() -> Vec<WorkItemWithHistory> {
     vec![
         work_item(504, "TASK-504 two main labels, one not in the priority")
             .with_labels(&["cat::support", "cat::operations"])

@@ -32,11 +32,11 @@ use crate::captured_log::CapturedLog;
 const TOKEN: &str = "test-token-not-real";
 /// Not the token the mock accepts.
 const REFUSED_TOKEN: &str = "wrong-token";
-const PAGE_1: &str = include_str!("fixtures/issues_page_1.json");
-const PAGE_2: &str = include_str!("fixtures/issues_page_2.json");
-const LABEL_EVENTS: &str = include_str!("fixtures/resource_label_events.json");
-const RELATED_MERGE_REQUESTS: &str = include_str!("fixtures/related_merge_requests.json");
-const OPEN_EPICS: &str = include_str!("fixtures/open_epics.json");
+const ISSUES_PAGE_1_JSON: &str = include_str!("fixtures/issues_page_1.json");
+const ISSUES_PAGE_2_JSON: &str = include_str!("fixtures/issues_page_2.json");
+const LABEL_EVENTS_JSON: &str = include_str!("fixtures/resource_label_events.json");
+const RELATED_MERGE_REQUESTS_JSON: &str = include_str!("fixtures/related_merge_requests.json");
+const OPEN_EPICS_JSON: &str = include_str!("fixtures/open_epics.json");
 
 /// The issue whose label events and related merge requests the mock serves: its id across GitLab, and its number in
 /// its project, which the addresses of the two carry.
@@ -95,14 +95,14 @@ async fn issues(
             if is_first_request {
                 return (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "0")]).into_response();
             }
-            json(PAGE_2)
+            json(ISSUES_PAGE_2_JSON)
         }
         "always-busy" => (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "0")]).into_response(),
         _ => match query.get("page").map(String::as_str) {
-            Some("2") => json(PAGE_2),
+            Some("2") => json(ISSUES_PAGE_2_JSON),
             _ => (
                 [("content-type", "application/json"), ("x-next-page", "2")],
-                PAGE_1,
+                ISSUES_PAGE_1_JSON,
             )
                 .into_response(),
         },
@@ -111,11 +111,11 @@ async fn issues(
 
 async fn label_events(Path((_project, iid)): Path<(String, i64)>) -> Response {
     assert_eq!(iid, ASKED_WORK_ITEM_IID);
-    json(LABEL_EVENTS)
+    json(LABEL_EVENTS_JSON)
 }
 
 async fn related_merge_requests(Path((_project, _iid)): Path<(String, i64)>) -> Response {
-    json(RELATED_MERGE_REQUESTS)
+    json(RELATED_MERGE_REQUESTS_JSON)
 }
 
 async fn epics(
@@ -129,7 +129,7 @@ async fn epics(
         .push(format!("epics of {group_or_project_path} {query:?}"));
     match group_or_project_path.as_str() {
         "secret" => StatusCode::FORBIDDEN.into_response(),
-        _ => json(OPEN_EPICS),
+        _ => json(OPEN_EPICS_JSON),
     }
 }
 
@@ -165,7 +165,7 @@ async fn client_with_token(token: &str) -> (GitlabClient, ReceivedRequests) {
     )
 }
 
-fn group(path: &str) -> GitlabScope {
+fn group_scope(path: &str) -> GitlabScope {
     GitlabScope {
         groups: vec![path.to_string()],
         projects: vec![],
@@ -195,11 +195,11 @@ async fn two_issues() -> [Issue; 2] {
 #[tokio::test]
 async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
     let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
-    let since: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap();
+    let updated_since: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 8, 30, 0).unwrap();
     let issues: Vec<Issue> = client
         .changed_issues(
             &[IssuesToRead {
-                updated_since: Some(since),
+                updated_since: Some(updated_since),
                 ..whole_group("example-group")
             }],
             &FeatureSource::Epic,
@@ -207,13 +207,13 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
         .await
         .unwrap();
     assert_eq!(issues.len(), SERVED_ISSUE_COUNT);
-    let requests: String = received_requests.lock().unwrap().join("\n");
+    let requests_text: String = received_requests.lock().unwrap().join("\n");
     for expected_query in [
         "2026-12-01T08:30:00Z",
         "\"page\": \"2\"",
         "\"per_page\": \"100\"",
     ] {
-        assert!(requests.contains(expected_query), "{requests}");
+        assert!(requests_text.contains(expected_query), "{requests_text}");
     }
 }
 
@@ -415,7 +415,7 @@ async fn only_the_open_epics_are_asked_for() {
 #[tokio::test]
 async fn a_group_whose_epics_cannot_be_read_says_so() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
-    let error: GitlabError = client.open_epics(&group("secret")).await.unwrap_err();
+    let error: GitlabError = client.open_epics(&group_scope("secret")).await.unwrap_err();
     assert!(matches!(error, GitlabError::Forbidden { .. }));
     assert!(error.to_string().contains("the epics of group `secret`"));
 }
@@ -468,9 +468,9 @@ async fn a_429_is_retried_after_the_wait_it_names() {
         .changed_issues(&[whole_group("busy")], &FeatureSource::Epic)
         .await
         .unwrap();
-    let issues_of_the_last_page: usize = 1;
-    assert_eq!(issues.len(), issues_of_the_last_page);
-    let refused_request_and_its_retry: usize = 2;
+    let issue_count_of_the_last_page: usize = 1;
+    assert_eq!(issues.len(), issue_count_of_the_last_page);
+    let refused_request_and_retry_count: usize = 2;
     assert_eq!(
         received_requests
             .lock()
@@ -478,7 +478,7 @@ async fn a_429_is_retried_after_the_wait_it_names() {
             .iter()
             .filter(|request: &&String| request.starts_with("busy"))
             .count(),
-        refused_request_and_its_retry
+        refused_request_and_retry_count
     );
 }
 

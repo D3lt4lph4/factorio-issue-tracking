@@ -63,9 +63,9 @@ mod tests {
     #[test]
     fn a_stored_word_is_read_back_as_the_value_it_was_written_for() {
         for sync_state in SyncState::EVERY_VALUE {
-            let read_back: Result<SyncState, sqlx::Error> =
+            let read_back_sync_state: Result<SyncState, sqlx::Error> =
                 SyncState::from_stored_word(sync_state.stored_word(), "state");
-            assert_eq!(read_back.unwrap(), *sync_state);
+            assert_eq!(read_back_sync_state.unwrap(), *sync_state);
         }
     }
 

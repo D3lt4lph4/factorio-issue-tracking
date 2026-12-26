@@ -75,9 +75,10 @@ async fn gitlab_layout_of_stored_configuration(
 fn gitlab_layout_of_document(document: &str) -> Result<GitlabLayout, Vec<String>> {
     // The back end saves the converted document when it starts; until then it is only read so here.
     let converted_document: Option<String> = document_converted_to_this_version(document);
-    let written_floor_configuration: WrittenFloorConfiguration =
-        written_in_document(converted_document.as_deref().unwrap_or(document))
-            .map_err(|unexpected_shape: PlacedFault| vec![unexpected_shape.to_string()])?;
+    let written_floor_configuration: WrittenFloorConfiguration = written_in_document(
+        converted_document.as_deref().unwrap_or(document),
+    )
+    .map_err(|unexpected_shape_fault: PlacedFault| vec![unexpected_shape_fault.to_string()])?;
     let floor_configuration: FloorConfiguration = validate_floor_configuration(
         &written_floor_configuration,
     )

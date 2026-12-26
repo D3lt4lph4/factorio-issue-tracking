@@ -68,20 +68,20 @@ mod tests {
     use super::*;
 
     /// A station of two places holding that many work items: those above two wait.
-    fn two_places_holding(held_work_item_count: usize) -> StationLoad {
+    fn station_load_of_two_places(held_work_item_count: usize) -> StationLoad {
         StationLoad {
             held_work_item_count,
             places: 2,
         }
     }
 
-    fn empty_station() -> StationLoad {
-        two_places_holding(0)
+    fn empty_station_load() -> StationLoad {
+        station_load_of_two_places(0)
     }
 
     /// As many work items wait as it has places.
-    fn bottleneck() -> StationLoad {
-        two_places_holding(4)
+    fn bottleneck_station_load() -> StationLoad {
+        station_load_of_two_places(4)
     }
 
     /// The state of a station with no station after it nor storage before it.
@@ -91,13 +91,14 @@ mod tests {
 
     /// The state of a station with no storage before it, that a bottleneck follows.
     fn state_before_a_bottleneck(station_load: StationLoad) -> StationState {
-        station_state(station_load, Some(bottleneck()), 0)
+        station_state(station_load, Some(bottleneck_station_load()), 0)
     }
 
     #[test]
     fn a_station_is_a_bottleneck_when_at_least_as_many_work_items_wait_as_it_has_places() {
-        let station_load_with_as_many_waiting_as_places: StationLoad = two_places_holding(4);
-        let station_load_with_more_waiting_than_places: StationLoad = two_places_holding(7);
+        let station_load_with_as_many_waiting_as_places: StationLoad =
+            station_load_of_two_places(4);
+        let station_load_with_more_waiting_than_places: StationLoad = station_load_of_two_places(7);
         assert_eq!(
             state_alone(station_load_with_as_many_waiting_as_places),
             StationState::Bottleneck
@@ -122,13 +123,13 @@ mod tests {
 
     #[test]
     fn a_full_station_without_waiting_work_items_is_running() {
-        let full_station_load: StationLoad = two_places_holding(2);
+        let full_station_load: StationLoad = station_load_of_two_places(2);
         assert_eq!(state_alone(full_station_load), StationState::Running);
     }
 
     #[test]
     fn a_station_holding_work_items_before_a_bottleneck_is_blocked() {
-        let station_load_of_one_work_item: StationLoad = two_places_holding(1);
+        let station_load_of_one_work_item: StationLoad = station_load_of_two_places(1);
         assert_eq!(
             state_before_a_bottleneck(station_load_of_one_work_item),
             StationState::Blocked
@@ -138,20 +139,20 @@ mod tests {
     #[test]
     fn a_bottleneck_feeding_a_bottleneck_is_not_blocked() {
         assert_eq!(
-            state_before_a_bottleneck(bottleneck()),
+            state_before_a_bottleneck(bottleneck_station_load()),
             StationState::Bottleneck
         );
     }
 
     #[test]
     fn an_empty_station_with_nothing_waiting_for_it_is_starved() {
-        assert_eq!(state_alone(empty_station()), StationState::Starved);
+        assert_eq!(state_alone(empty_station_load()), StationState::Starved);
     }
 
     #[test]
     fn an_empty_station_is_starved_even_before_a_bottleneck() {
         assert_eq!(
-            state_before_a_bottleneck(empty_station()),
+            state_before_a_bottleneck(empty_station_load()),
             StationState::Starved
         );
     }
@@ -160,7 +161,7 @@ mod tests {
     fn an_empty_station_with_stored_work_items_before_it_is_idle() {
         let stored_work_item_count: usize = 3;
         assert_eq!(
-            station_state(empty_station(), None, stored_work_item_count),
+            station_state(empty_station_load(), None, stored_work_item_count),
             StationState::Idle
         );
     }
@@ -169,7 +170,11 @@ mod tests {
     fn an_empty_station_with_stored_work_items_before_it_is_idle_even_before_a_bottleneck() {
         let stored_work_item_count: usize = 3;
         assert_eq!(
-            station_state(empty_station(), Some(bottleneck()), stored_work_item_count),
+            station_state(
+                empty_station_load(),
+                Some(bottleneck_station_load()),
+                stored_work_item_count
+            ),
             StationState::Idle
         );
     }
@@ -177,8 +182,8 @@ mod tests {
     #[test]
     fn stored_work_items_never_make_a_station_a_bottleneck() {
         let stored_work_item_count: usize = 300;
-        let half_full_station_load: StationLoad = two_places_holding(1);
-        let full_station_load: StationLoad = two_places_holding(2);
+        let half_full_station_load: StationLoad = station_load_of_two_places(1);
+        let full_station_load: StationLoad = station_load_of_two_places(2);
         for station_load in [half_full_station_load, full_station_load] {
             assert_eq!(
                 station_state(station_load, None, stored_work_item_count),

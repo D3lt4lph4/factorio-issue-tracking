@@ -58,12 +58,12 @@ impl ConfigurationInForce {
 
     /// Of two configurations saved at the same moment the newest stays, in whatever order they arrive here.
     pub fn replace_with(&self, checked_configuration: CheckedConfiguration) {
-        let mut in_force: RwLockWriteGuard<Arc<CheckedConfiguration>> =
+        let mut configuration_in_force: RwLockWriteGuard<Arc<CheckedConfiguration>> =
             self.0.write().unwrap_or_else(PoisonError::into_inner);
         if checked_configuration.saved_floor_configuration.id
-            > in_force.saved_floor_configuration.id
+            > configuration_in_force.saved_floor_configuration.id
         {
-            *in_force = Arc::new(checked_configuration);
+            *configuration_in_force = Arc::new(checked_configuration);
         }
     }
 }

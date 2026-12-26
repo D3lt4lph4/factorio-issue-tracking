@@ -7,14 +7,14 @@ const SECONDS_PER_DAY: f64 = 86_400.0;
 /// Working days between two instants; zero when `to` is not after `from`.
 pub fn working_days_between(from: DateTime<Utc>, to: DateTime<Utc>) -> f64 {
     let mut seconds: i64 = 0i64;
-    let mut cursor: DateTime<Utc> = from;
-    while cursor < to {
-        let next_midnight: DateTime<Utc> = start_of_day(cursor.date_naive() + Days::new(1));
+    let mut segment_start: DateTime<Utc> = from;
+    while segment_start < to {
+        let next_midnight: DateTime<Utc> = start_of_day(segment_start.date_naive() + Days::new(1));
         let segment_end: DateTime<Utc> = next_midnight.min(to);
-        if !is_weekend(cursor.weekday()) {
-            seconds += (segment_end - cursor).num_seconds();
+        if !is_weekend(segment_start.weekday()) {
+            seconds += (segment_end - segment_start).num_seconds();
         }
-        cursor = segment_end;
+        segment_start = segment_end;
     }
     seconds as f64 / SECONDS_PER_DAY
 }

@@ -14,10 +14,10 @@ impl Random {
     /// The shifts and multipliers are those of SplitMix64.
     pub fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut mixed: u64 = self.state;
-        mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        mixed ^ (mixed >> 31)
+        let mut mixed_bits: u64 = self.state;
+        mixed_bits = (mixed_bits ^ (mixed_bits >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        mixed_bits = (mixed_bits ^ (mixed_bits >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        mixed_bits ^ (mixed_bits >> 31)
     }
 
     /// A number from 0 up to but excluding `limit`, which is at least 1.

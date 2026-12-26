@@ -6,7 +6,7 @@ use tracing_subscriber::util::SubscriberInitExt;
 /// Starts the server log: one line per event on the standard error, with its time (UTC), level and module.
 /// The crates of the issue factory write from `INFO` up; the libraries only their warnings and errors.
 pub fn start_server_log() {
-    let levels: Targets = Targets::new()
+    let log_level_targets: Targets = Targets::new()
         .with_default(LevelFilter::WARN)
         // Every crate name of the workspace starts so.
         .with_target("factory", LevelFilter::INFO);
@@ -16,6 +16,6 @@ pub fn start_server_log() {
                 .with_writer(std::io::stderr)
                 .with_ansi(false),
         )
-        .with(levels)
+        .with(log_level_targets)
         .init();
 }

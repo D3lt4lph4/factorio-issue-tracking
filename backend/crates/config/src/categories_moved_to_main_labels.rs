@@ -3,10 +3,10 @@
 
 use serde_yaml_ng::{Mapping, Value};
 
-const CATEGORY: &str = "category";
-const MAIN_LABEL: &str = "main_label";
-const ONLY: &str = "only";
-const NO_OTHER_CATEGORY: &str = "no_other_category";
+const CATEGORY_KEY: &str = "category";
+const MAIN_LABEL_KEY: &str = "main_label";
+const ONLY_KEY: &str = "only";
+const NO_OTHER_CATEGORY_KEY: &str = "no_other_category";
 
 /// The document with the category of each line as its main label, and the lines only for the work items of no other
 /// category last in the priority between main labels; everything else, the order of the lines included, is as it was.
@@ -36,12 +36,12 @@ pub fn document_with_main_labels(document: &str) -> Option<String> {
 }
 
 fn tells_categories(written_line: &Value) -> bool {
-    written_line.get(CATEGORY).is_some() || no_other_category(written_line).is_some()
+    written_line.get(CATEGORY_KEY).is_some() || no_other_category(written_line).is_some()
 }
 
 /// What the `only` of the line says of the other categories; `None` when it says nothing.
 fn no_other_category(written_line: &Value) -> Option<&Value> {
-    written_line.get(ONLY)?.get(NO_OTHER_CATEGORY)
+    written_line.get(ONLY_KEY)?.get(NO_OTHER_CATEGORY_KEY)
 }
 
 fn is_only_for_no_other_category(written_line: &Value) -> bool {
@@ -61,7 +61,7 @@ fn main_label_priority(written_lines: &Mapping) -> Vec<Value> {
     for category in first_lines
         .into_iter()
         .chain(last_lines)
-        .filter_map(|written_line: &Value| written_line.get(CATEGORY))
+        .filter_map(|written_line: &Value| written_line.get(CATEGORY_KEY))
     {
         if !main_label_priority.contains(category) {
             main_label_priority.push(category.clone());
@@ -75,8 +75,8 @@ fn move_category_to_main_label(written_line: &mut Mapping) {
     *written_line = std::mem::take(written_line)
         .into_iter()
         .map(|(key, written_value): (Value, Value)| {
-            let current_key: Value = if key.as_str() == Some(CATEGORY) {
-                MAIN_LABEL.into()
+            let current_key: Value = if key.as_str() == Some(CATEGORY_KEY) {
+                MAIN_LABEL_KEY.into()
             } else {
                 key
             };
@@ -87,14 +87,17 @@ fn move_category_to_main_label(written_line: &mut Mapping) {
 
 /// Removes the whole `only` when it restricts nothing else.
 fn remove_no_other_category(written_line: &mut Mapping) {
-    let Some(written_line_only): Option<&mut Mapping> =
-        written_line.get_mut(ONLY).and_then(Value::as_mapping_mut)
+    let Some(written_line_only): Option<&mut Mapping> = written_line
+        .get_mut(ONLY_KEY)
+        .and_then(Value::as_mapping_mut)
     else {
         return;
     };
-    let was_written: bool = written_line_only.shift_remove(NO_OTHER_CATEGORY).is_some();
+    let was_written: bool = written_line_only
+        .shift_remove(NO_OTHER_CATEGORY_KEY)
+        .is_some();
     if was_written && written_line_only.is_empty() {
-        written_line.shift_remove(ONLY);
+        written_line.shift_remove(ONLY_KEY);
     }
 }
 

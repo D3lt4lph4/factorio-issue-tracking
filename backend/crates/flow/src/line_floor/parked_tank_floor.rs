@@ -81,7 +81,7 @@ mod tests {
     fn floor_with_two_filled_tanks() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(WAITING_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "waiting::client"])
                     .last_touched_on(december(10)),
@@ -148,7 +148,7 @@ mod tests {
     fn floor_with_parked_and_other_work_items() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_parked_tanks(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(PARKED_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "dev::stale"])
                     .last_touched_on(december(10)),

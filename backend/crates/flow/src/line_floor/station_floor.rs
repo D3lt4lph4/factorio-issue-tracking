@@ -132,7 +132,7 @@ mod tests {
     fn floor_with_a_bottleneck() -> FloorSnapshot {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 any_work_item().labelled(&["cat::spec", "spec::draft"]),
                 any_work_item().labelled(&["cat::dev", "dev::doing"]),
                 any_work_item().labelled(&["cat::dev", "dev::doing"]),
@@ -188,7 +188,7 @@ mod tests {
     fn floor_with_stored_work_items() -> FloorSnapshot {
         floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(STORED_WITHOUT_PRIORITY_ID).labelled(&["cat::dev", "dev::backlog"]),
                 work_item(STORED_WITH_PRIORITY_ID).labelled(&[
                     "cat::dev",
@@ -274,7 +274,7 @@ mod tests {
         );
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &spec_and_dev_floor_configuration(),
-            &synced_work_items(&work_items),
+            &synced_floor_of(&work_items),
         );
         let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
         assert!(dev_line_floor.storage_floor.as_ref().unwrap().overflowing);
@@ -296,7 +296,7 @@ mod tests {
             &spec_and_dev_floor_configuration(),
             &SyncedFloor {
                 label_changes: label_changes.to_vec(),
-                ..synced_work_items(work_items)
+                ..synced_floor_of(work_items)
             },
         )
     }
@@ -394,7 +394,7 @@ mod tests {
                     .into_iter()
                     .map(|merge_request: MergeRequest| merge_request.of_work_item(work_item.id))
                     .collect(),
-                ..synced_work_items(&[work_item])
+                ..synced_floor_of(&[work_item])
             },
         );
         station_of_step(&floor_snapshot, "dev::review").floor_work_items[0].clone()
@@ -417,7 +417,7 @@ mod tests {
                         .of_work_item(work_item_lacking_nothing.id)
                         .reviewed_by("lm"),
                 ],
-                ..synced_work_items(&[
+                ..synced_floor_of(&[
                     work_item_without_merge_request,
                     work_item_without_reviewer,
                     work_item_lacking_nothing,

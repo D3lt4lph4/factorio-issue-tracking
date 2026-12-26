@@ -70,7 +70,7 @@ mod tests {
         floor_configuration: &FloorConfiguration,
         work_items: &[WorkItem],
     ) -> Vec<ExitCount> {
-        let synced_floor: SyncedFloor = synced_work_items(work_items);
+        let synced_floor: SyncedFloor = synced_floor_of(work_items);
         let snapshot_period: SnapshotPeriod = everything_until(december(11));
         exit_counts(
             &positioned_floor(floor_configuration, &synced_floor, &snapshot_period),

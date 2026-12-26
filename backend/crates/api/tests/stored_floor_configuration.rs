@@ -42,7 +42,7 @@ const DEVELOPMENT_LINE_INDEX: usize = 3;
 const REVIEW_STEP_INDEX: usize = 1;
 const ADDED_FACTORY_INDEX: usize = 1;
 /// One step place too few: the fault the checks find in `faulty_document`.
-const NO_PLACE: u32 = 0;
+const NO_PLACE_COUNT: u32 = 0;
 
 fn repository_file() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml")
@@ -62,7 +62,8 @@ fn configuration_naming_development(line_name: &str) -> WrittenFloorConfiguratio
 /// A configuration that an earlier version could have saved and that the checks refuse: a step without a place.
 fn faulty_document() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places = NO_PLACE;
+    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places =
+        NO_PLACE_COUNT;
     document_of(&written_floor_configuration)
 }
 
@@ -156,13 +157,13 @@ async fn the_newest_configuration_is_the_one_saved_last() {
     floor_configuration::save(pool, r#"{"saved": "first"}"#)
         .await
         .unwrap();
-    let last_saved: SavedFloorConfiguration =
+    let last_saved_configuration: SavedFloorConfiguration =
         floor_configuration::save(pool, r#"{"saved": "last"}"#)
             .await
             .unwrap();
     let newest_configuration: Option<SavedFloorConfiguration> =
         floor_configuration::newest(pool).await.unwrap();
-    assert_eq!(newest_configuration, Some(last_saved));
+    assert_eq!(newest_configuration, Some(last_saved_configuration));
     test_database.drop_schema().await;
 }
 
@@ -271,7 +272,7 @@ async fn a_stored_configuration_that_fails_the_checks_is_served_with_its_faults(
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         body["written_floor_configuration"]["lines"]["development"]["steps"][REVIEW_STEP_INDEX]["places"],
-        NO_PLACE
+        NO_PLACE_COUNT
     );
     assert_eq!(
         body["placed_faults"][0]["place"],
@@ -335,10 +336,10 @@ async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
     for _ in 0..2 {
         let _app: Router = started_app(&test_database).await;
     }
-    let earlier_and_converted: i64 = 2;
+    let earlier_and_converted_configuration_count: i64 = 2;
     assert_eq!(
         saved_configuration_count(&test_database).await,
-        earlier_and_converted
+        earlier_and_converted_configuration_count
     );
     test_database.drop_schema().await;
 }
@@ -347,7 +348,8 @@ async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
 fn faulty_document_with_flows_on_a_line() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration =
         configuration_with_flows_on_a_line();
-    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places = NO_PLACE;
+    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].places =
+        NO_PLACE_COUNT;
     document_of(&written_floor_configuration)
 }
 
@@ -590,10 +592,10 @@ async fn a_refused_configuration_is_not_stored() {
     };
     let app: Router = started_app(&test_database).await;
     put_document(&app, faulty_document()).await;
-    let the_one_imported_at_start: i64 = 1;
+    let imported_at_start_configuration_count: i64 = 1;
     assert_eq!(
         saved_configuration_count(&test_database).await,
-        the_one_imported_at_start
+        imported_at_start_configuration_count
     );
     test_database.drop_schema().await;
 }

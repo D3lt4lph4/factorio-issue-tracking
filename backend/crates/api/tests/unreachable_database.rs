@@ -64,12 +64,12 @@ fn get(route_path: &str) -> Request<Body> {
 fn assert_tells_only(body: &Value, user_message: &str) {
     let keys: Vec<&String> = body.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["error"]);
-    let time_as_zeros: String = body["error"]
+    let user_message_with_time_as_zeros: String = body["error"]
         .as_str()
         .unwrap()
         .replace(|character: char| character.is_ascii_digit(), "0");
     assert_eq!(
-        time_as_zeros,
+        user_message_with_time_as_zeros,
         format!("{user_message} (see the server log at 00:00:00 UTC).")
     );
 }

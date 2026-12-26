@@ -113,7 +113,7 @@ mod tests {
     fn floor_of_work_items_with_or_without_main_label() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_ore(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(DOING_WITHOUT_MAIN_LABEL_ID).labelled(&["dev::doing"]),
                 work_item(DOING_ID).labelled(&["dev::doing", "cat::dev"]),
                 work_item(STORED_WITHOUT_MAIN_LABEL_ID).labelled(&["dev::backlog"]),
@@ -160,7 +160,7 @@ mod tests {
     fn floor_of_work_items_of_dev() -> FloorSnapshot {
         floor_snapshot_of(
             &floor_configuration_with_ore(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(OF_DEV_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "unrelated"])
                     .last_touched_on(december(10)),
@@ -209,7 +209,7 @@ mod tests {
     fn floor_of_support_belts() -> FloorSnapshot {
         floor_snapshot_of(
             &support_belts_floor_configuration(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(DOING_OF_HAROPA_ID).labelled(&[
                     "cat::support",
                     "support::doing",

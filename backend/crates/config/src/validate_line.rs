@@ -641,12 +641,12 @@ mod tests {
     fn the_message_about_a_rocket_on_a_feeding_line_says_to_leave_the_vehicle_out() {
         let mut written_line: WrittenLine = written_development_line();
         LineFault::RocketOnFeedingLine.introduce_in(&mut written_line);
-        let error_message: String = validated_development(&written_line)
+        let fault_message: String = validated_development(&written_line)
             .only_fault()
             .to_string();
         assert!(
-            error_message.contains("leave `ships_by` out"),
-            "{error_message}"
+            fault_message.contains("leave `ships_by` out"),
+            "{fault_message}"
         );
     }
 
@@ -675,12 +675,12 @@ mod tests {
             flows: Some("up".to_string()),
             ..written_development_line()
         };
-        let error_message: String = validated_development(&written_line)
+        let fault_message: String = validated_development(&written_line)
             .only_fault()
             .to_string();
         assert!(
-            error_message.contains("write `flows: up` on its factory"),
-            "{error_message}"
+            fault_message.contains("write `flows: up` on its factory"),
+            "{fault_message}"
         );
     }
 

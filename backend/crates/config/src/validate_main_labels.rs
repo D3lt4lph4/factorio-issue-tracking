@@ -112,15 +112,15 @@ mod tests {
 
     #[test]
     fn lines_with_different_main_labels_may_share_every_other_label() {
-        let dev: Line = line("dev")
+        let dev_line: Line = line("dev")
             .of_main_label("cat::dev")
             .with_step_label("shared::doing")
             .with_exit_label("shared::dropped");
-        let support: Line = line("support")
+        let support_line: Line = line("support")
             .of_main_label("cat::support")
             .with_step_label("shared::doing")
             .with_exit_label("shared::dropped");
-        assert!(validate_main_labels(&[dev, support]).is_ok());
+        assert!(validate_main_labels(&[dev_line, support_line]).is_ok());
     }
 
     #[test]
@@ -148,11 +148,11 @@ mod tests {
 
     #[test]
     fn an_unrestricted_line_may_stand_beside_a_restricted_one_in_either_order() {
-        let restricted: Line = support_line("a", Some(only_for(Some("haropa"), None)));
-        let unrestricted: Line = support_line("b", None);
+        let restricted_line: Line = support_line("a", Some(only_for(Some("haropa"), None)));
+        let unrestricted_line: Line = support_line("b", None);
         for lines in [
-            [restricted.clone(), unrestricted.clone()],
-            [unrestricted, restricted],
+            [restricted_line.clone(), unrestricted_line.clone()],
+            [unrestricted_line, restricted_line],
         ] {
             assert!(validate_main_labels(&lines).is_ok());
         }
@@ -197,10 +197,10 @@ mod tests {
             placed_fault.configuration_place.to_string(),
             "lines.c.main_label"
         );
-        let error_message: String = placed_fault.configuration_fault.to_string();
+        let fault_message: String = placed_fault.configuration_fault.to_string();
         assert!(
-            error_message.contains("lines `a` and `c`"),
-            "{error_message}"
+            fault_message.contains("lines `a` and `c`"),
+            "{fault_message}"
         );
     }
 
@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn every_clashing_pair_is_refused() {
-        let places: Vec<String> = faults_of(&validate_main_labels(&[
+        let fault_places: Vec<String> = faults_of(&validate_main_labels(&[
             support_line("a", None),
             support_line("b", None),
             support_line("c", None),
@@ -226,7 +226,7 @@ mod tests {
         .map(|placed_fault: &PlacedFault| placed_fault.configuration_place.to_string())
         .collect();
         assert_eq!(
-            places,
+            fault_places,
             [
                 "lines.b.main_label",
                 "lines.c.main_label",

@@ -133,7 +133,7 @@ mod tests {
     use crate::placed_fault::PlacedFault;
 
     /// A floor of two factories and two lines, sound in every part.
-    const SOUND: &str = r#"
+    const SOUND_DOCUMENT: &str = r#"
 gitlab: { groups: [acme] }
 features: { source: epic }
 factories: [{ name: Main, zone: A1 }, { name: Clients, zone: B1 }]
@@ -159,9 +159,9 @@ lines:
 checks: [{ name: Task, applies_to: development, pattern: "TASK" }]
 "#;
 
-    /// The places of the faults of `SOUND` once each text is replaced by the one beside it.
+    /// The places of the faults of `SOUND_DOCUMENT` once each text is replaced by the one beside it.
     fn places_of_faults(replacements: &[(&str, &str)]) -> Vec<String> {
-        let mut text: String = SOUND.to_string();
+        let mut text: String = SOUND_DOCUMENT.to_string();
         for (sound_text, faulty_text) in replacements {
             assert!(text.contains(sound_text), "{sound_text}");
             text = text.replacen(sound_text, faulty_text, 1);

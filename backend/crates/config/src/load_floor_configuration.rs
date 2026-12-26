@@ -48,7 +48,7 @@ mod tests {
     use std::fmt;
     use std::path::PathBuf;
 
-    const MINIMAL: &str = r#"
+    const MINIMAL_DOCUMENT: &str = r#"
 features:
   source: epic
 factories: [{ name: Main, zone: A1 }]
@@ -114,7 +114,7 @@ lines:
     }
 
     /// The configuration of these lines, in the order given, with nothing optional beside them.
-    fn configuration_of_lines(line_texts: &[LineText]) -> String {
+    fn document_of_lines(line_texts: &[LineText]) -> String {
         let lines_section: String = line_texts.iter().map(ToString::to_string).collect();
         format!(
             "features: {{ source: epic }}\nfactories: [{{ name: Main, zone: A1 }}]\nlines:\n{lines_section}"
@@ -123,7 +123,8 @@ lines:
 
     #[test]
     fn a_configuration_of_one_line_with_one_step_loads() {
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(MINIMAL).unwrap();
+        let floor_configuration: FloorConfiguration =
+            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
         assert_eq!(floor_configuration.lines.len(), 1);
     }
 
@@ -139,7 +140,7 @@ lines:
     #[test]
     fn a_configuration_without_a_gitlab_section_reads_no_group() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL)
+            parse_floor_configuration(MINIMAL_DOCUMENT)
                 .unwrap()
                 .gitlab
                 .groups
@@ -154,7 +155,7 @@ lines:
             "gitlab:
   groups: [\"example-group\"]
   projects: [\"acme/website\"]
-{MINIMAL}"
+{MINIMAL_DOCUMENT}"
         );
         let gitlab_scope: GitlabScope = parse_floor_configuration(&text).unwrap().gitlab;
         assert_eq!(gitlab_scope.groups, ["example-group"]);
@@ -166,7 +167,7 @@ lines:
         let text: String = format!(
             "gitlab:
   group: [\"example-group\"]
-{MINIMAL}"
+{MINIMAL_DOCUMENT}"
         );
         assert!(parse_floor_configuration(&text).is_err());
     }
@@ -174,7 +175,7 @@ lines:
     #[test]
     fn the_main_label_of_a_line_is_read() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL).unwrap().lines[0].main_label,
+            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0].main_label,
             Label::from("cat::dev")
         );
     }
@@ -182,7 +183,7 @@ lines:
     #[test]
     fn a_file_naming_no_priority_between_main_labels_has_none() {
         assert!(
-            parse_floor_configuration(MINIMAL)
+            parse_floor_configuration(MINIMAL_DOCUMENT)
                 .unwrap()
                 .main_label_priority
                 .is_empty()
@@ -191,7 +192,7 @@ lines:
 
     #[test]
     fn the_priority_between_main_labels_keeps_the_order_of_the_file() {
-        let lines_text: String = configuration_of_lines(&[
+        let lines_text: String = document_of_lines(&[
             line_text("dev", "ends_at: released"),
             line_text("support", "ends_at: resolved"),
         ]);
@@ -207,7 +208,7 @@ lines:
 
     #[test]
     fn the_ore_is_shown_in_the_factory_the_file_names() {
-        let text: String = format!("ore: {{ factory: Main }}\n{MINIMAL}");
+        let text: String = format!("ore: {{ factory: Main }}\n{MINIMAL_DOCUMENT}");
         let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
         assert_eq!(
             floor_configuration.ore_factory_name.as_deref(),
@@ -217,21 +218,24 @@ lines:
 
     #[test]
     fn a_file_without_the_ore_key_shows_no_ore() {
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(MINIMAL).unwrap();
+        let floor_configuration: FloorConfiguration =
+            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
         assert_eq!(floor_configuration.ore_factory_name, None);
     }
 
     #[test]
     fn an_ore_key_naming_no_factory_is_rejected_showing_how_to_write_it() {
         let config_error: ConfigError =
-            parse_floor_configuration(&format!("ore: true\n{MINIMAL}")).unwrap_err();
+            parse_floor_configuration(&format!("ore: true\n{MINIMAL_DOCUMENT}")).unwrap_err();
         assert!(config_error.to_string().contains("ore: { factory: Main }"));
     }
 
     #[test]
     fn the_factories_are_read() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL).unwrap().factories,
+            parse_floor_configuration(MINIMAL_DOCUMENT)
+                .unwrap()
+                .factories,
             vec![Factory {
                 name: "Main".to_string(),
                 zone: Zone {
@@ -245,7 +249,7 @@ lines:
 
     #[test]
     fn a_file_without_factories_is_rejected() {
-        let text: String = MINIMAL.replace("factories: [{ name: Main, zone: A1 }]\n", "");
+        let text: String = MINIMAL_DOCUMENT.replace("factories: [{ name: Main, zone: A1 }]\n", "");
         let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
@@ -255,7 +259,7 @@ lines:
 
     #[test]
     fn a_line_in_a_factory_the_file_does_not_list_is_rejected() {
-        let text: String = MINIMAL.replace("    factory: Main", "    factory: Clients");
+        let text: String = MINIMAL_DOCUMENT.replace("    factory: Main", "    factory: Clients");
         let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
@@ -267,7 +271,7 @@ lines:
     fn a_rocket_line_beside_a_train_line_is_read() {
         let text: String = format!(
             "{}{}",
-            minimal_shipping_by_train(),
+            minimal_document_shipping_by_train(),
             line_text("support", "ends_at: resolved")
         );
         let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
@@ -281,7 +285,7 @@ lines:
 
     #[test]
     fn the_lines_keep_the_order_of_the_file() {
-        let text: String = configuration_of_lines(&[
+        let text: String = document_of_lines(&[
             line_text("zeta", "ends_at: done"),
             line_text("alpha", "ends_at: done"),
         ]);
@@ -333,8 +337,8 @@ lines:
         assert_eq!(storage.capacity, Some(150));
     }
 
-    fn minimal_with_storage() -> String {
-        MINIMAL.replace(
+    fn minimal_document_with_storage() -> String {
+        MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
             "    storage: { name: Backlog, label: \"dev::backlog\" }
     ends_at: released",
@@ -344,20 +348,20 @@ lines:
     #[test]
     fn the_storage_of_a_line_is_read() {
         let floor_configuration: FloorConfiguration =
-            parse_floor_configuration(&minimal_with_storage()).unwrap();
+            parse_floor_configuration(&minimal_document_with_storage()).unwrap();
         let storage: &Storage = floor_configuration.lines[0].storage.as_ref().unwrap();
         assert_eq!(storage.name, "Backlog");
     }
 
     #[test]
     fn an_unknown_storage_field_is_rejected() {
-        let text: String = minimal_with_storage().replace("label:", "size: 3, label:");
+        let text: String = minimal_document_with_storage().replace("label:", "size: 3, label:");
         assert!(parse_floor_configuration(&text).is_err());
     }
 
     #[test]
     fn a_storage_label_used_by_a_step_is_rejected() {
-        let text: String = MINIMAL.replace(
+        let text: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
             "    storage: { name: Backlog, label: \"dev::doing\" }
     ends_at: released",
@@ -372,7 +376,7 @@ lines:
     #[test]
     fn a_line_naming_no_parked_tank_has_none() {
         assert!(
-            parse_floor_configuration(MINIMAL).unwrap().lines[0]
+            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0]
                 .parked
                 .is_empty()
         );
@@ -380,7 +384,7 @@ lines:
 
     #[test]
     fn the_parked_tanks_of_a_line_keep_the_order_of_the_file() {
-        let with_parked: String = MINIMAL.replace(
+        let document_with_parked_tanks: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
             "    parked:
       - { name: Out of scope, label: \"dev::out-of-scope\" }
@@ -388,7 +392,10 @@ lines:
     ends_at: released",
         );
         assert_eq!(
-            parse_floor_configuration(&with_parked).unwrap().lines[0].parked,
+            parse_floor_configuration(&document_with_parked_tanks)
+                .unwrap()
+                .lines[0]
+                .parked,
             vec![
                 ParkedTank {
                     name: "Out of scope".to_string(),
@@ -404,7 +411,7 @@ lines:
 
     #[test]
     fn two_parked_tanks_of_a_line_with_the_same_label_are_rejected() {
-        let text: String = MINIMAL.replace(
+        let text: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
             "    parked:
       - { name: Out of scope, label: \"dev::later\" }
@@ -425,7 +432,7 @@ lines:
 
     #[test]
     fn a_parked_label_used_by_a_step_of_the_line_is_rejected() {
-        let text: String = MINIMAL.replace(
+        let text: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
             "    parked: [{ name: Out of scope, label: \"dev::doing\" }]
     ends_at: released",
@@ -443,8 +450,8 @@ lines:
     }
 
     /// Three support belts sharing a main label and a step: Haropa by e-mail, Haropa otherwise, everything else.
-    fn belts() -> String {
-        let belts_without_clients: String = configuration_of_lines(&[
+    fn belts_document() -> String {
+        let belts_document_without_clients: String = document_of_lines(&[
             line_text(
                 "haropa-email",
                 "only: { client: haropa, by_email: true }, ends_at: resolved",
@@ -462,13 +469,13 @@ lines:
         format!(
             r#"clients:
   haropa: {{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }}
-{belts_without_clients}"#
+{belts_document_without_clients}"#
         )
     }
 
     /// The support belts, each with a parked tank of the same label.
-    fn belts_sharing_a_parked_label() -> String {
-        belts().replace(
+    fn belts_document_sharing_a_parked_label() -> String {
+        belts_document().replace(
             "steps:",
             r#"parked: [{ name: Stale, label: "support::stale" }], steps:"#,
         )
@@ -477,7 +484,7 @@ lines:
     #[test]
     fn lines_told_apart_by_what_they_are_only_for_may_share_a_parked_label() {
         let floor_configuration: FloorConfiguration =
-            parse_floor_configuration(&belts_sharing_a_parked_label()).unwrap();
+            parse_floor_configuration(&belts_document_sharing_a_parked_label()).unwrap();
         assert!(
             floor_configuration
                 .lines
@@ -490,7 +497,7 @@ lines:
     fn a_line_taking_every_work_item_of_a_main_label_beside_another_that_does_is_rejected() {
         let line_taking_every_work_item: LineText =
             line_text("every-request", "ends_at: resolved").of_main_label("cat::support");
-        let text: String = belts().replace(
+        let text: String = belts_document().replace(
             "lines:\n",
             &format!("lines:\n{line_taking_every_work_item}"),
         );
@@ -504,7 +511,9 @@ lines:
     #[test]
     fn the_clients_are_read() {
         assert_eq!(
-            parse_floor_configuration(&belts()).unwrap().clients,
+            parse_floor_configuration(&belts_document())
+                .unwrap()
+                .clients,
             vec![Client {
                 key: "haropa".to_string(),
                 name: "Haropa".to_string(),
@@ -517,7 +526,7 @@ lines:
     #[test]
     fn a_configuration_without_a_clients_section_has_no_client() {
         assert!(
-            parse_floor_configuration(MINIMAL)
+            parse_floor_configuration(MINIMAL_DOCUMENT)
                 .unwrap()
                 .clients
                 .is_empty()
@@ -526,19 +535,19 @@ lines:
 
     #[test]
     fn what_a_line_is_only_for_is_read() {
-        let lines: Vec<Line> = parse_floor_configuration(&belts()).unwrap().lines;
+        let lines: Vec<Line> = parse_floor_configuration(&belts_document()).unwrap().lines;
         let line_onlys: Vec<Option<LineOnly>> =
             lines.into_iter().map(|line: Line| line.only).collect();
-        let haropa: Option<String> = Some("haropa".to_string());
+        let haropa_client_key: Option<String> = Some("haropa".to_string());
         assert_eq!(
             line_onlys,
             vec![
                 Some(LineOnly {
-                    client: haropa.clone(),
+                    client: haropa_client_key.clone(),
                     by_email: Some(true),
                 }),
                 Some(LineOnly {
-                    client: haropa,
+                    client: haropa_client_key,
                     by_email: Some(false),
                 }),
                 None,
@@ -548,7 +557,7 @@ lines:
 
     #[test]
     fn lines_of_different_main_labels_may_share_a_step_label() {
-        let text: String = configuration_of_lines(&[
+        let text: String = document_of_lines(&[
             line_text("dev", "ends_at: released").with_step_label("dev::go-prod"),
             line_text("support", "ends_at: resolved").with_step_label("dev::go-prod"),
         ]);
@@ -557,7 +566,7 @@ lines:
 
     #[test]
     fn a_line_only_for_a_client_that_is_not_listed_is_rejected() {
-        let text: String = belts().replace(
+        let text: String = belts_document().replace(
             "only: { client: haropa, by_email: false }",
             "only: { client: rouen }",
         );
@@ -574,7 +583,7 @@ lines:
 
     #[test]
     fn a_client_with_neither_a_label_nor_a_project_is_rejected() {
-        let text: String = belts().replace(
+        let text: String = belts_document().replace(
             r#"{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }"#,
             "{ name: Haropa }",
         );
@@ -587,7 +596,7 @@ lines:
 
     #[test]
     fn two_lines_of_a_main_label_whose_restrictions_overlap_are_rejected() {
-        let text: String = belts().replace("by_email: false", "by_email: true");
+        let text: String = belts_document().replace("by_email: false", "by_email: true");
         let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
         assert!(matches!(
             configuration_fault,
@@ -595,8 +604,8 @@ lines:
         ));
     }
 
-    fn minimal_shipping_by_train() -> String {
-        MINIMAL
+    fn minimal_document_shipping_by_train() -> String {
+        MINIMAL_DOCUMENT
             .replace("zone: A1", "zone: A1, flows: down")
             .replace(
                 "    ends_at: released",
@@ -607,19 +616,20 @@ lines:
     #[test]
     fn a_line_naming_the_train_ships_by_train() {
         let floor_configuration: FloorConfiguration =
-            parse_floor_configuration(&minimal_shipping_by_train()).unwrap();
+            parse_floor_configuration(&minimal_document_shipping_by_train()).unwrap();
         assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Train);
     }
 
     #[test]
     fn a_line_naming_no_way_of_shipping_ships_by_rocket() {
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(MINIMAL).unwrap();
+        let floor_configuration: FloorConfiguration =
+            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
         assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Rocket);
     }
 
     #[test]
     fn an_unknown_way_of_shipping_is_rejected() {
-        let text: String = MINIMAL.replace(
+        let text: String = MINIMAL_DOCUMENT.replace(
             "    ends_at: released",
             "    ends_at: released\n    ships_by: boat",
         );
@@ -636,9 +646,14 @@ lines:
 
     #[test]
     fn the_group_of_a_line_shipping_by_train_is_read() {
-        let grouped: String = format!("{}    group: From us\n", minimal_shipping_by_train());
+        let document_with_a_group: String = format!(
+            "{}    group: From us\n",
+            minimal_document_shipping_by_train()
+        );
         assert_eq!(
-            parse_floor_configuration(&grouped).unwrap().lines[0]
+            parse_floor_configuration(&document_with_a_group)
+                .unwrap()
+                .lines[0]
                 .group
                 .as_deref(),
             Some("From us")
@@ -648,14 +663,14 @@ lines:
     #[test]
     fn a_line_naming_no_group_has_none() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL).unwrap().lines[0].group,
+            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0].group,
             None
         );
     }
 
     #[test]
     fn a_line_shipping_by_train_that_another_line_feeds_is_rejected() {
-        let text: String = configuration_of_lines(&[
+        let text: String = document_of_lines(&[
             line_text("spec", "feeds: support"),
             line_text("support", "ends_at: resolved, ships_by: train"),
         ])
@@ -674,7 +689,7 @@ lines:
 
     #[test]
     fn a_line_shipping_by_train_keeps_its_exits() {
-        let text: String = minimal_shipping_by_train().replace(
+        let text: String = minimal_document_shipping_by_train().replace(
             "    ends_at: released",
             "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released",
         );
@@ -684,7 +699,7 @@ lines:
 
     #[test]
     fn a_line_saying_which_way_it_flows_is_refused_at_its_flows() {
-        let text: String = format!("{}    flows: up\n", minimal_shipping_by_train());
+        let text: String = format!("{}    flows: up\n", minimal_document_shipping_by_train());
         let placed_fault: PlacedFault = parse_floor_configuration(&text).only_placed_fault();
         assert!(matches!(
             placed_fault.configuration_fault,
@@ -698,11 +713,11 @@ lines:
 
     #[test]
     fn the_error_about_several_faults_tells_every_message() {
-        let text: String = MINIMAL
+        let text: String = MINIMAL_DOCUMENT
             .replace("places: 1", "places: 0")
             .replace("source: epic", "source: tarot");
-        let error_message: String = parse_floor_configuration(&text).unwrap_err().to_string();
-        assert!(error_message.starts_with("the configuration has 2 faults:"));
-        assert!(error_message.contains("`tarot`") && error_message.contains("places = 0"));
+        let fault_message: String = parse_floor_configuration(&text).unwrap_err().to_string();
+        assert!(fault_message.starts_with("the configuration has 2 faults:"));
+        assert!(fault_message.contains("`tarot`") && fault_message.contains("places = 0"));
     }
 }

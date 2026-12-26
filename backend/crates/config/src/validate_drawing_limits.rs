@@ -135,10 +135,10 @@ mod tests {
     #[test]
     fn the_message_about_a_train_line_in_rows_says_what_to_write_on_the_factory() {
         let lines: [Line; 1] = [line("support").shipping_by_train()];
-        let error_message: String = validated_in_rows(&lines).only_fault().to_string();
+        let fault_message: String = validated_in_rows(&lines).only_fault().to_string();
         assert!(
-            error_message.contains("`flows: down`") && error_message.contains("`Main`"),
-            "{error_message}"
+            fault_message.contains("`flows: down`") && fault_message.contains("`Main`"),
+            "{fault_message}"
         );
     }
 

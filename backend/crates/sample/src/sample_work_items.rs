@@ -14,11 +14,11 @@ use factory_domain::synced_work_item::SyncedWorkItem;
 use factory_domain::work_item::WorkItem;
 
 use crate::sample_scenario::{
-    CLOSED_THROUGH_EXIT, RELEASED, STARTED, STORED, SampleFeature, SampleMergeRequest,
+    ISSUE_NUMBERS_CLOSED_THROUGH_EXIT, RELEASED, STARTED, STORED, SampleFeature, SampleMergeRequest,
 };
 use crate::working_days_before::working_days_before;
 
-const PROJECT: &str = "sample-group/connectors";
+const PROJECT_PATH: &str = "sample-group/connectors";
 /// The GitLab id of a sample work item is this plus its issue number.
 const WORK_ITEM_ID_BASE: i64 = 9_000_000_000;
 /// The GitLab id of a sample merge request is this plus its number.
@@ -49,25 +49,27 @@ fn started_work_items(
 ) -> Vec<SyncedWorkItem> {
     let mut started_work_items: Vec<SyncedWorkItem> = Vec::new();
     let mut last_merge_request_number: i64 = 0;
-    for started in STARTED {
-        let Some(line): Option<&Line> = line_with_key(floor_configuration, started.line_key) else {
+    for started_sample_work_item in STARTED {
+        let Some(line): Option<&Line> =
+            line_with_key(floor_configuration, started_sample_work_item.line_key)
+        else {
             continue;
         };
-        let Some(step): Option<&Step> = line.steps.get(started.step_index) else {
+        let Some(step): Option<&Step> = line.steps.get(started_sample_work_item.step_index) else {
             continue;
         };
         let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
-            issue_number: started.issue_number,
-            title: started.title,
+            issue_number: started_sample_work_item.issue_number,
+            title: started_sample_work_item.title,
             main_label: &line.main_label,
             label: &step.label,
-            label_added_at: working_days_before(now, started.working_days_in_step),
-            sample_feature: started.sample_feature,
+            label_added_at: working_days_before(now, started_sample_work_item.working_days_in_step),
+            sample_feature: started_sample_work_item.sample_feature,
         }
-        .synced(now);
+        .synced_work_item(now);
         synced_work_item.work_item.updated_at = now;
-        synced_work_item.work_item.assignees = vec![started.assignee.to_string()];
-        for sample_merge_request in started.sample_merge_requests {
+        synced_work_item.work_item.assignees = vec![started_sample_work_item.assignee.to_string()];
+        for sample_merge_request in started_sample_work_item.sample_merge_requests {
             last_merge_request_number += 1;
             synced_work_item.merge_requests.push(MergeRequest {
                 work_item_id: Some(synced_work_item.work_item.id),
@@ -91,23 +93,30 @@ fn stored_work_items(
     };
     STORED
         .iter()
-        .map(|stored: &StoredSampleWorkItem| {
+        .map(|stored_sample_work_item: &StoredSampleWorkItem| {
             let mut synced_work_item: SyncedWorkItem = LabelledWorkItem {
-                issue_number: stored.issue_number,
-                title: stored.title,
+                issue_number: stored_sample_work_item.issue_number,
+                title: stored_sample_work_item.title,
                 main_label: &line.main_label,
                 label: &storage.label,
-                label_added_at: working_days_before(now, stored.working_days_stored),
-                sample_feature: stored.sample_feature,
+                label_added_at: working_days_before(
+                    now,
+                    stored_sample_work_item.working_days_stored,
+                ),
+                sample_feature: stored_sample_work_item.sample_feature,
             }
-            .synced(now);
+            .synced_work_item(now);
             let work_item: &mut WorkItem = &mut synced_work_item.work_item;
-            if let Some(priority) = stored.priority {
+            if let Some(priority) = stored_sample_work_item.priority {
                 let priority_label: Label =
                     Label::from(format!("{}{priority}", storage.priority_prefix));
                 work_item.labels.push(priority_label);
             }
-            work_item.assignees = stored.assignee.map(str::to_string).into_iter().collect();
+            work_item.assignees = stored_sample_work_item
+                .assignee
+                .map(str::to_string)
+                .into_iter()
+                .collect();
             synced_work_item
         })
         .collect()
@@ -125,16 +134,16 @@ fn released_work_items(
     };
     RELEASED
         .iter()
-        .map(|released: &ReleasedSampleWorkItem| {
+        .map(|released_sample_work_item: &ReleasedSampleWorkItem| {
             LabelledWorkItem {
-                issue_number: released.issue_number,
+                issue_number: released_sample_work_item.issue_number,
                 title: CLOSED_WORK_ITEM_TITLE,
                 main_label: &line.main_label,
                 label: &last_step.label,
                 label_added_at: working_days_before(now, WORKING_DAYS_SINCE_CLOSING),
-                sample_feature: Some(released.sample_feature),
+                sample_feature: Some(released_sample_work_item.sample_feature),
             }
-            .synced_and_closed(now)
+            .closed_synced_work_item(now)
         })
         .collect()
 }
@@ -149,7 +158,7 @@ fn work_items_closed_through_exit(
     let Some(first_exit): Option<&Exit> = line.exits.first() else {
         return vec![];
     };
-    CLOSED_THROUGH_EXIT
+    ISSUE_NUMBERS_CLOSED_THROUGH_EXIT
         .iter()
         .map(|issue_number: &i64| {
             LabelledWorkItem {
@@ -160,7 +169,7 @@ fn work_items_closed_through_exit(
                 label_added_at: working_days_before(now, WORKING_DAYS_SINCE_CLOSING),
                 sample_feature: None,
             }
-            .synced_and_closed(now)
+            .closed_synced_work_item(now)
         })
         .collect()
 }
@@ -187,7 +196,7 @@ struct LabelledWorkItem<'a> {
 
 impl LabelledWorkItem<'_> {
     /// As a sync would save it: open, nobody assigned, no merge request, last touched when it got its label.
-    fn synced(&self, now: DateTime<Utc>) -> SyncedWorkItem {
+    fn synced_work_item(&self, now: DateTime<Utc>) -> SyncedWorkItem {
         let issue_number: i64 = self.issue_number;
         let work_item_id: i64 = WORK_ITEM_ID_BASE + issue_number;
         let created_at: DateTime<Utc> = working_days_before(now, WORKING_DAYS_SINCE_CREATION);
@@ -195,11 +204,11 @@ impl LabelledWorkItem<'_> {
             work_item: WorkItem {
                 id: work_item_id,
                 iid: issue_number,
-                project_path: PROJECT.to_string(),
+                project_path: PROJECT_PATH.to_string(),
                 title: format!("TASK-{issue_number} {}", self.title),
                 description: None,
                 state: "opened".to_string(),
-                web_url: format!("https://gitlab.example/{PROJECT}/-/issues/{issue_number}"),
+                web_url: format!("https://gitlab.example/{PROJECT_PATH}/-/issues/{issue_number}"),
                 assignees: vec![],
                 iteration: None,
                 start_date: None,
@@ -234,8 +243,8 @@ impl LabelledWorkItem<'_> {
     }
 
     /// The same, closed as soon as it got its label.
-    fn synced_and_closed(&self, now: DateTime<Utc>) -> SyncedWorkItem {
-        let mut synced_work_item: SyncedWorkItem = self.synced(now);
+    fn closed_synced_work_item(&self, now: DateTime<Utc>) -> SyncedWorkItem {
+        let mut synced_work_item: SyncedWorkItem = self.synced_work_item(now);
         synced_work_item.work_item.state = "closed".to_string();
         synced_work_item.work_item.closed_at = Some(self.label_added_at);
         synced_work_item

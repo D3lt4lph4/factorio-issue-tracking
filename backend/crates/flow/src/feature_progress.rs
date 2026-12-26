@@ -382,7 +382,7 @@ mod tests {
                 features: vec![billing_feature, portal_feature],
                 feature_memberships: [billing_feature_memberships, portal_feature_memberships]
                     .concat(),
-                ..synced_work_items(&[
+                ..synced_floor_of(&[
                     work_item(OF_BILLING_ID),
                     work_item(OF_BILLING_AND_PORTAL_ID),
                     work_item(OF_PORTAL_ID),
@@ -427,7 +427,7 @@ mod tests {
                     .flat_map(|feature: &Feature| feature.memberships_of(&[work_item.id]))
                     .collect(),
                 features,
-                ..synced_work_items(&[work_item])
+                ..synced_floor_of(&[work_item])
             },
         )
     }
@@ -469,7 +469,7 @@ mod tests {
             &SyncedFloor {
                 feature_memberships: feature.memberships_of(&member_ids),
                 features: vec![feature],
-                ..synced_work_items(member_work_items)
+                ..synced_floor_of(member_work_items)
             },
         );
         floor_snapshot.feature_progresses[0].clone()

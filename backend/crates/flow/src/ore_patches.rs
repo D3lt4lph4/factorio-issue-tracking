@@ -110,7 +110,7 @@ mod tests {
     fn patches_of(work_items: &[WorkItem]) -> Vec<OrePatch> {
         let mut floor_configuration: FloorConfiguration = floor_configuration_with_ore();
         floor_configuration.gitlab.groups = read_groups();
-        floor_snapshot_of(&floor_configuration, &synced_work_items(work_items)).ore_patches
+        floor_snapshot_of(&floor_configuration, &synced_floor_of(work_items)).ore_patches
     }
 
     #[test]
@@ -215,7 +215,7 @@ mod tests {
         floor_configuration.gitlab.groups = read_groups();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration,
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(OF_MOBILE_APP_ID).in_project("acme/product/mobile/app"),
                 work_item(OF_MOBILE_PROXY_ID).in_project("acme/product/mobile/proxy"),
                 work_item(OF_ROADMAP_ID).in_project("acme/product/roadmap"),
@@ -240,7 +240,7 @@ mod tests {
 
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_ore(),
-            &synced_work_items(&[
+            &synced_floor_of(&[
                 work_item(WITHOUT_LABEL_ID),
                 work_item(OF_NO_MAIN_LABEL_ID).labelled(&["cat::support"]),
                 work_item(SPILLED_ID).labelled(&["cat::dev"]),
@@ -269,7 +269,7 @@ mod tests {
         };
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration_with_ore,
-            &synced_work_items(&[work_item]),
+            &synced_floor_of(&[work_item]),
         );
         floor_snapshot.ore_patches[0].ore_work_items[0]
             .no_line_reason
@@ -339,7 +339,7 @@ mod tests {
         };
         floor_snapshot_of(
             &floor_configuration,
-            &synced_work_items(&[any_work_item(), any_work_item()]),
+            &synced_floor_of(&[any_work_item(), any_work_item()]),
         )
     }
 

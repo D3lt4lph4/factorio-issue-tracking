@@ -112,9 +112,10 @@ mod tests {
     #[test]
     fn most_issues_entering_the_review_get_a_merge_request_but_not_all() {
         let merge_request_count: usize = world_moved_to_review().merge_requests.len();
-        let most_but_not_all: Range<usize> = MOVED_ISSUE_COUNT * 3 / 4..MOVED_ISSUE_COUNT;
+        let most_but_not_all_merge_request_counts: Range<usize> =
+            MOVED_ISSUE_COUNT * 3 / 4..MOVED_ISSUE_COUNT;
         assert!(
-            most_but_not_all.contains(&merge_request_count),
+            most_but_not_all_merge_request_counts.contains(&merge_request_count),
             "{merge_request_count}"
         );
     }

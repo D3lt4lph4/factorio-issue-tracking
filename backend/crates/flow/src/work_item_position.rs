@@ -518,7 +518,7 @@ mod tests {
     }
 
     /// The key of the belt that parks the work item, when all three park `support::stale`.
-    fn belt_parking(work_item: &WorkItem) -> Option<String> {
+    fn belt_key_parking(work_item: &WorkItem) -> Option<String> {
         let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
         for line_key in ["haropa-email", "haropa", "support"] {
             floor_configuration = floor_configuration.changing_line(line_key, |line: Line| {
@@ -536,7 +536,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_is_parked_on_the_belt_of_that_client() {
         assert_eq!(
-            belt_parking(&support_request_of_haropa("support::stale")),
+            belt_key_parking(&support_request_of_haropa("support::stale")),
             Some("haropa".to_string())
         );
     }
@@ -544,7 +544,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_created_by_email_is_parked_on_the_email_belt() {
         assert_eq!(
-            belt_parking(&support_request_of_haropa("support::stale").created_by_email()),
+            belt_key_parking(&support_request_of_haropa("support::stale").created_by_email()),
             Some("haropa-email".to_string())
         );
     }
@@ -552,13 +552,13 @@ mod tests {
     #[test]
     fn a_work_item_of_no_listed_client_is_parked_on_the_shared_belt() {
         assert_eq!(
-            belt_parking(&support_request_of_nobody("support::stale")),
+            belt_key_parking(&support_request_of_nobody("support::stale")),
             Some("support".to_string())
         );
     }
 
     /// The key of the belt with the work item at its step.
-    fn belt_working_on(work_item: &WorkItem) -> Option<String> {
+    fn belt_key_working_on(work_item: &WorkItem) -> Option<String> {
         let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::AtStep {
@@ -576,7 +576,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_is_on_the_belt_of_that_client() {
         assert_eq!(
-            belt_working_on(&support_request_of_haropa("support::doing")),
+            belt_key_working_on(&support_request_of_haropa("support::doing")),
             Some("haropa".to_string())
         );
     }
@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn a_work_item_in_a_project_of_a_client_is_on_the_belt_of_that_client() {
         assert_eq!(
-            belt_working_on(
+            belt_key_working_on(
                 &support_request_of_nobody("support::doing")
                     .in_project("acme/clients/haropa/support")
             ),
@@ -595,7 +595,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_created_by_email_is_on_the_email_belt() {
         assert_eq!(
-            belt_working_on(&support_request_of_haropa("support::doing").created_by_email()),
+            belt_key_working_on(&support_request_of_haropa("support::doing").created_by_email()),
             Some("haropa-email".to_string())
         );
     }
@@ -604,17 +604,17 @@ mod tests {
     fn a_work_item_of_no_listed_client_is_on_the_shared_belt_by_email_or_not() {
         let work_item_of_nobody: WorkItem = support_request_of_nobody("support::doing");
         assert_eq!(
-            belt_working_on(&work_item_of_nobody),
+            belt_key_working_on(&work_item_of_nobody),
             Some("support".to_string())
         );
         assert_eq!(
-            belt_working_on(&work_item_of_nobody.created_by_email()),
+            belt_key_working_on(&work_item_of_nobody.created_by_email()),
             Some("support".to_string())
         );
     }
 
     /// The key of the belt with the work item in its storage.
-    fn belt_storing(work_item: &WorkItem) -> Option<String> {
+    fn belt_key_storing(work_item: &WorkItem) -> Option<String> {
         let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::InStorage { line_index, .. } => {
@@ -627,7 +627,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_is_stored_on_the_belt_of_that_client() {
         assert_eq!(
-            belt_storing(&support_request_of_haropa("support::new")),
+            belt_key_storing(&support_request_of_haropa("support::new")),
             Some("haropa".to_string())
         );
     }
@@ -635,7 +635,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_created_by_email_is_stored_on_the_email_belt() {
         assert_eq!(
-            belt_storing(&support_request_of_haropa("support::new").created_by_email()),
+            belt_key_storing(&support_request_of_haropa("support::new").created_by_email()),
             Some("haropa-email".to_string())
         );
     }
@@ -643,13 +643,13 @@ mod tests {
     #[test]
     fn a_work_item_of_no_listed_client_is_stored_on_the_shared_belt() {
         assert_eq!(
-            belt_storing(&support_request_of_nobody("support::new")),
+            belt_key_storing(&support_request_of_nobody("support::new")),
             Some("support".to_string())
         );
     }
 
     /// The key of the belt beside which the work item is spilled.
-    fn belt_spilling(work_item: &WorkItem) -> Option<String> {
+    fn belt_key_spilling(work_item: &WorkItem) -> Option<String> {
         let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::Spilled { line_index } => {
@@ -662,7 +662,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_is_spilled_beside_the_belt_of_that_client() {
         assert_eq!(
-            belt_spilling(&any_work_item().labelled(&["cat::support", "Haropa"])),
+            belt_key_spilling(&any_work_item().labelled(&["cat::support", "Haropa"])),
             Some("haropa".to_string())
         );
     }
@@ -670,7 +670,7 @@ mod tests {
     #[test]
     fn a_work_item_of_a_client_created_by_email_is_spilled_beside_the_email_belt() {
         assert_eq!(
-            belt_spilling(
+            belt_key_spilling(
                 &any_work_item()
                     .labelled(&["cat::support", "Haropa"])
                     .created_by_email()
@@ -682,7 +682,7 @@ mod tests {
     #[test]
     fn a_work_item_of_no_listed_client_is_spilled_beside_the_shared_belt() {
         assert_eq!(
-            belt_spilling(&any_work_item().labelled(&["cat::support"])),
+            belt_key_spilling(&any_work_item().labelled(&["cat::support"])),
             Some("support".to_string())
         );
     }

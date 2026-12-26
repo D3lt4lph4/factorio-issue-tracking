@@ -61,7 +61,7 @@ async fn configuration_of_this_version(
     else {
         return Ok(CheckedConfiguration::of(saved_floor_configuration));
     };
-    let earlier_id: i64 = saved_floor_configuration.id;
+    let earlier_saved_id: i64 = saved_floor_configuration.id;
     let converted_configuration: CheckedConfiguration =
         CheckedConfiguration::of(SavedFloorConfiguration {
             document: converted_document,
@@ -74,7 +74,7 @@ async fn configuration_of_this_version(
     let newest_floor_configuration: SavedFloorConfiguration =
         floor_configuration::save(database, converted_document).await?;
     tracing::info!(
-        "the stored configuration {earlier_id} was written by an earlier version: saved it converted, as {}",
+        "the stored configuration {earlier_saved_id} was written by an earlier version: saved it converted, as {}",
         newest_floor_configuration.id
     );
     Ok(CheckedConfiguration::of(newest_floor_configuration))

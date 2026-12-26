@@ -558,7 +558,7 @@ async fn an_empty_database_still_shows_every_configured_line() {
 }
 
 /// Fills the database with the sample work items as of now, and returns how many were saved.
-async fn seed(test_database: &TestDatabase) -> usize {
+async fn fill_with_sample_work_items(test_database: &TestDatabase) -> usize {
     seed_sample_work_items(
         &test_database.pool,
         &validate_floor_configuration(&repository_configuration()).unwrap(),
@@ -574,8 +574,10 @@ async fn the_sample_work_items_fill_an_empty_database() {
         return;
     };
     // The samples are many: the development storage alone holds forty.
-    let fewer_than_the_samples: usize = 20;
-    assert!(seed(&test_database).await > fewer_than_the_samples);
+    let less_than_the_sample_work_item_count: usize = 20;
+    assert!(
+        fill_with_sample_work_items(&test_database).await > less_than_the_sample_work_item_count
+    );
     test_database.drop_schema().await;
 }
 
@@ -584,14 +586,14 @@ async fn a_database_that_holds_work_items_gets_no_sample_work_item() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    seed(&test_database).await;
-    assert_eq!(seed(&test_database).await, 0);
+    fill_with_sample_work_items(&test_database).await;
+    assert_eq!(fill_with_sample_work_items(&test_database).await, 0);
     test_database.drop_schema().await;
 }
 
 /// The floor of the sample work items in a database that was empty.
 async fn get_sample_floor(test_database: &TestDatabase) -> Value {
-    seed(test_database).await;
+    fill_with_sample_work_items(test_database).await;
     get_floor(test_database).await
 }
 
@@ -1116,23 +1118,28 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let emailed_id: i64 = 1;
-    let not_emailed_id: i64 = 2;
-    let mut created_by_email: SyncedWorkItem = synced_work_item_of(emailed_id);
-    created_by_email.work_item.created_by_email = true;
-    let synced_work_items: [SyncedWorkItem; 2] =
-        [created_by_email, synced_work_item_of(not_emailed_id)];
+    let emailed_work_item_id: i64 = 1;
+    let not_emailed_work_item_id: i64 = 2;
+    let mut emailed_work_item: SyncedWorkItem = synced_work_item_of(emailed_work_item_id);
+    emailed_work_item.work_item.created_by_email = true;
+    let synced_work_items: [SyncedWorkItem; 2] = [
+        emailed_work_item,
+        synced_work_item_of(not_emailed_work_item_id),
+    ];
     save_all(&test_database, &synced_work_items).await;
     save_all(&test_database, &synced_work_items).await;
-    let ids_and_created_by_email: Vec<(i64, bool)> = work_item::all(&test_database.pool)
+    let work_item_ids_and_created_by_email: Vec<(i64, bool)> = work_item::all(&test_database.pool)
         .await
         .unwrap()
         .into_iter()
         .map(|work_item: WorkItem| (work_item.id, work_item.created_by_email))
         .collect();
     assert_eq!(
-        ids_and_created_by_email,
-        vec![(emailed_id, true), (not_emailed_id, false)]
+        work_item_ids_and_created_by_email,
+        vec![
+            (emailed_work_item_id, true),
+            (not_emailed_work_item_id, false)
+        ]
     );
     test_database.drop_schema().await;
 }

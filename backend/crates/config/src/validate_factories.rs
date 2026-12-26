@@ -258,10 +258,10 @@ mod tests {
             written_factory("From us"),
             written_factory(" from US ").in_zone("B1"),
         ];
-        let error_message: String = validate_factories(&written_factories)
+        let fault_message: String = validate_factories(&written_factories)
             .only_fault()
             .to_string();
-        assert!(error_message.contains("`From us`") && error_message.contains("`from US`"));
+        assert!(fault_message.contains("`From us`") && fault_message.contains("`from US`"));
     }
 
     #[test]
@@ -272,8 +272,8 @@ mod tests {
             configuration_fault,
             ConfigurationFault::InvalidZone { .. }
         ));
-        let error_message: String = configuration_fault.to_string();
-        assert!(error_message.contains("`Main`") && error_message.contains("`1A`"));
+        let fault_message: String = configuration_fault.to_string();
+        assert!(fault_message.contains("`Main`") && fault_message.contains("`1A`"));
     }
 
     #[test]
@@ -288,8 +288,8 @@ mod tests {
             configuration_fault,
             ConfigurationFault::SharedZone { .. }
         ));
-        let error_message: String = configuration_fault.to_string();
-        assert!(error_message.contains("`Main`") && error_message.contains("`From us`"));
+        let fault_message: String = configuration_fault.to_string();
+        assert!(fault_message.contains("`Main`") && fault_message.contains("`From us`"));
     }
 
     #[test]

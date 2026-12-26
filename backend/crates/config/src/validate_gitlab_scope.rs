@@ -102,10 +102,10 @@ mod tests {
             projects: paths(&["acme/website", "acme/website"]),
             ..WrittenGitlabScope::default()
         };
-        let error_message: String = validate_gitlab_scope(&written_gitlab_scope)
+        let fault_message: String = validate_gitlab_scope(&written_gitlab_scope)
             .only_fault()
             .to_string();
-        assert!(error_message.contains("`acme/website`"));
-        assert!(error_message.contains("projects"));
+        assert!(fault_message.contains("`acme/website`"));
+        assert!(fault_message.contains("projects"));
     }
 }

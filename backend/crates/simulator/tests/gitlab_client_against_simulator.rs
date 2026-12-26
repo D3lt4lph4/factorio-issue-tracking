@@ -73,11 +73,11 @@ impl ServedSimulator {
     }
 
     /// An instant between the start and any advance.
-    fn after_start(&self) -> DateTime<Utc> {
+    fn instant_after_start(&self) -> DateTime<Utc> {
         self.started_at + Duration::minutes(30)
     }
 
-    async fn issues_changed_since(&self, since: Option<DateTime<Utc>>) -> Vec<Issue> {
+    async fn issues_changed_since(&self, updated_since: Option<DateTime<Utc>>) -> Vec<Issue> {
         let issues_to_read: Vec<IssuesToRead> = self
             .floor_configuration
             .gitlab
@@ -85,7 +85,7 @@ impl ServedSimulator {
             .into_iter()
             .map(|gitlab_scope_part: GitlabScopePart| IssuesToRead {
                 gitlab_scope_part,
-                updated_since: since,
+                updated_since,
             })
             .collect();
         self.gitlab_client
@@ -213,9 +213,9 @@ async fn some_issues_past_the_review_have_merge_requests() {
 #[tokio::test]
 async fn no_issue_is_listed_as_changed_before_an_advance() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
-    let after_start: DateTime<Utc> = served_simulator.after_start();
+    let instant_after_start: DateTime<Utc> = served_simulator.instant_after_start();
     let changed_issues: Vec<Issue> = served_simulator
-        .issues_changed_since(Some(after_start))
+        .issues_changed_since(Some(instant_after_start))
         .await;
     assert!(changed_issues.is_empty());
 }
@@ -225,7 +225,7 @@ async fn two_advances_change_some_issues_but_not_all() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     served_simulator.advance_twice();
     let changed_issues: Vec<Issue> = served_simulator
-        .issues_changed_since(Some(served_simulator.after_start()))
+        .issues_changed_since(Some(served_simulator.instant_after_start()))
         .await;
     assert!(!changed_issues.is_empty());
     assert!(changed_issues.len() < served_simulator.issue_count());
@@ -236,17 +236,17 @@ async fn two_advances_change_some_issues_but_not_all() {
 async fn a_changed_issue_has_a_new_label_change_or_is_closed() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     served_simulator.advance_twice();
-    let after_start: DateTime<Utc> = served_simulator.after_start();
+    let instant_after_start: DateTime<Utc> = served_simulator.instant_after_start();
     let mut issue_count_with_new_label_change: i32 = 0;
     for issue in served_simulator
-        .issues_changed_since(Some(after_start))
+        .issues_changed_since(Some(instant_after_start))
         .await
     {
         let has_new_label_change: bool = served_simulator
             .label_changes_of(&issue)
             .await
             .iter()
-            .any(|label_change: &LabelChange| label_change.changed_at >= after_start);
+            .any(|label_change: &LabelChange| label_change.changed_at >= instant_after_start);
         if has_new_label_change {
             issue_count_with_new_label_change += 1;
         } else {

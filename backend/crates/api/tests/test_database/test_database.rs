@@ -13,7 +13,7 @@ static NEXT_SCHEMA: AtomicU32 = AtomicU32::new(0);
 /// A pool on a fresh schema with the migrations applied.
 pub struct TestDatabase {
     pub pool: PgPool,
-    admin: PgPool,
+    admin_pool: PgPool,
     schema: String,
 }
 
@@ -28,12 +28,12 @@ impl TestDatabase {
             std::process::id(),
             NEXT_SCHEMA.fetch_add(1, Ordering::SeqCst)
         );
-        let admin: PgPool = PgPoolOptions::new()
+        let admin_pool: PgPool = PgPoolOptions::new()
             .max_connections(1)
             .connect(&database_url)
             .await
             .unwrap();
-        admin
+        admin_pool
             .execute(format!("CREATE SCHEMA {schema}").as_str())
             .await
             .unwrap();
@@ -55,7 +55,7 @@ impl TestDatabase {
         factory_store::run_migrations(&pool).await.unwrap();
         Some(Self {
             pool,
-            admin,
+            admin_pool,
             schema,
         })
     }
@@ -63,7 +63,7 @@ impl TestDatabase {
     pub async fn drop_schema(self) {
         self.pool.close().await;
         let _: Result<PgQueryResult, sqlx::Error> = self
-            .admin
+            .admin_pool
             .execute(format!("DROP SCHEMA {} CASCADE", self.schema).as_str())
             .await;
     }

@@ -170,8 +170,8 @@ async fn all_answers(simulator_address: SocketAddr) -> String {
 /// The summary, the epics, then each issue followed by its label events and its merge requests, one per line.
 fn write_all_answers(simulator_address: SocketAddr) -> String {
     let mut answers_text: String = String::new();
-    let summary: RouterAnswer = RouterAnswer::get(simulator_address, "/simulator");
-    writeln!(answers_text, "{}", summary.body).unwrap();
+    let summary_answer: RouterAnswer = RouterAnswer::get(simulator_address, "/simulator");
+    writeln!(answers_text, "{}", summary_answer.body).unwrap();
     write_list(
         &mut answers_text,
         simulator_address,

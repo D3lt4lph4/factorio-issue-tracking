@@ -126,7 +126,7 @@ mod tests {
                     ORE_OF_FEATURE_ID,
                 ]),
                 features: vec![feature],
-                ..synced_work_items(&[
+                ..synced_floor_of(&[
                     work_item(PARKED_OF_FEATURE_ID).labelled(&["cat::dev", "dev::stale"]),
                     work_item(SPILLED_OF_FEATURE_ID).labelled(&["cat::dev"]),
                     work_item(ORE_OF_FEATURE_ID).labelled(&["cat::support"]),

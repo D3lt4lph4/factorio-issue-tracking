@@ -36,20 +36,20 @@ fn positive_number(given_text: Option<&str>) -> Option<usize> {
 pub fn page_of_list(whole_list: Vec<Value>, page_query: &PageQuery) -> Response {
     let page_number: usize = page_query.page_number();
     let count_per_page: usize = page_query.count_per_page();
-    let total_count: usize = whole_list.len();
+    let whole_list_length: usize = whole_list.len();
     let listed_on_page: Vec<Value> = whole_list
         .into_iter()
         .skip((page_number - 1) * count_per_page)
         .take(count_per_page)
         .collect();
-    let next_page: String = if page_number * count_per_page < total_count {
+    let next_page_number: String = if page_number * count_per_page < whole_list_length {
         (page_number + 1).to_string()
     } else {
         String::new()
     };
     let page_headers: [(&str, String); 2] = [
-        ("x-next-page", next_page),
-        ("x-total", total_count.to_string()),
+        ("x-next-page", next_page_number),
+        ("x-total", whole_list_length.to_string()),
     ];
     (page_headers, Json(listed_on_page)).into_response()
 }

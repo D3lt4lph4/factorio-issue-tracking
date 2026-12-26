@@ -28,7 +28,7 @@ pub use test_floor_configurations::{
 };
 pub use test_floor_snapshot::{
     floor_snapshot_of, line_floor_of, positioned_floor, spilled_work_item_ids, station_at,
-    station_of_step, synced_work_items, work_item_ids,
+    station_of_step, synced_floor_of, work_item_ids,
 };
 pub use test_instants::{december, december_noon, everything_until};
 pub use test_iteration::{IterationBuilder, iteration};

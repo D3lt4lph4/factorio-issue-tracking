@@ -19,7 +19,7 @@ use crate::test_fixtures::{december, everything_until};
 use crate::work_item_with_history::work_items_with_history;
 
 /// These work items synced alone: no label change, merge request nor feature.
-pub fn synced_work_items(work_items: &[WorkItem]) -> SyncedFloor {
+pub fn synced_floor_of(work_items: &[WorkItem]) -> SyncedFloor {
     SyncedFloor {
         work_items: work_items.to_vec(),
         ..SyncedFloor::default()

@@ -656,4 +656,4 @@ pub(crate) const RELEASED: &[ReleasedSampleWorkItem] = &[
 ];
 
 /// The issue numbers of the work items closed through the first exit of the functional line.
-pub(crate) const CLOSED_THROUGH_EXIT: &[i64] = &[150, 151];
+pub(crate) const ISSUE_NUMBERS_CLOSED_THROUGH_EXIT: &[i64] = &[150, 151];

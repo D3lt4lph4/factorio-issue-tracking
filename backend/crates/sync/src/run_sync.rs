@@ -146,9 +146,9 @@ mod tests {
     use std::sync::MutexGuard;
 
     /// The places of the runs of a test among those of its store.
-    const FIRST_RUN: usize = 0;
-    const SECOND_RUN: usize = 1;
-    const THIRD_RUN: usize = 2;
+    const FIRST_RUN_INDEX: usize = 0;
+    const SECOND_RUN_INDEX: usize = 1;
+    const THIRD_RUN_INDEX: usize = 2;
     const ISSUE_COUNT: u32 = 3;
 
     /// A source of `ISSUE_COUNT` issues, each with one label change and one merge request.
@@ -172,7 +172,7 @@ mod tests {
     }
 
     /// Ten minutes before the start of the run at this position among those of the store.
-    fn overlap_before_run(fake_store: &FakeStore, run_index: usize) -> Option<DateTime<Utc>> {
+    fn overlap_start_before_run(fake_store: &FakeStore, run_index: usize) -> Option<DateTime<Utc>> {
         let started_at: DateTime<Utc> = fake_store.sync_runs.lock().unwrap()[run_index].started_at;
         let overlap: chrono::Duration = chrono::Duration::minutes(10);
         Some(started_at - overlap)
@@ -289,7 +289,10 @@ mod tests {
         // A change the source served late to the first run is read again by the second.
         assert_eq!(
             updated_since_by_run(&fake_source),
-            [[None], [overlap_before_run(&fake_store, FIRST_RUN)]]
+            [
+                [None],
+                [overlap_start_before_run(&fake_store, FIRST_RUN_INDEX)]
+            ]
         );
     }
 
@@ -301,8 +304,8 @@ mod tests {
         fake_source.gitlab_scope_parts.push(group("new-group"));
         sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(
-            updated_since_by_run(&fake_source)[SECOND_RUN],
-            [overlap_before_run(&fake_store, FIRST_RUN), None]
+            updated_since_by_run(&fake_source)[SECOND_RUN_INDEX],
+            [overlap_start_before_run(&fake_store, FIRST_RUN_INDEX), None]
         );
     }
 
@@ -316,8 +319,8 @@ mod tests {
         fake_source.gitlab_scope_parts = vec![group("example-group")];
         sync_now(&fake_source, &fake_store).await.unwrap();
         assert_eq!(
-            updated_since_by_run(&fake_source)[THIRD_RUN],
-            [overlap_before_run(&fake_store, FIRST_RUN)]
+            updated_since_by_run(&fake_source)[THIRD_RUN_INDEX],
+            [overlap_start_before_run(&fake_store, FIRST_RUN_INDEX)]
         );
     }
 
