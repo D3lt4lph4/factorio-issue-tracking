@@ -44,26 +44,26 @@ describe("matchesFilters", () => {
   });
 
   describe("the no-feature filter", () => {
-    const withoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
+    const filtersWithoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
 
     it("matches the work items of no feature only", () => {
-      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, withoutFeature)).toBe(true);
-      expect(matchesFilters(floorWorkItem, withoutFeature)).toBe(false);
+      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, filtersWithoutFeature)).toBe(true);
+      expect(matchesFilters(floorWorkItem, filtersWithoutFeature)).toBe(false);
     });
 
     it("is joined with the team member filter", () => {
-      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...withoutFeature, teamMember: ASSIGNEE })).toBe(true);
-      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...withoutFeature, teamMember: SOMEONE_ELSE })).toBe(false);
+      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...filtersWithoutFeature, teamMember: ASSIGNEE })).toBe(true);
+      expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...filtersWithoutFeature, teamMember: SOMEONE_ELSE })).toBe(false);
     });
   });
 
   describe("the client filter", () => {
-    const ofAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
+    const filtersOfAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
     const of = (key: string): WorkItemFilters => ({ featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key } });
 
     it("matches the work items of any client", () => {
-      expect(matchesFilters(floorWorkItem, ofAnyClient)).toBe(true);
-      expect(matchesFilters({ ...floorWorkItem, client_key: null }, ofAnyClient)).toBe(false);
+      expect(matchesFilters(floorWorkItem, filtersOfAnyClient)).toBe(true);
+      expect(matchesFilters({ ...floorWorkItem, client_key: null }, filtersOfAnyClient)).toBe(false);
     });
 
     it("matches the work items of one client only", () => {

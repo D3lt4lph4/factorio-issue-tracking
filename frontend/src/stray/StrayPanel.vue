@@ -58,19 +58,19 @@ function selectedStrayPlace(): StrayPlace | null {
 
 /** Work items listed together, under their project when there is one. */
 interface StrayWorkItemGroup {
-  project: string | null;
+  projectPath: string | null;
   strayWorkItems: StrayWorkItem[];
 }
 
 interface ListedStrayWorkItem {
   workItem: StrayWorkItem;
-  assignees: string;
+  assigneesText: string;
   lastTouchedText: string;
 }
 
 /** A group as the panel lists it. */
 interface ListedStrayWorkItemGroup {
-  project: string | null;
+  projectPath: string | null;
   listedWorkItems: ListedStrayWorkItem[];
 }
 
@@ -88,16 +88,16 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
     return null;
   }
   const matchingStrayWorkItems: StrayWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem: StrayWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
-  const groups: StrayWorkItemGroup[] = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ project: null, strayWorkItems: matchingStrayWorkItems }];
+  const groups: StrayWorkItemGroup[] = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ projectPath: null, strayWorkItems: matchingStrayWorkItems }];
   return {
     title: strayPlace.title,
     sentence: strayPlace.sentence,
     hiddenWorkItemCount: strayPlace.strayWorkItems.length - matchingStrayWorkItems.length,
     groups: groups.map((group: StrayWorkItemGroup) => ({
-      project: group.project,
+      projectPath: group.projectPath,
       listedWorkItems: group.strayWorkItems.map((strayWorkItem: StrayWorkItem) => ({
         workItem: strayWorkItem,
-        assignees: strayWorkItem.assignees.length > 0 ? strayWorkItem.assignees.join(", ") : "Unassigned",
+        assigneesText: strayWorkItem.assignees.length > 0 ? strayWorkItem.assignees.join(", ") : "Unassigned",
         lastTouchedText: lastTouched(strayWorkItem),
       })),
     })),
@@ -112,8 +112,8 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
       <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
     </header>
     <p class="sentence">{{ strayDescription.sentence }}</p>
-    <section v-for="group in strayDescription.groups" :key="group.project ?? ''">
-      <h3 v-if="group.project">{{ group.project }} <span class="count">{{ group.listedWorkItems.length }}</span></h3>
+    <section v-for="group in strayDescription.groups" :key="group.projectPath ?? ''">
+      <h3 v-if="group.projectPath">{{ group.projectPath }} <span class="count">{{ group.listedWorkItems.length }}</span></h3>
       <ul class="work-items">
       <li v-for="listedWorkItem in group.listedWorkItems" :key="listedWorkItem.workItem.work_item_id">
         <div class="first">
@@ -121,8 +121,8 @@ const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
           <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span v-if="!group.project">{{ listedWorkItem.workItem.project_path }}</span>
-          <span>{{ listedWorkItem.assignees }}</span>
+          <span v-if="!group.projectPath">{{ listedWorkItem.workItem.project_path }}</span>
+          <span>{{ listedWorkItem.assigneesText }}</span>
           <span>{{ listedWorkItem.lastTouchedText }}</span>
         </div>
         <div v-if="listedWorkItem.workItem.labels.length > 0" class="chips">

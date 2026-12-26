@@ -11,10 +11,10 @@ export function openSummary(openWorkItemCounts: Pick<FloorSnapshot, "open_work_i
   if (openWorkItemCounts.off_floor_work_item_count === 0 && openWorkItemCounts.parked_work_item_count === 0) {
     return `${filterPrefix}${openWorkItemCounts.open_work_item_count} open, all on the lines`;
   }
-  const counts: string[] = [
+  const countTexts: string[] = [
     `${openWorkItemCounts.open_work_item_count - openWorkItemCounts.parked_work_item_count - openWorkItemCounts.off_floor_work_item_count} on the lines`,
     ...(openWorkItemCounts.parked_work_item_count > 0 ? [`${openWorkItemCounts.parked_work_item_count} parked`] : []),
     ...(openWorkItemCounts.off_floor_work_item_count > 0 ? [`${openWorkItemCounts.off_floor_work_item_count} on none`] : []),
   ];
-  return `${filterPrefix}${openWorkItemCounts.open_work_item_count} open: ${counts.join(", ")}`;
+  return `${filterPrefix}${openWorkItemCounts.open_work_item_count} open: ${countTexts.join(", ")}`;
 }

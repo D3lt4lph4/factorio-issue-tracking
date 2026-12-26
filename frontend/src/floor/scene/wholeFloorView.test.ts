@@ -29,7 +29,7 @@ async function groundOnScreen(floorName: RecordedFloorName, coveredTopHeight: nu
   const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[floorName];
   const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
   const { floorScene, stage, tick }: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: DESKTOP, reducedMotion: true, coveredTopHeight });
-  floorScene.show(floorLayout, { travels: [], appear: [], vanish: [] });
+  floorScene.show(floorLayout, { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
   floorScene.glideViewToWholeFloor();
   tick(GLIDE_END_MS);
   const world: ContainerChild = stage.children[0]!;

@@ -31,13 +31,13 @@ interface StepOfLine {
 }
 
 /** Items are dealt to the stations in turn, more to the later lines; each station's state follows from how many it holds. */
-export function stressSnapshot(floorConfiguration: FloorConfiguration, count: number = 300): FloorSnapshot {
+export function stressSnapshot(floorConfiguration: FloorConfiguration, workItemCount: number = 300): FloorSnapshot {
   const steps: StepOfLine[] = floorConfiguration.lines.flatMap((line: Line) => line.steps.map((step: Step) => ({ line, step })));
   const held: FloorWorkItem[][] = steps.map(() => [] as FloorWorkItem[]);
-  for (let index: number = 0; index < count; index += 1) {
-    const at: number = (index * 7 + Math.floor(index / steps.length)) % steps.length;
-    const step: Step = steps[at]!.step;
-    held[at]!.push({
+  for (let index: number = 0; index < workItemCount; index += 1) {
+    const stepIndex: number = (index * 7 + Math.floor(index / steps.length)) % steps.length;
+    const step: Step = steps[stepIndex]!.step;
+    held[stepIndex]!.push({
       work_item_id: 100000 + index,
       iid: 1000 + index,
       project_path: "stress/project",
@@ -51,19 +51,19 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count: nu
       age_tone: TONES[index % TONES.length]!,
       work_item_deadline_status: WorkItemDeadlineStatus.NoDeadline,
       work_item_warnings: index % 11 === 0 ? [{ kind: WorkItemWarningKind.NoMergeRequest }] : [],
-      work_item_place: held[at]!.length < step.places ? WorkItemPlace.InWork : WorkItemPlace.Waiting,
+      work_item_place: held[stepIndex]!.length < step.places ? WorkItemPlace.InWork : WorkItemPlace.Waiting,
       work_item_merge_requests: [],
     });
   }
-  let cursor: number = 0;
+  let heldIndex: number = 0;
   return {
     line_floors: floorConfiguration.lines.map((line: Line) => ({
       key: line.key,
       station_floors: line.steps.map((step: Step) => {
-        const floorWorkItems: FloorWorkItem[] = held[cursor]!;
-        cursor += 1;
-        const waiting: number = Math.max(0, floorWorkItems.length - step.places);
-        const currentStationState: StationState = stationState(floorWorkItems.length, waiting, step.places);
+        const floorWorkItems: FloorWorkItem[] = held[heldIndex]!;
+        heldIndex += 1;
+        const waitingWorkItemCount: number = Math.max(0, floorWorkItems.length - step.places);
+        const currentStationState: StationState = stationState(floorWorkItems.length, waitingWorkItemCount, step.places);
         return {
           step_label: step.label,
           station_state: currentStationState,
@@ -82,9 +82,9 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, count: nu
             name: line.storage.name,
             label: line.storage.label,
             capacity: line.storage.capacity,
-            work_item_count: count,
-            overflowing: line.storage.capacity !== null && count > line.storage.capacity,
-            stored_work_items: Array.from({ length: count }, (_: undefined, index: number): StoredWorkItem => ({
+            work_item_count: workItemCount,
+            overflowing: line.storage.capacity !== null && workItemCount > line.storage.capacity,
+            stored_work_items: Array.from({ length: workItemCount }, (_: undefined, index: number): StoredWorkItem => ({
               work_item_id: 200000 + index,
               iid: 2000 + index,
               project_path: "stress/project",

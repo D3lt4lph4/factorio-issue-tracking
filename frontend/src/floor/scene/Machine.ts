@@ -153,10 +153,10 @@ export class Machine extends Container {
     if (stationState === StationState.Starved) {
       dashedRect(this.edge, { width, height }, accentColour);
     } else {
-      const strong: boolean = stationState !== StationState.Running && stationState !== StationState.Idle;
+      const isStrongEdge: boolean = stationState !== StationState.Running && stationState !== StationState.Idle;
       this.edge
         .roundRect(-EDGE_OUTSET_WIDTH, -EDGE_OUTSET_WIDTH, width + 2 * EDGE_OUTSET_WIDTH, height + 2 * EDGE_OUTSET_WIDTH, EDGE_CORNER_RADIUS)
-        .stroke({ width: strong ? STRONG_EDGE_THICKNESS : EDGE_THICKNESS, color: accentColour, alpha: strong ? 1 : EDGE_OPACITY });
+        .stroke({ width: isStrongEdge ? STRONG_EDGE_THICKNESS : EDGE_THICKNESS, color: accentColour, alpha: isStrongEdge ? 1 : EDGE_OPACITY });
     }
   }
 

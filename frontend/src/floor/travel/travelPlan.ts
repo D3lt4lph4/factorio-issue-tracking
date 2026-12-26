@@ -32,9 +32,9 @@ export interface FloorSnapshotWithLayout {
 export interface ReloadPlan {
   travels: Travel[];
   /** Items on the new floor that have no way along the belts: they appear in place. */
-  appear: number[];
+  appearingWorkItemIds: number[];
   /** Items gone from the floor with no chest to go to: they fade where they were. */
-  vanish: number[];
+  vanishingWorkItemIds: number[];
 }
 
 const MS_PER_SECOND: number = 1000;
@@ -145,23 +145,23 @@ function slidesToNewSpots(
  */
 export function reloadTravels(
   floorConfiguration: FloorConfiguration,
-  previous: FloorSnapshotWithLayout,
-  next: FloorSnapshotWithLayout,
+  previousSnapshot: FloorSnapshotWithLayout,
+  nextSnapshot: FloorSnapshotWithLayout,
 ): ReloadPlan {
-  const { workItemMoves, vanished }: SnapshotDiff = snapshotDiff(floorConfiguration, previous.floorSnapshot, next.floorSnapshot);
-  const previousWorkItemLayouts: Map<number, WorkItemLayout> = new Map(previous.floorLayout.workItems.map((workItemLayout: WorkItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
-  const nextWorkItemLayouts: Map<number, WorkItemLayout> = new Map(next.floorLayout.workItems.map((workItemLayout: WorkItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
+  const { workItemMoves, vanishedWorkItemIds }: SnapshotDiff = snapshotDiff(floorConfiguration, previousSnapshot.floorSnapshot, nextSnapshot.floorSnapshot);
+  const previousWorkItemLayouts: Map<number, WorkItemLayout> = new Map(previousSnapshot.floorLayout.workItems.map((workItemLayout: WorkItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
+  const nextWorkItemLayouts: Map<number, WorkItemLayout> = new Map(nextSnapshot.floorLayout.workItems.map((workItemLayout: WorkItemLayout) => [workItemLayout.workItem.work_item_id, workItemLayout]));
   const travels: Travel[] = [];
-  const appear: number[] = [];
-  const vanish: number[] = [...vanished];
+  const appearingWorkItemIds: number[] = [];
+  const vanishingWorkItemIds: number[] = [...vanishedWorkItemIds];
 
   for (const workItemMove of workItemMoves) {
     const { workItemId, departure, arrival }: WorkItemMove = workItemMove;
     const travelTarget: TravelTarget | null = targetOfMove(workItemMove, nextWorkItemLayouts);
-    const pathPoints: Point[] | null = travelTarget ? travelPath(next.floorLayout, departure, travelTarget) : null;
+    const pathPoints: Point[] | null = travelTarget ? travelPath(nextSnapshot.floorLayout, departure, travelTarget) : null;
     const leaves: boolean = arrival.kind !== ArrivalKind.Station;
     if (!pathPoints) {
-      (leaves ? vanish : appear).push(workItemId);
+      (leaves ? vanishingWorkItemIds : appearingWorkItemIds).push(workItemId);
       continue;
     }
     const previousWorkItemLayout: WorkItemLayout | undefined = previousWorkItemLayouts.get(workItemId);
@@ -179,5 +179,5 @@ export function reloadTravels(
   }
 
   const movedWorkItemIds: Set<number> = new Set(workItemMoves.map((workItemMove: WorkItemMove) => workItemMove.workItemId));
-  return { travels: [...travels, ...slidesToNewSpots(previousWorkItemLayouts, nextWorkItemLayouts, movedWorkItemIds)], appear, vanish };
+  return { travels: [...travels, ...slidesToNewSpots(previousWorkItemLayouts, nextWorkItemLayouts, movedWorkItemIds)], appearingWorkItemIds, vanishingWorkItemIds };
 }

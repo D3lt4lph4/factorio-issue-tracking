@@ -2,33 +2,33 @@
 import type { Container } from "pixi.js";
 
 export function reuseByKey<Layout, Drawing extends Container>({
-  existing,
+  existingDrawings,
   layouts,
   keyOf,
   create,
   update,
 }: {
-  existing: Map<string, Drawing>;
+  existingDrawings: Map<string, Drawing>;
   layouts: readonly Layout[];
   keyOf: (layout: Layout) => string;
   create: (layout: Layout) => Drawing;
   update: (drawing: Drawing, layout: Layout) => void;
 }): Map<string, Drawing> {
-  const kept: Map<string, Drawing> = new Map<string, Drawing>();
+  const keptDrawings: Map<string, Drawing> = new Map<string, Drawing>();
   for (const layout of layouts) {
     const key: string = keyOf(layout);
-    const drawing: Drawing | undefined = existing.get(key);
-    if (drawing && !kept.has(key)) {
+    const drawing: Drawing | undefined = existingDrawings.get(key);
+    if (drawing && !keptDrawings.has(key)) {
       update(drawing, layout);
-      kept.set(key, drawing);
-      existing.delete(key);
-    } else if (!kept.has(key)) {
-      kept.set(key, create(layout));
+      keptDrawings.set(key, drawing);
+      existingDrawings.delete(key);
+    } else if (!keptDrawings.has(key)) {
+      keptDrawings.set(key, create(layout));
     }
   }
-  for (const goneDrawing of existing.values()) {
+  for (const goneDrawing of existingDrawings.values()) {
     goneDrawing.destroy({ children: true });
   }
-  existing.clear();
-  return kept;
+  existingDrawings.clear();
+  return keptDrawings;
 }

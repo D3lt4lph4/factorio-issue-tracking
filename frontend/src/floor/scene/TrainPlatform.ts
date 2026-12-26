@@ -70,12 +70,12 @@ export class TrainPlatform extends Container {
   private readonly pad: Graphics = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private readonly captionText: Text;
   private readonly departureText: Text;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
-  private featureCount: number | null = null;
+  private featureWorkItemCount: number | null = null;
   layout!: SiloLayout;
 
   /** `columnLayout` is that of the line of the platform. */
@@ -119,33 +119,33 @@ export class TrainPlatform extends Container {
   }
 
   /** Shows what one feature released instead of the train's load; null shows the train again. */
-  setFeatureCount(count: number | null): void {
-    this.featureCount = count;
+  setFeatureWorkItemCount(featureWorkItemCount: number | null): void {
+    this.featureWorkItemCount = featureWorkItemCount;
     this.writeCount();
   }
 
   /** How many work items of the load are assigned to the selected team member; null when none is selected, and the count is the whole load. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
   private writeCount(): void {
     const { silo, released }: SiloLayout = this.layout;
-    let count: number = released;
+    let shownWorkItemCount: number = released;
     let caption: string = "released";
-    if (this.featureCount !== null) {
-      count = this.featureCount;
+    if (this.featureWorkItemCount !== null) {
+      shownWorkItemCount = this.featureWorkItemCount;
       caption = "released of this feature";
     } else if (silo.loading_rocket) {
-      count = silo.loading_rocket.work_item_count;
+      shownWorkItemCount = silo.loading_rocket.work_item_count;
       caption = rocketName(silo.loading_rocket);
     }
-    if (this.matchedCount !== null && this.featureCount === null) {
-      caption = `of ${count}, ${caption}`;
-      count = this.matchedCount;
+    if (this.matchedWorkItemCount !== null && this.featureWorkItemCount === null) {
+      caption = `of ${shownWorkItemCount}, ${caption}`;
+      shownWorkItemCount = this.matchedWorkItemCount;
     }
-    this.countText.text = String(count);
+    this.countText.text = String(shownWorkItemCount);
     shrinkToWidth(this.countText, this.layout.rect.w * TILE - WIDTH_BESIDE_COUNT);
     this.captionText.text = caption;
   }

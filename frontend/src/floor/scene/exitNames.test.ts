@@ -42,7 +42,7 @@ function columnsWithExitsAndStationTexts(): FloorConfigurationWithSnapshot {
 async function drawnColumnsWithExits(): Promise<{ exitNameTexts: Text[]; surroundings: Container[] }> {
   const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = columnsWithExitsAndStationTexts();
   const scene: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: { width: 1280, height: 800 }, reducedMotion: true });
-  scene.floorScene.show(layoutFloor(floorConfiguration, floorSnapshot), { travels: [], appear: [], vanish: [] });
+  scene.floorScene.show(layoutFloor(floorConfiguration, floorSnapshot), { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
   scene.tick(0);
   const drawnObjects: Container[] = drawnWithin(scene.stage);
   const exitNames: Set<string> = new Set(floorConfiguration.lines.flatMap((line: Line) => line.exits.map((exit: Exit) => exit.name)));

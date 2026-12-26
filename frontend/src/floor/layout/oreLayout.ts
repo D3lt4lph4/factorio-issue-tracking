@@ -26,9 +26,9 @@ export function layOrePatches(orePatches: OrePatch[], stripTopLeftPoint: Point):
   const oreLayouts: OreLayout[] = [];
   let patchTop: number = stripTopLeftPoint.y + ORE_NAME_ROOM_HEIGHT;
   for (const orePatch of orePatches) {
-    const side: number = orePatchSide(orePatch.work_item_count);
-    oreLayouts.push({ patch: orePatch, rect: { x: stripTopLeftPoint.x, y: patchTop, w: side, h: side } });
-    patchTop += side + ORE_NAME_ROOM_HEIGHT;
+    const sideLength: number = orePatchSide(orePatch.work_item_count);
+    oreLayouts.push({ patch: orePatch, rect: { x: stripTopLeftPoint.x, y: patchTop, w: sideLength, h: sideLength } });
+    patchTop += sideLength + ORE_NAME_ROOM_HEIGHT;
   }
   return oreLayouts;
 }

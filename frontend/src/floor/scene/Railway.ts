@@ -312,11 +312,11 @@ interface Train {
   /** Where the train's middle is along the track at its first stop. */
   startDistance: number;
   /** Seconds it stands at each of its two stops, the first one first. */
-  standing: [number, number];
+  standingSeconds: [number, number];
   /** The distance from each stop to the next one, in the direction of travel; together they make the whole track. */
-  runs: [number, number];
+  runDistances: [number, number];
   /** Where the train's middle is now, and how fast it goes, 0 to 1. */
-  middle: number;
+  middleDistance: number;
   speed: number;
 }
 
@@ -332,9 +332,9 @@ function drawnCar(trainCar: TrainCar): Graphics {
 }
 
 /** The point of a track `offset` to the right of its centre line, `distance` along it. */
-function pointBesideTrack(trackPath: TrackPath, distance: number, offset: number): Point {
+function pointBesideTrack(trackPath: TrackPath, distance: number, offsetFromCentreLine: number): Point {
   const pathPoint: PathPoint = trackPath.at(distance);
-  return { x: pathPoint.x - Math.sin(pathPoint.angle) * offset, y: pathPoint.y + Math.cos(pathPoint.angle) * offset };
+  return { x: pathPoint.x - Math.sin(pathPoint.angle) * offsetFromCentreLine, y: pathPoint.y + Math.cos(pathPoint.angle) * offsetFromCentreLine };
 }
 
 /** As many as fit along the track at about their pitch: the track is drawn in as many steps. */
@@ -342,23 +342,23 @@ function sleeperCount({ length }: TrackPath): number {
   return Math.ceil(length / SLEEPER_PITCH);
 }
 
-function placeCars({ trackPath, cars, middle }: Train, couplings: Graphics): void {
-  let previous: Point | null = null;
+function placeCars({ trackPath, cars, middleDistance }: Train, couplings: Graphics): void {
+  let previousPoint: Point | null = null;
   for (const car of cars) {
-    const pathPoint: PathPoint = trackPath.at(middle + car.distanceAhead);
+    const pathPoint: PathPoint = trackPath.at(middleDistance + car.distanceAhead);
     car.body.position.set(pathPoint.x, pathPoint.y);
     car.body.rotation = pathPoint.angle;
-    if (previous) {
-      couplings.moveTo(previous.x, previous.y).lineTo(pathPoint.x, pathPoint.y);
+    if (previousPoint) {
+      couplings.moveTo(previousPoint.x, previousPoint.y).lineTo(pathPoint.x, pathPoint.y);
     }
-    previous = pathPoint;
+    previousPoint = pathPoint;
   }
 }
 
 /** Puffs trailing from the stack, further apart the faster the train. */
-function drawExhaust({ trackPath, stackDistanceAhead, middle, speed }: Train, smoke: Graphics): void {
+function drawExhaust({ trackPath, stackDistanceAhead, middleDistance, speed }: Train, smoke: Graphics): void {
   for (let puffIndex: number = 0; puffIndex < PUFF_COUNT; puffIndex += 1) {
-    const pathPoint: PathPoint = trackPath.at(middle + stackDistanceAhead - puffIndex * (PUFF_GAP_AT_LOWEST_SPEED + PUFF_GAP_ADDED_AT_FULL_SPEED * speed));
+    const pathPoint: PathPoint = trackPath.at(middleDistance + stackDistanceAhead - puffIndex * (PUFF_GAP_AT_LOWEST_SPEED + PUFF_GAP_ADDED_AT_FULL_SPEED * speed));
     smoke.circle(pathPoint.x, pathPoint.y, FIRST_PUFF_RADIUS + puffIndex * RADIUS_ADDED_PER_PUFF).fill({ color: SMOKE_COLOUR, alpha: FIRST_PUFF_OPACITY * (1 - puffIndex / PUFF_COUNT) });
   }
 }
@@ -371,8 +371,8 @@ export class Railway extends Container {
   /** One per track, in the order of `FloorLayout.tracks`. */
   private trains: Train[] = [];
   /** The track each gate is on and how far along it, in the order of `gateSpots`. */
-  private gates: RailGate[] = [];
-  private drawnFor: string = "";
+  private railGates: RailGate[] = [];
+  private drawnTracksKey: string = "";
 
   constructor(floorLayout: FloorLayout) {
     super();
@@ -384,17 +384,17 @@ export class Railway extends Container {
   update(floorLayout: FloorLayout): void {
     const { tracks, yardPlatforms }: FloorLayout = floorLayout;
     const railGateSpots: GateSpot[] = gateSpots(floorLayout);
-    const drawnFor: string = JSON.stringify([tracks, yardPlatforms, railGateSpots]);
-    if (drawnFor === this.drawnFor) {
+    const drawnTracksKey: string = JSON.stringify([tracks, yardPlatforms, railGateSpots]);
+    if (drawnTracksKey === this.drawnTracksKey) {
       return;
     }
-    this.drawnFor = drawnFor;
+    this.drawnTracksKey = drawnTracksKey;
     this.carLayer.removeChildren().forEach((car: ContainerChild) => car.destroy());
     this.track.clear();
     const trackPaths: TrackPath[] = tracks.map((track: TrackLayout) => trackPath(track.corners));
     this.drawTracks(trackPaths);
     this.drawPlatforms(floorLayout);
-    this.gates = railGateSpots.map(({ trackIndex, crossingPoint }: GateSpot) => ({ trackIndex, distanceAlong: trackPaths[trackIndex]!.distanceOf({ x: crossingPoint.x * TILE, y: crossingPoint.y * TILE }) }));
+    this.railGates = railGateSpots.map(({ trackIndex, crossingPoint }: GateSpot) => ({ trackIndex, distanceAlong: trackPaths[trackIndex]!.distanceOf({ x: crossingPoint.x * TILE, y: crossingPoint.y * TILE }) }));
     this.trains = tracks.map((track: TrackLayout, index: number) => this.train(track, trackPaths[index]!));
     this.rest();
   }
@@ -402,16 +402,16 @@ export class Railway extends Container {
   private train(trackLayout: TrackLayout, trackPath: TrackPath): Train {
     const { trainCars, stopDistances, servesPlatforms }: TrainMakeup = trainMakeup(trackLayout, trackPath);
     const [startDistance, secondStopDistance]: [number, number] = stopDistances;
-    const distanceToSecond: number = (((secondStopDistance - startDistance) % trackPath.length) + trackPath.length) % trackPath.length;
+    const distanceToSecondStop: number = (((secondStopDistance - startDistance) % trackPath.length) + trackPath.length) % trackPath.length;
     const engineTrainCar: TrainCar = trainCars.find(({ kind }: TrainCar) => kind === TrainCarKind.Engine)!;
     return {
       trackPath,
       cars: trainCars.map((trainCar: TrainCar) => ({ body: this.carLayer.addChild(drawnCar(trainCar)), distanceAhead: trainCar.distanceAhead })),
       stackDistanceAhead: engineTrainCar.distanceAhead + STACK_DISTANCE_AHEAD,
       startDistance,
-      standing: [servesPlatforms[0] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM, servesPlatforms[1] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM],
-      runs: [distanceToSecond, trackPath.length - distanceToSecond],
-      middle: startDistance,
+      standingSeconds: [servesPlatforms[0] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM, servesPlatforms[1] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM],
+      runDistances: [distanceToSecondStop, trackPath.length - distanceToSecondStop],
+      middleDistance: startDistance,
       speed: 0,
     };
   }
@@ -450,9 +450,9 @@ export class Railway extends Container {
   private drawSleepers(trackPaths: TrackPath[]): void {
     const g: Graphics = this.track;
     for (const trackPath of trackPaths) {
-      const count: number = sleeperCount(trackPath);
-      for (let index: number = 0; index < count; index += 1) {
-        const distance: number = (index * trackPath.length) / count;
+      const trackSleeperCount: number = sleeperCount(trackPath);
+      for (let index: number = 0; index < trackSleeperCount; index += 1) {
+        const distance: number = (index * trackPath.length) / trackSleeperCount;
         const fromPoint: Point = pointBesideTrack(trackPath, distance, -SLEEPER_LENGTH / 2);
         const toPoint: Point = pointBesideTrack(trackPath, distance, SLEEPER_LENGTH / 2);
         g.moveTo(fromPoint.x, fromPoint.y).lineTo(toPoint.x, toPoint.y);
@@ -464,20 +464,20 @@ export class Railway extends Container {
   private drawRails(trackPaths: TrackPath[]): void {
     const g: Graphics = this.track;
     for (const trackPath of trackPaths) {
-      for (const offset of [-RAIL_OFFSET_FROM_CENTRE_LINE, RAIL_OFFSET_FROM_CENTRE_LINE]) {
-        this.lineBesideTrack(trackPath, offset);
+      for (const offsetFromCentreLine of [-RAIL_OFFSET_FROM_CENTRE_LINE, RAIL_OFFSET_FROM_CENTRE_LINE]) {
+        this.lineBesideTrack(trackPath, offsetFromCentreLine);
         g.stroke({ width: RAIL_THICKNESS, color: railColour.rail, join: "round" });
       }
     }
   }
 
   /** A line all along a track, `offset` to the right of its centre line, left for the caller to paint. */
-  private lineBesideTrack(trackPath: TrackPath, offset: number): void {
-    const count: number = sleeperCount(trackPath);
-    const startPoint: Point = pointBesideTrack(trackPath, 0, offset);
+  private lineBesideTrack(trackPath: TrackPath, offsetFromCentreLine: number): void {
+    const trackSleeperCount: number = sleeperCount(trackPath);
+    const startPoint: Point = pointBesideTrack(trackPath, 0, offsetFromCentreLine);
     this.track.moveTo(startPoint.x, startPoint.y);
-    for (let index: number = 1; index <= count; index += 1) {
-      const point: Point = pointBesideTrack(trackPath, (index * trackPath.length) / count, offset);
+    for (let index: number = 1; index <= trackSleeperCount; index += 1) {
+      const point: Point = pointBesideTrack(trackPath, (index * trackPath.length) / trackSleeperCount, offsetFromCentreLine);
       this.track.lineTo(point.x, point.y);
     }
   }
@@ -485,26 +485,26 @@ export class Railway extends Container {
   /** Each train on its own round: standing at a stop, then slow away, fast in between and slow into the other. */
   animate(seconds: number): void {
     for (const train of this.trains) {
-      const { standing, runs }: Train = train;
-      let secondsIntoLeg: number = seconds % (standing[0] + standing[1] + 2 * RUNNING_SECONDS);
+      const { standingSeconds, runDistances }: Train = train;
+      let secondsIntoLeg: number = seconds % (standingSeconds[0] + standingSeconds[1] + 2 * RUNNING_SECONDS);
       let fromDistance: number = train.startDistance;
-      train.middle = train.startDistance;
+      train.middleDistance = train.startDistance;
       train.speed = 0;
       for (const legIndex of [0, 1] as const) {
-        if (secondsIntoLeg < standing[legIndex]) {
-          train.middle = fromDistance;
+        if (secondsIntoLeg < standingSeconds[legIndex]) {
+          train.middleDistance = fromDistance;
           break;
         }
-        secondsIntoLeg -= standing[legIndex];
+        secondsIntoLeg -= standingSeconds[legIndex];
         if (secondsIntoLeg < RUNNING_SECONDS) {
           const share: number = secondsIntoLeg / RUNNING_SECONDS;
           const easedShare: number = cubicEasedShare(share);
-          train.middle = fromDistance + easedShare * runs[legIndex];
+          train.middleDistance = fromDistance + easedShare * runDistances[legIndex];
           train.speed = Math.min(1, SPEED_SCALE * share * (1 - share));
           break;
         }
         secondsIntoLeg -= RUNNING_SECONDS;
-        fromDistance += runs[legIndex];
+        fromDistance += runDistances[legIndex];
       }
     }
     this.place();
@@ -525,12 +525,12 @@ export class Railway extends Container {
 
   /** How open each gate is, 0 (closed) to 1, in the order of `gateSpots`. A gate opens as a car of its track comes near and closes behind the last one. */
   gateOpenings(): number[] {
-    return this.gates.map(({ trackIndex, distanceAlong }: RailGate) => {
+    return this.railGates.map(({ trackIndex, distanceAlong }: RailGate) => {
       const train: Train = this.trains[trackIndex]!;
       const { length }: TrackPath = train.trackPath;
       let nearestDistance: number = Infinity;
       for (const car of train.cars) {
-        const gap: number = (((train.middle + car.distanceAhead - distanceAlong) % length) + length) % length;
+        const gap: number = (((train.middleDistance + car.distanceAhead - distanceAlong) % length) + length) % length;
         nearestDistance = Math.min(nearestDistance, gap, length - gap);
       }
       return Math.max(0, Math.min(1, (GATE_SIGHT_DISTANCE - nearestDistance) / (GATE_SIGHT_DISTANCE / 2)));
@@ -540,7 +540,7 @@ export class Railway extends Container {
   /** Motion is off: each train stands at its first stop, no exhaust. */
   rest(): void {
     for (const train of this.trains) {
-      train.middle = train.startDistance;
+      train.middleDistance = train.startDistance;
       train.speed = 0;
     }
     this.place();

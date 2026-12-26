@@ -9,22 +9,22 @@ import { COLUMN_FACTORIES, factoryOf, type FloorConfigurationWithSnapshot, madeU
 
 const MADE_UP_LINES: MadeUpLine[] = [
   // The main factory: `design` is fed by one line, `development` by four, `support` stands alone.
-  { key: "ideas", steps: [{ places: 1, workItemCount: 0 }], feeds: "design", exitNames: ["Exit 0"] },
+  { key: "ideas", steps: [{ places: 1, workItemCount: 0 }], fedLineKey: "design", exitNames: ["Exit 0"] },
   {
     key: "design",
     steps: [
       { places: 2, workItemCount: 5 },
       { places: 3, workItemCount: 2 },
     ],
-    feeds: "development",
+    fedLineKey: "development",
     exitNames: ["Exit 0", "Exit 1"],
     parkedWorkItemCounts: [2, 1],
     spilledWorkItemCount: 2,
     loadingCount: 1,
   },
-  { key: "studies", steps: [{ places: 5, workItemCount: 9 }], feeds: "development", spilledWorkItemCount: 1 },
-  { key: "bugs", steps: [{ places: 1, workItemCount: 4 }], feeds: "development", storage: { capacity: 10, workItemCount: 3 } },
-  { key: "audits", steps: [{ places: 2, workItemCount: 1 }], feeds: "development", exitNames: ["Exit 0"], parkedWorkItemCounts: [1], byEmail: true },
+  { key: "studies", steps: [{ places: 5, workItemCount: 9 }], fedLineKey: "development", spilledWorkItemCount: 1 },
+  { key: "bugs", steps: [{ places: 1, workItemCount: 4 }], fedLineKey: "development", storage: { capacity: 10, workItemCount: 3 } },
+  { key: "audits", steps: [{ places: 2, workItemCount: 1 }], fedLineKey: "development", exitNames: ["Exit 0"], parkedWorkItemCounts: [1], byEmail: true },
   {
     key: "development",
     steps: [

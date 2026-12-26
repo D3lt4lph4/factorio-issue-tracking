@@ -121,9 +121,9 @@ function piecesOfTrack(points: Point[]): TrackPieces {
     pieces.push(straight);
     length += straight.length;
 
-    const turn: Piece = quarterTurn({ startDistance: length, side, nextSide: sides[(index + 1) % sides.length]!, end: points[(index + 1) % points.length]!, radius: nextRadius });
-    pieces.push(turn);
-    length += turn.length;
+    const turnPiece: Piece = quarterTurn({ startDistance: length, side, nextSide: sides[(index + 1) % sides.length]!, end: points[(index + 1) % points.length]!, radius: nextRadius });
+    pieces.push(turnPiece);
+    length += turnPiece.length;
   });
   return { straights, pieces, length };
 }

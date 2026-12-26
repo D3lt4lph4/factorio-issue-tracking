@@ -43,7 +43,7 @@ function daysText(dayCount: number): string {
   return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature: FeatureProgress) => [feature.feature_id, feature.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress) => [featureProgress.feature_id, featureProgress.title])));
 
 /** The storage of the line for its first station; null for the others, and for a line without storage. */
 function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
@@ -56,11 +56,11 @@ function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
 /** A work item at the station, as the panel lists it. */
 interface ListedFloorWorkItem {
   workItem: FloorWorkItem;
-  assignees: string;
-  place: string;
-  age: string;
-  deadlineStatus: string;
-  features: string[];
+  assigneesText: string;
+  workItemPlaceText: string;
+  ageText: string;
+  deadlineStatusText: string;
+  featureTitles: string[];
   warnings: string[];
 }
 
@@ -86,11 +86,11 @@ const stationDescription: ComputedRef<StationDescription | null> = computed(() =
     .filter((floorWorkItem: FloorWorkItem) => matchesFilters(floorWorkItem, props.workItemFilters))
     .map((floorWorkItem: FloorWorkItem) => ({
       workItem: floorWorkItem,
-      assignees: floorWorkItem.assignees.length > 0 ? floorWorkItem.assignees.join(", ") : "Unassigned",
-      place: floorWorkItem.work_item_place === WorkItemPlace.InWork ? "In work" : "Waiting",
-      age: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
-      deadlineStatus: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
-      features: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      assigneesText: floorWorkItem.assignees.length > 0 ? floorWorkItem.assignees.join(", ") : "Unassigned",
+      workItemPlaceText: floorWorkItem.work_item_place === WorkItemPlace.InWork ? "In work" : "Waiting",
+      ageText: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
+      deadlineStatusText: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
+      featureTitles: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: floorWorkItem.work_item_warnings.map(warningWords),
     }));
   return {
@@ -143,13 +143,13 @@ watch(
           <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span>{{ listedWorkItem.assignees }}</span>
-          <span>{{ listedWorkItem.place }}</span>
-          <span :class="`tone-${listedWorkItem.workItem.age_tone}`">{{ listedWorkItem.age }}</span>
-          <span :class="`deadline-${listedWorkItem.workItem.work_item_deadline_status}`">{{ listedWorkItem.deadlineStatus }}</span>
+          <span>{{ listedWorkItem.assigneesText }}</span>
+          <span>{{ listedWorkItem.workItemPlaceText }}</span>
+          <span :class="`tone-${listedWorkItem.workItem.age_tone}`">{{ listedWorkItem.ageText }}</span>
+          <span :class="`deadline-${listedWorkItem.workItem.work_item_deadline_status}`">{{ listedWorkItem.deadlineStatusText }}</span>
         </div>
         <div class="chips">
-          <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
+          <span v-for="featureTitle in listedWorkItem.featureTitles" :key="featureTitle" class="chip">{{ featureTitle }}</span>
           <a
             v-for="mergeRequest in listedWorkItem.workItem.work_item_merge_requests"
             :key="mergeRequest.web_url"

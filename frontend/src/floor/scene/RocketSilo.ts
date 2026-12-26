@@ -15,7 +15,7 @@ import { shrinkToWidth } from "./shrinkToWidth";
 import { lastLaunchText, writeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 /** The pad is drawn at the large silo's size, then scaled to the layout's. */
-const SIDE: number = SILO_SIZE * TILE;
+const SILO_SIZE_IN_PIXELS: number = SILO_SIZE * TILE;
 
 const PAD_CORNER_RADIUS: number = 8;
 const PAD_TRIM_THICKNESS: number = 4;
@@ -26,7 +26,7 @@ const PAD_BOLT_RADIUS: number = 2.2;
 const PIT_X: number = 8;
 const PIT_WIDTH: number = 34;
 const PIT_INSET_HEIGHT: number = 14;
-const PIT_HEIGHT: number = SIDE - 2 * PIT_INSET_HEIGHT;
+const PIT_HEIGHT: number = SILO_SIZE_IN_PIXELS - 2 * PIT_INSET_HEIGHT;
 const PIT_CORNER_RADIUS: number = 4;
 const PIT_TRIM_THICKNESS: number = 3;
 const PIT_TRIM_CORNER_RADIUS: number = 6;
@@ -64,13 +64,13 @@ const LAUNCH_GAP_BELOW_PAD: number = 10;
 const OUTLINE_CORNER_RADIUS: number = 12;
 
 function drawPad(g: Graphics): void {
-  castTallShadow(g, { width: SIDE, height: SIDE, cornerRadius: PAD_CORNER_RADIUS });
-  g.roundRect(0, 0, SIDE, SIDE, PAD_CORNER_RADIUS).fill(siloColour.trim);
+  castTallShadow(g, { width: SILO_SIZE_IN_PIXELS, height: SILO_SIZE_IN_PIXELS, cornerRadius: PAD_CORNER_RADIUS });
+  g.roundRect(0, 0, SILO_SIZE_IN_PIXELS, SILO_SIZE_IN_PIXELS, PAD_CORNER_RADIUS).fill(siloColour.trim);
   g.roundRect(
     PAD_TRIM_THICKNESS,
     PAD_TRIM_THICKNESS,
-    SIDE - 2 * PAD_TRIM_THICKNESS,
-    SIDE - 2 * PAD_TRIM_THICKNESS,
+    SILO_SIZE_IN_PIXELS - 2 * PAD_TRIM_THICKNESS,
+    SILO_SIZE_IN_PIXELS - 2 * PAD_TRIM_THICKNESS,
     PAD_INNER_CORNER_RADIUS,
   ).fill(siloColour.pad);
 }
@@ -78,9 +78,9 @@ function drawPad(g: Graphics): void {
 function drawPadBolts(g: Graphics): void {
   for (const [x, y] of [
     [PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
-    [SIDE - PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
-    [PAD_BOLT_INSET_WIDTH, SIDE - PAD_BOLT_INSET_WIDTH],
-    [SIDE - PAD_BOLT_INSET_WIDTH, SIDE - PAD_BOLT_INSET_WIDTH],
+    [SILO_SIZE_IN_PIXELS - PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
+    [PAD_BOLT_INSET_WIDTH, SILO_SIZE_IN_PIXELS - PAD_BOLT_INSET_WIDTH],
+    [SILO_SIZE_IN_PIXELS - PAD_BOLT_INSET_WIDTH, SILO_SIZE_IN_PIXELS - PAD_BOLT_INSET_WIDTH],
   ] as const) {
     g.circle(x, y, PAD_BOLT_RADIUS).fill(siloColour.trim);
   }
@@ -139,12 +139,12 @@ export class RocketSilo extends Container {
   private readonly pad: Graphics = new Graphics();
   private readonly nameText: Text;
   private readonly countText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private readonly captionText: Text;
   private readonly launchText: Text;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
-  private featureCount: number | null = null;
+  private featureWorkItemCount: number | null = null;
   layout!: SiloLayout;
 
   constructor(siloLayout: SiloLayout, columnLayout: ColumnLayout | null) {
@@ -167,7 +167,7 @@ export class RocketSilo extends Container {
     this.placeCount();
     this.writeTexts(siloLayout, columnLayout);
 
-    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width: SIDE, height: SIDE, cornerRadius: OUTLINE_CORNER_RADIUS });
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width: SILO_SIZE_IN_PIXELS, height: SILO_SIZE_IN_PIXELS, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
   }
 
@@ -190,11 +190,11 @@ export class RocketSilo extends Container {
   }
 
   private placeCount(): void {
-    const textX: number = (PIT_X + PIT_WIDTH + SIDE) / 2 + TEXT_OFFSET_X;
-    this.countText.position.set(textX, SIDE * COUNT_POSITION_SHARE);
-    this.captionText.position.set(textX, SIDE * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
+    const textX: number = (PIT_X + PIT_WIDTH + SILO_SIZE_IN_PIXELS) / 2 + TEXT_OFFSET_X;
+    this.countText.position.set(textX, SILO_SIZE_IN_PIXELS * COUNT_POSITION_SHARE);
+    this.captionText.position.set(textX, SILO_SIZE_IN_PIXELS * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
-    this.captionText.style.wordWrapWidth = SIDE - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
+    this.captionText.style.wordWrapWidth = SILO_SIZE_IN_PIXELS - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
   }
 
   private writeTexts(siloLayout: SiloLayout, columnLayout: ColumnLayout | null): void {
@@ -214,38 +214,38 @@ export class RocketSilo extends Container {
     this.launchText.style.wordWrap = false;
     this.launchText.scale.set(1);
     this.launchText.anchor.set(0, 0);
-    this.launchText.position.set(LAUNCH_OFFSET_X, SIDE + LAUNCH_GAP_BELOW_PAD);
+    this.launchText.position.set(LAUNCH_OFFSET_X, SILO_SIZE_IN_PIXELS + LAUNCH_GAP_BELOW_PAD);
   }
 
   /** Shows what one feature released instead of the rocket's load; null shows the rocket again. */
-  setFeatureCount(count: number | null): void {
-    this.featureCount = count;
+  setFeatureWorkItemCount(featureWorkItemCount: number | null): void {
+    this.featureWorkItemCount = featureWorkItemCount;
     this.writeCount();
   }
 
   /** How many work items of the load are assigned to the selected team member; null when none is selected, and the count is the whole load. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
   private writeCount(): void {
     const { silo, released }: SiloLayout = this.layout;
-    let count: number = released;
+    let shownWorkItemCount: number = released;
     let caption: string = "released";
-    if (this.featureCount !== null) {
-      count = this.featureCount;
+    if (this.featureWorkItemCount !== null) {
+      shownWorkItemCount = this.featureWorkItemCount;
       caption = "released of this feature";
     } else if (silo.loading_rocket) {
-      count = silo.loading_rocket.work_item_count;
+      shownWorkItemCount = silo.loading_rocket.work_item_count;
       caption = rocketName(silo.loading_rocket);
     }
-    if (this.matchedCount !== null && this.featureCount === null) {
-      caption = `of ${count}, ${caption}`;
-      count = this.matchedCount;
+    if (this.matchedWorkItemCount !== null && this.featureWorkItemCount === null) {
+      caption = `of ${shownWorkItemCount}, ${caption}`;
+      shownWorkItemCount = this.matchedWorkItemCount;
     }
-    this.countText.text = String(count);
-    shrinkToWidth(this.countText, SIDE - PIT_X - PIT_WIDTH - COUNT_SIDE_GAPS_WIDTH);
+    this.countText.text = String(shownWorkItemCount);
+    shrinkToWidth(this.countText, SILO_SIZE_IN_PIXELS - PIT_X - PIT_WIDTH - COUNT_SIDE_GAPS_WIDTH);
     this.captionText.text = caption;
   }
 

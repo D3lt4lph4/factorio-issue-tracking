@@ -40,15 +40,15 @@ function storageSentence(storageFloor: StorageFloor): string {
   return `${storageFloor.work_item_count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((feature: FeatureProgress) => [feature.feature_id, feature.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress) => [featureProgress.feature_id, featureProgress.title])));
 
 /** A work item in the storage, as the panel lists it. */
 interface ListedStoredWorkItem {
   workItem: StoredWorkItem;
-  priority: string;
-  assignees: string;
-  age: string;
-  features: string[];
+  priorityText: string;
+  assigneesText: string;
+  ageText: string;
+  featureTitles: string[];
   warnings: string[];
 }
 
@@ -72,10 +72,10 @@ const storageDescription: ComputedRef<StorageDescription | null> = computed(() =
     .filter((storedWorkItem: StoredWorkItem) => matchesFilters(storedWorkItem, props.workItemFilters))
     .map((storedWorkItem: StoredWorkItem) => ({
       workItem: storedWorkItem,
-      priority: storedWorkItem.priority === null ? "No priority" : `Priority ${storedWorkItem.priority}`,
-      assignees: storedWorkItem.assignees.length > 0 ? storedWorkItem.assignees.join(", ") : "Unassigned",
-      age: `Stored ${Math.round(storedWorkItem.days_in_storage)} d`,
-      features: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      priorityText: storedWorkItem.priority === null ? "No priority" : `Priority ${storedWorkItem.priority}`,
+      assigneesText: storedWorkItem.assignees.length > 0 ? storedWorkItem.assignees.join(", ") : "Unassigned",
+      ageText: `Stored ${Math.round(storedWorkItem.days_in_storage)} d`,
+      featureTitles: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: storedWorkItem.work_item_warnings.map(warningWords),
     }));
   return {
@@ -106,12 +106,12 @@ const storageDescription: ComputedRef<StorageDescription | null> = computed(() =
           <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span :class="{ prioritised: listedWorkItem.workItem.priority !== null }">{{ listedWorkItem.priority }}</span>
-          <span>{{ listedWorkItem.assignees }}</span>
-          <span>{{ listedWorkItem.age }}</span>
+          <span :class="{ prioritised: listedWorkItem.workItem.priority !== null }">{{ listedWorkItem.priorityText }}</span>
+          <span>{{ listedWorkItem.assigneesText }}</span>
+          <span>{{ listedWorkItem.ageText }}</span>
         </div>
         <div class="chips">
-          <span v-for="feature in listedWorkItem.features" :key="feature" class="chip">{{ feature }}</span>
+          <span v-for="featureTitle in listedWorkItem.featureTitles" :key="featureTitle" class="chip">{{ featureTitle }}</span>
         </div>
         <ul v-if="listedWorkItem.warnings.length > 0" class="warnings">
           <li v-for="warning in listedWorkItem.warnings" :key="warning">{{ warning }}</li>

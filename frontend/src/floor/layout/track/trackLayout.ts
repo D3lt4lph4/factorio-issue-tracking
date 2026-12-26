@@ -68,10 +68,10 @@ export function layYardPlatforms({ factoryKey, zone, tracksInsideFactory }: Trac
 /** The corners without those that turn nothing: two at one place, or the middle one of three on one line. */
 function turningCorners(cornerPoints: Point[]): Point[] {
   const keptCornerPoints: Point[] = [...cornerPoints];
-  let uselessIndex: number = keptCornerPoints.findIndex(turnsNothing);
-  while (uselessIndex >= 0) {
-    keptCornerPoints.splice(uselessIndex, 1);
-    uselessIndex = keptCornerPoints.findIndex(turnsNothing);
+  let uselessCornerIndex: number = keptCornerPoints.findIndex(turnsNothing);
+  while (uselessCornerIndex >= 0) {
+    keptCornerPoints.splice(uselessCornerIndex, 1);
+    uselessCornerIndex = keptCornerPoints.findIndex(turnsNothing);
   }
   return keptCornerPoints;
 }

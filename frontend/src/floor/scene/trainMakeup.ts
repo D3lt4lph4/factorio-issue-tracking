@@ -99,11 +99,11 @@ function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection 
   const travelDirection: TravelDirection = travelDirectionAlongPlatforms(trackStop, trackPath);
   const distanceAheadOf = ({ centreX }: WagonStop): number => distanceAheadOfMiddle({ centreX, middleX: at.x, travelDirection }) * TILE;
   const wagonStopsFromBack: WagonStop[] = travelDirection === TravelDirection.Right ? wagonStops : [...wagonStops].reverse();
-  const largestLoadedCount: number = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }: WagonStop) => loadedWorkItemCount));
+  const largestLoadedWorkItemCount: number = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }: WagonStop) => loadedWorkItemCount));
   const wagonTrainCars: TrainCar[] = wagonStopsFromBack.map((wagonStop: WagonStop): TrainCar => ({
     kind: TrainCarKind.Wagon,
     distanceAhead: distanceAheadOf(wagonStop),
-    crateRowCount: crateRowCount(wagonStop.loadedWorkItemCount, largestLoadedCount),
+    crateRowCount: crateRowCount(wagonStop.loadedWorkItemCount, largestLoadedWorkItemCount),
   }));
   const wagonDistances: number[] = wagonTrainCars.map(({ distanceAhead }: TrainCar) => distanceAhead);
   const tankTrainCars: TrainCar[] = wagonDistances.slice(1).flatMap((wagonDistance: number, position: number) => tankWagonsBetween(wagonDistances[position]!, wagonDistance));
@@ -121,8 +121,8 @@ function distanceAheadOfMiddle({ centreX, middleX, travelDirection }: { centreX:
 }
 
 /** The fullest wagon is full, and a wagon that carries anything shows it. */
-function crateRowCount(loadedWorkItemCount: number, largestLoadedCount: number): number {
-  return loadedWorkItemCount > 0 ? Math.max(1, Math.round((loadedWorkItemCount / largestLoadedCount) * CRATE_ROW_COUNT)) : 0;
+function crateRowCount(loadedWorkItemCount: number, largestLoadedWorkItemCount: number): number {
+  return loadedWorkItemCount > 0 ? Math.max(1, Math.round((loadedWorkItemCount / largestLoadedWorkItemCount) * CRATE_ROW_COUNT)) : 0;
 }
 
 /** They fill the room between the wagons of two platforms, so that the train is one string of close cars. */

@@ -30,15 +30,15 @@ function lanesOf(corridorRuns: CorridorRun[]): CorridorLanes[] {
   return assignLanes([trackRoute as TrackRoute]);
 }
 
-const LONG_RUN_END: number = 90;
-const SHORT_RUN_END: number = 20;
-const RUN_END_AFTER: number = 50;
-const RUN_END_IN_MIDDLE: number = 70;
+const LONG_RUN_END_POSITION: number = 90;
+const SHORT_RUN_END_POSITION: number = 20;
+const RUN_END_POSITION_AFTER: number = 50;
+const RUN_END_POSITION_IN_MIDDLE: number = 70;
 
-const longCorridorRun: CorridorRun = corridorRun(LaneSide.Before, LONG_RUN_END);
-const shortCorridorRun: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END);
-const corridorRunAfter: CorridorRun = corridorRun(LaneSide.After, RUN_END_AFTER);
-const corridorRunInMiddle: CorridorRun = corridorRun(LaneSide.Middle, RUN_END_IN_MIDDLE);
+const longCorridorRun: CorridorRun = corridorRun(LaneSide.Before, LONG_RUN_END_POSITION);
+const shortCorridorRun: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END_POSITION);
+const corridorRunAfter: CorridorRun = corridorRun(LaneSide.After, RUN_END_POSITION_AFTER);
+const corridorRunInMiddle: CorridorRun = corridorRun(LaneSide.Middle, RUN_END_POSITION_IN_MIDDLE);
 const allCorridorRuns: CorridorRun[] = [longCorridorRun, corridorRunAfter, shortCorridorRun, corridorRunInMiddle];
 const allCorridorLanes: CorridorLanes[] = lanesOf(allCorridorRuns);
 
@@ -48,13 +48,13 @@ describe("assignLanes", () => {
   });
 
   it("puts a short run that turns away from its factories outside a longer one", () => {
-    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END, CorridorSide.After);
+    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END_POSITION, CorridorSide.After);
     expect(lanesOf([shortCorridorRunTurningAway, longCorridorRun])[0]!.corridorRunsBefore).toEqual([longCorridorRun, shortCorridorRunTurningAway]);
   });
 
   it("orders the lanes of the other side of the corridor alike, from its own factories", () => {
-    const longCorridorRunAfter: CorridorRun = corridorRun(LaneSide.After, LONG_RUN_END);
-    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.After, SHORT_RUN_END, CorridorSide.Before);
+    const longCorridorRunAfter: CorridorRun = corridorRun(LaneSide.After, LONG_RUN_END_POSITION);
+    const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.After, SHORT_RUN_END_POSITION, CorridorSide.Before);
     expect(lanesOf([shortCorridorRunTurningAway, longCorridorRunAfter])[0]!.corridorRunsAfter).toEqual([longCorridorRunAfter, shortCorridorRunTurningAway]);
   });
 });

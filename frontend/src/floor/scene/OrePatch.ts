@@ -67,9 +67,9 @@ function drawOreGround(g: Graphics, radius: number): void {
 }
 
 /** Nuggets on a jittered grid inside the round patch, thinning out towards its edge. */
-function drawNuggets(g: Graphics, side: number): void {
-  const radius: number = side / 2;
-  const cellCount: number = Math.floor(side / PITCH);
+function drawNuggets(g: Graphics, sideLength: number): void {
+  const radius: number = sideLength / 2;
+  const cellCount: number = Math.floor(sideLength / PITCH);
   for (let column: number = 0; column < cellCount; column += 1) {
     for (let row: number = 0; row < cellCount; row += 1) {
       const x: number = (column + CELL_CENTRE_SHARE + (scatter(column, row, NUGGET_SEED.x) - SCATTER_MIDDLE) * NUGGET_JITTER_SHARE) * PITCH;
@@ -98,7 +98,7 @@ export class OrePatch extends Container {
   private readonly nameText: Text;
   private readonly countText: Text;
   private readonly ofText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private plateWidth: number = 0;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
@@ -120,14 +120,14 @@ export class OrePatch extends Container {
   update(oreLayout: OreLayout): void {
     this.layout = oreLayout;
     const { rect, patch }: OreLayout = oreLayout;
-    const side: number = rect.w * TILE;
-    const radius: number = side / 2;
+    const sideLength: number = rect.w * TILE;
+    const radius: number = sideLength / 2;
     this.position.set(rect.x * TILE, rect.y * TILE);
-    this.plateWidth = Math.min(side - PLATE_SIDE_GAPS_WIDTH, PLATE_MAXIMUM_WIDTH);
+    this.plateWidth = Math.min(sideLength - PLATE_SIDE_GAPS_WIDTH, PLATE_MAXIMUM_WIDTH);
 
     const g: Graphics = this.field.clear();
     drawOreGround(g, radius);
-    drawNuggets(g, side);
+    drawNuggets(g, sideLength);
     drawCountPlate(g, { radius, plateWidth: this.plateWidth });
 
     this.writeName(patch.name);
@@ -148,19 +148,19 @@ export class OrePatch extends Container {
   }
 
   /** How many of the patch's items match the active filters; null when no filter is on, and the count is the total. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
   private writeCount(): void {
-    const total: number = this.layout.patch.work_item_count;
-    this.countText.text = String(this.matchedCount ?? total);
+    const totalWorkItemCount: number = this.layout.patch.work_item_count;
+    this.countText.text = String(this.matchedWorkItemCount ?? totalWorkItemCount);
     this.countText.scale.set(1);
     if (this.countText.width > this.plateWidth - COUNT_SIDE_GAPS_WIDTH) {
       this.countText.scale.set((this.plateWidth - COUNT_SIDE_GAPS_WIDTH) / this.countText.width);
     }
-    this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
+    this.ofText.text = this.matchedWorkItemCount === null ? "" : `of ${totalWorkItemCount}`;
   }
 
   setSelected(selected: boolean): void {

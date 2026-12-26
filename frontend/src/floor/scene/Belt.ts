@@ -47,42 +47,42 @@ const OVERFLOW_FONT_SIZE: number = 13;
 
 export type BeltTextures = Record<BeltState, Texture>;
 
-function drawSlats(g: Graphics, colour: BeltColours): void {
+function drawSlats(g: Graphics, beltColours: BeltColours): void {
   const pitch: number = TILE / SLATS_PER_TILE;
   for (let slatIndex: number = 0; slatIndex < SLATS_PER_TILE; slatIndex += 1) {
     const x: number = slatIndex * pitch;
-    g.rect(x + SLAT_GAP, RAIL_THICKNESS, pitch - (SLAT_GAP + SEAM_THICKNESS), TILE - 2 * RAIL_THICKNESS).fill(colour.slat);
-    g.rect(x + pitch - SEAM_THICKNESS, RAIL_THICKNESS, SEAM_THICKNESS, TILE - 2 * RAIL_THICKNESS).fill(colour.seam);
+    g.rect(x + SLAT_GAP, RAIL_THICKNESS, pitch - (SLAT_GAP + SEAM_THICKNESS), TILE - 2 * RAIL_THICKNESS).fill(beltColours.slat);
+    g.rect(x + pitch - SEAM_THICKNESS, RAIL_THICKNESS, SEAM_THICKNESS, TILE - 2 * RAIL_THICKNESS).fill(beltColours.seam);
   }
 }
 
-function drawRails(g: Graphics, colour: BeltColours): void {
+function drawRails(g: Graphics, beltColours: BeltColours): void {
   const pitch: number = TILE / SLATS_PER_TILE;
   for (const top of [0, TILE - RAIL_THICKNESS]) {
-    g.rect(0, top, TILE, RAIL_THICKNESS).fill(colour.rail);
-    g.rect(0, top, TILE, RAIL_LIGHT_EDGE_THICKNESS).fill(colour.railLight);
-    g.rect(0, top === 0 ? RAIL_THICKNESS - RAIL_DARK_LIP_THICKNESS : top, TILE, RAIL_DARK_LIP_THICKNESS).fill(colour.railDark);
+    g.rect(0, top, TILE, RAIL_THICKNESS).fill(beltColours.rail);
+    g.rect(0, top, TILE, RAIL_LIGHT_EDGE_THICKNESS).fill(beltColours.railLight);
+    g.rect(0, top === 0 ? RAIL_THICKNESS - RAIL_DARK_LIP_THICKNESS : top, TILE, RAIL_DARK_LIP_THICKNESS).fill(beltColours.railDark);
     for (let rollerIndex: number = 0; rollerIndex < SLATS_PER_TILE; rollerIndex += 1) {
-      g.circle(rollerIndex * pitch + pitch / 2, top + RAIL_THICKNESS / 2, ROLLER_RADIUS).fill(colour.roller);
+      g.circle(rollerIndex * pitch + pitch / 2, top + RAIL_THICKNESS / 2, ROLLER_RADIUS).fill(beltColours.roller);
     }
   }
 }
 
 /** The chevron sits on the surface, so it travels with the slats. */
-function drawChevron(g: Graphics, colour: BeltColours): void {
+function drawChevron(g: Graphics, beltColours: BeltColours): void {
   g.moveTo(TILE * CHEVRON_BACK_X_SHARE, TILE * CHEVRON_TOP_Y_SHARE)
     .lineTo(TILE * CHEVRON_TIP_X_SHARE, TILE * CHEVRON_TIP_Y_SHARE)
     .lineTo(TILE * CHEVRON_BACK_X_SHARE, TILE * CHEVRON_BOTTOM_Y_SHARE)
-    .stroke({ width: CHEVRON_THICKNESS, color: colour.chevron, cap: "round", join: "round" });
+    .stroke({ width: CHEVRON_THICKNESS, color: beltColours.chevron, cap: "round", join: "round" });
 }
 
 function beltTileTexture(renderer: Renderer, beltState: BeltState): Texture {
-  const colour: BeltColours = beltColour[beltState];
+  const beltColours: BeltColours = beltColour[beltState];
   const g: Graphics = new Graphics();
-  g.rect(0, 0, TILE, TILE).fill(colour.surface);
-  drawSlats(g, colour);
-  drawRails(g, colour);
-  drawChevron(g, colour);
+  g.rect(0, 0, TILE, TILE).fill(beltColours.surface);
+  drawSlats(g, beltColours);
+  drawRails(g, beltColours);
+  drawChevron(g, beltColours);
   const texture: Texture = renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, TILE, TILE), resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL });
   g.destroy();
   return texture;

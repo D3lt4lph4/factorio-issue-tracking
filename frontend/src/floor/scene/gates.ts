@@ -18,7 +18,7 @@ export interface GateSpot {
 
 /** Where a level or upright side, from `fromPoint` to `toPoint`, goes through the walls of `rect`. */
 function crossings(rect: Rect, fromPoint: Point, toPoint: Point): Pick<GateSpot, "wall" | "crossingPoint">[] {
-  const between = (position: number, a: number, b: number): boolean => position > Math.min(a, b) && position < Math.max(a, b);
+  const between = (position: number, end: number, otherEnd: number): boolean => position > Math.min(end, otherEnd) && position < Math.max(end, otherEnd);
   if (fromPoint.y === toPoint.y) {
     if (!between(fromPoint.y, rect.y, rect.y + rect.h)) {
       return [];

@@ -87,12 +87,12 @@ const STATION_CHECK_POINT_OFFSET_Y: number = 0.4;
 const PREVIOUS_WORK_SHARE: number = 0.95;
 const LAST_FRAME_WORK_SHARE: number = 0.05;
 
-const stationKey = (layout: { lineKey: string; step: { label: string } }): string => `${layout.lineKey}|${layout.step.label}`;
+const stationKey = (stationLayout: { lineKey: string; step: { label: string } }): string => `${stationLayout.lineKey}|${stationLayout.step.label}`;
 
 /** The host the floor is drawn in, and what it tells the page and asks of it. */
 interface FloorSceneSetup {
   host: HTMLElement;
-  onSelect: (hit: FloorHit | null) => void;
+  onSelect: (floorHit: FloorHit | null) => void;
   /** How much of the top of the view the page covers with the buttons that move it, in CSS pixels; they may wrap onto more rows when the view narrows. */
   coveredTopHeight: () => number;
 }
@@ -165,9 +165,9 @@ export class FloorScene {
   private lastShownArea: ShownArea = { kind: ShownAreaKind.Opening };
   private floorSelection: FloorSelection | null = null;
   private dimmed: (workItem: FilteredWorkItem) => boolean = () => false;
-  private matched: (workItems: FilteredWorkItem[]) => number | null = () => null;
-  private loaded: (silo: Silo) => number | null = () => null;
-  private releasedCount: number | null = null;
+  private matchedWorkItemCountOf: (workItems: FilteredWorkItem[]) => number | null = () => null;
+  private matchedLoadingWorkItemCountOf: (silo: Silo) => number | null = () => null;
+  private releasedWorkItemCount: number | null = null;
   private currentHoverable: Hoverable | null = null;
   private seconds: number = 0;
   /** Milliseconds spent in the ticker's work per frame, smoothed; for the stress measurement. */
@@ -213,8 +213,8 @@ export class FloorScene {
     this.camera = new Camera({
       world: this.world,
       element: app.canvas,
-      onTap: (screen: Point, pointerType: string) => this.tap(screen, pointerType),
-      onHover: (screen: Point | null) => this.hover(screen),
+      onTap: (screenPoint: Point, pointerType: string) => this.tap(screenPoint, pointerType),
+      onHover: (screenPoint: Point | null) => this.hover(screenPoint),
       onInteract: () => {
         this.workItemTravel.finishAll();
         this.workItemTooltip.hide();
@@ -335,37 +335,37 @@ export class FloorScene {
     }
   }
 
-  private worldPoint(screen: Point): Point {
-    const world: Point = this.camera.screenToWorld(screen);
-    return { x: world.x / TILE, y: world.y / TILE };
+  private worldPoint(screenPoint: Point): Point {
+    const worldPoint: Point = this.camera.screenToWorld(screenPoint);
+    return { x: worldPoint.x / TILE, y: worldPoint.y / TILE };
   }
 
-  private tap(screen: Point, pointerType: string): void {
+  private tap(screenPoint: Point, pointerType: string): void {
     if (!this.floorLayout) {
       return;
     }
     const reach: number = (pointerType === "mouse" ? MOUSE_REACH : TOUCH_REACH) / this.camera.scale / TILE;
     this.onSelect(
-      hitTest(this.floorLayout, this.worldPoint(screen), {
+      hitTest(this.floorLayout, this.worldPoint(screenPoint), {
         tolerance: Math.min(reach, MAX_TAP_REACH),
         withWorkItems: this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL,
       }),
     );
   }
 
-  private hover(screen: Point | null): void {
-    const floorHit: FloorHit | null = screen ? this.floorHitUnderMouse(screen) : null;
-    this.moveHoverOutline((floorHit ? this.drawnFor(floorHit) : undefined) ?? null);
-    this.showTooltipFor(floorHit, screen);
+  private hover(screenPoint: Point | null): void {
+    const floorHit: FloorHit | null = screenPoint ? this.floorHitUnderMouse(screenPoint) : null;
+    this.moveHoverOutline((floorHit ? this.hoverableFor(floorHit) : undefined) ?? null);
+    this.showTooltipFor(floorHit, screenPoint);
     this.app.canvas.style.cursor = floorHit ? "pointer" : "";
   }
 
-  private floorHitUnderMouse(screen: Point): FloorHit | null {
+  private floorHitUnderMouse(screenPoint: Point): FloorHit | null {
     if (!this.floorLayout) {
       return null;
     }
     const withWorkItems: boolean = this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL;
-    return hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems });
+    return hitTest(this.floorLayout, this.worldPoint(screenPoint), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems });
   }
 
   private moveHoverOutline(nextHoverable: Hoverable | null): void {
@@ -376,10 +376,10 @@ export class FloorScene {
     }
   }
 
-  private showTooltipFor(floorHit: FloorHit | null, screen: Point | null): void {
+  private showTooltipFor(floorHit: FloorHit | null, screenPoint: Point | null): void {
     const drawnWorkItem: WorkItem | undefined = floorHit?.kind === FloorHitKind.Station && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
-    if (screen && drawnWorkItem) {
-      this.workItemTooltip.show(drawnWorkItem.workItemLayout.workItem, screen, this.viewSize);
+    if (screenPoint && drawnWorkItem) {
+      this.workItemTooltip.show(drawnWorkItem.workItemLayout.workItem, screenPoint, this.viewSize);
     } else {
       this.workItemTooltip.hide();
     }
@@ -390,7 +390,7 @@ export class FloorScene {
    * `reloadPlan` says which items travel (the first-load slide, or the trips after a reload).
    */
   show(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
-    const first: boolean = this.floorLayout === null;
+    const isFirstDrawing: boolean = this.floorLayout === null;
     this.floorLayout = floorLayout;
     this.workItemTravel.finishAll();
     const columnLayouts: Map<string, ColumnLayout> = new Map(floorLayout.columns.map((column: ColumnLayout) => [column.lineKey, column]));
@@ -421,7 +421,7 @@ export class FloorScene {
     if (!this.motion) {
       this.settle();
     }
-    if (first) {
+    if (isFirstDrawing) {
       this.showWholeArea({ kind: ShownAreaKind.Opening });
     }
   }
@@ -446,7 +446,7 @@ export class FloorScene {
   /** The belts, their junctions and the mergers. */
   private showBelts(floorLayout: FloorLayout): void {
     this.belts = reuseByKey({
-      existing: this.belts,
+      existingDrawings: this.belts,
       layouts: floorLayout.belts,
       keyOf: (belt: BeltLayout) => `${belt.lineKey}|${belt.stepLabel ?? belt.flow}`,
       create: (belt: BeltLayout) => this.beltLayer.addChild(new Belt(belt, this.beltTextures)),
@@ -454,21 +454,21 @@ export class FloorScene {
     });
     const junctionKey = (junction: { lineKey: string; rect: Rect }): string => `${junction.lineKey}|${junction.rect.y}`;
     this.beltCorners = reuseByKey({
-      existing: this.beltCorners,
+      existingDrawings: this.beltCorners,
       layouts: floorLayout.junctions.filter((junction: BeltJunctionLayout) => junction.kind === BeltJunctionKind.Corner),
       keyOf: junctionKey,
       create: (junction: BeltJunctionLayout) => this.beltLayer.addChild(new BeltCorner(junction)),
       update: (drawn: BeltCorner, junction: BeltJunctionLayout) => drawn.update(junction),
     });
     this.beltTees = reuseByKey({
-      existing: this.beltTees,
+      existingDrawings: this.beltTees,
       layouts: floorLayout.junctions.filter((junction: BeltJunctionLayout) => junction.kind === BeltJunctionKind.Tee),
       keyOf: junctionKey,
       create: (junction: BeltJunctionLayout) => this.beltLayer.addChild(new BeltTee(junction)),
       update: (drawn: BeltTee, junction: BeltJunctionLayout) => drawn.update(junction),
     });
     this.mergers = reuseByKey({
-      existing: this.mergers,
+      existingDrawings: this.mergers,
       layouts: floorLayout.mergers,
       keyOf: (merger: MergerLayout) => merger.intoLineKey,
       create: (merger: MergerLayout) => this.beltLayer.addChild(new Merger(merger)),
@@ -478,7 +478,7 @@ export class FloorScene {
 
   private showExitChests(floorLayout: FloorLayout): void {
     this.chests = reuseByKey({
-      existing: this.chests,
+      existingDrawings: this.chests,
       layouts: floorLayout.chests,
       keyOf: (chest: ChestLayout) => `${chest.lineKey}|${chest.exitLabel}`,
       create: (chest: ChestLayout) => this.chestLayer.addChild(new Chest(chest)),
@@ -489,15 +489,15 @@ export class FloorScene {
   /** The rocket silos and the train platforms. */
   private showSilos(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     this.silos = reuseByKey({
-      existing: this.silos,
+      existingDrawings: this.silos,
       layouts: floorLayout.silos,
-      keyOf: (silo: SiloLayout) => `${silo.lineKey}|${silo.vehicle}`,
-      create: (silo: SiloLayout) => this.chestLayer.addChild(silo.vehicle === Shipping.Train ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayouts.get(silo.lineKey) ?? null)),
-      update: (drawn: RocketSilo | TrainPlatform, silo: SiloLayout) => {
+      keyOf: (siloLayout: SiloLayout) => `${siloLayout.lineKey}|${siloLayout.vehicle}`,
+      create: (siloLayout: SiloLayout) => this.chestLayer.addChild(siloLayout.vehicle === Shipping.Train ? new TrainPlatform(siloLayout, columnOfPlatform(siloLayout, columnLayouts)) : new RocketSilo(siloLayout, columnLayouts.get(siloLayout.lineKey) ?? null)),
+      update: (drawn: RocketSilo | TrainPlatform, siloLayout: SiloLayout) => {
         if (drawn instanceof TrainPlatform) {
-          drawn.update(silo, columnOfPlatform(silo, columnLayouts));
+          drawn.update(siloLayout, columnOfPlatform(siloLayout, columnLayouts));
         } else {
-          drawn.update(silo, columnLayouts.get(silo.lineKey) ?? null);
+          drawn.update(siloLayout, columnLayouts.get(siloLayout.lineKey) ?? null);
         }
       },
     });
@@ -516,7 +516,7 @@ export class FloorScene {
 
   private showSpills(floorLayout: FloorLayout): void {
     this.spills = reuseByKey({
-      existing: this.spills,
+      existingDrawings: this.spills,
       layouts: floorLayout.spills,
       keyOf: (spill: SpillLayout) => spill.lineKey,
       create: (spill: SpillLayout) => this.chestLayer.addChild(new Spill(spill)),
@@ -526,7 +526,7 @@ export class FloorScene {
 
   private showParkedTanks(floorLayout: FloorLayout): void {
     this.parkedTanks = reuseByKey({
-      existing: this.parkedTanks,
+      existingDrawings: this.parkedTanks,
       layouts: floorLayout.parkedTanks,
       keyOf: (tank: ParkedTankLayout) => `${tank.lineKey}|${tank.label}`,
       create: (tank: ParkedTankLayout) => this.chestLayer.addChild(new ParkedTank(tank)),
@@ -536,7 +536,7 @@ export class FloorScene {
 
   private showOrePatches(floorLayout: FloorLayout): void {
     this.orePatches = reuseByKey({
-      existing: this.orePatches,
+      existingDrawings: this.orePatches,
       layouts: floorLayout.ores,
       keyOf: (ore: OreLayout) => ore.patch.name,
       create: (ore: OreLayout) => this.chestLayer.addChild(new OrePatch(ore)),
@@ -546,7 +546,7 @@ export class FloorScene {
 
   private showStorageTanks(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     this.storageTanks = reuseByKey({
-      existing: this.storageTanks,
+      existingDrawings: this.storageTanks,
       layouts: floorLayout.storages,
       keyOf: (storage: StorageLayout) => storage.lineKey,
       create: (storage: StorageLayout) => this.chestLayer.addChild(new StorageTank(storage, columnLayouts.get(storage.lineKey) ?? null)),
@@ -557,21 +557,21 @@ export class FloorScene {
   /** Each station's machine and loader arm, and the block shown in its place when zoomed out. */
   private showStations(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     this.machines = reuseByKey({
-      existing: this.machines,
+      existingDrawings: this.machines,
       layouts: floorLayout.stations,
       keyOf: stationKey,
       create: (station: StationLayout) => this.machineLayer.addChild(new Machine(station, columnLayouts.get(station.lineKey) ?? null)),
       update: (drawn: Machine, station: StationLayout) => drawn.update(station, columnLayouts.get(station.lineKey) ?? null),
     });
     this.arms = reuseByKey({
-      existing: this.arms,
+      existingDrawings: this.arms,
       layouts: floorLayout.stations,
       keyOf: stationKey,
       create: (station: StationLayout) => this.armLayer.addChild(new Arm(station)),
       update: (drawn: Arm, station: StationLayout) => drawn.update(station),
     });
     this.stationBlocks = reuseByKey({
-      existing: this.stationBlocks,
+      existingDrawings: this.stationBlocks,
       layouts: floorLayout.stations,
       keyOf: stationKey,
       create: (station: StationLayout) => this.simplifiedLayer.addChild(new StationBlock(station)),
@@ -585,7 +585,7 @@ export class FloorScene {
 
   private showGroupNames(floorLayout: FloorLayout): void {
     this.groupNames = reuseByKey({
-      existing: this.groupNames,
+      existingDrawings: this.groupNames,
       layouts: floorLayout.groups,
       keyOf: (group: GroupLayout) => group.name,
       create: (groupLayout: GroupLayout) =>
@@ -606,7 +606,7 @@ export class FloorScene {
     const factoryGateSpots: GateSpot[] = gateSpots(floorLayout);
     const factoryName = ({ factoryKey, name, rect }: FactoryLayout): LineNameLayout => ({ lineKey: factoryKey, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
     this.factoryNames = reuseByKey({
-      existing: this.factoryNames,
+      existingDrawings: this.factoryNames,
       layouts: floorLayout.factories,
       keyOf: ({ factoryKey }: FactoryLayout) => factoryKey,
       create: (factory: FactoryLayout) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
@@ -625,14 +625,14 @@ export class FloorScene {
       return rowLayout ? rowLayout.endX - rowLayout.startX - ROOM_WIDTH_BESIDE_ROW_NAME : NAME_MAX_WIDTH_WITHOUT_ROW;
     };
     this.smallLineNames = reuseByKey({
-      existing: this.smallLineNames,
+      existingDrawings: this.smallLineNames,
       layouts: floorLayout.lineNames,
       keyOf: (name: LineNameLayout) => name.lineKey,
       create: (name: LineNameLayout) => this.nameLayer.addChild(new LineName(name, SMALL_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
       update: (drawn: LineName, name: LineNameLayout) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
     });
     this.largeLineNames = reuseByKey({
-      existing: this.largeLineNames,
+      existingDrawings: this.largeLineNames,
       layouts: floorLayout.lineNames,
       keyOf: (name: LineNameLayout) => name.lineKey,
       create: (name: LineNameLayout) => this.simplifiedLayer.addChild(new LineName(name, LARGE_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
@@ -720,23 +720,23 @@ export class FloorScene {
    * `dimmed` says which items do not match the filters. `matched` counts the items of a place that match them and `loaded` those of
    * the rocket a silo is loading; both give null when the place shows its own total.
    */
-  setDimming(dimmed: (workItem: FilteredWorkItem) => boolean, matched: (workItems: FilteredWorkItem[]) => number | null, loaded: (silo: Silo) => number | null): void {
+  setDimming(dimmed: (workItem: FilteredWorkItem) => boolean, matchedWorkItemCountOf: (workItems: FilteredWorkItem[]) => number | null, matchedLoadingWorkItemCountOf: (silo: Silo) => number | null): void {
     this.dimmed = dimmed;
-    this.matched = matched;
-    this.loaded = loaded;
+    this.matchedWorkItemCountOf = matchedWorkItemCountOf;
+    this.matchedLoadingWorkItemCountOf = matchedLoadingWorkItemCountOf;
     this.applyDimming();
   }
 
   /** Shows on the silo what one feature released instead of its rocket, when the floor has a single silo; null shows the rocket. */
-  setReleasedCount(count: number | null): void {
-    this.releasedCount = count;
+  setReleasedWorkItemCount(releasedWorkItemCount: number | null): void {
+    this.releasedWorkItemCount = releasedWorkItemCount;
     this.applyReleasedCount();
   }
 
   private applySelection(): void {
     const floorSelection: FloorSelection | null = this.floorSelection;
-    const selected = (layout: { lineKey: string; step: { label: string } }): boolean =>
-      floorSelection?.kind === FloorHitKind.Station && layout.lineKey === floorSelection.lineKey && layout.step.label === floorSelection.stepLabel;
+    const selected = (stationLayout: { lineKey: string; step: { label: string } }): boolean =>
+      floorSelection?.kind === FloorHitKind.Station && stationLayout.lineKey === floorSelection.lineKey && stationLayout.step.label === floorSelection.stepLabel;
     for (const machine of this.machines.values()) {
       machine.setSelected(selected(machine.layout));
     }
@@ -768,28 +768,28 @@ export class FloorScene {
       drawnWorkItem.setDimmed(this.dimmed(drawnWorkItem.workItemLayout.workItem));
     }
     for (const storageTank of this.storageTanks.values()) {
-      storageTank.setMatched(this.matched(storageTank.layout.storage.stored_work_items));
+      storageTank.setMatchedWorkItemCount(this.matchedWorkItemCountOf(storageTank.layout.storage.stored_work_items));
     }
     for (const stationBlock of this.stationBlocks.values()) {
-      stationBlock.setMatched(this.matched(stationBlock.stationLayout.station.floor_work_items));
+      stationBlock.setMatchedWorkItemCount(this.matchedWorkItemCountOf(stationBlock.stationLayout.station.floor_work_items));
     }
     for (const spill of this.spills.values()) {
-      spill.setMatched(this.matched(spill.layout.workItems));
+      spill.setMatchedWorkItemCount(this.matchedWorkItemCountOf(spill.layout.workItems));
     }
     for (const parkedTank of this.parkedTanks.values()) {
-      parkedTank.setMatched(this.matched(parkedTank.layout.workItems));
+      parkedTank.setMatchedWorkItemCount(this.matchedWorkItemCountOf(parkedTank.layout.workItems));
     }
     for (const orePatch of this.orePatches.values()) {
-      orePatch.setMatched(this.matched(orePatch.layout.patch.stray_work_items));
+      orePatch.setMatchedWorkItemCount(this.matchedWorkItemCountOf(orePatch.layout.patch.stray_work_items));
     }
     for (const silo of this.silos.values()) {
-      silo.setMatched(this.loaded(silo.layout.silo));
+      silo.setMatchedWorkItemCount(this.matchedLoadingWorkItemCountOf(silo.layout.silo));
     }
   }
 
   private applyReleasedCount(): void {
     for (const silo of this.silos.values()) {
-      silo.setFeatureCount(this.silos.size === 1 ? this.releasedCount : null);
+      silo.setFeatureWorkItemCount(this.silos.size === 1 ? this.releasedWorkItemCount : null);
     }
   }
 
@@ -861,7 +861,7 @@ export class FloorScene {
   }
 
   /** What is drawn for a selection; undefined when it is no longer on the floor. */
-  private drawnFor(floorSelection: FloorSelection): Hoverable | undefined {
+  private hoverableFor(floorSelection: FloorSelection): Hoverable | undefined {
     switch (floorSelection.kind) {
       case FloorHitKind.Station:
         return this.machines.get(`${floorSelection.lineKey}|${floorSelection.stepLabel}`);
@@ -880,7 +880,7 @@ export class FloorScene {
 
   /** Pans so what is selected is in view, when it is not. */
   reveal(floorSelection: FloorSelection): void {
-    const selectedHoverable: Hoverable | undefined = this.drawnFor(floorSelection);
+    const selectedHoverable: Hoverable | undefined = this.hoverableFor(floorSelection);
     if (selectedHoverable) {
       const { rect }: StorageLayout | StationLayout | SiloLayout | SpillLayout | ParkedTankLayout | OreLayout = selectedHoverable.layout;
       this.camera.reveal(

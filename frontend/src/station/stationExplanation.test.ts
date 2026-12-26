@@ -45,8 +45,8 @@ describe("stationExplanation", () => {
 
   it("names the line of the full station when it is another line", () => {
     const step: Step = secondStepOf("bugs");
-    const blocked: StationFloor = emptyStationFloor(step, StationState.Blocked);
-    expect(stationExplanation(floorConfiguration, { lineKey: "bugs", step, stationFloor: blocked })).toBe("Work finished here has nowhere to go: Doing in Development is full.");
+    const blockedStationFloor: StationFloor = emptyStationFloor(step, StationState.Blocked);
+    expect(stationExplanation(floorConfiguration, { lineKey: "bugs", step, stationFloor: blockedStationFloor })).toBe("Work finished here has nowhere to go: Doing in Development is full.");
   });
 
   it("points upstream for a starved station", () => {
@@ -55,9 +55,9 @@ describe("stationExplanation", () => {
 
   it("points to the storage for an idle station", () => {
     const step: Step = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!.steps[0]!;
-    const idle: StationFloor = emptyStationFloor(step, StationState.Idle);
+    const idleStationFloor: StationFloor = emptyStationFloor(step, StationState.Idle);
     const storageFloor: StorageFloor = floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.storage_floor!;
-    expect(stationExplanation(floorConfiguration, { lineKey: "development", step, stationFloor: idle, storageFloor })).toBe(
+    expect(stationExplanation(floorConfiguration, { lineKey: "development", step, stationFloor: idleStationFloor, storageFloor })).toBe(
       `Nothing in work, although Backlog holds ${storageFloor.work_item_count} not started.`,
     );
   });

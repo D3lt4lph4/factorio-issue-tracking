@@ -43,9 +43,9 @@ const SELECTION_OUTLINE_THICKNESS: number = 6;
 export class StationBlock extends Container {
   private readonly block: Graphics = new Graphics();
   private readonly nameText: Text;
-  private readonly count: Text;
+  private readonly countText: Text;
   private readonly ofText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private readonly statusLight: StatusLight = new StatusLight();
   private readonly outline: Graphics = new Graphics();
   stationLayout!: StationLayout;
@@ -54,13 +54,13 @@ export class StationBlock extends Container {
     super();
     this.nameText = floorText({ size: NAME_SIZE, colour: textColour.strong, weight: "700" });
     this.nameText.anchor.set(CENTRE_ANCHOR_SHARE, 0);
-    this.count = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
-    this.count.anchor.set(CENTRE_ANCHOR_SHARE);
+    this.countText = floorText({ size: COUNT_FONT_SIZE, colour: textColour.strong, weight: "700" });
+    this.countText.anchor.set(CENTRE_ANCHOR_SHARE);
     this.ofText = floorText({ size: OF_TEXT_FONT_SIZE, colour: textColour.strong, weight: "600" });
     this.ofText.anchor.set(0, CENTRE_ANCHOR_SHARE);
     this.statusLight.scale.set(STATUS_LIGHT_SCALE);
     this.outline.visible = false;
-    this.addChild(this.block, this.nameText, this.count, this.ofText, this.statusLight, this.outline);
+    this.addChild(this.block, this.nameText, this.countText, this.ofText, this.statusLight, this.outline);
     this.update(stationLayout);
   }
 
@@ -107,8 +107,8 @@ export class StationBlock extends Container {
   }
 
   /** How many of the station's items match the active filters; null when no filter is on, and the block shows them all. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
@@ -116,13 +116,13 @@ export class StationBlock extends Container {
     const { rect, station }: StationLayout = this.stationLayout;
     const width: number = rect.w * TILE + 2 * BLOCK_OVERHANG_WIDTH;
     const height: number = (rect.h + NAME_ROOM_HEIGHT) * TILE;
-    this.count.text = String(this.matchedCount ?? station.floor_work_items.length);
-    this.ofText.text = this.matchedCount === null ? "" : `of ${station.floor_work_items.length}`;
+    this.countText.text = String(this.matchedWorkItemCount ?? station.floor_work_items.length);
+    this.ofText.text = this.matchedWorkItemCount === null ? "" : `of ${station.floor_work_items.length}`;
     // The two together stay centred on the block.
-    const gap: number = this.matchedCount === null ? 0 : OF_TEXT_GAP;
-    const left: number = (width - this.count.width - gap - this.ofText.width) / 2;
-    this.count.position.set(left + this.count.width / 2, height * COUNT_POSITION_SHARE);
-    this.ofText.position.set(left + this.count.width + gap, height * COUNT_POSITION_SHARE + OF_TEXT_OFFSET_Y);
+    const gap: number = this.matchedWorkItemCount === null ? 0 : OF_TEXT_GAP;
+    const left: number = (width - this.countText.width - gap - this.ofText.width) / 2;
+    this.countText.position.set(left + this.countText.width / 2, height * COUNT_POSITION_SHARE);
+    this.ofText.position.set(left + this.countText.width + gap, height * COUNT_POSITION_SHARE + OF_TEXT_OFFSET_Y);
   }
 
   setSelected(selected: boolean): void {

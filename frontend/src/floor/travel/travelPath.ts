@@ -96,14 +96,14 @@ export function travelPath(floorLayout: FloorLayout, departure: Departure, trave
   push(pathPoints, { x, y: startRowLayout.y });
 
   let rowLayout: RowLayout = startRowLayout;
-  const seen: Set<string> = new Set([rowLayout.lineKey]);
+  const passedLineKeys: Set<string> = new Set([rowLayout.lineKey]);
   while (rowLayout.lineKey !== approach.lineKey) {
     const fedRowLayout: RowLayout | undefined = rowLayout.feeds === null ? undefined : rowLayouts.get(rowLayout.feeds);
     const mergerLayout: MergerLayout | undefined = floorLayout.mergers.find((candidate: MergerLayout) => candidate.intoLineKey === rowLayout.feeds);
-    if (!fedRowLayout || !mergerLayout || seen.has(fedRowLayout.lineKey)) {
+    if (!fedRowLayout || !mergerLayout || passedLineKeys.has(fedRowLayout.lineKey)) {
       return null;
     }
-    seen.add(fedRowLayout.lineKey);
+    passedLineKeys.add(fedRowLayout.lineKey);
     const mergerX: number = mergerLayout.rect.x + mergerLayout.rect.w / 2;
     push(pathPoints, { x: mergerX, y: rowLayout.y });
     push(pathPoints, { x: mergerX, y: fedRowLayout.y });

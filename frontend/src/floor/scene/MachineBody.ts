@@ -267,7 +267,7 @@ function drawHousing(g: Graphics, { width, height, silhouetteIndex }: MachineSha
     width: width - 2 * BODY_FACE_INSET_WIDTH,
     height: height - 2 * BODY_FACE_INSET_WIDTH,
     silhouetteIndex,
-  }).fill(mixedColour(dim ? machineColour.bodyDark : machineColour.body, { towards: accentColour, share: dim ? DIM_BODY_TINT_SHARE : BODY_TINT_SHARE }));
+  }).fill(mixedColour(dim ? machineColour.bodyDark : machineColour.body, { towardsColour: accentColour, share: dim ? DIM_BODY_TINT_SHARE : BODY_TINT_SHARE }));
 }
 
 /** Light comes from the top left: a lit band along the top, a shaded band along the bottom. */
@@ -285,7 +285,7 @@ function drawHeaderStrip(g: Graphics, { width, stationState, accentColour, dim }
     width - 2 * HEADER_STRIP_INSET_WIDTH,
     headerHeight - HEADER_STRIP_TOP - HEADER_STRIP_GAP_BELOW,
     HEADER_STRIP_CORNER_RADIUS,
-  ).fill(dim ? machineColour.bay : mixedColour(machineColour.plate, { towards: accentColour, share: HEADER_STRIP_TINT_SHARE }));
+  ).fill(dim ? machineColour.bay : mixedColour(machineColour.plate, { towardsColour: accentColour, share: HEADER_STRIP_TINT_SHARE }));
   g.rect(HEADER_STRIP_INSET_WIDTH, headerHeight - STATE_STRIPE_OFFSET_FROM_HEADER_BOTTOM, width - 2 * HEADER_STRIP_INSET_WIDTH, STATE_STRIPE_THICKNESS).fill({ color: stateColour[stationState], alpha: dim ? DIM_STATE_STRIPE_OPACITY : 1 });
 }
 

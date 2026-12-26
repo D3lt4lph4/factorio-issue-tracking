@@ -110,7 +110,7 @@ function withStationTextsAndLastLaunch({ floorConfiguration, floorSnapshot }: Fl
 async function drawColumns({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, pixelsPerTile: number): Promise<DrawnColumns> {
   const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
   const scene: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: { width: 1280, height: 800 }, reducedMotion: true });
-  scene.floorScene.show(floorLayout, { travels: [], appear: [], vanish: [] });
+  scene.floorScene.show(floorLayout, { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
   scene.floorScene.lookAt(0, 0, pixelsPerTile);
   scene.tick(0);
 

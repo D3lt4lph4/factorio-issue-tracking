@@ -33,7 +33,7 @@ export interface SnapshotDiff {
   /** Items now at another station, new on the floor, or gone into a chest. */
   workItemMoves: WorkItemMove[];
   /** Items that left the floor without a chest counting them (closed elsewhere, label removed). */
-  vanished: number[];
+  vanishedWorkItemIds: number[];
 }
 
 interface Place {
@@ -54,7 +54,7 @@ function places(floorSnapshot: FloorSnapshot): Map<number, Place> {
 }
 
 /** The line whose storage holds each stored item. */
-function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
+function storageLineKeys(floorSnapshot: FloorSnapshot): Map<number, string> {
   const lineKeysByWorkItemId: Map<number, string> = new Map();
   for (const lineFloor of floorSnapshot.line_floors) {
     for (const storedWorkItem of lineFloor.storage_floor?.stored_work_items ?? []) {
@@ -65,43 +65,43 @@ function storedIn(floorSnapshot: FloorSnapshot): Map<number, string> {
 }
 
 /** The line that `ends_at` reached from `lineKey` by following `feeds`; null when the chain ends nowhere or loops. */
-function endingLineOf(floorConfiguration: FloorConfiguration, lineKey: string): string | null {
-  const seen: Set<string> = new Set();
+function endingLineKeyOf(floorConfiguration: FloorConfiguration, lineKey: string): string | null {
+  const followedLineKeys: Set<string> = new Set();
   let currentLine: Line | undefined = floorConfiguration.lines.find((line: Line) => line.key === lineKey);
-  while (currentLine && !seen.has(currentLine.key)) {
-    seen.add(currentLine.key);
+  while (currentLine && !followedLineKeys.has(currentLine.key)) {
+    followedLineKeys.add(currentLine.key);
     if (currentLine.destination.kind === LineDestinationKind.EndsAt) {
       return currentLine.key;
     }
-    const fed: string = currentLine.destination.line;
-    currentLine = floorConfiguration.lines.find((line: Line) => line.key === fed);
+    const fedLineKey: string = currentLine.destination.line;
+    currentLine = floorConfiguration.lines.find((line: Line) => line.key === fedLineKey);
   }
   return null;
 }
 
 /** How many more items each exit (by line and label) and each line's released chest counts in the next snapshot than in the previous one. */
-function increases(previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): Map<string, number> {
-  const budget: Map<string, number> = new Map();
+function countIncreases(previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): Map<string, number> {
+  const remainingCountIncreases: Map<string, number> = new Map();
   for (const lineFloor of nextFloorSnapshot.line_floors) {
     const previousLineFloor: LineFloor | undefined = previousFloorSnapshot.line_floors.find((candidate: LineFloor) => candidate.key === lineFloor.key);
     for (const exitCount of lineFloor.exit_counts) {
       const previousWorkItemCount: number = previousLineFloor?.exit_counts.find((candidate: ExitCount) => candidate.label === exitCount.label)?.work_item_count ?? 0;
-      budget.set(exitKey(lineFloor.key, exitCount.label), Math.max(0, exitCount.work_item_count - previousWorkItemCount));
+      remainingCountIncreases.set(exitKey(lineFloor.key, exitCount.label), Math.max(0, exitCount.work_item_count - previousWorkItemCount));
     }
-    budget.set(releasedKey(lineFloor.key), Math.max(0, lineFloor.released_work_item_count - (previousLineFloor?.released_work_item_count ?? 0)));
+    remainingCountIncreases.set(releasedKey(lineFloor.key), Math.max(0, lineFloor.released_work_item_count - (previousLineFloor?.released_work_item_count ?? 0)));
   }
-  return budget;
+  return remainingCountIncreases;
 }
 
 const exitKey = (lineKey: string, label: string): string => `exit ${lineKey} ${label}`;
 const releasedKey = (lineKey: string): string => `released ${lineKey}`;
 
-function take(budget: Map<string, number>, key: string): boolean {
-  const left: number = budget.get(key) ?? 0;
-  if (left <= 0) {
+function takeCountIncrease(remainingCountIncreases: Map<string, number>, key: string): boolean {
+  const remainingIncreaseCount: number = remainingCountIncreases.get(key) ?? 0;
+  if (remainingIncreaseCount <= 0) {
     return false;
   }
-  budget.set(key, left - 1);
+  remainingCountIncreases.set(key, remainingIncreaseCount - 1);
   return true;
 }
 
@@ -112,16 +112,16 @@ function take(budget: Map<string, number>, key: string): boolean {
 export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): SnapshotDiff {
   const previousPlaces: Map<number, Place> = places(previousFloorSnapshot);
   const nextPlaces: Map<number, Place> = places(nextFloorSnapshot);
-  const storedBefore: Map<number, string> = storedIn(previousFloorSnapshot);
+  const storageLineKeysBefore: Map<number, string> = storageLineKeys(previousFloorSnapshot);
   const workItemMoves: WorkItemMove[] = [];
-  const vanished: number[] = [];
+  const vanishedWorkItemIds: number[] = [];
 
   for (const [workItemId, place] of nextPlaces) {
     const previousPlace: Place | undefined = previousPlaces.get(workItemId);
     const arrival: Arrival = { kind: ArrivalKind.Station, lineKey: place.lineKey, stepLabel: place.stepLabel };
-    const storage: string | undefined = storedBefore.get(workItemId);
-    if (!previousPlace && storage !== undefined) {
-      workItemMoves.push({ workItemId, departure: { kind: DepartureKind.Storage, lineKey: storage }, arrival });
+    const storageLineKey: string | undefined = storageLineKeysBefore.get(workItemId);
+    if (!previousPlace && storageLineKey !== undefined) {
+      workItemMoves.push({ workItemId, departure: { kind: DepartureKind.Storage, lineKey: storageLineKey }, arrival });
     } else if (!previousPlace) {
       workItemMoves.push({ workItemId, departure: { kind: DepartureKind.LineStart, lineKey: place.lineKey }, arrival });
     } else if (previousPlace.lineKey !== place.lineKey || previousPlace.stepLabel !== place.stepLabel) {
@@ -129,22 +129,22 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
     }
   }
 
-  const budget: Map<string, number> = increases(previousFloorSnapshot, nextFloorSnapshot);
-  const left: [number, Place][] = [...previousPlaces].filter(([workItemId]: [number, Place]) => !nextPlaces.has(workItemId)).reverse();
-  for (const [workItemId, previousPlace] of left) {
+  const remainingCountIncreases: Map<string, number> = countIncreases(previousFloorSnapshot, nextFloorSnapshot);
+  const departedPlaces: [number, Place][] = [...previousPlaces].filter(([workItemId]: [number, Place]) => !nextPlaces.has(workItemId)).reverse();
+  for (const [workItemId, previousPlace] of departedPlaces) {
     const departure: Departure = { kind: DepartureKind.Station, ...previousPlace };
     const line: Line | undefined = floorConfiguration.lines.find((candidate: Line) => candidate.key === previousPlace.lineKey);
-    const exit: Exit | undefined = line?.exits.find((candidate: Exit) => take(budget, exitKey(previousPlace.lineKey, candidate.label)));
+    const exit: Exit | undefined = line?.exits.find((candidate: Exit) => takeCountIncrease(remainingCountIncreases, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
       workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Exit, lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;
     }
-    const ending: string | null = endingLineOf(floorConfiguration, previousPlace.lineKey);
-    if (ending && take(budget, releasedKey(ending))) {
-      workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Released, lineKey: ending } });
+    const endingLineKey: string | null = endingLineKeyOf(floorConfiguration, previousPlace.lineKey);
+    if (endingLineKey && takeCountIncrease(remainingCountIncreases, releasedKey(endingLineKey))) {
+      workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Released, lineKey: endingLineKey } });
     } else {
-      vanished.push(workItemId);
+      vanishedWorkItemIds.push(workItemId);
     }
   }
-  return { workItemMoves, vanished };
+  return { workItemMoves, vanishedWorkItemIds };
 }

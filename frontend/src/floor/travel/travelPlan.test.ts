@@ -78,7 +78,7 @@ describe("reloadTravels", () => {
     });
 
     it("does not simply appear", () => {
-      expect(reloadPlan.appear).toEqual([]);
+      expect(reloadPlan.appearingWorkItemIds).toEqual([]);
     });
   });
 
@@ -92,7 +92,7 @@ describe("reloadTravels", () => {
     const reloadPlan: ReloadPlan = reloadTravels(floorConfiguration, { floorSnapshot, floorLayout }, { floorSnapshot: nextFloorSnapshot, floorLayout: nextFloorLayout });
 
     it("appear in place when they moved back up their line", () => {
-      expect(reloadPlan.appear).toEqual([returnedFloorWorkItem.work_item_id]);
+      expect(reloadPlan.appearingWorkItemIds).toEqual([returnedFloorWorkItem.work_item_id]);
     });
 
     it("leave the floor in a travel when they were released", () => {

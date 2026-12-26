@@ -151,26 +151,26 @@ const FLASH_OPACITY: number = 0.85;
 /** A gate as it is drawn: its centre along its wall and the outer or inner edge it starts from across it, in pixels. */
 interface Gate {
   /** True in a north or south wall, where "along" is x. */
-  level: boolean;
-  along: number;
-  across: number;
+  isLevel: boolean;
+  alongPosition: number;
+  acrossPosition: number;
 }
 
 /** A rectangle given along and across a wall. */
 function inWall(
   g: Graphics,
-  level: boolean,
-  { along, across, length, thickness }: { along: number; across: number; length: number; thickness: number },
+  isLevel: boolean,
+  { alongPosition, acrossPosition, length, thickness }: { alongPosition: number; acrossPosition: number; length: number; thickness: number },
 ): Graphics {
-  return level ? g.rect(along, across, length, thickness) : g.rect(across, along, thickness, length);
+  return isLevel ? g.rect(alongPosition, acrossPosition, length, thickness) : g.rect(acrossPosition, alongPosition, thickness, length);
 }
 
 /** The gate of a spot: across its wall it starts at the left or top edge of the wall. */
 function gateOf({ factoryLayout, wall, crossingPoint }: GateSpot): Gate {
   const { x, y, w, h }: Rect = factoryLayout.rect;
-  const level: boolean = wall === Side.North || wall === Side.South;
-  const across: number = { north: y * TILE - WALL_THICKNESS, south: (y + h) * TILE, west: x * TILE - WALL_THICKNESS, east: (x + w) * TILE }[wall];
-  return { level, along: (level ? crossingPoint.x : crossingPoint.y) * TILE, across };
+  const isLevel: boolean = wall === Side.North || wall === Side.South;
+  const acrossPosition: number = { north: y * TILE - WALL_THICKNESS, south: (y + h) * TILE, west: x * TILE - WALL_THICKNESS, east: (x + w) * TILE }[wall];
+  return { isLevel, alongPosition: (isLevel ? crossingPoint.x : crossingPoint.y) * TILE, acrossPosition };
 }
 
 interface TurretSpot extends Point {
@@ -208,18 +208,18 @@ interface Tracer {
 }
 
 function turretSpots(width: number, height: number): TurretSpot[] {
-  const spots: TurretSpot[] = [];
+  const turretSpots: TurretSpot[] = [];
   const acrossCount: number = Math.max(1, Math.round(width / TURRET_DISTANCE));
   for (let index: number = 0; index <= acrossCount; index += 1) {
     const x: number = TURRET_INSET_DISTANCE + (index / acrossCount) * (width - 2 * TURRET_INSET_DISTANCE);
-    spots.push({ x, y: TURRET_INSET_DISTANCE, outX: 0, outY: -1 }, { x, y: height - TURRET_INSET_DISTANCE, outX: 0, outY: 1 });
+    turretSpots.push({ x, y: TURRET_INSET_DISTANCE, outX: 0, outY: -1 }, { x, y: height - TURRET_INSET_DISTANCE, outX: 0, outY: 1 });
   }
   const downCount: number = Math.max(1, Math.round(height / TURRET_DISTANCE));
   for (let index: number = 1; index < downCount; index += 1) {
     const y: number = TURRET_INSET_DISTANCE + (index / downCount) * (height - 2 * TURRET_INSET_DISTANCE);
-    spots.push({ x: TURRET_INSET_DISTANCE, y, outX: -1, outY: 0 }, { x: width - TURRET_INSET_DISTANCE, y, outX: 1, outY: 0 });
+    turretSpots.push({ x: TURRET_INSET_DISTANCE, y, outX: -1, outY: 0 }, { x: width - TURRET_INSET_DISTANCE, y, outX: 1, outY: 0 });
   }
-  return spots;
+  return turretSpots;
 }
 
 function drawBarrels(g: Graphics): void {
@@ -253,7 +253,7 @@ function drawTurretBase(g: Graphics, { x, y }: Point): void {
 function turretSpotsClearOfGates(floorLayout: FloorLayout, gatePoints: Point[]): TurretSpot[] {
   return floorLayout.factories
     .flatMap(({ rect }: FactoryLayout) => turretSpots(rect.w, rect.h).map((spot: TurretSpot) => ({ ...spot, x: rect.x + spot.x, y: rect.y + spot.y })))
-    .filter((spot: TurretSpot) => gatePoints.every((gate: Point) => Math.hypot(spot.x - gate.x, spot.y - gate.y) >= GATE_CLEARANCE));
+    .filter((spot: TurretSpot) => gatePoints.every((gatePoint: Point) => Math.hypot(spot.x - gatePoint.x, spot.y - gatePoint.y) >= GATE_CLEARANCE));
 }
 
 function drawWallBlock(g: Graphics, { left, top, width, height }: { left: number; top: number; width: number; height: number }): void {
@@ -263,26 +263,26 @@ function drawWallBlock(g: Graphics, { left, top, width, height }: { left: number
 }
 
 /** A length of a wall, from one position along it to another. */
-function drawWallPiece(g: Graphics, { level, across }: Pick<Gate, "level" | "across">, { fromPosition, toPosition }: { fromPosition: number; toPosition: number }): void {
-  if (level) {
-    drawWallBlock(g, { left: fromPosition, top: across, width: toPosition - fromPosition, height: WALL_THICKNESS });
+function drawWallPiece(g: Graphics, { isLevel, acrossPosition }: Pick<Gate, "isLevel" | "acrossPosition">, { fromPosition, toPosition }: { fromPosition: number; toPosition: number }): void {
+  if (isLevel) {
+    drawWallBlock(g, { left: fromPosition, top: acrossPosition, width: toPosition - fromPosition, height: WALL_THICKNESS });
   } else {
-    drawWallBlock(g, { left: across, top: fromPosition, width: WALL_THICKNESS, height: toPosition - fromPosition });
+    drawWallBlock(g, { left: acrossPosition, top: fromPosition, width: WALL_THICKNESS, height: toPosition - fromPosition });
   }
 }
 
 /** The two posts a gate slides between. */
-function drawGatePosts(g: Graphics, { level, along, across }: Gate): void {
-  for (const postPosition of [along - GATE_LENGTH / 2 - GATE_POST_LENGTH, along + GATE_LENGTH / 2]) {
-    inWall(g, level, { along: postPosition, across: across - GATE_POST_OVERHANG_WIDTH, length: GATE_POST_LENGTH, thickness: WALL_THICKNESS + 2 * GATE_POST_OVERHANG_WIDTH }).fill(defenceColour.post);
+function drawGatePosts(g: Graphics, { isLevel, alongPosition, acrossPosition }: Gate): void {
+  for (const postPosition of [alongPosition - GATE_LENGTH / 2 - GATE_POST_LENGTH, alongPosition + GATE_LENGTH / 2]) {
+    inWall(g, isLevel, { alongPosition: postPosition, acrossPosition: acrossPosition - GATE_POST_OVERHANG_WIDTH, length: GATE_POST_LENGTH, thickness: WALL_THICKNESS + 2 * GATE_POST_OVERHANG_WIDTH }).fill(defenceColour.post);
   }
 }
 
 /** The joints between the segments of a north or south wall, clear of its gates. */
-function drawWallJoints(g: Graphics, { left, width, across, gatePositions }: { left: number; width: number; across: number; gatePositions: number[] }): void {
+function drawWallJoints(g: Graphics, { left, width, acrossPosition, gatePositions }: { left: number; width: number; acrossPosition: number; gatePositions: number[] }): void {
   for (let x: number = left; x < left + width; x += TILE) {
-    if (gatePositions.every((centre: number) => Math.abs(x - centre) > GATE_LENGTH / 2 + GATE_POST_LENGTH)) {
-      g.rect(x, across, WALL_JOINT_THICKNESS, WALL_THICKNESS).fill({ color: WALL_JOINT_COLOUR, alpha: WALL_JOINT_OPACITY });
+    if (gatePositions.every((gatePosition: number) => Math.abs(x - gatePosition) > GATE_LENGTH / 2 + GATE_POST_LENGTH)) {
+      g.rect(x, acrossPosition, WALL_JOINT_THICKNESS, WALL_THICKNESS).fill({ color: WALL_JOINT_COLOUR, alpha: WALL_JOINT_OPACITY });
     }
   }
 }
@@ -293,22 +293,22 @@ function drawWall(g: Graphics, { factoryLayout, wall, wallGateSpots }: { factory
   const top: number = factoryLayout.rect.y * TILE;
   const width: number = factoryLayout.rect.w * TILE;
   const height: number = factoryLayout.rect.h * TILE;
-  const level: boolean = wall === Side.North || wall === Side.South;
-  const { across }: Gate = gateOf({ factoryLayout, wall, crossingPoint: factoryLayout.rect, trackIndex: 0 });
+  const isLevel: boolean = wall === Side.North || wall === Side.South;
+  const { acrossPosition }: Gate = gateOf({ factoryLayout, wall, crossingPoint: factoryLayout.rect, trackIndex: 0 });
   // The north and south walls cover the corners.
-  let fromPosition: number = level ? left - WALL_THICKNESS : top;
+  let fromPosition: number = isLevel ? left - WALL_THICKNESS : top;
   const gatePositions: number[] = wallGateSpots
     .filter((spot: GateSpot) => spot.factoryLayout === factoryLayout && spot.wall === wall)
-    .map((spot: GateSpot) => gateOf(spot).along)
-    .sort((a: number, b: number) => a - b);
+    .map((spot: GateSpot) => gateOf(spot).alongPosition)
+    .sort((position: number, otherPosition: number) => position - otherPosition);
   for (const centrePosition of gatePositions) {
-    drawWallPiece(g, { level, across }, { fromPosition, toPosition: centrePosition - GATE_LENGTH / 2 });
-    drawGatePosts(g, { level, along: centrePosition, across });
+    drawWallPiece(g, { isLevel, acrossPosition }, { fromPosition, toPosition: centrePosition - GATE_LENGTH / 2 });
+    drawGatePosts(g, { isLevel, alongPosition: centrePosition, acrossPosition });
     fromPosition = centrePosition + GATE_LENGTH / 2;
   }
-  drawWallPiece(g, { level, across }, { fromPosition, toPosition: level ? left + width + WALL_THICKNESS : top + height });
-  if (level) {
-    drawWallJoints(g, { left, width, across, gatePositions });
+  drawWallPiece(g, { isLevel, acrossPosition }, { fromPosition, toPosition: isLevel ? left + width + WALL_THICKNESS : top + height });
+  if (isLevel) {
+    drawWallJoints(g, { left, width, acrossPosition, gatePositions });
   }
 }
 
@@ -448,13 +448,13 @@ export class Defence extends Container {
   private readonly walls: Graphics = new Graphics();
   private readonly gateLeaves: Graphics = new Graphics();
   /** The gates in the order of `gateSpots`. */
-  private gates: Gate[] = [];
-  private drawnFor: string = "";
+  private drawnGates: Gate[] = [];
+  private drawnWallsKey: string = "";
   private turrets: Turret[] = [];
   private biters: Biter[] = [];
   private tracers: Tracer[] = [];
   private secondsToNextWave: number = FIRST_WAVE_DELAY_SECONDS;
-  private turretsFor: string = "";
+  private placedTurretsKey: string = "";
 
   constructor(floorLayout: FloorLayout) {
     super();
@@ -470,11 +470,11 @@ export class Defence extends Container {
 
   private placeTurrets(floorLayout: FloorLayout): void {
     const gatePoints: Point[] = gateSpots(floorLayout).map((spot: GateSpot) => spot.crossingPoint);
-    const turretsFor: string = JSON.stringify([floorLayout.factories.map((factory: FactoryLayout) => factory.rect), gatePoints]);
-    if (turretsFor === this.turretsFor) {
+    const placedTurretsKey: string = JSON.stringify([floorLayout.factories.map((factory: FactoryLayout) => factory.rect), gatePoints]);
+    if (placedTurretsKey === this.placedTurretsKey) {
       return;
     }
-    this.turretsFor = turretsFor;
+    this.placedTurretsKey = placedTurretsKey;
     this.guns.removeChildren().forEach((gun: ContainerChild) => gun.destroy());
     this.rest();
     const g: Graphics = this.bases.clear();
@@ -495,12 +495,12 @@ export class Defence extends Container {
   /** The wall around each factory, left open at its gates. */
   private drawWalls(floorLayout: FloorLayout): void {
     const wallGateSpots: GateSpot[] = gateSpots(floorLayout);
-    const drawnFor: string = JSON.stringify([floorLayout.factories.map((factory: FactoryLayout) => factory.rect), wallGateSpots]);
-    if (drawnFor === this.drawnFor) {
+    const drawnWallsKey: string = JSON.stringify([floorLayout.factories.map((factory: FactoryLayout) => factory.rect), wallGateSpots]);
+    if (drawnWallsKey === this.drawnWallsKey) {
       return;
     }
-    this.drawnFor = drawnFor;
-    this.gates = wallGateSpots.map(gateOf);
+    this.drawnWallsKey = drawnWallsKey;
+    this.drawnGates = wallGateSpots.map(gateOf);
     const g: Graphics = this.walls.clear();
     for (const factoryLayout of floorLayout.factories) {
       for (const wall of [Side.North, Side.South, Side.West, Side.East] as const) {
@@ -516,17 +516,17 @@ export class Defence extends Container {
    */
   setGates(openings: number[]): void {
     const g: Graphics = this.gateLeaves.clear();
-    this.gates.forEach(({ level, along, across }: Gate, index: number) => {
+    this.drawnGates.forEach(({ isLevel, alongPosition, acrossPosition }: Gate, index: number) => {
       const leafLength: number = (GATE_LENGTH / 2) * (1 - (openings[index] ?? 0));
       if (leafLength < SHORTEST_GATE_LEAF_LENGTH) {
         return;
       }
       const slab = (fromPosition: number, length: number, colour: number): Graphics =>
-        inWall(g, level, { along: fromPosition, across: across + GATE_LEAF_INSET_WIDTH, length, thickness: WALL_THICKNESS - 2 * GATE_LEAF_INSET_WIDTH }).fill(colour);
-      slab(along - GATE_LENGTH / 2, leafLength, defenceColour.gate);
-      slab(along + GATE_LENGTH / 2 - leafLength, leafLength, defenceColour.gate);
-      slab(along - GATE_LENGTH / 2 + leafLength - GATE_LEAF_EDGE_LENGTH, GATE_LEAF_EDGE_LENGTH, defenceColour.gateEdge);
-      slab(along + GATE_LENGTH / 2 - leafLength, GATE_LEAF_EDGE_LENGTH, defenceColour.gateEdge);
+        inWall(g, isLevel, { alongPosition: fromPosition, acrossPosition: acrossPosition + GATE_LEAF_INSET_WIDTH, length, thickness: WALL_THICKNESS - 2 * GATE_LEAF_INSET_WIDTH }).fill(colour);
+      slab(alongPosition - GATE_LENGTH / 2, leafLength, defenceColour.gate);
+      slab(alongPosition + GATE_LENGTH / 2 - leafLength, leafLength, defenceColour.gate);
+      slab(alongPosition - GATE_LENGTH / 2 + leafLength - GATE_LEAF_EDGE_LENGTH, GATE_LEAF_EDGE_LENGTH, defenceColour.gateEdge);
+      slab(alongPosition + GATE_LENGTH / 2 - leafLength, GATE_LEAF_EDGE_LENGTH, defenceColour.gateEdge);
     });
   }
 
@@ -543,14 +543,14 @@ export class Defence extends Container {
     if (!turret) {
       return;
     }
-    const count: number = SMALLEST_WAVE_BITER_COUNT + Math.floor(Math.random() * RANDOM_WAVE_BITER_COUNT);
+    const biterCount: number = SMALLEST_WAVE_BITER_COUNT + Math.floor(Math.random() * RANDOM_WAVE_BITER_COUNT);
     const distance: number = (SHORTEST_WAVE_DISTANCE + Math.random() * RANDOM_WAVE_DISTANCE) * TILE;
-    const along: number = (Math.random() - 0.5) * WAVE_START_WIDTH * TILE;
-    for (let index: number = 0; index < count; index += 1) {
+    const waveOffset: number = (Math.random() - 0.5) * WAVE_START_WIDTH * TILE;
+    for (let index: number = 0; index < biterCount; index += 1) {
       const size: number = SMALLEST_BITER_SCALE + Math.random() * RANDOM_BITER_SCALE;
       this.biters.push({
-        x: turret.x + turret.outX * distance - turret.outY * along + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
-        y: turret.y + turret.outY * distance + turret.outX * along + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
+        x: turret.x + turret.outX * distance - turret.outY * waveOffset + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
+        y: turret.y + turret.outY * distance + turret.outX * waveOffset + (Math.random() - 0.5) * WAVE_SCATTER_WIDTH * TILE,
         headingAngle: 0,
         size,
         speed: (SLOWEST_BITER_SPEED + Math.random() * RANDOM_BITER_SPEED) * TILE,

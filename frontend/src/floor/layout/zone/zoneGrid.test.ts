@@ -46,9 +46,9 @@ describe("layZoneGrid", () => {
   });
 
   it("widens the corridor between two zones by the room of its lanes", () => {
-    const LANES_BETWEEN: number = 3;
-    const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("B1")], { uprightCorridors: [0, LANES_BETWEEN, 0], levelCorridors: [0, 0] });
-    expect(rightFactoryPoint).toEqual({ x: FACTORY_WIDTH + CORRIDOR_BASE_WIDTH + LANES_BETWEEN * TRACK_PITCH, y: 0 });
+    const LANE_COUNT_BETWEEN: number = 3;
+    const [, rightFactoryPoint]: Point[] = placesOf([factoryIn("A1"), factoryIn("B1")], { uprightCorridors: [0, LANE_COUNT_BETWEEN, 0], levelCorridors: [0, 0] });
+    expect(rightFactoryPoint).toEqual({ x: FACTORY_WIDTH + CORRIDOR_BASE_WIDTH + LANE_COUNT_BETWEEN * TRACK_PITCH, y: 0 });
   });
 
   it("keeps the smallest side of a zone, between two corridors, for a column without any factory", () => {

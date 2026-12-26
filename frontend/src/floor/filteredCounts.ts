@@ -15,7 +15,7 @@ import type { ParkedFloor } from "../api/generated/ParkedFloor";
 import type { OrePatch } from "../api/generated/OrePatch";
 
 /** How many of the items match the filters; null when no filter is on. */
-export function matchedCount(filteredWorkItems: FilteredWorkItem[], workItemFilters: WorkItemFilters): number | null {
+export function matchedWorkItemCount(filteredWorkItems: FilteredWorkItem[], workItemFilters: WorkItemFilters): number | null {
   return filtersActive(workItemFilters) ? filteredWorkItems.filter((filteredWorkItem: FilteredWorkItem) => matchesFilters(filteredWorkItem, workItemFilters)).length : null;
 }
 
@@ -23,17 +23,17 @@ export function matchedCount(filteredWorkItems: FilteredWorkItem[], workItemFilt
  * How many work items of the rocket being loaded are assigned to the selected team member; null when none is selected or no rocket
  * is being loaded.
  */
-export function loadedCount(silo: Silo, workItemFilters: WorkItemFilters): number | null {
-  const member: string | null = workItemFilters.teamMember;
-  if (member === null || !silo.loading_rocket) {
+export function matchedLoadingWorkItemCount(silo: Silo, workItemFilters: WorkItemFilters): number | null {
+  const teamMember: string | null = workItemFilters.teamMember;
+  if (teamMember === null || !silo.loading_rocket) {
     return null;
   }
   // lean: a closed work item does not say which features it belongs to, so the rocket follows the team member only.
-  return silo.loading_rocket_work_items.filter((rocketWorkItem: RocketWorkItem) => rocketWorkItem.assignees.includes(member)).length;
+  return silo.loading_rocket_work_items.filter((rocketWorkItem: RocketWorkItem) => rocketWorkItem.assignees.includes(teamMember)).length;
 }
 
 /** The open work items the sentence beside the legend counts: all of them without a filter, those matching the filters with one. */
-export function openCounts(floorSnapshot: FloorSnapshot, workItemFilters: WorkItemFilters): Pick<FloorSnapshot, "open_work_item_count" | "parked_work_item_count" | "off_floor_work_item_count"> {
+export function openWorkItemCounts(floorSnapshot: FloorSnapshot, workItemFilters: WorkItemFilters): Pick<FloorSnapshot, "open_work_item_count" | "parked_work_item_count" | "off_floor_work_item_count"> {
   if (!filtersActive(workItemFilters)) {
     return {
       open_work_item_count: floorSnapshot.open_work_item_count,

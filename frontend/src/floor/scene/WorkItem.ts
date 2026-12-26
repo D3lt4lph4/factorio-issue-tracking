@@ -81,18 +81,18 @@ function drawCrateBox(g: Graphics, colour: number): void {
 function drawLidBevels(g: Graphics, colour: number): void {
   const halfSize: number = SIZE / 2;
   g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
-    .fill(mixedColour(colour, { towards: highlightColour, share: TOP_BEVEL_LIGHT_SHARE }));
+    .fill(mixedColour(colour, { towardsColour: highlightColour, share: TOP_BEVEL_LIGHT_SHARE }));
   g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
-    .fill(mixedColour(colour, { towards: highlightColour, share: LEFT_BEVEL_LIGHT_SHARE }));
+    .fill(mixedColour(colour, { towardsColour: highlightColour, share: LEFT_BEVEL_LIGHT_SHARE }));
   g.rect(-halfSize + LID_INSET_WIDTH, halfSize - SHADED_BEVEL_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
-    .fill(mixedColour(colour, { towards: shadeColour, share: BOTTOM_BEVEL_SHADE_SHARE }));
+    .fill(mixedColour(colour, { towardsColour: shadeColour, share: BOTTOM_BEVEL_SHADE_SHARE }));
   g.rect(halfSize - SHADED_BEVEL_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
-    .fill(mixedColour(colour, { towards: shadeColour, share: RIGHT_BEVEL_SHADE_SHARE }));
+    .fill(mixedColour(colour, { towardsColour: shadeColour, share: RIGHT_BEVEL_SHADE_SHARE }));
 }
 
 function drawLidSeam(g: Graphics, colour: number): void {
   g.rect(-SIZE / 2 + LID_SEAM_INSET_WIDTH, -LID_SEAM_THICKNESS / 2, SIZE - 2 * LID_SEAM_INSET_WIDTH, LID_SEAM_THICKNESS)
-    .fill(mixedColour(colour, { towards: shadeColour, share: LID_SEAM_SHADE_SHARE }));
+    .fill(mixedColour(colour, { towardsColour: shadeColour, share: LID_SEAM_SHADE_SHARE }));
 }
 
 function drawNails(g: Graphics, colour: number): void {
@@ -103,7 +103,7 @@ function drawNails(g: Graphics, colour: number): void {
     [-halfSize + NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
     [halfSize - NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
   ] as const) {
-    g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towards: shadeColour, share: NAIL_SHADE_SHARE }));
+    g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towardsColour: shadeColour, share: NAIL_SHADE_SHARE }));
   }
 }
 

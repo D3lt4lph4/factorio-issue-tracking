@@ -261,7 +261,7 @@ export class StorageTank extends Container {
   private readonly nameText: Text;
   private readonly countText: Text;
   private readonly capacityText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
   private shownLevel: number = LEVEL_BEFORE_FIRST_DRAWING;
@@ -379,18 +379,18 @@ export class StorageTank extends Container {
   }
 
   /** How many stored items match the active filters; null when no filter is on. The tank then counts them, "of" all it holds; the gauge stays the total. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
   private writeCount(): void {
     const { rect, storage }: StorageLayout = this.layout;
-    this.countText.text = String(this.matchedCount ?? storage.work_item_count);
+    this.countText.text = String(this.matchedWorkItemCount ?? storage.work_item_count);
     shrinkToWidth(this.countText, rect.w * TILE - GLASS_X - GLASS_WIDTH - COUNT_SIDE_GAPS_WIDTH);
-    const ofCount: number | null = this.matchedCount !== null ? storage.work_item_count : storage.capacity;
-    this.capacityText.visible = ofCount !== null;
-    this.capacityText.text = ofCount !== null ? `of ${ofCount}` : "";
+    const outOfWorkItemCount: number | null = this.matchedWorkItemCount !== null ? storage.work_item_count : storage.capacity;
+    this.capacityText.visible = outOfWorkItemCount !== null;
+    this.capacityText.text = outOfWorkItemCount !== null ? `of ${outOfWorkItemCount}` : "";
   }
 
   setSelected(selected: boolean): void {
@@ -420,9 +420,9 @@ export class StorageTank extends Container {
     if (this.shownLevel === this.targetLevel) {
       return;
     }
-    const step: number = (LEVEL_SPEED * deltaMs) / MILLISECONDS_PER_SECOND;
+    const levelStep: number = (LEVEL_SPEED * deltaMs) / MILLISECONDS_PER_SECOND;
     const levelDifference: number = this.targetLevel - this.shownLevel;
-    this.shownLevel = Math.abs(levelDifference) <= step ? this.targetLevel : this.shownLevel + Math.sign(levelDifference) * step;
+    this.shownLevel = Math.abs(levelDifference) <= levelStep ? this.targetLevel : this.shownLevel + Math.sign(levelDifference) * levelStep;
     this.drawFluid();
   }
 

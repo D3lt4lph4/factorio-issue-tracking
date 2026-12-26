@@ -3,7 +3,7 @@ import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 
 export interface ProjectWorkItems {
   /** The project's full path, for example "acme/product/mobile/app". */
-  project: string;
+  projectPath: string;
   /** In the order they were given. */
   strayWorkItems: StrayWorkItem[];
 }
@@ -20,7 +20,7 @@ export function workItemsByProject(strayWorkItems: StrayWorkItem[]): ProjectWork
     }
   }
   return [...strayWorkItemsByProject]
-    .map(([project, strayWorkItemsOfProject]: [string, StrayWorkItem[]]) => ({ project, strayWorkItems: strayWorkItemsOfProject }))
+    .map(([projectPath, strayWorkItemsOfProject]: [string, StrayWorkItem[]]) => ({ projectPath, strayWorkItems: strayWorkItemsOfProject }))
     .sort(mostWorkItemsFirstThenByPath);
 }
 
@@ -28,5 +28,5 @@ function mostWorkItemsFirstThenByPath(projectWorkItems: ProjectWorkItems, otherP
   if (projectWorkItems.strayWorkItems.length !== otherProjectWorkItems.strayWorkItems.length) {
     return otherProjectWorkItems.strayWorkItems.length - projectWorkItems.strayWorkItems.length;
   }
-  return projectWorkItems.project.localeCompare(otherProjectWorkItems.project);
+  return projectWorkItems.projectPath.localeCompare(otherProjectWorkItems.projectPath);
 }

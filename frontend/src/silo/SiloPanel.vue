@@ -28,7 +28,7 @@ const emit: EmitFn<SiloPanelEvents> = defineEmits<SiloPanelEvents>();
 /** A work item the rocket or train being loaded carries, as the panel lists it. */
 interface ListedRocketWorkItem {
   workItem: RocketWorkItem;
-  assignees: string;
+  assigneesText: string;
   releasedOnText: string;
 }
 
@@ -39,7 +39,7 @@ interface SiloDescription {
   launchesHeading: string;
   headline: string;
   listedWorkItems: ListedRocketWorkItem[];
-  launches: string[];
+  launchLines: string[];
   totalSentence: string;
 }
 
@@ -58,10 +58,10 @@ const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
     headline: siloHeadline(lineFloor.silo, lineFloor.silo.closed_work_item_count),
     listedWorkItems: lineFloor.silo.loading_rocket_work_items.map((rocketWorkItem: RocketWorkItem) => ({
       workItem: rocketWorkItem,
-      assignees: rocketWorkItem.assignees.length > 0 ? rocketWorkItem.assignees.join(", ") : "Unassigned",
+      assigneesText: rocketWorkItem.assignees.length > 0 ? rocketWorkItem.assignees.join(", ") : "Unassigned",
       releasedOnText: `Released ${dayAndMonth(rocketWorkItem.closed_at)}`,
     })),
-    launches: launchLines(lineFloor.silo, shipsByTrain ? "Departed" : "Launched"),
+    launchLines: launchLines(lineFloor.silo, shipsByTrain ? "Departed" : "Launched"),
     totalSentence: `${lineFloor.silo.closed_work_item_count} in all.`,
   };
 });
@@ -81,15 +81,15 @@ const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
           <a :href="listedWorkItem.workItem.web_url" target="_blank" rel="noopener">{{ listedWorkItem.workItem.title }}</a>
         </div>
         <div class="facts">
-          <span>{{ listedWorkItem.assignees }}</span>
+          <span>{{ listedWorkItem.assigneesText }}</span>
           <span>{{ listedWorkItem.releasedOnText }}</span>
         </div>
       </li>
     </ul>
-    <template v-if="siloDescription.launches.length > 0">
+    <template v-if="siloDescription.launchLines.length > 0">
       <h3>{{ siloDescription.launchesHeading }}</h3>
       <ul class="launches">
-        <li v-for="launch in siloDescription.launches" :key="launch">{{ launch }}</li>
+        <li v-for="launchLine in siloDescription.launchLines" :key="launchLine">{{ launchLine }}</li>
       </ul>
     </template>
     <p class="total">{{ siloDescription.totalSentence }}</p>

@@ -9,19 +9,19 @@ interface ToneMeaning {
   text: string;
 }
 
-const tones: ToneMeaning[] = [
+const toneMeanings: ToneMeaning[] = [
   { colour: cssColour(toneColour[AgeTone.Within]), text: "Within expected time" },
   { colour: cssColour(toneColour[AgeTone.UpToTwice]), text: "Up to twice that" },
   { colour: cssColour(toneColour[AgeTone.Beyond]), text: "Beyond" },
 ];
-const warning: string = cssColour(workItemColour.warning);
+const warningColour: string = cssColour(workItemColour.warning);
 </script>
 
 <template>
   <ul class="legend">
-    <li v-for="tone in tones" :key="tone.text"><span class="swatch" :style="{ background: tone.colour }" />{{ tone.text }}</li>
+    <li v-for="toneMeaning in toneMeanings" :key="toneMeaning.text"><span class="swatch" :style="{ background: toneMeaning.colour }" />{{ toneMeaning.text }}</li>
     <li>
-      <svg class="mark" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,10.5 1,10.5" :fill="warning" stroke="#1a1a1a" /></svg>
+      <svg class="mark" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,10.5 1,10.5" :fill="warningColour" stroke="#1a1a1a" /></svg>
       Has warnings
     </li>
   </ul>

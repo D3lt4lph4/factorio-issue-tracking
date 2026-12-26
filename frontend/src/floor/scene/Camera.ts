@@ -55,9 +55,9 @@ interface Glide {
 interface CameraSetup {
   world: Container;
   element: HTMLElement;
-  onTap: (screen: Point, pointerType: string) => void;
+  onTap: (screenPoint: Point, pointerType: string) => void;
   /** A mouse moving with no button pressed, or null when it left or started dragging. */
-  onHover: (screen: Point | null) => void;
+  onHover: (screenPoint: Point | null) => void;
   /** Any press or wheel turn: the user is taking over the view. */
   onInteract: () => void;
 }
@@ -68,7 +68,7 @@ export class Camera {
   private dragged: boolean = false;
   private pinch: Pinch | null = null;
   private minScale: number = MIN_SCALE_BEFORE_FIRST_FLOOR;
-  private gliding: Glide | null = null;
+  private currentGlide: Glide | null = null;
   /** True while the view is as `fit` left it, so it can be fitted again when the view changes size. */
   fitted: boolean = false;
   private readonly listeners: [keyof HTMLElementEventMap, (event: never) => void][] = [];
@@ -108,20 +108,20 @@ export class Camera {
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
   }
 
-  screenToWorld(screen: Point): Point {
-    return { x: (screen.x - this.world.x) / this.scale, y: (screen.y - this.world.y) / this.scale };
+  screenToWorld(screenPoint: Point): Point {
+    return { x: (screenPoint.x - this.world.x) / this.scale, y: (screenPoint.y - this.world.y) / this.scale };
   }
 
-  worldToScreen(world: Point): Point {
-    return { x: world.x * this.scale + this.world.x, y: world.y * this.scale + this.world.y };
+  worldToScreen(worldPoint: Point): Point {
+    return { x: worldPoint.x * this.scale + this.world.x, y: worldPoint.y * this.scale + this.world.y };
   }
 
-  /** Zooms to `scale`, keeping the world point under `screen` where it is. */
-  private zoomAt(scale: number, screen: Point): void {
+  /** Zooms to `scale`, keeping the world point under `screenPoint` where it is. */
+  private zoomAt(scale: number, screenPoint: Point): void {
     const clampedScale: number = Math.min(MAX_SCALE, Math.max(this.minScale, scale));
-    const anchor: Point = this.screenToWorld(screen);
+    const anchor: Point = this.screenToWorld(screenPoint);
     this.world.scale.set(clampedScale);
-    this.world.position.set(screen.x - anchor.x * clampedScale, screen.y - anchor.y * clampedScale);
+    this.world.position.set(screenPoint.x - anchor.x * clampedScale, screenPoint.y - anchor.y * clampedScale);
   }
 
   private down(event: PointerEvent): void {
@@ -134,50 +134,50 @@ export class Camera {
       this.pressStart = this.local(event);
       this.dragged = false;
     } else if (this.pointers.size === PINCH_POINTER_COUNT) {
-      const [a, b]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
-      this.pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: this.scale };
+      const [firstPoint, secondPoint]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+      this.pinch = { distance: Math.hypot(firstPoint.x - secondPoint.x, firstPoint.y - secondPoint.y), scale: this.scale };
       this.dragged = true;
       this.fitted = false;
     }
   }
 
   private move(event: PointerEvent): void {
-    const previous: Point | undefined = this.pointers.get(event.pointerId);
-    if (!previous) {
+    const previousPoint: Point | undefined = this.pointers.get(event.pointerId);
+    if (!previousPoint) {
       if (event.pointerType === "mouse") {
         this.onHover(this.local(event));
       }
       return;
     }
-    const current: Point = this.local(event);
+    const currentPoint: Point = this.local(event);
     if (this.pointers.size >= PINCH_POINTER_COUNT && this.pinch) {
-      this.pinchTo(event.pointerId, { current, pinch: this.pinch });
+      this.pinchTo(event.pointerId, { currentPoint, pinch: this.pinch });
     } else {
-      this.dragTo(event.pointerId, { previous, current });
+      this.dragTo(event.pointerId, { previousPoint, currentPoint });
     }
   }
 
   /** Two fingers: the view follows their middle and zooms with their distance. */
-  private pinchTo(pointerId: number, { current, pinch }: { current: Point; pinch: Pinch }): void {
-    const before: [Point, Point] = [...this.pointers.values()] as [Point, Point];
-    const midBefore: Point = { x: (before[0].x + before[1].x) / 2, y: (before[0].y + before[1].y) / 2 };
-    this.pointers.set(pointerId, current);
-    const [a, b]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
-    const midAfter: Point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  private pinchTo(pointerId: number, { currentPoint, pinch }: { currentPoint: Point; pinch: Pinch }): void {
+    const pointsBefore: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+    const middlePointBefore: Point = { x: (pointsBefore[0].x + pointsBefore[1].x) / 2, y: (pointsBefore[0].y + pointsBefore[1].y) / 2 };
+    this.pointers.set(pointerId, currentPoint);
+    const [firstPoint, secondPoint]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+    const middlePointAfter: Point = { x: (firstPoint.x + secondPoint.x) / 2, y: (firstPoint.y + secondPoint.y) / 2 };
     this.fitted = false;
-    this.world.x += midAfter.x - midBefore.x;
-    this.world.y += midAfter.y - midBefore.y;
-    const distance: number = Math.hypot(a.x - b.x, a.y - b.y);
+    this.world.x += middlePointAfter.x - middlePointBefore.x;
+    this.world.y += middlePointAfter.y - middlePointBefore.y;
+    const distance: number = Math.hypot(firstPoint.x - secondPoint.x, firstPoint.y - secondPoint.y);
     if (pinch.distance > 0) {
-      this.zoomAt((pinch.scale * distance) / pinch.distance, midAfter);
+      this.zoomAt((pinch.scale * distance) / pinch.distance, middlePointAfter);
     }
   }
 
-  private dragTo(pointerId: number, { previous, current }: { previous: Point; current: Point }): void {
-    this.pointers.set(pointerId, current);
-    this.world.x += current.x - previous.x;
-    this.world.y += current.y - previous.y;
-    if (this.pressStart && Math.hypot(current.x - this.pressStart.x, current.y - this.pressStart.y) > TAP_SLOP_DISTANCE) {
+  private dragTo(pointerId: number, { previousPoint, currentPoint }: { previousPoint: Point; currentPoint: Point }): void {
+    this.pointers.set(pointerId, currentPoint);
+    this.world.x += currentPoint.x - previousPoint.x;
+    this.world.y += currentPoint.y - previousPoint.y;
+    if (this.pressStart && Math.hypot(currentPoint.x - this.pressStart.x, currentPoint.y - this.pressStart.y) > TAP_SLOP_DISTANCE) {
       this.dragged = true;
     }
   }
@@ -186,12 +186,12 @@ export class Camera {
     if (!this.pointers.has(event.pointerId)) {
       return;
     }
-    const wasOnly: boolean = this.pointers.size === 1;
+    const wasOnlyPointer: boolean = this.pointers.size === 1;
     this.pointers.delete(event.pointerId);
     if (this.pointers.size < PINCH_POINTER_COUNT) {
       this.pinch = null;
     }
-    if (wasOnly && completed && !this.dragged) {
+    if (wasOnlyPointer && completed && !this.dragged) {
       this.onTap(this.local(event), event.pointerType);
     }
     if (this.pointers.size === 0) {
@@ -220,12 +220,12 @@ export class Camera {
     };
     this.fitted = true;
     if (!glide) {
-      this.gliding = null;
+      this.currentGlide = null;
       this.show(toSight, viewSize);
       return;
     }
     const fromSight: Sight = { ...this.screenToWorld({ x: viewSize.width / 2, y: viewSize.height / 2 }), scale: this.scale };
-    this.gliding = { fromSight, toSight, viewSize, elapsedMs: 0 };
+    this.currentGlide = { fromSight, toSight, viewSize, elapsedMs: 0 };
   }
 
   private show({ x, y, scale }: Sight, viewSize: Size): void {
@@ -235,12 +235,12 @@ export class Camera {
 
   /** Moves a glide on by `deltaMs`: eased, the zoom by equal ratios. */
   advance(deltaMs: number): void {
-    if (!this.gliding) {
+    if (!this.currentGlide) {
       return;
     }
-    const { fromSight, toSight, viewSize }: Glide = this.gliding;
-    this.gliding.elapsedMs += deltaMs;
-    const share: number = Math.min(1, this.gliding.elapsedMs / GLIDE_MS);
+    const { fromSight, toSight, viewSize }: Glide = this.currentGlide;
+    this.currentGlide.elapsedMs += deltaMs;
+    const share: number = Math.min(1, this.currentGlide.elapsedMs / GLIDE_MS);
     const easedShare: number = cubicEasedShare(share);
     this.show(
       {
@@ -251,14 +251,14 @@ export class Camera {
       viewSize,
     );
     if (share === 1) {
-      this.gliding = null;
+      this.currentGlide = null;
     }
   }
 
   /** Ends a glide where it is: the view is then no longer a fitted one. */
   private stop(): void {
-    if (this.gliding) {
-      this.gliding = null;
+    if (this.currentGlide) {
+      this.currentGlide = null;
       this.fitted = false;
     }
   }

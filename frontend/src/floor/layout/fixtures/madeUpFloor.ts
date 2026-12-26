@@ -33,7 +33,7 @@ export interface MadeUpLine {
   /** Per step: its places, and how many work items are at it. */
   steps: { places: number; workItemCount: number }[];
   /** The line it feeds; it ends when absent. */
-  feeds?: string;
+  fedLineKey?: string;
   /** By an exit of each of these names, `FIRST_EXIT_WORK_ITEM_COUNT` work items left the line, then one more, then one more... */
   exitNames?: string[];
   storage?: { capacity: number | null; workItemCount: number };
@@ -61,7 +61,7 @@ export function factoryOf({ column }: MadeUpLine): Factory {
 }
 
 function lineOf(madeUpLine: MadeUpLine): Line {
-  const { key, steps, feeds, exitNames = [], storage, parkedWorkItemCounts = [], column, shipsBy = column ? Shipping.Train : Shipping.Rocket, group, byEmail }: MadeUpLine = madeUpLine;
+  const { key, steps, fedLineKey, exitNames = [], storage, parkedWorkItemCounts = [], column, shipsBy = column ? Shipping.Train : Shipping.Rocket, group, byEmail }: MadeUpLine = madeUpLine;
   return {
     key,
     name: `Line ${key}`,
@@ -74,7 +74,7 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     ships_by: shipsBy,
     group: group ?? null,
     parked: parkedWorkItemCounts.map((_: number, index: number) => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
-    destination: feeds ? { kind: LineDestinationKind.Feeds, line: feeds } : { kind: LineDestinationKind.EndsAt, state: `${key} done` },
+    destination: fedLineKey ? { kind: LineDestinationKind.Feeds, line: fedLineKey } : { kind: LineDestinationKind.EndsAt, state: `${key} done` },
   };
 }
 

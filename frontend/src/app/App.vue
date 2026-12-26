@@ -13,7 +13,7 @@ import { selectedFeature } from "../feature/selectedFeature";
 import type { WorkItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
 import FloorLegend from "../floor/FloorLegend.vue";
-import { filterName, openCounts } from "../floor/filteredCounts";
+import { filterName, openWorkItemCounts } from "../floor/filteredCounts";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
@@ -32,7 +32,7 @@ import TeamFilter from "../team/TeamFilter.vue";
 
 const workItemFilters: ComputedRef<WorkItemFilters> = computed(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
 
-const releasedCount: ComputedRef<number | null> = computed(() => {
+const releasedWorkItemCount: ComputedRef<number | null> = computed(() => {
   const featureProgress: FeatureProgress | undefined = loadedFloorSnapshot.value?.feature_progresses.find((candidate: FeatureProgress) => candidate.feature_id === selectedFeature.value);
   return featureProgress ? featureProgress.released_work_item_count : null;
 });
@@ -102,7 +102,7 @@ if (import.meta.env.DEV) {
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(openCounts(loadedFloorSnapshot, workItemFilters), filterName(loadedFloorSnapshot, loadedFloorConfiguration.clients, workItemFilters)) }}</p>
+      <p class="open-summary">{{ openSummary(openWorkItemCounts(loadedFloorSnapshot, workItemFilters), filterName(loadedFloorSnapshot, loadedFloorConfiguration.clients, workItemFilters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor
@@ -112,7 +112,7 @@ if (import.meta.env.DEV) {
         :floor-layout="loadedFloorLayout"
         :floor-selection="floorSelection"
         :work-item-filters="workItemFilters"
-        :released-count="releasedCount"
+        :released-work-item-count="releasedWorkItemCount"
         @select="select"
       />
       <StationPanel

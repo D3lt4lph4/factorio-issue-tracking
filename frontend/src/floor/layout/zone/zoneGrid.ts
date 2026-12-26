@@ -58,7 +58,7 @@ interface NeededZoneLength {
 }
 
 function laySpans(neededLengths: NeededZoneLength[], corridorLaneCounts: number[]): ZoneSpan[] {
-  const zoneNumbers: number[] = [...new Set(neededLengths.map(({ zoneNumber }: NeededZoneLength) => zoneNumber))].sort((one: number, other: number) => one - other);
+  const zoneNumbers: number[] = [...new Set(neededLengths.map(({ zoneNumber }: NeededZoneLength) => zoneNumber))].sort((zoneNumber: number, otherZoneNumber: number) => zoneNumber - otherZoneNumber);
   const zoneSpans: ZoneSpan[] = [];
   for (const zoneNumber of zoneNumbers) {
     const previousZoneSpan: ZoneSpan | undefined = zoneSpans.at(-1);

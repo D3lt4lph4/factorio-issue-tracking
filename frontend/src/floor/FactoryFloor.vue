@@ -8,7 +8,7 @@ import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { Shipping } from "../api/servedList/Shipping";
 import { errorMessage } from "../errorMessage";
 import { type WorkItemFilters, matchesFilters, type FilteredWorkItem } from "./dimming";
-import { loadedCount, matchedCount } from "./filteredCounts";
+import { matchedLoadingWorkItemCount, matchedWorkItemCount } from "./filteredCounts";
 import { FloorHitKind } from "./layout/FloorHitKind";
 import type { FloorLayout } from "./layout/floorLayout";
 import { type FloorHit, targetKey } from "./layout/hitTest";
@@ -26,7 +26,7 @@ interface FactoryFloorProps {
   floorSelection: FloorHit | null;
   workItemFilters: WorkItemFilters;
   /** Shown on the silo instead of its rocket: what the selected feature released. */
-  releasedCount: number | null;
+  releasedWorkItemCount: number | null;
 }
 const props: Readonly<FactoryFloorProps> = defineProps<FactoryFloorProps>();
 
@@ -53,47 +53,47 @@ function showLayout(floorLayoutToDraw: FloorLayout): void {
   const floorToDraw: FloorSnapshotWithLayout = { floorSnapshot: props.floorSnapshot, floorLayout: floorLayoutToDraw };
   const reloadPlan: ReloadPlan = drawnFloor
     ? reloadTravels(props.floorConfiguration, drawnFloor, floorToDraw)
-    : { travels: arrivalTravels(floorLayoutToDraw), appear: [], vanish: [] };
+    : { travels: arrivalTravels(floorLayoutToDraw), appearingWorkItemIds: [], vanishingWorkItemIds: [] };
   floorScene.show(floorLayoutToDraw, reloadPlan);
   drawnFloor = floorToDraw;
 }
 
 /** One thing of the floor that can be selected, with its name for a screen reader. */
 interface FloorTarget {
-  hit: FloorHit;
+  floorHit: FloorHit;
   key: string;
   name: string;
 }
 
 /** Everything that can be selected, for keyboard and screen reader access: storages, stations, silos, spilled items, parked tanks and ore patches. */
-const targets: ComputedRef<FloorTarget[]> = computed(() => [
+const floorTargets: ComputedRef<FloorTarget[]> = computed(() => [
   ...props.floorLayout.storages.map((storage: StorageLayout) => ({
-    hit: { kind: FloorHitKind.Storage, lineKey: storage.lineKey } as FloorHit,
+    floorHit: { kind: FloorHitKind.Storage, lineKey: storage.lineKey } as FloorHit,
     key: `${storage.lineKey}/storage`,
     name: `${storage.lineName} ${storage.storage.name}`,
   })),
   ...props.floorLayout.stations.map((station: StationLayout) => ({
-    hit: { kind: FloorHitKind.Station, lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
+    floorHit: { kind: FloorHitKind.Station, lineKey: station.lineKey, stepLabel: station.step.label, workItemId: null } as FloorHit,
     key: `${station.lineKey}/${station.step.label}`,
     name: `${station.lineName} ${station.step.name}`,
   })),
   ...props.floorLayout.silos.map((silo: SiloLayout) => ({
-    hit: { kind: FloorHitKind.Silo, lineKey: silo.lineKey } as FloorHit,
+    floorHit: { kind: FloorHitKind.Silo, lineKey: silo.lineKey } as FloorHit,
     key: `${silo.lineKey}/silo`,
     name: `${silo.lineKey} ${silo.vehicle === Shipping.Train ? "train platform" : "rocket silo"}`,
   })),
   ...props.floorLayout.spills.map((spill: SpillLayout) => ({
-    hit: { kind: FloorHitKind.Spill, lineKey: spill.lineKey } as FloorHit,
+    floorHit: { kind: FloorHitKind.Spill, lineKey: spill.lineKey } as FloorHit,
     key: `${spill.lineKey}/spill`,
     name: `${spill.lineName} spilled work items`,
   })),
   ...props.floorLayout.parkedTanks.map((parkedTank: ParkedTankLayout) => ({
-    hit: { kind: FloorHitKind.Parked, lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,
+    floorHit: { kind: FloorHitKind.Parked, lineKey: parkedTank.lineKey, label: parkedTank.label } as FloorHit,
     key: `${parkedTank.lineKey}/parked/${parkedTank.label}`,
     name: `${parkedTank.lineName} ${parkedTank.name}`,
   })),
   ...props.floorLayout.ores.map((ore: OreLayout) => ({
-    hit: { kind: FloorHitKind.Ore, name: ore.patch.name } as FloorHit,
+    floorHit: { kind: FloorHitKind.Ore, name: ore.patch.name } as FloorHit,
     key: `ore/${ore.patch.name}`,
     name: `Ore ${ore.patch.name}`,
   })),
@@ -110,8 +110,8 @@ function nextFrame(): Promise<void> {
 function applyFilters(): void {
   floorScene?.setDimming(
     (filteredWorkItem: FilteredWorkItem) => !matchesFilters(filteredWorkItem, props.workItemFilters),
-    (filteredWorkItems: FilteredWorkItem[]) => matchedCount(filteredWorkItems, props.workItemFilters),
-    (silo: Silo) => loadedCount(silo, props.workItemFilters),
+    (filteredWorkItems: FilteredWorkItem[]) => matchedWorkItemCount(filteredWorkItems, props.workItemFilters),
+    (silo: Silo) => matchedLoadingWorkItemCount(silo, props.workItemFilters),
   );
 }
 
@@ -127,7 +127,7 @@ onMounted(async () => {
   try {
     const createdFloorScene: FloorScene = await FloorScene.create({
       host: canvasHost.value,
-      onSelect: (hit: FloorHit | null) => emit("select", hit),
+      onSelect: (floorHit: FloorHit | null) => emit("select", floorHit),
       coveredTopHeight: () => (goToButtons.value ? goToButtons.value.offsetTop + goToButtons.value.offsetHeight : 0),
     });
     if (unmounted) {
@@ -142,7 +142,7 @@ onMounted(async () => {
   showLayout(props.floorLayout);
   floorScene.setSelection(props.floorSelection);
   applyFilters();
-  floorScene.setReleasedCount(props.releasedCount);
+  floorScene.setReleasedWorkItemCount(props.releasedWorkItemCount);
   if (import.meta.env.DEV) {
     // For the screenshot script: where stations are, moving the view, and what the scene is doing.
     const windowForScreenshots: WindowForScreenshots = window as unknown as WindowForScreenshots;
@@ -169,8 +169,8 @@ onBeforeUnmount(() => {
 watch(() => props.floorLayout, showLayout);
 watch(() => props.workItemFilters, applyFilters, { deep: true });
 watch(
-  () => props.releasedCount,
-  (count: number | null) => floorScene?.setReleasedCount(count),
+  () => props.releasedWorkItemCount,
+  (releasedWorkItemCount: number | null) => floorScene?.setReleasedWorkItemCount(releasedWorkItemCount),
 );
 watch(
   () => props.floorSelection,
@@ -201,9 +201,9 @@ watch(
       <button type="button" class="fit" @click="floorScene?.glideViewToWholeFloor()">Whole floor</button>
     </div>
     <ul class="station-list">
-      <li v-for="target in targets" :key="target.key">
-        <button type="button" :aria-pressed="sameTarget(floorSelection, target.hit)" @click="emit('select', target.hit)">
-          {{ target.name }}
+      <li v-for="floorTarget in floorTargets" :key="floorTarget.key">
+        <button type="button" :aria-pressed="sameTarget(floorSelection, floorTarget.floorHit)" @click="emit('select', floorTarget.floorHit)">
+          {{ floorTarget.name }}
         </button>
       </li>
     </ul>

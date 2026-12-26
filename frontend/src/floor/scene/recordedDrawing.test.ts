@@ -43,7 +43,7 @@ function layoutOf({ floorConfiguration, floorSnapshot }: FloorConfigurationWithS
 }
 
 function planOf(travels: Travel[]): ReloadPlan {
-  return { travels, appear: [], vanish: [] };
+  return { travels, appearingWorkItemIds: [], vanishingWorkItemIds: [] };
 }
 
 function shownDifference(drawnLine: string, recordedLine: string): string {
@@ -254,7 +254,7 @@ describe("the drawn floor against its recorded drawings", () => {
   it.each(["support", "contracts"])("shows on the only silo, of the line %s, what a feature released as recorded", async (lineKey: string) => {
     const scene: SceneWithoutRenderer = await openedScene(layoutOf(withOnlyLine(lineKey, threeFactories)));
     const FEATURE_RELEASED_WORK_ITEM_COUNT: number = 7;
-    const changes: string[] = changesMadeBy(scene, () => scene.floorScene.setReleasedCount(FEATURE_RELEASED_WORK_ITEM_COUNT));
+    const changes: string[] = changesMadeBy(scene, () => scene.floorScene.setReleasedWorkItemCount(FEATURE_RELEASED_WORK_ITEM_COUNT));
     expectAsRecorded(`releasedOfFeature/${lineKey}`, changes);
   });
 

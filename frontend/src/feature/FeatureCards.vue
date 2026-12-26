@@ -29,7 +29,7 @@ interface FeatureCard {
   id: number;
   title: string;
   link: string | null;
-  progress: string;
+  progressText: string;
   releasedPercentage: number;
   stateWords: string;
   stuck: boolean;
@@ -37,7 +37,7 @@ interface FeatureCard {
   empty: boolean;
 }
 
-const cards: ComputedRef<FeatureCard[]> = computed(() =>
+const featureCards: ComputedRef<FeatureCard[]> = computed(() =>
   props.featureProgresses.map((featureProgress: FeatureProgress) => {
     const workItemCount: number = featureProgress.released_work_item_count + featureProgress.open_work_item_count;
     const stuckStepName: string | null = featureProgress.stuck_at ? stepName(featureProgress.stuck_at.line_key, featureProgress.stuck_at.step_label) : null;
@@ -45,7 +45,7 @@ const cards: ComputedRef<FeatureCard[]> = computed(() =>
       id: featureProgress.feature_id,
       title: featureProgress.title,
       link: featureLink(featureProgress.web_url),
-      progress: cardProgress(featureProgress),
+      progressText: cardProgress(featureProgress),
       releasedPercentage: workItemCount === 0 ? 0 : (featureProgress.released_work_item_count / workItemCount) * 100,
       stateWords: featureStateWords(featureProgress, stuckStepName),
       stuck: featureProgress.stuck_at !== null,
@@ -57,7 +57,7 @@ const cards: ComputedRef<FeatureCard[]> = computed(() =>
 
 <template>
   <div class="cards">
-    <div v-for="card in cards" :key="card.id" class="card" :class="{ selected: selectedFeature === card.id }">
+    <div v-for="card in featureCards" :key="card.id" class="card" :class="{ selected: selectedFeature === card.id }">
       <button type="button" class="select" :aria-pressed="selectedFeature === card.id" @click="toggleFeature(card.id)">
         <span class="top">
           <span class="title">{{ card.title }}</span>
@@ -66,7 +66,7 @@ const cards: ComputedRef<FeatureCard[]> = computed(() =>
           </span>
         </span>
         <span class="bar"><span class="fill" :style="{ width: `${card.releasedPercentage}%` }" /></span>
-        <span class="progress">{{ card.progress }}</span>
+        <span class="progress">{{ card.progressText }}</span>
       </button>
       <a
         v-if="card.link"

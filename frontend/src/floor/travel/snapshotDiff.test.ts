@@ -29,7 +29,7 @@ const NEW_WORK_ITEM_ID: number = 1;
 
 describe("snapshotDiff", () => {
   it("finds nothing between two equal snapshots", () => {
-    expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, copy())).toEqual({ workItemMoves: [], vanished: [] });
+    expect(snapshotDiff(floorConfiguration, baseFloorSnapshot, copy())).toEqual({ workItemMoves: [], vanishedWorkItemIds: [] });
   });
 
   it("reports a work item now at another station, across lines too", () => {
@@ -72,7 +72,7 @@ describe("snapshotDiff", () => {
     });
 
     it("does not move the one put back in the storage, which vanishes from its station", () => {
-      expect(snapshotDiffOfReload.vanished).toEqual([returnedFloorWorkItem.work_item_id]);
+      expect(snapshotDiffOfReload.vanishedWorkItemIds).toEqual([returnedFloorWorkItem.work_item_id]);
     });
   });
 
@@ -108,7 +108,7 @@ describe("snapshotDiff", () => {
     });
 
     it("lets the other one vanish, as no chest counts it", () => {
-      expect(snapshotDiffOfReload.vanished).toEqual([floorWorkItemFromDraft.work_item_id]);
+      expect(snapshotDiffOfReload.vanishedWorkItemIds).toEqual([floorWorkItemFromDraft.work_item_id]);
     });
   });
 });

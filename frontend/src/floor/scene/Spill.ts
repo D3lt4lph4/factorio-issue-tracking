@@ -51,7 +51,7 @@ export class Spill extends Container {
   private readonly ground: Graphics = new Graphics();
   private readonly countText: Text;
   private readonly ofText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
   layout!: SpillLayout;
@@ -83,15 +83,15 @@ export class Spill extends Container {
   }
 
   /** How many of the items match the active filters; null when no filter is on, and the count is the total. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
   private writeCount(): void {
-    const total: number = this.layout.workItems.length;
-    this.countText.text = String(this.matchedCount ?? total);
-    this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
+    const totalWorkItemCount: number = this.layout.workItems.length;
+    this.countText.text = String(this.matchedWorkItemCount ?? totalWorkItemCount);
+    this.ofText.text = this.matchedWorkItemCount === null ? "" : `of ${totalWorkItemCount}`;
     this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);
   }
 

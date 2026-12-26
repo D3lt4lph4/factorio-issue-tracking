@@ -34,8 +34,8 @@ const OUTLINE_CORNER_RADIUS: number = 12;
 /** From the shell of the parked tank towards its line. */
 function drawPipe(g: Graphics, { pipe, width, height }: { pipe: PipeSide; width: number; height: number }): void {
   const reach: number = PARKED_PIPE_LENGTH * TILE + PIPE_OVERLAP_ON_STORAGE_LENGTH;
-  const across: boolean = pipe === PipeSide.Left || pipe === PipeSide.Right;
-  const pipeRect: Rect = across
+  const isPipeLevel: boolean = pipe === PipeSide.Left || pipe === PipeSide.Right;
+  const pipeRect: Rect = isPipeLevel
     ? { x: pipe === PipeSide.Left ? -reach : width - PIPE_OVERLAP_ON_TANK_LENGTH, y: (height - PIPE_WIDTH) / 2, w: reach + PIPE_OVERLAP_ON_TANK_LENGTH, h: PIPE_WIDTH }
     : { x: (width - PIPE_WIDTH) / 2, y: pipe === PipeSide.Top ? -reach : height - PIPE_OVERLAP_ON_TANK_LENGTH, w: PIPE_WIDTH, h: reach + PIPE_OVERLAP_ON_TANK_LENGTH };
   g.rect(pipeRect.x, pipeRect.y, pipeRect.w, pipeRect.h).fill(parkedColour.pipe).stroke({ width: PIPE_EDGE_THICKNESS, color: parkedColour.pipeDark });
@@ -70,7 +70,7 @@ export class ParkedTank extends Container {
   private readonly body: Graphics = new Graphics();
   private readonly countText: Text;
   private readonly ofText: Text;
-  private matchedCount: number | null = null;
+  private matchedWorkItemCount: number | null = null;
   private readonly outline: Graphics = new Graphics();
   private readonly hoverOutline: Graphics = new Graphics();
   layout!: ParkedTankLayout;
@@ -104,15 +104,15 @@ export class ParkedTank extends Container {
   }
 
   /** How many of the items match the active filters; null when no filter is on, and the count is the total. */
-  setMatched(matchedCount: number | null): void {
-    this.matchedCount = matchedCount;
+  setMatchedWorkItemCount(matchedWorkItemCount: number | null): void {
+    this.matchedWorkItemCount = matchedWorkItemCount;
     this.writeCount();
   }
 
   private writeCount(): void {
-    const total: number = this.layout.workItems.length;
-    this.countText.text = String(this.matchedCount ?? total);
-    this.ofText.text = this.matchedCount === null ? "" : `of ${total}`;
+    const totalWorkItemCount: number = this.layout.workItems.length;
+    this.countText.text = String(this.matchedWorkItemCount ?? totalWorkItemCount);
+    this.ofText.text = this.matchedWorkItemCount === null ? "" : `of ${totalWorkItemCount}`;
     this.ofText.position.set(this.countText.x, this.countText.y + OF_TOTAL_BESIDE_LINE_OFFSET_Y);
   }
 

@@ -8,7 +8,7 @@ function strayWorkItem(id: number, project: string): StrayWorkItem {
 }
 
 const idsByProject = (strayWorkItems: StrayWorkItem[]): (string | number[])[][] =>
-  workItemsByProject(strayWorkItems).map((group: ProjectWorkItems) => [group.project, group.strayWorkItems.map((strayWorkItem: StrayWorkItem) => strayWorkItem.work_item_id)]);
+  workItemsByProject(strayWorkItems).map((group: ProjectWorkItems) => [group.projectPath, group.strayWorkItems.map((strayWorkItem: StrayWorkItem) => strayWorkItem.work_item_id)]);
 
 describe("the work items of an ore patch under their project", () => {
   it("puts the project holding the most work items first, then by path", () => {

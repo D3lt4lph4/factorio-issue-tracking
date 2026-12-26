@@ -13,8 +13,8 @@ function strayWorkItem(id: number, featureIds: number[]): StrayWorkItem {
 
 describe("cardProgress", () => {
   it("gives the open work items of the feature, then the released ones out of all", () => {
-    const feature: FeatureProgress = { feature_id: FEATURE_ID, title: "Billing", web_url: null, released_work_item_count: 3, open_work_item_count: 9, not_started_work_item_count: 2, stuck_at: null };
-    expect(cardProgress(feature)).toBe("9 open · 3 of 12 released");
+    const featureProgress: FeatureProgress = { feature_id: FEATURE_ID, title: "Billing", web_url: null, released_work_item_count: 3, open_work_item_count: 9, not_started_work_item_count: 2, stuck_at: null };
+    expect(cardProgress(featureProgress)).toBe("9 open · 3 of 12 released");
   });
 });
 
