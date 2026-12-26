@@ -20,7 +20,7 @@ export function workItemsByProject<ProjectWorkItem extends StrayWorkItem>(strayW
     }
   }
   return [...strayWorkItemsByProject]
-    .map(([projectPath, strayWorkItemsOfProject]: [string, ProjectWorkItem[]]) => ({ projectPath, strayWorkItems: strayWorkItemsOfProject }))
+    .map(([projectPath, strayWorkItemsOfProject]: [string, ProjectWorkItem[]]): ProjectWorkItems<ProjectWorkItem> => ({ projectPath, strayWorkItems: strayWorkItemsOfProject }))
     .sort(mostWorkItemsFirstThenByPath);
 }
 

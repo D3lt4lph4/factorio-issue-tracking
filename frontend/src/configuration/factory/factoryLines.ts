@@ -15,16 +15,16 @@ export function standsInFactory(writtenLine: WrittenLine, factoryName: string): 
 
 /** The lines of a factory in the order written. */
 export function factoryLines(writtenFloorConfiguration: WrittenFloorConfiguration, factoryName: string): KeyedLine[] {
-  return keyedLines(writtenFloorConfiguration).filter(({ writtenLine }: KeyedLine) => standsInFactory(writtenLine, factoryName));
+  return keyedLines(writtenFloorConfiguration).filter(({ writtenLine }: KeyedLine): boolean => standsInFactory(writtenLine, factoryName));
 }
 
 /** The lines that name no factory, or one that is not listed. */
 export function linesWithoutFactory(writtenFloorConfiguration: WrittenFloorConfiguration): KeyedLine[] {
   return keyedLines(writtenFloorConfiguration).filter(
-    ({ writtenLine }: KeyedLine) => !writtenFloorConfiguration.factories.some((writtenFactory: WrittenFactory) => standsInFactory(writtenLine, writtenFactory.name)),
+    ({ writtenLine }: KeyedLine): boolean => !writtenFloorConfiguration.factories.some((writtenFactory: WrittenFactory): boolean => standsInFactory(writtenLine, writtenFactory.name)),
   );
 }
 
 export function keyedLines(writtenFloorConfiguration: WrittenFloorConfiguration): KeyedLine[] {
-  return Object.entries(writtenFloorConfiguration.lines).map(([lineKey, writtenLine]: [string, WrittenLine]) => ({ lineKey, writtenLine }));
+  return Object.entries(writtenFloorConfiguration.lines).map(([lineKey, writtenLine]: [string, WrittenLine]): KeyedLine => ({ lineKey, writtenLine }));
 }

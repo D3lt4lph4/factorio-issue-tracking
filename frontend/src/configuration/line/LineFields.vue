@@ -32,9 +32,9 @@ interface LineFieldsProps {
 }
 const props: Readonly<LineFieldsProps> = defineProps<LineFieldsProps>();
 
-const linePlace: ComputedRef<string[]> = computed(() => ["lines", props.lineKey]);
-const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed(() => props.writtenFloorConfiguration.factories.map(({ name }: WrittenFactory) => ({ writtenValue: name.trim(), label: name })));
-const otherLineKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.lines).filter((lineKey: string) => lineKey !== props.lineKey));
+const linePlace: ComputedRef<string[]> = computed((): string[] => ["lines", props.lineKey]);
+const factoryFieldChoices: ComputedRef<FieldChoice[]> = computed((): FieldChoice[] => props.writtenFloorConfiguration.factories.map(({ name }: WrittenFactory): FieldChoice => ({ writtenValue: name.trim(), label: name })));
+const otherLineKeys: ComputedRef<string[]> = computed((): string[] => Object.keys(props.writtenFloorConfiguration.lines).filter((lineKey: string): boolean => lineKey !== props.lineKey));
 
 function renameLine(newKey: string): void {
   openedLineKeys.value.add(newKey);

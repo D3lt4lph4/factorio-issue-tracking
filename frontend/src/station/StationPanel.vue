@@ -43,7 +43,7 @@ function daysText(dayCount: number): string {
   return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed(() => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress) => [featureProgress.feature_id, featureProgress.title])));
+const featureTitles: ComputedRef<Map<number, string>> = computed((): Map<number, string> => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress): [number, string] => [featureProgress.feature_id, featureProgress.title])));
 
 /** The storage of the line for its first station; null for the others, and for a line without storage. */
 function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
@@ -73,24 +73,24 @@ interface StationDescription {
   hiddenWorkItemCount: number;
 }
 
-const stationDescription: ComputedRef<StationDescription | null> = computed(() => {
+const stationDescription: ComputedRef<StationDescription | null> = computed((): StationDescription | null => {
   const line: Line | undefined = configuredLine(props.floorConfiguration, props.stationSelection.lineKey);
-  const step: Step | undefined = line?.steps.find((candidate: Step) => candidate.label === props.stationSelection.stepLabel);
+  const step: Step | undefined = line?.steps.find((candidate: Step): boolean => candidate.label === props.stationSelection.stepLabel);
   const stationFloor: StationFloor | undefined = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
-    (candidate: StationFloor) => candidate.step_label === props.stationSelection.stepLabel,
+    (candidate: StationFloor): boolean => candidate.step_label === props.stationSelection.stepLabel,
   );
   if (!line || !step || !stationFloor) {
     return null;
   }
   const listedWorkItems: ListedFloorWorkItem[] = stationFloor.floor_work_items
-    .filter((floorWorkItem: FloorWorkItem) => matchesFilters(floorWorkItem, props.workItemFilters))
-    .map((floorWorkItem: FloorWorkItem) => ({
+    .filter((floorWorkItem: FloorWorkItem): boolean => matchesFilters(floorWorkItem, props.workItemFilters))
+    .map((floorWorkItem: FloorWorkItem): ListedFloorWorkItem => ({
       workItem: floorWorkItem,
       assigneesText: floorWorkItem.assignees.length > 0 ? floorWorkItem.assignees.join(", ") : "Unassigned",
       workItemPlaceText: floorWorkItem.work_item_place === WorkItemPlace.InWork ? "In work" : "Waiting",
       ageText: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
       deadlineStatusText: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
-      featureTitles: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: number) => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      featureTitles: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: number): string => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: floorWorkItem.work_item_warnings.map(warningWords),
     }));
   return {
@@ -109,8 +109,8 @@ const stationDescription: ComputedRef<StationDescription | null> = computed(() =
 
 const list: Ref<HTMLElement | null> = ref(null);
 watch(
-  () => props.stationSelection.workItemId,
-  async (id: number | null) => {
+  (): number | null => props.stationSelection.workItemId,
+  async (id: number | null): Promise<void> => {
     if (id === null) {
       return;
     }

@@ -17,8 +17,8 @@ const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as Floor
 const floorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
 
 function explanationOf({ lineKey, stepLabel }: { lineKey: string; stepLabel: string }): string {
-  const step: Step = floorConfiguration.lines.find((line: Line) => line.key === lineKey)!.steps.find((each: Step) => each.label === stepLabel)!;
-  const stationFloor: StationFloor = floorSnapshot.line_floors.find((line: LineFloor) => line.key === lineKey)!.station_floors.find((each: StationFloor) => each.step_label === stepLabel)!;
+  const step: Step = floorConfiguration.lines.find((line: Line): boolean => line.key === lineKey)!.steps.find((each: Step): boolean => each.label === stepLabel)!;
+  const stationFloor: StationFloor = floorSnapshot.line_floors.find((line: LineFloor): boolean => line.key === lineKey)!.station_floors.find((each: StationFloor): boolean => each.step_label === stepLabel)!;
   return stationExplanation(floorConfiguration, { lineKey, step, stationFloor });
 }
 
@@ -29,31 +29,31 @@ function emptyStationFloor(step: Step, stationState: StationState): StationFloor
 }
 
 function secondStepOf(lineKey: string): Step {
-  return floorConfiguration.lines.find((line: Line) => line.key === lineKey)!.steps[1]!;
+  return floorConfiguration.lines.find((line: Line): boolean => line.key === lineKey)!.steps[1]!;
 }
 
-describe("stationExplanation", () => {
-  it("explains a bottleneck by its places against those waiting", () => {
+describe("stationExplanation", (): void => {
+  it("explains a bottleneck by its places against those waiting", (): void => {
     expect(explanationOf({ lineKey: "development", stepLabel: "dev::review" })).toBe(
       "It takes 2 at a time and 5 more are waiting. Everything before it backs up.",
     );
   });
 
-  it("names the full station a blocked one feeds", () => {
+  it("names the full station a blocked one feeds", (): void => {
     expect(explanationOf({ lineKey: "development", stepLabel: "dev::doing" })).toBe("Work finished here has nowhere to go: Review is full.");
   });
 
-  it("names the line of the full station when it is another line", () => {
+  it("names the line of the full station when it is another line", (): void => {
     const step: Step = secondStepOf("bugs");
     const blockedStationFloor: StationFloor = emptyStationFloor(step, StationState.Blocked);
     expect(stationExplanation(floorConfiguration, { lineKey: "bugs", step, stationFloor: blockedStationFloor })).toBe("Work finished here has nowhere to go: Doing in Development is full.");
   });
 
-  it("points upstream for a starved station", () => {
+  it("points upstream for a starved station", (): void => {
     expect(explanationOf({ lineKey: "bugs", stepLabel: "bug::triage" })).toBe("Nothing is coming in. Look upstream for what holds the work back.");
   });
 
-  it("points to the storage for an idle station", () => {
+  it("points to the storage for an idle station", (): void => {
     const step: Step = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!.steps[0]!;
     const idleStationFloor: StationFloor = emptyStationFloor(step, StationState.Idle);
     const storageFloor: StorageFloor = floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]!.storage_floor!;
@@ -62,35 +62,35 @@ describe("stationExplanation", () => {
     );
   });
 
-  it("counts the places in use of a running station and those waiting on its belt", () => {
+  it("counts the places in use of a running station and those waiting on its belt", (): void => {
     expect(explanationOf({ lineKey: "technical", stepLabel: "technical::validation" })).toBe("2 of 2 places in use, 1 waiting on the belt.");
   });
 
-  it("says of a running station that nothing waits when its belt is empty", () => {
+  it("says of a running station that nothing waits when its belt is empty", (): void => {
     expect(explanationOf({ lineKey: "functional", stepLabel: "functional::validation" })).toBe("1 of 2 places in use, nothing waiting on the belt.");
   });
 });
 
-describe("nextStep", () => {
-  it("goes to the next step of the line", () => {
+describe("nextStep", (): void => {
+  it("goes to the next step of the line", (): void => {
     expect(nextStep(floorConfiguration, { lineKey: "development", stepLabel: "dev::doing" })?.step.label).toBe("dev::review");
   });
 
-  it("goes from the last step of a line to the line it feeds", () => {
+  it("goes from the last step of a line to the line it feeds", (): void => {
     expect(nextStep(floorConfiguration, { lineKey: "bugs", stepLabel: "bug::analysis" })).toMatchObject({ lineName: "Development", sameLine: false });
   });
 
-  it("goes nowhere from the last step of a line that ends", () => {
+  it("goes nowhere from the last step of a line that ends", (): void => {
     expect(nextStep(floorConfiguration, { lineKey: "development", stepLabel: "dev::release" })).toBeNull();
   });
 });
 
-describe("lackingWords", () => {
-  it("names both when the step requires a merge request and a reviewer", () => {
+describe("lackingWords", (): void => {
+  it("names both when the step requires a merge request and a reviewer", (): void => {
     expect(lackingWords(secondStepOf("development"))).toBe("lack a merge request or reviewer");
   });
 
-  it("names the reviewer alone when the step requires only that", () => {
+  it("names the reviewer alone when the step requires only that", (): void => {
     expect(lackingWords({ ...secondStepOf("development"), requires: [StepRequirement.Reviewer] })).toBe("lack a reviewer");
   });
 });

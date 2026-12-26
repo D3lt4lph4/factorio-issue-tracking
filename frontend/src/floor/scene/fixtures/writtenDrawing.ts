@@ -53,8 +53,8 @@ function writtenInstruction(instruction: GraphicsInstruction): string {
     const { width, cap, join, alignment, miterLimit }: ConvertedStrokeStyle = instruction.data.style;
     styleWords.push(`width ${writtenNumber(width)}`, `cap ${cap}`, `join ${join}`, `alignment ${alignment}`, `miter ${miterLimit}`);
   }
-  const shapes: string[] = path.instructions.map(({ action, data: shapeArguments }: PathInstruction) =>
-    [action, ...(shapeArguments as unknown[]).filter((argument: unknown) => !isLeftOut(argument)).map(writtenArgument)].join(" "),
+  const shapes: string[] = path.instructions.map(({ action, data: shapeArguments }: PathInstruction): string =>
+    [action, ...(shapeArguments as unknown[]).filter((argument: unknown): boolean => !isLeftOut(argument)).map(writtenArgument)].join(" "),
   );
   return `  ${styleWords.join(" ")}: ${shapes.join(", ")}`;
 }
@@ -125,7 +125,7 @@ export function writtenDrawing(root: Container): WrittenDrawing {
   const paragraphs: WrittenDrawing = new Map();
   const write = (displayObject: Container, treePlace: string): void => {
     paragraphs.set(treePlace, writtenDisplayObject(displayObject, treePlace));
-    displayObject.children.forEach((child: ContainerChild, index: number) => write(child, `${treePlace}/${index}`));
+    displayObject.children.forEach((child: ContainerChild, index: number): void => write(child, `${treePlace}/${index}`));
   };
   write(root, "0");
   return paragraphs;
@@ -133,7 +133,7 @@ export function writtenDrawing(root: Container): WrittenDrawing {
 
 /** The paragraphs of `next` that are not the same in `previous`, and the places in the tree that are empty in `next`. */
 export function drawingChanges(previous: WrittenDrawing, next: WrittenDrawing): string[] {
-  const changedParagraphs: string[] = [...next].filter(([treePlace, paragraph]: [string, string]) => previous.get(treePlace) !== paragraph).map(([, paragraph]: [string, string]) => paragraph);
-  const emptiedPlaces: string[] = [...previous.keys()].filter((treePlace: string) => !next.has(treePlace)).map((treePlace: string) => `${treePlace} gone`);
+  const changedParagraphs: string[] = [...next].filter(([treePlace, paragraph]: [string, string]): boolean => previous.get(treePlace) !== paragraph).map(([, paragraph]: [string, string]): string => paragraph);
+  const emptiedPlaces: string[] = [...previous.keys()].filter((treePlace: string): boolean => !next.has(treePlace)).map((treePlace: string): string => `${treePlace} gone`);
   return [...changedParagraphs, ...emptiedPlaces];
 }

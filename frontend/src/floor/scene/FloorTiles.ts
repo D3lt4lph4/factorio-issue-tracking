@@ -112,7 +112,7 @@ function plateTexture(renderer: Renderer): Texture {
 /** The painted ground of each row, with a dashed safety line inside its top and bottom edges. */
 function drawRowBays(g: Graphics, floorLayout: FloorLayout): void {
   for (const row of floorLayout.rows) {
-    const hasSilo: boolean = floorLayout.silos.some((silo: SiloLayout) => silo.lineKey === row.lineKey);
+    const hasSilo: boolean = floorLayout.silos.some((silo: SiloLayout): boolean => silo.lineKey === row.lineKey);
     const left: number = (row.startX - BAY_REACH_BEYOND_ROW_ENDS) * TILE;
     const right: number = (row.endX + (hasSilo ? SILO_SIZE : 0) + BAY_REACH_BEYOND_ROW_ENDS) * TILE;
     const top: number = (row.y - ROW_ABOVE + BAY_GAP_BELOW_ROW_TOP) * TILE;

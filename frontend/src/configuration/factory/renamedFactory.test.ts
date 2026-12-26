@@ -4,18 +4,18 @@ import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { factoryLines, type KeyedLine } from "./factoryLines";
 import { withRenamedFactory } from "./renamedFactory";
 
-describe("renaming a factory", () => {
+describe("renaming a factory", (): void => {
   const writtenFloorConfiguration: WrittenFloorConfiguration = withRenamedFactory(twoFactoryConfiguration(), { factoryIndex: 0, newName: "Workshop" });
 
-  it("keeps its lines in it", () => {
-    expect(factoryLines(writtenFloorConfiguration, "Workshop").map(({ lineKey }: KeyedLine) => lineKey)).toEqual(["bugs", "development"]);
+  it("keeps its lines in it", (): void => {
+    expect(factoryLines(writtenFloorConfiguration, "Workshop").map(({ lineKey }: KeyedLine): string => lineKey)).toEqual(["bugs", "development"]);
   });
 
-  it("keeps the ore in it", () => {
+  it("keeps the ore in it", (): void => {
     expect(writtenFloorConfiguration.ore).toEqual({ factory: "Workshop" });
   });
 
-  it("leaves the lines of the other factory where they are", () => {
+  it("leaves the lines of the other factory where they are", (): void => {
     expect(writtenFloorConfiguration.lines.support!.factory).toBe("Clients");
   });
 });

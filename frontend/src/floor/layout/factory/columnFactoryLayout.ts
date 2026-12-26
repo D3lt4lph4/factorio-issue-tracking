@@ -79,7 +79,7 @@ export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, t
   const { factoryKey, zone, columnFlow, columnLinesWithFloor }: FormedColumnFactory = formedColumnFactory;
   const flow: Flow = lineFlowOf(columnFlow);
   const standingGroups: StandingGroup[] = standGroups(columnLinesWithFloor);
-  const siloDistance: number = Math.max(...columnLinesWithFloor.map((columnLine: LineWithFloor) => shortestSiloDistance(columnLine, flow)));
+  const siloDistance: number = Math.max(...columnLinesWithFloor.map((columnLine: LineWithFloor): number => shortestSiloDistance(columnLine, flow)));
   const stationTracksHeight: number = RAIL_WIDTH + TRACK_PITCH * Math.max(0, trackCount - 1);
   const levelsOf: (siloDistance: number, stationTracksHeight: number) => ColumnFactoryLevels = columnFlow === FactoryFlow.Down ? levelsFlowingDown : levelsFlowingUp;
   const columnFactoryLevels: ColumnFactoryLevels = levelsOf(siloDistance, stationTracksHeight);
@@ -103,9 +103,9 @@ export function measureColumnFactory(formedColumnFactory: FormedColumnFactory, t
 /** One per column shipping by train, left to right, in the middle of its platform: a train passes the silos of the others by. */
 function wagonStopsOf(standingGroups: StandingGroup[]): WagonStop[] {
   return standingGroups
-    .flatMap(({ standingColumns }: StandingGroup) => standingColumns)
-    .filter(({ lineWithFloor }: StandingColumn) => lineWithFloor.line.ships_by === Shipping.Train)
-    .map(({ lineWithFloor, centreX }: StandingColumn) => ({ centreX, loadedWorkItemCount: loadedWorkItemCount(lineWithFloor.silo) }));
+    .flatMap(({ standingColumns }: StandingGroup): StandingColumn[] => standingColumns)
+    .filter(({ lineWithFloor }: StandingColumn): boolean => lineWithFloor.line.ships_by === Shipping.Train)
+    .map(({ lineWithFloor, centreX }: StandingColumn): WagonStop => ({ centreX, loadedWorkItemCount: loadedWorkItemCount(lineWithFloor.silo) }));
 }
 
 function lineFlowOf(columnFlow: ColumnFlow): Flow {
@@ -205,9 +205,9 @@ export interface ColumnFactoryContentLayout {
 export function layColumnFactory(measuredColumnFactory: MeasuredColumnFactory, factoryTopLeftPoint: Point): ColumnFactoryContentLayout {
   const { formedColumnFactory, standingGroups, siloDistance, columnFactoryLevels }: MeasuredColumnFactory = measuredColumnFactory;
   const flow: Flow = lineFlowOf(formedColumnFactory.columnFlow);
-  const standingColumns: StandingColumn[] = standingGroups.flatMap((standingGroup: StandingGroup) => standingGroup.standingColumns);
+  const standingColumns: StandingColumn[] = standingGroups.flatMap((standingGroup: StandingGroup): StandingColumn[] => standingGroup.standingColumns);
   return {
-    lineLayouts: standingColumns.map(({ lineWithFloor, centreX, leftX }: StandingColumn) =>
+    lineLayouts: standingColumns.map(({ lineWithFloor, centreX, leftX }: StandingColumn): LineLayout =>
       layLine({
         lineWithFloor,
         lineAxis: { flow, centreLine: factoryTopLeftPoint.x + centreX, startPosition: factoryTopLeftPoint.y + columnFactoryLevels.columnsStartY },

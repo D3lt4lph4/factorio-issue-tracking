@@ -13,37 +13,37 @@ function siloWithRockets(loadingRocket: Rocket | null, launchedRockets: Rocket[]
   return { loading_rocket: loadingRocket, loading_rocket_work_items: [], launched_rockets: launchedRockets, closed_work_item_count: RELEASED_WORK_ITEM_COUNT };
 }
 
-describe("rocketName", () => {
-  it("is the title of the iteration when it has one", () => {
+describe("rocketName", (): void => {
+  it("is the title of the iteration when it has one", (): void => {
     expect(rocketName({ ...decemberRocket, title: "Sprint 12" })).toBe("Sprint 12");
   });
 
-  it("names an iteration without a title by its end date", () => {
+  it("names an iteration without a title by its end date", (): void => {
     expect(rocketName(decemberRocket)).toBe("Sprint to 19 Dec");
     expect(rocketName({ ...decemberRocket, due_date: "2027-01-16" })).toBe("Sprint to 16 Jan");
   });
 });
 
-describe("siloHeadline", () => {
-  it("says how many work items the rocket being loaded carries", () => {
+describe("siloHeadline", (): void => {
+  it("says how many work items the rocket being loaded carries", (): void => {
     expect(siloHeadline(siloWithRockets(decemberRocket, [octoberRocket]), RELEASED_WORK_ITEM_COUNT)).toBe(`Sprint to 19 Dec: ${decemberRocket.work_item_count} loaded`);
   });
 
-  it("says the total released when there is no rocket", () => {
+  it("says the total released when there is no rocket", (): void => {
     expect(siloHeadline(siloWithRockets(null, []), RELEASED_WORK_ITEM_COUNT)).toBe(`${RELEASED_WORK_ITEM_COUNT} released`);
   });
 });
 
-describe("launchLines", () => {
-  it("gives one line per launched rocket, in the order of the silo", () => {
+describe("launchLines", (): void => {
+  it("gives one line per launched rocket, in the order of the silo", (): void => {
     expect(launchLines(siloWithRockets(decemberRocket, [octoberRocket, septemberRocket]))).toEqual(["Launched 21 Nov: 141", "Launched 24 Oct: 94"]);
   });
 
-  it("uses the title of a launched iteration that has one", () => {
+  it("uses the title of a launched iteration that has one", (): void => {
     expect(launchLines(siloWithRockets(null, [{ ...octoberRocket, title: "Sprint 11" }]))).toEqual(["Sprint 11: 141"]);
   });
 
-  it("is empty when nothing was launched", () => {
+  it("is empty when nothing was launched", (): void => {
     expect(launchLines(siloWithRockets(decemberRocket, []))).toEqual([]);
   });
 });

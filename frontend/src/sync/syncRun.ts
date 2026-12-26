@@ -37,7 +37,7 @@ function followRun(onSucceeded: () => void): void {
   if (pollTimer !== null || latestSyncRun.value?.state !== SyncRunState.Running) {
     return;
   }
-  pollTimer = setTimeout(async () => {
+  pollTimer = setTimeout(async (): Promise<void> => {
     pollTimer = null;
     try {
       rememberStatus(await fetchSyncStatus());

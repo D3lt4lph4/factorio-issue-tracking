@@ -12,7 +12,7 @@ const emit: EmitFn<ExportedYamlEvents> = defineEmits<ExportedYamlEvents>();
 
 const yamlText: Ref<string | null> = ref(null);
 const exportProblem: Ref<string | null> = ref(null);
-const downloadAddress: ComputedRef<string> = computed(() => `data:text/yaml;charset=utf-8,${encodeURIComponent(yamlText.value ?? "")}`);
+const downloadAddress: ComputedRef<string> = computed((): string => `data:text/yaml;charset=utf-8,${encodeURIComponent(yamlText.value ?? "")}`);
 
 async function loadYaml(): Promise<void> {
   try {

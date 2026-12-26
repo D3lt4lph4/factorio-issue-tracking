@@ -16,9 +16,9 @@ const props: Readonly<CheckListProps> = defineProps<CheckListProps>();
 
 const EVERY_LINE: string = "all";
 
-const scopeFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
+const scopeFieldChoices: ComputedRef<FieldChoice[]> = computed((): FieldChoice[] => [
   { writtenValue: EVERY_LINE, label: "Every line" },
-  ...keyedLines(props.writtenFloorConfiguration).map(({ lineKey, writtenLine }: KeyedLine) => ({ writtenValue: lineKey, label: shownLineName({ lineKey, writtenLine }) })),
+  ...keyedLines(props.writtenFloorConfiguration).map(({ lineKey, writtenLine }: KeyedLine): FieldChoice => ({ writtenValue: lineKey, label: shownLineName({ lineKey, writtenLine }) })),
 ]);
 </script>
 

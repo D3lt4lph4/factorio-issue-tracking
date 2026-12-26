@@ -32,13 +32,13 @@ export function closeColumnsFloor(): FloorConfigurationWithSnapshot {
     madeUpLines: [...closeColumnsFlowing(FactoryFlow.Down), ...closeColumnsFlowing(FactoryFlow.Up)],
     orePatches: [],
   });
-  const lines: Line[] = floorConfiguration.lines.map((line: Line) => ({
+  const lines: Line[] = floorConfiguration.lines.map((line: Line): Line => ({
     ...line,
     name: `${line.key}, the requests of the operations department`,
     storage: line.storage && { ...line.storage, name: storageNameOf(line.key) },
     destination: { kind: LineDestinationKind.EndsAt, state: line.key.startsWith("returns") ? "done" : `answered and confirmed, ${line.key}` },
   }));
-  const line_floors: LineFloor[] = floorSnapshot.line_floors.map((lineFloor: LineFloor) => ({
+  const line_floors: LineFloor[] = floorSnapshot.line_floors.map((lineFloor: LineFloor): LineFloor => ({
     ...lineFloor,
     storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, name: storageNameOf(lineFloor.key) },
   }));

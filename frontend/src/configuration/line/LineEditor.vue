@@ -19,10 +19,10 @@ interface LineEditorProps {
 }
 const props: Readonly<LineEditorProps> = defineProps<LineEditorProps>();
 
-const linePlace: ComputedRef<string[]> = computed(() => ["lines", props.lineKey]);
-const isOpened: ComputedRef<boolean> = computed(() => openedLineKeys.value.has(props.lineKey));
-const isFaulty: ComputedRef<boolean> = computed(() => faultsWithinPlace(shownPlacedFaults.value, linePlace.value).length > 0);
-const stepNames: ComputedRef<string> = computed(() => props.writtenLine.steps.map(({ name }: WrittenStep) => name).join(" → "));
+const linePlace: ComputedRef<string[]> = computed((): string[] => ["lines", props.lineKey]);
+const isOpened: ComputedRef<boolean> = computed((): boolean => openedLineKeys.value.has(props.lineKey));
+const isFaulty: ComputedRef<boolean> = computed((): boolean => faultsWithinPlace(shownPlacedFaults.value, linePlace.value).length > 0);
+const stepNames: ComputedRef<string> = computed((): string => props.writtenLine.steps.map(({ name }: WrittenStep): string => name).join(" → "));
 </script>
 
 <template>

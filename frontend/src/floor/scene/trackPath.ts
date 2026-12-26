@@ -56,7 +56,7 @@ function angleSignOf(turnDirection: TurnDirection): number {
 
 /** The sides leaving each corner, in the order of the corners. */
 function sidesBetween(points: Point[]): Side[] {
-  return points.map((from: Point, index: number) => {
+  return points.map((from: Point, index: number): Side => {
     const to: Point = points[(index + 1) % points.length]!;
     const length: number = Math.hypot(to.x - from.x, to.y - from.y);
     return { dx: (to.x - from.x) / length, dy: (to.y - from.y) / length, length };
@@ -65,7 +65,7 @@ function sidesBetween(points: Point[]): Side[] {
 
 /** How much each corner is rounded, in the order of the sides leaving them. */
 function cornerRadiiOf(sides: Side[]): number[] {
-  return sides.map((side: Side, index: number) => Math.min(CORNER_RADIUS, side.length / 2, sides[(index + sides.length - 1) % sides.length]!.length / 2));
+  return sides.map((side: Side, index: number): number => Math.min(CORNER_RADIUS, side.length / 2, sides[(index + sides.length - 1) % sides.length]!.length / 2));
 }
 
 /** What the rounded corners at its two ends leave straight of a side. */
@@ -114,7 +114,7 @@ function piecesOfTrack(points: Point[]): TrackPieces {
   const straights: Straight[] = [];
   const pieces: Piece[] = [];
   let length: number = 0;
-  sides.forEach((side: Side, index: number) => {
+  sides.forEach((side: Side, index: number): void => {
     const nextRadius: number = radii[(index + 1) % radii.length]!;
     const straight: Straight = straightOfSide({ startDistance: length, side, cornerPoint: points[index]!, radius: radii[index]!, nextRadius });
     straights.push(straight);
@@ -130,7 +130,7 @@ function piecesOfTrack(points: Point[]): TrackPieces {
 
 function pointAlong({ pieces, length }: TrackPieces, distance: number): PathPoint {
   const distanceAlong: number = ((distance % length) + length) % length;
-  const piece: Piece = pieces.find((each: Piece) => distanceAlong < each.startDistance + each.length) ?? pieces[0]!;
+  const piece: Piece = pieces.find((each: Piece): boolean => distanceAlong < each.startDistance + each.length) ?? pieces[0]!;
   return piece.at(Math.max(0, distanceAlong - piece.startDistance));
 }
 
@@ -150,7 +150,7 @@ function distanceOfNearest(straights: Straight[], point: Point): number {
 
 /** `cornerPoints` are those of the centre line, in tiles, in the order a train runs them. */
 export function trackPath(cornerPoints: Point[]): TrackPath {
-  const trackPieces: TrackPieces = piecesOfTrack(cornerPoints.map(({ x, y }: Point) => ({ x: x * TILE, y: y * TILE })));
+  const trackPieces: TrackPieces = piecesOfTrack(cornerPoints.map(({ x, y }: Point): Point => ({ x: x * TILE, y: y * TILE })));
   return {
     length: trackPieces.length,
     at: (distance: number): PathPoint => pointAlong(trackPieces, distance),

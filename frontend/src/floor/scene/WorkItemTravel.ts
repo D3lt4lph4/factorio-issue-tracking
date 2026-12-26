@@ -62,7 +62,7 @@ export class WorkItemTravel {
 
   /** Stops the item's trip where it is, without handing it back. */
   cancel(drawnWorkItem: WorkItem): void {
-    const index: number = this.trips.findIndex((trip: Trip) => trip.drawnWorkItem === drawnWorkItem);
+    const index: number = this.trips.findIndex((trip: Trip): boolean => trip.drawnWorkItem === drawnWorkItem);
     if (index >= 0) {
       this.trips[index] = this.trips[this.trips.length - 1]!;
       this.trips.pop();

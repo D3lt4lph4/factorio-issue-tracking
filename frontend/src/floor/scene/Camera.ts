@@ -85,12 +85,12 @@ export class Camera {
     this.onTap = onTap;
     this.onHover = onHover;
     this.onInteract = onInteract;
-    this.listen("pointerdown", (event: PointerEvent) => this.down(event));
-    this.listen("pointermove", (event: PointerEvent) => this.move(event));
-    this.listen("pointerleave", () => this.onHover(null));
-    this.listen("pointerup", (event: PointerEvent) => this.up(event, { completed: true }));
-    this.listen("pointercancel", (event: PointerEvent) => this.up(event, { completed: false }));
-    this.listen("wheel", (event: WheelEvent) => this.wheel(event));
+    this.listen("pointerdown", (event: PointerEvent): void => this.down(event));
+    this.listen("pointermove", (event: PointerEvent): void => this.move(event));
+    this.listen("pointerleave", (): void => this.onHover(null));
+    this.listen("pointerup", (event: PointerEvent): void => this.up(event, { completed: true }));
+    this.listen("pointercancel", (event: PointerEvent): void => this.up(event, { completed: false }));
+    this.listen("wheel", (event: WheelEvent): void => this.wheel(event));
   }
 
   private listen<K extends keyof HTMLElementEventMap>(type: K, handler: (event: HTMLElementEventMap[K]) => void): void {

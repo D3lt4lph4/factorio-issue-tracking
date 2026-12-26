@@ -25,6 +25,9 @@ import { madeUpFloorWorkItem } from "../../fixtures/floorWorkItem";
 import type { ColumnFlow } from "../ColumnFlow";
 import type { Exit } from "../../../api/generated/Exit";
 import type { ParkedTank } from "../../../api/generated/ParkedTank";
+import type { Step } from "../../../api/generated/Step";
+import type { ExitCount } from "../../../api/generated/ExitCount";
+import type { ParkedFloor } from "../../../api/generated/ParkedFloor";
 
 /** How many work items left a made-up line by its first exit; one more by each exit after it. */
 export const FIRST_EXIT_WORK_ITEM_COUNT: number = 3;
@@ -68,14 +71,14 @@ function lineOf(madeUpLine: MadeUpLine): Line {
     key,
     name: `Line ${key}`,
     factory_name: factoryOf(madeUpLine).name,
-    steps: steps.map(({ places }: MadeUpLine["steps"][number], index: number) => ({ name: `Step ${index}`, label: `${key}::${index}`, places, expected_days: 2, requires: [] })),
-    exits: exitNames.map((exitName: string, index: number) => ({ name: exitName, label: `${key}::exit-${index}` })),
+    steps: steps.map(({ places }: MadeUpLine["steps"][number], index: number): Step => ({ name: `Step ${index}`, label: `${key}::${index}`, places, expected_days: 2, requires: [] })),
+    exits: exitNames.map((exitName: string, index: number): Exit => ({ name: exitName, label: `${key}::exit-${index}` })),
     storage: storage ? { name: "Backlog", label: `${key}::backlog`, capacity: storage.capacity, priority_prefix: "priority::" } : null,
     main_label: `cat::${key}`,
     only: byEmail ? { client: null, by_email: true } : null,
     ships_by: shipsBy,
     group: group ?? null,
-    parked: parkedWorkItemCounts.map((_: number, index: number) => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
+    parked: parkedWorkItemCounts.map((_: number, index: number): ParkedTank => ({ name: `Parked ${index}`, label: `${key}::parked-${index}` })),
     destination: fedLineKey ? { kind: LineDestinationKind.Feeds, line: fedLineKey } : { kind: LineDestinationKind.EndsAt, state: `${key} done` },
   };
 }
@@ -97,21 +100,21 @@ function workItem(workItemId: number): MadeUpWorkItem {
 }
 
 export function strayWorkItems(firstWorkItemId: number, workItemCount: number): StrayWorkItem[] {
-  return Array.from({ length: workItemCount }, (_: undefined, index: number) => madeUpStrayWorkItem(firstWorkItemId + index));
+  return Array.from({ length: workItemCount }, (_: undefined, index: number): StrayWorkItem => madeUpStrayWorkItem(firstWorkItemId + index));
 }
 
 export function oreWorkItems(firstWorkItemId: number, workItemCount: number): OreWorkItem[] {
-  return Array.from({ length: workItemCount }, (_: undefined, index: number) => madeUpOreWorkItem(firstWorkItemId + index));
+  return Array.from({ length: workItemCount }, (_: undefined, index: number): OreWorkItem => madeUpOreWorkItem(firstWorkItemId + index));
 }
 
 function floorWorkItems(firstWorkItemId: number, workItemCount: number, places: number): FloorWorkItem[] {
-  return Array.from({ length: workItemCount }, (_: undefined, index: number) =>
+  return Array.from({ length: workItemCount }, (_: undefined, index: number): FloorWorkItem =>
     madeUpFloorWorkItem(firstWorkItemId + index, { work_item_place: index < places ? WorkItemPlace.InWork : WorkItemPlace.Waiting }),
   );
 }
 
 function storedWorkItems(firstWorkItemId: number, workItemCount: number): StoredWorkItem[] {
-  return Array.from({ length: workItemCount }, (_: undefined, index: number) => ({
+  return Array.from({ length: workItemCount }, (_: undefined, index: number): StoredWorkItem => ({
     ...workItem(firstWorkItemId + index),
     priority: null,
     days_in_storage: index,
@@ -148,7 +151,7 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
   return {
     key,
     station_floors: stationFloors,
-    exit_counts: line.exits.map((exit: Exit, index: number) => ({ label: exit.label, work_item_count: FIRST_EXIT_WORK_ITEM_COUNT + index })),
+    exit_counts: line.exits.map((exit: Exit, index: number): ExitCount => ({ label: exit.label, work_item_count: FIRST_EXIT_WORK_ITEM_COUNT + index })),
     released_work_item_count: line.destination.kind === LineDestinationKind.EndsAt ? 10 + lineIndex : 0,
     silo: {
       loading_rocket: loadingCount === undefined ? null : { title: "Sprint", start_date: "2026-11-22", due_date: "2026-12-19", work_item_count: loadingCount },
@@ -157,7 +160,7 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
       closed_work_item_count: 20 + lineIndex,
     },
     spilled_work_items: strayWorkItems(firstWorkItemId + 2000, spilledWorkItemCount),
-    parked_tank_floors: line.parked.map((parkedTank: ParkedTank, index: number) => ({
+    parked_tank_floors: line.parked.map((parkedTank: ParkedTank, index: number): ParkedFloor => ({
       ...parkedTank,
       stray_work_items: strayWorkItems(firstWorkItemId + 3000 + index * 100, parkedWorkItemCounts[index]!),
     })),

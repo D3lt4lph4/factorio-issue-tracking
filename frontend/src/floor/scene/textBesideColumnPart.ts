@@ -16,7 +16,7 @@ export function writeBesideColumnPart({ text, words, keptEnd = "", roomHeight }:
   const widestWidth: number = WIDTH_BESIDE_COLUMN_PART / SMALLEST_SHARE_OF_SIZE;
   const separateWords: string[] = words.split(" ");
   let widestWordWidth: number = 0;
-  const fittedWords: string[] = separateWords.map((word: string, index: number) => {
+  const fittedWords: string[] = separateWords.map((word: string, index: number): string => {
     const isLastWord: boolean = index === separateWords.length - 1;
     const fittedWord: string = cutToWidth({ measuringText: text, name: word, keptEnd: isLastWord ? keptEnd : "", widestWidth });
     widestWordWidth = Math.max(widestWordWidth, text.getLocalBounds().width);

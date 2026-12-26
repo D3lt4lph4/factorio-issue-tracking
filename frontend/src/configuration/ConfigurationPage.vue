@@ -38,7 +38,7 @@ const emit: EmitFn<ConfigurationPageEvents> = defineEmits<ConfigurationPageEvent
 
 const exportIsShown: Ref<boolean> = ref(false);
 const pageElement: Ref<HTMLElement | null> = ref(null);
-const keyedLinesOutsideFactories: ComputedRef<KeyedLine[]> = computed(() => (editedWrittenFloorConfiguration.value ? linesWithoutFactory(editedWrittenFloorConfiguration.value) : []));
+const keyedLinesOutsideFactories: ComputedRef<KeyedLine[]> = computed((): KeyedLine[] => (editedWrittenFloorConfiguration.value ? linesWithoutFactory(editedWrittenFloorConfiguration.value) : []));
 
 async function save(): Promise<void> {
   const isInForce: boolean = await saveEditedConfiguration();
@@ -57,8 +57,8 @@ function askBeforeUnload(beforeUnloadEvent: BeforeUnloadEvent): void {
   }
 }
 
-onMounted(() => window.addEventListener("beforeunload", askBeforeUnload));
-onBeforeUnmount(() => window.removeEventListener("beforeunload", askBeforeUnload));
+onMounted((): void => window.addEventListener("beforeunload", askBeforeUnload));
+onBeforeUnmount((): void => window.removeEventListener("beforeunload", askBeforeUnload));
 </script>
 
 <template>

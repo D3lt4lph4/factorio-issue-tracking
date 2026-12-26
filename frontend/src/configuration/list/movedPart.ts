@@ -5,6 +5,6 @@ export interface ListMove {
 }
 
 export function withMovedPart<Part>(parts: Part[], { movedIndex, takenIndex }: ListMove): Part[] {
-  const partsWithoutMoved: Part[] = parts.filter((_: Part, partIndex: number) => partIndex !== movedIndex);
+  const partsWithoutMoved: Part[] = parts.filter((_: Part, partIndex: number): boolean => partIndex !== movedIndex);
   return [...partsWithoutMoved.slice(0, takenIndex), ...parts.slice(movedIndex, movedIndex + 1), ...partsWithoutMoved.slice(takenIndex)];
 }

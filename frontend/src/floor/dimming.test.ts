@@ -21,59 +21,59 @@ const floorWorkItem: FloorWorkItem = madeUpFloorWorkItem(1, {
   work_item_merge_requests: [{ repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [REVIEWER] }],
 });
 
-describe("matchesFilters", () => {
-  it("matches everything without filters", () => {
+describe("matchesFilters", (): void => {
+  it("matches everything without filters", (): void => {
     expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: null, clientChoice: null })).toBe(true);
   });
 
-  it("matches the work item's feature only", () => {
+  it("matches the work item's feature only", (): void => {
     expect(matchesFilters(floorWorkItem, { featureId: ITS_FEATURE_ID, teamMember: null, clientChoice: null })).toBe(true);
     expect(matchesFilters(floorWorkItem, { featureId: OTHER_FEATURE_ID, teamMember: null, clientChoice: null })).toBe(false);
   });
 
-  it("matches a team member who is its assignee", () => {
+  it("matches a team member who is its assignee", (): void => {
     expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: ASSIGNEE, clientChoice: null })).toBe(true);
   });
 
-  it("matches a team member who reviews one of its merge requests", () => {
+  it("matches a team member who reviews one of its merge requests", (): void => {
     expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: REVIEWER, clientChoice: null })).toBe(true);
   });
 
-  it("does not match a team member who is neither assignee nor reviewer", () => {
+  it("does not match a team member who is neither assignee nor reviewer", (): void => {
     expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: SOMEONE_ELSE, clientChoice: null })).toBe(false);
   });
 
-  describe("the no-feature filter", () => {
+  describe("the no-feature filter", (): void => {
     const filtersWithoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
 
-    it("matches the work items of no feature only", () => {
+    it("matches the work items of no feature only", (): void => {
       expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, filtersWithoutFeature)).toBe(true);
       expect(matchesFilters(floorWorkItem, filtersWithoutFeature)).toBe(false);
     });
 
-    it("is joined with the team member filter", () => {
+    it("is joined with the team member filter", (): void => {
       expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...filtersWithoutFeature, teamMember: ASSIGNEE })).toBe(true);
       expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, { ...filtersWithoutFeature, teamMember: SOMEONE_ELSE })).toBe(false);
     });
   });
 
-  describe("the client filter", () => {
+  describe("the client filter", (): void => {
     const filtersOfAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
     const of = (key: string): WorkItemFilters => ({ featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key } });
 
-    it("matches the work items of any client", () => {
+    it("matches the work items of any client", (): void => {
       expect(matchesFilters(floorWorkItem, filtersOfAnyClient)).toBe(true);
       expect(matchesFilters({ ...floorWorkItem, client_key: null }, filtersOfAnyClient)).toBe(false);
     });
 
-    it("matches the work items of one client only", () => {
+    it("matches the work items of one client only", (): void => {
       expect(matchesFilters(floorWorkItem, of(ITS_CLIENT_KEY))).toBe(true);
       expect(matchesFilters(floorWorkItem, of(OTHER_CLIENT_KEY))).toBe(false);
       expect(matchesFilters({ ...floorWorkItem, client_key: null }, of(ITS_CLIENT_KEY))).toBe(false);
     });
   });
 
-  it("needs both filters to match when both are set", () => {
+  it("needs both filters to match when both are set", (): void => {
     expect(matchesFilters(floorWorkItem, { featureId: ITS_FEATURE_ID, teamMember: REVIEWER, clientChoice: null })).toBe(true);
     expect(matchesFilters(floorWorkItem, { featureId: OTHER_FEATURE_ID, teamMember: REVIEWER, clientChoice: null })).toBe(false);
   });

@@ -43,7 +43,7 @@ interface SiloDescription {
   totalSentence: string;
 }
 
-const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
+const siloDescription: ComputedRef<SiloDescription | null> = computed((): SiloDescription | null => {
   const line: Line | undefined = configuredLine(props.floorConfiguration, props.siloSelection.lineKey);
   const lineFloor: LineFloor | undefined = lineFloorOf(props.floorSnapshot, props.siloSelection.lineKey);
   if (!line || !lineFloor) {
@@ -56,7 +56,7 @@ const siloDescription: ComputedRef<SiloDescription | null> = computed(() => {
     title: `${line.name} · ${placeName}`,
     launchesHeading: shipsByTrain ? "Earlier departures" : "Earlier launches",
     headline: siloHeadline(lineFloor.silo, lineFloor.silo.closed_work_item_count),
-    listedWorkItems: lineFloor.silo.loading_rocket_work_items.map((rocketWorkItem: RocketWorkItem) => ({
+    listedWorkItems: lineFloor.silo.loading_rocket_work_items.map((rocketWorkItem: RocketWorkItem): ListedRocketWorkItem => ({
       workItem: rocketWorkItem,
       assigneesText: rocketWorkItem.assignees.length > 0 ? rocketWorkItem.assignees.join(", ") : "Unassigned",
       releasedOnText: `Released ${dayAndMonth(rocketWorkItem.closed_at)}`,

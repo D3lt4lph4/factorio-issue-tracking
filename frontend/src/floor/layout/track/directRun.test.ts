@@ -14,22 +14,22 @@ const directRun = ({ positionBefore, positionAfter }: { positionBefore: number; 
 const EARLIER_POSITION: number = 10;
 const LATER_POSITION: number = 30;
 
-describe("directRunBetween", () => {
-  it("is the same whichever gate the track leaves first", () => {
+describe("directRunBetween", (): void => {
+  it("is the same whichever gate the track leaves first", (): void => {
     expect(directRunBetween(gateAfter(LATER_POSITION), gateBefore(EARLIER_POSITION))).toEqual(directRunBetween(gateBefore(EARLIER_POSITION), gateAfter(LATER_POSITION)));
   });
 
-  it("joins two gates exactly face to face by a run of no length", () => {
+  it("joins two gates exactly face to face by a run of no length", (): void => {
     expect(runLength(directRunBetween(gateBefore(EARLIER_POSITION), gateAfter(EARLIER_POSITION))!)).toBe(0);
   });
 
-  it("does not join two gates too little apart for a track to turn twice", () => {
+  it("does not join two gates too little apart for a track to turn twice", (): void => {
     expect(directRunBetween(gateBefore(EARLIER_POSITION), gateAfter(EARLIER_POSITION + TRACK_PITCH - 1))).toBeNull();
   });
 });
 
-describe("directRunsInLaneOrder", () => {
-  it("puts first the run that comes in level with the way out of the other", () => {
+describe("directRunsInLaneOrder", (): void => {
+  it("puts first the run that comes in level with the way out of the other", (): void => {
     const SHARED_POSITION: number = 40;
     const directRunLeavingThere: DirectRun = directRun({ positionBefore: EARLIER_POSITION, positionAfter: SHARED_POSITION });
     const directRunEnteringThere: DirectRun = directRun({ positionBefore: SHARED_POSITION, positionAfter: 80 });

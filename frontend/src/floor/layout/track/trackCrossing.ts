@@ -14,7 +14,7 @@ export function countTrackCrossings(trackLayouts: TrackLayout[]): TrackCrossingC
   const trackSidesByTrack: TrackSide[][] = trackLayouts.map(sidesOf);
   let crossingCountWithinFactories: number = 0;
   let crossingCountBetweenFactories: number = 0;
-  trackSidesByTrack.forEach((trackSides: TrackSide[], trackIndex: number) => {
+  trackSidesByTrack.forEach((trackSides: TrackSide[], trackIndex: number): void => {
     const [nextTrackSides = [], ...trackSidesFurtherOn]: TrackSide[][] = trackSidesByTrack.slice(trackIndex + 1);
     crossingCountWithinFactories += selfCrossingCount(trackSides) + crossingCountBetween(trackSides, nextTrackSides);
     crossingCountBetweenFactories += crossingCountBetween(trackSides, trackSidesFurtherOn.flat());
@@ -23,11 +23,11 @@ export function countTrackCrossings(trackLayouts: TrackLayout[]): TrackCrossingC
 }
 
 function selfCrossingCount(trackSides: TrackSide[]): number {
-  return crossingCountBetween(trackSides.filter(isLevel), trackSides.filter((trackSide: TrackSide) => !isLevel(trackSide)));
+  return crossingCountBetween(trackSides.filter(isLevel), trackSides.filter((trackSide: TrackSide): boolean => !isLevel(trackSide)));
 }
 
 function crossingCountBetween(trackSides: TrackSide[], otherTrackSides: TrackSide[]): number {
-  return trackSides.reduce((totalCount: number, trackSide: TrackSide) => totalCount + otherTrackSides.filter((otherTrackSide: TrackSide) => cross(trackSide, otherTrackSide)).length, 0);
+  return trackSides.reduce((totalCount: number, trackSide: TrackSide): number => totalCount + otherTrackSides.filter((otherTrackSide: TrackSide): boolean => cross(trackSide, otherTrackSide)).length, 0);
 }
 
 /** Two sides that only meet at a corner do not cross. */

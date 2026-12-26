@@ -9,8 +9,8 @@ import { selectedClient } from "./selectedClient";
 defineProps<{ clients: Client[] }>();
 
 const clientOptionValue: WritableComputedRef<string> = computed({
-  get: () => optionValueOf(selectedClient.value),
-  set: (optionValue: string) => {
+  get: (): string => optionValueOf(selectedClient.value),
+  set: (optionValue: string): void => {
     selectedClient.value = clientChoiceOf(optionValue);
   },
 });

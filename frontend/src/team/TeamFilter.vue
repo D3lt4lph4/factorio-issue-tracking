@@ -9,11 +9,11 @@ interface TeamFilterProps {
   floorSnapshot: FloorSnapshot;
 }
 const props: Readonly<TeamFilterProps> = defineProps<TeamFilterProps>();
-const members: ComputedRef<string[]> = computed(() => teamMembers(props.floorSnapshot));
+const members: ComputedRef<string[]> = computed((): string[] => teamMembers(props.floorSnapshot));
 
 const teamMemberOptionValue: WritableComputedRef<string> = computed({
-  get: () => selectedTeamMember.value ?? "",
-  set: (optionValue: string) => {
+  get: (): string => selectedTeamMember.value ?? "",
+  set: (optionValue: string): void => {
     selectedTeamMember.value = optionValue === "" ? null : optionValue;
   },
 });

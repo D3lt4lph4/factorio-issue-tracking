@@ -14,7 +14,7 @@ export interface MainLabelRenaming {
 export function renameMainLabel(writtenFloorConfiguration: WrittenFloorConfiguration, { writtenLine, newMainLabel }: MainLabelRenaming): void {
   const earlierMainLabel: string | undefined = writtenLine.main_label?.trim();
   writtenLine.main_label = newMainLabel === "" ? undefined : newMainLabel;
-  const isStillAMainLabel: boolean = Object.values(writtenFloorConfiguration.lines).some((otherWrittenLine: WrittenLine) => otherWrittenLine.main_label?.trim() === earlierMainLabel);
+  const isStillAMainLabel: boolean = Object.values(writtenFloorConfiguration.lines).some((otherWrittenLine: WrittenLine): boolean => otherWrittenLine.main_label?.trim() === earlierMainLabel);
   if (earlierMainLabel === undefined || newMainLabel === "" || isStillAMainLabel) {
     return;
   }
@@ -24,7 +24,7 @@ export function renameMainLabel(writtenFloorConfiguration: WrittenFloorConfigura
 /** A new main label already listed keeps its own position: none is listed twice. */
 function withRenamedEntry(mainLabelPriority: string[], { earlierMainLabel, newMainLabel }: { earlierMainLabel: string; newMainLabel: string }): string[] {
   if (mainLabelPriority.includes(newMainLabel)) {
-    return mainLabelPriority.filter((mainLabel: string) => mainLabel !== earlierMainLabel);
+    return mainLabelPriority.filter((mainLabel: string): boolean => mainLabel !== earlierMainLabel);
   }
-  return mainLabelPriority.map((mainLabel: string) => (mainLabel === earlierMainLabel ? newMainLabel : mainLabel));
+  return mainLabelPriority.map((mainLabel: string): string => (mainLabel === earlierMainLabel ? newMainLabel : mainLabel));
 }

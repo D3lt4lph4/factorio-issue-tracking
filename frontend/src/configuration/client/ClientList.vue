@@ -23,10 +23,10 @@ interface ClientListProps {
 }
 const props: Readonly<ClientListProps> = defineProps<ClientListProps>();
 
-const clientKeys: ComputedRef<string[]> = computed(() => Object.keys(props.writtenFloorConfiguration.clients));
+const clientKeys: ComputedRef<string[]> = computed((): string[] => Object.keys(props.writtenFloorConfiguration.clients));
 
 function refusalMessageOfClientKey(typedKey: string, earlierKey: string): string | null {
-  const otherClientKeys: string[] = clientKeys.value.filter((clientKey: string) => clientKey !== earlierKey);
+  const otherClientKeys: string[] = clientKeys.value.filter((clientKey: string): boolean => clientKey !== earlierKey);
   return keyRefusal(typedKey, otherClientKeys);
 }
 

@@ -45,12 +45,12 @@ interface StrayPlace {
 function selectedStrayPlace(): StrayPlace | null {
   const straySelection: StraySelection = props.straySelection;
   if (straySelection.kind === FloorHitKind.Ore) {
-    const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate: OrePatch) => candidate.name === straySelection.name);
+    const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate: OrePatch): boolean => candidate.name === straySelection.name);
     return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.ore_work_items, byProject: true } : null;
   }
   const line: Line | undefined = configuredLine(props.floorConfiguration, straySelection.lineKey);
   if (straySelection.kind === FloorHitKind.Parked) {
-    const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate: ParkedFloor) => candidate.label === straySelection.label);
+    const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate: ParkedFloor): boolean => candidate.label === straySelection.label);
     return line && parkedFloor
       ? { title: parkedTitle(line.name, parkedFloor.name), sentence: parkedSentence(parkedFloor.stray_work_items.length, parkedFloor.label), strayWorkItems: parkedFloor.stray_work_items, byProject: false }
       : null;
@@ -89,20 +89,20 @@ interface StrayDescription {
   groups: ListedStrayWorkItemGroup[];
 }
 
-const strayDescription: ComputedRef<StrayDescription | null> = computed(() => {
+const strayDescription: ComputedRef<StrayDescription | null> = computed((): StrayDescription | null => {
   const strayPlace: StrayPlace | null = selectedStrayPlace();
   if (strayPlace === null) {
     return null;
   }
-  const matchingStrayWorkItems: PanelWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem: PanelWorkItem) => matchesFilters(strayWorkItem, props.workItemFilters));
+  const matchingStrayWorkItems: PanelWorkItem[] = strayPlace.strayWorkItems.filter((strayWorkItem: PanelWorkItem): boolean => matchesFilters(strayWorkItem, props.workItemFilters));
   const groups: StrayWorkItemGroup[] = strayPlace.byProject ? workItemsByProject(matchingStrayWorkItems) : [{ projectPath: null, strayWorkItems: matchingStrayWorkItems }];
   return {
     title: strayPlace.title,
     sentence: strayPlace.sentence,
     hiddenWorkItemCount: strayPlace.strayWorkItems.length - matchingStrayWorkItems.length,
-    groups: groups.map((group: StrayWorkItemGroup) => ({
+    groups: groups.map((group: StrayWorkItemGroup): ListedStrayWorkItemGroup => ({
       projectPath: group.projectPath,
-      listedWorkItems: group.strayWorkItems.map((strayWorkItem: PanelWorkItem) => ({
+      listedWorkItems: group.strayWorkItems.map((strayWorkItem: PanelWorkItem): ListedStrayWorkItem => ({
         workItem: strayWorkItem,
         assigneesText: strayWorkItem.assignees.length > 0 ? strayWorkItem.assignees.join(", ") : "Unassigned",
         lastTouchedText: lastTouched(strayWorkItem),

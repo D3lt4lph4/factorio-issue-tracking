@@ -4,48 +4,48 @@ import { HttpMethod } from "./HttpMethod";
 import { SyncRunState } from "./servedList/SyncRunState";
 
 function stubFetch(response: Response): Mock<() => Promise<Response>> {
-  const fetchStub: Mock<() => Promise<Response>> = vi.fn(async () => response);
+  const fetchStub: Mock<() => Promise<Response>> = vi.fn(async (): Promise<Response> => response);
   vi.stubGlobal("fetch", fetchStub);
   return fetchStub;
 }
 
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
 });
 
-describe("askBackEnd", () => {
-  it("returns what the back end answered", async () => {
+describe("askBackEnd", (): void => {
+  it("returns what the back end answered", async (): Promise<void> => {
     stubFetch(Response.json({ state: SyncRunState.Running }));
     expect(await askBackEnd(HttpMethod.GET, "/api/sync")).toEqual({ state: SyncRunState.Running });
   });
 
-  it("calls the path with the method", async () => {
+  it("calls the path with the method", async (): Promise<void> => {
     const fetchStub: Mock<() => Promise<Response>> = stubFetch(Response.json({}));
     await askBackEnd(HttpMethod.POST, "/api/sync");
     expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/sync", { method: HttpMethod.POST });
   });
 
-  it("throws the call with its status when the back end fails without a message", async () => {
+  it("throws the call with its status when the back end fails without a message", async (): Promise<void> => {
     const BAD_GATEWAY_STATUS: number = 502;
     stubFetch(new Response("Bad gateway", { status: BAD_GATEWAY_STATUS }));
     await expect(askBackEnd(HttpMethod.GET, "/api/floor")).rejects.toThrow(`GET /api/floor answered ${BAD_GATEWAY_STATUS}`);
   });
 
-  it("throws the back end's own message when it sent one", async () => {
+  it("throws the back end's own message when it sent one", async (): Promise<void> => {
     const CONFLICT_STATUS: number = 409;
     stubFetch(Response.json({ error: "GitLab is not configured" }, { status: CONFLICT_STATUS }));
     await expect(askBackEnd(HttpMethod.POST, "/api/sync")).rejects.toThrow("GitLab is not configured");
   });
 
-  it("throws the network's error when the back end cannot be reached", async () => {
+  it("throws the network's error when the back end cannot be reached", async (): Promise<void> => {
     const networkError: TypeError = new TypeError("Failed to fetch");
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(networkError)));
+    vi.stubGlobal("fetch", vi.fn(async (): Promise<never> => Promise.reject(networkError)));
     await expect(askBackEnd(HttpMethod.GET, "/api/floor")).rejects.toBe(networkError);
   });
 });
 
-describe("askBackEndForText", () => {
-  it("returns the text the back end answered", async () => {
+describe("askBackEndForText", (): void => {
+  it("returns the text the back end answered", async (): Promise<void> => {
     stubFetch(new Response("lines: {}\n"));
     expect(await askBackEndForText("/api/floor-configuration/factory.yaml")).toBe("lines: {}\n");
   });

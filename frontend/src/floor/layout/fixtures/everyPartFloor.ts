@@ -95,7 +95,7 @@ export function everyPartFloor(kept: { mainFactory: KeptMainFactory; columnsDown
   if (kept.columnsDown) {
     factories.push(COLUMN_FACTORIES[FactoryFlow.Down]);
   }
-  const keptLines: MadeUpLine[] = MADE_UP_LINES.filter((madeUpLine: MadeUpLine) => factories.includes(factoryOf(madeUpLine)));
+  const keptLines: MadeUpLine[] = MADE_UP_LINES.filter((madeUpLine: MadeUpLine): boolean => factories.includes(factoryOf(madeUpLine)));
   const orePatches: OrePatch[] = [
     { name: "mobile", work_item_count: 5000, ore_work_items: oreWorkItems(1, 2) },
     { name: "support", work_item_count: 120, ore_work_items: [] },

@@ -19,17 +19,17 @@ function designFloorConfigurationAndSnapshot(): { floorConfiguration: FloorConfi
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {
   const { floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
-  return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }: LineFloor) => key !== "design") };
+  return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }: LineFloor): boolean => key !== "design") };
 }
 
 /** Makes the back end answer with this configuration and this floor snapshot. */
 function backEndAnswers(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): void {
-  vi.stubGlobal("fetch", async (path: string) => Response.json(path === "/api/floor-configuration" ? floorConfiguration : floorSnapshot));
+  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-configuration" ? floorConfiguration : floorSnapshot));
 }
 
 const consoleError: Mock<typeof console.error> = vi.spyOn(console, "error");
 
-beforeEach(() => {
+beforeEach((): void => {
   consoleError.mockReset();
   loadedFloorConfiguration.value = null;
   loadedFloorSnapshot.value = null;
@@ -37,39 +37,39 @@ beforeEach(() => {
   loadError.value = null;
 });
 
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
 });
 
-describe("loading the floor", () => {
-  it("lays out the floor without an error when the snapshot has every configured line", async () => {
+describe("loading the floor", (): void => {
+  it("lays out the floor without an error when the snapshot has every configured line", async (): Promise<void> => {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
     backEndAnswers(floorConfiguration, floorSnapshot);
     await loadFloor();
-    expect(loadedFloorLayout.value?.rows.map(({ lineKey }: RowLayout) => lineKey)).toContain("design");
+    expect(loadedFloorLayout.value?.rows.map(({ lineKey }: RowLayout): string => lineKey)).toContain("design");
     expect(loadError.value).toBeNull();
     expect(consoleError).not.toHaveBeenCalled();
   });
 
-  it("tells the user which configured line the snapshot lacks", async () => {
+  it("tells the user which configured line the snapshot lacks", async (): Promise<void> => {
     backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
   });
 
-  it("tells that there is no floor because of the configuration when the back end answers so", async () => {
-    vi.stubGlobal("fetch", async () => Response.json({ error: "the stored configuration has faults" }, { status: SERVICE_UNAVAILABLE_STATUS }));
+  it("tells that there is no floor because of the configuration when the back end answers so", async (): Promise<void> => {
+    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error: "the stored configuration has faults" }, { status: SERVICE_UNAVAILABLE_STATUS }));
     await loadFloor();
     expect(configurationIsFaulty.value).toBe(true);
   });
 
-  it("does not blame the configuration for another failure", async () => {
-    vi.stubGlobal("fetch", async () => Response.json({ error: "The floor could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
+  it("does not blame the configuration for another failure", async (): Promise<void> => {
+    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error: "The floor could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
     await loadFloor();
     expect(configurationIsFaulty.value).toBe(false);
   });
 
-  it("writes to the console that laying out the floor failed", async () => {
+  it("writes to the console that laying out the floor failed", async (): Promise<void> => {
     backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
@@ -79,20 +79,20 @@ describe("loading the floor", () => {
   });
 });
 
-describe("reloading the floor snapshot", () => {
-  beforeEach(async () => {
+describe("reloading the floor snapshot", (): void => {
+  beforeEach(async (): Promise<void> => {
     const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
     backEndAnswers(floorConfiguration, floorSnapshot);
     await loadFloor();
     backEndAnswers(floorConfiguration, floorSnapshotWithoutDesignLine());
   });
 
-  it("tells the user which configured line the snapshot lacks", async () => {
+  it("tells the user which configured line the snapshot lacks", async (): Promise<void> => {
     await reloadFloorSnapshot();
     expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
   });
 
-  it("keeps the floor shown before when the new one cannot be laid out", async () => {
+  it("keeps the floor shown before when the new one cannot be laid out", async (): Promise<void> => {
     const floorSnapshotBefore: FloorSnapshot | null = loadedFloorSnapshot.value;
     const floorLayoutBefore: FloorLayout | null = loadedFloorLayout.value;
     await reloadFloorSnapshot();
@@ -100,7 +100,7 @@ describe("reloading the floor snapshot", () => {
     expect(loadedFloorLayout.value).toBe(floorLayoutBefore);
   });
 
-  it("writes to the console that laying out the floor failed", async () => {
+  it("writes to the console that laying out the floor failed", async (): Promise<void> => {
     await reloadFloorSnapshot();
     expect(consoleError).toHaveBeenCalledExactlyOnceWith("Reloading the floor snapshot and laying out the floor failed:", new Error(MISSING_LINE_MESSAGE));
   });

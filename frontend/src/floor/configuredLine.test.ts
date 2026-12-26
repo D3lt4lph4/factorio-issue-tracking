@@ -5,12 +5,12 @@ import sampleFloorConfiguration from "./layout/fixtures/sampleFloorConfiguration
 
 const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
 
-describe("configuredLine", () => {
-  it("is the line of the configuration with the key", () => {
+describe("configuredLine", (): void => {
+  it("is the line of the configuration with the key", (): void => {
     expect(configuredLine(floorConfiguration, "bugs")?.name).toBe("Client bugs");
   });
 
-  it("is undefined for a key the configuration does not have", () => {
+  it("is undefined for a key the configuration does not have", (): void => {
     expect(configuredLine(floorConfiguration, "gone")).toBeUndefined();
   });
 });

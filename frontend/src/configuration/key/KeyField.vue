@@ -20,7 +20,7 @@ interface KeyFieldEvents {
 }
 const emit: EmitFn<KeyFieldEvents> = defineEmits<KeyFieldEvents>();
 
-const refusedOrCurrentKey: ComputedRef<string> = computed(() => refusedKeyLeftInField(props.place)?.typedKey ?? props.currentKey);
+const refusedOrCurrentKey: ComputedRef<string> = computed((): string => refusedKeyLeftInField(props.place)?.typedKey ?? props.currentKey);
 
 /** Not at each letter: everything that refers to the thing follows its key. */
 function renameOnLeavingFieldOrShowWhyNot(changeEvent: Event): void {

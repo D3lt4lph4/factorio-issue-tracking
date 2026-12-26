@@ -24,7 +24,7 @@ export function nextStep(floorConfiguration: FloorConfiguration, { lineKey, step
   if (!line) {
     return null;
   }
-  const index: number = line.steps.findIndex((step: Step) => step.label === stepLabel);
+  const index: number = line.steps.findIndex((step: Step): boolean => step.label === stepLabel);
   const followingStep: Step | undefined = line.steps[index + 1];
   if (index >= 0 && followingStep) {
     return { lineName: line.name, step: followingStep, sameLine: true };
@@ -42,7 +42,7 @@ export function stationExplanation(
   floorConfiguration: FloorConfiguration,
   { lineKey, step, stationFloor, storageFloor = null }: { lineKey: string; step: Step; stationFloor: StationFloor; storageFloor?: StorageFloor | null },
 ): string {
-  const inWorkItemCount: number = stationFloor.floor_work_items.filter((floorWorkItem: FloorWorkItem) => floorWorkItem.work_item_place === WorkItemPlace.InWork).length;
+  const inWorkItemCount: number = stationFloor.floor_work_items.filter((floorWorkItem: FloorWorkItem): boolean => floorWorkItem.work_item_place === WorkItemPlace.InWork).length;
   const waitingWorkItemCount: number = stationFloor.floor_work_items.length - inWorkItemCount;
   switch (stationFloor.station_state) {
     case StationState.Bottleneck:

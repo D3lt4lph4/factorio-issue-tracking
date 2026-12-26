@@ -217,18 +217,18 @@ export function layLine({ lineWithFloor, lineAxis, namePoint, siloDistance, last
 }): LineLayout {
   const { line }: LineWithFloor = lineWithFloor;
   const stepsOnAxis: StepOnAxis[] = placeSteps(lineWithFloor, lineAxis.flow);
-  const stationLayouts: StationLayout[] = stepsOnAxis.map((stepOnAxis: StepOnAxis) => layStation(lineWithFloor, stepOnAxis, lineAxis));
+  const stationLayouts: StationLayout[] = stepsOnAxis.map((stepOnAxis: StepOnAxis): StationLayout => layStation(lineWithFloor, stepOnAxis, lineAxis));
   return {
     lineNameLayout: { lineKey: line.key, text: line.name, at: namePoint },
     storageLayout: layStorageTank(lineWithFloor, lineAxis),
     parkedTankLayouts: layParkedTanks(lineWithFloor, lineAxis),
     spillLayout: laySpilledWorkItems(lineWithFloor, lineAxis),
     beltLayouts: [
-      ...stepsOnAxis.map((stepOnAxis: StepOnAxis) => layBeltBeforeStation(line, stepOnAxis, lineAxis)),
+      ...stepsOnAxis.map((stepOnAxis: StepOnAxis): BeltLayout => layBeltBeforeStation(line, stepOnAxis, lineAxis)),
       layLastBelt({ lineWithFloor, lineAxis, siloDistance, lastBeltState }),
     ],
     stationLayouts,
-    workItemLayouts: stepsOnAxis.flatMap((stepOnAxis: StepOnAxis, index: number) => [
+    workItemLayouts: stepsOnAxis.flatMap((stepOnAxis: StepOnAxis, index: number): WorkItemLayout[] => [
       ...layWaitingWorkItems(line, stepOnAxis, lineAxis),
       ...layWorkItemsInWork(stationLayouts[index]!),
     ]),
@@ -263,7 +263,7 @@ export interface ColumnReach {
  */
 export function columnReach(lineWithFloor: LineWithFloor): ColumnReach {
   const { line }: LineWithFloor = lineWithFloor;
-  const halfWidthOfWidestMachine: number = Math.max(...line.steps.map((step: Step) => machineWidth(step.places))) / 2;
+  const halfWidthOfWidestMachine: number = Math.max(...line.steps.map((step: Step): number => machineWidth(step.places))) / 2;
   const halfWidthOfWidestPart: number = Math.max(TANK_WIDTH / 2, SILO_SIZE / 2, halfWidthOfWidestMachine);
   const hasParkedTanks: boolean = filledParkedTanks(lineWithFloor).length > 0;
   const parkedTankWidthWithPipe: number = PARKED_PIPE_LENGTH + PARKED_WIDTH;
@@ -309,7 +309,7 @@ function distanceOfFirstBelt({ line }: LineWithFloor, flow: Flow): number {
 }
 
 function filledParkedTanks({ parkedTanksWithWorkItems }: LineWithFloor): ParkedTankWithWorkItems[] {
-  return parkedTanksWithWorkItems.filter(({ strayWorkItems }: ParkedTankWithWorkItems) => strayWorkItems.length > 0);
+  return parkedTanksWithWorkItems.filter(({ strayWorkItems }: ParkedTankWithWorkItems): boolean => strayWorkItems.length > 0);
 }
 
 /** The ground the parked tanks of a line share, and the side of each tank its pipe leaves from. */
@@ -357,7 +357,7 @@ function layParkedTanks(lineWithFloor: LineWithFloor, lineAxis: LineAxis): Parke
   const tankLength: number = Math.min(lengthAlongFlow(lineAxis.flow, PARKED_TANK_SIZE), (roomLength - gapsLength) / filledParkedTanksWithWorkItems.length);
   const firstTankOffset: number = (roomLength - tankLength * filledParkedTanksWithWorkItems.length - gapsLength) / 2;
 
-  return filledParkedTanksWithWorkItems.map(({ parkedTank, position, strayWorkItems }: ParkedTankWithWorkItems, index: number) => {
+  return filledParkedTanksWithWorkItems.map(({ parkedTank, position, strayWorkItems }: ParkedTankWithWorkItems, index: number): ParkedTankLayout => {
     const tankOffset: number = firstTankOffset + index * (tankLength + PARKED_GAP);
     let rect: Rect = { x: roomRect.x, y: roomRect.y + tankOffset, w: PARKED_WIDTH, h: tankLength };
     if (lineAxis.flow === Flow.East) {
@@ -418,7 +418,7 @@ function placeSteps(lineWithFloor: LineWithFloor, flow: Flow): StepOnAxis[] {
   const stepsOnAxis: StepOnAxis[] = [];
   let beltDistance: number = distanceOfFirstBelt(lineWithFloor, flow);
   for (const [stepIndex, { step, stationFloor }] of lineWithFloor.stepsWithFloor.entries()) {
-    const waitingFloorWorkItems: FloorWorkItem[] = stationFloor.floor_work_items.filter((floorWorkItem: FloorWorkItem) => floorWorkItem.work_item_place === WorkItemPlace.Waiting);
+    const waitingFloorWorkItems: FloorWorkItem[] = stationFloor.floor_work_items.filter((floorWorkItem: FloorWorkItem): boolean => floorWorkItem.work_item_place === WorkItemPlace.Waiting);
     let lengthOfBelt: number = beltLength(waitingFloorWorkItems.length);
     if (stepIndex === 0) {
       lengthOfBelt = Math.max(lengthOfBelt, shortestFirstBeltLength(lineWithFloor, flow));
@@ -483,7 +483,7 @@ function layBeltBeforeStation(line: Line, stepOnAxis: StepOnAxis, lineAxis: Line
 
 function layWaitingWorkItems(line: Line, stepOnAxis: StepOnAxis, lineAxis: LineAxis): WorkItemLayout[] {
   const { beltSpots }: BeltPile = beltPile(stepOnAxis.waitingFloorWorkItems.length, stepOnAxis.beltLength);
-  return beltSpots.map((beltSpot: BeltSpot, index: number) => ({
+  return beltSpots.map((beltSpot: BeltSpot, index: number): WorkItemLayout => ({
     workItem: stepOnAxis.waitingFloorWorkItems[index]!,
     lineKey: line.key,
     stepLabel: stepOnAxis.step.label,
@@ -512,9 +512,9 @@ function layStation(
 function layWorkItemsInWork(stationLayout: StationLayout): WorkItemLayout[] {
   const { station, slots, step, lineKey }: StationLayout = stationLayout;
   return station.floor_work_items
-    .filter((floorWorkItem: FloorWorkItem) => floorWorkItem.work_item_place === WorkItemPlace.InWork)
+    .filter((floorWorkItem: FloorWorkItem): boolean => floorWorkItem.work_item_place === WorkItemPlace.InWork)
     .slice(0, slots.length)
-    .map((floorWorkItem: FloorWorkItem, index: number) => ({ workItem: floorWorkItem, lineKey, stepLabel: step.label, centre: slots[index]!, on: LinePart.Station }));
+    .map((floorWorkItem: FloorWorkItem, index: number): WorkItemLayout => ({ workItem: floorWorkItem, lineKey, stepLabel: step.label, centre: slots[index]!, on: LinePart.Station }));
 }
 
 function layLastBelt({ lineWithFloor, lineAxis, siloDistance, lastBeltState }: {
@@ -557,7 +557,7 @@ function placeOfExitSlot(lineWithFloor: LineWithFloor, flow: Flow, slotIndex: nu
 
 function layExitChests(lineWithFloor: LineWithFloor, lineAxis: LineAxis): ChestLayout[] {
   const chestSize: Size = { width: EXIT_CHEST_SIZE, height: EXIT_CHEST_SIZE };
-  return lineWithFloor.exitsWithCount.map(({ exit, workItemCount }: ExitWithCount, index: number) => ({
+  return lineWithFloor.exitsWithCount.map(({ exit, workItemCount }: ExitWithCount, index: number): ChestLayout => ({
     lineKey: lineWithFloor.line.key,
     rect: rectOnAxis(lineAxis, chestSize, placeOfExitSlot(lineWithFloor, lineAxis.flow, index)),
     label: exit.name,

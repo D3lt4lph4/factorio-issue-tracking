@@ -49,7 +49,7 @@ export function beltPile(waitingWorkItemCount: number, lengthOfBelt: number): Be
 
 /** Two by two from the station; the last one of an odd count lies in the middle of the belt. */
 function pileSpots(shownWorkItemCount: number, distanceOfRank: (rank: number) => number): BeltSpot[] {
-  return Array.from({ length: shownWorkItemCount }, (_: undefined, index: number) => {
+  return Array.from({ length: shownWorkItemCount }, (_: undefined, index: number): BeltSpot => {
     const isFirstOfRank: boolean = index % WORK_ITEM_COUNT_ACROSS_BELT === 0;
     const isAloneInRank: boolean = isFirstOfRank && index === shownWorkItemCount - 1;
     let offsetFromCentreLine: number = WORK_ITEM_LANE_OFFSET;

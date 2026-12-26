@@ -13,7 +13,7 @@ const requirements: ModelRef<string[]> = defineModel<string[]>({ required: true 
 const KNOWN_REQUIREMENTS: StepRequirement[] = [StepRequirement.MergeRequest, StepRequirement.Reviewer];
 const REQUIREMENT_LABELS: Record<string, string> = { [StepRequirement.MergeRequest]: "Merge request", [StepRequirement.Reviewer]: "Reviewer" };
 
-const shownRequirements: ComputedRef<string[]> = computed(() => [...new Set<string>([...KNOWN_REQUIREMENTS, ...requirements.value])]);
+const shownRequirements: ComputedRef<string[]> = computed((): string[] => [...new Set<string>([...KNOWN_REQUIREMENTS, ...requirements.value])]);
 </script>
 
 <template>

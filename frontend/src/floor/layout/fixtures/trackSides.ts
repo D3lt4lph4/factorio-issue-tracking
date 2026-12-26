@@ -28,5 +28,5 @@ export function meetingOf(trackSide: TrackSide, otherSide: TrackSide): TrackSide
 
 /** Far enough from both corners of the side for it to be straight across the whole width of the other track. */
 function isWellInside({ fromPoint, toPoint }: TrackSide, point: Point): boolean {
-  return [fromPoint, toPoint].every((corner: Point) => Math.abs(corner.x - point.x) + Math.abs(corner.y - point.y) >= TRACK_PITCH) && overlaps(groundOf({ fromPoint, toPoint }), { ...point, w: 0, h: 0 });
+  return [fromPoint, toPoint].every((corner: Point): boolean => Math.abs(corner.x - point.x) + Math.abs(corner.y - point.y) >= TRACK_PITCH) && overlaps(groundOf({ fromPoint, toPoint }), { ...point, w: 0, h: 0 });
 }

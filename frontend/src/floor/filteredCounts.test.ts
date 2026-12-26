@@ -16,6 +16,7 @@ import { ClientChoiceKind } from "./ClientChoiceKind";
 import type { WorkItemFilters } from "./dimming";
 import { filterName, matchedLoadingWorkItemCount, matchedWorkItemCount, openWorkItemCounts } from "./filteredCounts";
 import { madeUpFloorWorkItem } from "./fixtures/floorWorkItem";
+import type { RocketWorkItem } from "../api/generated/RocketWorkItem";
 
 const BILLING_FEATURE_ID: number = 7;
 const UNKNOWN_FEATURE_ID: number = 99;
@@ -60,7 +61,7 @@ function floorWithClients(): FloorSnapshot {
 
 const silo: Silo = {
   loading_rocket: { title: "Sprint 12", start_date: "2026-12-07", due_date: "2026-12-18", work_item_count: 3 },
-  loading_rocket_work_items: ["alice", "bruno", "alice"].map((assignee: string, index: number) => ({
+  loading_rocket_work_items: ["alice", "bruno", "alice"].map((assignee: string, index: number): RocketWorkItem => ({
     work_item_id: 50 + index,
     iid: 50 + index,
     project_path: "group/project",
@@ -111,153 +112,153 @@ function floor(): FloorSnapshot {
   };
 }
 
-describe("matchedCount", () => {
-  it("is null without a filter: the place shows its own total", () => {
+describe("matchedCount", (): void => {
+  it("is null without a filter: the place shows its own total", (): void => {
     expect(matchedWorkItemCount(floor().line_floors[0]!.station_floors[0]!.floor_work_items, noFilters)).toBeNull();
   });
 
-  it("counts the work items of a station assigned to the team member or reviewed by them", () => {
+  it("counts the work items of a station assigned to the team member or reviewed by them", (): void => {
     expect(matchedWorkItemCount(floor().line_floors[0]!.station_floors[0]!.floor_work_items, filtersOfAlice)).toBe(2);
   });
 
-  describe("the places other than stations", () => {
+  describe("the places other than stations", (): void => {
     const lineFloor: LineFloor = floor().line_floors[0]!;
 
-    it("count the matching work items of a storage", () => {
+    it("count the matching work items of a storage", (): void => {
       expect(matchedWorkItemCount(lineFloor.storage_floor!.stored_work_items, filtersOfAlice)).toBe(1);
     });
 
-    it("count the matching work items of a parked tank", () => {
+    it("count the matching work items of a parked tank", (): void => {
       expect(matchedWorkItemCount(lineFloor.parked_tank_floors[0]!.stray_work_items, filtersOfAlice)).toBe(1);
     });
 
-    it("count the matching spilled work items", () => {
+    it("count the matching spilled work items", (): void => {
       expect(matchedWorkItemCount(lineFloor.spilled_work_items, filtersOfAlice)).toBe(1);
     });
 
-    it("count the matching work items of an ore patch", () => {
+    it("count the matching work items of an ore patch", (): void => {
       expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, filtersOfAlice)).toBe(1);
     });
   });
 
-  describe("the feature filter", () => {
+  describe("the feature filter", (): void => {
     const lineFloor: LineFloor = floor().line_floors[0]!;
 
-    it("counts the work items of the feature, at a station, in a parked tank and in an ore patch", () => {
+    it("counts the work items of the feature, at a station, in a parked tank and in an ore patch", (): void => {
       expect(matchedWorkItemCount(lineFloor.station_floors[0]!.floor_work_items, filtersOfBilling)).toBe(2);
       expect(matchedWorkItemCount(lineFloor.parked_tank_floors[0]!.stray_work_items, filtersOfBilling)).toBe(1);
       expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, filtersOfBilling)).toBe(1);
     });
 
-    it("counts only what the team member filter matches too", () => {
+    it("counts only what the team member filter matches too", (): void => {
       expect(matchedWorkItemCount(lineFloor.station_floors[0]!.floor_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "bruno", clientChoice: null })).toBe(1);
       expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe(0);
     });
   });
 });
 
-describe("loadedCount", () => {
-  it("counts the work items of the rocket being loaded that are assigned to the team member", () => {
+describe("loadedCount", (): void => {
+  it("counts the work items of the rocket being loaded that are assigned to the team member", (): void => {
     expect(matchedLoadingWorkItemCount(silo, filtersOfAlice)).toBe(2);
   });
 
-  it("counts nothing loaded for a team member assigned to none of its work items", () => {
+  it("counts nothing loaded for a team member assigned to none of its work items", (): void => {
     expect(matchedLoadingWorkItemCount(silo, { featureId: null, teamMember: "chloe", clientChoice: null })).toBe(0);
   });
 
-  describe("has no count of its own to show", () => {
-    it("is null without a team member", () => {
+  describe("has no count of its own to show", (): void => {
+    it("is null without a team member", (): void => {
       expect(matchedLoadingWorkItemCount(silo, noFilters)).toBeNull();
       expect(matchedLoadingWorkItemCount(silo, filtersOfBilling)).toBeNull();
     });
 
-    it("is null when no rocket is being loaded", () => {
+    it("is null when no rocket is being loaded", (): void => {
       expect(matchedLoadingWorkItemCount({ ...silo, loading_rocket: null, loading_rocket_work_items: [] }, filtersOfAlice)).toBeNull();
     });
   });
 });
 
-describe("openCounts", () => {
-  it("gives the counts of the snapshot without a filter", () => {
+describe("openCounts", (): void => {
+  it("gives the counts of the snapshot without a filter", (): void => {
     expect(openWorkItemCounts(floor(), noFilters)).toEqual({ open_work_item_count: 11, parked_work_item_count: 2, off_floor_work_item_count: 4 });
   });
 
-  it("counts the open work items of the team member wherever they are", () => {
+  it("counts the open work items of the team member wherever they are", (): void => {
     // At the station 2, stored 1, parked 1, spilled 1, ore 1.
     expect(openWorkItemCounts(floor(), filtersOfAlice)).toEqual({ open_work_item_count: 6, parked_work_item_count: 1, off_floor_work_item_count: 2 });
   });
 
-  it("counts the open work items of the feature wherever they are", () => {
+  it("counts the open work items of the feature wherever they are", (): void => {
     // At the station 2, stored 1, parked 1, ore 1.
     expect(openWorkItemCounts(floor(), filtersOfBilling)).toEqual({ open_work_item_count: 5, parked_work_item_count: 1, off_floor_work_item_count: 1 });
   });
 });
 
-describe("openCounts with the no-feature and client filters", () => {
-  it("counts the open work items belonging to no feature", () => {
+describe("openCounts with the no-feature and client filters", (): void => {
+  it("counts the open work items belonging to no feature", (): void => {
     // Without a feature: 1 at the station, 1 stored, 1 parked, 2 spilled, 1 ore.
     expect(openWorkItemCounts(floor(), filtersWithoutFeature)).toEqual({ open_work_item_count: 6, parked_work_item_count: 1, off_floor_work_item_count: 3 });
   });
 
-  it("counts the open work items of any client", () => {
+  it("counts the open work items of any client", (): void => {
     expect(openWorkItemCounts(floorWithClients(), filtersOfAnyClient)).toEqual({ open_work_item_count: 3, parked_work_item_count: 0, off_floor_work_item_count: 1 });
   });
 
-  it("counts the open work items of one client", () => {
+  it("counts the open work items of one client", (): void => {
     expect(openWorkItemCounts(floorWithClients(), filtersOfHaropa)).toEqual({ open_work_item_count: 2, parked_work_item_count: 0, off_floor_work_item_count: 1 });
   });
 
-  it("counts in a storage nothing of a client none of its work items is of", () => {
+  it("counts in a storage nothing of a client none of its work items is of", (): void => {
     expect(matchedWorkItemCount(floorWithClients().line_floors[0]!.storage_floor!.stored_work_items, filtersOfHaropa)).toBe(0);
   });
 });
 
-describe("filterName with the no-feature and client filters", () => {
-  describe("names each kind of filter", () => {
-    it("names the no-feature filter", () => {
+describe("filterName with the no-feature and client filters", (): void => {
+  describe("names each kind of filter", (): void => {
+    it("names the no-feature filter", (): void => {
       expect(filterName(floor(), clients, filtersWithoutFeature)).toBe("No epic");
     });
 
-    it("names the filter on any client", () => {
+    it("names the filter on any client", (): void => {
       expect(filterName(floor(), clients, filtersOfAnyClient)).toBe("Any client");
     });
 
-    it("names a client by its name", () => {
+    it("names a client by its name", (): void => {
       expect(filterName(floor(), clients, filtersOfHaropa)).toBe("Haropa");
     });
 
-    it("joins the client to the team member", () => {
+    it("joins the client to the team member", (): void => {
       expect(filterName(floor(), clients, { ...filtersOfHaropa, teamMember: "alice" })).toBe("Haropa, alice");
     });
   });
 });
 
-describe("filterName", () => {
-  it("is the name of the team member", () => {
+describe("filterName", (): void => {
+  it("is the name of the team member", (): void => {
     expect(filterName(floor(), clients, filtersOfAlice)).toBe("alice");
   });
 
-  it("is the title of the feature", () => {
+  it("is the title of the feature", (): void => {
     expect(filterName(floor(), clients, filtersOfBilling)).toBe("Billing");
   });
 
-  it("is the title of the feature then the team member when both are filtered", () => {
+  it("is the title of the feature then the team member when both are filtered", (): void => {
     expect(filterName(floor(), clients, { featureId: BILLING_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe("Billing, alice");
   });
 
-  it("is the key of a client the configuration does not have", () => {
+  it("is the key of a client the configuration does not have", (): void => {
     expect(filterName(floor(), [], filtersOfHaropa)).toBe("haropa");
   });
 
-  it("is null for a feature the snapshot does not have", () => {
+  it("is null for a feature the snapshot does not have", (): void => {
     expect(filterName(floor(), clients, { featureId: UNKNOWN_FEATURE_ID, teamMember: null, clientChoice: null })).toBeNull();
   });
 
-  it("leaves out a feature the snapshot does not have, keeping the team member", () => {
+  it("leaves out a feature the snapshot does not have, keeping the team member", (): void => {
     expect(filterName(floor(), clients, { featureId: UNKNOWN_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe("alice");
   });
 
-  it("is null without a filter", () => {
+  it("is null without a filter", (): void => {
     expect(filterName(floor(), clients, noFilters)).toBeNull();
   });
 });

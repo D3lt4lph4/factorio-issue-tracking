@@ -13,10 +13,11 @@ import type { RocketWorkItem } from "../api/generated/RocketWorkItem";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { ParkedFloor } from "../api/generated/ParkedFloor";
 import type { OrePatch } from "../api/generated/OrePatch";
+import type { OreWorkItem } from "../api/generated/OreWorkItem";
 
 /** How many of the items match the filters; null when no filter is on. */
 export function matchedWorkItemCount(filteredWorkItems: FilteredWorkItem[], workItemFilters: WorkItemFilters): number | null {
-  return filtersActive(workItemFilters) ? filteredWorkItems.filter((filteredWorkItem: FilteredWorkItem) => matchesFilters(filteredWorkItem, workItemFilters)).length : null;
+  return filtersActive(workItemFilters) ? filteredWorkItems.filter((filteredWorkItem: FilteredWorkItem): boolean => matchesFilters(filteredWorkItem, workItemFilters)).length : null;
 }
 
 /**
@@ -29,7 +30,7 @@ export function matchedLoadingWorkItemCount(silo: Silo, workItemFilters: WorkIte
     return null;
   }
   // lean: a closed work item does not say which features it belongs to, so the rocket follows the team member only.
-  return silo.loading_rocket_work_items.filter((rocketWorkItem: RocketWorkItem) => rocketWorkItem.assignees.includes(teamMember)).length;
+  return silo.loading_rocket_work_items.filter((rocketWorkItem: RocketWorkItem): boolean => rocketWorkItem.assignees.includes(teamMember)).length;
 }
 
 /** The open work items the sentence beside the legend counts: all of them without a filter, those matching the filters with one. */
@@ -41,9 +42,9 @@ export function openWorkItemCounts(floorSnapshot: FloorSnapshot, workItemFilters
       off_floor_work_item_count: floorSnapshot.off_floor_work_item_count,
     };
   }
-  const matchingWorkItemCount = (filteredWorkItems: FilteredWorkItem[]): number => filteredWorkItems.filter((filteredWorkItem: FilteredWorkItem) => matchesFilters(filteredWorkItem, workItemFilters)).length;
-  const parkedStrayWorkItems: StrayWorkItem[] = floorSnapshot.line_floors.flatMap((lineFloor: LineFloor) => lineFloor.parked_tank_floors.flatMap((parkedFloor: ParkedFloor) => parkedFloor.stray_work_items));
-  const strayWorkItems: StrayWorkItem[] = [...floorSnapshot.line_floors.flatMap((lineFloor: LineFloor) => lineFloor.spilled_work_items), ...floorSnapshot.ore_patches.flatMap((patch: OrePatch) => patch.ore_work_items)];
+  const matchingWorkItemCount = (filteredWorkItems: FilteredWorkItem[]): number => filteredWorkItems.filter((filteredWorkItem: FilteredWorkItem): boolean => matchesFilters(filteredWorkItem, workItemFilters)).length;
+  const parkedStrayWorkItems: StrayWorkItem[] = floorSnapshot.line_floors.flatMap((lineFloor: LineFloor): StrayWorkItem[] => lineFloor.parked_tank_floors.flatMap((parkedFloor: ParkedFloor): StrayWorkItem[] => parkedFloor.stray_work_items));
+  const strayWorkItems: StrayWorkItem[] = [...floorSnapshot.line_floors.flatMap((lineFloor: LineFloor): StrayWorkItem[] => lineFloor.spilled_work_items), ...floorSnapshot.ore_patches.flatMap((patch: OrePatch): OreWorkItem[] => patch.ore_work_items)];
   return {
     open_work_item_count: matchingWorkItemCount(openWorkItems(floorSnapshot)),
     parked_work_item_count: matchingWorkItemCount(parkedStrayWorkItems),
@@ -57,7 +58,7 @@ export function openWorkItemCounts(floorSnapshot: FloorSnapshot, workItemFilters
  */
 export function filterName(floorSnapshot: FloorSnapshot, clients: Client[], workItemFilters: WorkItemFilters): string | null {
   const filterNames: string[] = [featureFilterName(floorSnapshot, workItemFilters.featureId), clientFilterName(clients, workItemFilters.clientChoice), workItemFilters.teamMember].filter(
-    (name: string | null) => name !== null,
+    (name: string | null): name is string => name !== null,
   );
   return filterNames.length > 0 ? filterNames.join(", ") : null;
 }
@@ -67,7 +68,7 @@ function featureFilterName(floorSnapshot: FloorSnapshot, featureId: WorkItemFilt
   if (featureId === NO_FEATURE) {
     return "No epic";
   }
-  const featureProgress: FeatureProgress | undefined = floorSnapshot.feature_progresses.find((candidate: FeatureProgress) => candidate.feature_id === featureId);
+  const featureProgress: FeatureProgress | undefined = floorSnapshot.feature_progresses.find((candidate: FeatureProgress): boolean => candidate.feature_id === featureId);
   return featureProgress ? featureProgress.title : null;
 }
 
@@ -78,6 +79,6 @@ function clientFilterName(clients: Client[], clientChoice: ClientChoice | null):
   if (clientChoice.kind === ClientChoiceKind.Any) {
     return "Any client";
   }
-  const client: Client | undefined = clients.find((candidate: Client) => candidate.key === clientChoice.key);
+  const client: Client | undefined = clients.find((candidate: Client): boolean => candidate.key === clientChoice.key);
   return client ? client.name : clientChoice.key;
 }

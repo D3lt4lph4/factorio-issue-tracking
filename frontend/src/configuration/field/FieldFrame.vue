@@ -13,8 +13,8 @@ interface FieldFrameProps {
 }
 const props: Readonly<FieldFrameProps> = defineProps<FieldFrameProps>();
 
-const elementId: ComputedRef<string> = computed(() => placeElementId(props.place));
-const isFaulty: ComputedRef<boolean> = computed(() => faultsAtPlace(shownPlacedFaults.value, props.place).length > 0);
+const elementId: ComputedRef<string> = computed((): string => placeElementId(props.place));
+const isFaulty: ComputedRef<boolean> = computed((): boolean => faultsAtPlace(shownPlacedFaults.value, props.place).length > 0);
 </script>
 
 <template>

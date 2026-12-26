@@ -5,13 +5,13 @@ import { lineFloorOf } from "./lineFloorOf";
 
 const floorSnapshot: FloorSnapshot = sampleFloor as FloorSnapshot;
 
-describe("lineFloorOf", () => {
-  it("is what the snapshot holds of the line with the key", () => {
+describe("lineFloorOf", (): void => {
+  it("is what the snapshot holds of the line with the key", (): void => {
     const DEVELOPMENT_LINE_INDEX: number = 3;
     expect(lineFloorOf(floorSnapshot, "development")).toBe(floorSnapshot.line_floors[DEVELOPMENT_LINE_INDEX]);
   });
 
-  it("is undefined for a line the snapshot does not have", () => {
+  it("is undefined for a line the snapshot does not have", (): void => {
     expect(lineFloorOf(floorSnapshot, "gone")).toBeUndefined();
   });
 });

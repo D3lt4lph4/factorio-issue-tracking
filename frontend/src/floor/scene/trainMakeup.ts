@@ -68,7 +68,7 @@ export function trainMakeup({ stops }: TrackLayout, trackPath: TrackPath): Train
   const secondWagonSection: WagonSection = wagonSection(secondTrackStop, trackPath);
   // How far ahead of the train's middle the middle of the second section is.
   const secondSectionAhead: number = firstWagonSection.backDistance - WAGON_LENGTH - COUPLING_LENGTH - secondWagonSection.frontDistance;
-  const secondSectionTrainCars: TrainCar[] = secondWagonSection.sectionTrainCars.map((sectionTrainCar: TrainCar) => ({ ...sectionTrainCar, distanceAhead: sectionTrainCar.distanceAhead + secondSectionAhead }));
+  const secondSectionTrainCars: TrainCar[] = secondWagonSection.sectionTrainCars.map((sectionTrainCar: TrainCar): TrainCar => ({ ...sectionTrainCar, distanceAhead: sectionTrainCar.distanceAhead + secondSectionAhead }));
   return {
     trainCars: fromBackToFront([...secondSectionTrainCars, ...firstWagonSection.sectionTrainCars, engineTrainCar]),
     stopDistances: [firstPointDistance, secondPointDistance - secondSectionAhead],
@@ -81,7 +81,7 @@ function distanceOfPoint({ at }: TrackStop, trackPath: TrackPath): number {
 }
 
 function fromBackToFront(trainCars: TrainCar[]): TrainCar[] {
-  return trainCars.sort((trainCar: TrainCar, otherCar: TrainCar) => trainCar.distanceAhead - otherCar.distanceAhead);
+  return trainCars.sort((trainCar: TrainCar, otherCar: TrainCar): number => trainCar.distanceAhead - otherCar.distanceAhead);
 }
 
 function freightCars(): TrainCar[] {
@@ -99,14 +99,14 @@ function wagonSection(trackStop: TrackStop, trackPath: TrackPath): WagonSection 
   const travelDirection: TravelDirection = travelDirectionAlongPlatforms(trackStop, trackPath);
   const distanceAheadOf = ({ centreX }: WagonStop): number => distanceAheadOfMiddle({ centreX, middleX: at.x, travelDirection }) * TILE;
   const wagonStopsFromBack: WagonStop[] = travelDirection === TravelDirection.Right ? wagonStops : [...wagonStops].reverse();
-  const largestLoadedWorkItemCount: number = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }: WagonStop) => loadedWorkItemCount));
+  const largestLoadedWorkItemCount: number = Math.max(1, ...wagonStops.map(({ loadedWorkItemCount }: WagonStop): number => loadedWorkItemCount));
   const wagonTrainCars: TrainCar[] = wagonStopsFromBack.map((wagonStop: WagonStop): TrainCar => ({
     kind: TrainCarKind.Wagon,
     distanceAhead: distanceAheadOf(wagonStop),
     crateRowCount: crateRowCount(wagonStop.loadedWorkItemCount, largestLoadedWorkItemCount),
   }));
-  const wagonDistances: number[] = wagonTrainCars.map(({ distanceAhead }: TrainCar) => distanceAhead);
-  const tankTrainCars: TrainCar[] = wagonDistances.slice(1).flatMap((wagonDistance: number, position: number) => tankWagonsBetween(wagonDistances[position]!, wagonDistance));
+  const wagonDistances: number[] = wagonTrainCars.map(({ distanceAhead }: TrainCar): number => distanceAhead);
+  const tankTrainCars: TrainCar[] = wagonDistances.slice(1).flatMap((wagonDistance: number, position: number): TrainCar[] => tankWagonsBetween(wagonDistances[position]!, wagonDistance));
   return { sectionTrainCars: [...wagonTrainCars, ...tankTrainCars], frontDistance: wagonDistances.at(-1)!, backDistance: wagonDistances[0]! };
 }
 
@@ -131,7 +131,7 @@ function tankWagonsBetween(wagonDistanceBehind: number, wagonDistanceAhead: numb
   const roomLength: number = wagonDistanceAhead - WAGON_LENGTH / 2 - roomStartDistance;
   const tankWagonCount: number = Math.round((roomLength - COUPLING_LENGTH) / (WAGON_LENGTH * TANK_WAGON_LENGTH_SHARE + COUPLING_LENGTH));
   const length: number = (roomLength - (tankWagonCount + 1) * COUPLING_LENGTH) / tankWagonCount;
-  return Array.from({ length: tankWagonCount }, (_: undefined, tankPosition: number) => ({
+  return Array.from({ length: tankWagonCount }, (_: undefined, tankPosition: number): TrainCar => ({
     kind: TrainCarKind.TankWagon,
     distanceAhead: roomStartDistance + COUPLING_LENGTH + tankPosition * (length + COUPLING_LENGTH) + length / 2,
     length,

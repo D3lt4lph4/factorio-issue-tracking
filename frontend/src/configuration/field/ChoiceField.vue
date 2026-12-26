@@ -14,7 +14,7 @@ interface ChoiceFieldProps {
 const props: Readonly<ChoiceFieldProps> = defineProps<ChoiceFieldProps>();
 const chosenValue: ModelRef<string | undefined> = defineModel<string>();
 
-const shownFieldChoices: ComputedRef<FieldChoice[]> = computed(() => choicesWithWritten(props.fieldChoices, chosenValue.value));
+const shownFieldChoices: ComputedRef<FieldChoice[]> = computed((): FieldChoice[] => choicesWithWritten(props.fieldChoices, chosenValue.value));
 </script>
 
 <template>

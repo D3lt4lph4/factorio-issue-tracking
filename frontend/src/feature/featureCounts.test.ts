@@ -17,15 +17,15 @@ function strayWorkItem(id: number, featureIds: number[]): StrayWorkItem {
   return madeUpStrayWorkItem(id, { feature_ids: featureIds });
 }
 
-describe("cardProgress", () => {
-  it("gives the open work items of the feature, then the released ones out of all", () => {
+describe("cardProgress", (): void => {
+  it("gives the open work items of the feature, then the released ones out of all", (): void => {
     const featureProgress: FeatureProgress = { feature_id: FEATURE_ID, title: "Billing", web_url: null, released_work_item_count: 3, open_work_item_count: 9, not_started_work_item_count: 2, stuck_at: null };
     expect(cardProgress(featureProgress)).toBe("9 open · 3 of 12 released");
   });
 });
 
-describe("openWorkItemCountWithoutFeature", () => {
-  it("counts the open work items of no feature wherever they are: station, storage, parked tank, spill, ore patch", () => {
+describe("openWorkItemCountWithoutFeature", (): void => {
+  it("counts the open work items of no feature wherever they are: station, storage, parked tank, spill, ore patch", (): void => {
     const floorSnapshot: FloorSnapshot = {
       line_floors: [
         {

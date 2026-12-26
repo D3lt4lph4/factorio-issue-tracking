@@ -24,29 +24,29 @@ function crossings(rect: Rect, fromPoint: Point, toPoint: Point): Pick<GateSpot,
       return [];
     }
     return ([Side.West, Side.East] as const)
-      .map((wall: Side) => ({ wall, crossingPoint: { x: wall === Side.West ? rect.x : rect.x + rect.w, y: fromPoint.y } }))
-      .filter(({ crossingPoint }: Pick<GateSpot, "crossingPoint">) => between(crossingPoint.x, fromPoint.x, toPoint.x));
+      .map((wall: Side): Pick<GateSpot, "wall" | "crossingPoint"> => ({ wall, crossingPoint: { x: wall === Side.West ? rect.x : rect.x + rect.w, y: fromPoint.y } }))
+      .filter(({ crossingPoint }: Pick<GateSpot, "crossingPoint">): boolean => between(crossingPoint.x, fromPoint.x, toPoint.x));
   }
   if (!between(fromPoint.x, rect.x, rect.x + rect.w)) {
     return [];
   }
   return ([Side.North, Side.South] as const)
-    .map((wall: Side) => ({ wall, crossingPoint: { x: fromPoint.x, y: wall === Side.North ? rect.y : rect.y + rect.h } }))
-    .filter(({ crossingPoint }: Pick<GateSpot, "crossingPoint">) => between(crossingPoint.y, fromPoint.y, toPoint.y));
+    .map((wall: Side): Pick<GateSpot, "wall" | "crossingPoint"> => ({ wall, crossingPoint: { x: fromPoint.x, y: wall === Side.North ? rect.y : rect.y + rect.h } }))
+    .filter(({ crossingPoint }: Pick<GateSpot, "crossingPoint">): boolean => between(crossingPoint.y, fromPoint.y, toPoint.y));
 }
 
 /** Track by track, side by side of each in running order. */
 export function gateSpots(floorLayout: FloorLayout): GateSpot[] {
-  return floorLayout.tracks.flatMap(({ corners }: TrackLayout, trackIndex: number) =>
-    corners.flatMap((fromPoint: Point, index: number) => {
+  return floorLayout.tracks.flatMap(({ corners }: TrackLayout, trackIndex: number): GateSpot[] =>
+    corners.flatMap((fromPoint: Point, index: number): GateSpot[] => {
       const toPoint: Point = corners[(index + 1) % corners.length]!;
-      return floorLayout.factories.flatMap((factory: FactoryLayout) => crossings(factory.rect, fromPoint, toPoint).map((crossing: Pick<GateSpot, "wall" | "crossingPoint">) => ({ factoryLayout: factory, trackIndex, ...crossing })));
+      return floorLayout.factories.flatMap((factory: FactoryLayout): GateSpot[] => crossings(factory.rect, fromPoint, toPoint).map((crossing: Pick<GateSpot, "wall" | "crossingPoint">): GateSpot => ({ factoryLayout: factory, trackIndex, ...crossing })));
     }),
   );
 }
 
 /** How wide the north wall of a factory is from its left to the ground of the first track passing it, in tiles; the whole wall without any. */
 export function wallWidthBeforeNorthGates({ factoryKey, rect }: FactoryLayout, factoryGateSpots: GateSpot[]): number {
-  const northGateXs: number[] = factoryGateSpots.filter(({ factoryLayout, wall }: GateSpot) => factoryLayout.factoryKey === factoryKey && wall === Side.North).map(({ crossingPoint }: GateSpot) => crossingPoint.x);
-  return Math.min(rect.w, ...northGateXs.map((northGateX: number) => northGateX - RAIL_WIDTH / 2 - rect.x));
+  const northGateXs: number[] = factoryGateSpots.filter(({ factoryLayout, wall }: GateSpot): boolean => factoryLayout.factoryKey === factoryKey && wall === Side.North).map(({ crossingPoint }: GateSpot): number => crossingPoint.x);
+  return Math.min(rect.w, ...northGateXs.map((northGateX: number): number => northGateX - RAIL_WIDTH / 2 - rect.x));
 }

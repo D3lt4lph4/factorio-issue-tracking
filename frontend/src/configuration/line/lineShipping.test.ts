@@ -16,60 +16,60 @@ function columnLine(partialWrittenLine: Partial<WrittenLine> = {}): WrittenLine 
 }
 
 function offeredVehicles(writtenLine: WrittenLine): string[] {
-  return vehicleFieldChoices(twoFactoryConfiguration(), writtenLine).map(({ label }: FieldChoice) => label);
+  return vehicleFieldChoices(twoFactoryConfiguration(), writtenLine).map(({ label }: FieldChoice): string => label);
 }
 
-describe("the vehicle", () => {
-  it("is a rocket or a train for a line of a factory of columns", () => {
+describe("the vehicle", (): void => {
+  it("is a rocket or a train for a line of a factory of columns", (): void => {
     expect(offeredVehicles(columnLine())).toEqual(["Rocket", "Train"]);
   });
 
-  it("cannot be a train for a line of a factory of rows", () => {
+  it("cannot be a train for a line of a factory of rows", (): void => {
     expect(offeredVehicles(rowLine())).toEqual(["Rocket"]);
   });
 
-  it("stays readable when it is a train and the factory became one of rows", () => {
+  it("stays readable when it is a train and the factory became one of rows", (): void => {
     expect(offeredVehicles(rowLine({ ships_by: Shipping.Train }))).toEqual(["Rocket", "Train"]);
   });
 
-  it("is not shown for a line that feeds another", () => {
+  it("is not shown for a line that feeds another", (): void => {
     expect(showsVehicle(columnLine({ feeds: "development" }))).toBe(false);
   });
 
   it.each([
     [Shipping.Rocket, "Rocket"],
     [Shipping.Train, "Train"],
-  ])("can be taken away when a line that feeds another says %s", (writtenVehicle: Shipping, label: string) => {
+  ])("can be taken away when a line that feeds another says %s", (writtenVehicle: Shipping, label: string): void => {
     const writtenLine: WrittenLine = columnLine({ feeds: "development", ships_by: writtenVehicle });
     expect(showsVehicle(writtenLine)).toBe(true);
     expect(offeredVehicles(writtenLine)).toEqual(["None", label]);
   });
 
-  it("is shown as the rocket meant by default when a line that ends says so", () => {
+  it("is shown as the rocket meant by default when a line that ends says so", (): void => {
     expect(shownVehicle(rowLine({ ships_by: Shipping.Rocket }))).toBeUndefined();
   });
 });
 
-describe("the reason beside the vehicle", () => {
-  it("tells that a train needs a factory of columns", () => {
+describe("the reason beside the vehicle", (): void => {
+  it("tells that a train needs a factory of columns", (): void => {
     expect(vehicleHint(twoFactoryConfiguration(), rowLine())).toContain("a limit of the drawing");
   });
 
-  it("is absent where every vehicle is possible", () => {
+  it("is absent where every vehicle is possible", (): void => {
     expect(vehicleHint(twoFactoryConfiguration(), columnLine())).toBeUndefined();
   });
 });
 
-describe("the group", () => {
-  it.each([undefined, Shipping.Train])("is offered for a column whose vehicle is written as %s", (writtenVehicle: Shipping | undefined) => {
+describe("the group", (): void => {
+  it.each([undefined, Shipping.Train])("is offered for a column whose vehicle is written as %s", (writtenVehicle: Shipping | undefined): void => {
     expect(showsGroup(twoFactoryConfiguration(), columnLine({ ships_by: writtenVehicle }))).toBe(true);
   });
 
-  it("is not offered for a line of a factory of rows", () => {
+  it("is not offered for a line of a factory of rows", (): void => {
     expect(showsGroup(twoFactoryConfiguration(), rowLine())).toBe(false);
   });
 
-  it("stays shown when it is written and the factory became one of rows", () => {
+  it("stays shown when it is written and the factory became one of rows", (): void => {
     expect(showsGroup(twoFactoryConfiguration(), rowLine({ group: "From us" }))).toBe(true);
   });
 });

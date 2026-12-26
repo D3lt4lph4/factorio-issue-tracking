@@ -11,7 +11,7 @@ interface PlaceFaultsProps {
 }
 const props: Readonly<PlaceFaultsProps> = defineProps<PlaceFaultsProps>();
 
-const placedFaults: ComputedRef<PlacedFault[]> = computed(() => faultsAtPlace(shownPlacedFaults.value, props.place));
+const placedFaults: ComputedRef<PlacedFault[]> = computed((): PlacedFault[] => faultsAtPlace(shownPlacedFaults.value, props.place));
 </script>
 
 <template>

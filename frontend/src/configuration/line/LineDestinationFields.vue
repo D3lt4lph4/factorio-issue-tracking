@@ -15,7 +15,7 @@ interface LineDestinationFieldsProps {
 }
 const props: Readonly<LineDestinationFieldsProps> = defineProps<LineDestinationFieldsProps>();
 
-const fieldChoices: ComputedRef<FieldChoice[]> = computed(() => feedsFieldChoices(props.writtenFloorConfiguration, { lineKey: props.lineKey, writtenLine: props.writtenLine }));
+const fieldChoices: ComputedRef<FieldChoice[]> = computed((): FieldChoice[] => feedsFieldChoices(props.writtenFloorConfiguration, { lineKey: props.lineKey, writtenLine: props.writtenLine }));
 </script>
 
 <template>

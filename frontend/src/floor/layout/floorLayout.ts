@@ -72,9 +72,9 @@ export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapsho
   const measuredFactories: MeasuredFactory[] = measureFactories(formedFactories, { linkedFactoryKeyPairs, orePatches: floorSnapshot.ore_patches });
   const { zoneGrid, trackLayouts }: LaidTracks = layTracks(routeTracks(measuredFactories, linkedFactoryKeyPairs), measuredFactories);
   return joinFactories({
-    laidFactories: measuredFactories.map((measuredFactory: MeasuredFactory) => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
+    laidFactories: measuredFactories.map((measuredFactory: MeasuredFactory): LaidFactory => layFactory(measuredFactory, factoryTopLeftPoint(measuredFactory.zone, zoneGrid))),
     trackLayouts,
-    yardPlatformLayouts: measuredFactories.flatMap((measuredFactory: MeasuredFactory) => layYardPlatforms(measuredFactory, zoneGrid)),
+    yardPlatformLayouts: measuredFactories.flatMap((measuredFactory: MeasuredFactory): YardPlatformLayout[] => layYardPlatforms(measuredFactory, zoneGrid)),
   });
 }
 
@@ -83,8 +83,8 @@ function measureFactories(
   formedFactories: FormedFactory[],
   { linkedFactoryKeyPairs, orePatches }: { linkedFactoryKeyPairs: [string, string][]; orePatches: OrePatch[] },
 ): MeasuredFactory[] {
-  return formedFactories.map((formedFactory: FormedFactory) => {
-    const trackCount: number = linkedFactoryKeyPairs.filter((linkedFactoryKeys: [string, string]) => linkedFactoryKeys.includes(formedFactory.factoryKey)).length;
+  return formedFactories.map((formedFactory: FormedFactory): MeasuredFactory => {
+    const trackCount: number = linkedFactoryKeyPairs.filter((linkedFactoryKeys: [string, string]): boolean => linkedFactoryKeys.includes(formedFactory.factoryKey)).length;
     return measureFactory(formedFactory, { orePatches, trackCount });
   });
 }
@@ -104,7 +104,7 @@ function layFactory(measuredFactory: MeasuredFactory, topLeftPoint: Point): Laid
   return {
     factoryLayout: { factoryKey, name: factoryKey, rect, lineKeys },
     // Nothing feeds a column.
-    fedLineLayouts: lineLayouts.map((lineLayout: LineLayout) => ({ lineLayout, mergingLayout: null })),
+    fedLineLayouts: lineLayouts.map((lineLayout: LineLayout): FedLineLayout => ({ lineLayout, mergingLayout: null })),
     oreLayouts: [],
     groupLayouts,
   };
@@ -118,29 +118,29 @@ interface FloorParts {
 }
 
 function joinFactories({ laidFactories, trackLayouts, yardPlatformLayouts }: FloorParts): FloorLayout {
-  const factoryLayouts: FactoryLayout[] = laidFactories.map(({ factoryLayout }: LaidFactory) => factoryLayout);
-  const fedLineLayouts: FedLineLayout[] = laidFactories.flatMap((laidFactory: LaidFactory) => laidFactory.fedLineLayouts);
-  const lineLayouts: LineLayout[] = fedLineLayouts.map(({ lineLayout }: FedLineLayout) => lineLayout);
-  const mergingLayouts: MergingLayout[] = fedLineLayouts.flatMap(({ mergingLayout }: FedLineLayout) => mergingLayout ?? []);
+  const factoryLayouts: FactoryLayout[] = laidFactories.map(({ factoryLayout }: LaidFactory): FactoryLayout => factoryLayout);
+  const fedLineLayouts: FedLineLayout[] = laidFactories.flatMap((laidFactory: LaidFactory): FedLineLayout[] => laidFactory.fedLineLayouts);
+  const lineLayouts: LineLayout[] = fedLineLayouts.map(({ lineLayout }: FedLineLayout): LineLayout => lineLayout);
+  const mergingLayouts: MergingLayout[] = fedLineLayouts.flatMap(({ mergingLayout }: FedLineLayout): MergingLayout | [] => mergingLayout ?? []);
   return {
-    width: Math.max(...factoryLayouts.map(({ rect }: FactoryLayout) => rect.x + rect.w)),
-    height: Math.max(...factoryLayouts.map(({ rect }: FactoryLayout) => rect.y + rect.h)),
-    lineNames: lineLayouts.map(({ lineNameLayout }: LineLayout) => lineNameLayout),
-    rows: lineLayouts.flatMap(({ rowLayout }: LineLayout) => rowLayout ?? []),
+    width: Math.max(...factoryLayouts.map(({ rect }: FactoryLayout): number => rect.x + rect.w)),
+    height: Math.max(...factoryLayouts.map(({ rect }: FactoryLayout): number => rect.y + rect.h)),
+    lineNames: lineLayouts.map(({ lineNameLayout }: LineLayout): LineNameLayout => lineNameLayout),
+    rows: lineLayouts.flatMap(({ rowLayout }: LineLayout): RowLayout | [] => rowLayout ?? []),
     // The belts collecting into a line come right before its own.
-    belts: fedLineLayouts.flatMap(({ lineLayout, mergingLayout }: FedLineLayout) => [...(mergingLayout ? mergingLayout.collectingBeltLayouts : []), ...lineLayout.beltLayouts]),
-    junctions: mergingLayouts.flatMap(({ beltJunctionLayouts }: MergingLayout) => beltJunctionLayouts),
-    stations: lineLayouts.flatMap(({ stationLayouts }: LineLayout) => stationLayouts),
-    workItems: lineLayouts.flatMap(({ workItemLayouts }: LineLayout) => workItemLayouts),
-    mergers: mergingLayouts.map(({ mergerLayout }: MergingLayout) => mergerLayout),
-    chests: lineLayouts.flatMap(({ chestLayouts }: LineLayout) => chestLayouts),
-    silos: lineLayouts.map(({ siloLayout }: LineLayout) => siloLayout),
-    columns: lineLayouts.flatMap(({ columnLayout }: LineLayout) => columnLayout ?? []),
-    groups: laidFactories.flatMap(({ groupLayouts }: LaidFactory) => groupLayouts),
-    storages: lineLayouts.flatMap(({ storageLayout }: LineLayout) => storageLayout ?? []),
-    spills: lineLayouts.flatMap(({ spillLayout }: LineLayout) => spillLayout ?? []),
-    parkedTanks: lineLayouts.flatMap(({ parkedTankLayouts }: LineLayout) => parkedTankLayouts),
-    ores: laidFactories.flatMap(({ oreLayouts }: LaidFactory) => oreLayouts),
+    belts: fedLineLayouts.flatMap(({ lineLayout, mergingLayout }: FedLineLayout): BeltLayout[] => [...(mergingLayout ? mergingLayout.collectingBeltLayouts : []), ...lineLayout.beltLayouts]),
+    junctions: mergingLayouts.flatMap(({ beltJunctionLayouts }: MergingLayout): BeltJunctionLayout[] => beltJunctionLayouts),
+    stations: lineLayouts.flatMap(({ stationLayouts }: LineLayout): StationLayout[] => stationLayouts),
+    workItems: lineLayouts.flatMap(({ workItemLayouts }: LineLayout): WorkItemLayout[] => workItemLayouts),
+    mergers: mergingLayouts.map(({ mergerLayout }: MergingLayout): MergerLayout => mergerLayout),
+    chests: lineLayouts.flatMap(({ chestLayouts }: LineLayout): ChestLayout[] => chestLayouts),
+    silos: lineLayouts.map(({ siloLayout }: LineLayout): SiloLayout => siloLayout),
+    columns: lineLayouts.flatMap(({ columnLayout }: LineLayout): ColumnLayout | [] => columnLayout ?? []),
+    groups: laidFactories.flatMap(({ groupLayouts }: LaidFactory): GroupLayout[] => groupLayouts),
+    storages: lineLayouts.flatMap(({ storageLayout }: LineLayout): StorageLayout | [] => storageLayout ?? []),
+    spills: lineLayouts.flatMap(({ spillLayout }: LineLayout): SpillLayout | [] => spillLayout ?? []),
+    parkedTanks: lineLayouts.flatMap(({ parkedTankLayouts }: LineLayout): ParkedTankLayout[] => parkedTankLayouts),
+    ores: laidFactories.flatMap(({ oreLayouts }: LaidFactory): OreLayout[] => oreLayouts),
     factories: factoryLayouts,
     tracks: trackLayouts,
     yardPlatforms: yardPlatformLayouts,
@@ -151,14 +151,14 @@ function joinFactories({ laidFactories, trackLayouts, yardPlatformLayouts }: Flo
 /** The smallest rectangle around the factories and the ground of the tracks. */
 function groundBounds(factoryLayouts: FactoryLayout[], trackLayouts: TrackLayout[]): Rect {
   const groundRects: Rect[] = [
-    ...factoryLayouts.map(({ rect }: FactoryLayout) => rect),
-    ...trackLayouts.flatMap(({ corners }: TrackLayout) =>
-      corners.map(({ x, y }: Point) => ({ x: x - RAIL_WIDTH / 2, y: y - RAIL_WIDTH / 2, w: RAIL_WIDTH, h: RAIL_WIDTH })),
+    ...factoryLayouts.map(({ rect }: FactoryLayout): Rect => rect),
+    ...trackLayouts.flatMap(({ corners }: TrackLayout): Rect[] =>
+      corners.map(({ x, y }: Point): Rect => ({ x: x - RAIL_WIDTH / 2, y: y - RAIL_WIDTH / 2, w: RAIL_WIDTH, h: RAIL_WIDTH })),
     ),
   ];
-  const leftX: number = Math.min(...groundRects.map(({ x }: Rect) => x));
-  const topY: number = Math.min(...groundRects.map(({ y }: Rect) => y));
-  const rightX: number = Math.max(...groundRects.map(({ x, w }: Rect) => x + w));
-  const bottomY: number = Math.max(...groundRects.map(({ y, h }: Rect) => y + h));
+  const leftX: number = Math.min(...groundRects.map(({ x }: Rect): number => x));
+  const topY: number = Math.min(...groundRects.map(({ y }: Rect): number => y));
+  const rightX: number = Math.max(...groundRects.map(({ x, w }: Rect): number => x + w));
+  const bottomY: number = Math.max(...groundRects.map(({ y, h }: Rect): number => y + h));
   return { x: leftX, y: topY, w: rightX - leftX, h: bottomY - topY };
 }

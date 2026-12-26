@@ -15,11 +15,11 @@ export function crossingCount({ corridorRunInFirstLane, corridorRunInSecondLane 
 
 /** How many ends of `turningCorridorRun` turn to the given side at a place `crossedCorridorRun` passes. */
 function turnCountInto(crossedCorridorRun: CorridorRun, corridorSide: CorridorSide, turningCorridorRun: CorridorRun): number {
-  return turningCorridorRun.runEnds.filter(({ positionAlongCorridor, corridorSideTurnedTo }: RunEnd) => corridorSideTurnedTo === corridorSide && passesAt(positionAlongCorridor, crossedCorridorRun)).length;
+  return turningCorridorRun.runEnds.filter(({ positionAlongCorridor, corridorSideTurnedTo }: RunEnd): boolean => corridorSideTurnedTo === corridorSide && passesAt(positionAlongCorridor, crossedCorridorRun)).length;
 }
 
 function passesAt(positionAlongCorridor: number, corridorRun: CorridorRun): boolean {
-  return corridorRun.runEnds.every((runEnd: RunEnd) => {
+  return corridorRun.runEnds.every((runEnd: RunEnd): boolean => {
     const distanceToEnd: number = Math.abs(runEnd.positionAlongCorridor - positionAlongCorridor);
     return distanceToEnd > 0 && distanceToEnd < runLength(corridorRun);
   });

@@ -3,18 +3,18 @@ import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloor
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { withRenamedLine } from "./renamedLine";
 
-describe("renaming the key of a line", () => {
+describe("renaming the key of a line", (): void => {
   const writtenFloorConfiguration: WrittenFloorConfiguration = withRenamedLine(twoFactoryConfiguration(), { earlierKey: "development", newKey: "dev" });
 
-  it("keeps its place in the order", () => {
+  it("keeps its place in the order", (): void => {
     expect(Object.keys(writtenFloorConfiguration.lines)).toEqual(["bugs", "support", "dev"]);
   });
 
-  it("keeps the lines feeding it", () => {
+  it("keeps the lines feeding it", (): void => {
     expect(writtenFloorConfiguration.lines.bugs!.feeds).toBe("dev");
   });
 
-  it("keeps the checks that apply to it", () => {
+  it("keeps the checks that apply to it", (): void => {
     expect(writtenFloorConfiguration.checks[0]!.applies_to).toBe("dev");
   });
 });

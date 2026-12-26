@@ -9,14 +9,14 @@ interface SyncControlEvents {
 }
 const emit: EmitFn<SyncControlEvents> = defineEmits<SyncControlEvents>();
 
-const running: ComputedRef<boolean> = computed(() => latestSyncRun.value?.state === SyncRunState.Running);
-const syncedAt: ComputedRef<string | null> = computed(() =>
+const running: ComputedRef<boolean> = computed((): boolean => latestSyncRun.value?.state === SyncRunState.Running);
+const syncedAt: ComputedRef<string | null> = computed((): string | null =>
   lastSucceededAt.value
     ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastSucceededAt.value))
     : null,
 );
 
-onMounted(() => loadLatestRun(() => emit("synced")));
+onMounted((): Promise<void> => loadLatestRun((): void => emit("synced")));
 onBeforeUnmount(stopFollowing);
 </script>
 

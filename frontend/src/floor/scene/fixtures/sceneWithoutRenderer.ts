@@ -52,8 +52,8 @@ function measureTextsWithoutCanvas(): void {
   const standInContext: StandInContext2D = new StandInContext2D();
   DOMAdapter.set({
     ...DOMAdapter.get(),
-    createCanvas: () => ({ width: 0, height: 0, getContext: () => standInContext }) as never,
-    getCanvasRenderingContext2D: () => StandInContext2D as never,
+    createCanvas: (): never => ({ width: 0, height: 0, getContext: (): StandInContext2D => standInContext }) as never,
+    getCanvasRenderingContext2D: (): never => StandInContext2D as never,
   });
 }
 
@@ -86,7 +86,7 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
   measureTextsWithoutCanvas();
 
   const motionQuery: StandInMotionQuery = Object.assign(new EventTarget(), { matches: reducedMotion });
-  vi.stubGlobal("window", { devicePixelRatio: 1, matchMedia: () => motionQuery });
+  vi.stubGlobal("window", { devicePixelRatio: 1, matchMedia: (): StandInMotionQuery => motionQuery });
   let onResize = (): void => {};
   vi.stubGlobal(
     "ResizeObserver",
@@ -107,25 +107,25 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
   };
   const canvas: StandInCanvas = Object.assign(new EventTarget(), {
     style: {},
-    getBoundingClientRect: () => ({ left: 0, top: 0 }),
-    setPointerCapture: () => {},
+    getBoundingClientRect: (): Pick<DOMRect, "left" | "top"> => ({ left: 0, top: 0 }),
+    setPointerCapture: (): void => {},
   });
-  let onTick: (ticker: { deltaMS: number }) => void = () => {};
+  let onTick: (ticker: { deltaMS: number }) => void = (): void => {};
   let stage: Container | null = null;
-  const applicationStart: Mock<(options?: Partial<ApplicationOptions>) => Promise<void>> = vi.spyOn(Application.prototype, "init").mockImplementation(async function (this: Application) {
+  const applicationStart: Mock<(options?: Partial<ApplicationOptions>) => Promise<void>> = vi.spyOn(Application.prototype, "init").mockImplementation(async function (this: Application): Promise<void> {
     stage = this.stage;
     Object.assign(this, {
-      renderer: { canvas, generateTexture, resize: () => {} },
-      ticker: { add: (listener: typeof onTick) => (onTick = listener) },
+      renderer: { canvas, generateTexture, resize: (): void => {} },
+      ticker: { add: (listener: typeof onTick): typeof onTick => (onTick = listener) },
     });
   });
 
   const reportedHits: (FloorHit | null)[] = [];
-  const host: StandInHost = { clientWidth: viewSize.width, clientHeight: viewSize.height, appendChild: () => {} };
+  const host: StandInHost = { clientWidth: viewSize.width, clientHeight: viewSize.height, appendChild: (): void => {} };
   const floorScene: FloorScene = await FloorScene.create({
     host: host as unknown as HTMLElement,
-    onSelect: (floorHit: FloorHit | null) => reportedHits.push(floorHit),
-    coveredTopHeight: () => coveredTopHeight,
+    onSelect: (floorHit: FloorHit | null): number => reportedHits.push(floorHit),
+    coveredTopHeight: (): number => coveredTopHeight,
   });
   applicationStart.mockRestore();
 
@@ -134,7 +134,7 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
     stage: stage!,
     writtenTextures,
     reportedHits,
-    tick: (deltaMs: number) => onTick({ deltaMS: deltaMs }),
+    tick: (deltaMs: number): void => onTick({ deltaMS: deltaMs }),
     setReducedMotion(nextReducedMotion: boolean): void {
       motionQuery.matches = nextReducedMotion;
       motionQuery.dispatchEvent(new Event("change"));
@@ -144,6 +144,6 @@ export async function sceneWithoutRenderer({ viewSize, reducedMotion, coveredTop
       host.clientHeight = height;
       onResize();
     },
-    dispatch: (eventType: string, eventFields: Record<string, unknown>) => void canvas.dispatchEvent(Object.assign(new Event(eventType, { cancelable: true }), eventFields)),
+    dispatch: (eventType: string, eventFields: Record<string, unknown>): undefined => void canvas.dispatchEvent(Object.assign(new Event(eventType, { cancelable: true }), eventFields)),
   };
 }

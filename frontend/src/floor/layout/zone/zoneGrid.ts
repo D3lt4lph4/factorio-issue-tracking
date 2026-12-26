@@ -41,11 +41,11 @@ export const NO_LANES: CorridorLaneCounts = { uprightCorridors: [], levelCorrido
 export function layZoneGrid(factoriesInZones: FactoryInZone[], { uprightCorridors, levelCorridors }: CorridorLaneCounts): ZoneGrid {
   return {
     columnZoneSpans: laySpans(
-      factoriesInZones.map(({ zone, size }: FactoryInZone) => ({ zoneNumber: zone.column_number, neededLength: size.width })),
+      factoriesInZones.map(({ zone, size }: FactoryInZone): NeededZoneLength => ({ zoneNumber: zone.column_number, neededLength: size.width })),
       uprightCorridors,
     ),
     rowZoneSpans: laySpans(
-      factoriesInZones.map(({ zone, size }: FactoryInZone) => ({ zoneNumber: zone.row_number, neededLength: size.height })),
+      factoriesInZones.map(({ zone, size }: FactoryInZone): NeededZoneLength => ({ zoneNumber: zone.row_number, neededLength: size.height })),
       levelCorridors,
     ),
   };
@@ -58,7 +58,7 @@ interface NeededZoneLength {
 }
 
 function laySpans(neededLengths: NeededZoneLength[], corridorLaneCounts: number[]): ZoneSpan[] {
-  const zoneNumbers: number[] = [...new Set(neededLengths.map(({ zoneNumber }: NeededZoneLength) => zoneNumber))].sort((zoneNumber: number, otherZoneNumber: number) => zoneNumber - otherZoneNumber);
+  const zoneNumbers: number[] = [...new Set(neededLengths.map(({ zoneNumber }: NeededZoneLength): number => zoneNumber))].sort((zoneNumber: number, otherZoneNumber: number): number => zoneNumber - otherZoneNumber);
   const zoneSpans: ZoneSpan[] = [];
   for (const zoneNumber of zoneNumbers) {
     const previousZoneSpan: ZoneSpan | undefined = zoneSpans.at(-1);
@@ -67,7 +67,7 @@ function laySpans(neededLengths: NeededZoneLength[], corridorLaneCounts: number[
       const emptyZoneCount: number = zoneNumber - previousZoneSpan.zoneNumber - 1;
       startPosition = previousZoneSpan.endPosition + corridorWidth(corridorLaneCounts[zoneSpans.length] ?? 0, emptyZoneCount);
     }
-    const lengthsInZone: number[] = neededLengths.filter((needed: NeededZoneLength) => needed.zoneNumber === zoneNumber).map(({ neededLength }: NeededZoneLength) => neededLength);
+    const lengthsInZone: number[] = neededLengths.filter((needed: NeededZoneLength): boolean => needed.zoneNumber === zoneNumber).map(({ neededLength }: NeededZoneLength): number => neededLength);
     // The next span starts on a whole tile, as belts do.
     zoneSpans.push({ zoneNumber, startPosition, endPosition: startPosition + Math.ceil(Math.max(...lengthsInZone)) });
   }
@@ -88,5 +88,5 @@ export function factoryTopLeftPoint(zone: Zone, zoneGrid: ZoneGrid): Point {
 
 /** The position of a zone column or zone row among those that hold a factory. The corridor before it has the same number. */
 export function gridPosition(zoneNumber: number, zoneSpans: ZoneSpan[]): number {
-  return zoneSpans.findIndex((zoneSpan: ZoneSpan) => zoneSpan.zoneNumber === zoneNumber);
+  return zoneSpans.findIndex((zoneSpan: ZoneSpan): boolean => zoneSpan.zoneNumber === zoneNumber);
 }

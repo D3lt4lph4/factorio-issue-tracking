@@ -11,5 +11,5 @@ export function cardProgress(featureProgress: FeatureProgress): string {
 
 /** How many open work items belong to no feature. */
 export function openWorkItemCountWithoutFeature(floorSnapshot: FloorSnapshot): number {
-  return openWorkItems(floorSnapshot).filter((workItem: FilteredWorkItem) => workItem.feature_ids.length === 0).length;
+  return openWorkItems(floorSnapshot).filter((workItem: FilteredWorkItem): boolean => workItem.feature_ids.length === 0).length;
 }

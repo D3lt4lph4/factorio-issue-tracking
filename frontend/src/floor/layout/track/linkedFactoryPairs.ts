@@ -14,14 +14,14 @@ interface FactoryAtZone {
  * the zone columns plus the zone rows between them; of several equally close, the first in the order of the zones is taken.
  */
 export function linkedFactoryPairs<Factory extends FactoryAtZone>(factories: Factory[]): [Factory, Factory][] {
-  const [topLeftFactory, ...otherFactories]: Factory[] = [...factories].sort(({ zone }: Factory, { zone: otherZone }: Factory) => compareRowThenColumn(zone, otherZone));
+  const [topLeftFactory, ...otherFactories]: Factory[] = [...factories].sort(({ zone }: Factory, { zone: otherZone }: Factory): number => compareRowThenColumn(zone, otherZone));
   const factoryPairs: [Factory, Factory][] = [];
   let factoryJustReached: Factory = topLeftFactory!;
   let factoriesNotReached: Factory[] = otherFactories;
   while (factoriesNotReached.length > 0) {
     const closestFactory: Factory = closestTo(factoryJustReached, factoriesNotReached);
     factoryPairs.push([factoryJustReached, closestFactory]);
-    factoriesNotReached = factoriesNotReached.filter((factory: Factory) => factory !== closestFactory);
+    factoriesNotReached = factoriesNotReached.filter((factory: Factory): boolean => factory !== closestFactory);
     factoryJustReached = closestFactory;
   }
   return factoryPairs;
@@ -29,7 +29,7 @@ export function linkedFactoryPairs<Factory extends FactoryAtZone>(factories: Fac
 
 /** The first of the closest ones. */
 function closestTo<Factory extends FactoryAtZone>({ zone }: Factory, otherFactories: Factory[]): Factory {
-  return otherFactories.reduce((closestFactory: Factory, factory: Factory) => (zoneDistance(zone, factory.zone) < zoneDistance(zone, closestFactory.zone) ? factory : closestFactory));
+  return otherFactories.reduce((closestFactory: Factory, factory: Factory): Factory => (zoneDistance(zone, factory.zone) < zoneDistance(zone, closestFactory.zone) ? factory : closestFactory));
 }
 
 function zoneDistance(zone: Zone, otherZone: Zone): number {

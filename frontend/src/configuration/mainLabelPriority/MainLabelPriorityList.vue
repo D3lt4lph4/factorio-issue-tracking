@@ -15,14 +15,14 @@ interface MainLabelPriorityListProps {
 }
 const props: Readonly<MainLabelPriorityListProps> = defineProps<MainLabelPriorityListProps>();
 
-const addableMainLabels: ComputedRef<string[]> = computed(() => unlistedMainLabels(props.writtenFloorConfiguration));
-const addedFieldChoices: ComputedRef<FieldChoice[]> = computed(() => [
+const addableMainLabels: ComputedRef<string[]> = computed((): string[] => unlistedMainLabels(props.writtenFloorConfiguration));
+const addedFieldChoices: ComputedRef<FieldChoice[]> = computed((): FieldChoice[] => [
   { writtenValue: undefined, label: "Choose one" },
-  ...addableMainLabels.value.map((mainLabel: string) => ({ writtenValue: mainLabel, label: mainLabel })),
+  ...addableMainLabels.value.map((mainLabel: string): FieldChoice => ({ writtenValue: mainLabel, label: mainLabel })),
 ]);
 /** One main label alone has nothing to win over. */
 const hasSomethingToOrder: ComputedRef<boolean> = computed(
-  () => props.writtenFloorConfiguration.main_label_priority.length > 0 || addableMainLabels.value.length > 1,
+  (): boolean => props.writtenFloorConfiguration.main_label_priority.length > 0 || addableMainLabels.value.length > 1,
 );
 
 function addMainLabel(mainLabel: string | undefined): void {

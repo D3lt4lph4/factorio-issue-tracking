@@ -34,5 +34,5 @@ export function launchName(rocket: Rocket, verb: string): string {
  * `verb` is what a train does instead ("Departed").
  */
 export function launchLines(silo: Silo, verb: string = "Launched"): string[] {
-  return silo.launched_rockets.map((rocket: Rocket) => `${launchName(rocket, verb)}: ${rocket.work_item_count}`);
+  return silo.launched_rockets.map((rocket: Rocket): string => `${launchName(rocket, verb)}: ${rocket.work_item_count}`);
 }

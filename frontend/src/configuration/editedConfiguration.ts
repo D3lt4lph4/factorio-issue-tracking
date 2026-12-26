@@ -27,14 +27,14 @@ const wasSaved: Ref<boolean> = ref(false);
 export const configurationProblem: Ref<string | null> = ref(null);
 
 export const hasUnsavedChanges: ComputedRef<boolean> = computed(
-  () => refusedKeysLeftInFields.value.length > 0 || configurationDocument(editedWrittenFloorConfiguration.value) !== configurationDocument(storedWrittenFloorConfiguration.value),
+  (): boolean => refusedKeysLeftInFields.value.length > 0 || configurationDocument(editedWrittenFloorConfiguration.value) !== configurationDocument(storedWrittenFloorConfiguration.value),
 );
 
 /** The last save went well and nothing was changed since. */
-export const isJustSaved: ComputedRef<boolean> = computed(() => wasSaved.value && !hasUnsavedChanges.value);
+export const isJustSaved: ComputedRef<boolean> = computed((): boolean => wasSaved.value && !hasUnsavedChanges.value);
 
-export const shownPlacedFaults: ComputedRef<PlacedFault[]> = computed(() => {
-  const refusedKeyFaults: PlacedFault[] = refusedKeysLeftInFields.value.map(({ placedFault }: RefusedKey) => placedFault);
+export const shownPlacedFaults: ComputedRef<PlacedFault[]> = computed((): PlacedFault[] => {
+  const refusedKeyFaults: PlacedFault[] = refusedKeysLeftInFields.value.map(({ placedFault }: RefusedKey): PlacedFault => placedFault);
   if (foundFaults.value === null || editedWrittenFloorConfiguration.value === null) {
     return refusedKeyFaults;
   }

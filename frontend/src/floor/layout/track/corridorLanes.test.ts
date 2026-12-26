@@ -42,45 +42,45 @@ const corridorRunInMiddle: CorridorRun = corridorRun(LaneSide.Middle, RUN_END_PO
 const allCorridorRuns: CorridorRun[] = [longCorridorRun, corridorRunAfter, shortCorridorRun, corridorRunInMiddle];
 const allCorridorLanes: CorridorLanes[] = lanesOf(allCorridorRuns);
 
-describe("assignLanes", () => {
-  it("puts the shortest run of a side nearest to its factories when all turn back to them", () => {
+describe("assignLanes", (): void => {
+  it("puts the shortest run of a side nearest to its factories when all turn back to them", (): void => {
     expect(allCorridorLanes[0]!.corridorRunsBefore).toEqual([shortCorridorRun, longCorridorRun]);
   });
 
-  it("puts a short run that turns away from its factories outside a longer one", () => {
+  it("puts a short run that turns away from its factories outside a longer one", (): void => {
     const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.Before, SHORT_RUN_END_POSITION, CorridorSide.After);
     expect(lanesOf([shortCorridorRunTurningAway, longCorridorRun])[0]!.corridorRunsBefore).toEqual([longCorridorRun, shortCorridorRunTurningAway]);
   });
 
-  it("orders the lanes of the other side of the corridor alike, from its own factories", () => {
+  it("orders the lanes of the other side of the corridor alike, from its own factories", (): void => {
     const longCorridorRunAfter: CorridorRun = corridorRun(LaneSide.After, LONG_RUN_END_POSITION);
     const shortCorridorRunTurningAway: CorridorRun = corridorRun(LaneSide.After, SHORT_RUN_END_POSITION, CorridorSide.Before);
     expect(lanesOf([shortCorridorRunTurningAway, longCorridorRunAfter])[0]!.corridorRunsAfter).toEqual([longCorridorRunAfter, shortCorridorRunTurningAway]);
   });
 });
 
-describe("countLanes", () => {
-  it("counts one lane per run of the corridor", () => {
+describe("countLanes", (): void => {
+  it("counts one lane per run of the corridor", (): void => {
     expect(countLanes(allCorridorLanes).uprightCorridors[corridor.corridorNumber]).toBe(allCorridorRuns.length);
   });
 });
 
-describe("lanePositions", () => {
+describe("lanePositions", (): void => {
   const factorySize: Size = { width: 40, height: 20 };
   const zoneGrid: ZoneGrid = layZoneGrid([{ zone: zoneNamed("A1"), size: factorySize }, { zone: zoneNamed("B1"), size: factorySize }], countLanes(allCorridorLanes));
   const positionOfRun: Map<CorridorRun, number> = lanePositions(allCorridorLanes, zoneGrid);
   const [zoneSpanBefore, zoneSpanAfter]: ZoneSpan[] = zoneGrid.columnZoneSpans;
 
-  it("starts the lanes of each side at the clearance from its factories", () => {
+  it("starts the lanes of each side at the clearance from its factories", (): void => {
     expect(positionOfRun.get(shortCorridorRun)).toBe(zoneSpanBefore!.endPosition + TRACK_CLEARANCE);
     expect(positionOfRun.get(corridorRunAfter)).toBe(zoneSpanAfter!.startPosition - TRACK_CLEARANCE);
   });
 
-  it("lays the lanes of a side one track beside the other", () => {
+  it("lays the lanes of a side one track beside the other", (): void => {
     expect(positionOfRun.get(longCorridorRun)! - positionOfRun.get(shortCorridorRun)!).toBe(TRACK_PITCH);
   });
 
-  it("lays the middle lane halfway between the lanes of the two sides", () => {
+  it("lays the middle lane halfway between the lanes of the two sides", (): void => {
     const distanceFromBefore: number = positionOfRun.get(corridorRunInMiddle)! - positionOfRun.get(longCorridorRun)!;
     expect(positionOfRun.get(corridorRunAfter)! - positionOfRun.get(corridorRunInMiddle)!).toBe(distanceFromBefore);
   });

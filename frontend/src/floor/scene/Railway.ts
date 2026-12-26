@@ -389,13 +389,13 @@ export class Railway extends Container {
       return;
     }
     this.drawnTracksKey = drawnTracksKey;
-    this.carLayer.removeChildren().forEach((car: ContainerChild) => car.destroy());
+    this.carLayer.removeChildren().forEach((car: ContainerChild): void => car.destroy());
     this.track.clear();
-    const trackPaths: TrackPath[] = tracks.map((track: TrackLayout) => trackPath(track.corners));
+    const trackPaths: TrackPath[] = tracks.map((track: TrackLayout): TrackPath => trackPath(track.corners));
     this.drawTracks(trackPaths);
     this.drawPlatforms(floorLayout);
-    this.railGates = railGateSpots.map(({ trackIndex, crossingPoint }: GateSpot) => ({ trackIndex, distanceAlong: trackPaths[trackIndex]!.distanceOf({ x: crossingPoint.x * TILE, y: crossingPoint.y * TILE }) }));
-    this.trains = tracks.map((track: TrackLayout, index: number) => this.train(track, trackPaths[index]!));
+    this.railGates = railGateSpots.map(({ trackIndex, crossingPoint }: GateSpot): RailGate => ({ trackIndex, distanceAlong: trackPaths[trackIndex]!.distanceOf({ x: crossingPoint.x * TILE, y: crossingPoint.y * TILE }) }));
+    this.trains = tracks.map((track: TrackLayout, index: number): Train => this.train(track, trackPaths[index]!));
     this.rest();
   }
 
@@ -403,10 +403,10 @@ export class Railway extends Container {
     const { trainCars, stopDistances, servesPlatforms }: TrainMakeup = trainMakeup(trackLayout, trackPath);
     const [startDistance, secondStopDistance]: [number, number] = stopDistances;
     const distanceToSecondStop: number = (((secondStopDistance - startDistance) % trackPath.length) + trackPath.length) % trackPath.length;
-    const engineTrainCar: TrainCar = trainCars.find(({ kind }: TrainCar) => kind === TrainCarKind.Engine)!;
+    const engineTrainCar: TrainCar = trainCars.find(({ kind }: TrainCar): boolean => kind === TrainCarKind.Engine)!;
     return {
       trackPath,
-      cars: trainCars.map((trainCar: TrainCar) => ({ body: this.carLayer.addChild(drawnCar(trainCar)), distanceAhead: trainCar.distanceAhead })),
+      cars: trainCars.map((trainCar: TrainCar): Car => ({ body: this.carLayer.addChild(drawnCar(trainCar)), distanceAhead: trainCar.distanceAhead })),
       stackDistanceAhead: engineTrainCar.distanceAhead + STACK_DISTANCE_AHEAD,
       startDistance,
       standingSeconds: [servesPlatforms[0] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM, servesPlatforms[1] ? PLATFORM_STOP_SECONDS : STOP_SECONDS_WITHOUT_PLATFORM],
@@ -525,7 +525,7 @@ export class Railway extends Container {
 
   /** How open each gate is, 0 (closed) to 1, in the order of `gateSpots`. A gate opens as a car of its track comes near and closes behind the last one. */
   gateOpenings(): number[] {
-    return this.railGates.map(({ trackIndex, distanceAlong }: RailGate) => {
+    return this.railGates.map(({ trackIndex, distanceAlong }: RailGate): number => {
       const train: Train = this.trains[trackIndex]!;
       const { length }: TrackPath = train.trackPath;
       let nearestDistance: number = Infinity;

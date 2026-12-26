@@ -6,8 +6,8 @@ import type { WorkItemMergeRequest } from "../api/generated/WorkItemMergeRequest
 export function teamMembers(floorSnapshot: FloorSnapshot): string[] {
   const memberNames: Set<string> = new Set();
   for (const filteredWorkItem of openWorkItems(floorSnapshot)) {
-    filteredWorkItem.assignees.forEach((name: string) => memberNames.add(name));
-    filteredWorkItem.work_item_merge_requests?.forEach((mergeRequest: WorkItemMergeRequest) => mergeRequest.reviewers.forEach((name: string) => memberNames.add(name)));
+    filteredWorkItem.assignees.forEach((name: string): Set<string> => memberNames.add(name));
+    filteredWorkItem.work_item_merge_requests?.forEach((mergeRequest: WorkItemMergeRequest): void => mergeRequest.reviewers.forEach((name: string): Set<string> => memberNames.add(name)));
   }
-  return [...memberNames].sort((name: string, otherName: string) => name.localeCompare(otherName));
+  return [...memberNames].sort((name: string, otherName: string): number => name.localeCompare(otherName));
 }

@@ -3,14 +3,14 @@ import type { WrittenFloorConfiguration } from "../../api/generated/WrittenFloor
 import { twoFactoryConfiguration } from "../fixtures/twoFactoryConfiguration";
 import { withRenamedClient } from "./renamedClient";
 
-describe("renaming the key of a client", () => {
+describe("renaming the key of a client", (): void => {
   const writtenFloorConfiguration: WrittenFloorConfiguration = withRenamedClient(twoFactoryConfiguration(), { earlierKey: "north", newKey: "nordic" });
 
-  it("keeps its place in the order", () => {
+  it("keeps its place in the order", (): void => {
     expect(Object.keys(writtenFloorConfiguration.clients)).toEqual(["nordic", "south"]);
   });
 
-  it("keeps the lines that are only for it", () => {
+  it("keeps the lines that are only for it", (): void => {
     expect(writtenFloorConfiguration.lines.support!.only).toEqual({ client: "nordic" });
   });
 });

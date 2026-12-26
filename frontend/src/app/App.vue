@@ -30,14 +30,14 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const workItemFilters: ComputedRef<WorkItemFilters> = computed(() => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
+const workItemFilters: ComputedRef<WorkItemFilters> = computed((): WorkItemFilters => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
 
-const releasedWorkItemCount: ComputedRef<number | null> = computed(() => {
-  const featureProgress: FeatureProgress | undefined = loadedFloorSnapshot.value?.feature_progresses.find((candidate: FeatureProgress) => candidate.feature_id === selectedFeature.value);
+const releasedWorkItemCount: ComputedRef<number | null> = computed((): number | null => {
+  const featureProgress: FeatureProgress | undefined = loadedFloorSnapshot.value?.feature_progresses.find((candidate: FeatureProgress): boolean => candidate.feature_id === selectedFeature.value);
   return featureProgress ? featureProgress.released_work_item_count : null;
 });
 
-const floorSelection: ComputedRef<FloorHit | null> = computed(() => {
+const floorSelection: ComputedRef<FloorHit | null> = computed((): FloorHit | null => {
   if (selectedStation.value) {
     return { kind: FloorHitKind.Station, ...selectedStation.value };
   }

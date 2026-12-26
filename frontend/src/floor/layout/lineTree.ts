@@ -11,10 +11,10 @@ export interface LineNode {
 
 /** One tree per line that ends, in the order of the configuration; the lines feeding a line are its feeders, recursively. */
 export function lineTree(allLinesWithFloor: LineWithFloor[]): LineNode[] {
-  return allLinesWithFloor.filter(({ line }: LineWithFloor) => line.destination.kind === LineDestinationKind.EndsAt).map((lineWithFloor: LineWithFloor) => lineNodeOf(lineWithFloor, allLinesWithFloor));
+  return allLinesWithFloor.filter(({ line }: LineWithFloor): boolean => line.destination.kind === LineDestinationKind.EndsAt).map((lineWithFloor: LineWithFloor): LineNode => lineNodeOf(lineWithFloor, allLinesWithFloor));
 }
 
 function lineNodeOf(lineWithFloor: LineWithFloor, allLinesWithFloor: LineWithFloor[]): LineNode {
-  const feederLinesWithFloor: LineWithFloor[] = allLinesWithFloor.filter(({ line }: LineWithFloor) => line.destination.kind === LineDestinationKind.Feeds && line.destination.line === lineWithFloor.line.key);
-  return { lineWithFloor, feederLineNodes: feederLinesWithFloor.map((feeder: LineWithFloor) => lineNodeOf(feeder, allLinesWithFloor)) };
+  const feederLinesWithFloor: LineWithFloor[] = allLinesWithFloor.filter(({ line }: LineWithFloor): boolean => line.destination.kind === LineDestinationKind.Feeds && line.destination.line === lineWithFloor.line.key);
+  return { lineWithFloor, feederLineNodes: feederLinesWithFloor.map((feeder: LineWithFloor): LineNode => lineNodeOf(feeder, allLinesWithFloor)) };
 }

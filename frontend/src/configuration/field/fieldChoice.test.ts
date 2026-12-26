@@ -7,10 +7,10 @@ const fieldChoices: FieldChoice[] = [
   { writtenValue: Shipping.Train, label: "Train" },
 ];
 
-it("offers only the known values when one of them is written", () => {
+it("offers only the known values when one of them is written", (): void => {
   expect(choicesWithWritten(fieldChoices, Shipping.Train)).toEqual(fieldChoices);
 });
 
-it("shows a written value that is none of the known ones", () => {
+it("shows a written value that is none of the known ones", (): void => {
   expect(choicesWithWritten(fieldChoices, "boat").at(-1)).toEqual({ writtenValue: "boat", label: "boat (unknown)" });
 });

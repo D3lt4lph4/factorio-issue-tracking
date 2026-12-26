@@ -15,12 +15,12 @@ export function unreadableFieldFaults(writtenFloorConfiguration: WrittenFloorCon
   return [
     ...wholeNumberKeyFaults("lines", Object.keys(writtenFloorConfiguration.lines)),
     ...wholeNumberKeyFaults("clients", Object.keys(writtenFloorConfiguration.clients)),
-    ...Object.entries(writtenFloorConfiguration.lines).flatMap(([lineKey, writtenLine]: [string, WrittenLine]) => unreadableNumberFaults(["lines", lineKey], writtenLine)),
+    ...Object.entries(writtenFloorConfiguration.lines).flatMap(([lineKey, writtenLine]: [string, WrittenLine]): PlacedFault[] => unreadableNumberFaults(["lines", lineKey], writtenLine)),
   ];
 }
 
 function wholeNumberKeyFaults(sectionKey: keyof WrittenFloorConfiguration, keys: string[]): PlacedFault[] {
-  return keys.filter(isWholeNumberKey).map((key: string) => ({ message: WHOLE_NUMBER_KEY_MESSAGE, place: keyPlace([sectionKey, key]) }));
+  return keys.filter(isWholeNumberKey).map((key: string): PlacedFault => ({ message: WHOLE_NUMBER_KEY_MESSAGE, place: keyPlace([sectionKey, key]) }));
 }
 
 function unreadableNumberFaults(linePlace: Place, writtenLine: WrittenLine): PlacedFault[] {

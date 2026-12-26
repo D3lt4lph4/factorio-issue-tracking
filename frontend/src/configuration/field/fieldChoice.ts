@@ -7,7 +7,7 @@ export interface FieldChoice {
 
 /** The choices with what is written added when it is none of them, so that a fault is seen as it is written. */
 export function choicesWithWritten(fieldChoices: FieldChoice[], currentValue: string | undefined): FieldChoice[] {
-  if (fieldChoices.some(({ writtenValue }: FieldChoice) => writtenValue === currentValue)) {
+  if (fieldChoices.some(({ writtenValue }: FieldChoice): boolean => writtenValue === currentValue)) {
     return fieldChoices;
   }
   return [...fieldChoices, { writtenValue: currentValue, label: currentValue === undefined ? "" : `${currentValue} (unknown)` }];

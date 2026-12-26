@@ -27,12 +27,12 @@ function runTurningBefore({ startPosition, endPosition }: RunToMake): CorridorRu
 const longCorridorRun: CorridorRun = runTurningBefore({ startPosition: 0, endPosition: 90 });
 const shortCorridorRun: CorridorRun = runTurningBefore({ startPosition: 20, endPosition: 40 });
 
-describe("crossingCount", () => {
-  it("counts each end of a run that turns across the lane of the other", () => {
+describe("crossingCount", (): void => {
+  it("counts each end of a run that turns across the lane of the other", (): void => {
     expect(crossingCount({ corridorRunInFirstLane: longCorridorRun, corridorRunInSecondLane: shortCorridorRun })).toBe(2);
   });
 
-  it("counts nothing where a run turns beyond the ends of the other", () => {
+  it("counts nothing where a run turns beyond the ends of the other", (): void => {
     expect(crossingCount({ corridorRunInFirstLane: shortCorridorRun, corridorRunInSecondLane: longCorridorRun })).toBe(0);
   });
 });

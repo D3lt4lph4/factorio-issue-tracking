@@ -18,7 +18,7 @@ function orePatchSide(workItemCount: number): number {
 
 /** The height the patches take one under the other, each with its name above it. */
 export function orePatchesHeight(orePatches: OrePatch[]): number {
-  return orePatches.reduce((height: number, orePatch: OrePatch) => height + orePatchSide(orePatch.work_item_count) + ORE_NAME_ROOM_HEIGHT, 0);
+  return orePatches.reduce((height: number, orePatch: OrePatch): number => height + orePatchSide(orePatch.work_item_count) + ORE_NAME_ROOM_HEIGHT, 0);
 }
 
 /** The patches in their order, stacked on the strip left of the lines, whose top left corner is given. */

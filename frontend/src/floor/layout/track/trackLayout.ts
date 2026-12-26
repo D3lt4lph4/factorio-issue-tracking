@@ -39,7 +39,7 @@ export function layTrack({ factoryLink, corridorRunsOut, passesSecondBackwards, 
   const gatesOfSecond: [Gate, Gate] = gatesOfTrack(secondTrackedFactory, trackPositionInSecond, zoneGrid);
   const [gateIntoSecond, gateOutOfSecond]: [Gate, Gate] = passesSecondBackwards ? [gatesOfSecond[1], gatesOfSecond[0]] : gatesOfSecond;
   const cornersAlong = (fromGate: Gate, corridorRuns: CorridorRun[], toGate: Gate): Point[] =>
-    cornersBetweenGates({ fromGate, toGate }, corridorRuns, (corridorRun: CorridorRun) => lanePositionOfRun.get(corridorRun)!);
+    cornersBetweenGates({ fromGate, toGate }, corridorRuns, (corridorRun: CorridorRun): number => lanePositionOfRun.get(corridorRun)!);
   return {
     linkedFactoryKeys: [firstTrackedFactory.factoryKey, secondTrackedFactory.factoryKey],
     corners: turningCorners([...cornersAlong(gateOutOfFirst, corridorRunsOut, gateIntoSecond), ...cornersAlong(gateOutOfSecond, corridorRunsBack, gateIntoFirst)]),
@@ -53,13 +53,13 @@ function layStop({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, trac
   return {
     factoryKey,
     at: { x: factoryLeft + stopPoint.x, y: factoryTop + stopPoint.y },
-    wagonStops: tracksInsideFactory.wagonStops.map((wagonStop: WagonStop) => ({ ...wagonStop, centreX: factoryLeft + wagonStop.centreX })),
+    wagonStops: tracksInsideFactory.wagonStops.map((wagonStop: WagonStop): WagonStop => ({ ...wagonStop, centreX: factoryLeft + wagonStop.centreX })),
   };
 }
 
 export function layYardPlatforms({ factoryKey, zone, tracksInsideFactory }: TrackedFactory, zoneGrid: ZoneGrid): YardPlatformLayout[] {
   const { x: factoryLeft, y: factoryTop }: Point = factoryTopLeftPoint(zone, zoneGrid);
-  return tracksInsideFactory.yardPlatformRects.map((yardPlatformRect: Rect) => ({
+  return tracksInsideFactory.yardPlatformRects.map((yardPlatformRect: Rect): YardPlatformLayout => ({
     factoryKey,
     rect: { ...yardPlatformRect, x: factoryLeft + yardPlatformRect.x, y: factoryTop + yardPlatformRect.y },
   }));

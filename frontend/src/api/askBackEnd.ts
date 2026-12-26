@@ -46,7 +46,7 @@ interface FailedAnswer {
 async function succeededResponse(path: string, request: RequestInit): Promise<Response> {
   const response: Response = await fetch(path, request);
   if (!response.ok) {
-    const failure: FailedAnswer | null = (await response.json().catch(() => null)) as FailedAnswer | null;
+    const failure: FailedAnswer | null = (await response.json().catch((): null => null)) as FailedAnswer | null;
     const message: string = failure?.error ?? `${request.method} ${path} answered ${response.status}`;
     throw new FailedAnswerError(message, response.status, failure);
   }

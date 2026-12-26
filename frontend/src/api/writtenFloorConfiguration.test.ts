@@ -12,17 +12,17 @@ const UNPROCESSABLE_STATUS: number = 422;
 const INTERNAL_ERROR_STATUS: number = 500;
 
 function stubFetch(response: Response): Mock<() => Promise<Response>> {
-  const fetchStub: Mock<() => Promise<Response>> = vi.fn(async () => response);
+  const fetchStub: Mock<() => Promise<Response>> = vi.fn(async (): Promise<Response> => response);
   vi.stubGlobal("fetch", fetchStub);
   return fetchStub;
 }
 
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
 });
 
-describe("saveWrittenFloorConfiguration", () => {
-  it("sends the configuration as JSON", async () => {
+describe("saveWrittenFloorConfiguration", (): void => {
+  it("sends the configuration as JSON", async (): Promise<void> => {
     const fetchStub: Mock<() => Promise<Response>> = stubFetch(Response.json({}));
     await saveWrittenFloorConfiguration(writtenFloorConfiguration);
     expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/floor-configuration/written", {
@@ -32,7 +32,7 @@ describe("saveWrittenFloorConfiguration", () => {
     });
   });
 
-  it("returns the validated configuration once saved", async () => {
+  it("returns the validated configuration once saved", async (): Promise<void> => {
     stubFetch(Response.json({ lines: [] }));
     expect(await saveWrittenFloorConfiguration(writtenFloorConfiguration)).toEqual({
       state: ConfigurationSaveState.Saved,
@@ -40,7 +40,7 @@ describe("saveWrittenFloorConfiguration", () => {
     });
   });
 
-  it("returns the faults of a refused configuration", async () => {
+  it("returns the faults of a refused configuration", async (): Promise<void> => {
     const configurationRefusal: ConfigurationRefusal = {
       error: "The configuration was not saved: it has faults.",
       placed_faults: [{ message: "the configuration has no line", place: ["lines"] }],
@@ -49,7 +49,7 @@ describe("saveWrittenFloorConfiguration", () => {
     expect(await saveWrittenFloorConfiguration(writtenFloorConfiguration)).toEqual({ state: ConfigurationSaveState.Refused, configurationRefusal });
   });
 
-  it("throws when the back end could not store the configuration", async () => {
+  it("throws when the back end could not store the configuration", async (): Promise<void> => {
     stubFetch(Response.json({ error: "The configuration could not be saved" }, { status: INTERNAL_ERROR_STATUS }));
     await expect(saveWrittenFloorConfiguration(writtenFloorConfiguration)).rejects.toThrow("could not be saved");
   });

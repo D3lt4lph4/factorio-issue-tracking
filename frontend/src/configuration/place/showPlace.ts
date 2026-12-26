@@ -10,8 +10,8 @@ export async function showPlace(place: Place): Promise<void> {
   }
   await nextTick();
   const placeElement: HTMLElement | undefined = placeWithParents(place)
-    .map((candidatePlace: (string | number)[]) => document.getElementById(placeElementId(candidatePlace)))
-    .find((element: HTMLElement | null) => element !== null);
+    .map((candidatePlace: (string | number)[]): HTMLElement | null => document.getElementById(placeElementId(candidatePlace)))
+    .find((element: HTMLElement | null): element is HTMLElement => element !== null);
   placeElement?.scrollIntoView({ block: "start" });
   placeElement?.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true });
 }

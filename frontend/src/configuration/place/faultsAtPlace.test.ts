@@ -7,18 +7,18 @@ const placedFaultOfPlaces: PlacedFault = { message: "too few", place: ["lines", 
 const placedFaultOfZone: PlacedFault = { message: "shared", place: ["factories", 1, "zone"] };
 const placedFaults: PlacedFault[] = [placedFaultOfLine, placedFaultOfPlaces, placedFaultOfZone];
 
-it("gives a thing only the faults of its own place", () => {
+it("gives a thing only the faults of its own place", (): void => {
   expect(faultsAtPlace(placedFaults, ["lines", "bugs"])).toEqual([placedFaultOfLine]);
 });
 
-it("finds the faults of every part of a thing", () => {
+it("finds the faults of every part of a thing", (): void => {
   expect(faultsWithinPlace(placedFaults, ["lines", "bugs"])).toEqual([placedFaultOfLine, placedFaultOfPlaces]);
 });
 
-it("does not take a line for part of another whose key begins alike", () => {
+it("does not take a line for part of another whose key begins alike", (): void => {
   expect(faultsWithinPlace(placedFaults, ["lines", "bug"])).toEqual([]);
 });
 
-it("names the line of each fault found in a line", () => {
+it("names the line of each fault found in a line", (): void => {
   expect(faultyLineKeys(placedFaults)).toEqual(["bugs", "bugs"]);
 });
