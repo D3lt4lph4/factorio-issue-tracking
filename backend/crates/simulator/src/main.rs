@@ -1,7 +1,7 @@
 //! The binary entry: reads the settings and the configuration, builds the starting world, starts the advance timer and serves the GitLab-shaped API.
 
 use factory_simulator::gitlab_layout::GitlabLayout;
-use factory_simulator::http_api::world_summary::WorldSummary;
+use factory_simulator::http_api::simulator_requests::world_summary::WorldSummary;
 use factory_simulator::world::World;
 use std::process::ExitCode;
 use std::time::Duration;

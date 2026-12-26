@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use chrono::Utc;
 
 use crate::gitlab_layout::GitlabLayout;
-use crate::http_api::world_summary::WorldSummary;
+use crate::http_api::simulator_requests::world_summary::WorldSummary;
 use crate::rules::advance_world::advance_world;
 use crate::world::World;
 
