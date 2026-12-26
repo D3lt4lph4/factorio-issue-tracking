@@ -123,18 +123,32 @@ export class Machine extends Container {
   /** `columnLayout` is that of the line of the station; null when the line is a row. */
   update(stationLayout: StationLayout, columnLayout: ColumnLayout | null): void {
     this.layout = stationLayout;
-    const { rect, station, slots, lineIndex }: StationLayout = stationLayout;
+    const { rect, station }: StationLayout = stationLayout;
     const width: number = rect.w * TILE;
     const height: number = rect.h * TILE;
-    const stationState: StationState = station.station_state;
-    this.stationState = stationState;
-    const accentColour: number = stateColour[stationState];
+    this.stationState = station.station_state;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const bodySlotPoints: Point[] = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
-    drawMachineBody(this.body, { width, height, silhouetteIndex: silhouetteIndexOf(lineIndex), stationState, slotPoints: bodySlotPoints });
-    this.body.alpha = stationState === StationState.Starved ? STARVED_BODY_OPACITY : 1;
+    this.drawBody(stationLayout);
+    this.drawStateEdge({ width, height });
+    this.showStateHeader();
+    this.showRoofParts(width);
+    this.showOutputGate({ width, height });
+    this.writeTexts(columnLayout);
 
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
+  }
+
+  private drawBody({ rect, slots, lineIndex }: StationLayout): void {
+    const bodySlotPoints: Point[] = slots.map((slot) => ({ x: (slot.x - rect.x) * TILE, y: (slot.y - rect.y) * TILE }));
+    drawMachineBody(this.body, { width: rect.w * TILE, height: rect.h * TILE, silhouetteIndex: silhouetteIndexOf(lineIndex), stationState: this.stationState, slotPoints: bodySlotPoints });
+    this.body.alpha = this.stationState === StationState.Starved ? STARVED_BODY_OPACITY : 1;
+  }
+
+  /** The edge in the state's colour around the machine; dashed when it is starved. */
+  private drawStateEdge({ width, height }: { width: number; height: number }): void {
+    const stationState: StationState = this.stationState;
+    const accentColour: number = stateColour[stationState];
     this.edge.clear();
     if (stationState === StationState.Starved) {
       dashedRect(this.edge, { width, height }, accentColour);
@@ -144,29 +158,38 @@ export class Machine extends Container {
         .roundRect(-EDGE_OUTSET_WIDTH, -EDGE_OUTSET_WIDTH, width + 2 * EDGE_OUTSET_WIDTH, height + 2 * EDGE_OUTSET_WIDTH, EDGE_CORNER_RADIUS)
         .stroke({ width: strong ? STRONG_EDGE_THICKNESS : EDGE_THICKNESS, color: accentColour, alpha: strong ? 1 : EDGE_OPACITY });
     }
+  }
 
+  /** The status light and the state's word. */
+  private showStateHeader(): void {
     const headerMiddle: number = (MACHINE_HEADER_HEIGHT * TILE) / 2 + HEADER_CONTENT_OFFSET_Y;
-    this.statusLight.update(stationState);
+    this.statusLight.update(this.stationState);
     this.statusLight.position.set(STATUS_LIGHT_CENTRE_X, headerMiddle);
-    this.stateWord.text = STATE_WORD[stationState];
-    this.stateWord.style.fill = accentColour;
+    this.stateWord.text = STATE_WORD[this.stationState];
+    this.stateWord.style.fill = stateColour[this.stationState];
     this.stateWord.position.set(STATE_WORD_LEFT, headerMiddle);
+  }
 
+  private showRoofParts(width: number): void {
+    const stationState: StationState = this.stationState;
     this.machineRotor.position.set(width - ROTOR_OFFSET_FROM_RIGHT, 0);
     this.machineRotor.setSpinning(stationState === StationState.Running || stationState === StationState.Bottleneck, stationState === StationState.Starved);
     this.beacon.visible = stationState === StationState.Bottleneck;
     this.beacon.position.set(width - BEACON_OFFSET_FROM_RIGHT, BEACON_OFFSET_Y);
-    this.outputGate.visible = stationState === StationState.Blocked;
-    this.outputGate.position.set(width + GATE_GAP, height / 2);
+  }
 
-    this.lacking.visible = station.work_item_count_lacking_requirement > 0;
+  private showOutputGate({ width, height }: { width: number; height: number }): void {
+    this.outputGate.visible = this.stationState === StationState.Blocked;
+    this.outputGate.position.set(width + GATE_GAP, height / 2);
+  }
+
+  private writeTexts(columnLayout: ColumnLayout | null): void {
+    this.lacking.visible = this.layout.station.work_item_count_lacking_requirement > 0;
     if (columnLayout === null) {
       this.writeTextsOnRow();
     } else {
       this.writeTextsOnColumn(columnLayout);
     }
-
-    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
   }
 
   private writeTextsOnRow(): void {

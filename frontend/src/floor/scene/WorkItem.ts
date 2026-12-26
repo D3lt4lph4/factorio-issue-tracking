@@ -70,35 +70,55 @@ function render(renderer: Renderer, g: Graphics, size: number): Texture {
   return texture;
 }
 
-export function createWorkItemTextures(renderer: Renderer): WorkItemTextures {
+function drawCrateBox(g: Graphics, colour: number): void {
   const halfSize: number = SIZE / 2;
-  const crate = (ageTone: AgeTone): Texture => {
-    const colour: number = toneColour[ageTone];
-    const g: Graphics = new Graphics();
-    g.roundRect(-halfSize + SHADOW_OFFSET_X, -halfSize + SHADOW_OFFSET_Y, SIZE, SIZE, CRATE_CORNER_RADIUS).fill({ color: shadowColour, alpha: SHADOW_OPACITY });
-    g.roundRect(-halfSize, -halfSize, SIZE, SIZE, CRATE_CORNER_RADIUS).fill(workItemColour.edge);
-    g.roundRect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, LID_CORNER_RADIUS).fill(colour);
-    g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
-      .fill(mixedColour(colour, { towards: highlightColour, share: TOP_BEVEL_LIGHT_SHARE }));
-    g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
-      .fill(mixedColour(colour, { towards: highlightColour, share: LEFT_BEVEL_LIGHT_SHARE }));
-    g.rect(-halfSize + LID_INSET_WIDTH, halfSize - SHADED_BEVEL_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
-      .fill(mixedColour(colour, { towards: shadeColour, share: BOTTOM_BEVEL_SHADE_SHARE }));
-    g.rect(halfSize - SHADED_BEVEL_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
-      .fill(mixedColour(colour, { towards: shadeColour, share: RIGHT_BEVEL_SHADE_SHARE }));
-    g.rect(-halfSize + LID_SEAM_INSET_WIDTH, -LID_SEAM_THICKNESS / 2, SIZE - 2 * LID_SEAM_INSET_WIDTH, LID_SEAM_THICKNESS)
-      .fill(mixedColour(colour, { towards: shadeColour, share: LID_SEAM_SHADE_SHARE }));
-    for (const [x, y] of [
-      [-halfSize + NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
-      [halfSize - NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
-      [-halfSize + NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
-      [halfSize - NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
-    ] as const) {
-      g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towards: shadeColour, share: NAIL_SHADE_SHARE }));
-    }
-    return render(renderer, g, SIZE + 2 * CRATE_TEXTURE_PADDING);
-  };
+  g.roundRect(-halfSize + SHADOW_OFFSET_X, -halfSize + SHADOW_OFFSET_Y, SIZE, SIZE, CRATE_CORNER_RADIUS).fill({ color: shadowColour, alpha: SHADOW_OPACITY });
+  g.roundRect(-halfSize, -halfSize, SIZE, SIZE, CRATE_CORNER_RADIUS).fill(workItemColour.edge);
+  g.roundRect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, LID_CORNER_RADIUS).fill(colour);
+}
 
+/** The lid's edges: lit at the top and the left, shaded at the bottom and the right. */
+function drawLidBevels(g: Graphics, colour: number): void {
+  const halfSize: number = SIZE / 2;
+  g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
+    .fill(mixedColour(colour, { towards: highlightColour, share: TOP_BEVEL_LIGHT_SHARE }));
+  g.rect(-halfSize + LID_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
+    .fill(mixedColour(colour, { towards: highlightColour, share: LEFT_BEVEL_LIGHT_SHARE }));
+  g.rect(-halfSize + LID_INSET_WIDTH, halfSize - SHADED_BEVEL_INSET_WIDTH, SIZE - 2 * LID_INSET_WIDTH, BEVEL_THICKNESS)
+    .fill(mixedColour(colour, { towards: shadeColour, share: BOTTOM_BEVEL_SHADE_SHARE }));
+  g.rect(halfSize - SHADED_BEVEL_INSET_WIDTH, -halfSize + LID_INSET_WIDTH, BEVEL_THICKNESS, SIZE - 2 * LID_INSET_WIDTH)
+    .fill(mixedColour(colour, { towards: shadeColour, share: RIGHT_BEVEL_SHADE_SHARE }));
+}
+
+function drawLidSeam(g: Graphics, colour: number): void {
+  g.rect(-SIZE / 2 + LID_SEAM_INSET_WIDTH, -LID_SEAM_THICKNESS / 2, SIZE - 2 * LID_SEAM_INSET_WIDTH, LID_SEAM_THICKNESS)
+    .fill(mixedColour(colour, { towards: shadeColour, share: LID_SEAM_SHADE_SHARE }));
+}
+
+function drawNails(g: Graphics, colour: number): void {
+  const halfSize: number = SIZE / 2;
+  for (const [x, y] of [
+    [-halfSize + NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
+    [halfSize - NAIL_INSET_WIDTH, -halfSize + NAIL_INSET_WIDTH],
+    [-halfSize + NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
+    [halfSize - NAIL_INSET_WIDTH, halfSize - NAIL_INSET_WIDTH],
+  ] as const) {
+    g.circle(x, y, NAIL_RADIUS).fill(mixedColour(colour, { towards: shadeColour, share: NAIL_SHADE_SHARE }));
+  }
+}
+
+function crateTexture(renderer: Renderer, ageTone: AgeTone): Texture {
+  const colour: number = toneColour[ageTone];
+  const g: Graphics = new Graphics();
+  drawCrateBox(g, colour);
+  drawLidBevels(g, colour);
+  drawLidSeam(g, colour);
+  drawNails(g, colour);
+  return render(renderer, g, SIZE + 2 * CRATE_TEXTURE_PADDING);
+}
+
+/** A triangle with an exclamation mark, for an item with a warning. */
+function warningTexture(renderer: Renderer): Texture {
   const warning: Graphics = new Graphics();
   warning
     .poly([0, WARNING_TRIANGLE_TOP_Y, WARNING_TRIANGLE_HALF_WIDTH, WARNING_TRIANGLE_BOTTOM_Y, -WARNING_TRIANGLE_HALF_WIDTH, WARNING_TRIANGLE_BOTTOM_Y])
@@ -106,16 +126,24 @@ export function createWorkItemTextures(renderer: Renderer): WorkItemTextures {
     .stroke({ width: WARNING_TRIANGLE_EDGE_THICKNESS, color: workItemColour.warningEdge, join: "round" });
   warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_BAR_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_BAR_HEIGHT).fill(workItemColour.warningEdge);
   warning.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP_Y, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(workItemColour.warningEdge);
+  return render(renderer, warning, WARNING_TEXTURE_SIZE);
+}
 
+/** The ring around a selected item. */
+function ringTexture(renderer: Renderer): Texture {
+  const halfSize: number = SIZE / 2;
   const ringSize: number = SIZE + 2 * RING_GAP_AROUND_CRATE;
   const ring: Graphics = new Graphics()
     .roundRect(-halfSize - RING_GAP_AROUND_CRATE, -halfSize - RING_GAP_AROUND_CRATE, ringSize, ringSize, RING_CORNER_RADIUS)
     .stroke({ width: RING_THICKNESS, color: selectionColour });
+  return render(renderer, ring, SIZE + 2 * RING_TEXTURE_PADDING);
+}
 
+export function createWorkItemTextures(renderer: Renderer): WorkItemTextures {
   return {
-    crate: { [AgeTone.Within]: crate(AgeTone.Within), [AgeTone.UpToTwice]: crate(AgeTone.UpToTwice), [AgeTone.Beyond]: crate(AgeTone.Beyond) },
-    warning: render(renderer, warning, WARNING_TEXTURE_SIZE),
-    ring: render(renderer, ring, SIZE + 2 * RING_TEXTURE_PADDING),
+    crate: { [AgeTone.Within]: crateTexture(renderer, AgeTone.Within), [AgeTone.UpToTwice]: crateTexture(renderer, AgeTone.UpToTwice), [AgeTone.Beyond]: crateTexture(renderer, AgeTone.Beyond) },
+    warning: warningTexture(renderer),
+    ring: ringTexture(renderer),
   };
 }
 

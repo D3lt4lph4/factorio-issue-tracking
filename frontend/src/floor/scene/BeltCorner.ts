@@ -47,19 +47,30 @@ export class BeltCorner extends Container {
   update(beltJunctionLayout: BeltJunctionLayout): void {
     const colour: BeltColours = beltColour[beltJunctionLayout.state];
     this.moving = beltJunctionLayout.state === BeltState.Moving;
-    const { rect }: BeltJunctionLayout = beltJunctionLayout;
-    if (beltJunctionLayout.turn === Flow.South) {
+    this.placeForTurn(beltJunctionLayout);
+    this.drawFrame(colour);
+    this.drawSlats(colour);
+    this.drawRails(colour);
+    this.drawTurnArrow(colour);
+  }
+
+  private placeForTurn({ rect, turn }: BeltJunctionLayout): void {
+    if (turn === Flow.South) {
       this.position.set(rect.x * TILE, rect.y * TILE);
       this.scale.set(1, 1);
     } else {
       this.position.set(rect.x * TILE, (rect.y + rect.h) * TILE);
       this.scale.set(1, -1);
     }
+  }
 
+  private drawFrame(colour: BeltColours): void {
     this.frame.clear();
     this.frame.rect(0, 0, TILE, TILE).fill(machineColour.edge);
     this.frame.moveTo(0, TILE).arc(0, TILE, TILE, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(colour.surface);
+  }
 
+  private drawSlats(colour: BeltColours): void {
     this.slatMask.clear().moveTo(0, TILE).arc(0, TILE, TILE - RAIL_THICKNESS, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(maskColour);
     this.slats.clear();
     for (let angle: number = 0; angle < Math.PI * 2; angle += SLAT_ANGLE) {
@@ -68,12 +79,17 @@ export class BeltCorner extends Container {
       this.slats.moveTo(cos * RAIL_THICKNESS * INNER_RAIL_RADIUS_RATIO, sin * RAIL_THICKNESS * INNER_RAIL_RADIUS_RATIO).lineTo(cos * TILE, sin * TILE);
     }
     this.slats.stroke({ width: SLAT_SEAM_THICKNESS, color: colour.seam });
+  }
 
+  private drawRails(colour: BeltColours): void {
     this.rails.clear();
     this.rails.arc(0, TILE, TILE - RAIL_THICKNESS / 2, -QUARTER_TURN_ANGLE, 0).stroke({ width: RAIL_THICKNESS, color: colour.rail });
     this.rails.arc(0, TILE, TILE - RAIL_LIGHT_EDGE_THICKNESS / 2, -QUARTER_TURN_ANGLE, 0).stroke({ width: RAIL_LIGHT_EDGE_THICKNESS, color: colour.railLight });
     this.rails.moveTo(0, TILE).arc(0, TILE, RAIL_THICKNESS * INNER_RAIL_RADIUS_RATIO, -QUARTER_TURN_ANGLE, 0).lineTo(0, TILE).fill(colour.rail);
     this.rails.circle(PIN_INSET_WIDTH, TILE - PIN_INSET_WIDTH, PIN_RADIUS).fill(colour.railDark);
+  }
+
+  private drawTurnArrow(colour: BeltColours): void {
     const radius: number = TILE / 2;
     const tipAngle: number = -QUARTER_TURN_ANGLE / 2 + ARROW_TIP_ANGLE_PAST_MIDDLE;
     this.rails.arc(0, TILE, radius, -QUARTER_TURN_ANGLE + ARROW_START_ANGLE, tipAngle).stroke({ width: ARROW_THICKNESS, color: colour.chevron, cap: "round" });

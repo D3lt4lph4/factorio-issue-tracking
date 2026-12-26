@@ -70,6 +70,8 @@ const FACTORY_NAME_HEIGHT_ABOVE_WALL: number = 1;
 const ROOM_WIDTH_BESIDE_ROW_NAME: number = 0.6;
 const NAME_MAX_WIDTH_WITHOUT_ROW: number = 8;
 
+/** Kept free around a shown area, on each side, in CSS pixels. */
+const SHOWN_AREA_PADDING: number = 12;
 const MIN_CANVAS_SIZE: number = 1;
 /** The user can zoom out until the whole floor takes this share of the view. */
 const WHOLE_FLOOR_MIN_SHARE_OF_VIEW: number = 0.35;
@@ -247,6 +249,16 @@ export class FloorScene {
   private animate(deltaMs: number): void {
     const startedMs: number = performance.now();
     this.camera.advance(deltaMs);
+    this.applyZoom();
+    if (this.motion) {
+      this.advanceMotion(deltaMs);
+    }
+    this.workMs = this.workMs * PREVIOUS_WORK_SHARE + (performance.now() - startedMs) * LAST_FRAME_WORK_SHARE;
+    this.frameCount += 1;
+  }
+
+  /** What follows the zoom: the level of detail, the storage tanks' texts and the tooltip. */
+  private applyZoom(): void {
     this.detailLevel.apply(this.camera.scale * TILE);
     for (let index: number = 0; index < this.storageTankList.length; index += 1) {
       this.storageTankList[index]!.setDetail(this.detailLevel.current);
@@ -254,36 +266,35 @@ export class FloorScene {
     if (this.workItemTooltip.visible && this.detailLevel.current < WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL) {
       this.workItemTooltip.hide();
     }
-    if (this.motion) {
-      this.seconds += deltaMs / MILLISECONDS_PER_SECOND;
-      const seconds: number = this.seconds;
-      for (let index: number = 0; index < this.beltList.length; index += 1) {
-        this.beltList[index]!.advance(deltaMs);
-      }
-      for (let index: number = 0; index < this.beltCornerList.length; index += 1) {
-        this.beltCornerList[index]!.advance(deltaMs);
-      }
-      for (let index: number = 0; index < this.mergerList.length; index += 1) {
-        this.mergerList[index]!.advance(deltaMs);
-      }
-      for (let index: number = 0; index < this.machineList.length; index += 1) {
-        this.machineList[index]!.animate(deltaMs, seconds);
-      }
-      for (let index: number = 0; index < this.armList.length; index += 1) {
-        this.armList[index]!.animate(seconds);
-      }
-      for (let index: number = 0; index < this.storageTankList.length; index += 1) {
-        this.storageTankList[index]!.animate(deltaMs);
-      }
-      if (this.railway) {
-        this.railway.animate(seconds);
-        this.defence?.setGates(this.railway.gateOpenings());
-      }
-      this.workItemTravel.advance(deltaMs);
-      this.defence?.advance(deltaMs);
+  }
+
+  private advanceMotion(deltaMs: number): void {
+    this.seconds += deltaMs / MILLISECONDS_PER_SECOND;
+    const seconds: number = this.seconds;
+    for (let index: number = 0; index < this.beltList.length; index += 1) {
+      this.beltList[index]!.advance(deltaMs);
     }
-    this.workMs = this.workMs * PREVIOUS_WORK_SHARE + (performance.now() - startedMs) * LAST_FRAME_WORK_SHARE;
-    this.frameCount += 1;
+    for (let index: number = 0; index < this.beltCornerList.length; index += 1) {
+      this.beltCornerList[index]!.advance(deltaMs);
+    }
+    for (let index: number = 0; index < this.mergerList.length; index += 1) {
+      this.mergerList[index]!.advance(deltaMs);
+    }
+    for (let index: number = 0; index < this.machineList.length; index += 1) {
+      this.machineList[index]!.animate(deltaMs, seconds);
+    }
+    for (let index: number = 0; index < this.armList.length; index += 1) {
+      this.armList[index]!.animate(seconds);
+    }
+    for (let index: number = 0; index < this.storageTankList.length; index += 1) {
+      this.storageTankList[index]!.animate(deltaMs);
+    }
+    if (this.railway) {
+      this.railway.animate(seconds);
+      this.defence?.setGates(this.railway.gateOpenings());
+    }
+    this.workItemTravel.advance(deltaMs);
+    this.defence?.advance(deltaMs);
   }
 
   /** Motion was turned off: finish travels, stop machines and arms where they rest. */
@@ -341,37 +352,35 @@ export class FloorScene {
   }
 
   private hover(screen: Point | null): void {
-    const detailed: boolean = this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL;
-    const floorHit: FloorHit | null =
-      screen && this.floorLayout
-        ? hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems: detailed })
-        : null;
-    let nextHoverable: Hoverable | null = null;
-    if (floorHit?.kind === FloorHitKind.Station) {
-      nextHoverable = this.machines.get(`${floorHit.lineKey}|${floorHit.stepLabel}`) ?? null;
-    } else if (floorHit?.kind === FloorHitKind.Storage) {
-      nextHoverable = this.storageTanks.get(floorHit.lineKey) ?? null;
-    } else if (floorHit?.kind === FloorHitKind.Silo) {
-      nextHoverable = this.siloOf(floorHit.lineKey) ?? null;
-    } else if (floorHit?.kind === FloorHitKind.Spill) {
-      nextHoverable = this.spills.get(floorHit.lineKey) ?? null;
-    } else if (floorHit?.kind === FloorHitKind.Parked) {
-      nextHoverable = this.parkedTanks.get(`${floorHit.lineKey}|${floorHit.label}`) ?? null;
-    } else if (floorHit?.kind === FloorHitKind.Ore) {
-      nextHoverable = this.orePatches.get(floorHit.name) ?? null;
+    const floorHit: FloorHit | null = screen ? this.floorHitUnderMouse(screen) : null;
+    this.moveHoverOutline((floorHit ? this.drawnFor(floorHit) : undefined) ?? null);
+    this.showTooltipFor(floorHit, screen);
+    this.app.canvas.style.cursor = floorHit ? "pointer" : "";
+  }
+
+  private floorHitUnderMouse(screen: Point): FloorHit | null {
+    if (!this.floorLayout) {
+      return null;
     }
+    const withWorkItems: boolean = this.detailLevel.current >= WORK_ITEMS_ANSWER_FROM_DETAIL_LEVEL;
+    return hitTest(this.floorLayout, this.worldPoint(screen), { tolerance: MOUSE_REACH / this.camera.scale / TILE, withWorkItems });
+  }
+
+  private moveHoverOutline(nextHoverable: Hoverable | null): void {
     if (nextHoverable !== this.currentHoverable) {
       this.currentHoverable?.setHovered(false);
       nextHoverable?.setHovered(true);
       this.currentHoverable = nextHoverable;
     }
+  }
+
+  private showTooltipFor(floorHit: FloorHit | null, screen: Point | null): void {
     const drawnWorkItem: WorkItem | undefined = floorHit?.kind === FloorHitKind.Station && floorHit.workItemId !== null ? this.drawnWorkItems.get(floorHit.workItemId) : undefined;
     if (screen && drawnWorkItem) {
       this.workItemTooltip.show(drawnWorkItem.workItemLayout.workItem, screen, this.viewSize);
     } else {
       this.workItemTooltip.hide();
     }
-    this.app.canvas.style.cursor = floorHit ? "pointer" : "";
   }
 
   /**
@@ -382,19 +391,58 @@ export class FloorScene {
     const first: boolean = this.floorLayout === null;
     this.floorLayout = floorLayout;
     this.workItemTravel.finishAll();
+    const columnLayouts: Map<string, ColumnLayout> = new Map(floorLayout.columns.map((column) => [column.lineKey, column]));
 
+    // What is on one layer is stacked in the order it is first shown here.
+    this.showTiles(floorLayout);
+    this.showDefence(floorLayout);
+    this.showBelts(floorLayout);
+    this.showExitChests(floorLayout);
+    this.showSilos(floorLayout, columnLayouts);
+    this.showRailway(floorLayout);
+    this.showSpills(floorLayout);
+    this.showParkedTanks(floorLayout);
+    this.showOrePatches(floorLayout);
+    this.showStorageTanks(floorLayout, columnLayouts);
+    this.showStations(floorLayout, columnLayouts);
+    this.showGroupNames(floorLayout);
+    this.showFactoryNames(floorLayout);
+    this.showLineNames(floorLayout, columnLayouts);
+
+    this.listMovingParts();
+    this.forgetRemovedHoverable();
+    this.workItemTooltip.hide();
+    this.showWorkItems(floorLayout, reloadPlan);
+    this.applySelection();
+    this.applyDimming();
+    this.applyReleasedCount();
+    if (!this.motion) {
+      this.settle();
+    }
+    if (first) {
+      this.showWholeArea({ kind: ShownAreaKind.Opening });
+    }
+  }
+
+  private showTiles(floorLayout: FloorLayout): void {
     if (this.floorTiles) {
       this.floorTiles.update(floorLayout);
     } else {
       this.floorTiles = new FloorTiles(this.app.renderer, floorLayout);
       this.tilesLayer.addChild(this.floorTiles);
     }
+  }
+
+  private showDefence(floorLayout: FloorLayout): void {
     if (this.defence) {
       this.defence.update(floorLayout);
     } else {
       this.defence = this.defenceLayer.addChild(new Defence(floorLayout));
     }
+  }
 
+  /** The belts, their junctions and the mergers. */
+  private showBelts(floorLayout: FloorLayout): void {
     this.belts = reuseByKey({
       existing: this.belts,
       layouts: floorLayout.belts,
@@ -424,6 +472,9 @@ export class FloorScene {
       create: (merger) => this.beltLayer.addChild(new Merger(merger)),
       update: (drawn, merger) => drawn.update(merger),
     });
+  }
+
+  private showExitChests(floorLayout: FloorLayout): void {
     this.chests = reuseByKey({
       existing: this.chests,
       layouts: floorLayout.chests,
@@ -431,21 +482,26 @@ export class FloorScene {
       create: (chest) => this.chestLayer.addChild(new Chest(chest)),
       update: (drawn, chest) => drawn.update(chest),
     });
-    const columnLayouts: Map<string, ColumnLayout> = new Map(floorLayout.columns.map((column) => [column.lineKey, column]));
-    const columnLayoutOf = (lineKey: string): ColumnLayout | null => columnLayouts.get(lineKey) ?? null;
+  }
+
+  /** The rocket silos and the train platforms. */
+  private showSilos(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     this.silos = reuseByKey({
       existing: this.silos,
       layouts: floorLayout.silos,
       keyOf: (silo) => `${silo.lineKey}|${silo.vehicle}`,
-      create: (silo) => this.chestLayer.addChild(silo.vehicle === Shipping.Train ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayoutOf(silo.lineKey))),
+      create: (silo) => this.chestLayer.addChild(silo.vehicle === Shipping.Train ? new TrainPlatform(silo, columnOfPlatform(silo, columnLayouts)) : new RocketSilo(silo, columnLayouts.get(silo.lineKey) ?? null)),
       update: (drawn, silo) => {
         if (drawn instanceof TrainPlatform) {
           drawn.update(silo, columnOfPlatform(silo, columnLayouts));
         } else {
-          drawn.update(silo, columnLayoutOf(silo.lineKey));
+          drawn.update(silo, columnLayouts.get(silo.lineKey) ?? null);
         }
       },
     });
+  }
+
+  private showRailway(floorLayout: FloorLayout): void {
     if (floorLayout.tracks.length === 0) {
       this.railway?.destroy({ children: true });
       this.railway = null;
@@ -454,6 +510,9 @@ export class FloorScene {
     } else {
       this.railway = this.railLayer.addChild(new Railway(floorLayout));
     }
+  }
+
+  private showSpills(floorLayout: FloorLayout): void {
     this.spills = reuseByKey({
       existing: this.spills,
       layouts: floorLayout.spills,
@@ -461,6 +520,9 @@ export class FloorScene {
       create: (spill) => this.chestLayer.addChild(new Spill(spill)),
       update: (drawn, spill) => drawn.update(spill),
     });
+  }
+
+  private showParkedTanks(floorLayout: FloorLayout): void {
     this.parkedTanks = reuseByKey({
       existing: this.parkedTanks,
       layouts: floorLayout.parkedTanks,
@@ -468,6 +530,9 @@ export class FloorScene {
       create: (tank) => this.chestLayer.addChild(new ParkedTank(tank)),
       update: (drawn, tank) => drawn.update(tank),
     });
+  }
+
+  private showOrePatches(floorLayout: FloorLayout): void {
     this.orePatches = reuseByKey({
       existing: this.orePatches,
       layouts: floorLayout.ores,
@@ -475,19 +540,26 @@ export class FloorScene {
       create: (ore) => this.chestLayer.addChild(new OrePatch(ore)),
       update: (drawn, ore) => drawn.update(ore),
     });
+  }
+
+  private showStorageTanks(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     this.storageTanks = reuseByKey({
       existing: this.storageTanks,
       layouts: floorLayout.storages,
       keyOf: (storage) => storage.lineKey,
-      create: (storage) => this.chestLayer.addChild(new StorageTank(storage, columnLayoutOf(storage.lineKey))),
-      update: (drawn, storage) => drawn.update(storage, columnLayoutOf(storage.lineKey)),
+      create: (storage) => this.chestLayer.addChild(new StorageTank(storage, columnLayouts.get(storage.lineKey) ?? null)),
+      update: (drawn, storage) => drawn.update(storage, columnLayouts.get(storage.lineKey) ?? null),
     });
+  }
+
+  /** Each station's machine and loader arm, and the block shown in its place when zoomed out. */
+  private showStations(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     this.machines = reuseByKey({
       existing: this.machines,
       layouts: floorLayout.stations,
       keyOf: stationKey,
-      create: (station) => this.machineLayer.addChild(new Machine(station, columnLayoutOf(station.lineKey))),
-      update: (drawn, station) => drawn.update(station, columnLayoutOf(station.lineKey)),
+      create: (station) => this.machineLayer.addChild(new Machine(station, columnLayouts.get(station.lineKey) ?? null)),
+      update: (drawn, station) => drawn.update(station, columnLayouts.get(station.lineKey) ?? null),
     });
     this.arms = reuseByKey({
       existing: this.arms,
@@ -507,6 +579,9 @@ export class FloorScene {
     for (const [key, arm] of this.arms) {
       arm.visible = !columnLayouts.has(key.split("|")[0]!);
     }
+  }
+
+  private showGroupNames(floorLayout: FloorLayout): void {
     this.groupNames = reuseByKey({
       existing: this.groupNames,
       layouts: floorLayout.groups,
@@ -522,7 +597,10 @@ export class FloorScene {
       update: (lineName, groupLayout) =>
         lineName.update({ lineKey: groupLayout.name, text: groupLayout.name, at: groupLayout.nameAt }, groupLayout.rect.w - ROOM_WIDTH_BESIDE_GROUP_NAME),
     });
-    // A factory's name is written above its top wall, at its left, clear of the tracks that leave a yard by that wall.
+  }
+
+  /** A factory's name is written above its top wall, at its left, clear of the tracks that leave a yard by that wall. */
+  private showFactoryNames(floorLayout: FloorLayout): void {
     const factoryGateSpots: GateSpot[] = gateSpots(floorLayout);
     const factoryName = ({ factoryKey, name, rect }: FactoryLayout): LineNameLayout => ({ lineKey: factoryKey, text: name, at: { x: rect.x, y: rect.y - FACTORY_NAME_HEIGHT_ABOVE_WALL } });
     this.factoryNames = reuseByKey({
@@ -532,8 +610,12 @@ export class FloorScene {
       create: (factory) => this.chestLayer.addChild(new LineName(factoryName(factory), GROUP_NAME_SIZE, wallWidthBeforeNorthGates(factory, factoryGateSpots))),
       update: (drawn, factory) => drawn.update(factoryName(factory), wallWidthBeforeNorthGates(factory, factoryGateSpots)),
     });
+  }
+
+  /** Each line's name, small on the detailed floor and large on the simplified one. */
+  private showLineNames(floorLayout: FloorLayout, columnLayouts: Map<string, ColumnLayout>): void {
     const lineNameMaxWidth = (lineKey: string): number => {
-      const columnLayout: ColumnLayout | null = columnLayoutOf(lineKey);
+      const columnLayout: ColumnLayout | null = columnLayouts.get(lineKey) ?? null;
       if (columnLayout) {
         return columnLayout.right - columnLayout.left - 2 * COLUMN_NAME_AFTER_LEFT_EDGE;
       }
@@ -554,32 +636,33 @@ export class FloorScene {
       create: (name) => this.simplifiedLayer.addChild(new LineName(name, LARGE_NAME_SIZE, lineNameMaxWidth(name.lineKey))),
       update: (drawn, name) => drawn.update(name, lineNameMaxWidth(name.lineKey)),
     });
+  }
+
+  private listMovingParts(): void {
     this.beltList = [...this.belts.values()];
     this.beltCornerList = [...this.beltCorners.values()];
     this.mergerList = [...this.mergers.values()];
     this.machineList = [...this.machines.values()];
     this.armList = [...this.arms.values()];
     this.storageTankList = [...this.storageTanks.values()];
+  }
+
+  private forgetRemovedHoverable(): void {
     const drawn: unknown[] = [...this.machineList, ...this.storageTankList, ...this.silos.values(), ...this.spills.values(), ...this.parkedTanks.values(), ...this.orePatches.values()];
     if (this.currentHoverable && !drawn.includes(this.currentHoverable)) {
       this.currentHoverable = null;
-    }
-    this.workItemTooltip.hide();
-
-    this.showWorkItems(floorLayout, reloadPlan);
-    this.applySelection();
-    this.applyDimming();
-    this.applyReleasedCount();
-    if (!this.motion) {
-      this.settle();
-    }
-    if (first) {
-      this.showWholeArea({ kind: ShownAreaKind.Opening });
     }
   }
 
   private showWorkItems(floorLayout: FloorLayout, reloadPlan: ReloadPlan): void {
     const travels: Map<number, Travel> = new Map((this.motion ? reloadPlan.travels : []).map((travel) => [travel.workItemId, travel]));
+    const nextDrawnWorkItems: Map<number, WorkItem> = this.showWorkItemsOnFloor(floorLayout, travels);
+    this.removeGoneWorkItems(travels);
+    this.drawnWorkItems = nextDrawnWorkItems;
+  }
+
+  /** Each item of the layout, taken from those drawn before; what stays in `drawnWorkItems` has left the floor. */
+  private showWorkItemsOnFloor(floorLayout: FloorLayout, travels: Map<number, Travel>): Map<number, WorkItem> {
     const nextDrawnWorkItems: Map<number, WorkItem> = new Map();
     for (const workItemLayout of floorLayout.workItems) {
       const id: number = workItemLayout.workItem.work_item_id;
@@ -595,6 +678,10 @@ export class FloorScene {
         drawnWorkItem.place();
       }
     }
+    return nextDrawnWorkItems;
+  }
+
+  private removeGoneWorkItems(travels: Map<number, Travel>): void {
     for (const [id, drawnWorkItem] of this.drawnWorkItems) {
       const travel: Travel | undefined = travels.get(id);
       if (travel?.leaves) {
@@ -603,7 +690,6 @@ export class FloorScene {
         this.putAway(drawnWorkItem);
       }
     }
-    this.drawnWorkItems = nextDrawnWorkItems;
   }
 
   private takeWorkItem(workItemLayout: WorkItemLayout): WorkItem {
@@ -715,24 +801,40 @@ export class FloorScene {
       return;
     }
     this.lastShownArea = shownArea;
-    const padding: number = 12;
     // The top track of the whole floor would lie under the buttons over the view. A floor without tracks keeps the whole height.
     const coveredHeight: number = shownArea.kind === ShownAreaKind.WholeFloor && floorLayout.tracks.length > 0 ? this.coveredTopHeight() : 0;
     const room = (boxRect: Rect): number =>
-      Math.min((this.viewSize.width - 2 * padding) / (boxRect.w * TILE), (this.viewSize.height - coveredHeight - 2 * padding) / (boxRect.h * TILE));
+      Math.min((this.viewSize.width - 2 * SHOWN_AREA_PADDING) / (boxRect.w * TILE), (this.viewSize.height - coveredHeight - 2 * SHOWN_AREA_PADDING) / (boxRect.h * TILE));
     const wholeRect: Rect = wholeFrame(floorLayout);
     this.camera.setMinScale(Math.min(room(wholeRect) * WHOLE_FLOOR_MIN_SHARE_OF_VIEW, 1));
-    let framedRect: Rect = wholeRect;
-    if (shownArea.kind === ShownAreaKind.Opening) {
-      framedRect = initialFrame(floorLayout, this.viewSize);
-      // A floor opened whole is framed with the ground around it, where the turrets fight.
-      if (framedRect.w === floorLayout.width && framedRect.h === floorLayout.height) {
-        framedRect = { x: -DEFENCE_APRON_WIDTH, y: -DEFENCE_APRON_WIDTH, w: framedRect.w + 2 * DEFENCE_APRON_WIDTH, h: framedRect.h + 2 * DEFENCE_APRON_WIDTH };
-      }
-    } else if (shownArea.kind === ShownAreaKind.Factory) {
-      framedRect = factoryFrame(floorLayout, shownArea.factoryKey) ?? wholeRect;
-    }
+    const framedRect: Rect = this.framedRectOf(shownArea, floorLayout);
     const scale: number = settledPixelsPerTile(room(framedRect) * TILE) / TILE;
+    this.fitCamera(framedRect, { scale, coveredHeight, glide });
+  }
+
+  /** The part of the floor that shows an area, in tiles. */
+  private framedRectOf(shownArea: ShownArea, floorLayout: FloorLayout): Rect {
+    switch (shownArea.kind) {
+      case ShownAreaKind.Opening:
+        return this.openingRect(floorLayout);
+      case ShownAreaKind.WholeFloor:
+        return wholeFrame(floorLayout);
+      case ShownAreaKind.Factory:
+        return factoryFrame(floorLayout, shownArea.factoryKey) ?? wholeFrame(floorLayout);
+    }
+  }
+
+  private openingRect(floorLayout: FloorLayout): Rect {
+    const framedRect: Rect = initialFrame(floorLayout, this.viewSize);
+    // A floor opened whole is framed with the ground around it, where the turrets fight.
+    if (framedRect.w === floorLayout.width && framedRect.h === floorLayout.height) {
+      return { x: -DEFENCE_APRON_WIDTH, y: -DEFENCE_APRON_WIDTH, w: framedRect.w + 2 * DEFENCE_APRON_WIDTH, h: framedRect.h + 2 * DEFENCE_APRON_WIDTH };
+    }
+    return framedRect;
+  }
+
+  /** Puts the camera on a part of the floor, below what the buttons cover. */
+  private fitCamera(framedRect: Rect, { scale, coveredHeight, glide }: { scale: number; coveredHeight: number; glide: boolean }): void {
     const worldHeightUnderButtons: number = coveredHeight / scale;
     const worldBox: Box = {
       x: framedRect.x * TILE,

@@ -121,11 +121,25 @@ export class Arm extends Container {
 
   update(stationLayout: StationLayout): void {
     this.stationLayout = stationLayout;
-    const { rect, station, lineIndex }: StationLayout = stationLayout;
+    const { station, lineIndex }: StationLayout = stationLayout;
     const accentColour: number = silhouetteAccent[silhouetteIndexOf(lineIndex)] ?? silhouetteAccent[0]!;
+    this.placeShoulder(stationLayout);
+    this.drawBase(accentColour);
+    this.drawUpperArm(accentColour);
+    this.drawForearm();
+    this.drawGripper();
+
+    const stationState: StationState = station.station_state;
+    this.swinging = (stationState === StationState.Running || stationState === StationState.Bottleneck) && station.floor_work_items.length > 0;
+    this.rest();
+  }
+
+  private placeShoulder({ rect, lineIndex }: StationLayout): void {
     this.position.set((rect.x - SHOULDER_DISTANCE_LEFT_OF_STATION) * TILE, (rect.y + rect.h / 2 - SHOULDER_DISTANCE_ABOVE_BELT) * TILE);
     this.phaseShare = (lineIndex * PHASE_SHARE_PER_LINE + rect.x * PHASE_SHARE_PER_TILE) % 1;
+  }
 
+  private drawBase(accentColour: number): void {
     this.base.clear();
     this.base.circle(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, BASE_RADIUS).fill({ color: shadowColour, alpha: FLOOR_SHADOW_OPACITY });
     this.base.circle(0, 0, BASE_RADIUS).fill(machineColour.edge);
@@ -134,6 +148,9 @@ export class Arm extends Container {
       const angle: number = Math.PI / 4 + (boltIndex * Math.PI) / 2;
       this.base.circle(Math.cos(angle) * BOLT_DISTANCE_FROM_CENTRE, Math.sin(angle) * BOLT_DISTANCE_FROM_CENTRE, BOLT_RADIUS).fill(machineColour.bolt);
     }
+  }
+
+  private drawUpperArm(accentColour: number): void {
     this.upperBar.clear();
     this.upperBar
       .roundRect(-UPPER_CASING_RADIUS, -UPPER_CASING_RADIUS, UPPER_LENGTH + 2 * UPPER_CASING_RADIUS, 2 * UPPER_CASING_RADIUS, UPPER_CASING_RADIUS)
@@ -143,13 +160,19 @@ export class Arm extends Container {
       .rect(UPPER_HIGHLIGHT_INSET_LENGTH, -UPPER_BAR_RADIUS, UPPER_LENGTH - 2 * UPPER_HIGHLIGHT_INSET_LENGTH, UPPER_HIGHLIGHT_THICKNESS)
       .fill({ color: highlightColour, alpha: UPPER_HIGHLIGHT_OPACITY });
     this.upperBar.circle(0, 0, SHOULDER_JOINT_RADIUS).fill(machineColour.rotor).stroke({ width: SHOULDER_JOINT_EDGE_THICKNESS, color: machineColour.edge });
+  }
+
+  private drawForearm(): void {
     this.foreBar.clear();
     this.foreBar
       .roundRect(-FORE_CASING_RADIUS, -FORE_CASING_RADIUS, FORE_LENGTH + FORE_CASING_EXTRA_LENGTH, 2 * FORE_CASING_RADIUS, FORE_CASING_RADIUS)
       .fill(machineColour.edge);
     this.foreBar.roundRect(FORE_BAR_LEFT, -FORE_BAR_RADIUS, FORE_LENGTH + FORE_BAR_EXTRA_LENGTH, 2 * FORE_BAR_RADIUS, FORE_BAR_RADIUS).fill(machineColour.rotor);
     this.foreBar.circle(0, 0, ELBOW_JOINT_RADIUS).fill(machineColour.rotorHub).stroke({ width: ELBOW_JOINT_EDGE_THICKNESS, color: machineColour.rotor });
-    // The gripper: a wrist and two fingers at the end of the forearm.
+  }
+
+  /** A wrist and two fingers at the end of the forearm. */
+  private drawGripper(): void {
     this.foreBar.roundRect(FORE_LENGTH - WRIST_OVERLAP_LENGTH, -WRIST_HALF_WIDTH, WRIST_LENGTH, 2 * WRIST_HALF_WIDTH, WRIST_CORNER_RADIUS).fill(machineColour.edge);
     this.foreBar
       .poly([
@@ -169,10 +192,6 @@ export class Arm extends Container {
       ])
       .fill(machineColour.rotor)
       .stroke({ width: FINGER_EDGE_THICKNESS, color: machineColour.edge });
-
-    const stationState: StationState = station.station_state;
-    this.swinging = (stationState === StationState.Running || stationState === StationState.Bottleneck) && station.floor_work_items.length > 0;
-    this.rest();
   }
 
   /** The pose at rest: extended over the belt when blocked, folded otherwise; mid-swing when working but motion is reduced. */

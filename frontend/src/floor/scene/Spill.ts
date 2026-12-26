@@ -24,6 +24,29 @@ const COUNT_POSITION_SHARE: number = 0.74;
 
 const OUTLINE_CORNER_RADIUS: number = 12;
 
+function drawStain(g: Graphics, { width, height }: { width: number; height: number }): void {
+  g.ellipse(width / 2, height / 2, width / 2, height / 2).fill({ color: spillColour.stain, alpha: STAIN_OPACITY });
+  g.ellipse(
+    width * INNER_STAIN.centreXShare,
+    height * INNER_STAIN.centreYShare,
+    width * INNER_STAIN.radiusXShare,
+    height * INNER_STAIN.radiusYShare,
+  ).fill({ color: spillColour.stain, alpha: INNER_STAIN.opacity });
+}
+
+/** The first spilled items, lying turned on the stain. */
+function drawSpilledWorkItems(g: Graphics, { width, height, workItemCount }: { width: number; height: number; workItemCount: number }): void {
+  for (const [x, y, turnAngle] of SCATTER.slice(0, workItemCount)) {
+    const cx: number = x * width;
+    const cy: number = y * height;
+    const cos: number = Math.cos(turnAngle) * (WORK_ITEM_SIZE / 2);
+    const sin: number = Math.sin(turnAngle) * (WORK_ITEM_SIZE / 2);
+    g.poly([cx - cos + sin, cy - sin - cos, cx + cos + sin, cy + sin - cos, cx + cos - sin, cy + sin + cos, cx - cos - sin, cy - sin + cos])
+      .fill(spillColour.workItem)
+      .stroke({ width: WORK_ITEM_EDGE_THICKNESS, color: spillColour.workItemEdge });
+  }
+}
+
 export class Spill extends Container {
   private readonly ground: Graphics = new Graphics();
   private readonly countText: Text;
@@ -51,22 +74,8 @@ export class Spill extends Container {
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g: Graphics = this.ground.clear();
-    g.ellipse(width / 2, height / 2, width / 2, height / 2).fill({ color: spillColour.stain, alpha: STAIN_OPACITY });
-    g.ellipse(
-      width * INNER_STAIN.centreXShare,
-      height * INNER_STAIN.centreYShare,
-      width * INNER_STAIN.radiusXShare,
-      height * INNER_STAIN.radiusYShare,
-    ).fill({ color: spillColour.stain, alpha: INNER_STAIN.opacity });
-    for (const [x, y, turnAngle] of SCATTER.slice(0, workItems.length)) {
-      const cx: number = x * width;
-      const cy: number = y * height;
-      const cos: number = Math.cos(turnAngle) * (WORK_ITEM_SIZE / 2);
-      const sin: number = Math.sin(turnAngle) * (WORK_ITEM_SIZE / 2);
-      g.poly([cx - cos + sin, cy - sin - cos, cx + cos + sin, cy + sin - cos, cx + cos - sin, cy + sin + cos, cx - cos - sin, cy - sin + cos])
-        .fill(spillColour.workItem)
-        .stroke({ width: WORK_ITEM_EDGE_THICKNESS, color: spillColour.workItemEdge });
-    }
+    drawStain(g, { width, height });
+    drawSpilledWorkItems(g, { width, height, workItemCount: workItems.length });
     this.countText.position.set(width * COUNT_POSITION_SHARE, height / 2);
     this.writeCount();
 

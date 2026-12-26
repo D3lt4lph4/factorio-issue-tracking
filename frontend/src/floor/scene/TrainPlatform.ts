@@ -43,6 +43,29 @@ const WIDTH_BESIDE_CAPTION: number = 14;
 
 const OUTLINE_CORNER_RADIUS: number = 10;
 
+/** A paved slab. */
+function drawSlab(g: Graphics, { width, height }: { width: number; height: number }): void {
+  castTallShadow(g, { width, height, cornerRadius: SLAB_CORNER_RADIUS });
+  g.roundRect(0, 0, width, height, SLAB_CORNER_RADIUS).fill(railColour.platform);
+  for (let y: number = PAVING_JOINT_PITCH; y < height - PAVING_JOINT_BOTTOM_CLEARANCE; y += PAVING_JOINT_PITCH) {
+    g.rect(PAVING_JOINT_INSET_WIDTH, y, width - 2 * PAVING_JOINT_INSET_WIDTH, PAVING_JOINT_THICKNESS).fill({ color: PAVING_JOINT_COLOUR, alpha: PAVING_JOINT_OPACITY });
+  }
+}
+
+/** The striped edge on the track's side of the platform. */
+function drawSafetyEdge(g: Graphics, { width, height, trackAbove }: { width: number; height: number; trackAbove: boolean }): void {
+  const edgeY: number = trackAbove ? SAFETY_EDGE_INSET_WIDTH : height - (SAFETY_EDGE_INSET_WIDTH + SAFETY_EDGE_THICKNESS);
+  g.rect(SAFETY_EDGE_INSET_WIDTH, edgeY, width - 2 * SAFETY_EDGE_INSET_WIDTH, SAFETY_EDGE_THICKNESS).fill(railColour.platformEdge);
+  for (let x: number = FIRST_STRIPE_OFFSET_X; x < width - STRIPE_RIGHT_CLEARANCE; x += STRIPE_PITCH) {
+    g.poly([
+      x + STRIPE_SLANT_WIDTH, edgeY,
+      x, edgeY + SAFETY_EDGE_THICKNESS,
+      x + STRIPE_WIDTH, edgeY + SAFETY_EDGE_THICKNESS,
+      x + (STRIPE_SLANT_WIDTH + STRIPE_WIDTH), edgeY,
+    ]).fill({ color: STRIPE_COLOUR, alpha: STRIPE_OPACITY });
+  }
+}
+
 export class TrainPlatform extends Container {
   private readonly pad: Graphics = new Graphics();
   private readonly nameText: Text;
@@ -70,38 +93,29 @@ export class TrainPlatform extends Container {
 
   update(siloLayout: SiloLayout, columnLayout: ColumnLayout): void {
     this.layout = siloLayout;
-    const { rect }: SiloLayout = siloLayout;
+    const { rect, trackAbove }: SiloLayout = siloLayout;
     const width: number = rect.w * TILE;
     const height: number = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
     const g: Graphics = this.pad.clear();
-    castTallShadow(g, { width, height, cornerRadius: SLAB_CORNER_RADIUS });
-    g.roundRect(0, 0, width, height, SLAB_CORNER_RADIUS).fill(railColour.platform);
-    for (let y: number = PAVING_JOINT_PITCH; y < height - PAVING_JOINT_BOTTOM_CLEARANCE; y += PAVING_JOINT_PITCH) {
-      g.rect(PAVING_JOINT_INSET_WIDTH, y, width - 2 * PAVING_JOINT_INSET_WIDTH, PAVING_JOINT_THICKNESS).fill({ color: PAVING_JOINT_COLOUR, alpha: PAVING_JOINT_OPACITY });
-    }
-    const edgeY: number = siloLayout.trackAbove ? SAFETY_EDGE_INSET_WIDTH : height - (SAFETY_EDGE_INSET_WIDTH + SAFETY_EDGE_THICKNESS);
-    g.rect(SAFETY_EDGE_INSET_WIDTH, edgeY, width - 2 * SAFETY_EDGE_INSET_WIDTH, SAFETY_EDGE_THICKNESS).fill(railColour.platformEdge);
-    for (let x: number = FIRST_STRIPE_OFFSET_X; x < width - STRIPE_RIGHT_CLEARANCE; x += STRIPE_PITCH) {
-      g.poly([
-        x + STRIPE_SLANT_WIDTH, edgeY,
-        x, edgeY + SAFETY_EDGE_THICKNESS,
-        x + STRIPE_WIDTH, edgeY + SAFETY_EDGE_THICKNESS,
-        x + (STRIPE_SLANT_WIDTH + STRIPE_WIDTH), edgeY,
-      ]).fill({ color: STRIPE_COLOUR, alpha: STRIPE_OPACITY });
-    }
-
-    const textX: number = width / 2;
-    const countY: number = height * (siloLayout.trackAbove ? COUNT_POSITION_SHARE_UNDER_TRACK : COUNT_POSITION_SHARE_ABOVE_TRACK);
-    this.countText.position.set(textX, countY);
-    this.captionText.position.set(textX, countY + SILO_COUNT_FONT_SIZE / 2);
-    this.captionText.style.wordWrap = true;
-    this.captionText.style.wordWrapWidth = width - WIDTH_BESIDE_CAPTION;
+    drawSlab(g, { width, height });
+    drawSafetyEdge(g, { width, height, trackAbove });
+    this.placeCount({ width, height, trackAbove });
     writeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.departureText, siloLayout, columnLayout });
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
+  }
+
+  /** The count and its caption, on the side of the platform away from the track. */
+  private placeCount({ width, height, trackAbove }: { width: number; height: number; trackAbove: boolean }): void {
+    const textX: number = width / 2;
+    const countY: number = height * (trackAbove ? COUNT_POSITION_SHARE_UNDER_TRACK : COUNT_POSITION_SHARE_ABOVE_TRACK);
+    this.countText.position.set(textX, countY);
+    this.captionText.position.set(textX, countY + SILO_COUNT_FONT_SIZE / 2);
+    this.captionText.style.wordWrap = true;
+    this.captionText.style.wordWrapWidth = width - WIDTH_BESIDE_CAPTION;
   }
 
   /** Shows what one feature released instead of the train's load; null shows the train again. */

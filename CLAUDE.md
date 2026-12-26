@@ -113,8 +113,9 @@ issue-factory/
    ├─ screenshots/       take_screenshots.mjs (headless Chrome via playwright-core: stills, close-up, simplified level, motion and travel
    │                     sequences, 300-item stress measurement); out/ is git-ignored
    └─ src/
-      ├─ api/            [phase 1] one file per back end route (health.ts, floorConfiguration.ts, writtenFloorConfiguration.ts (read and save), exportedFloorConfiguration.ts, floor.ts, sync.ts), all calling askBackEnd.ts; generated/ = types from Rust
+      ├─ api/            [phase 1] one file per back end route (health.ts, floorConfiguration.ts, writtenFloorConfiguration.ts (read and save), exportedFloorConfiguration.ts, floor.ts, sync.ts), all calling askBackEnd.ts; HttpMethod.ts, ConfigurationSaveState.ts (their closed lists); servedList/ = one file per closed list the back end serves, named members of the generated type; generated/ = types from Rust
       ├─ app/            main.ts, App.vue (the page: wires state to components), App.test.ts (the page rendered to HTML, compared with the recorded __snapshots__/), theme.css
+      ├─ namedMembers.ts how every closed list is declared: a type with the values and a constant naming each (`FactoryFlow.Down`); a list of the front end's own is a file named after it, beside what uses it (such as `floor/layout/Side.ts` or `floor/scene/TrainCarKind.ts`)
       ├─ errorMessage.ts the text of a caught error, for the user
       ├─ writtenDay.ts   a day as the panels write it (used by silo/ and stray/)
       ├─ configuration/  the page where the configuration is edited: ConfigurationPage.vue (its parts, and the look they share), ConfigurationBar.vue (back, export, save, the question before leaving), FaultList.vue (every fault, each leading to its field), ExportedYaml.vue,
@@ -122,7 +123,7 @@ issue-factory/
       │  │               fixtures/ (the written configuration of the tests); ConfigurationPage.test.ts renders the whole page
       │  ├─ place/       where a fault is: place.ts (a path in the configuration, its id in the page), faultsAtPlace, standingFaults (the faults whose field was not changed since), unreadableFieldFaults (what the back end could not read), showPlace.ts, PlaceFaults.vue
       │  ├─ field/       one control per kind of value, none knowing what it is for: FieldFrame (label, hint, faults), TextField, NumberField, ChoiceField with fieldChoice.ts, YesNoField, PathListField
-      │  ├─ key/         KeyField.vue, keyRefusal (why a key cannot be taken), refusedKeys, renamedKey and movedKey (keeping the order), unusedKey
+      │  ├─ key/         KeyField.vue, keyRefusal (why a key cannot be taken), refusedKeysLeftInFields, KeyPrefix, renamedKey and movedKey (keeping the order), unusedKey
       │  ├─ list/        PartList.vue (an ordered list whose parts are added, moved, removed), PartControls.vue, movedPart.ts, identityOf.ts
       │  ├─ factory/     FactoryEditor.vue, factoryLines.ts (which lines stand in it, which in none), factoryOfColumns (whether a line stands in one), renamedFactory, newFactory (a free name and zone)
       │  ├─ line/        LineList, LineEditor (a line closed or opened), LineFields (all its fields) and its parts LineShippingFields, LineRestrictionFields, LineDestinationFields, StorageEditor, StepFields, StepRequirementsField, NamedLabelFields (an exit or a parked tank);

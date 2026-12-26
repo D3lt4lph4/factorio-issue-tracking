@@ -62,6 +62,37 @@ function scatter(column: number, row: number, seed: number): number {
   return scatteredNumber - Math.floor(scatteredNumber);
 }
 
+function drawOreGround(g: Graphics, radius: number): void {
+  g.circle(radius, radius, radius).fill({ color: oreColour.ground, alpha: GROUND_OPACITY });
+}
+
+/** Nuggets on a jittered grid inside the round patch, thinning out towards its edge. */
+function drawNuggets(g: Graphics, side: number): void {
+  const radius: number = side / 2;
+  const cellCount: number = Math.floor(side / PITCH);
+  for (let column: number = 0; column < cellCount; column += 1) {
+    for (let row: number = 0; row < cellCount; row += 1) {
+      const x: number = (column + CELL_CENTRE_SHARE + (scatter(column, row, NUGGET_SEED.x) - SCATTER_MIDDLE) * NUGGET_JITTER_SHARE) * PITCH;
+      const y: number = (row + CELL_CENTRE_SHARE + (scatter(column, row, NUGGET_SEED.y) - SCATTER_MIDDLE) * NUGGET_JITTER_SHARE) * PITCH;
+      const fromCentre: number = Math.hypot(x - radius, y - radius) / radius;
+      if (fromCentre > NUGGET_REACH_SHARE || scatter(column, row, NUGGET_SEED.presence) < fromCentre * MISSING_NUGGET_SHARE_AT_EDGE) {
+        continue;
+      }
+      const size: number = NUGGET_MINIMUM_RADIUS + scatter(column, row, NUGGET_SEED.radius) * NUGGET_RADIUS_GROWTH;
+      g.circle(x, y, size).fill(scatter(column, row, NUGGET_SEED.colour) > PLAIN_NUGGET_SHARE ? oreColour.nuggetLight : oreColour.nugget);
+      g.circle(x - size * GLINT_OFFSET_SHARE, y - size * GLINT_OFFSET_SHARE, size * GLINT_RADIUS_SHARE).fill({ color: GLINT_COLOUR, alpha: GLINT_OPACITY });
+    }
+  }
+}
+
+/** A plate behind the count, so it reads on the nuggets. */
+function drawCountPlate(g: Graphics, { radius, plateWidth }: { radius: number; plateWidth: number }): void {
+  g.roundRect(radius - plateWidth / 2, radius - PLATE_HEIGHT / 2, plateWidth, PLATE_HEIGHT, PLATE_CORNER_RADIUS).fill({
+    color: PLATE_COLOUR,
+    alpha: PLATE_OPACITY,
+  });
+}
+
 export class OrePatch extends Container {
   private readonly field: Graphics = new Graphics();
   private readonly nameText: Text;
@@ -92,39 +123,28 @@ export class OrePatch extends Container {
     const side: number = rect.w * TILE;
     const radius: number = side / 2;
     this.position.set(rect.x * TILE, rect.y * TILE);
+    this.plateWidth = Math.min(side - PLATE_SIDE_GAPS_WIDTH, PLATE_MAXIMUM_WIDTH);
 
     const g: Graphics = this.field.clear();
-    g.circle(radius, radius, radius).fill({ color: oreColour.ground, alpha: GROUND_OPACITY });
-    // Nuggets on a jittered grid inside the round patch, thinning out towards its edge.
-    const cellCount: number = Math.floor(side / PITCH);
-    for (let column: number = 0; column < cellCount; column += 1) {
-      for (let row: number = 0; row < cellCount; row += 1) {
-        const x: number = (column + CELL_CENTRE_SHARE + (scatter(column, row, NUGGET_SEED.x) - SCATTER_MIDDLE) * NUGGET_JITTER_SHARE) * PITCH;
-        const y: number = (row + CELL_CENTRE_SHARE + (scatter(column, row, NUGGET_SEED.y) - SCATTER_MIDDLE) * NUGGET_JITTER_SHARE) * PITCH;
-        const fromCentre: number = Math.hypot(x - radius, y - radius) / radius;
-        if (fromCentre > NUGGET_REACH_SHARE || scatter(column, row, NUGGET_SEED.presence) < fromCentre * MISSING_NUGGET_SHARE_AT_EDGE) {
-          continue;
-        }
-        const size: number = NUGGET_MINIMUM_RADIUS + scatter(column, row, NUGGET_SEED.radius) * NUGGET_RADIUS_GROWTH;
-        g.circle(x, y, size).fill(scatter(column, row, NUGGET_SEED.colour) > PLAIN_NUGGET_SHARE ? oreColour.nuggetLight : oreColour.nugget);
-        g.circle(x - size * GLINT_OFFSET_SHARE, y - size * GLINT_OFFSET_SHARE, size * GLINT_RADIUS_SHARE).fill({ color: GLINT_COLOUR, alpha: GLINT_OPACITY });
-      }
-    }
-    // A plate behind the count, so it reads on the nuggets.
-    const plateWidth: number = Math.min(side - PLATE_SIDE_GAPS_WIDTH, PLATE_MAXIMUM_WIDTH);
-    g.roundRect(radius - plateWidth / 2, radius - PLATE_HEIGHT / 2, plateWidth, PLATE_HEIGHT, PLATE_CORNER_RADIUS).fill({
-      color: PLATE_COLOUR,
-      alpha: PLATE_OPACITY,
-    });
+    drawOreGround(g, radius);
+    drawNuggets(g, side);
+    drawCountPlate(g, { radius, plateWidth: this.plateWidth });
 
-    this.nameText.text = capitalised(patch.name);
+    this.writeName(patch.name);
+    this.placeCount(radius);
+
+    outlineDisc({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, radius);
+  }
+
+  private writeName(patchName: string): void {
+    this.nameText.text = capitalised(patchName);
     this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
-    this.plateWidth = plateWidth;
+  }
+
+  private placeCount(radius: number): void {
     this.countText.position.set(radius, radius);
     this.ofText.position.set(radius, radius + OF_TOTAL_OFFSET_Y);
     this.writeCount();
-
-    outlineDisc({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, radius);
   }
 
   /** How many of the patch's items match the active filters; null when no filter is on, and the count is the total. */

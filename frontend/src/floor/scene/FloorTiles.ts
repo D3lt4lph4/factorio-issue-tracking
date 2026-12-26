@@ -62,6 +62,33 @@ const GROUP_FRAME_CORNER_RADIUS: number = 10;
 const GROUP_FRAME_THICKNESS: number = 2;
 const GROUP_FRAME_OPACITY: number = 0.55;
 
+function drawPlateFace(plates: Graphics, { x, y, colour }: { x: number; y: number; colour: number }): void {
+  plates.rect(x + PLATE_INSET_WIDTH, y + PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH).fill(colour);
+  plates
+    .rect(x + PLATE_INSET_WIDTH, y + PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH, PLATE_HIGHLIGHT_THICKNESS)
+    .fill({ color: highlightColour, alpha: PLATE_HIGHLIGHT_OPACITY });
+}
+
+function drawPlateRidges(plates: Graphics, { x, y }: { x: number; y: number }): void {
+  plates
+    .moveTo(x + UPPER_LEFT_RIDGE.startX, y + UPPER_LEFT_RIDGE.startY)
+    .lineTo(x + UPPER_LEFT_RIDGE.endX, y + UPPER_LEFT_RIDGE.endY)
+    .moveTo(x + LOWER_RIGHT_RIDGE.startX, y + LOWER_RIGHT_RIDGE.startY)
+    .lineTo(x + LOWER_RIGHT_RIDGE.endX, y + LOWER_RIGHT_RIDGE.endY)
+    .stroke({ width: RIDGE_THICKNESS, color: highlightColour, alpha: RIDGE_OPACITY });
+}
+
+function drawPlateBolts(plates: Graphics, { x, y }: { x: number; y: number }): void {
+  for (const [dx, dy] of [
+    [BOLT_INSET_WIDTH, BOLT_INSET_WIDTH],
+    [TILE - BOLT_INSET_WIDTH, BOLT_INSET_WIDTH],
+    [BOLT_INSET_WIDTH, TILE - BOLT_INSET_WIDTH],
+    [TILE - BOLT_INSET_WIDTH, TILE - BOLT_INSET_WIDTH],
+  ] as const) {
+    plates.circle(x + dx, y + dy, BOLT_RADIUS).fill(floorColour.bolt);
+  }
+}
+
 function plateTexture(renderer: Renderer): Texture {
   const size: number = TILE * PLATE_COUNT_ACROSS_TEXTURE;
   const plates: Graphics = new Graphics();
@@ -71,29 +98,56 @@ function plateTexture(renderer: Renderer): Texture {
       const colour: number = (row + column) % 2 === 0 ? floorColour.tile : floorColour.tileAlternate;
       const x: number = column * TILE;
       const y: number = row * TILE;
-      plates.rect(x + PLATE_INSET_WIDTH, y + PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH).fill(colour);
-      plates
-        .rect(x + PLATE_INSET_WIDTH, y + PLATE_INSET_WIDTH, TILE - 2 * PLATE_INSET_WIDTH, PLATE_HIGHLIGHT_THICKNESS)
-        .fill({ color: highlightColour, alpha: PLATE_HIGHLIGHT_OPACITY });
-      plates
-        .moveTo(x + UPPER_LEFT_RIDGE.startX, y + UPPER_LEFT_RIDGE.startY)
-        .lineTo(x + UPPER_LEFT_RIDGE.endX, y + UPPER_LEFT_RIDGE.endY)
-        .moveTo(x + LOWER_RIGHT_RIDGE.startX, y + LOWER_RIGHT_RIDGE.startY)
-        .lineTo(x + LOWER_RIGHT_RIDGE.endX, y + LOWER_RIGHT_RIDGE.endY)
-        .stroke({ width: RIDGE_THICKNESS, color: highlightColour, alpha: RIDGE_OPACITY });
-      for (const [dx, dy] of [
-        [BOLT_INSET_WIDTH, BOLT_INSET_WIDTH],
-        [TILE - BOLT_INSET_WIDTH, BOLT_INSET_WIDTH],
-        [BOLT_INSET_WIDTH, TILE - BOLT_INSET_WIDTH],
-        [TILE - BOLT_INSET_WIDTH, TILE - BOLT_INSET_WIDTH],
-      ] as const) {
-        plates.circle(x + dx, y + dy, BOLT_RADIUS).fill(floorColour.bolt);
-      }
+      drawPlateFace(plates, { x, y, colour });
+      drawPlateRidges(plates, { x, y });
+      drawPlateBolts(plates, { x, y });
     }
   }
   const texture: Texture = renderer.generateTexture({ target: plates, frame: new Rectangle(0, 0, size, size), resolution: TEXTURE_PIXELS_PER_WORLD_PIXEL });
   plates.destroy();
   return texture;
+}
+
+/** The painted ground of each row, with a dashed safety line inside its top and bottom edges. */
+function drawRowBays(g: Graphics, floorLayout: FloorLayout): void {
+  for (const row of floorLayout.rows) {
+    const hasSilo: boolean = floorLayout.silos.some((silo) => silo.lineKey === row.lineKey);
+    const left: number = (row.startX - BAY_REACH_BEYOND_ROW_ENDS) * TILE;
+    const right: number = (row.endX + (hasSilo ? SILO_SIZE : 0) + BAY_REACH_BEYOND_ROW_ENDS) * TILE;
+    const top: number = (row.y - ROW_ABOVE + BAY_GAP_BELOW_ROW_TOP) * TILE;
+    const bottom: number = (row.y + ROW_BELOW - BAY_GAP_ABOVE_ROW_BOTTOM) * TILE;
+    g.roundRect(left, top, right - left, bottom - top, BAY_CORNER_RADIUS).fill(
+      row.byEmail ? { color: mailColour.bay, alpha: MAIL_BAY_OPACITY } : { color: floorColour.bay, alpha: BAY_OPACITY },
+    );
+    dashedLine(g, { left: left + SAFETY_LINE_GAP_AT_BAY_ENDS, right: right - SAFETY_LINE_GAP_AT_BAY_ENDS, y: top + SAFETY_LINE_GAP_INSIDE_BAY_EDGE });
+    dashedLine(g, { left: left + SAFETY_LINE_GAP_AT_BAY_ENDS, right: right - SAFETY_LINE_GAP_AT_BAY_ENDS, y: bottom - SAFETY_LINE_GAP_INSIDE_BAY_EDGE });
+    g.stroke({ width: SAFETY_LINE_THICKNESS, color: floorColour.bayEdge, alpha: SAFETY_LINE_OPACITY });
+  }
+}
+
+function drawColumnBays(g: Graphics, floorLayout: FloorLayout): void {
+  for (const column of floorLayout.columns) {
+    const left: number = (column.x - COLUMN_BAY_REACH_LEFT_OF_AXIS) * TILE;
+    // The names are above a column that flows down, under one that flows up.
+    const top: number =
+      (column.flow === FactoryFlow.Down ? column.top - COLUMN_NAME_ROOM_HEIGHT + COLUMN_BAY_GAP_INSIDE_NAME_ROOM : column.top - COLUMN_BAY_REACH_ABOVE_PLATFORM) * TILE;
+    const bottom: number =
+      (column.flow === FactoryFlow.Down ? column.bottom + COLUMN_BAY_REACH_BELOW_PLATFORM : column.bottom + COLUMN_NAME_ROOM_HEIGHT - COLUMN_BAY_GAP_INSIDE_NAME_ROOM) * TILE;
+    g.roundRect(left, top, COLUMN_BAY_WIDTH * TILE, bottom - top, BAY_CORNER_RADIUS).fill(
+      column.byEmail ? { color: mailColour.bay, alpha: MAIL_BAY_OPACITY } : { color: floorColour.bay, alpha: BAY_OPACITY },
+    );
+  }
+}
+
+function drawGroupFrames(g: Graphics, floorLayout: FloorLayout): void {
+  for (const group of floorLayout.groups) {
+    const { rect }: GroupLayout = group;
+    g.roundRect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE, GROUP_FRAME_CORNER_RADIUS).stroke({
+      width: GROUP_FRAME_THICKNESS,
+      color: floorColour.bayEdge,
+      alpha: GROUP_FRAME_OPACITY,
+    });
+  }
 }
 
 function dashedLine(g: Graphics, { left, right, y }: { left: number; right: number; y: number }): void {
@@ -120,7 +174,15 @@ export class FloorTiles extends Container {
   }
 
   update(floorLayout: FloorLayout): void {
-    const { width, height, bounds }: FloorLayout = floorLayout;
+    this.drawGround(floorLayout);
+    this.layPlates(floorLayout);
+    const g: Graphics = this.bays.clear();
+    drawRowBays(g, floorLayout);
+    drawColumnBays(g, floorLayout);
+    drawGroupFrames(g, floorLayout);
+  }
+
+  private drawGround({ bounds }: FloorLayout): void {
     this.ground
       .clear()
       .rect(
@@ -130,45 +192,15 @@ export class FloorTiles extends Container {
         (bounds.h + 2 * GROUND_REACH_BEYOND_FLOOR) * TILE,
       )
       .fill(floorColour.ground);
+  }
+
+  private layPlates({ width, height, factories }: FloorLayout): void {
     this.plates.width = width * TILE;
     this.plates.height = height * TILE;
-    this.plates.visible = floorLayout.factories.length > 0;
+    this.plates.visible = factories.length > 0;
     this.plated.clear();
-    for (const { rect } of floorLayout.factories) {
+    for (const { rect } of factories) {
       this.plated.rect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE).fill(maskColour);
-    }
-    const g: Graphics = this.bays.clear();
-    for (const row of floorLayout.rows) {
-      const hasSilo: boolean = floorLayout.silos.some((silo) => silo.lineKey === row.lineKey);
-      const left: number = (row.startX - BAY_REACH_BEYOND_ROW_ENDS) * TILE;
-      const right: number = (row.endX + (hasSilo ? SILO_SIZE : 0) + BAY_REACH_BEYOND_ROW_ENDS) * TILE;
-      const top: number = (row.y - ROW_ABOVE + BAY_GAP_BELOW_ROW_TOP) * TILE;
-      const bottom: number = (row.y + ROW_BELOW - BAY_GAP_ABOVE_ROW_BOTTOM) * TILE;
-      g.roundRect(left, top, right - left, bottom - top, BAY_CORNER_RADIUS).fill(
-        row.byEmail ? { color: mailColour.bay, alpha: MAIL_BAY_OPACITY } : { color: floorColour.bay, alpha: BAY_OPACITY },
-      );
-      dashedLine(g, { left: left + SAFETY_LINE_GAP_AT_BAY_ENDS, right: right - SAFETY_LINE_GAP_AT_BAY_ENDS, y: top + SAFETY_LINE_GAP_INSIDE_BAY_EDGE });
-      dashedLine(g, { left: left + SAFETY_LINE_GAP_AT_BAY_ENDS, right: right - SAFETY_LINE_GAP_AT_BAY_ENDS, y: bottom - SAFETY_LINE_GAP_INSIDE_BAY_EDGE });
-      g.stroke({ width: SAFETY_LINE_THICKNESS, color: floorColour.bayEdge, alpha: SAFETY_LINE_OPACITY });
-    }
-    for (const column of floorLayout.columns) {
-      const left: number = (column.x - COLUMN_BAY_REACH_LEFT_OF_AXIS) * TILE;
-      // The names are above a column that flows down, under one that flows up.
-      const top: number =
-        (column.flow === FactoryFlow.Down ? column.top - COLUMN_NAME_ROOM_HEIGHT + COLUMN_BAY_GAP_INSIDE_NAME_ROOM : column.top - COLUMN_BAY_REACH_ABOVE_PLATFORM) * TILE;
-      const bottom: number =
-        (column.flow === FactoryFlow.Down ? column.bottom + COLUMN_BAY_REACH_BELOW_PLATFORM : column.bottom + COLUMN_NAME_ROOM_HEIGHT - COLUMN_BAY_GAP_INSIDE_NAME_ROOM) * TILE;
-      g.roundRect(left, top, COLUMN_BAY_WIDTH * TILE, bottom - top, BAY_CORNER_RADIUS).fill(
-        column.byEmail ? { color: mailColour.bay, alpha: MAIL_BAY_OPACITY } : { color: floorColour.bay, alpha: BAY_OPACITY },
-      );
-    }
-    for (const group of floorLayout.groups) {
-      const { rect }: GroupLayout = group;
-      g.roundRect(rect.x * TILE, rect.y * TILE, rect.w * TILE, rect.h * TILE, GROUP_FRAME_CORNER_RADIUS).stroke({
-        width: GROUP_FRAME_THICKNESS,
-        color: floorColour.bayEdge,
-        alpha: GROUP_FRAME_OPACITY,
-      });
     }
   }
 

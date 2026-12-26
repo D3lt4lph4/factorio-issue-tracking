@@ -22,6 +22,33 @@ const DIM_BLADES_OPACITY: number = 0.45;
 const HUB_RADIUS: number = 2.6;
 const HUB_EDGE_THICKNESS: number = 1;
 
+function drawFanHousing(housing: Graphics): void {
+  housing
+    .circle(0, 0, RADIUS + HOUSING_RIM_THICKNESS)
+    .fill(machineColour.edge)
+    .circle(0, 0, RADIUS)
+    .fill(machineColour.port);
+}
+
+function drawBlades(blades: Graphics): void {
+  for (let bladeIndex: number = 0; bladeIndex < BLADE_COUNT; bladeIndex += 1) {
+    const angle: number = (bladeIndex * Math.PI) / 2;
+    const cos: number = Math.cos(angle);
+    const sin: number = Math.sin(angle);
+    blades
+      .poly([
+        cos * BLADE_ROOT_DISTANCE, sin * BLADE_ROOT_DISTANCE,
+        cos * (RADIUS - BLADE_TIP_GAP) - sin * BLADE_TIP_LEADING_WIDTH, sin * (RADIUS - BLADE_TIP_GAP) + cos * BLADE_TIP_LEADING_WIDTH,
+        cos * (RADIUS - BLADE_TIP_GAP) + sin * BLADE_TIP_TRAILING_WIDTH, sin * (RADIUS - BLADE_TIP_GAP) - cos * BLADE_TIP_TRAILING_WIDTH,
+      ])
+      .fill(machineColour.rotor);
+  }
+}
+
+function drawHub(blades: Graphics): void {
+  blades.circle(0, 0, HUB_RADIUS).fill(machineColour.rotorHub).stroke({ width: HUB_EDGE_THICKNESS, color: machineColour.rotor });
+}
+
 export class MachineRotor extends Container {
   private readonly housing: Graphics = new Graphics();
   private readonly blades: Graphics = new Graphics();
@@ -29,24 +56,9 @@ export class MachineRotor extends Container {
 
   constructor() {
     super();
-    this.housing
-      .circle(0, 0, RADIUS + HOUSING_RIM_THICKNESS)
-      .fill(machineColour.edge)
-      .circle(0, 0, RADIUS)
-      .fill(machineColour.port);
-    for (let bladeIndex: number = 0; bladeIndex < BLADE_COUNT; bladeIndex += 1) {
-      const angle: number = (bladeIndex * Math.PI) / 2;
-      const cos: number = Math.cos(angle);
-      const sin: number = Math.sin(angle);
-      this.blades
-        .poly([
-          cos * BLADE_ROOT_DISTANCE, sin * BLADE_ROOT_DISTANCE,
-          cos * (RADIUS - BLADE_TIP_GAP) - sin * BLADE_TIP_LEADING_WIDTH, sin * (RADIUS - BLADE_TIP_GAP) + cos * BLADE_TIP_LEADING_WIDTH,
-          cos * (RADIUS - BLADE_TIP_GAP) + sin * BLADE_TIP_TRAILING_WIDTH, sin * (RADIUS - BLADE_TIP_GAP) - cos * BLADE_TIP_TRAILING_WIDTH,
-        ])
-        .fill(machineColour.rotor);
-    }
-    this.blades.circle(0, 0, HUB_RADIUS).fill(machineColour.rotorHub).stroke({ width: HUB_EDGE_THICKNESS, color: machineColour.rotor });
+    drawFanHousing(this.housing);
+    drawBlades(this.blades);
+    drawHub(this.blades);
     this.addChild(this.housing, this.blades);
   }
 

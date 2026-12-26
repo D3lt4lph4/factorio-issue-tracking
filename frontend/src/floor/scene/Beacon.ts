@@ -42,6 +42,29 @@ const GLOW_SCALE_GAIN: number = 0.35;
 const LENS_OPACITY_BETWEEN_FLASHES: number = 0.55;
 const LENS_OPACITY_GAIN: number = 0.45;
 
+/** The red light laid over the roof around the dome. */
+function drawGlow(glow: Graphics, redColour: number): void {
+  for (const { radius, opacity } of GLOW_DISCS) {
+    glow.circle(0, GLOW_CENTRE_Y, radius).fill({ color: redColour, alpha: opacity });
+  }
+}
+
+/** The unlit dome on its base. */
+function drawDome(dome: Graphics): void {
+  dome.roundRect(-BASE_WIDTH / 2, BASE_TOP, BASE_WIDTH, BASE_HEIGHT, BASE_CORNER_RADIUS).fill(machineColour.edge);
+  dome
+    .moveTo(-DOME_RADIUS, DOME_BOTTOM)
+    .arc(0, DOME_BOTTOM, DOME_RADIUS, Math.PI, 0)
+    .lineTo(-DOME_RADIUS, DOME_BOTTOM)
+    .fill(UNLIT_DOME_COLOUR)
+    .stroke({ width: DOME_EDGE_THICKNESS, color: machineColour.edge });
+}
+
+function drawLens(lens: Graphics, redColour: number): void {
+  lens.moveTo(-LENS_RADIUS, DOME_BOTTOM).arc(0, DOME_BOTTOM, LENS_RADIUS, Math.PI, 0).lineTo(-LENS_RADIUS, DOME_BOTTOM).fill(redColour);
+  lens.circle(LENS_HIGHLIGHT_X, LENS_HIGHLIGHT_Y, LENS_HIGHLIGHT_RADIUS).fill({ color: highlightColour, alpha: LENS_HIGHLIGHT_OPACITY });
+}
+
 export class Beacon extends Container {
   private readonly glow: Graphics = new Graphics();
   private readonly dome: Graphics = new Graphics();
@@ -50,18 +73,9 @@ export class Beacon extends Container {
   constructor() {
     super();
     const redColour: number = stateColour[StationState.Bottleneck];
-    for (const { radius, opacity } of GLOW_DISCS) {
-      this.glow.circle(0, GLOW_CENTRE_Y, radius).fill({ color: redColour, alpha: opacity });
-    }
-    this.dome.roundRect(-BASE_WIDTH / 2, BASE_TOP, BASE_WIDTH, BASE_HEIGHT, BASE_CORNER_RADIUS).fill(machineColour.edge);
-    this.dome
-      .moveTo(-DOME_RADIUS, DOME_BOTTOM)
-      .arc(0, DOME_BOTTOM, DOME_RADIUS, Math.PI, 0)
-      .lineTo(-DOME_RADIUS, DOME_BOTTOM)
-      .fill(UNLIT_DOME_COLOUR)
-      .stroke({ width: DOME_EDGE_THICKNESS, color: machineColour.edge });
-    this.lens.moveTo(-LENS_RADIUS, DOME_BOTTOM).arc(0, DOME_BOTTOM, LENS_RADIUS, Math.PI, 0).lineTo(-LENS_RADIUS, DOME_BOTTOM).fill(redColour);
-    this.lens.circle(LENS_HIGHLIGHT_X, LENS_HIGHLIGHT_Y, LENS_HIGHLIGHT_RADIUS).fill({ color: highlightColour, alpha: LENS_HIGHLIGHT_OPACITY });
+    drawGlow(this.glow, redColour);
+    drawDome(this.dome);
+    drawLens(this.lens, redColour);
     this.addChild(this.glow, this.dome, this.lens);
   }
 

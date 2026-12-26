@@ -135,6 +135,124 @@ function levelOf(storageLayout: StorageLayout): number {
   return Math.min(1, workItemCount / capacity);
 }
 
+/** The size of a tank in pixels, and the colours of its shell. */
+interface TankShell {
+  width: number;
+  height: number;
+  shellColours: ShellColours;
+}
+
+/** The outlet pipe onto the first belt, running with fluid while the tank holds work. */
+function drawOutletPipe(g: Graphics, { width, height, shellColours, pipeFluidColour }: TankShell & { pipeFluidColour: number }): void {
+  const pipeY: number = height / 2;
+  g.rect(width - PIPE_OVERLAP_LENGTH, pipeY - PIPE_WIDTH / 2, PIPE_LENGTH, PIPE_WIDTH).fill(shellColours.shellDark);
+  g.rect(width - PIPE_OVERLAP_LENGTH, pipeY - PIPE_FLUID_WIDTH / 2, PIPE_FLUID_LENGTH, PIPE_FLUID_WIDTH).fill(pipeFluidColour);
+  g.rect(width + PIPE_FLANGE_OFFSET_X, pipeY - PIPE_FLANGE_WIDTH / 2, PIPE_FLANGE_THICKNESS, PIPE_FLANGE_WIDTH).fill(tankColour.hoop);
+}
+
+function drawCylinder(g: Graphics, { width, height, shellColours }: TankShell): void {
+  castTallShadow(g, { width, height, cornerRadius: SHELL_CORNER_RADIUS });
+  g.roundRect(0, 0, width, height, SHELL_CORNER_RADIUS).fill(shellColours.shellDark);
+  g.roundRect(
+    SHELL_EDGE_THICKNESS,
+    SHELL_EDGE_THICKNESS,
+    width - 2 * SHELL_EDGE_THICKNESS,
+    height - 2 * SHELL_EDGE_THICKNESS,
+    SHELL_INNER_CORNER_RADIUS,
+  ).fill(shellColours.shell);
+}
+
+function drawStripes(g: Graphics, { width, height, shellColours }: TankShell): void {
+  g.rect(GLASS_X + GLASS_WIDTH + LIGHT_STRIPE_GAP_AFTER_GLASS, STRIPE_INSET_HEIGHT, LIGHT_STRIPE_WIDTH, height - 2 * STRIPE_INSET_HEIGHT).fill({
+    color: shellColours.shellLight,
+    alpha: LIGHT_STRIPE_OPACITY,
+  });
+  g.rect(width - SHADE_STRIPE_OFFSET_FROM_RIGHT, STRIPE_INSET_HEIGHT, SHADE_STRIPE_WIDTH, height - 2 * STRIPE_INSET_HEIGHT).fill({
+    color: shadeColour,
+    alpha: SHADE_STRIPE_OPACITY,
+  });
+}
+
+function drawCap(g: Graphics, { width, shellColours }: TankShell): void {
+  g.ellipse(width / 2, CAP_CENTRE_Y, width / 2 - CAP_INSET_WIDTH, CAP_RADIUS_Y)
+    .fill(shellColours.shellLight)
+    .stroke({ width: CAP_EDGE_THICKNESS, color: shellColours.shellDark });
+}
+
+function drawHoops(g: Graphics, { width, height }: TankShell): void {
+  for (const positionShare of HOOP_POSITION_SHARES) {
+    const y: number = height * positionShare;
+    g.rect(SHELL_EDGE_THICKNESS, y, width - 2 * SHELL_EDGE_THICKNESS, HOOP_THICKNESS).fill(tankColour.hoop);
+    g.rect(SHELL_EDGE_THICKNESS, y + HOOP_THICKNESS, width - 2 * SHELL_EDGE_THICKNESS, HOOP_LIGHT_THICKNESS).fill({
+      color: highlightColour,
+      alpha: HOOP_LIGHT_OPACITY,
+    });
+  }
+}
+
+/** The envelope and raised flag of a mailbox. */
+function drawEnvelopeAndFlag(g: Graphics, width: number): void {
+  const left: number = width - ENVELOPE_OFFSET_FROM_RIGHT;
+  g.roundRect(left, ENVELOPE_TOP, ENVELOPE_WIDTH, ENVELOPE_HEIGHT, ENVELOPE_CORNER_RADIUS).fill(mailColour.envelope);
+  g.moveTo(left, ENVELOPE_FLAP_TOP)
+    .lineTo(left + ENVELOPE_WIDTH / 2, ENVELOPE_FLAP_POINT_Y)
+    .lineTo(left + ENVELOPE_WIDTH, ENVELOPE_FLAP_TOP)
+    .stroke({ width: ENVELOPE_FLAP_LINE_THICKNESS, color: mailColour.shellDark });
+  g.rect(width - FLAG_POLE_WIDTH, FLAG_TOP, FLAG_POLE_WIDTH, FLAG_POLE_HEIGHT).fill(mailColour.flag);
+  g.rect(width - FLAG_POLE_WIDTH, FLAG_TOP, FLAG_WIDTH, FLAG_HEIGHT).fill(mailColour.flag);
+}
+
+function glassHeightIn(tankHeight: number): number {
+  return tankHeight - GLASS_TOP - GLASS_BOTTOM_GAP;
+}
+
+/** The sight glass, behind the fluid. */
+function drawSightGlass(g: Graphics, tankHeight: number): void {
+  const glassHeight: number = glassHeightIn(tankHeight);
+  g.roundRect(
+    GLASS_X - GLASS_FRAME_THICKNESS,
+    GLASS_TOP - GLASS_FRAME_THICKNESS,
+    GLASS_WIDTH + 2 * GLASS_FRAME_THICKNESS,
+    glassHeight + 2 * GLASS_FRAME_THICKNESS,
+    GLASS_FRAME_CORNER_RADIUS,
+  ).fill(tankColour.hoop);
+  g.roundRect(GLASS_X, GLASS_TOP, GLASS_WIDTH, glassHeight, GLASS_CORNER_RADIUS).fill(tankColour.glass);
+}
+
+function drawTicks(front: Graphics, tankHeight: number): void {
+  for (const tickLevel of TICK_LEVELS) {
+    const y: number = GLASS_TOP + glassHeightIn(tankHeight) * (1 - tickLevel);
+    front
+      .rect(GLASS_X, y - TICK_THICKNESS / 2, tickLevel === HALF_FULL_LEVEL ? GLASS_WIDTH : GLASS_WIDTH * SHORT_TICK_WIDTH_SHARE, TICK_THICKNESS)
+      .fill({ color: tankColour.tick, alpha: TICK_OPACITY });
+  }
+}
+
+function drawReflection(front: Graphics, tankHeight: number): void {
+  front
+    .rect(GLASS_X + REFLECTION_INSET_WIDTH, GLASS_TOP + REFLECTION_INSET_WIDTH, REFLECTION_WIDTH, glassHeightIn(tankHeight) - 2 * REFLECTION_INSET_WIDTH)
+    .fill({ color: REFLECTION_COLOUR, alpha: REFLECTION_OPACITY });
+}
+
+/** Fluid spilling over the rim of an overflowing tank. */
+function drawOverflow(spill: Graphics, { width, height }: { width: number; height: number }): void {
+  spill.ellipse(width / 2, CAP_CENTRE_Y, width / 2 - OVERFLOW_POOL_INSET_WIDTH, OVERFLOW_POOL_RADIUS_Y).fill(tankColour.overflow);
+  for (const { positionShare, length } of OVERFLOW_DRIPS) {
+    const x: number = width * positionShare;
+    spill.roundRect(x - OVERFLOW_DRIP_WIDTH / 2, CAP_CENTRE_Y, OVERFLOW_DRIP_WIDTH, length, OVERFLOW_DRIP_WIDTH / 2).fill(tankColour.overflow);
+    spill.circle(x, CAP_CENTRE_Y + length, OVERFLOW_DROP_RADIUS).fill(tankColour.overflow);
+  }
+  spill
+    .roundRect(
+      -OVERFLOW_OUTLINE.gap,
+      -OVERFLOW_OUTLINE.gap,
+      width + 2 * OVERFLOW_OUTLINE.gap,
+      height + 2 * OVERFLOW_OUTLINE.gap,
+      OVERFLOW_OUTLINE.cornerRadius,
+    )
+    .stroke({ width: OVERFLOW_OUTLINE.thickness, color: tankColour.overflow });
+}
+
 export class StorageTank extends Container {
   private readonly shell: Graphics = new Graphics();
   private readonly fluid: Graphics = new Graphics();
@@ -170,119 +288,70 @@ export class StorageTank extends Container {
 
   update(storageLayout: StorageLayout, columnLayout: ColumnLayout | null): void {
     this.layout = storageLayout;
-    const { rect, storage }: StorageLayout = storageLayout;
+    const { rect }: StorageLayout = storageLayout;
     const width: number = rect.w * TILE;
     const height: number = rect.h * TILE;
-    const stocked: boolean = storage.work_item_count > 0;
-    const overflowing: boolean = storage.overflowing;
-    const fluidColour: number = overflowing ? tankColour.overflow : tankColour.fluid;
-    // The storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag.
-    const body: ShellColours = storageLayout.byEmail ? mailColour : tankColour;
     this.position.set(rect.x * TILE, rect.y * TILE);
 
-    const g: Graphics = this.shell.clear();
-    // The outlet pipe onto the first belt, running with fluid while the tank holds work.
-    const pipeY: number = height / 2;
-    g.rect(width - PIPE_OVERLAP_LENGTH, pipeY - PIPE_WIDTH / 2, PIPE_LENGTH, PIPE_WIDTH).fill(body.shellDark);
-    g.rect(width - PIPE_OVERLAP_LENGTH, pipeY - PIPE_FLUID_WIDTH / 2, PIPE_FLUID_LENGTH, PIPE_FLUID_WIDTH).fill(
-      stocked ? fluidColour : tankColour.glass,
-    );
-    g.rect(width + PIPE_FLANGE_OFFSET_X, pipeY - PIPE_FLANGE_WIDTH / 2, PIPE_FLANGE_THICKNESS, PIPE_FLANGE_WIDTH).fill(tankColour.hoop);
-    castTallShadow(g, { width, height, cornerRadius: SHELL_CORNER_RADIUS });
-    g.roundRect(0, 0, width, height, SHELL_CORNER_RADIUS).fill(body.shellDark);
-    g.roundRect(
-      SHELL_EDGE_THICKNESS,
-      SHELL_EDGE_THICKNESS,
-      width - 2 * SHELL_EDGE_THICKNESS,
-      height - 2 * SHELL_EDGE_THICKNESS,
-      SHELL_INNER_CORNER_RADIUS,
-    ).fill(body.shell);
-    g.rect(GLASS_X + GLASS_WIDTH + LIGHT_STRIPE_GAP_AFTER_GLASS, STRIPE_INSET_HEIGHT, LIGHT_STRIPE_WIDTH, height - 2 * STRIPE_INSET_HEIGHT).fill({
-      color: body.shellLight,
-      alpha: LIGHT_STRIPE_OPACITY,
-    });
-    g.rect(width - SHADE_STRIPE_OFFSET_FROM_RIGHT, STRIPE_INSET_HEIGHT, SHADE_STRIPE_WIDTH, height - 2 * STRIPE_INSET_HEIGHT).fill({
-      color: shadeColour,
-      alpha: SHADE_STRIPE_OPACITY,
-    });
-    g.ellipse(width / 2, CAP_CENTRE_Y, width / 2 - CAP_INSET_WIDTH, CAP_RADIUS_Y)
-      .fill(body.shellLight)
-      .stroke({ width: CAP_EDGE_THICKNESS, color: body.shellDark });
-    for (const positionShare of HOOP_POSITION_SHARES) {
-      const y: number = height * positionShare;
-      g.rect(SHELL_EDGE_THICKNESS, y, width - 2 * SHELL_EDGE_THICKNESS, HOOP_THICKNESS).fill(tankColour.hoop);
-      g.rect(SHELL_EDGE_THICKNESS, y + HOOP_THICKNESS, width - 2 * SHELL_EDGE_THICKNESS, HOOP_LIGHT_THICKNESS).fill({
-        color: highlightColour,
-        alpha: HOOP_LIGHT_OPACITY,
-      });
-    }
-    if (storageLayout.byEmail) {
-      const left: number = width - ENVELOPE_OFFSET_FROM_RIGHT;
-      g.roundRect(left, ENVELOPE_TOP, ENVELOPE_WIDTH, ENVELOPE_HEIGHT, ENVELOPE_CORNER_RADIUS).fill(mailColour.envelope);
-      g.moveTo(left, ENVELOPE_FLAP_TOP)
-        .lineTo(left + ENVELOPE_WIDTH / 2, ENVELOPE_FLAP_POINT_Y)
-        .lineTo(left + ENVELOPE_WIDTH, ENVELOPE_FLAP_TOP)
-        .stroke({ width: ENVELOPE_FLAP_LINE_THICKNESS, color: mailColour.shellDark });
-      g.rect(width - FLAG_POLE_WIDTH, FLAG_TOP, FLAG_POLE_WIDTH, FLAG_POLE_HEIGHT).fill(mailColour.flag);
-      g.rect(width - FLAG_POLE_WIDTH, FLAG_TOP, FLAG_WIDTH, FLAG_HEIGHT).fill(mailColour.flag);
-    }
-    // The sight glass, behind the fluid.
-    const glassHeight: number = height - GLASS_TOP - GLASS_BOTTOM_GAP;
-    g.roundRect(
-      GLASS_X - GLASS_FRAME_THICKNESS,
-      GLASS_TOP - GLASS_FRAME_THICKNESS,
-      GLASS_WIDTH + 2 * GLASS_FRAME_THICKNESS,
-      glassHeight + 2 * GLASS_FRAME_THICKNESS,
-      GLASS_FRAME_CORNER_RADIUS,
-    ).fill(tankColour.hoop);
-    g.roundRect(GLASS_X, GLASS_TOP, GLASS_WIDTH, glassHeight, GLASS_CORNER_RADIUS).fill(tankColour.glass);
+    this.drawShell(storageLayout);
+    this.drawGlassFront(storageLayout);
+    this.drawSpill(storageLayout);
+    this.placeCount(storageLayout);
+    this.placeName(storageLayout, columnLayout);
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
+    this.fillToLevel(storageLayout);
+  }
 
-    // Ticks only when there is a capacity to measure against.
+  /** The tank behind its fluid; the storage of a line of e-mail requests is a mailbox: blue, with an envelope and a raised flag. */
+  private drawShell({ rect, storage, byEmail }: StorageLayout): void {
+    const shellColours: ShellColours = byEmail ? mailColour : tankColour;
+    const tankShell: TankShell = { width: rect.w * TILE, height: rect.h * TILE, shellColours };
+    const fluidColour: number = storage.overflowing ? tankColour.overflow : tankColour.fluid;
+    const g: Graphics = this.shell.clear();
+    drawOutletPipe(g, { ...tankShell, pipeFluidColour: storage.work_item_count > 0 ? fluidColour : tankColour.glass });
+    drawCylinder(g, tankShell);
+    drawStripes(g, tankShell);
+    drawCap(g, tankShell);
+    drawHoops(g, tankShell);
+    if (byEmail) {
+      drawEnvelopeAndFlag(g, tankShell.width);
+    }
+    drawSightGlass(g, tankShell.height);
+  }
+
+  /** What lies over the fluid; ticks only when there is a capacity to measure against. */
+  private drawGlassFront({ rect, storage }: StorageLayout): void {
     const front: Graphics = this.glassFront.clear();
     if (storage.capacity !== null) {
-      for (const tickLevel of TICK_LEVELS) {
-        const y: number = GLASS_TOP + glassHeight * (1 - tickLevel);
-        front
-          .rect(GLASS_X, y - TICK_THICKNESS / 2, tickLevel === HALF_FULL_LEVEL ? GLASS_WIDTH : GLASS_WIDTH * SHORT_TICK_WIDTH_SHARE, TICK_THICKNESS)
-          .fill({ color: tankColour.tick, alpha: TICK_OPACITY });
-      }
+      drawTicks(front, rect.h * TILE);
     }
-    front
-      .rect(GLASS_X + REFLECTION_INSET_WIDTH, GLASS_TOP + REFLECTION_INSET_WIDTH, REFLECTION_WIDTH, glassHeight - 2 * REFLECTION_INSET_WIDTH)
-      .fill({ color: REFLECTION_COLOUR, alpha: REFLECTION_OPACITY });
+    drawReflection(front, rect.h * TILE);
+  }
 
-    // Spilling over the rim when overflowing.
+  private drawSpill({ rect, storage }: StorageLayout): void {
     const spill: Graphics = this.spill.clear();
-    if (overflowing) {
-      spill.ellipse(width / 2, CAP_CENTRE_Y, width / 2 - OVERFLOW_POOL_INSET_WIDTH, OVERFLOW_POOL_RADIUS_Y).fill(tankColour.overflow);
-      for (const { positionShare, length } of OVERFLOW_DRIPS) {
-        const x: number = width * positionShare;
-        spill.roundRect(x - OVERFLOW_DRIP_WIDTH / 2, CAP_CENTRE_Y, OVERFLOW_DRIP_WIDTH, length, OVERFLOW_DRIP_WIDTH / 2).fill(tankColour.overflow);
-        spill.circle(x, CAP_CENTRE_Y + length, OVERFLOW_DROP_RADIUS).fill(tankColour.overflow);
-      }
-      spill
-        .roundRect(
-          -OVERFLOW_OUTLINE.gap,
-          -OVERFLOW_OUTLINE.gap,
-          width + 2 * OVERFLOW_OUTLINE.gap,
-          height + 2 * OVERFLOW_OUTLINE.gap,
-          OVERFLOW_OUTLINE.cornerRadius,
-        )
-        .stroke({ width: OVERFLOW_OUTLINE.thickness, color: tankColour.overflow });
+    if (storage.overflowing) {
+      drawOverflow(spill, { width: rect.w * TILE, height: rect.h * TILE });
     }
+  }
 
-    const textX: number = (GLASS_X + GLASS_WIDTH + width) / 2 + TEXT_OFFSET_X;
-    this.countText.style.fill = overflowing ? tankColour.overflowLight : textColour.strong;
-    this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
-    this.capacityText.position.set(textX, height * COUNT_POSITION_SHARE + COUNT_FONT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
+  private placeCount({ rect, storage }: StorageLayout): void {
+    const textX: number = (GLASS_X + GLASS_WIDTH + rect.w * TILE) / 2 + TEXT_OFFSET_X;
+    const countY: number = rect.h * TILE * COUNT_POSITION_SHARE;
+    this.countText.style.fill = storage.overflowing ? tankColour.overflowLight : textColour.strong;
+    this.countText.position.set(textX, countY);
+    this.capacityText.position.set(textX, countY + COUNT_FONT_SIZE / 2 + CAPACITY_GAP_BELOW_COUNT);
     this.writeCount();
+  }
 
+  private placeName({ rect, nameBelow }: StorageLayout, columnLayout: ColumnLayout | null): void {
     this.nameRoomWidth = columnLayout ? (columnLayout.right - rect.x) * TILE - NAME_OFFSET_X - GAP_BESIDE_COLUMN_EDGE : Number.POSITIVE_INFINITY;
     this.writeName();
-    this.nameText.position.set(NAME_OFFSET_X, storageLayout.nameBelow ? height + NAME_OFFSET_BELOW_TANK : -GAP_UNDER_NAME);
+    this.nameText.position.set(NAME_OFFSET_X, nameBelow ? rect.h * TILE + NAME_OFFSET_BELOW_TANK : -GAP_UNDER_NAME);
+  }
 
-    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
-
+  /** The level eases to a new count; the first one is shown at once. */
+  private fillToLevel(storageLayout: StorageLayout): void {
     this.targetLevel = levelOf(storageLayout);
     if (this.shownLevel < 0) {
       this.shownLevel = this.targetLevel;
@@ -293,7 +362,7 @@ export class StorageTank extends Container {
   private drawFluid(): void {
     const { storage, rect }: StorageLayout = this.layout;
     const height: number = rect.h * TILE;
-    const glassHeight: number = height - GLASS_TOP - GLASS_BOTTOM_GAP;
+    const glassHeight: number = glassHeightIn(height);
     const g: Graphics = this.fluid.clear();
     const level: number = this.shownLevel;
     if (level <= 0) {

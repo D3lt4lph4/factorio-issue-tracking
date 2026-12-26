@@ -54,79 +54,106 @@ function angleSignOf(turnDirection: TurnDirection): number {
   return turnDirection === TurnDirection.Clockwise ? 1 : -1;
 }
 
-/** `cornerPoints` are those of the centre line, in tiles, in the order a train runs them. */
-export function trackPath(cornerPoints: Point[]): TrackPath {
-  const points: Point[] = cornerPoints.map(({ x, y }) => ({ x: x * TILE, y: y * TILE }));
-  const corner = (index: number): Point => points[index % points.length]!;
-  // The side leaving each corner: its direction and its length.
-  const sides: Side[] = points.map((from, index) => {
-    const to: Point = corner(index + 1);
+/** The sides leaving each corner, in the order of the corners. */
+function sidesBetween(points: Point[]): Side[] {
+  return points.map((from, index) => {
+    const to: Point = points[(index + 1) % points.length]!;
     const length: number = Math.hypot(to.x - from.x, to.y - from.y);
     return { dx: (to.x - from.x) / length, dy: (to.y - from.y) / length, length };
   });
-  const radii: number[] = sides.map((side, index) => Math.min(CORNER_RADIUS, side.length / 2, sides[(index + sides.length - 1) % sides.length]!.length / 2));
+}
 
+/** How much each corner is rounded, in the order of the sides leaving them. */
+function cornerRadiiOf(sides: Side[]): number[] {
+  return sides.map((side, index) => Math.min(CORNER_RADIUS, side.length / 2, sides[(index + sides.length - 1) % sides.length]!.length / 2));
+}
+
+/** What the rounded corners at its two ends leave straight of a side. */
+function straightOfSide({ startDistance, side, cornerPoint, radius, nextRadius }: { startDistance: number; side: Side; cornerPoint: Point; radius: number; nextRadius: number }): Straight {
+  const x: number = cornerPoint.x + side.dx * radius;
+  const y: number = cornerPoint.y + side.dy * radius;
+  const { dx, dy }: Side = side;
+  return {
+    startDistance,
+    length: side.length - radius - nextRadius,
+    x,
+    y,
+    dx,
+    dy,
+    at: (distance: number): PathPoint => ({ x: x + dx * distance, y: y + dy * distance, angle: Math.atan2(dy, dx) }),
+  };
+}
+
+/** The quarter turn at the corner `end`, from a side into the next one. */
+function quarterTurn({ startDistance, side, nextSide, end, radius }: { startDistance: number; side: Side; nextSide: Side; end: Point; radius: number }): Piece {
+  const { dx, dy }: Side = side;
+  const turnSign: number = angleSignOf(turnDirectionBetween(side, nextSide));
+  const centreX: number = end.x - dx * radius + nextSide.dx * radius;
+  const centreY: number = end.y - dy * radius + nextSide.dy * radius;
+  const firstAngle: number = Math.atan2(end.y - dy * radius - centreY, end.x - dx * radius - centreX);
+  return {
+    startDistance,
+    length: (Math.PI / 2) * radius,
+    at: (distance: number): PathPoint => {
+      const turnAngle: number = firstAngle + (turnSign * distance) / radius;
+      return { x: centreX + radius * Math.cos(turnAngle), y: centreY + radius * Math.sin(turnAngle), angle: turnAngle + (turnSign * Math.PI) / 2 };
+    },
+  };
+}
+
+/** The track in the order a train runs it: each side's straight part, then the turn into the next one. */
+interface TrackPieces {
+  straights: Straight[];
+  pieces: Piece[];
+  length: number;
+}
+
+function piecesOfTrack(points: Point[]): TrackPieces {
+  const sides: Side[] = sidesBetween(points);
+  const radii: number[] = cornerRadiiOf(sides);
   const straights: Straight[] = [];
   const pieces: Piece[] = [];
   let length: number = 0;
   sides.forEach((side, index) => {
-    const start: Point = corner(index);
-    const radius: number = radii[index]!;
-    const x: number = start.x + side.dx * radius;
-    const y: number = start.y + side.dy * radius;
-    const { dx, dy }: Side = side;
     const nextRadius: number = radii[(index + 1) % radii.length]!;
-    const straight: Straight = {
-      startDistance: length,
-      length: side.length - radius - nextRadius,
-      x,
-      y,
-      dx,
-      dy,
-      at: (distance: number): PathPoint => ({ x: x + dx * distance, y: y + dy * distance, angle: Math.atan2(dy, dx) }),
-    };
+    const straight: Straight = straightOfSide({ startDistance: length, side, cornerPoint: points[index]!, radius: radii[index]!, nextRadius });
     straights.push(straight);
     pieces.push(straight);
     length += straight.length;
 
-    // The quarter turn into the next side.
-    const next: Side = sides[(index + 1) % sides.length]!;
-    const turnSign: number = angleSignOf(turnDirectionBetween(side, next));
-    const end: Point = corner(index + 1);
-    const centreX: number = end.x - dx * nextRadius + next.dx * nextRadius;
-    const centreY: number = end.y - dy * nextRadius + next.dy * nextRadius;
-    const firstAngle: number = Math.atan2(end.y - dy * nextRadius - centreY, end.x - dx * nextRadius - centreX);
-    const arc: Piece = {
-      startDistance: length,
-      length: (Math.PI / 2) * nextRadius,
-      at: (distance: number): PathPoint => {
-        const turnAngle: number = firstAngle + (turnSign * distance) / nextRadius;
-        return { x: centreX + nextRadius * Math.cos(turnAngle), y: centreY + nextRadius * Math.sin(turnAngle), angle: turnAngle + (turnSign * Math.PI) / 2 };
-      },
-    };
-    pieces.push(arc);
-    length += arc.length;
+    const turn: Piece = quarterTurn({ startDistance: length, side, nextSide: sides[(index + 1) % sides.length]!, end: points[(index + 1) % points.length]!, radius: nextRadius });
+    pieces.push(turn);
+    length += turn.length;
   });
+  return { straights, pieces, length };
+}
 
+function pointAlong({ pieces, length }: TrackPieces, distance: number): PathPoint {
+  const distanceAlong: number = ((distance % length) + length) % length;
+  const piece: Piece = pieces.find((each) => distanceAlong < each.startDistance + each.length) ?? pieces[0]!;
+  return piece.at(Math.max(0, distanceAlong - piece.startDistance));
+}
+
+function distanceOfNearest(straights: Straight[], point: Point): number {
+  let bestDistance: number = 0;
+  let nearestGap: number = Infinity;
+  for (const straight of straights) {
+    const distanceAlong: number = Math.max(0, Math.min(straight.length, (point.x - straight.x) * straight.dx + (point.y - straight.y) * straight.dy));
+    const gap: number = Math.hypot(point.x - straight.x - straight.dx * distanceAlong, point.y - straight.y - straight.dy * distanceAlong);
+    if (gap < nearestGap) {
+      nearestGap = gap;
+      bestDistance = straight.startDistance + distanceAlong;
+    }
+  }
+  return bestDistance;
+}
+
+/** `cornerPoints` are those of the centre line, in tiles, in the order a train runs them. */
+export function trackPath(cornerPoints: Point[]): TrackPath {
+  const trackPieces: TrackPieces = piecesOfTrack(cornerPoints.map(({ x, y }) => ({ x: x * TILE, y: y * TILE })));
   return {
-    length,
-    at(distance: number): PathPoint {
-      const distanceAlong: number = ((distance % length) + length) % length;
-      const piece: Piece = pieces.find((each) => distanceAlong < each.startDistance + each.length) ?? pieces[0]!;
-      return piece.at(Math.max(0, distanceAlong - piece.startDistance));
-    },
-    distanceOf(point: Point): number {
-      let bestDistance: number = 0;
-      let nearestGap: number = Infinity;
-      for (const straight of straights) {
-        const distanceAlong: number = Math.max(0, Math.min(straight.length, (point.x - straight.x) * straight.dx + (point.y - straight.y) * straight.dy));
-        const gap: number = Math.hypot(point.x - straight.x - straight.dx * distanceAlong, point.y - straight.y - straight.dy * distanceAlong);
-        if (gap < nearestGap) {
-          nearestGap = gap;
-          bestDistance = straight.startDistance + distanceAlong;
-        }
-      }
-      return bestDistance;
-    },
+    length: trackPieces.length,
+    at: (distance: number): PathPoint => pointAlong(trackPieces, distance),
+    distanceOf: (point: Point): number => distanceOfNearest(trackPieces.straights, point),
   };
 }

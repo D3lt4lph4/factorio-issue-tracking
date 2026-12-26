@@ -26,6 +26,7 @@ const PAD_BOLT_RADIUS: number = 2.2;
 const PIT_X: number = 8;
 const PIT_WIDTH: number = 34;
 const PIT_INSET_HEIGHT: number = 14;
+const PIT_HEIGHT: number = SIDE - 2 * PIT_INSET_HEIGHT;
 const PIT_CORNER_RADIUS: number = 4;
 const PIT_TRIM_THICKNESS: number = 3;
 const PIT_TRIM_CORNER_RADIUS: number = 6;
@@ -62,6 +63,78 @@ const LAUNCH_GAP_BELOW_PAD: number = 10;
 
 const OUTLINE_CORNER_RADIUS: number = 12;
 
+function drawPad(g: Graphics): void {
+  castTallShadow(g, { width: SIDE, height: SIDE, cornerRadius: PAD_CORNER_RADIUS });
+  g.roundRect(0, 0, SIDE, SIDE, PAD_CORNER_RADIUS).fill(siloColour.trim);
+  g.roundRect(
+    PAD_TRIM_THICKNESS,
+    PAD_TRIM_THICKNESS,
+    SIDE - 2 * PAD_TRIM_THICKNESS,
+    SIDE - 2 * PAD_TRIM_THICKNESS,
+    PAD_INNER_CORNER_RADIUS,
+  ).fill(siloColour.pad);
+}
+
+function drawPadBolts(g: Graphics): void {
+  for (const [x, y] of [
+    [PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
+    [SIDE - PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
+    [PAD_BOLT_INSET_WIDTH, SIDE - PAD_BOLT_INSET_WIDTH],
+    [SIDE - PAD_BOLT_INSET_WIDTH, SIDE - PAD_BOLT_INSET_WIDTH],
+  ] as const) {
+    g.circle(x, y, PAD_BOLT_RADIUS).fill(siloColour.trim);
+  }
+}
+
+function drawPit(g: Graphics): void {
+  g.roundRect(
+    PIT_X - PIT_TRIM_THICKNESS,
+    PIT_INSET_HEIGHT - PIT_TRIM_THICKNESS,
+    PIT_WIDTH + 2 * PIT_TRIM_THICKNESS,
+    PIT_HEIGHT + 2 * PIT_TRIM_THICKNESS,
+    PIT_TRIM_CORNER_RADIUS,
+  ).fill(siloColour.trim);
+  g.roundRect(PIT_X, PIT_INSET_HEIGHT, PIT_WIDTH, PIT_HEIGHT, PIT_CORNER_RADIUS).fill(siloColour.pit);
+}
+
+/** Where a rocket stands: its upright axis, its base and its tip. */
+interface RocketStand {
+  centre: number;
+  baseY: number;
+  top: number;
+}
+
+function drawFins(g: Graphics, { centre, baseY }: RocketStand): void {
+  g.poly([centre - FIN_TIP_OFFSET_X, baseY, centre - FIN_ROOT_OFFSET_X, baseY - FIN_HEIGHT, centre - FIN_ROOT_OFFSET_X, baseY]).fill(siloColour.fin);
+  g.poly([centre + FIN_TIP_OFFSET_X, baseY, centre + FIN_ROOT_OFFSET_X, baseY - FIN_HEIGHT, centre + FIN_ROOT_OFFSET_X, baseY]).fill(siloColour.fin);
+}
+
+/** The rocket's body with its nose, band, porthole and shaded side. */
+function drawFuselage(g: Graphics, { centre, baseY, top }: RocketStand): void {
+  g.roundRect(centre - BODY_WIDTH / 2, top + BODY_OFFSET_BELOW_TIP, BODY_WIDTH, baseY - top - BODY_OFFSET_BELOW_TIP, BODY_CORNER_RADIUS).fill(
+    siloColour.rocket,
+  );
+  g.poly([centre - BODY_WIDTH / 2, top + NOSE_HEIGHT, centre, top, centre + BODY_WIDTH / 2, top + NOSE_HEIGHT]).fill(siloColour.fin);
+  g.rect(centre - BODY_WIDTH / 2, baseY - BAND_OFFSET_ABOVE_BASE, BODY_WIDTH, BAND_THICKNESS).fill(siloColour.fin);
+  g.circle(centre, top + PORTHOLE_OFFSET_BELOW_TIP, PORTHOLE_RADIUS).fill(siloColour.pit);
+  g.rect(
+    centre + BODY_SHADE_OFFSET_X,
+    top + BODY_SHADE_OFFSET_BELOW_TIP,
+    BODY_SHADE_WIDTH,
+    baseY - top - BODY_SHADE_OFFSET_BELOW_TIP - BODY_SHADE_GAP_ABOVE_BASE,
+  ).fill({ color: shadeColour, alpha: BODY_SHADE_OPACITY });
+}
+
+function drawRocket(g: Graphics): void {
+  const rocketStand: RocketStand = {
+    centre: PIT_X + PIT_WIDTH / 2,
+    baseY: PIT_INSET_HEIGHT + PIT_HEIGHT - ROCKET_GAP_BELOW,
+    top: PIT_INSET_HEIGHT + ROCKET_GAP_ABOVE,
+  };
+  drawFins(g, rocketStand);
+  drawFuselage(g, rocketStand);
+}
+
 export class RocketSilo extends Container {
   private readonly pad: Graphics = new Graphics();
   private readonly nameText: Text;
@@ -89,75 +162,47 @@ export class RocketSilo extends Container {
   /** `columnLayout` is that of the line of the silo; null when the line is a row. */
   update(siloLayout: SiloLayout, columnLayout: ColumnLayout | null): void {
     this.layout = siloLayout;
-    const { rect, silo }: SiloLayout = siloLayout;
-    const width: number = SIDE;
-    const height: number = SIDE;
+    this.placePad(siloLayout);
+    this.drawSilo(siloLayout);
+    this.placeCount();
+    this.writeTexts(siloLayout, columnLayout);
+
+    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width: SIDE, height: SIDE, cornerRadius: OUTLINE_CORNER_RADIUS });
+    this.writeCount();
+  }
+
+  /** A small silo is scaled down, without its name and last launch. */
+  private placePad({ rect, small }: SiloLayout): void {
     this.position.set(rect.x * TILE, rect.y * TILE);
     this.scale.set(rect.w / SILO_SIZE);
-    this.nameText.visible = !siloLayout.small;
-    this.launchText.visible = !siloLayout.small;
+    this.nameText.visible = !small;
+    this.launchText.visible = !small;
+  }
 
+  private drawSilo({ silo }: SiloLayout): void {
     const g: Graphics = this.pad.clear();
-    castTallShadow(g, { width, height, cornerRadius: PAD_CORNER_RADIUS });
-    g.roundRect(0, 0, width, height, PAD_CORNER_RADIUS).fill(siloColour.trim);
-    g.roundRect(
-      PAD_TRIM_THICKNESS,
-      PAD_TRIM_THICKNESS,
-      width - 2 * PAD_TRIM_THICKNESS,
-      height - 2 * PAD_TRIM_THICKNESS,
-      PAD_INNER_CORNER_RADIUS,
-    ).fill(siloColour.pad);
-    for (const [x, y] of [
-      [PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
-      [width - PAD_BOLT_INSET_WIDTH, PAD_BOLT_INSET_WIDTH],
-      [PAD_BOLT_INSET_WIDTH, height - PAD_BOLT_INSET_WIDTH],
-      [width - PAD_BOLT_INSET_WIDTH, height - PAD_BOLT_INSET_WIDTH],
-    ] as const) {
-      g.circle(x, y, PAD_BOLT_RADIUS).fill(siloColour.trim);
-    }
-    const pitTop: number = PIT_INSET_HEIGHT;
-    const pitHeight: number = height - 2 * PIT_INSET_HEIGHT;
-    g.roundRect(
-      PIT_X - PIT_TRIM_THICKNESS,
-      pitTop - PIT_TRIM_THICKNESS,
-      PIT_WIDTH + 2 * PIT_TRIM_THICKNESS,
-      pitHeight + 2 * PIT_TRIM_THICKNESS,
-      PIT_TRIM_CORNER_RADIUS,
-    ).fill(siloColour.trim);
-    g.roundRect(PIT_X, pitTop, PIT_WIDTH, pitHeight, PIT_CORNER_RADIUS).fill(siloColour.pit);
+    drawPad(g);
+    drawPadBolts(g);
+    drawPit(g);
     if (silo.loading_rocket) {
-      const centre: number = PIT_X + PIT_WIDTH / 2;
-      const baseY: number = pitTop + pitHeight - ROCKET_GAP_BELOW;
-      const top: number = pitTop + ROCKET_GAP_ABOVE;
-      g.poly([centre - FIN_TIP_OFFSET_X, baseY, centre - FIN_ROOT_OFFSET_X, baseY - FIN_HEIGHT, centre - FIN_ROOT_OFFSET_X, baseY]).fill(siloColour.fin);
-      g.poly([centre + FIN_TIP_OFFSET_X, baseY, centre + FIN_ROOT_OFFSET_X, baseY - FIN_HEIGHT, centre + FIN_ROOT_OFFSET_X, baseY]).fill(siloColour.fin);
-      g.roundRect(centre - BODY_WIDTH / 2, top + BODY_OFFSET_BELOW_TIP, BODY_WIDTH, baseY - top - BODY_OFFSET_BELOW_TIP, BODY_CORNER_RADIUS).fill(
-        siloColour.rocket,
-      );
-      g.poly([centre - BODY_WIDTH / 2, top + NOSE_HEIGHT, centre, top, centre + BODY_WIDTH / 2, top + NOSE_HEIGHT]).fill(siloColour.fin);
-      g.rect(centre - BODY_WIDTH / 2, baseY - BAND_OFFSET_ABOVE_BASE, BODY_WIDTH, BAND_THICKNESS).fill(siloColour.fin);
-      g.circle(centre, top + PORTHOLE_OFFSET_BELOW_TIP, PORTHOLE_RADIUS).fill(siloColour.pit);
-      g.rect(
-        centre + BODY_SHADE_OFFSET_X,
-        top + BODY_SHADE_OFFSET_BELOW_TIP,
-        BODY_SHADE_WIDTH,
-        baseY - top - BODY_SHADE_OFFSET_BELOW_TIP - BODY_SHADE_GAP_ABOVE_BASE,
-      ).fill({ color: shadeColour, alpha: BODY_SHADE_OPACITY });
+      drawRocket(g);
     }
+  }
 
-    const textX: number = (PIT_X + PIT_WIDTH + width) / 2 + TEXT_OFFSET_X;
-    this.countText.position.set(textX, height * COUNT_POSITION_SHARE);
-    this.captionText.position.set(textX, height * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
+  private placeCount(): void {
+    const textX: number = (PIT_X + PIT_WIDTH + SIDE) / 2 + TEXT_OFFSET_X;
+    this.countText.position.set(textX, SIDE * COUNT_POSITION_SHARE);
+    this.captionText.position.set(textX, SIDE * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
-    this.captionText.style.wordWrapWidth = width - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
+    this.captionText.style.wordWrapWidth = SIDE - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
+  }
+
+  private writeTexts(siloLayout: SiloLayout, columnLayout: ColumnLayout | null): void {
     if (columnLayout === null) {
       this.writeTextsOnRow();
     } else {
       writeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.launchText, siloLayout, columnLayout });
     }
-
-    outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
-    this.writeCount();
   }
 
   /** The name and the last launch at their places on a row. */

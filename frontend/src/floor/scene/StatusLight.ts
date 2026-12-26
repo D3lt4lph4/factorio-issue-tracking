@@ -44,6 +44,43 @@ const PAUSE_BAR_WIDTH: number = 2;
 const PAUSE_BAR_HEIGHT: number = 7;
 const PAUSE_BAR_GAP: number = 2;
 
+function drawRunningDisc(lamp: Graphics, colour: number): void {
+  lamp.circle(0, 0, RADIUS).fill(colour).stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
+  lamp.circle(-HIGHLIGHT_OFFSET, -HIGHLIGHT_OFFSET, HIGHLIGHT_RADIUS).fill({ color: highlightColour, alpha: HIGHLIGHT_OPACITY });
+}
+
+/** A warning triangle with an exclamation mark. */
+function drawBottleneckTriangle(lamp: Graphics, colour: number): void {
+  lamp
+    .poly([
+      0, -RADIUS - TRIANGLE_OVERHANG_WIDTH,
+      RADIUS + TRIANGLE_OVERHANG_WIDTH, RADIUS - TRIANGLE_BASE_OFFSET_FROM_BOTTOM,
+      -RADIUS - TRIANGLE_OVERHANG_WIDTH, RADIUS - TRIANGLE_BASE_OFFSET_FROM_BOTTOM,
+    ])
+    .fill(colour)
+    .stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
+  lamp.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_STROKE_TOP, EXCLAMATION_MARK_WIDTH, EXCLAMATION_STROKE_HEIGHT).fill(INK_COLOUR);
+  lamp.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(INK_COLOUR);
+}
+
+/** A square crossed by a bar. */
+function drawBlockedSquare(lamp: Graphics, colour: number): void {
+  lamp
+    .rect(-RADIUS + SQUARE_INSET_WIDTH, -RADIUS + SQUARE_INSET_WIDTH, 2 * RADIUS - 2 * SQUARE_INSET_WIDTH, 2 * RADIUS - 2 * SQUARE_INSET_WIDTH)
+    .fill(colour)
+    .stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
+  lamp.rect(-RADIUS + SQUARE_BAR_INSET_WIDTH, -SQUARE_BAR_THICKNESS / 2, 2 * RADIUS - 2 * SQUARE_BAR_INSET_WIDTH, SQUARE_BAR_THICKNESS).fill(INK_COLOUR);
+}
+
+function drawUnlitRing(lamp: Graphics, colour: number): void {
+  lamp.circle(0, 0, RADIUS).fill(UNLIT_COLOUR).stroke({ width: RING_THICKNESS, color: colour });
+}
+
+function drawPauseBars(lamp: Graphics, colour: number): void {
+  lamp.rect(-PAUSE_BAR_GAP / 2 - PAUSE_BAR_WIDTH, -PAUSE_BAR_HEIGHT / 2, PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT).fill(colour);
+  lamp.rect(PAUSE_BAR_GAP / 2, -PAUSE_BAR_HEIGHT / 2, PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT).fill(colour);
+}
+
 export class StatusLight extends Container {
   private readonly glow: Graphics = new Graphics();
   private readonly lamp: Graphics = new Graphics();
@@ -55,46 +92,38 @@ export class StatusLight extends Container {
   }
 
   update(stationState: StationState): void {
-    const colour: number = stateColour[stationState];
-    const radius: number = RADIUS;
     this.lit = stationState !== StationState.Starved && stationState !== StationState.Idle;
+    this.drawGlow(stateColour[stationState]);
+    this.drawLamp(stationState);
+  }
+
+  private drawGlow(colour: number): void {
     this.glow.clear();
     if (this.lit) {
-      this.glow.circle(0, 0, radius + GLOW_REACH).fill({ color: colour, alpha: GLOW_OPACITY });
+      this.glow.circle(0, 0, RADIUS + GLOW_REACH).fill({ color: colour, alpha: GLOW_OPACITY });
     }
     this.glow.alpha = 1;
+  }
+
+  private drawLamp(stationState: StationState): void {
+    const colour: number = stateColour[stationState];
     const lamp: Graphics = this.lamp.clear();
     switch (stationState) {
       case StationState.Running:
-        lamp.circle(0, 0, radius).fill(colour).stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
-        lamp.circle(-HIGHLIGHT_OFFSET, -HIGHLIGHT_OFFSET, HIGHLIGHT_RADIUS).fill({ color: highlightColour, alpha: HIGHLIGHT_OPACITY });
+        drawRunningDisc(lamp, colour);
         break;
       case StationState.Bottleneck:
-        lamp
-          .poly([
-            0, -radius - TRIANGLE_OVERHANG_WIDTH,
-            radius + TRIANGLE_OVERHANG_WIDTH, radius - TRIANGLE_BASE_OFFSET_FROM_BOTTOM,
-            -radius - TRIANGLE_OVERHANG_WIDTH, radius - TRIANGLE_BASE_OFFSET_FROM_BOTTOM,
-          ])
-          .fill(colour)
-          .stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
-        lamp.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_STROKE_TOP, EXCLAMATION_MARK_WIDTH, EXCLAMATION_STROKE_HEIGHT).fill(INK_COLOUR);
-        lamp.rect(-EXCLAMATION_MARK_WIDTH / 2, EXCLAMATION_DOT_TOP, EXCLAMATION_MARK_WIDTH, EXCLAMATION_DOT_HEIGHT).fill(INK_COLOUR);
+        drawBottleneckTriangle(lamp, colour);
         break;
       case StationState.Blocked:
-        lamp
-          .rect(-radius + SQUARE_INSET_WIDTH, -radius + SQUARE_INSET_WIDTH, 2 * radius - 2 * SQUARE_INSET_WIDTH, 2 * radius - 2 * SQUARE_INSET_WIDTH)
-          .fill(colour)
-          .stroke({ width: LAMP_EDGE_THICKNESS, color: INK_COLOUR });
-        lamp.rect(-radius + SQUARE_BAR_INSET_WIDTH, -SQUARE_BAR_THICKNESS / 2, 2 * radius - 2 * SQUARE_BAR_INSET_WIDTH, SQUARE_BAR_THICKNESS).fill(INK_COLOUR);
+        drawBlockedSquare(lamp, colour);
         break;
       case StationState.Starved:
-        lamp.circle(0, 0, radius).fill(UNLIT_COLOUR).stroke({ width: RING_THICKNESS, color: colour });
+        drawUnlitRing(lamp, colour);
         break;
       case StationState.Idle:
-        lamp.circle(0, 0, radius).fill(UNLIT_COLOUR).stroke({ width: RING_THICKNESS, color: colour });
-        lamp.rect(-PAUSE_BAR_GAP / 2 - PAUSE_BAR_WIDTH, -PAUSE_BAR_HEIGHT / 2, PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT).fill(colour);
-        lamp.rect(PAUSE_BAR_GAP / 2, -PAUSE_BAR_HEIGHT / 2, PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT).fill(colour);
+        drawUnlitRing(lamp, colour);
+        drawPauseBars(lamp, colour);
         break;
     }
   }

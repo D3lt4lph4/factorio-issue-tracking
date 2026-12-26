@@ -72,19 +72,34 @@ export class StationBlock extends Container {
     const height: number = (rect.h + NAME_ROOM_HEIGHT) * TILE;
     this.position.set(rect.x * TILE - BLOCK_OVERHANG_WIDTH, (rect.y - NAME_ROOM_HEIGHT) * TILE);
 
+    this.drawBlock({ width, height, stationState });
+    this.writeName(step.name, width);
+    this.writeCount();
+    this.showStatusLight({ width, height, stationState });
+    this.drawSelectionOutline({ width, height });
+  }
+
+  private drawBlock({ width, height, stationState }: { width: number; height: number; stationState: StationState }): void {
     this.block.clear();
     this.block.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, BLOCK_CORNER_RADIUS).fill({ color: shadowColour, alpha: SHADOW_OPACITY });
     this.block
       .roundRect(0, 0, width, height, BLOCK_CORNER_RADIUS)
       .fill(stateBlockColour[stationState])
       .stroke({ width: stationState === StationState.Running ? RUNNING_BLOCK_EDGE_THICKNESS : BLOCK_EDGE_THICKNESS, color: stateColour[stationState] });
+  }
 
-    this.nameText.text = step.name;
+  private writeName(stepName: string, width: number): void {
+    this.nameText.text = stepName;
     shrinkToWidth(this.nameText, width - 2 * NAME_MARGIN_WIDTH);
     this.nameText.position.set(width / 2, NAME_TOP);
-    this.writeCount();
+  }
+
+  private showStatusLight({ width, height, stationState }: { width: number; height: number; stationState: StationState }): void {
     this.statusLight.update(stationState);
     this.statusLight.position.set(width / 2, height - STATUS_LIGHT_OFFSET_FROM_BOTTOM);
+  }
+
+  private drawSelectionOutline({ width, height }: { width: number; height: number }): void {
     this.outline
       .clear()
       .roundRect(-SELECTION_OUTLINE_GAP, -SELECTION_OUTLINE_GAP, width + 2 * SELECTION_OUTLINE_GAP, height + 2 * SELECTION_OUTLINE_GAP, SELECTION_OUTLINE_CORNER_RADIUS)

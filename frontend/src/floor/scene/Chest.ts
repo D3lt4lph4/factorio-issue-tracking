@@ -38,6 +38,48 @@ const LABEL_GAP_BELOW_CHEST: number = 4;
 const COUNT_FONT_SIZE: number = 15;
 const COUNT_POSITION_SHARE: number = 0.62;
 
+function drawBox(g: Graphics, { width, height }: { width: number; height: number }): void {
+  g.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, CORNER_RADIUS).fill({ color: shadowColour, alpha: FLOOR_SHADOW_OPACITY });
+  g.roundRect(0, 0, width, height, CORNER_RADIUS).fill(chestColour.band);
+  g.roundRect(INSET_WIDTH, INSET_WIDTH, width - 2 * INSET_WIDTH, height - 2 * INSET_WIDTH, BODY_CORNER_RADIUS).fill(chestColour.body);
+}
+
+function drawPlankSeams(g: Graphics, { width, height }: { width: number; height: number }): void {
+  for (let plankIndex: number = 1; plankIndex < PLANK_COUNT; plankIndex += 1) {
+    const y: number = INSET_WIDTH + ((height - 2 * INSET_WIDTH) * plankIndex) / PLANK_COUNT;
+    g.rect(INSET_WIDTH, y - PLANK_SEAM_THICKNESS / 2, width - 2 * INSET_WIDTH, PLANK_SEAM_THICKNESS).fill(chestColour.seam);
+  }
+}
+
+function drawLidEdge(g: Graphics, { width, height }: { width: number; height: number }): void {
+  g.rect(INSET_WIDTH, height * LID_EDGE_HEIGHT_SHARE, width - 2 * INSET_WIDTH, LID_EDGE_THICKNESS).fill(chestColour.band);
+  g.rect(INSET_WIDTH, height * LID_EDGE_HEIGHT_SHARE + LID_EDGE_THICKNESS, width - 2 * INSET_WIDTH, LID_SHADOW_THICKNESS).fill({
+    color: shadowColour,
+    alpha: LID_SHADOW_OPACITY,
+  });
+}
+
+function drawIronBands(g: Graphics, { width, height }: { width: number; height: number }): void {
+  for (const positionShare of BAND_POSITION_SHARES) {
+    g.rect(width * positionShare - BAND_WIDTH / 2, INSET_WIDTH, BAND_WIDTH, height - 2 * INSET_WIDTH).fill({ color: chestColour.band, alpha: BAND_OPACITY });
+  }
+}
+
+function drawTopHighlight(g: Graphics, width: number): void {
+  g.rect(INSET_WIDTH, INSET_WIDTH, width - 2 * INSET_WIDTH, HIGHLIGHT_THICKNESS).fill({ color: highlightColour, alpha: HIGHLIGHT_OPACITY });
+}
+
+function drawRivets(g: Graphics, { width, height }: { width: number; height: number }): void {
+  for (const [x, y] of [
+    [INSET_WIDTH + RIVET_INSET_WIDTH, INSET_WIDTH + RIVET_INSET_WIDTH],
+    [width - INSET_WIDTH - RIVET_INSET_WIDTH, INSET_WIDTH + RIVET_INSET_WIDTH],
+    [INSET_WIDTH + RIVET_INSET_WIDTH, height - INSET_WIDTH - RIVET_INSET_WIDTH],
+    [width - INSET_WIDTH - RIVET_INSET_WIDTH, height - INSET_WIDTH - RIVET_INSET_WIDTH],
+  ] as const) {
+    g.circle(x, y, RIVET_RADIUS).fill(chestColour.rivet);
+  }
+}
+
 export class Chest extends Container {
   private readonly crate: Graphics = new Graphics();
   private readonly labelText: Text;
@@ -57,36 +99,24 @@ export class Chest extends Container {
     const width: number = rect.w * TILE;
     const height: number = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
+    this.drawCrate({ width, height });
+    this.writeTexts(chestLayout, { width, height });
+  }
 
+  private drawCrate({ width, height }: { width: number; height: number }): void {
     const g: Graphics = this.crate.clear();
-    g.roundRect(SHADOW_OFFSET_X, SHADOW_OFFSET_Y, width, height, CORNER_RADIUS).fill({ color: shadowColour, alpha: FLOOR_SHADOW_OPACITY });
-    g.roundRect(0, 0, width, height, CORNER_RADIUS).fill(chestColour.band);
-    g.roundRect(INSET_WIDTH, INSET_WIDTH, width - 2 * INSET_WIDTH, height - 2 * INSET_WIDTH, BODY_CORNER_RADIUS).fill(chestColour.body);
-    for (let plankIndex: number = 1; plankIndex < PLANK_COUNT; plankIndex += 1) {
-      const y: number = INSET_WIDTH + ((height - 2 * INSET_WIDTH) * plankIndex) / PLANK_COUNT;
-      g.rect(INSET_WIDTH, y - PLANK_SEAM_THICKNESS / 2, width - 2 * INSET_WIDTH, PLANK_SEAM_THICKNESS).fill(chestColour.seam);
-    }
-    g.rect(INSET_WIDTH, height * LID_EDGE_HEIGHT_SHARE, width - 2 * INSET_WIDTH, LID_EDGE_THICKNESS).fill(chestColour.band);
-    g.rect(INSET_WIDTH, height * LID_EDGE_HEIGHT_SHARE + LID_EDGE_THICKNESS, width - 2 * INSET_WIDTH, LID_SHADOW_THICKNESS).fill({
-      color: shadowColour,
-      alpha: LID_SHADOW_OPACITY,
-    });
-    for (const positionShare of BAND_POSITION_SHARES) {
-      g.rect(width * positionShare - BAND_WIDTH / 2, INSET_WIDTH, BAND_WIDTH, height - 2 * INSET_WIDTH).fill({ color: chestColour.band, alpha: BAND_OPACITY });
-    }
-    g.rect(INSET_WIDTH, INSET_WIDTH, width - 2 * INSET_WIDTH, HIGHLIGHT_THICKNESS).fill({ color: highlightColour, alpha: HIGHLIGHT_OPACITY });
-    for (const [x, y] of [
-      [INSET_WIDTH + RIVET_INSET_WIDTH, INSET_WIDTH + RIVET_INSET_WIDTH],
-      [width - INSET_WIDTH - RIVET_INSET_WIDTH, INSET_WIDTH + RIVET_INSET_WIDTH],
-      [INSET_WIDTH + RIVET_INSET_WIDTH, height - INSET_WIDTH - RIVET_INSET_WIDTH],
-      [width - INSET_WIDTH - RIVET_INSET_WIDTH, height - INSET_WIDTH - RIVET_INSET_WIDTH],
-    ] as const) {
-      g.circle(x, y, RIVET_RADIUS).fill(chestColour.rivet);
-    }
+    drawBox(g, { width, height });
+    drawPlankSeams(g, { width, height });
+    drawLidEdge(g, { width, height });
+    drawIronBands(g, { width, height });
+    drawTopHighlight(g, width);
+    drawRivets(g, { width, height });
+  }
 
-    this.labelText.text = chestLayout.label;
+  private writeTexts({ label, count }: ChestLayout, { width, height }: { width: number; height: number }): void {
+    this.labelText.text = label;
     this.labelText.position.set(0, height + LABEL_GAP_BELOW_CHEST);
     this.countText.position.set(width / 2, height * COUNT_POSITION_SHARE);
-    this.countText.text = String(chestLayout.count);
+    this.countText.text = String(count);
   }
 }

@@ -23,24 +23,37 @@ const STRIPE_SLANT_HEIGHT: number = 3.5;
 const PIVOT_OFFSET_ABOVE_BOOM: number = 1;
 const PIVOT_RADIUS: number = 2;
 
+/** A post beside the belt, at the upper end of the boom. */
+function drawPost(g: Graphics, boomLength: number): void {
+  g.roundRect(POST_LEFT, -boomLength / 2 - POST_OFFSET_ABOVE_BOOM, POST_WIDTH, POST_HEIGHT, POST_CORNER_RADIUS).fill(machineColour.edge);
+}
+
+/** A striped boom across the belt, pointing down the machine's right side. */
+function drawBoom(g: Graphics, length: number): void {
+  g.rect(0, -length / 2, BOOM_WIDTH, length).fill(hazardColour.dark);
+  for (let y: number = -length / 2; y < length / 2; y += STRIPE_PITCH) {
+    g.poly([
+      0, y,
+      BOOM_WIDTH, y + STRIPE_SLANT_HEIGHT,
+      BOOM_WIDTH, y + STRIPE_SLANT_HEIGHT + STRIPE_THICKNESS,
+      0, y + STRIPE_THICKNESS,
+    ]).fill(hazardColour.stripe);
+  }
+  g.rect(0, -length / 2, BOOM_WIDTH, length).stroke({ width: BOOM_EDGE_THICKNESS, color: hazardColour.dark });
+}
+
+function drawPivot(g: Graphics, boomLength: number): void {
+  g.circle(BOOM_WIDTH / 2, -boomLength / 2 - PIVOT_OFFSET_ABOVE_BOOM, PIVOT_RADIUS).fill(hazardColour.stripe);
+}
+
 export class OutputGate extends Container {
   constructor() {
     super();
     const g: Graphics = new Graphics();
-    const length: number = TILE + BOOM_EXTRA_LENGTH;
-    // A post beside the belt and a boom across it, pointing down the machine's right side.
-    g.roundRect(POST_LEFT, -length / 2 - POST_OFFSET_ABOVE_BOOM, POST_WIDTH, POST_HEIGHT, POST_CORNER_RADIUS).fill(machineColour.edge);
-    g.rect(0, -length / 2, BOOM_WIDTH, length).fill(hazardColour.dark);
-    for (let y: number = -length / 2; y < length / 2; y += STRIPE_PITCH) {
-      g.poly([
-        0, y,
-        BOOM_WIDTH, y + STRIPE_SLANT_HEIGHT,
-        BOOM_WIDTH, y + STRIPE_SLANT_HEIGHT + STRIPE_THICKNESS,
-        0, y + STRIPE_THICKNESS,
-      ]).fill(hazardColour.stripe);
-    }
-    g.rect(0, -length / 2, BOOM_WIDTH, length).stroke({ width: BOOM_EDGE_THICKNESS, color: hazardColour.dark });
-    g.circle(BOOM_WIDTH / 2, -length / 2 - PIVOT_OFFSET_ABOVE_BOOM, PIVOT_RADIUS).fill(hazardColour.stripe);
+    const boomLength: number = TILE + BOOM_EXTRA_LENGTH;
+    drawPost(g, boomLength);
+    drawBoom(g, boomLength);
+    drawPivot(g, boomLength);
     this.addChild(g);
   }
 }

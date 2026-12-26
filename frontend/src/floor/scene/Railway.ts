@@ -144,17 +144,21 @@ function bogies(g: Graphics, length: number): void {
   }
 }
 
-/** An open wagon seen from above, centred, heading right, holding `crates` rows of crates from its back. */
-function wagon(crateRowCount: number): Graphics {
-  const g: Graphics = new Graphics();
-  const left: number = -WAGON_LENGTH / 2;
-  const top: number = -CAR_WIDTH / 2;
-  bogies(g, WAGON_LENGTH);
+/** Where the box of a car is: its top left corner, the car being centred and heading right. */
+interface CarCorner {
+  left: number;
+  top: number;
+}
+
+function drawWagonBox(g: Graphics, { left, top }: CarCorner): void {
   g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, WAGON_LENGTH, CAR_WIDTH, WAGON_CORNER_RADIUS).fill({ color: shadowColour, alpha: CAR_SHADOW_OPACITY });
   g.roundRect(left, top, WAGON_LENGTH, CAR_WIDTH, WAGON_CORNER_RADIUS).fill(railColour.wagon);
   g.roundRect(left + WAGON_WALL_THICKNESS, top + WAGON_WALL_THICKNESS, WAGON_LENGTH - 2 * WAGON_WALL_THICKNESS, CAR_WIDTH - 2 * WAGON_WALL_THICKNESS, HOLD_CORNER_RADIUS).fill(
     railColour.hold,
   );
+}
+
+function drawCrates(g: Graphics, { left, crateRowCount }: { left: number; crateRowCount: number }): void {
   const pitch: number = (WAGON_LENGTH - LENGTH_BESIDE_CRATE_ROWS) / CRATE_ROW_COUNT;
   for (let index: number = 0; index < crateRowCount; index += 1) {
     for (const laneSide of [-1, 1]) {
@@ -164,22 +168,39 @@ function wagon(crateRowCount: number): Graphics {
       g.rect(x + (pitch - CRATE_GAP) / 2 - CRATE_SEAM_THICKNESS / 2, y, CRATE_SEAM_THICKNESS, CRATE_WIDTH).fill({ color: CRATE_SEAM_COLOUR, alpha: CRATE_SEAM_OPACITY });
     }
   }
+}
+
+function drawWagonRibs(g: Graphics, { left, top }: CarCorner): void {
   for (let ribIndex: number = 1; ribIndex < WAGON_RIB_SPACE_COUNT; ribIndex += 1) {
     g.rect(left + (WAGON_LENGTH * ribIndex) / WAGON_RIB_SPACE_COUNT - WAGON_RIB_THICKNESS / 2, top, WAGON_RIB_THICKNESS, WAGON_WALL_THICKNESS).fill(railColour.wagonEdge);
     g.rect(left + (WAGON_LENGTH * ribIndex) / WAGON_RIB_SPACE_COUNT - WAGON_RIB_THICKNESS / 2, top + CAR_WIDTH - WAGON_WALL_THICKNESS, WAGON_RIB_THICKNESS, WAGON_WALL_THICKNESS).fill(
       railColour.wagonEdge,
     );
   }
+}
+
+/** An open wagon seen from above, centred, heading right, holding `crates` rows of crates from its back. */
+function wagon(crateRowCount: number): Graphics {
+  const g: Graphics = new Graphics();
+  const carCorner: CarCorner = { left: -WAGON_LENGTH / 2, top: -CAR_WIDTH / 2 };
+  bogies(g, WAGON_LENGTH);
+  drawWagonBox(g, carCorner);
+  drawCrates(g, { left: carCorner.left, crateRowCount });
+  drawWagonRibs(g, carCorner);
   return g;
 }
 
-function tankWagon(length: number): Graphics {
-  const g: Graphics = new Graphics();
+function drawTankFrame(g: Graphics, length: number): void {
   const left: number = -length / 2;
   const top: number = -CAR_WIDTH / 2;
-  bogies(g, length);
   g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, length, CAR_WIDTH, TANK_SHADOW_CORNER_RADIUS).fill({ color: shadowColour, alpha: CAR_SHADOW_OPACITY });
   g.roundRect(left, top + TANK_FRAME_INSET_WIDTH, length, CAR_WIDTH - 2 * TANK_FRAME_INSET_WIDTH, TANK_FRAME_CORNER_RADIUS).fill(railColour.wagonEdge);
+}
+
+/** The tank on the frame, with its hatch. */
+function drawTank(g: Graphics, length: number): void {
+  const left: number = -length / 2;
+  const top: number = -CAR_WIDTH / 2;
   g.roundRect(left + TANK_INSET_WIDTH, top + TANK_INSET_WIDTH, length - 2 * TANK_INSET_WIDTH, CAR_WIDTH - 2 * TANK_INSET_WIDTH, (CAR_WIDTH - 2 * TANK_INSET_WIDTH) / 2).fill(
     railColour.tank,
   );
@@ -188,20 +209,29 @@ function tankWagon(length: number): Graphics {
     alpha: TANK_HIGHLIGHT_OPACITY,
   });
   g.circle(0, 0, TANK_HATCH_RADIUS).fill(railColour.wagonEdge);
+}
+
+function tankWagon(length: number): Graphics {
+  const g: Graphics = new Graphics();
+  bogies(g, length);
+  drawTankFrame(g, length);
+  drawTank(g, length);
   return g;
 }
 
 /** The exhaust stack's place ahead of the engine's centre. */
 const STACK_DISTANCE_AHEAD: number = ENGINE_LENGTH / 2 - STACK_DISTANCE_FROM_FRONT;
 
-/** The engine, centred, heading right: a long hood with roof fans and the exhaust stack, the cab behind it, a tapered nose with two lights. */
-function engine(): Graphics {
-  const g: Graphics = new Graphics();
-  const left: number = -ENGINE_LENGTH / 2;
-  const right: number = ENGINE_LENGTH / 2;
-  const top: number = -CAR_WIDTH / 2 - ENGINE_OVERHANG_WIDTH;
-  const height: number = CAR_WIDTH + 2 * ENGINE_OVERHANG_WIDTH;
-  bogies(g, ENGINE_LENGTH);
+/** The box of the engine: its ends along the track, its top side and its width across. */
+interface EngineBox {
+  left: number;
+  right: number;
+  top: number;
+  height: number;
+}
+
+/** The engine's shadow and its dark outline with the tapered nose. */
+function drawEngineFrame(g: Graphics, { left, right, top, height }: EngineBox): void {
   g.roundRect(left + CAR_SHADOW_OFFSET_X, top + CAR_SHADOW_OFFSET_Y, ENGINE_LENGTH, height, ENGINE_SHADOW_CORNER_RADIUS).fill({ color: shadowColour, alpha: CAR_SHADOW_OPACITY });
   g.poly([
     left + OUTLINE_BACK_INSET_LENGTH, top,
@@ -211,6 +241,10 @@ function engine(): Graphics {
     right - OUTLINE_NOSE_LENGTH, top + height,
     left + OUTLINE_BACK_INSET_LENGTH, top + height,
   ]).fill(railColour.engineDark);
+}
+
+/** The long hood and the stripe along it. */
+function drawHood(g: Graphics, { left, right, top, height }: EngineBox): void {
   g.poly([
     left + HOOD_BACK_INSET_LENGTH, top + HOOD_SIDE_INSET_WIDTH,
     right - HOOD_NOSE_LENGTH, top + HOOD_SIDE_INSET_WIDTH,
@@ -220,20 +254,46 @@ function engine(): Graphics {
     left + HOOD_BACK_INSET_LENGTH, top + height - HOOD_SIDE_INSET_WIDTH,
   ]).fill(railColour.engine);
   g.rect(left + HOOD_BACK_INSET_LENGTH, -STRIPE_THICKNESS / 2, ENGINE_LENGTH - LENGTH_BESIDE_STRIPE, STRIPE_THICKNESS).fill(railColour.stripe);
+}
+
+/** The cab with its windows. */
+function drawCab(g: Graphics, { left, top, height }: EngineBox): void {
   g.roundRect(left + CAB_OFFSET_X, top + CAB_SIDE_INSET_WIDTH, CAB_LENGTH, height - 2 * CAB_SIDE_INSET_WIDTH, CAB_CORNER_RADIUS).fill(railColour.cab);
   g.rect(left + FRONT_WINDOW_OFFSET_X, top + FRONT_WINDOW_SIDE_INSET_WIDTH, FRONT_WINDOW_THICKNESS, height - 2 * FRONT_WINDOW_SIDE_INSET_WIDTH).fill(railColour.glass);
   g.rect(left + REAR_WINDOW_OFFSET_X, top + REAR_WINDOW_SIDE_INSET_WIDTH, REAR_WINDOW_THICKNESS, height - 2 * REAR_WINDOW_SIDE_INSET_WIDTH).fill(railColour.glass);
+}
+
+function drawRoofFans(g: Graphics, { left }: EngineBox): void {
   for (let fanIndex: number = 0; fanIndex < FAN_COUNT; fanIndex += 1) {
     const x: number = left + FIRST_FAN_OFFSET_X + fanIndex * FAN_PITCH;
     g.circle(x, 0, FAN_RIM_RADIUS).fill(railColour.engineDark);
     g.circle(x, 0, FAN_RADIUS).fill(railColour.cab);
     g.rect(x - FAN_RADIUS, -FAN_BLADE_THICKNESS / 2, 2 * FAN_RADIUS, FAN_BLADE_THICKNESS).fill(railColour.engineDark);
   }
+}
+
+function drawExhaustStack(g: Graphics): void {
   g.circle(STACK_DISTANCE_AHEAD, 0, STACK_RIM_RADIUS).fill(STACK_RIM_COLOUR);
   g.circle(STACK_DISTANCE_AHEAD, 0, STACK_OPENING_RADIUS).fill(STACK_OPENING_COLOUR);
+}
+
+function drawNoseLights(g: Graphics, { right }: EngineBox): void {
   for (const lampY of [-LAMP_OFFSET_FROM_CENTRE_LINE, LAMP_OFFSET_FROM_CENTRE_LINE]) {
     g.circle(right - LAMP_FRONT_INSET_LENGTH, lampY, LAMP_RADIUS).fill(railColour.lamp);
   }
+}
+
+/** The engine, centred, heading right: a long hood with roof fans and the exhaust stack, the cab behind it, a tapered nose with two lights. */
+function engine(): Graphics {
+  const g: Graphics = new Graphics();
+  const engineBox: EngineBox = { left: -ENGINE_LENGTH / 2, right: ENGINE_LENGTH / 2, top: -CAR_WIDTH / 2 - ENGINE_OVERHANG_WIDTH, height: CAR_WIDTH + 2 * ENGINE_OVERHANG_WIDTH };
+  bogies(g, ENGINE_LENGTH);
+  drawEngineFrame(g, engineBox);
+  drawHood(g, engineBox);
+  drawCab(g, engineBox);
+  drawRoofFans(g, engineBox);
+  drawExhaustStack(g);
+  drawNoseLights(g, engineBox);
   return g;
 }
 
@@ -274,6 +334,27 @@ function pointBesideTrack(trackPath: TrackPath, distance: number, offset: number
 /** As many as fit along the track at about their pitch: the track is drawn in as many steps. */
 function sleeperCount({ length }: TrackPath): number {
   return Math.ceil(length / SLEEPER_PITCH);
+}
+
+function placeCars({ trackPath, cars, middle }: Train, couplings: Graphics): void {
+  let previous: Point | null = null;
+  for (const car of cars) {
+    const pathPoint: PathPoint = trackPath.at(middle + car.distanceAhead);
+    car.body.position.set(pathPoint.x, pathPoint.y);
+    car.body.rotation = pathPoint.angle;
+    if (previous) {
+      couplings.moveTo(previous.x, previous.y).lineTo(pathPoint.x, pathPoint.y);
+    }
+    previous = pathPoint;
+  }
+}
+
+/** Puffs trailing from the stack, further apart the faster the train. */
+function drawExhaust({ trackPath, stackDistanceAhead, middle, speed }: Train, smoke: Graphics): void {
+  for (let puffIndex: number = 0; puffIndex < PUFF_COUNT; puffIndex += 1) {
+    const pathPoint: PathPoint = trackPath.at(middle + stackDistanceAhead - puffIndex * (PUFF_GAP_AT_LOWEST_SPEED + PUFF_GAP_ADDED_AT_FULL_SPEED * speed));
+    smoke.circle(pathPoint.x, pathPoint.y, FIRST_PUFF_RADIUS + puffIndex * RADIUS_ADDED_PER_PUFF).fill({ color: SMOKE_COLOUR, alpha: FIRST_PUFF_OPACITY * (1 - puffIndex / PUFF_COUNT) });
+  }
 }
 
 export class Railway extends Container {
@@ -347,11 +428,21 @@ export class Railway extends Container {
 
   /** The ballast of all the tracks, then all their sleepers, then all their rails: where two tracks cross, the rails of both are seen. */
   private drawTracks(trackPaths: TrackPath[]): void {
+    this.drawBallast(trackPaths);
+    this.drawSleepers(trackPaths);
+    this.drawRails(trackPaths);
+  }
+
+  private drawBallast(trackPaths: TrackPath[]): void {
     const g: Graphics = this.track;
     for (const trackPath of trackPaths) {
       this.lineBesideTrack(trackPath, 0);
       g.stroke({ width: BALLAST_WIDTH, color: railColour.bed, join: "round" });
     }
+  }
+
+  private drawSleepers(trackPaths: TrackPath[]): void {
+    const g: Graphics = this.track;
     for (const trackPath of trackPaths) {
       const count: number = sleeperCount(trackPath);
       for (let index: number = 0; index < count; index += 1) {
@@ -362,6 +453,10 @@ export class Railway extends Container {
       }
       g.stroke({ width: SLEEPER_THICKNESS, color: railColour.sleeper });
     }
+  }
+
+  private drawRails(trackPaths: TrackPath[]): void {
+    const g: Graphics = this.track;
     for (const trackPath of trackPaths) {
       for (const offset of [-RAIL_OFFSET_FROM_CENTRE_LINE, RAIL_OFFSET_FROM_CENTRE_LINE]) {
         this.lineBesideTrack(trackPath, offset);
@@ -413,22 +508,10 @@ export class Railway extends Container {
   private place(): void {
     const couplings: Graphics = this.couplings.clear();
     const smoke: Graphics = this.smoke.clear();
-    for (const { trackPath, cars, stackDistanceAhead, middle, speed } of this.trains) {
-      let previous: Point | null = null;
-      for (const car of cars) {
-        const pathPoint: PathPoint = trackPath.at(middle + car.distanceAhead);
-        car.body.position.set(pathPoint.x, pathPoint.y);
-        car.body.rotation = pathPoint.angle;
-        if (previous) {
-          couplings.moveTo(previous.x, previous.y).lineTo(pathPoint.x, pathPoint.y);
-        }
-        previous = pathPoint;
-      }
-      if (speed > 0) {
-        for (let puffIndex: number = 0; puffIndex < PUFF_COUNT; puffIndex += 1) {
-          const pathPoint: PathPoint = trackPath.at(middle + stackDistanceAhead - puffIndex * (PUFF_GAP_AT_LOWEST_SPEED + PUFF_GAP_ADDED_AT_FULL_SPEED * speed));
-          smoke.circle(pathPoint.x, pathPoint.y, FIRST_PUFF_RADIUS + puffIndex * RADIUS_ADDED_PER_PUFF).fill({ color: SMOKE_COLOUR, alpha: FIRST_PUFF_OPACITY * (1 - puffIndex / PUFF_COUNT) });
-        }
+    for (const train of this.trains) {
+      placeCars(train, couplings);
+      if (train.speed > 0) {
+        drawExhaust(train, smoke);
       }
     }
     couplings.stroke({ width: COUPLING_THICKNESS, color: railColour.wagonEdge });

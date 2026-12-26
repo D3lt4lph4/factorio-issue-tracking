@@ -5,6 +5,7 @@ import type { Rocket } from "../../api/generated/Rocket";
 import { FactoryFlow } from "../../api/servedList/FactoryFlow";
 import { Shipping } from "../../api/servedList/Shipping";
 import { launchName } from "../../silo/rocketWords";
+import type { Rect } from "../layout/geometry";
 import type { ColumnLayout, SiloLayout } from "../layout/line/lineLayout";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { capitalised } from "./capitalised";
@@ -54,7 +55,7 @@ export function writeTextsOnColumn({ nameText, lastLaunchText, siloLayout, colum
   siloLayout: SiloLayout;
   columnLayout: ColumnLayout;
 }): void {
-  const { rect: siloRect, silo, vehicle }: SiloLayout = siloLayout;
+  const { rect: siloRect }: SiloLayout = siloLayout;
   const slabHeight: number = siloRect.h * TILE;
   const flowsUp: boolean = columnLayout.flow === FactoryFlow.Up;
   writeNameBesideBelt({
@@ -65,23 +66,33 @@ export function writeTextsOnColumn({ nameText, lastLaunchText, siloLayout, colum
     nameBottomY: flowsUp ? slabHeight + NAME_BOTTOM_DISTANCE_UNDER_SLAB : -GAP_UNDER_NAME,
   });
 
+  writeLastLaunch(lastLaunchText, siloLayout);
+  placeLastLaunch(lastLaunchText, { siloRect, flowsUp });
+}
+
+/** The last rocket or train that left, kept within the slab's height; empty before the first one. */
+function writeLastLaunch(lastLaunchText: Text, { rect, silo, vehicle }: SiloLayout): void {
   const lastRocket: Rocket | undefined = silo.launched_rockets[0];
   if (lastRocket) {
     writeBesideColumnPart({
       text: lastLaunchText,
       words: launchName(lastRocket, vehicle === Shipping.Train ? "Departed" : "Launched"),
       keptEnd: `:${NO_BREAK_SPACE}${lastRocket.work_item_count}`,
-      roomHeight: slabHeight - LAST_LAUNCH_OFFSET_FROM_TRACK_SIDE,
+      roomHeight: rect.h * TILE - LAST_LAUNCH_OFFSET_FROM_TRACK_SIDE,
     });
   } else {
     lastLaunchText.text = "";
   }
+}
+
+/** Right of the slab, on the side away from the track. */
+function placeLastLaunch(lastLaunchText: Text, { siloRect, flowsUp }: { siloRect: Rect; flowsUp: boolean }): void {
   const lastLaunchX: number = siloRect.w * TILE + LAST_LAUNCH_GAP_BESIDE_SLAB;
   if (flowsUp) {
     lastLaunchText.anchor.set(0, 0);
     lastLaunchText.position.set(lastLaunchX, LAST_LAUNCH_OFFSET_FROM_TRACK_SIDE);
   } else {
     lastLaunchText.anchor.set(0, 1);
-    lastLaunchText.position.set(lastLaunchX, slabHeight - LAST_LAUNCH_OFFSET_FROM_TRACK_SIDE);
+    lastLaunchText.position.set(lastLaunchX, siloRect.h * TILE - LAST_LAUNCH_OFFSET_FROM_TRACK_SIDE);
   }
 }

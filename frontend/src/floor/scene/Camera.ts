@@ -30,6 +30,12 @@ const GLIDE_MS: number = 800;
 /** How far a revealed box is kept from the edges of the view, in screen pixels. */
 const REVEAL_MARGIN: number = 24;
 
+/** How far apart two fingers were when they came down, in screen pixels, and the scale then. */
+interface Pinch {
+  distance: number;
+  scale: number;
+}
+
 /** What the middle of the view shows: a point of the world, at a scale. */
 interface Sight {
   x: number;
@@ -60,7 +66,7 @@ export class Camera {
   private readonly pointers: Map<number, Point> = new Map();
   private pressStart: Point | null = null;
   private dragged: boolean = false;
-  private pinch: { distance: number; scale: number } | null = null;
+  private pinch: Pinch | null = null;
   private minScale: number = MIN_SCALE_BEFORE_FIRST_FLOOR;
   private gliding: Glide | null = null;
   /** True while the view is as `fit` left it, so it can be fitted again when the view changes size. */
@@ -145,21 +151,30 @@ export class Camera {
     }
     const current: Point = this.local(event);
     if (this.pointers.size >= PINCH_POINTER_COUNT && this.pinch) {
-      const before: [Point, Point] = [...this.pointers.values()] as [Point, Point];
-      const midBefore: Point = { x: (before[0].x + before[1].x) / 2, y: (before[0].y + before[1].y) / 2 };
-      this.pointers.set(event.pointerId, current);
-      const [a, b]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
-      const midAfter: Point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      this.fitted = false;
-      this.world.x += midAfter.x - midBefore.x;
-      this.world.y += midAfter.y - midBefore.y;
-      const distance: number = Math.hypot(a.x - b.x, a.y - b.y);
-      if (this.pinch.distance > 0) {
-        this.zoomAt((this.pinch.scale * distance) / this.pinch.distance, midAfter);
-      }
-      return;
+      this.pinchTo(event.pointerId, { current, pinch: this.pinch });
+    } else {
+      this.dragTo(event.pointerId, { previous, current });
     }
-    this.pointers.set(event.pointerId, current);
+  }
+
+  /** Two fingers: the view follows their middle and zooms with their distance. */
+  private pinchTo(pointerId: number, { current, pinch }: { current: Point; pinch: Pinch }): void {
+    const before: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+    const midBefore: Point = { x: (before[0].x + before[1].x) / 2, y: (before[0].y + before[1].y) / 2 };
+    this.pointers.set(pointerId, current);
+    const [a, b]: [Point, Point] = [...this.pointers.values()] as [Point, Point];
+    const midAfter: Point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    this.fitted = false;
+    this.world.x += midAfter.x - midBefore.x;
+    this.world.y += midAfter.y - midBefore.y;
+    const distance: number = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch.distance > 0) {
+      this.zoomAt((pinch.scale * distance) / pinch.distance, midAfter);
+    }
+  }
+
+  private dragTo(pointerId: number, { previous, current }: { previous: Point; current: Point }): void {
+    this.pointers.set(pointerId, current);
     this.world.x += current.x - previous.x;
     this.world.y += current.y - previous.y;
     if (this.pressStart && Math.hypot(current.x - this.pressStart.x, current.y - this.pressStart.y) > TAP_SLOP_DISTANCE) {

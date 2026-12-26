@@ -56,27 +56,36 @@ export class WorkItemTooltip extends Container {
   show(floorWorkItem: FloorWorkItem, pointerPoint: Point, viewSize: Size): void {
     if (this.shownFloorWorkItem !== floorWorkItem) {
       this.shownFloorWorkItem = floorWorkItem;
-      this.title.text = `#${floorWorkItem.iid} ${floorWorkItem.title}`;
-      this.detail.text = `${days(floorWorkItem.days_in_step)} of ${days(floorWorkItem.expected_days)} days in step`;
-      this.title.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING);
-      this.detail.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING + this.title.height + GAP_BELOW_TITLE);
-      const width: number = Math.min(MAX_WIDTH, Math.max(this.title.width, this.detail.width) + 2 * PADDING + TONE_STRIPE_ROOM_WIDTH);
-      const height: number = this.detail.y + this.detail.height + PADDING;
-      this.card
-        .clear()
-        .roundRect(0, 0, width, height, CARD_CORNER_RADIUS)
-        .fill({ color: machineColour.edge, alpha: CARD_OPACITY })
-        .stroke({ width: CARD_EDGE_THICKNESS, color: machineColour.slotEdge })
-        .roundRect(PADDING - TONE_STRIPE_REACH_INTO_PADDING, PADDING, TONE_STRIPE_WIDTH, height - 2 * PADDING, TONE_STRIPE_CORNER_RADIUS)
-        .fill(toneColour[floorWorkItem.age_tone]);
+      this.writeCard(floorWorkItem);
     }
+    this.placeBesidePointer(pointerPoint, viewSize);
+    this.visible = true;
+  }
+
+  private writeCard(floorWorkItem: FloorWorkItem): void {
+    this.title.text = `#${floorWorkItem.iid} ${floorWorkItem.title}`;
+    this.detail.text = `${days(floorWorkItem.days_in_step)} of ${days(floorWorkItem.expected_days)} days in step`;
+    this.title.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING);
+    this.detail.position.set(PADDING + TONE_STRIPE_ROOM_WIDTH, PADDING + this.title.height + GAP_BELOW_TITLE);
+    const width: number = Math.min(MAX_WIDTH, Math.max(this.title.width, this.detail.width) + 2 * PADDING + TONE_STRIPE_ROOM_WIDTH);
+    const height: number = this.detail.y + this.detail.height + PADDING;
+    this.card
+      .clear()
+      .roundRect(0, 0, width, height, CARD_CORNER_RADIUS)
+      .fill({ color: machineColour.edge, alpha: CARD_OPACITY })
+      .stroke({ width: CARD_EDGE_THICKNESS, color: machineColour.slotEdge })
+      .roundRect(PADDING - TONE_STRIPE_REACH_INTO_PADDING, PADDING, TONE_STRIPE_WIDTH, height - 2 * PADDING, TONE_STRIPE_CORNER_RADIUS)
+      .fill(toneColour[floorWorkItem.age_tone]);
+  }
+
+  /** Right of the pointer, or left of it near the right edge of the view. */
+  private placeBesidePointer(pointerPoint: Point, viewSize: Size): void {
     const width: number = this.card.width;
     const height: number = this.card.height;
     const left: number =
       pointerPoint.x + GAP_BESIDE_POINTER + width > viewSize.width ? pointerPoint.x - GAP_BESIDE_POINTER - width : pointerPoint.x + GAP_BESIDE_POINTER;
     const top: number = Math.min(viewSize.height - height - VIEW_MARGIN, Math.max(VIEW_MARGIN, pointerPoint.y + GAP_BESIDE_POINTER));
     this.position.set(Math.max(VIEW_MARGIN, left), top);
-    this.visible = true;
   }
 
   hide(): void {

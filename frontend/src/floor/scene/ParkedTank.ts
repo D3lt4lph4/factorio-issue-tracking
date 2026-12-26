@@ -31,6 +31,41 @@ const BAND_GAP_TO_SHELL_EDGE: number = 1;
 
 const OUTLINE_CORNER_RADIUS: number = 12;
 
+/** From the shell of the parked tank towards its line. */
+function drawPipe(g: Graphics, { pipe, width, height }: { pipe: PipeSide; width: number; height: number }): void {
+  const reach: number = PARKED_PIPE_LENGTH * TILE + PIPE_OVERLAP_ON_STORAGE_LENGTH;
+  const across: boolean = pipe === PipeSide.Left || pipe === PipeSide.Right;
+  const pipeRect: Rect = across
+    ? { x: pipe === PipeSide.Left ? -reach : width - PIPE_OVERLAP_ON_TANK_LENGTH, y: (height - PIPE_WIDTH) / 2, w: reach + PIPE_OVERLAP_ON_TANK_LENGTH, h: PIPE_WIDTH }
+    : { x: (width - PIPE_WIDTH) / 2, y: pipe === PipeSide.Top ? -reach : height - PIPE_OVERLAP_ON_TANK_LENGTH, w: PIPE_WIDTH, h: reach + PIPE_OVERLAP_ON_TANK_LENGTH };
+  g.rect(pipeRect.x, pipeRect.y, pipeRect.w, pipeRect.h).fill(parkedColour.pipe).stroke({ width: PIPE_EDGE_THICKNESS, color: parkedColour.pipeDark });
+}
+
+function drawShell(g: Graphics, { width, height }: { width: number; height: number }): void {
+  const radius: number = (height - 2 * SHELL_INSET_WIDTH) / 2;
+  g.roundRect(SHELL_INSET_WIDTH, SHELL_INSET_WIDTH, width - 2 * SHELL_INSET_WIDTH, height - 2 * SHELL_INSET_WIDTH, radius)
+    .fill(parkedColour.shell)
+    .stroke({ width: SHELL_EDGE_THICKNESS, color: parkedColour.shellDark });
+  g.roundRect(
+    SHELL_INSET_WIDTH + HIGHLIGHT_INSET_WIDTH,
+    SHELL_INSET_WIDTH + HIGHLIGHT_OFFSET_Y,
+    width - 2 * SHELL_INSET_WIDTH - 2 * HIGHLIGHT_INSET_WIDTH,
+    (height - 2 * SHELL_INSET_WIDTH) * HIGHLIGHT_HEIGHT_SHARE,
+    radius * HIGHLIGHT_CORNER_RADIUS_SHARE,
+  ).fill({ color: parkedColour.shellLight, alpha: HIGHLIGHT_OPACITY });
+}
+
+function drawBands(g: Graphics, { width, height, tone }: { width: number; height: number; tone: number }): void {
+  for (const positionShare of BAND_POSITION_SHARES) {
+    g.rect(
+      width * positionShare - BAND_WIDTH / 2,
+      SHELL_INSET_WIDTH + BAND_GAP_TO_SHELL_EDGE,
+      BAND_WIDTH,
+      height - 2 * SHELL_INSET_WIDTH - 2 * BAND_GAP_TO_SHELL_EDGE,
+    ).fill(parkedColour.bands[tone % parkedColour.bands.length]!);
+  }
+}
+
 export class ParkedTank extends Container {
   private readonly body: Graphics = new Graphics();
   private readonly countText: Text;
@@ -59,32 +94,9 @@ export class ParkedTank extends Container {
 
     const g: Graphics = this.body.clear();
     // The pipe first, so the tank covers its end.
-    const reach: number = PARKED_PIPE_LENGTH * TILE + PIPE_OVERLAP_ON_STORAGE_LENGTH;
-    const across: boolean = pipe === PipeSide.Left || pipe === PipeSide.Right;
-    const pipeRect: Rect = across
-      ? { x: pipe === PipeSide.Left ? -reach : width - PIPE_OVERLAP_ON_TANK_LENGTH, y: (height - PIPE_WIDTH) / 2, w: reach + PIPE_OVERLAP_ON_TANK_LENGTH, h: PIPE_WIDTH }
-      : { x: (width - PIPE_WIDTH) / 2, y: pipe === PipeSide.Top ? -reach : height - PIPE_OVERLAP_ON_TANK_LENGTH, w: PIPE_WIDTH, h: reach + PIPE_OVERLAP_ON_TANK_LENGTH };
-    g.rect(pipeRect.x, pipeRect.y, pipeRect.w, pipeRect.h).fill(parkedColour.pipe).stroke({ width: PIPE_EDGE_THICKNESS, color: parkedColour.pipeDark });
-
-    const radius: number = (height - 2 * SHELL_INSET_WIDTH) / 2;
-    g.roundRect(SHELL_INSET_WIDTH, SHELL_INSET_WIDTH, width - 2 * SHELL_INSET_WIDTH, height - 2 * SHELL_INSET_WIDTH, radius)
-      .fill(parkedColour.shell)
-      .stroke({ width: SHELL_EDGE_THICKNESS, color: parkedColour.shellDark });
-    g.roundRect(
-      SHELL_INSET_WIDTH + HIGHLIGHT_INSET_WIDTH,
-      SHELL_INSET_WIDTH + HIGHLIGHT_OFFSET_Y,
-      width - 2 * SHELL_INSET_WIDTH - 2 * HIGHLIGHT_INSET_WIDTH,
-      (height - 2 * SHELL_INSET_WIDTH) * HIGHLIGHT_HEIGHT_SHARE,
-      radius * HIGHLIGHT_CORNER_RADIUS_SHARE,
-    ).fill({ color: parkedColour.shellLight, alpha: HIGHLIGHT_OPACITY });
-    for (const positionShare of BAND_POSITION_SHARES) {
-      g.rect(
-        width * positionShare - BAND_WIDTH / 2,
-        SHELL_INSET_WIDTH + BAND_GAP_TO_SHELL_EDGE,
-        BAND_WIDTH,
-        height - 2 * SHELL_INSET_WIDTH - 2 * BAND_GAP_TO_SHELL_EDGE,
-      ).fill(parkedColour.bands[tone % parkedColour.bands.length]!);
-    }
+    drawPipe(g, { pipe, width, height });
+    drawShell(g, { width, height });
+    drawBands(g, { width, height, tone });
     this.countText.position.set(width / 2, height / 2);
     this.writeCount();
 

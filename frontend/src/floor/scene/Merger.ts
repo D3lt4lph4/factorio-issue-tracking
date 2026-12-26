@@ -62,6 +62,91 @@ function octagon(g: Graphics, { left, top, size, cutSize }: { left: number; top:
   ]);
 }
 
+/** What a merger is drawn by: its side in pixels and the colours of the belt it feeds. */
+interface MergerShape {
+  size: number;
+  colour: BeltColours;
+}
+
+function drawHousing(g: Graphics, size: number): void {
+  octagon(g, { left: -RIM_WIDTH + SHADOW_OFFSET_X, top: -RIM_WIDTH + SHADOW_OFFSET_Y, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill({
+    color: shadowColour,
+    alpha: FLOOR_SHADOW_OPACITY,
+  });
+  octagon(g, { left: -RIM_WIDTH, top: -RIM_WIDTH, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill(machineColour.edge);
+  octagon(g, {
+    left: -RIM_WIDTH + PLATE_INSET_WIDTH,
+    top: -RIM_WIDTH + PLATE_INSET_WIDTH,
+    size: size + 2 * RIM_WIDTH - 2 * PLATE_INSET_WIDTH,
+    cutSize: PLATE_CUT_SIZE,
+  }).fill(machineColour.bodyDark);
+}
+
+function drawMouth(g: Graphics, side: Side, { size, colour }: MergerShape): void {
+  const mouthWidth: number = TILE - 2 * RAIL_THICKNESS;
+  switch (side) {
+    case Side.North:
+      g.rect(RAIL_THICKNESS, -RIM_WIDTH, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
+      break;
+    case Side.South:
+      g.rect(RAIL_THICKNESS, size - MOUTH_REACH_INSIDE_RIM, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
+      break;
+    case Side.West:
+      g.rect(-RIM_WIDTH, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
+      break;
+    case Side.East:
+      g.rect(size - MOUTH_REACH_INSIDE_RIM, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
+      break;
+  }
+}
+
+/** The inlets and, on the east, the outlet onto the fed line. */
+function drawMouths(g: Graphics, inlets: Side[], mergerShape: MergerShape): void {
+  for (const side of inlets) {
+    drawMouth(g, side, mergerShape);
+  }
+  drawMouth(g, Side.East, mergerShape);
+}
+
+function drawWell(g: Graphics, { size, colour }: MergerShape): void {
+  g.circle(size / 2, size / 2, size / 2 - WELL_GAP_INSIDE_TILE).fill(colour.surface).stroke({ width: WELL_EDGE_THICKNESS, color: machineColour.slotEdge });
+}
+
+function drawBolts(g: Graphics, size: number): void {
+  for (const [x, y] of [
+    [-RIM_WIDTH + BOLT_INSET_WIDTH, size / 2],
+    [size + RIM_WIDTH - BOLT_INSET_WIDTH, size / 2],
+  ] as const) {
+    g.circle(x, y - BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
+    g.circle(x, y + BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
+  }
+}
+
+function drawVanes(d: Graphics, { size, colour }: MergerShape): void {
+  const radius: number = size / 2 - VANE_GAP_INSIDE_TILE;
+  for (let vaneIndex: number = 0; vaneIndex < VANE_COUNT; vaneIndex += 1) {
+    const angle: number = (vaneIndex * Math.PI * 2) / VANE_COUNT;
+    d.moveTo(Math.cos(angle) * VANE_START_RADIUS, Math.sin(angle) * VANE_START_RADIUS)
+      .quadraticCurveTo(
+        Math.cos(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,
+        Math.sin(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,
+        Math.cos(angle + VANE_END_ANGLE) * radius,
+        Math.sin(angle + VANE_END_ANGLE) * radius,
+      )
+      .stroke({ width: VANE_THICKNESS, color: colour.rail, cap: "round" });
+  }
+}
+
+/** The cap over the diverter's axis and the arrow showing the way out. */
+function drawCap(g: Graphics, { size, colour }: MergerShape): void {
+  g.circle(size / 2, size / 2, CAP_RADIUS).fill(colour.railLight).stroke({ width: CAP_EDGE_THICKNESS, color: machineColour.edge });
+  g.poly([
+    size - ARROW_BACK_INSET_WIDTH, size / 2 - ARROW_HALF_HEIGHT,
+    size - ARROW_TIP_INSET_WIDTH, size / 2,
+    size - ARROW_BACK_INSET_WIDTH, size / 2 + ARROW_HALF_HEIGHT,
+  ]).fill(colour.railLight);
+}
+
 export class Merger extends Container {
   private readonly housing: Graphics = new Graphics();
   private readonly diverter: Graphics = new Graphics();
@@ -80,72 +165,24 @@ export class Merger extends Container {
     const colour: BeltColours = beltColour[mergerLayout.state];
     this.moving = mergerLayout.state === BeltState.Moving;
     this.position.set(rect.x * TILE, rect.y * TILE);
+    this.drawStill(mergerLayout.inlets, { size, colour });
+    this.drawDiverter({ size, colour });
+    drawCap(this.cap.clear(), { size, colour });
+  }
 
+  /** What does not turn: the housing with its mouths, its well and its bolts. */
+  private drawStill(inlets: Side[], mergerShape: MergerShape): void {
     const g: Graphics = this.housing.clear();
-    octagon(g, { left: -RIM_WIDTH + SHADOW_OFFSET_X, top: -RIM_WIDTH + SHADOW_OFFSET_Y, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill({
-      color: shadowColour,
-      alpha: FLOOR_SHADOW_OPACITY,
-    });
-    octagon(g, { left: -RIM_WIDTH, top: -RIM_WIDTH, size: size + 2 * RIM_WIDTH, cutSize: HOUSING_CUT_SIZE }).fill(machineColour.edge);
-    octagon(g, {
-      left: -RIM_WIDTH + PLATE_INSET_WIDTH,
-      top: -RIM_WIDTH + PLATE_INSET_WIDTH,
-      size: size + 2 * RIM_WIDTH - 2 * PLATE_INSET_WIDTH,
-      cutSize: PLATE_CUT_SIZE,
-    }).fill(machineColour.bodyDark);
-    // Mouths: the inlets and, on the east, the outlet onto the fed line.
-    const mouth = (side: Side): void => {
-      const mouthWidth: number = TILE - 2 * RAIL_THICKNESS;
-      switch (side) {
-        case Side.North:
-          g.rect(RAIL_THICKNESS, -RIM_WIDTH, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
-          break;
-        case Side.South:
-          g.rect(RAIL_THICKNESS, size - MOUTH_REACH_INSIDE_RIM, mouthWidth, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM).fill(colour.surface);
-          break;
-        case Side.West:
-          g.rect(-RIM_WIDTH, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
-          break;
-        case Side.East:
-          g.rect(size - MOUTH_REACH_INSIDE_RIM, RAIL_THICKNESS, RIM_WIDTH + MOUTH_REACH_INSIDE_RIM, mouthWidth).fill(colour.surface);
-          break;
-      }
-    };
-    for (const side of mergerLayout.inlets) {
-      mouth(side);
-    }
-    mouth(Side.East);
-    g.circle(size / 2, size / 2, size / 2 - WELL_GAP_INSIDE_TILE).fill(colour.surface).stroke({ width: WELL_EDGE_THICKNESS, color: machineColour.slotEdge });
-    for (const [x, y] of [
-      [-RIM_WIDTH + BOLT_INSET_WIDTH, size / 2],
-      [size + RIM_WIDTH - BOLT_INSET_WIDTH, size / 2],
-    ] as const) {
-      g.circle(x, y - BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
-      g.circle(x, y + BOLT_OFFSET_FROM_MIDDLE_Y, BOLT_RADIUS).fill(machineColour.bolt);
-    }
+    drawHousing(g, mergerShape.size);
+    drawMouths(g, inlets, mergerShape);
+    drawWell(g, mergerShape);
+    drawBolts(g, mergerShape.size);
+  }
 
+  private drawDiverter(mergerShape: MergerShape): void {
     const d: Graphics = this.diverter.clear();
-    this.diverter.position.set(size / 2, size / 2);
-    const radius: number = size / 2 - VANE_GAP_INSIDE_TILE;
-    for (let vaneIndex: number = 0; vaneIndex < VANE_COUNT; vaneIndex += 1) {
-      const angle: number = (vaneIndex * Math.PI * 2) / VANE_COUNT;
-      d.moveTo(Math.cos(angle) * VANE_START_RADIUS, Math.sin(angle) * VANE_START_RADIUS)
-        .quadraticCurveTo(
-          Math.cos(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,
-          Math.sin(angle + VANE_BEND_ANGLE) * radius * VANE_BEND_RADIUS_SHARE,
-          Math.cos(angle + VANE_END_ANGLE) * radius,
-          Math.sin(angle + VANE_END_ANGLE) * radius,
-        )
-        .stroke({ width: VANE_THICKNESS, color: colour.rail, cap: "round" });
-    }
-    this.cap.clear().circle(size / 2, size / 2, CAP_RADIUS).fill(colour.railLight).stroke({ width: CAP_EDGE_THICKNESS, color: machineColour.edge });
-    this.cap
-      .poly([
-        size - ARROW_BACK_INSET_WIDTH, size / 2 - ARROW_HALF_HEIGHT,
-        size - ARROW_TIP_INSET_WIDTH, size / 2,
-        size - ARROW_BACK_INSET_WIDTH, size / 2 + ARROW_HALF_HEIGHT,
-      ])
-      .fill(colour.railLight);
+    this.diverter.position.set(mergerShape.size / 2, mergerShape.size / 2);
+    drawVanes(d, mergerShape);
   }
 
   advance(deltaMs: number): void {

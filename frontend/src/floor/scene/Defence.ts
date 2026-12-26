@@ -3,6 +3,7 @@
 // run at a turret and are shot down before or as they reach it. It reads nothing from the work items and nobody can tap it:
 // it must stay a decoration, and never carry a figure.
 import { Container, Graphics } from "pixi.js";
+import type { FactoryLayout } from "../layout/factory/factoryLayout";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { Point, Rect } from "../layout/geometry";
 import { Side } from "../layout/Side";
@@ -29,6 +30,8 @@ const TURN_PER_SECOND: number = 9;
 const AIM_TOLERANCE_ANGLE: number = 0.3;
 /** From the centre of the gun to the middle of the flash of its shot. */
 const FLASH_DISTANCE: number = 22;
+/** From the centre of the gun to where the tracer of its shot starts. */
+const TRACER_START_DISTANCE: number = 20;
 /** From the floor's edge to the centre of a turret, in tiles. */
 const TURRET_INSET_DISTANCE: number = 0.5;
 
@@ -219,15 +222,222 @@ function turretSpots(width: number, height: number): TurretSpot[] {
   return spots;
 }
 
-function drawGun(): Graphics {
-  const g: Graphics = new Graphics();
+function drawBarrels(g: Graphics): void {
   g.rect(BARREL_OFFSET_X, -(BARREL_GAP_FROM_AXIS + BARREL_THICKNESS), BARREL_LENGTH, BARREL_THICKNESS).fill(defenceColour.barrel);
   g.rect(BARREL_OFFSET_X, BARREL_GAP_FROM_AXIS, BARREL_LENGTH, BARREL_THICKNESS).fill(defenceColour.barrel);
   g.rect(MUZZLE_OFFSET_X, -(MUZZLE_GAP_FROM_AXIS + MUZZLE_THICKNESS), MUZZLE_LENGTH, MUZZLE_THICKNESS).fill(defenceColour.ring);
   g.rect(MUZZLE_OFFSET_X, MUZZLE_GAP_FROM_AXIS, MUZZLE_LENGTH, MUZZLE_THICKNESS).fill(defenceColour.ring);
+}
+
+/** The body of the gun over its barrels, with its hatch. */
+function drawGunBody(g: Graphics): void {
   g.roundRect(-GUN_BODY_BACK_DISTANCE, -GUN_BODY_WIDTH / 2, GUN_BODY_LENGTH, GUN_BODY_WIDTH, GUN_BODY_CORNER_RADIUS).fill(defenceColour.gun);
   g.roundRect(-HATCH_BACK_DISTANCE, -HATCH_WIDTH / 2, HATCH_LENGTH, HATCH_WIDTH, HATCH_CORNER_RADIUS).fill(defenceColour.gunLight);
+}
+
+function drawGun(): Graphics {
+  const g: Graphics = new Graphics();
+  drawBarrels(g);
+  drawGunBody(g);
   return g;
+}
+
+/** The ring a turret stands on, with its shadow, at a point in pixels. */
+function drawTurretBase(g: Graphics, { x, y }: Point): void {
+  g.circle(x + TURRET_SHADOW_OFFSET_X, y + TURRET_SHADOW_OFFSET_Y, TURRET_RING_RADIUS).fill({ color: shadowColour, alpha: TURRET_SHADOW_OPACITY });
+  g.circle(x, y, TURRET_RING_RADIUS).fill(defenceColour.ring);
+  g.circle(x, y, TURRET_BASE_RADIUS).fill(defenceColour.base);
+}
+
+/** The turret spots around every factory, in tiles of the floor, but for those a gate is near. */
+function turretSpotsClearOfGates(floorLayout: FloorLayout, gatePoints: Point[]): TurretSpot[] {
+  return floorLayout.factories
+    .flatMap(({ rect }) => turretSpots(rect.w, rect.h).map((spot) => ({ ...spot, x: rect.x + spot.x, y: rect.y + spot.y })))
+    .filter((spot) => gatePoints.every((gate) => Math.hypot(spot.x - gate.x, spot.y - gate.y) >= GATE_CLEARANCE));
+}
+
+function drawWallBlock(g: Graphics, { left, top, width, height }: { left: number; top: number; width: number; height: number }): void {
+  g.rect(left + WALL_SHADOW_OFFSET_X, top + WALL_SHADOW_OFFSET_Y, width, height).fill({ color: shadowColour, alpha: WALL_SHADOW_OPACITY });
+  g.rect(left, top, width, height).fill(defenceColour.wall);
+  g.rect(left, top, width, Math.min(height, WALL_HIGHLIGHT_THICKNESS)).fill(defenceColour.wallLight);
+}
+
+/** A length of a wall, from one position along it to another. */
+function drawWallPiece(g: Graphics, { level, across }: Pick<Gate, "level" | "across">, { fromPosition, toPosition }: { fromPosition: number; toPosition: number }): void {
+  if (level) {
+    drawWallBlock(g, { left: fromPosition, top: across, width: toPosition - fromPosition, height: WALL_THICKNESS });
+  } else {
+    drawWallBlock(g, { left: across, top: fromPosition, width: WALL_THICKNESS, height: toPosition - fromPosition });
+  }
+}
+
+/** The two posts a gate slides between. */
+function drawGatePosts(g: Graphics, { level, along, across }: Gate): void {
+  for (const postPosition of [along - GATE_LENGTH / 2 - GATE_POST_LENGTH, along + GATE_LENGTH / 2]) {
+    inWall(g, level, { along: postPosition, across: across - GATE_POST_OVERHANG_WIDTH, length: GATE_POST_LENGTH, thickness: WALL_THICKNESS + 2 * GATE_POST_OVERHANG_WIDTH }).fill(defenceColour.post);
+  }
+}
+
+/** The joints between the segments of a north or south wall, clear of its gates. */
+function drawWallJoints(g: Graphics, { left, width, across, gatePositions }: { left: number; width: number; across: number; gatePositions: number[] }): void {
+  for (let x: number = left; x < left + width; x += TILE) {
+    if (gatePositions.every((centre) => Math.abs(x - centre) > GATE_LENGTH / 2 + GATE_POST_LENGTH)) {
+      g.rect(x, across, WALL_JOINT_THICKNESS, WALL_THICKNESS).fill({ color: WALL_JOINT_COLOUR, alpha: WALL_JOINT_OPACITY });
+    }
+  }
+}
+
+/** One side of a factory's wall, left open at its gates. */
+function drawWall(g: Graphics, { factoryLayout, wall, wallGateSpots }: { factoryLayout: FactoryLayout; wall: Side; wallGateSpots: GateSpot[] }): void {
+  const left: number = factoryLayout.rect.x * TILE;
+  const top: number = factoryLayout.rect.y * TILE;
+  const width: number = factoryLayout.rect.w * TILE;
+  const height: number = factoryLayout.rect.h * TILE;
+  const level: boolean = wall === Side.North || wall === Side.South;
+  const { across }: Gate = gateOf({ factoryLayout, wall, crossingPoint: factoryLayout.rect, trackIndex: 0 });
+  // The north and south walls cover the corners.
+  let fromPosition: number = level ? left - WALL_THICKNESS : top;
+  const gatePositions: number[] = wallGateSpots
+    .filter((spot) => spot.factoryLayout === factoryLayout && spot.wall === wall)
+    .map((spot) => gateOf(spot).along)
+    .sort((a, b) => a - b);
+  for (const centrePosition of gatePositions) {
+    drawWallPiece(g, { level, across }, { fromPosition, toPosition: centrePosition - GATE_LENGTH / 2 });
+    drawGatePosts(g, { level, along: centrePosition, across });
+    fromPosition = centrePosition + GATE_LENGTH / 2;
+  }
+  drawWallPiece(g, { level, across }, { fromPosition, toPosition: level ? left + width + WALL_THICKNESS : top + height });
+  if (level) {
+    drawWallJoints(g, { left, width, across, gatePositions });
+  }
+}
+
+function drawCorpse(ground: Graphics, biter: Biter): void {
+  const radius: number = BITER_RADIUS * biter.size;
+  const alpha: number = Math.min(1, biter.corpseSeconds / CORPSE_FADE_SECONDS) * CORPSE_OPACITY;
+  ground.circle(biter.x, biter.y, radius * BLOOD_POOL_RADIUS_SHARE).fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
+  ground
+    .circle(biter.x + radius * BLOOD_SPLASH_OFFSET_X_SHARE, biter.y - radius * BLOOD_SPLASH_OFFSET_Y_SHARE, radius * BLOOD_SPLASH_RADIUS_SHARE)
+    .fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
+  ground.circle(biter.x, biter.y, radius * CORPSE_RADIUS_SHARE).fill({ color: defenceColour.biterDark, alpha });
+}
+
+/** Three pairs of legs swinging in turn. */
+function drawLegs(air: Graphics, biter: Biter): void {
+  const radius: number = BITER_RADIUS * biter.size;
+  const cos: number = Math.cos(biter.headingAngle);
+  const sin: number = Math.sin(biter.headingAngle);
+  for (let legPairIndex: number = -1; legPairIndex <= 1; legPairIndex += 1) {
+    const swingDistance: number = Math.sin(biter.strideAngle + legPairIndex * LEG_PAIR_STRIDE_ANGLE) * radius * LEG_SWING_DISTANCE_SHARE;
+    const rootX: number = biter.x + cos * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
+    const rootY: number = biter.y + sin * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
+    air
+      .moveTo(rootX - sin * radius * LEG_REACH_SHARE + cos * swingDistance, rootY + cos * radius * LEG_REACH_SHARE + sin * swingDistance)
+      .lineTo(rootX, rootY)
+      .lineTo(rootX + sin * radius * LEG_REACH_SHARE - cos * swingDistance, rootY - cos * radius * LEG_REACH_SHARE - sin * swingDistance);
+  }
+  air.stroke({ width: LEG_THICKNESS * biter.size, color: defenceColour.biterDark });
+}
+
+/** The abdomen, the body and the head. */
+function drawBiterBody(air: Graphics, biter: Biter): void {
+  const radius: number = BITER_RADIUS * biter.size;
+  const cos: number = Math.cos(biter.headingAngle);
+  const sin: number = Math.sin(biter.headingAngle);
+  air.circle(biter.x - cos * radius * ABDOMEN_DISTANCE_SHARE, biter.y - sin * radius * ABDOMEN_DISTANCE_SHARE, radius * ABDOMEN_RADIUS_SHARE).fill(defenceColour.biterDark);
+  air.circle(biter.x, biter.y, radius * BODY_RADIUS_SHARE).fill(defenceColour.biter);
+  air.circle(biter.x + cos * radius * HEAD_DISTANCE_SHARE, biter.y + sin * radius * HEAD_DISTANCE_SHARE, radius * HEAD_RADIUS_SHARE).fill(defenceColour.biterLight);
+}
+
+function drawMandibles(air: Graphics, biter: Biter): void {
+  const radius: number = BITER_RADIUS * biter.size;
+  const cos: number = Math.cos(biter.headingAngle);
+  const sin: number = Math.sin(biter.headingAngle);
+  air
+    .moveTo(biter.x + cos * radius * MANDIBLE_ROOT_DISTANCE_SHARE - sin * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_ROOT_DISTANCE_SHARE + cos * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE)
+    .lineTo(biter.x + cos * radius * MANDIBLE_TIP_DISTANCE_SHARE - sin * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_TIP_DISTANCE_SHARE + cos * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE)
+    .moveTo(biter.x + cos * radius * MANDIBLE_ROOT_DISTANCE_SHARE + sin * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_ROOT_DISTANCE_SHARE - cos * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE)
+    .lineTo(biter.x + cos * radius * MANDIBLE_TIP_DISTANCE_SHARE + sin * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_TIP_DISTANCE_SHARE - cos * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE)
+    .stroke({ width: MANDIBLE_THICKNESS * biter.size, color: defenceColour.biterDark });
+}
+
+/** A corpse stains the ground; a living biter is over it. */
+function drawBiter({ ground, air }: { ground: Graphics; air: Graphics }, biter: Biter): void {
+  if (biter.dead) {
+    drawCorpse(ground, biter);
+    return;
+  }
+  drawLegs(air, biter);
+  drawBiterBody(air, biter);
+  drawMandibles(air, biter);
+}
+
+function drawTracer(air: Graphics, tracer: Tracer): void {
+  air.moveTo(tracer.fromX, tracer.fromY).lineTo(tracer.toX, tracer.toY).stroke({ width: TRACER_THICKNESS, color: defenceColour.tracer, alpha: TRACER_OPACITY });
+  air.circle(tracer.toX, tracer.toY, IMPACT_RADIUS).fill({ color: defenceColour.flash, alpha: IMPACT_OPACITY });
+}
+
+function drawMuzzleFlash(air: Graphics, turret: Turret): void {
+  air
+    .circle(turret.x + Math.cos(turret.gun.rotation) * FLASH_DISTANCE, turret.y + Math.sin(turret.gun.rotation) * FLASH_DISTANCE, FLASH_RADIUS)
+    .fill({ color: defenceColour.flash, alpha: FLASH_OPACITY });
+}
+
+/** Runs at its turret, weaving, until it is in reach of it. */
+function moveBiter(biter: Biter, elapsedSeconds: number): void {
+  const dx: number = biter.targetTurret.x - biter.x;
+  const dy: number = biter.targetTurret.y - biter.y;
+  const distance: number = Math.hypot(dx, dy);
+  biter.headingAngle = Math.atan2(dy, dx);
+  biter.strideAngle += elapsedSeconds * STRIDE_ANGLE_PER_SECOND;
+  if (distance > REACH_DISTANCE) {
+    const weaveAngle: number = Math.sin(biter.strideAngle * WEAVE_TO_STRIDE_RATIO) * WEAVE_ANGLE;
+    biter.x += Math.cos(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
+    biter.y += Math.sin(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
+  }
+}
+
+/** The nearest living biter within shooting distance of a turret; null when there is none. */
+function preyOf(turret: Turret, biters: Biter[]): Biter | null {
+  let preyBiter: Biter | null = null;
+  let nearestDistance: number = SHOOTING_DISTANCE;
+  for (const biter of biters) {
+    if (biter.dead) {
+      continue;
+    }
+    const distance: number = Math.hypot(biter.x - turret.x, biter.y - turret.y);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      preyBiter = biter;
+    }
+  }
+  return preyBiter;
+}
+
+/** Turns the gun towards a biter as fast as it goes; how far it still had to turn, in radians. */
+function turnGunTowards(turret: Turret, preyBiter: Biter, elapsedSeconds: number): number {
+  const aimAngle: number = Math.atan2(preyBiter.y - turret.y, preyBiter.x - turret.x);
+  const turnAngle: number = Math.atan2(Math.sin(aimAngle - turret.gun.rotation), Math.cos(aimAngle - turret.gun.rotation));
+  turret.gun.rotation += Math.max(-TURN_PER_SECOND * elapsedSeconds, Math.min(TURN_PER_SECOND * elapsedSeconds, turnAngle));
+  return turnAngle;
+}
+
+/** The tracer of a shot; the biter loses one shot's worth of health. */
+function shoot(turret: Turret, preyBiter: Biter): Tracer {
+  turret.cooldownSeconds = SHOT_SECONDS;
+  turret.flashSeconds = TRACER_SECONDS;
+  const tracer: Tracer = {
+    fromX: turret.x + Math.cos(turret.gun.rotation) * TRACER_START_DISTANCE,
+    fromY: turret.y + Math.sin(turret.gun.rotation) * TRACER_START_DISTANCE,
+    toX: preyBiter.x + (Math.random() - 0.5) * SHOT_SCATTER_WIDTH,
+    toY: preyBiter.y + (Math.random() - 0.5) * SHOT_SCATTER_WIDTH,
+    secondsLeft: TRACER_SECONDS,
+  };
+  preyBiter.health -= 1;
+  if (preyBiter.health <= 0) {
+    preyBiter.dead = true;
+  }
+  return tracer;
 }
 
 export class Defence extends Container {
@@ -255,6 +465,10 @@ export class Defence extends Container {
   /** Turrets follow the factories' rects and stay clear of the gates; the biters on their way are dropped when they change. */
   update(floorLayout: FloorLayout): void {
     this.drawWalls(floorLayout);
+    this.placeTurrets(floorLayout);
+  }
+
+  private placeTurrets(floorLayout: FloorLayout): void {
     const gatePoints: Point[] = gateSpots(floorLayout).map((spot) => spot.crossingPoint);
     const turretsFor: string = JSON.stringify([floorLayout.factories.map((factory) => factory.rect), gatePoints]);
     if (turretsFor === this.turretsFor) {
@@ -264,21 +478,18 @@ export class Defence extends Container {
     this.guns.removeChildren().forEach((gun) => gun.destroy());
     this.rest();
     const g: Graphics = this.bases.clear();
-    const spots: TurretSpot[] = floorLayout.factories
-      .flatMap(({ rect }) => turretSpots(rect.w, rect.h).map((spot) => ({ ...spot, x: rect.x + spot.x, y: rect.y + spot.y })))
-      .filter((spot) => gatePoints.every((gate) => Math.hypot(spot.x - gate.x, spot.y - gate.y) >= GATE_CLEARANCE));
-    this.turrets = spots.map((spot) => {
-      const x: number = spot.x * TILE;
-      const y: number = spot.y * TILE;
-      g.circle(x + TURRET_SHADOW_OFFSET_X, y + TURRET_SHADOW_OFFSET_Y, TURRET_RING_RADIUS).fill({ color: shadowColour, alpha: TURRET_SHADOW_OPACITY });
-      g.circle(x, y, TURRET_RING_RADIUS).fill(defenceColour.ring);
-      g.circle(x, y, TURRET_BASE_RADIUS).fill(defenceColour.base);
-      const gun: Graphics = drawGun();
-      gun.position.set(x, y);
-      gun.rotation = Math.atan2(spot.outY, spot.outX);
-      this.guns.addChild(gun);
-      return { x, y, outX: spot.outX, outY: spot.outY, gun, cooldownSeconds: 0, flashSeconds: 0 };
-    });
+    this.turrets = turretSpotsClearOfGates(floorLayout, gatePoints).map((spot) => this.mountTurret(g, spot));
+  }
+
+  private mountTurret(g: Graphics, { x: tileX, y: tileY, outX, outY }: TurretSpot): Turret {
+    const x: number = tileX * TILE;
+    const y: number = tileY * TILE;
+    drawTurretBase(g, { x, y });
+    const gun: Graphics = drawGun();
+    gun.position.set(x, y);
+    gun.rotation = Math.atan2(outY, outX);
+    this.guns.addChild(gun);
+    return { x, y, outX, outY, gun, cooldownSeconds: 0, flashSeconds: 0 };
   }
 
   /** The wall around each factory, left open at its gates. */
@@ -291,42 +502,9 @@ export class Defence extends Container {
     this.drawnFor = drawnFor;
     this.gates = wallGateSpots.map(gateOf);
     const g: Graphics = this.walls.clear();
-    const block = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }): void => {
-      g.rect(left + WALL_SHADOW_OFFSET_X, top + WALL_SHADOW_OFFSET_Y, width, height).fill({ color: shadowColour, alpha: WALL_SHADOW_OPACITY });
-      g.rect(left, top, width, height).fill(defenceColour.wall);
-      g.rect(left, top, width, Math.min(height, WALL_HIGHLIGHT_THICKNESS)).fill(defenceColour.wallLight);
-    };
-    for (const factory of floorLayout.factories) {
-      const left: number = factory.rect.x * TILE;
-      const top: number = factory.rect.y * TILE;
-      const width: number = factory.rect.w * TILE;
-      const height: number = factory.rect.h * TILE;
+    for (const factoryLayout of floorLayout.factories) {
       for (const wall of [Side.North, Side.South, Side.West, Side.East] as const) {
-        const level: boolean = wall === Side.North || wall === Side.South;
-        const { across }: Gate = gateOf({ factoryLayout: factory, wall, crossingPoint: factory.rect, trackIndex: 0 });
-        const piece = (fromPosition: number, toPosition: number): void =>
-          level
-            ? block({ left: fromPosition, top: across, width: toPosition - fromPosition, height: WALL_THICKNESS })
-            : block({ left: across, top: fromPosition, width: WALL_THICKNESS, height: toPosition - fromPosition });
-        // The north and south walls cover the corners.
-        let fromPosition: number = level ? left - WALL_THICKNESS : top;
-        const openings: number[] = wallGateSpots.filter((spot) => spot.factoryLayout === factory && spot.wall === wall).map((spot) => gateOf(spot).along);
-        for (const centrePosition of openings.sort((a, b) => a - b)) {
-          piece(fromPosition, centrePosition - GATE_LENGTH / 2);
-          for (const postPosition of [centrePosition - GATE_LENGTH / 2 - GATE_POST_LENGTH, centrePosition + GATE_LENGTH / 2]) {
-            inWall(g, level, { along: postPosition, across: across - GATE_POST_OVERHANG_WIDTH, length: GATE_POST_LENGTH, thickness: WALL_THICKNESS + 2 * GATE_POST_OVERHANG_WIDTH }).fill(defenceColour.post);
-          }
-          fromPosition = centrePosition + GATE_LENGTH / 2;
-        }
-        piece(fromPosition, level ? left + width + WALL_THICKNESS : top + height);
-        if (level) {
-          // The joints between the wall's segments.
-          for (let x: number = left; x < left + width; x += TILE) {
-            if (openings.every((centre) => Math.abs(x - centre) > GATE_LENGTH / 2 + GATE_POST_LENGTH)) {
-              g.rect(x, across, WALL_JOINT_THICKNESS, WALL_THICKNESS).fill({ color: WALL_JOINT_COLOUR, alpha: WALL_JOINT_OPACITY });
-            }
-          }
-        }
+        drawWall(g, { factoryLayout, wall, wallGateSpots });
       }
     }
     this.setGates([]);
@@ -387,6 +565,14 @@ export class Defence extends Container {
 
   advance(deltaMs: number): void {
     const elapsedSeconds: number = Math.min(deltaMs, LONGEST_FRAME_MILLISECONDS) / MILLISECONDS_PER_SECOND;
+    this.sendDueWave(elapsedSeconds);
+    this.moveBiters(elapsedSeconds);
+    this.fireTurrets(elapsedSeconds);
+    this.fadeTracers(elapsedSeconds);
+    this.draw();
+  }
+
+  private sendDueWave(elapsedSeconds: number): void {
     this.secondsToNextWave -= elapsedSeconds;
     if (this.secondsToNextWave <= 0) {
       this.secondsToNextWave = SHORTEST_WAVE_DELAY_SECONDS + Math.random() * RANDOM_WAVE_DELAY_SECONDS;
@@ -394,116 +580,54 @@ export class Defence extends Container {
         this.sendWave();
       }
     }
+  }
 
+  /** The living run on; the remains of the dead disappear after a while. */
+  private moveBiters(elapsedSeconds: number): void {
     for (const biter of this.biters) {
       if (biter.dead) {
         biter.corpseSeconds -= elapsedSeconds;
-        continue;
-      }
-      const dx: number = biter.targetTurret.x - biter.x;
-      const dy: number = biter.targetTurret.y - biter.y;
-      const distance: number = Math.hypot(dx, dy);
-      biter.headingAngle = Math.atan2(dy, dx);
-      biter.strideAngle += elapsedSeconds * STRIDE_ANGLE_PER_SECOND;
-      if (distance > REACH_DISTANCE) {
-        const weaveAngle: number = Math.sin(biter.strideAngle * WEAVE_TO_STRIDE_RATIO) * WEAVE_ANGLE;
-        biter.x += Math.cos(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
-        biter.y += Math.sin(biter.headingAngle + weaveAngle) * biter.speed * elapsedSeconds;
+      } else {
+        moveBiter(biter, elapsedSeconds);
       }
     }
     this.biters = this.biters.filter((biter) => !biter.dead || biter.corpseSeconds > 0);
+  }
 
+  private fireTurrets(elapsedSeconds: number): void {
     for (const turret of this.turrets) {
       turret.flashSeconds -= elapsedSeconds;
       turret.cooldownSeconds -= elapsedSeconds;
-      let preyBiter: Biter | null = null;
-      let nearestDistance: number = SHOOTING_DISTANCE;
-      for (const biter of this.biters) {
-        if (biter.dead) {
-          continue;
-        }
-        const distance: number = Math.hypot(biter.x - turret.x, biter.y - turret.y);
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          preyBiter = biter;
-        }
-      }
+      const preyBiter: Biter | null = preyOf(turret, this.biters);
       if (!preyBiter) {
         continue;
       }
-      const aimAngle: number = Math.atan2(preyBiter.y - turret.y, preyBiter.x - turret.x);
-      const turnAngle: number = Math.atan2(Math.sin(aimAngle - turret.gun.rotation), Math.cos(aimAngle - turret.gun.rotation));
-      turret.gun.rotation += Math.max(-TURN_PER_SECOND * elapsedSeconds, Math.min(TURN_PER_SECOND * elapsedSeconds, turnAngle));
+      const turnAngle: number = turnGunTowards(turret, preyBiter, elapsedSeconds);
       if (turret.cooldownSeconds <= 0 && Math.abs(turnAngle) < AIM_TOLERANCE_ANGLE) {
-        turret.cooldownSeconds = SHOT_SECONDS;
-        turret.flashSeconds = TRACER_SECONDS;
-        const muzzleDistance: number = 20;
-        this.tracers.push({
-          fromX: turret.x + Math.cos(turret.gun.rotation) * muzzleDistance,
-          fromY: turret.y + Math.sin(turret.gun.rotation) * muzzleDistance,
-          toX: preyBiter.x + (Math.random() - 0.5) * SHOT_SCATTER_WIDTH,
-          toY: preyBiter.y + (Math.random() - 0.5) * SHOT_SCATTER_WIDTH,
-          secondsLeft: TRACER_SECONDS,
-        });
-        preyBiter.health -= 1;
-        if (preyBiter.health <= 0) {
-          preyBiter.dead = true;
-        }
+        this.tracers.push(shoot(turret, preyBiter));
       }
     }
+  }
+
+  private fadeTracers(elapsedSeconds: number): void {
     for (const tracer of this.tracers) {
       tracer.secondsLeft -= elapsedSeconds;
     }
     this.tracers = this.tracers.filter((tracer) => tracer.secondsLeft > 0);
-    this.draw();
   }
 
   private draw(): void {
     const ground: Graphics = this.ground.clear();
     const air: Graphics = this.air.clear();
     for (const biter of this.biters) {
-      const radius: number = BITER_RADIUS * biter.size;
-      if (biter.dead) {
-        const alpha: number = Math.min(1, biter.corpseSeconds / CORPSE_FADE_SECONDS) * CORPSE_OPACITY;
-        ground.circle(biter.x, biter.y, radius * BLOOD_POOL_RADIUS_SHARE).fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
-        ground
-          .circle(biter.x + radius * BLOOD_SPLASH_OFFSET_X_SHARE, biter.y - radius * BLOOD_SPLASH_OFFSET_Y_SHARE, radius * BLOOD_SPLASH_RADIUS_SHARE)
-          .fill({ color: defenceColour.blood, alpha: alpha * BLOOD_OPACITY_SHARE });
-        ground.circle(biter.x, biter.y, radius * CORPSE_RADIUS_SHARE).fill({ color: defenceColour.biterDark, alpha });
-        continue;
-      }
-      const cos: number = Math.cos(biter.headingAngle);
-      const sin: number = Math.sin(biter.headingAngle);
-      // Three pairs of legs swinging in turn, then the abdomen, the body and the head with its two mandibles.
-      for (let legPairIndex: number = -1; legPairIndex <= 1; legPairIndex += 1) {
-        const swingDistance: number = Math.sin(biter.strideAngle + legPairIndex * LEG_PAIR_STRIDE_ANGLE) * radius * LEG_SWING_DISTANCE_SHARE;
-        const rootX: number = biter.x + cos * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
-        const rootY: number = biter.y + sin * legPairIndex * radius * LEG_PAIR_GAP_SHARE;
-        air
-          .moveTo(rootX - sin * radius * LEG_REACH_SHARE + cos * swingDistance, rootY + cos * radius * LEG_REACH_SHARE + sin * swingDistance)
-          .lineTo(rootX, rootY)
-          .lineTo(rootX + sin * radius * LEG_REACH_SHARE - cos * swingDistance, rootY - cos * radius * LEG_REACH_SHARE - sin * swingDistance);
-      }
-      air.stroke({ width: LEG_THICKNESS * biter.size, color: defenceColour.biterDark });
-      air.circle(biter.x - cos * radius * ABDOMEN_DISTANCE_SHARE, biter.y - sin * radius * ABDOMEN_DISTANCE_SHARE, radius * ABDOMEN_RADIUS_SHARE).fill(defenceColour.biterDark);
-      air.circle(biter.x, biter.y, radius * BODY_RADIUS_SHARE).fill(defenceColour.biter);
-      air.circle(biter.x + cos * radius * HEAD_DISTANCE_SHARE, biter.y + sin * radius * HEAD_DISTANCE_SHARE, radius * HEAD_RADIUS_SHARE).fill(defenceColour.biterLight);
-      air
-        .moveTo(biter.x + cos * radius * MANDIBLE_ROOT_DISTANCE_SHARE - sin * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_ROOT_DISTANCE_SHARE + cos * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE)
-        .lineTo(biter.x + cos * radius * MANDIBLE_TIP_DISTANCE_SHARE - sin * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_TIP_DISTANCE_SHARE + cos * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE)
-        .moveTo(biter.x + cos * radius * MANDIBLE_ROOT_DISTANCE_SHARE + sin * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_ROOT_DISTANCE_SHARE - cos * radius * MANDIBLE_ROOT_SIDE_OFFSET_SHARE)
-        .lineTo(biter.x + cos * radius * MANDIBLE_TIP_DISTANCE_SHARE + sin * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE, biter.y + sin * radius * MANDIBLE_TIP_DISTANCE_SHARE - cos * radius * MANDIBLE_TIP_SIDE_OFFSET_SHARE)
-        .stroke({ width: MANDIBLE_THICKNESS * biter.size, color: defenceColour.biterDark });
+      drawBiter({ ground, air }, biter);
     }
     for (const tracer of this.tracers) {
-      air.moveTo(tracer.fromX, tracer.fromY).lineTo(tracer.toX, tracer.toY).stroke({ width: TRACER_THICKNESS, color: defenceColour.tracer, alpha: TRACER_OPACITY });
-      air.circle(tracer.toX, tracer.toY, IMPACT_RADIUS).fill({ color: defenceColour.flash, alpha: IMPACT_OPACITY });
+      drawTracer(air, tracer);
     }
     for (const turret of this.turrets) {
       if (turret.flashSeconds > 0) {
-        air
-          .circle(turret.x + Math.cos(turret.gun.rotation) * FLASH_DISTANCE, turret.y + Math.sin(turret.gun.rotation) * FLASH_DISTANCE, FLASH_RADIUS)
-          .fill({ color: defenceColour.flash, alpha: FLASH_OPACITY });
+        drawMuzzleFlash(air, turret);
       }
     }
   }
