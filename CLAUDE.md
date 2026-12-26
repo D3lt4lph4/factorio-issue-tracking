@@ -127,7 +127,7 @@ issue-factory/
       │  ├─ list/        PartList.vue (an ordered list whose parts are added, moved, removed), PartControls.vue, movedPart.ts, identityOf.ts
       │  ├─ factory/     FactoryEditor.vue, factoryLines.ts (which lines stand in it, which in none), factoryOfColumns (whether a line stands in one), renamedFactory, newFactory (a free name and zone)
       │  ├─ line/        LineList, LineEditor (a line closed or opened), LineFields (all its fields) and its parts LineShippingFields, LineRestrictionFields, LineDestinationFields, StorageEditor, StepFields, StepRequirementsField, NamedLabelFields (an exit or a parked tank);
-      │  │               LineOrder.vue (the order of the lines of all factories), openedLineKeys, newLine, renamedLine, withChangedLines, lineRestriction, lineShipping (the vehicle and the group a line can have, and why not), lineDestination, toggledRequirement, shownLineName
+      │  │               openedLineKeys, newLine, renamedLine, withChangedLines, lineRestriction, lineShipping (the vehicle and the group a line can have, and why not), lineDestination, toggledRequirement, shownLineName
       │  └─ client/ (ClientList.vue, renamedClient, shownClientName), check/ (CheckList.vue), gitlab/ (GitlabScopeFields.vue), feature/ (FeatureSourceFields.vue), ore/ (OreField.vue)
       ├─ client/         ClientFilter.vue, selectedClient.ts, clientOption.ts (the client choice as the value of the select, and back)
       ├─ floor/          [phase 4, 5] FactoryFloor.vue (mounts the scene, passes layout, travel plan, selection of a station or storage, and dimming), FloorLegend.vue, openSummary.ts (the sentence counting the open work items),
