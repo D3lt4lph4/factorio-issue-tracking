@@ -1,6 +1,6 @@
 {
  "width": 9,
- "height": 28.5,
+ "height": 29,
  "lineNames": [
   {
    "lineKey": "urgent-down",
@@ -19,7 +19,7 @@
     "x": 3,
     "y": 7.25,
     "w": 1,
-    "h": 2
+    "h": 2.5
    },
    "flow": "south",
    "state": "stopped",
@@ -30,7 +30,7 @@
    "lineKey": "urgent-down",
    "rect": {
     "x": 3,
-    "y": 12.25,
+    "y": 12.75,
     "w": 1,
     "h": 2
    },
@@ -43,7 +43,7 @@
    "lineKey": "urgent-down",
    "rect": {
     "x": 3,
-    "y": 17.25,
+    "y": 17.75,
     "w": 1,
     "h": 5
    },
@@ -161,18 +161,18 @@
    },
    "rect": {
     "x": 2,
-    "y": 9.25,
+    "y": 9.75,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
      "x": 3.5,
-     "y": 10.875
+     "y": 11.375
     },
     {
      "x": 3.5,
-     "y": 11.625
+     "y": 12.125
     }
    ]
   },
@@ -214,14 +214,14 @@
    },
    "rect": {
     "x": 2,
-    "y": 14.25,
+    "y": 14.75,
     "w": 3,
     "h": 3
    },
    "slots": [
     {
      "x": 3.5,
-     "y": 16.25
+     "y": 16.75
     }
    ]
   }
@@ -249,7 +249,7 @@
    "stepLabel": "urgent-down::0",
    "centre": {
     "x": 3.28,
-    "y": 8.75
+    "y": 9.25
    },
    "on": "belt"
   },
@@ -275,7 +275,7 @@
    "stepLabel": "urgent-down::0",
    "centre": {
     "x": 3.72,
-    "y": 8.75
+    "y": 9.25
    },
    "on": "belt"
   },
@@ -301,7 +301,7 @@
    "stepLabel": "urgent-down::0",
    "centre": {
     "x": 3.5,
-    "y": 8.25
+    "y": 8.75
    },
    "on": "belt"
   },
@@ -327,7 +327,7 @@
    "stepLabel": "urgent-down::0",
    "centre": {
     "x": 3.5,
-    "y": 10.875
+    "y": 11.375
    },
    "on": "station"
   },
@@ -353,7 +353,7 @@
    "stepLabel": "urgent-down::0",
    "centre": {
     "x": 3.5,
-    "y": 11.625
+    "y": 12.125
    },
    "on": "station"
   },
@@ -379,7 +379,7 @@
    "stepLabel": "urgent-down::1",
    "centre": {
     "x": 3.5,
-    "y": 16.25
+    "y": 16.75
    },
    "on": "station"
   }
@@ -390,7 +390,7 @@
    "lineKey": "urgent-down",
    "rect": {
     "x": 4.5,
-    "y": 18.25,
+    "y": 18.75,
     "w": 1,
     "h": 1
    },
@@ -404,7 +404,7 @@
    "lineKey": "urgent-down",
    "rect": {
     "x": 2,
-    "y": 22.25,
+    "y": 22.75,
     "w": 3,
     "h": 3
    },
@@ -441,7 +441,7 @@
    "right": 7.5,
    "byEmail": false,
    "top": 4.25,
-   "bottom": 25.25,
+   "bottom": 25.75,
    "flow": "down"
   }
  ],
@@ -560,7 +560,7 @@
     "x": 0,
     "y": 0,
     "w": 9,
-    "h": 28.5
+    "h": 29
    },
    "lineKeys": [
     "urgent-down"
@@ -573,6 +573,6 @@
   "x": 0,
   "y": 0,
   "w": 9,
-  "h": 28.5
+  "h": 29
  }
 }

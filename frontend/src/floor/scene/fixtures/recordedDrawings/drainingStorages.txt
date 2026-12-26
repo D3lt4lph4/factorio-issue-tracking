@@ -33,7 +33,7 @@
 0/0/3/31/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 14 0 tile scale 1 1
 0/0/3/33/0 _TilingSprite
-  texture painted 0 size 440 40 tiles from 14 0 tile scale 1 1
+  texture painted 0 size 420 40 tiles from 14 0 tile scale 1 1
 0/0/3/35/0 _TilingSprite
   texture painted 0 size 280 40 tiles from 14 0 tile scale 1 1
 0/0/3/36/0 _TilingSprite

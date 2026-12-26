@@ -436,10 +436,10 @@
   fill #b8862e alpha 1: moveTo 0 0, rect 2880 1482 52 10
   fill #6e4f18 alpha 1: moveTo 0 0, rect 2877 1482 3 10
   fill #6e4f18 alpha 1: moveTo 0 0, rect 2880 1482 3 10
-  fill #b8862e alpha 1: moveTo 0 0, rect 7282 5168 10 14.857143
-  fill #b8862e alpha 1: moveTo 0 0, rect 7282 5257.142857 10 14.857143
-  fill #6e4f18 alpha 1: moveTo 0 0, rect 7282 5179.857143 10 3
-  fill #6e4f18 alpha 1: moveTo 0 0, rect 7282 5257.142857 10 3
+  fill #b8862e alpha 1: moveTo 0 0, rect 7342 5168 10 37.142857
+  fill #b8862e alpha 1: moveTo 0 0, rect 7342 5234.857143 10 37.142857
+  fill #6e4f18 alpha 1: moveTo 0 0, rect 7342 5202.142857 10 3
+  fill #6e4f18 alpha 1: moveTo 0 0, rect 7342 5234.857143 10 3
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 228 10 52
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 280 10 52
   fill #6e4f18 alpha 1: moveTo 0 0, rect 5748 277 10 3
@@ -483,7 +483,7 @@
 0/0/3/31/0 _TilingSprite
   texture painted 0 size 80 40 tiles from 20 0 tile scale 1 1
 0/0/3/33/0 _TilingSprite
-  texture painted 0 size 440 40 tiles from 20 0 tile scale 1 1
+  texture painted 0 size 420 40 tiles from 20 0 tile scale 1 1
 0/0/3/35/0 _TilingSprite
   texture painted 0 size 280 40 tiles from 20 0 tile scale 1 1
 0/0/3/36/0 _TilingSprite

@@ -14,7 +14,7 @@ import { recordedFloors } from "./fixtures/recordedFloors";
 import { stressSnapshot } from "./fixtures/stressSnapshot";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
 import type { ChestLayout } from "./line/lineLayout";
-import { CORRIDOR_BASE_WIDTH, EXIT_NAME_ROOM_HEIGHT, EXIT_NAME_WIDTH, PLATFORM_NAME_ROOM_HEIGHT, RAIL_WIDTH, STATION_TEXT_ROOM_HEIGHT, TRACK_PITCH } from "./floorMeasures";
+import { CORRIDOR_BASE_WIDTH, EXIT_NAME_ROOM_HEIGHT, EXIT_NAME_WIDTH, PLATFORM_NAME_ROOM_HEIGHT, RAIL_WIDTH, STATION_NAME_ROOM_HEIGHT, TRACK_PITCH } from "./floorMeasures";
 import { groundOf } from "./fixtures/trackSides";
 import type { TrackLayout } from "./track/trackLayout";
 import { sidesOf } from "./track/trackSide";
@@ -1097,7 +1097,7 @@ describe("layoutFloor", () => {
       for (const { chestLayout, nameRoomRect } of chestsWithNameRoom) {
         const stationRect = lastStationRectOf(chestLayout.lineKey);
         const distanceToStation = columnFlow === "down" ? chestLayout.rect.y - bottom(stationRect) : stationRect.y - bottom(nameRoomRect);
-        expect(distanceToStation, chestLayout.exitLabel).toBeGreaterThanOrEqual(STATION_TEXT_ROOM_HEIGHT);
+        expect(distanceToStation, chestLayout.exitLabel).toBeGreaterThanOrEqual(STATION_NAME_ROOM_HEIGHT);
       }
     });
 

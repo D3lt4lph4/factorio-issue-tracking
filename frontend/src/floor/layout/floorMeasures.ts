@@ -70,8 +70,10 @@ export const EXIT_NAME_ROOM_HEIGHT = 1.5;
 export const GAP_BETWEEN_EXITS_OF_COLUMN = 0.5;
 /** On a column: the height given to each exit chest and its name, and the gap to the next. */
 export const EXIT_SLOT_LENGTH_ON_COLUMN = EXIT_CHEST_SIZE + EXIT_NAME_ROOM_HEIGHT + GAP_BETWEEN_EXITS_OF_COLUMN;
-/** Between the last station of a column and its exit chests or, without exits, the room for the name of its platform or silo: the name of the station is written above it, the requirements its work items lack below. */
-export const STATION_TEXT_ROOM_HEIGHT = 1;
+/** On a column: above each station, beside the belt, for its name. The last station keeps the same gap to the exit chests, or to the room for the name of the platform or silo, whichever way the column flows. */
+export const STATION_NAME_ROOM_HEIGHT = 1;
+/** On a column: right of each machine, for the warning about its work items. The end of the warning reaches into the gap beside the column. */
+export const STATION_WARNING_ROOM_WIDTH = 1.5;
 /** Beside the end of the last belt of a column: the name of its platform or silo is written there. */
 export const PLATFORM_NAME_ROOM_HEIGHT = 1;
 

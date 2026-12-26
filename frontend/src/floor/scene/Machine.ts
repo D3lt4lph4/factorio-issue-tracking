@@ -1,22 +1,24 @@
 // A station drawn as a machine: its body (MachineBody), status light and state word, the rotor that turns while it works, the beacon of a bottleneck,
-// the output gate of a blocked station, the step name above and, when items lack a requirement, how many below. Starved machines are dimmed and still;
+// the output gate of a blocked station, the step name above and, when items lack a requirement, how many: below it on a row, right of it on a column. Starved machines are dimmed and still;
 // idle ones (empty while their storage holds work) are still but not dimmed.
 import { Container, Graphics, type Text } from "pixi.js";
 import type { StationState } from "../../api/generated/StationState";
 import { lackingWords } from "../../station/stationExplanation";
 import { MACHINE_HEADER_HEIGHT } from "../layout/floorMeasures";
 import type { Point, Size } from "../layout/geometry";
-import type { StationLayout } from "../layout/line/lineLayout";
+import type { ColumnLayout, StationLayout } from "../layout/line/lineLayout";
 import { Beacon } from "./Beacon";
 import { CENTRE_ANCHOR_SHARE } from "./centreAnchor";
 import { floorText } from "./floorText";
 import { stateColour, textColour, TILE } from "./floorPalette";
 import { drawMachineBody, silhouetteIndexOf } from "./MachineBody";
 import { MachineRotor } from "./MachineRotor";
+import { writeNameBesideBelt } from "./nameBesideBelt";
 import { nameText } from "./nameText";
 import { outlineBox } from "./outlines";
 import { OutputGate } from "./OutputGate";
 import { StatusLight } from "./StatusLight";
+import { writeBesideColumnPart } from "./textBesideColumnPart";
 
 const STATE_WORD: Record<StationState, string> = {
   running: "RUNNING",
@@ -48,19 +50,23 @@ const BEACON_OFFSET_FROM_RIGHT = 42;
 const BEACON_OFFSET_Y = -4;
 const GATE_GAP = 2;
 
-/** Of the texts above and below the body. */
+/** Of the texts above and below the body, on a row. */
 const CAPTION_LEFT = 1;
 
 /** Where the step name's baseline sits above the body, leaving room for what stands on the roof. */
 const NAME_GAP_ABOVE = 22;
 /** From the baseline of the step name down to the bottom of its text box. */
 const NAME_DESCENT_HEIGHT = 2;
+const NAME_BOTTOM_Y = -NAME_GAP_ABOVE + NAME_DESCENT_HEIGHT;
 
 const LACKING_FONT_SIZE = 12;
 /** Until the first update sets it from the width of the body. */
 const LACKING_INITIAL_WRAP_WIDTH_IN_TILES = 4;
 const LACKING_WRAP_OVERHANG_WIDTH = 8;
 const LACKING_GAP_BELOW_BODY = 6;
+/** On a column. The output gate of a blocked station stands between the body and the text. */
+const LACKING_GAP_BESIDE_BODY = 12;
+const LACKING_TOP_BESIDE_BODY = 4;
 
 const OUTLINE_CORNER_RADIUS = 9;
 
@@ -102,7 +108,7 @@ export class Machine extends Container {
   private stationState: StationState = "starved";
   layout!: StationLayout;
 
-  constructor(stationLayout: StationLayout) {
+  constructor(stationLayout: StationLayout, columnLayout: ColumnLayout | null) {
     super();
     this.stateWord = floorText({ size: STATE_WORD_FONT_SIZE, colour: textColour.strong, weight: "700", letterSpacing: STATE_WORD_LETTER_SPACING_WIDTH });
     this.stateWord.anchor.set(0, CENTRE_ANCHOR_SHARE);
@@ -111,12 +117,13 @@ export class Machine extends Container {
     this.outline.visible = false;
     this.hoverOutline.visible = false;
     this.addChild(this.body, this.edge, this.machineRotor, this.beacon, this.outputGate, this.statusLight, this.stateWord, this.nameText, this.lacking, this.hoverOutline, this.outline);
-    this.update(stationLayout);
+    this.update(stationLayout, columnLayout);
   }
 
-  update(stationLayout: StationLayout): void {
+  /** `columnLayout` is that of the line of the station; null when the line is a row. */
+  update(stationLayout: StationLayout, columnLayout: ColumnLayout | null): void {
     this.layout = stationLayout;
-    const { rect, station, step, slots, lineIndex } = stationLayout;
+    const { rect, station, slots, lineIndex } = stationLayout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     const stationState = station.station_state;
@@ -152,16 +159,42 @@ export class Machine extends Container {
     this.outputGate.visible = stationState === "blocked";
     this.outputGate.position.set(width + GATE_GAP, height / 2);
 
-    this.nameText.text = step.name;
-    this.nameText.position.set(CAPTION_LEFT, -NAME_GAP_ABOVE + NAME_DESCENT_HEIGHT);
     this.lacking.visible = station.work_item_count_lacking_requirement > 0;
-    if (this.lacking.visible) {
-      this.lacking.text = `⚠ ${station.work_item_count_lacking_requirement} ${lackingWords(step)}`;
-      this.lacking.style.wordWrapWidth = width + LACKING_WRAP_OVERHANG_WIDTH;
-      this.lacking.position.set(CAPTION_LEFT, height + LACKING_GAP_BELOW_BODY);
+    if (columnLayout === null) {
+      this.writeTextsOnRow();
+    } else {
+      this.writeTextsOnColumn(columnLayout);
     }
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
+  }
+
+  private writeTextsOnRow(): void {
+    const { rect, step } = this.layout;
+    this.nameText.text = step.name;
+    this.nameText.scale.set(1);
+    this.nameText.position.set(CAPTION_LEFT, NAME_BOTTOM_Y);
+    if (this.lacking.visible) {
+      this.lacking.text = this.lackingSentence();
+      this.lacking.scale.set(1);
+      this.lacking.style.wordWrapWidth = rect.w * TILE + LACKING_WRAP_OVERHANG_WIDTH;
+      this.lacking.position.set(CAPTION_LEFT, rect.h * TILE + LACKING_GAP_BELOW_BODY);
+    }
+  }
+
+  /** Clear of the belts, which touch the machine above and below. */
+  private writeTextsOnColumn(columnLayout: ColumnLayout): void {
+    const { rect, step } = this.layout;
+    writeNameBesideBelt({ nameText: this.nameText, name: step.name, partRect: rect, columnLayout, nameBottomY: NAME_BOTTOM_Y });
+    if (this.lacking.visible) {
+      writeBesideColumnPart({ text: this.lacking, words: this.lackingSentence(), roomHeight: rect.h * TILE - 2 * LACKING_TOP_BESIDE_BODY });
+      this.lacking.position.set(rect.w * TILE + LACKING_GAP_BESIDE_BODY, LACKING_TOP_BESIDE_BODY);
+    }
+  }
+
+  private lackingSentence(): string {
+    const { station, step } = this.layout;
+    return `⚠ ${station.work_item_count_lacking_requirement} ${lackingWords(step)}`;
   }
 
   setSelected(selected: boolean): void {

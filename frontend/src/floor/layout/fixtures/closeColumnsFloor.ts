@@ -1,5 +1,5 @@
 // Two factories of columns, one flowing down and one flowing up, their columns as narrow and as close as columns stand, with long names but for one: a platform
-// at the end of one group, a rocket silo at the end of the other, and a platform beside the wall. No column has exits, so nothing keeps a last belt long.
+// at the end of one group, a rocket silo and a wide machine at the end of the other, and a platform beside the wall. No column has exits, so nothing keeps a last belt long.
 import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine } from "./madeUpFloor";
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
@@ -11,7 +11,7 @@ function closeColumnsFlowing(columnFlow: "down" | "up"): MadeUpLine[] {
     { ...narrowColumn, key: keyOf("orders"), group: "Daily work", shipsBy: "rocket" },
     { ...narrowColumn, key: keyOf("claims"), group: "Daily work" },
     { ...narrowColumn, key: keyOf("audits"), group: "Reviews", shipsBy: "rocket" },
-    { ...narrowColumn, key: keyOf("refunds"), group: "Reviews", shipsBy: "rocket" },
+    { ...narrowColumn, key: keyOf("refunds"), group: "Reviews", shipsBy: "rocket", steps: [{ places: 12, workItemCount: 1 }] },
     { ...narrowColumn, key: keyOf("returns") },
   ];
 }

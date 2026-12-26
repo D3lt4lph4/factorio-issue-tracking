@@ -24,12 +24,15 @@ export function siloHeadline(silo: Silo, releasedWorkItemCount: number): string 
   return silo.loading_rocket ? `${rocketName(silo.loading_rocket)}: ${silo.loading_rocket.work_item_count} loaded` : `${releasedWorkItemCount} released`;
 }
 
+/** What the last launches call a rocket: the iteration's title or, when it has none, "Launched 21 Nov"; `verb` is what a train does instead ("Departed"). */
+export function launchName(rocket: Rocket, verb: string): string {
+  return rocket.title !== "" ? rocket.title : `${verb} ${dayAndMonth(rocket.due_date)}`;
+}
+
 /**
  * One line per launched rocket, in the order of the silo (the most recent first): "Launched 21 Nov: 141";
  * `verb` is what a train does instead ("Departed").
  */
 export function launchLines(silo: Silo, verb = "Launched"): string[] {
-  return silo.launched_rockets.map((rocket) =>
-    rocket.title !== "" ? `${rocket.title}: ${rocket.work_item_count}` : `${verb} ${dayAndMonth(rocket.due_date)}: ${rocket.work_item_count}`,
-  );
+  return silo.launched_rockets.map((rocket) => `${launchName(rocket, verb)}: ${rocket.work_item_count}`);
 }

@@ -3,14 +3,14 @@
 // the current iteration's train carries in large figures and its name below, the line's end state beside
 // the end of its belt and its last departure beside the platform.
 import { Container, Graphics, type Text } from "pixi.js";
-import { launchLines, rocketName } from "../../silo/rocketWords";
+import { rocketName } from "../../silo/rocketWords";
 import type { ColumnLayout, SiloLayout } from "../layout/line/lineLayout";
 import { castTallShadow } from "./castShadow";
 import { railColour, TILE } from "./floorPalette";
 import { nameText } from "./nameText";
 import { outlineBox } from "./outlines";
 import { shrinkToWidth } from "./shrinkToWidth";
-import { lastLaunchText, placeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
+import { lastLaunchText, writeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 const SLAB_CORNER_RADIUS = 6;
 
@@ -70,7 +70,7 @@ export class TrainPlatform extends Container {
 
   update(siloLayout: SiloLayout, columnLayout: ColumnLayout): void {
     this.layout = siloLayout;
-    const { rect, silo } = siloLayout;
+    const { rect } = siloLayout;
     const width = rect.w * TILE;
     const height = rect.h * TILE;
     this.position.set(rect.x * TILE, rect.y * TILE);
@@ -98,8 +98,7 @@ export class TrainPlatform extends Container {
     this.captionText.position.set(textX, countY + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - WIDTH_BESIDE_CAPTION;
-    this.departureText.text = launchLines(silo, "Departed")[0] ?? "";
-    placeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.departureText, siloLayout, columnLayout });
+    writeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.departureText, siloLayout, columnLayout });
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();

@@ -4,8 +4,8 @@
 0/0/4/58/0 Text scale 0.604734 0.604734
   text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON FROM…" resolution 3
   style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/4/59/0 Text scale 0.617322 0.617322
-  text "A NAME MUCH WIDER THAN THE P…" resolution 3
+0/0/4/59/0 Text scale 0.625556 0.625556
+  text "A NAME MUCH WIDER THAN THE PART OF…" resolution 3
   style size 22 weight 700 fill #eef1f5 align left letter spacing 1.833333 line height 26 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/60/0 Text
   text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR IT IS WRITTEN ON MAIN" resolution 3
@@ -76,72 +76,72 @@
 0/0/5/9/8 Text at 1 126
   text "⚠ 2 lack a reviewer" resolution 3
   style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/10/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+0/0/5/10/7 Text at 86 -20 scale 0.625 0.625 anchor 0 1
+  text "A name much wi…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/10/8 Text at 1 126
+0/0/5/10/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/11/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/11/7 Text at 86 -20 scale 0.61553 0.61553 anchor 0 1
+  text "A name much wider tha…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/11/8 Text at 1 126
+0/0/5/11/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/12/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/12/7 Text at 86 -20 scale 0.61553 0.61553 anchor 0 1
+  text "A name much wider tha…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/12/8 Text at 1 126
+0/0/5/12/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/13/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/13/7 Text at 86 -20 scale 0.61553 0.61553 anchor 0 1
+  text "A name much wider tha…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/13/8 Text at 1 126
+0/0/5/13/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/14/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/14/7 Text at 86 -20 scale 0.625 0.625 anchor 0 1
+  text "A name much wi…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/14/8 Text at 1 126
+0/0/5/14/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/15/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/15/7 Text at 86 -20 scale 0.61553 0.61553 anchor 0 1
+  text "A name much wider tha…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/15/8 Text at 1 126
+0/0/5/15/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/16/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/16/7 Text at 86 -20 scale 0.61553 0.61553 anchor 0 1
+  text "A name much wider tha…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/16/8 Text at 1 126
+0/0/5/16/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/17/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/17/7 Text at 106 -20 scale 0.61553 0.61553 anchor 0 1
+  text "A name much wider tha…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/17/8 Text at 1 126
+0/0/5/17/8 Text at 172 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 168 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/18/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/18/7 Text at 86 -20 scale 0.625 0.625 anchor 0 1
+  text "A name much wi…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/18/8 Text at 1 126
+0/0/5/18/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/19/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/19/7 Text at 86 -20 scale 0.625 0.625 anchor 0 1
+  text "A name much wi…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/19/8 Text at 1 126
+0/0/5/19/8 Text at 132 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 128 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/20/7 Text at 1 -20 anchor 0 1
-  text "A name much wider than the part of the floor it is written on" resolution 3
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+0/0/5/20/7 Text at 146 -20 scale 0.600962 0.600962 anchor 0 1
+  text "A name much wider than th…" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/20/8 Text at 1 126
+0/0/5/20/8 Text at 252 4
   text "⚠ 2 lack a reviewer" resolution 3
-  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 248 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+  style size 12 weight 600 fill #ffb35c align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/6/0/0 Sprite anchor 0.5 0.5
   texture painted 4
 0/0/6/0/1 Sprite at 6.6 -6.6 anchor 0.5 0.5
@@ -526,8 +526,8 @@
 0/0/8/13/0 Text scale 0.613757 0.613757
   text "A NAME MUCH WIDER THAN THE PART OF T…" resolution 3
   style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/8/14/0 Text scale 0.613757 0.613757
-  text "A NAME MUCH WIDER THAN THE PART OF T…" resolution 3
+0/0/8/14/0 Text scale 0.6077 0.6077
+  text "A NAME MUCH WIDER THAN THE PART OF THE FLOOR I…" resolution 3
   style size 15 weight 700 fill #a3acb8 align left letter spacing 1.25 line height 18 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/10/0/1 Text at 64 10 scale 0.103825 0.103825 anchor 0.5 0
   text "A name much wider than the part of the floor it is written on" resolution 3
@@ -634,6 +634,6 @@
 0/0/10/34/0 Text scale 0.633015 0.633015
   text "A NAME MUCH WIDER…" resolution 3
   style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/10/35/0 Text scale 0.633015 0.633015
-  text "A NAME MUCH WIDER…" resolution 3
+0/0/10/35/0 Text scale 0.622601 0.622601
+  text "A NAME MUCH WIDER THAN…" resolution 3
   style size 30 weight 700 fill #eef1f5 align left letter spacing 2.5 line height 36 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"

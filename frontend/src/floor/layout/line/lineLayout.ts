@@ -9,6 +9,7 @@ import type { Step } from "../../../api/generated/Step";
 import type { StorageFloor } from "../../../api/generated/StorageFloor";
 import type { StrayWorkItem } from "../../../api/generated/StrayWorkItem";
 import {
+  BELT_MIN_LENGTH,
   BELT_WIDTH,
   EXIT_CHEST_SIZE,
   EXIT_NAME_ROOM_HEIGHT,
@@ -29,7 +30,8 @@ import {
   SMALL_SILO_SIZE,
   SPILL_HEIGHT,
   SPILL_WIDTH,
-  STATION_TEXT_ROOM_HEIGHT,
+  STATION_NAME_ROOM_HEIGHT,
+  STATION_WARNING_ROOM_WIDTH,
   TANK_HEIGHT,
   TANK_WIDTH,
 } from "../floorMeasures";
@@ -242,12 +244,13 @@ export function rowLength(lineWithFloor: LineWithFloor): number {
 
 /**
  * How far the parts of a line flowing south or north reach left and right of its centre line. Its spilled items lie right of its
- * first belt, its exit chests and their names right of its last belt, its parked tanks right of its storage or, without a storage,
- * left of its first belt.
+ * first belt, the warnings of its stations right of their machines, its exit chests and their names right of its last belt, its
+ * parked tanks right of its storage or, without a storage, left of its first belt.
  */
 export function columnReach(lineWithFloor: LineWithFloor): { left: number; right: number } {
   const { line } = lineWithFloor;
-  const halfWidthOfWidestPart = Math.max(TANK_WIDTH, SILO_SIZE, ...line.steps.map((step) => machineWidth(step.places))) / 2;
+  const halfWidthOfWidestMachine = Math.max(...line.steps.map((step) => machineWidth(step.places))) / 2;
+  const halfWidthOfWidestPart = Math.max(TANK_WIDTH / 2, SILO_SIZE / 2, halfWidthOfWidestMachine);
   const hasParkedTanks = filledParkedTanks(lineWithFloor).length > 0;
   const parkedTankWidthWithPipe = PARKED_PIPE_LENGTH + PARKED_WIDTH;
 
@@ -259,6 +262,7 @@ export function columnReach(lineWithFloor: LineWithFloor): { left: number; right
   if (hasParkedTanks && !line.storage) {
     parkedTanksReachLeft = BELT_WIDTH / 2 + parkedTankWidthWithPipe;
   }
+  const stationWarningsReachRight = halfWidthOfWidestMachine + STATION_WARNING_ROOM_WIDTH;
   const spilledWorkItemsReachRight = BELT_WIDTH / 2 + GAP_BESIDE_BELT + SPILL_WIDTH;
   let exitNamesReachRight = 0;
   if (line.exits.length > 0) {
@@ -267,7 +271,7 @@ export function columnReach(lineWithFloor: LineWithFloor): { left: number; right
 
   return {
     left: Math.max(halfWidthOfWidestPart, parkedTanksReachLeft),
-    right: Math.max(halfWidthOfWidestPart, spilledWorkItemsReachRight, exitNamesReachRight, parkedTanksReachRight),
+    right: Math.max(halfWidthOfWidestPart, stationWarningsReachRight, spilledWorkItemsReachRight, exitNamesReachRight, parkedTanksReachRight),
   };
 }
 
@@ -387,13 +391,24 @@ interface StepOnAxis extends StepWithFloor {
   machineSize: Size;
 }
 
+/** On a column flowing down, the spilled items and the name of the first station, written above its machine, share the room beside the first belt. */
+function shortestFirstBeltLength({ spilledStrayWorkItems }: LineWithFloor, flow: Flow): number {
+  if (flow === "south" && spilledStrayWorkItems.length > 0) {
+    return SPILL_HEIGHT + STATION_NAME_ROOM_HEIGHT;
+  }
+  return BELT_MIN_LENGTH;
+}
+
 /** For each step a belt then its machine, one after the other from the first belt of the line. */
 function placeSteps(lineWithFloor: LineWithFloor, flow: Flow): StepOnAxis[] {
   const stepsOnAxis: StepOnAxis[] = [];
   let beltDistance = distanceOfFirstBelt(lineWithFloor, flow);
-  for (const { step, stationFloor } of lineWithFloor.stepsWithFloor) {
+  for (const [stepIndex, { step, stationFloor }] of lineWithFloor.stepsWithFloor.entries()) {
     const waitingFloorWorkItems = stationFloor.floor_work_items.filter((floorWorkItem) => floorWorkItem.work_item_place === "waiting");
-    const lengthOfBelt = beltLength(waitingFloorWorkItems.length);
+    let lengthOfBelt = beltLength(waitingFloorWorkItems.length);
+    if (stepIndex === 0) {
+      lengthOfBelt = Math.max(lengthOfBelt, shortestFirstBeltLength(lineWithFloor, flow));
+    }
     const machineDistance = beltDistance + lengthOfBelt;
     const machineSize = { width: machineWidth(step.places), height: MACHINE_HEIGHT };
     stepsOnAxis.push({ step, stationFloor, waitingFloorWorkItems, beltDistance, beltLength: lengthOfBelt, machineDistance, machineSize });
@@ -409,12 +424,12 @@ function distanceOfLastBelt(lineWithFloor: LineWithFloor, flow: Flow): number {
 }
 
 /**
- * The last belt runs along the exit chests and what stands before or after them: the texts of the last station and the name of the
+ * The last belt runs along the exit chests and what stands before or after them: the name of the last station and that of the
  * platform or silo on a column, the small silo of a line that feeds another on a row.
  */
 function shortestLastBeltLength(line: Line, flow: Flow): number {
   if (flow !== "east") {
-    return STATION_TEXT_ROOM_HEIGHT + line.exits.length * EXIT_SLOT_LENGTH_ON_COLUMN + PLATFORM_NAME_ROOM_HEIGHT;
+    return STATION_NAME_ROOM_HEIGHT + line.exits.length * EXIT_SLOT_LENGTH_ON_COLUMN + PLATFORM_NAME_ROOM_HEIGHT;
   }
   if (line.exits.length === 0 && line.destination.kind === "ends_at") {
     return OUT_BELT_MIN_LENGTH;
@@ -511,9 +526,9 @@ function gapBeforeFirstExitChest(flow: Flow): number {
     case "east":
       return GAP_AFTER_LAST_STATION;
     case "south":
-      return STATION_TEXT_ROOM_HEIGHT;
+      return STATION_NAME_ROOM_HEIGHT;
     case "north":
-      return STATION_TEXT_ROOM_HEIGHT + EXIT_NAME_ROOM_HEIGHT;
+      return STATION_NAME_ROOM_HEIGHT + EXIT_NAME_ROOM_HEIGHT;
   }
 }
 

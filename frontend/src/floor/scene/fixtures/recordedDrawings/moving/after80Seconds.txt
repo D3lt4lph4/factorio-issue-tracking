@@ -436,10 +436,10 @@
   fill #b8862e alpha 1: moveTo 0 0, rect 2880 -12 52 10
   fill #6e4f18 alpha 1: moveTo 0 0, rect 2877 -12 3 10
   fill #6e4f18 alpha 1: moveTo 0 0, rect 2880 -12 3 10
-  fill #b8862e alpha 1: moveTo 0 0, rect 7282 5168 10 14.857143
-  fill #b8862e alpha 1: moveTo 0 0, rect 7282 5257.142857 10 14.857143
-  fill #6e4f18 alpha 1: moveTo 0 0, rect 7282 5179.857143 10 3
-  fill #6e4f18 alpha 1: moveTo 0 0, rect 7282 5257.142857 10 3
+  fill #b8862e alpha 1: moveTo 0 0, rect 7342 5168 10 37.142857
+  fill #b8862e alpha 1: moveTo 0 0, rect 7342 5234.857143 10 37.142857
+  fill #6e4f18 alpha 1: moveTo 0 0, rect 7342 5202.142857 10 3
+  fill #6e4f18 alpha 1: moveTo 0 0, rect 7342 5234.857143 10 3
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 228 10 52
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 280 10 52
   fill #6e4f18 alpha 1: moveTo 0 0, rect 5748 277 10 3

@@ -481,8 +481,8 @@ export class FloorScene {
       existing: this.machines,
       layouts: floorLayout.stations,
       keyOf: stationKey,
-      create: (station) => this.machineLayer.addChild(new Machine(station)),
-      update: (drawn, station) => drawn.update(station),
+      create: (station) => this.machineLayer.addChild(new Machine(station, columnLayoutOf(station.lineKey))),
+      update: (drawn, station) => drawn.update(station, columnLayoutOf(station.lineKey)),
     });
     this.arms = reuseByKey({
       existing: this.arms,

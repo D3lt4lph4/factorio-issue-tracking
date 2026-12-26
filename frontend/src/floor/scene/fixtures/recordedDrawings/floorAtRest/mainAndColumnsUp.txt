@@ -1466,7 +1466,7 @@
   text "released" resolution 3
   style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/11/4 Text at 128 4
-  text "Departed 21 Nov: 5" resolution 3
+  text "Departed 21 Nov: 5" resolution 3
   style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/11/5 Graphics hidden
   stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
@@ -1498,7 +1498,7 @@
   text "Sprint" resolution 3
   style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/12/4 Text at 128 4
-  text "Departed 21 Nov: 5" resolution 3
+  text "Departed 21 Nov: 5" resolution 3
   style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/12/5 Graphics hidden
   stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
@@ -1530,7 +1530,7 @@
   text "released" resolution 3
   style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/13/4 Text at 128 4
-  text "Departed 21 Nov: 5" resolution 3
+  text "Departed 21 Nov: 5" resolution 3
   style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/13/5 Graphics hidden
   stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
@@ -1562,7 +1562,7 @@
   text "released" resolution 3
   style size 11 weight 600 fill #a3acb8 align center letter spacing 0 line height 13 wrap 106 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/14/4 Text at 128 4
-  text "Departed 21 Nov: 5" resolution 3
+  text "Departed 21 Nov: 5" resolution 3
   style size 12 weight 400 fill #a3acb8 align left letter spacing 0 line height 14 wrap 64 font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/4/14/5 Graphics hidden
   stroke #c9d3df alpha 0.75 width 2 cap butt join miter alignment 0.5 miter 10: roundRect -6 -6 132 132 10
@@ -3657,7 +3657,7 @@
 0/0/5/10/6 Text at 30 21 anchor 0 0.5
   text "RUNNING" resolution 3
   style size 11 weight 700 fill #4cc985 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/10/7 Text at 1 -20 anchor 0 1
+0/0/5/10/7 Text at 86 -20 anchor 0 1
   text "Step 0" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/10/8 Text hidden
@@ -3755,7 +3755,7 @@
 0/0/5/11/6 Text at 30 21 anchor 0 0.5
   text "BOTTLENECK" resolution 3
   style size 11 weight 700 fill #ff5b47 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/11/7 Text at 1 -20 anchor 0 1
+0/0/5/11/7 Text at 86 -20 anchor 0 1
   text "Step 0" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/11/8 Text hidden
@@ -3850,7 +3850,7 @@
 0/0/5/12/6 Text at 30 21 anchor 0 0.5
   text "BOTTLENECK" resolution 3
   style size 11 weight 700 fill #ff5b47 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/12/7 Text at 1 -20 anchor 0 1
+0/0/5/12/7 Text at 86 -20 anchor 0 1
   text "Step 1" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/12/8 Text hidden
@@ -3953,7 +3953,7 @@
 0/0/5/13/6 Text at 30 21 anchor 0 0.5
   text "RUNNING" resolution 3
   style size 11 weight 700 fill #4cc985 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/13/7 Text at 1 -20 anchor 0 1
+0/0/5/13/7 Text at 86 -20 anchor 0 1
   text "Step 2" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/13/8 Text hidden
@@ -4045,7 +4045,7 @@
 0/0/5/14/6 Text at 30 21 anchor 0 0.5
   text "BOTTLENECK" resolution 3
   style size 11 weight 700 fill #ff5b47 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/14/7 Text at 1 -20 anchor 0 1
+0/0/5/14/7 Text at 86 -20 anchor 0 1
   text "Step 0" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/14/8 Text hidden
@@ -4134,7 +4134,7 @@
 0/0/5/15/6 Text at 30 21 anchor 0 0.5
   text "RUNNING" resolution 3
   style size 11 weight 700 fill #4cc985 align left letter spacing 0.6 line height 13 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-0/0/5/15/7 Text at 1 -20 anchor 0 1
+0/0/5/15/7 Text at 86 -20 anchor 0 1
   text "Step 0" resolution 3
   style size 16 weight 600 fill #eef1f5 align left letter spacing 0 line height 19 wrap none font "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 0/0/5/15/8 Text hidden

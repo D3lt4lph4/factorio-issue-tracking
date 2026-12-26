@@ -12,7 +12,7 @@ import { shadeColour, siloColour, TILE } from "./floorPalette";
 import { GAP_UNDER_NAME, NAME_OFFSET_X, nameText } from "./nameText";
 import { outlineBox } from "./outlines";
 import { shrinkToWidth } from "./shrinkToWidth";
-import { lastLaunchText, placeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
+import { lastLaunchText, writeTextsOnColumn, SILO_COUNT_FONT_SIZE, siloCaptionText, siloCountText } from "./siloTexts";
 
 /** The pad is drawn at the large silo's size, then scaled to the layout's. */
 const SIDE = SILO_SIZE * TILE;
@@ -150,22 +150,22 @@ export class RocketSilo extends Container {
     this.captionText.position.set(textX, height * COUNT_POSITION_SHARE + SILO_COUNT_FONT_SIZE / 2);
     this.captionText.style.wordWrap = true;
     this.captionText.style.wordWrapWidth = width - PIT_X - PIT_WIDTH - CAPTION_SIDE_GAPS_WIDTH;
-    this.launchText.text = launchLines(silo)[0] ?? "";
     if (columnLayout === null) {
-      this.placeTextsOnRow();
+      this.writeTextsOnRow();
     } else {
-      placeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.launchText, siloLayout, columnLayout });
+      writeTextsOnColumn({ nameText: this.nameText, lastLaunchText: this.launchText, siloLayout, columnLayout });
     }
 
     outlineBox({ selectionOutline: this.outline, hoverOutline: this.hoverOutline }, { width, height, cornerRadius: OUTLINE_CORNER_RADIUS });
     this.writeCount();
   }
 
-  /** The places of the name and the last launch on a row. */
-  private placeTextsOnRow(): void {
+  /** The name and the last launch at their places on a row. */
+  private writeTextsOnRow(): void {
     this.nameText.text = capitalised(this.layout.label);
     this.nameText.scale.set(1);
     this.nameText.position.set(NAME_OFFSET_X, -GAP_UNDER_NAME);
+    this.launchText.text = launchLines(this.layout.silo)[0] ?? "";
     this.launchText.style.wordWrap = false;
     this.launchText.scale.set(1);
     this.launchText.anchor.set(0, 0);

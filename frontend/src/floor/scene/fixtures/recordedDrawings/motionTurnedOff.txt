@@ -19,10 +19,10 @@
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 5220 10 52
   fill #6e4f18 alpha 1: moveTo 0 0, rect 5748 5217 10 3
   fill #6e4f18 alpha 1: moveTo 0 0, rect 5748 5220 10 3
-  fill #b8862e alpha 1: moveTo 0 0, rect 7282 5168 10 52
-  fill #b8862e alpha 1: moveTo 0 0, rect 7282 5220 10 52
-  fill #6e4f18 alpha 1: moveTo 0 0, rect 7282 5217 10 3
-  fill #6e4f18 alpha 1: moveTo 0 0, rect 7282 5220 10 3
+  fill #b8862e alpha 1: moveTo 0 0, rect 7342 5168 10 52
+  fill #b8862e alpha 1: moveTo 0 0, rect 7342 5220 10 52
+  fill #6e4f18 alpha 1: moveTo 0 0, rect 7342 5217 10 3
+  fill #6e4f18 alpha 1: moveTo 0 0, rect 7342 5220 10 3
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 228 10 52
   fill #b8862e alpha 1: moveTo 0 0, rect 5748 280 10 52
   fill #6e4f18 alpha 1: moveTo 0 0, rect 5748 277 10 3
