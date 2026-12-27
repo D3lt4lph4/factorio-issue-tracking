@@ -1,6 +1,8 @@
 # The functional model of the issue factory: what is kept, what changes it, what is computed from it, and what must
 # always hold. A test named in `stated_by` states the whole invariant; one of `flow/tests/invariants` does so on every
 # case of a small size, any other on examples.
+# The code of a state function with a `tla` operator is compared with it, case by case, by the tests of
+# `backend/crates/flow/src/test_model_answers.rs`.
 format = 1
 
 [[model]]
@@ -147,6 +149,7 @@ name = "faults of the configuration"
 sentence = "Everything wrong in a configuration, each fault with its place, or none when it may be in force."
 reads = ["floor configuration"]
 code = ["backend/crates/config/src/validate_floor_configuration.rs::validate_floor_configuration"]
+tla = "model/tla/DetailedFloor.tla::ValidFloorConfigurations"
 
 [[state_function]]
 model = "back end"
@@ -175,6 +178,7 @@ name = "clashing lines"
 sentence = "The pairs of lines with the same main label that could take the same work item."
 reads = ["floor configuration"]
 code = ["backend/crates/config/src/validate_main_labels.rs::validate_main_labels"]
+tla = "model/tla/DetailedFloor.tla::ValidateMainLabels"
 
 [[state_function]]
 model = "back end"
@@ -182,6 +186,7 @@ name = "faults of the priority"
 sentence = "The labels in the priority list that are listed twice or are the main label of no line."
 reads = ["floor configuration"]
 code = ["backend/crates/config/src/validate_main_label_priority.rs::validate_main_label_priority"]
+tla = "model/tla/DetailedFloor.tla::ValidateMainLabelPriority"
 
 [[state_function]]
 model = "back end"
@@ -240,6 +245,7 @@ name = "chosen main label"
 sentence = "The only main label a work item carries, or the one the priority list puts before all the others it carries, or why there is none."
 reads = ["floor configuration", "synced floor"]
 code = ["backend/crates/flow/src/chosen_main_label.rs::chosen_main_label"]
+tla = "model/tla/DetailedFloor.tla::ChosenMainLabel"
 
 [[state_function]]
 model = "back end"
@@ -250,6 +256,7 @@ code = [
   "backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item",
   "backend/crates/flow/src/no_line_reason.rs::NoLineReason",
 ]
+tla = "model/tla/DetailedFloor.tla::LineHoldingWorkItem"
 
 [[state_function]]
 model = "back end"
@@ -413,6 +420,7 @@ sentence = "Every label in the priority list is the main label of a line and is 
 built_from = ["faults of the priority"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
 stated_by = ["backend/crates/flow/tests/invariants/priority_lists_main_labels_once.rs::the_priority_lists_only_main_labels_of_lines_each_once"]
+tla = "model/tla/DetailedFloor.tla::ValidateMainLabelPriority"
 
 [[invariant]]
 model = "back end"
@@ -459,6 +467,7 @@ kept_by = [
   "fill with sample work items",
 ]
 stated_by = ["backend/crates/flow/tests/invariants/at_most_one_line.rs::a_work_item_is_held_by_at_most_one_line"]
+tla = "model/tla/DetailedFloor.tla::AtMostOneLine"
 
 [[invariant]]
 model = "back end"
@@ -473,6 +482,7 @@ kept_by = [
   "fill with sample work items",
 ]
 stated_by = ["backend/crates/flow/tests/invariants/held_by_the_line_that_takes_it.rs::a_work_item_is_held_by_the_line_that_takes_it"]
+tla = "model/tla/DetailedFloor.tla::HoldingLineTakesWorkItem"
 
 [[invariant]]
 model = "back end"
@@ -487,6 +497,7 @@ kept_by = [
   "fill with sample work items",
 ]
 stated_by = ["backend/crates/flow/tests/invariants/exactly_one_place.rs::an_open_work_item_is_in_exactly_one_place"]
+tla = "model/tla/DetailedFloor.tla::ExactlyOnePlace"
 
 [[invariant]]
 model = "back end"

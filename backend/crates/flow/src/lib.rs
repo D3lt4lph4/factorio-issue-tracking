@@ -28,6 +28,8 @@ mod working_days;
 
 #[cfg(test)]
 mod test_fixtures;
+#[cfg(test)]
+mod test_model_answers;
 
 pub use feature_progress::{FeatureProgress, StuckAt};
 pub use floor_snapshot::{FloorSnapshot, floor_snapshot};
