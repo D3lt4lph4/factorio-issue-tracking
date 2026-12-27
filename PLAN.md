@@ -15,7 +15,7 @@ work items, or a floor per customer kept apart from the others.
 
 | Element | Today | With several floors |
 |---|---|---|
-| Variable | the floor configuration | the floor configurations, one per floor name |
+| Variables | the floor configuration, the synced floor, the last reading, the sync runs | the same four, one of each per floor name |
 | Actions | save a configuration | create a floor; save the configuration of a floor; delete a floor |
 | State functions | read the one configuration | each takes a floor |
 | Invariants about one configuration | hold for the one | hold for each, unchanged |
@@ -25,20 +25,13 @@ work items, or a floor per customer kept apart from the others.
 The configuration stays one aggregate, saved and checked whole; there are now several of them. Its checks and the
 functions that say where a work item is do not change.
 
-**To decide before any code: the copy of GitLab (the synced floor).**
-
-- *One shared copy, several floors over it.* Each floor is a view of the same work items under its own rules. One
-  sync, which reads the union of what the floors ask for; the GitLab scope of a floor becomes a filter on the copy.
-  This is the option that gives two views of the same projects.
-- *One copy per floor.* Floors are fully independent, each with its own scope, sync and token. Simpler to reason
-  about and to keep apart; a work item read by two floors is stored twice.
-
-The choice depends on the need: several views of the same projects, or separate floors for teams or customers that
-must not see each other.
+**Decided on 2026-12-27: separate floors.** Each floor has its own copy of GitLab, with its own scope, sync and
+token; floors are fully independent, and a work item read by two floors is stored twice. The page has a switch to
+go from one floor to another.
 
 **Also to decide.**
 
-- What the page opens on when there are several floors, and how a floor is chosen.
+- What the page opens on when there are several floors (a floor is chosen with the switch).
 - What happens to the stored configuration and its history when this version first starts: it becomes the
   configuration of one floor, whose name must be given.
 - Whether `factory.yaml` holds one floor or several.
