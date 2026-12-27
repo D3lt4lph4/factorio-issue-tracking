@@ -1,0 +1,108 @@
+----------------------- MODULE PartsOfFloorConfiguration -----------------------
+(* What a floor configuration is made of, as the owner writes it: it can still *)
+(* have faults, which BackEnd.tla tells. Something left out or blank is `None`. *)
+(* The path of a group or project of GitLab is the list of the names in it.    *)
+EXTENDS LineOfWorkItem
+
+CONSTANTS
+    Texts,                  \* Every name, key and other text the owner can write.
+    Labels                  \* Every label of GitLab.
+
+\* What a check applies to when it is for every line, in place of the key of one.
+\* @checking
+AllLines == "all"
+
+--------------------------------------------------------------------------------
+(* A line *)
+
+\* One stage of a line: the label that puts a work item there, how many can be worked on at once, the days expected, and what a work item must have. The days are whole numbers here.
+\* @code backend/crates/domain/src/step.rs::Step
+Step ==
+    [name : Texts \cup {None},
+     label : Labels \cup {None},
+     placeCount : Nat,
+     expectedDays : Nat,
+     requires : SUBSET {"merge_request", "reviewer"}]
+
+\* The tank before the first step, where the work items not started wait; its capacity may be left out.
+\* @code backend/crates/domain/src/storage.rs::Storage
+Storage ==
+    [name : Texts \cup {None},
+     label : Labels \cup {None},
+     capacity : Nat \cup {None},
+     priorityPrefix : Texts]
+
+\* A tank beside a line for its work items set aside, to be handled later.
+\* @code backend/crates/domain/src/line.rs::ParkedTank
+ParkedTank == [name : Texts \cup {None}, label : Labels \cup {None}]
+
+\* A way out of a line that is not its last step.
+\* @code backend/crates/domain/src/line.rs::Exit
+Exit == [name : Texts \cup {None}, label : Labels \cup {None}]
+
+\* A line of the floor. It feeds the line whose key it gives, or it ends when it feeds none; its key is that of no other line. Left out here: the name of its final state.
+\* @code backend/crates/domain/src/line.rs::Line
+\* @code backend/crates/domain/src/line.rs::LineDestination
+\* @code backend/crates/domain/src/line.rs::Shipping
+Line ==
+    [key : Texts,
+     name : Texts,
+     factoryName : Texts \cup {None},
+     mainLabel : Labels \cup {None},
+     only : LineOnly,
+     steps : Seq(Step),
+     storage : Storage \cup {None},
+     parkedTanks : Seq(ParkedTank),
+     exits : Seq(Exit),
+     feeds : Texts \cup {None},
+     shipsBy : {"rocket", "train", None},
+     group : Texts \cup {None}]
+
+--------------------------------------------------------------------------------
+(* What stands around the lines *)
+
+\* A factory of the floor: its name, the zone it stands in, for example B2, and the way its lines run.
+\* @code backend/crates/domain/src/factory.rs::Factory
+\* @code backend/crates/domain/src/factory_flow.rs::FactoryFlow
+\* @code backend/crates/domain/src/zone.rs::Zone
+Factory ==
+    [name : Texts \cup {None},
+     zone : Texts \cup {None},
+     flows : {"right", "down", "up"}]
+
+\* A client the work is done for, told by a label on its work items or by the projects they are in.
+\* @code backend/crates/domain/src/client.rs::Client
+Client ==
+    [key : ClientKeys,
+     name : Texts,
+     label : Labels \cup {None},
+     projects : SUBSET Seq(Texts)]
+
+\* A requirement on work items, a pattern to find in their title or description, for all lines or for the line whose key it gives.
+\* @code backend/crates/domain/src/check.rs::Check
+Check == [name : Texts, appliesTo : Texts \cup {AllLines}, pattern : Texts]
+
+\* A group, read with its subgroups, or a project of GitLab, by its full path.
+\* @code backend/crates/domain/src/gitlab_scope_part.rs::GitlabScopePart
+GitlabScopePart == [kind : {"group", "project"}, path : Seq(Texts)]
+
+\* What is read from GitLab: whole groups, and projects one by one.
+\* @code backend/crates/domain/src/gitlab_scope.rs::GitlabScope
+GitlabScope == [groups : Seq(Seq(Texts)), projects : Seq(Seq(Texts))]
+
+--------------------------------------------------------------------------------
+(* The whole *)
+
+\* The whole configuration of the floor; no ore is shown when no factory is given for it.
+\* @code backend/crates/domain/src/floor_configuration.rs::FloorConfiguration
+\* @code backend/crates/domain/src/feature_source.rs::FeatureSource
+FloorConfiguration ==
+    [gitlab : GitlabScope,
+     featureSource : {"epic", "label_prefix", "parent"},
+     factories : Seq(Factory),
+     lines : Seq(Line),
+     mainLabelPriority : Seq(Labels),
+     checks : Seq(Check),
+     clients : Seq(Client),
+     oreFactoryName : Texts \cup {None}]
+================================================================================

@@ -17,6 +17,7 @@ VARIABLES
 vars == <<workItemsOnFloor, workItemsOfLine, ore>>
 
 \* The name of the place that is not a line.
+\* @checking
 Ore == "ore"
 
 ASSUME Ore \notin LineKeys

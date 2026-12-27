@@ -179,7 +179,7 @@ name = "clashing lines"
 sentence = "The pairs of lines with the same main label that could take the same work item."
 reads = ["floor configuration"]
 code = ["backend/crates/config/src/validate_main_labels.rs::validate_main_labels"]
-tla = "model/tla/DetailedFloor.tla::ValidateMainLabels"
+tla = "model/tla/LineOfWorkItem.tla::ValidateMainLabels"
 
 [[state_function]]
 model = "back end"
@@ -187,7 +187,7 @@ name = "faults of the priority"
 sentence = "The labels in the priority list that are listed twice or are the main label of no line."
 reads = ["floor configuration"]
 code = ["backend/crates/config/src/validate_main_label_priority.rs::validate_main_label_priority"]
-tla = "model/tla/DetailedFloor.tla::ValidateMainLabelPriority"
+tla = "model/tla/LineOfWorkItem.tla::ValidateMainLabelPriority"
 
 [[state_function]]
 model = "back end"
@@ -246,7 +246,7 @@ name = "chosen main label"
 sentence = "The only main label a work item carries, or the one the priority list puts before all the others it carries, or why there is none."
 reads = ["floor configuration", "synced floor"]
 code = ["backend/crates/flow/src/chosen_main_label.rs::chosen_main_label"]
-tla = "model/tla/DetailedFloor.tla::ChosenMainLabel"
+tla = "model/tla/LineOfWorkItem.tla::ChosenMainLabel"
 
 [[state_function]]
 model = "back end"
@@ -257,7 +257,7 @@ code = [
   "backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item",
   "backend/crates/flow/src/no_line_reason.rs::NoLineReason",
 ]
-tla = "model/tla/DetailedFloor.tla::LineHoldingWorkItem"
+tla = "model/tla/LineOfWorkItem.tla::LineHoldingWorkItem"
 
 [[state_function]]
 model = "back end"
@@ -425,7 +425,7 @@ sentence = "Every label in the priority list is the main label of a line and is 
 built_from = ["faults of the priority"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
 stated_by = ["backend/crates/flow/tests/invariants/priority_lists_main_labels_once.rs::the_priority_lists_only_main_labels_of_lines_each_once"]
-tla = "model/tla/DetailedFloor.tla::ValidateMainLabelPriority"
+tla = "model/tla/LineOfWorkItem.tla::ValidateMainLabelPriority"
 
 [[invariant]]
 model = "back end"

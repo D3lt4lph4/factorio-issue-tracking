@@ -3,10 +3,12 @@
 (* configuration and every small work item, one row of text per configuration, *)
 (* so that a Rust test can ask the code the same questions.                    *)
 (* It decides nothing itself: every answer comes from an operator of           *)
-(* DetailedFloor.tla. The rows are described in README.md.                     *)
+(* DetailedFloor.tla or LineOfWorkItem.tla. The rows are described in          *)
+(* README.md.                                                                  *)
 EXTENDS DetailedFloor
 
 \* The texts one after the other, with the separator between two of them.
+\* @checking
 RECURSIVE Joined(_, _)
 Joined(texts, separator) ==
     CASE Len(texts) = 0 -> ""
@@ -14,6 +16,7 @@ Joined(texts, separator) ==
       [] OTHER -> texts[1] \o separator \o Joined(Tail(texts), separator)
 
 \* The members of a set in a list, each once, in an order that is the same at every run.
+\* @checking
 RECURSIVE Listed(_)
 Listed(set) ==
     IF set = {} THEN <<>>
@@ -21,15 +24,18 @@ Listed(set) ==
          IN  <<member>> \o Listed(set \ {member})
 
 \* The columns of a row, the first of which tells what the row is.
+\* @checking
 Row(columns) == Joined(columns, " | ")
 
 --------------------------------------------------------------------------------
 (* The work items asked about, each known by its number in this list *)
 
 \* Every work item of the model, in one list.
-NumberedWorkItems == TLCEval(Listed(WorkItem))
+\* @checking
+NumberedWorkItems == TLCEval(Listed(PossibleWorkItems))
 
 \* The row of one work item.
+\* @checking
 WorkItemRow(workItemNumber) ==
     LET workItem == NumberedWorkItems[workItemNumber]
     IN  Row(<<"work item", ToString(workItemNumber), Joined(Listed(workItem.labels), " "), workItem.client,
@@ -39,15 +45,18 @@ WorkItemRow(workItemNumber) ==
 (* The text of a configuration *)
 
 \* The key of a line, its main label, and the client and the origin it is restricted to.
+\* @checking
 LineText(line) == Joined(<<line.key, line.mainLabel, line.only.client, line.only.byEmail>>, " ")
 
 \* The lines in file order.
+\* @checking
 LinesText(lines) == Joined([lineIndex \in DOMAIN lines |-> LineText(lines[lineIndex])], " ; ")
 
 --------------------------------------------------------------------------------
 (* The text of the answers *)
 
 \* Whether the configuration passes the checks, or each of the two checks that refuses it.
+\* @checking
 VerdictText(configuration) ==
     LET linesPass == ValidateMainLabels(configuration.lines, LinesCompared)
         priorityPasses == ValidateMainLabelPriority(configuration.mainLabelPriority, configuration.lines)
@@ -57,6 +66,7 @@ VerdictText(configuration) ==
           [] OTHER -> "refused clashing_lines faulty_priority"
 
 \* Why there is no line, with the main labels the reason names.
+\* @checking
 NoLineReasonText(noLineReason) ==
     CASE noLineReason.kind = "no_main_label" -> noLineReason.kind
       [] noLineReason.kind = "main_labels_without_priority" ->
@@ -65,18 +75,21 @@ NoLineReasonText(noLineReason) ==
             noLineReason.kind \o " " \o noLineReason.mainLabel
 
 \* The main label that decides the line of the work item, or why there is none.
+\* @checking
 ChosenMainLabelText(configuration, workItem) ==
     LET chosen == ChosenMainLabel(configuration, workItem)
     IN  IF chosen.outcome = "ok" THEN "ok " \o chosen.mainLabel
         ELSE "err " \o NoLineReasonText(chosen.noLineReason)
 
 \* The line that holds the work item, or why none does.
+\* @checking
 LineHoldingWorkItemText(configuration, workItem) ==
     LET holding == LineHoldingWorkItem(configuration, workItem)
     IN  IF holding.outcome = "ok" THEN "ok " \o holding.lineKey
         ELSE "err " \o NoLineReasonText(NoLineReason(configuration, workItem))
 
 \* Each different answer once, followed by the numbers of the work items it is the answer for.
+\* @checking
 GroupedAnswers(answerTexts) ==
     LET isFirstOfItsAnswer(workItemNumber) ==
             \A earlierNumber \in 1..(workItemNumber - 1) : answerTexts[earlierNumber] # answerTexts[workItemNumber]
@@ -90,6 +103,7 @@ GroupedAnswers(answerTexts) ==
 
 \* The row of one configuration. Only one that passes the checks can be in force, so only then are the work items asked
 \* about.
+\* @checking
 ConfigurationRow(configuration) ==
     LET verdictText == VerdictText(configuration)
         questionColumns ==
@@ -106,6 +120,7 @@ ConfigurationRow(configuration) ==
 (* The writing *)
 
 \* The number of configurations written out, so that the test knows a file that was cut short.
+\* @checking
 WrittenConfigurationCount == Cardinality(WrittenLines) * Cardinality(WrittenMainLabelPriorities)
 
 ASSUME \A workItemNumber \in DOMAIN NumberedWorkItems : PrintT(WorkItemRow(workItemNumber))
@@ -117,10 +132,12 @@ ASSUME
 ASSUME PrintT(Row(<<"end", ToString(WrittenConfigurationCount)>>))
 
 \* TLC wants a behaviour even when the assumptions above are all there is to compute: one state, in which nothing is kept.
+\* @checking
 NothingKept ==
     /\ floorConfiguration = None
     /\ workItems = None
 
 \* Nothing ever changes.
+\* @checking
 NothingChanges == UNCHANGED vars
 ================================================================================

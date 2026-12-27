@@ -1,3 +1,16 @@
+# The modules
+
+| Module | Holds |
+|---|---|
+| `BackEnd.tla` | the whole back end: its variables, everything computed from them, every way they change, and what must always be true. No TLC check runs it. |
+| `PartsOfFloorConfiguration.tla` | what a floor configuration is made of |
+| `PartsOfSyncedFloor.tla` | what is kept of GitLab and of the copying from it |
+| `BackEndDeclared.tla` | what the back end computes and whose rule is not written in TLA+ yet; only `BackEnd.tla` may extend it, since TLC wants a value for each |
+| `LineOfWorkItem.tla` | how a work item gets its line, for `BackEnd.tla` and `DetailedFloor.tla` alike |
+| `DetailedFloor.tla` | the part of the back end that TLC checks: how a work item gets its line |
+| `SimpleFloor.tla` | what the product promises, which `DetailedFloor.tla` is checked against |
+| `DetailedFloorAnswers.tla` | writes out the answers of the model for the Rust tests |
+
 # Checks of the TLA+ models
 
 Run from this folder, in Git Bash. `TLC` leaves its files in the scratch folder, none here.
@@ -6,6 +19,12 @@ Run from this folder, in Git Bash. `TLC` leaves its files in the scratch folder,
 SCRATCH=F:/Projects/code-maintainability/scratch/tlc
 mkdir -p $SCRATCH/tmp
 TLA="java -Djava.io.tmpdir=$SCRATCH/tmp -XX:+UseParallelGC -cp F:/Tools/tla/tla2tools.jar"
+```
+
+Every module is well written. Expected: `well written` for each. The parser ends without a failure even when it finds an error, so its text is searched.
+
+```sh
+for MODULE in *.tla; do timeout 120 $TLA tla2sany.SANY $MODULE | grep -i -A 5 -e error || echo "$MODULE: well written"; done
 ```
 
 `SimpleFloor` alone: every open work item is in exactly one place. Expected: no error.
@@ -42,7 +61,7 @@ Compare, from `backend/`:
 cargo test -p factory-flow --lib test_model_answers -- --nocapture
 ```
 
-After a change of `DetailedFloor.tla`, write the answers again, from this folder, with `SCRATCH` and `TLA` set as above. Expected: one `end` row for each size.
+After a change of `DetailedFloor.tla` or `LineOfWorkItem.tla`, write the answers again, from this folder, with `SCRATCH` and `TLA` set as above. Expected: one `end` row for each size.
 
 ```sh
 write_answers() {
