@@ -1,6 +1,7 @@
 # The functional model of the issue factory: what is kept, what changes it, what is computed from it, and what must
-# always hold. A test named in `stated_by` states the whole invariant; one of `flow/tests/invariants` does so on every
-# case of a small size, any other on examples.
+# always hold. A test named in `stated_by` states the whole invariant; one of `config/tests/invariants` or
+# `flow/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a small size, any other on
+# examples.
 # The code of a state function with a `tla` operator is compared with it, case by case, by the tests of
 # `backend/crates/flow/src/test_model_answers.rs`.
 format = 1
@@ -391,6 +392,7 @@ name = "factories told apart"
 sentence = "No two factories have the same name or stand in the same zone."
 built_from = ["faults of the factories"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/factories_told_apart.rs::no_two_factories_have_the_same_name_or_zone"]
 
 [[invariant]]
 model = "back end"
@@ -398,6 +400,7 @@ name = "lines and factories match"
 sentence = "Every line stands in a factory that exists, and every factory has a line."
 built_from = ["faults between lines and factories"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/lines_and_factories_match.rs::every_line_stands_in_a_factory_that_exists_and_every_factory_has_a_line"]
 
 [[invariant]]
 model = "back end"
@@ -405,6 +408,7 @@ name = "every line has a main label"
 sentence = "Every line has a main label, which is not blank."
 built_from = ["faults of a line alone"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/every_line_has_a_main_label.rs::every_line_has_a_main_label_which_is_not_blank"]
 
 [[invariant]]
 model = "back end"
@@ -412,6 +416,7 @@ name = "one place per label in a line"
 sentence = "Within one line, a label belongs to one step, exit, storage or parked tank only."
 built_from = ["labels used twice in a line"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/one_place_per_label_in_a_line.rs::within_a_line_a_label_belongs_to_one_place_only"]
 
 [[invariant]]
 model = "back end"
@@ -444,6 +449,7 @@ name = "restrictions name listed clients"
 sentence = "A line restricted to a client names one that the configuration lists."
 built_from = ["lines for an unknown client"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/restrictions_name_listed_clients.rs::a_line_restricted_to_a_client_names_one_that_is_listed"]
 
 [[invariant]]
 model = "back end"
@@ -451,6 +457,7 @@ name = "checks apply to existing lines"
 sentence = "A check on work items applies to all lines or to one that exists."
 built_from = ["checks for an unknown line"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/checks_apply_to_existing_lines.rs::a_check_applies_to_all_lines_or_to_one_that_exists"]
 
 # ---------------------------------------------------------------- back end: invariants of the floor
 
@@ -511,6 +518,7 @@ kept_by = [
   "save a synced work item",
   "fill with sample work items",
 ]
+stated_by = ["backend/crates/flow/tests/invariants/ore_has_a_reason.rs::a_work_item_in_the_ore_says_why_no_line_holds_it"]
 
 [[invariant]]
 model = "back end"
@@ -928,6 +936,7 @@ name = "at most one thing selected"
 sentence = "Of the station, storage, silo and stray work items that can be selected, at most one is."
 built_from = ["selection on the floor"]
 kept_by = ["tap the floor", "close the panel", "read the floor of the saved configuration"]
+stated_by = ["frontend/src/app/atMostOneThingSelected.test.ts::has at most one thing selected after every short sequence of taps, closed panels and saved configurations"]
 
 [[invariant]]
 model = "front end"

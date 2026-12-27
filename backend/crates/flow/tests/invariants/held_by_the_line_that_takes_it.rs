@@ -7,8 +7,9 @@ use factory_flow::FloorSnapshot;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::lines_taking_work_item::lines_taking_work_item;
+use crate::readable_floor_configuration::readable_floor_configuration;
 use crate::small_floor_configurations::{
-    every_small_floor_configuration, readable_floor_configuration, sizes_of_many_restrictions,
+    every_small_floor_configuration, sizes_of_many_restrictions,
 };
 use crate::small_work_items::{every_small_work_item, floor_snapshot_of, readable_work_item};
 

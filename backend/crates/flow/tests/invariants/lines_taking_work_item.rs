@@ -39,7 +39,7 @@ pub fn lines_taking_work_item<'a>(
 }
 
 /// The work item carries it, and the priority puts it before every other main label the work item carries.
-fn is_chosen_main_label(
+pub fn is_chosen_main_label(
     main_label: &Label,
     floor_configuration: &FloorConfiguration,
     work_item: &WorkItem,

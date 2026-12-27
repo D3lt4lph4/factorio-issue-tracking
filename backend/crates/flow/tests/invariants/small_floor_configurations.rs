@@ -2,23 +2,18 @@
 //! which work items it is restricted to, which parts it has, and the priority between the main labels.
 
 use factory_config::{
-    WrittenClient, WrittenExit, WrittenFactory, WrittenFeatureSource, WrittenFloorConfiguration,
-    WrittenGitlabScope, WrittenLine, WrittenLineOnly, WrittenOre, WrittenParkedTank, WrittenStep,
-    WrittenStorage,
+    WrittenClient, WrittenExit, WrittenFloorConfiguration, WrittenLine, WrittenLineOnly,
+    WrittenOre, WrittenParkedTank, WrittenStorage,
 };
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::label::Label;
-use factory_domain::line::{Line, LineOnly};
 
 use crate::every_sequence::every_sequence_of_lengths;
+use crate::sound_floor_configuration::{FACTORY_NAME, sound_floor_configuration, sound_line};
 
 pub const MAIN_LABELS: [&str; 3] = ["main::red", "main::green", "main::blue"];
 const CLIENT_KEYS: [&str; 2] = ["north", "south"];
-pub const STEP_LABEL: &str = "place::step";
 pub const EXIT_LABEL: &str = "place::exit";
 pub const STORAGE_LABEL: &str = "place::storage";
 pub const PARKED_LABEL: &str = "place::parked";
-const FACTORY_NAME: &str = "Main";
 
 /// Which parts a line has beside its one step.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -152,28 +147,10 @@ pub fn written_floor_configuration(
     main_label_priority: &[&str],
 ) -> WrittenFloorConfiguration {
     WrittenFloorConfiguration {
-        gitlab: WrittenGitlabScope::default(),
-        features: WrittenFeatureSource {
-            source: "epic".to_string(),
-            label_prefix: None,
-        },
-        written_factories: vec![WrittenFactory {
-            name: FACTORY_NAME.to_string(),
-            zone: "A1".to_string(),
-            flows: None,
-        }],
-        lines: small_lines
-            .iter()
-            .enumerate()
-            .map(|(line_index, small_line): (usize, &SmallLine)| {
-                (format!("line-{}", line_index + 1), written_line(small_line))
-            })
-            .collect(),
         main_label_priority: main_label_priority
             .iter()
             .map(|main_label: &&str| main_label.to_string())
             .collect(),
-        checks: vec![],
         written_ore: Some(WrittenOre {
             factory_name: FACTORY_NAME.to_string(),
         }),
@@ -181,26 +158,14 @@ pub fn written_floor_configuration(
             .iter()
             .map(|client_key: &&str| (client_key.to_string(), written_client(client_key)))
             .collect(),
+        ..sound_floor_configuration(small_lines.iter().map(written_line).collect())
     }
 }
 
 fn written_line(small_line: &SmallLine) -> WrittenLine {
     let has_every_part: bool = small_line.line_parts == LineParts::EveryPart;
     WrittenLine {
-        name: "A line".to_string(),
-        factory_name: Some(FACTORY_NAME.to_string()),
-        main_label: Some(small_line.main_label.to_string()),
         only: small_line.written_line_only.clone(),
-        ships_by: None,
-        group: None,
-        flows: None,
-        steps: vec![WrittenStep {
-            name: "Step".to_string(),
-            label: STEP_LABEL.to_string(),
-            place_count: 1,
-            expected_days: 1.0,
-            requires: vec![],
-        }],
         exits: Vec::from_iter(has_every_part.then(|| WrittenExit {
             name: "Exit".to_string(),
             label: EXIT_LABEL.to_string(),
@@ -215,8 +180,7 @@ fn written_line(small_line: &SmallLine) -> WrittenLine {
             name: "Parked".to_string(),
             label: PARKED_LABEL.to_string(),
         })),
-        feeds: None,
-        ends_at: Some("released".to_string()),
+        ..sound_line(small_line.main_label)
     }
 }
 
@@ -231,49 +195,4 @@ fn written_client(client_key: &str) -> WrittenClient {
 /// The label that gives a work item to the client.
 fn client_label(client_key: &str) -> String {
     format!("client::{client_key}")
-}
-
-/// The lines in order and the priority, for the message of a failed test.
-pub fn readable_floor_configuration(floor_configuration: &FloorConfiguration) -> String {
-    let readable_lines: Vec<String> = floor_configuration
-        .lines
-        .iter()
-        .map(|line: &Line| {
-            format!(
-                "  {}: main label {}, {}, exits {}, storage {}, parked tanks {}",
-                line.key,
-                line.main_label,
-                readable_restriction(line.only.as_ref()),
-                line.exits.len(),
-                usize::from(line.storage.is_some()),
-                line.parked_tanks.len()
-            )
-        })
-        .collect();
-    let listed_main_labels: Vec<&str> = floor_configuration
-        .main_label_priority
-        .iter()
-        .map(Label::as_str)
-        .collect();
-    format!(
-        "floor configuration:\n{}\n  main label priority: [{}]",
-        readable_lines.join("\n"),
-        listed_main_labels.join(", ")
-    )
-}
-
-fn readable_restriction(line_only: Option<&LineOnly>) -> String {
-    let Some(line_only): Option<&LineOnly> = line_only else {
-        return "not restricted".to_string();
-    };
-    let client_words: String = match &line_only.client {
-        Some(client_key) => format!("of client {client_key}"),
-        None => "of any client or none".to_string(),
-    };
-    let origin_words: &str = match line_only.by_email {
-        Some(true) => "created by e-mail",
-        Some(false) => "not created by e-mail",
-        None => "however created",
-    };
-    format!("only work items {client_words}, {origin_words}")
 }

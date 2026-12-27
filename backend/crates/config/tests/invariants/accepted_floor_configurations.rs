@@ -3,7 +3,8 @@ use factory_domain::floor_configuration::FloorConfiguration;
 
 /// Checks an invariant on every floor configuration that the real checks accept, and prints on how many (shown by
 /// `cargo test -- --nocapture`). `check_invariant` panics on a counterexample and returns how many cases it checked.
-/// Fails when no configuration is accepted or no case checked: the invariant would then hold of nothing.
+/// Fails when no configuration is accepted or no case checked: the invariant would then hold of nothing. Fails too when
+/// none is refused: the configurations would then hold nothing for the checks to keep out.
 pub fn check_on_accepted_floor_configurations(
     invariant: &str,
     written_floor_configurations: impl Iterator<Item = WrittenFloorConfiguration>,
@@ -21,12 +22,18 @@ pub fn check_on_accepted_floor_configurations(
             checked_case_count += check_invariant(&floor_configuration);
         }
     }
+    let refused_configuration_count: usize =
+        enumerated_configuration_count - accepted_configuration_count;
     println!(
-        "{invariant}: {enumerated_configuration_count} configurations enumerated, {accepted_configuration_count} accepted, {checked_case_count} cases checked"
+        "{invariant}: {enumerated_configuration_count} configurations enumerated, {accepted_configuration_count} accepted, {refused_configuration_count} refused, {checked_case_count} cases checked"
     );
     assert!(
         accepted_configuration_count > 0,
         "no configuration was accepted"
+    );
+    assert!(
+        refused_configuration_count > 0,
+        "no configuration was refused"
     );
     assert!(checked_case_count > 0, "no case was checked");
 }

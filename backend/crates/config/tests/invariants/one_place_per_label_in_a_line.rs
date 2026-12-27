@@ -1,0 +1,54 @@
+use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::label::Label;
+use factory_domain::line::{Exit, Line, ParkedTank};
+use factory_domain::step::Step;
+use factory_domain::storage::Storage;
+
+use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
+use crate::readable_floor_configuration::readable_floor_configuration;
+use crate::small_label_use_configurations::every_small_label_use_configuration;
+
+#[test]
+fn within_a_line_a_label_belongs_to_one_place_only() {
+    check_on_accepted_floor_configurations(
+        "one place per label in a line",
+        every_small_label_use_configuration(),
+        |floor_configuration: &FloorConfiguration| {
+            for line in &floor_configuration.lines {
+                assert_one_place_per_label(floor_configuration, line);
+            }
+            floor_configuration.lines.len()
+        },
+    );
+}
+
+fn assert_one_place_per_label(floor_configuration: &FloorConfiguration, line: &Line) {
+    let place_labels: Vec<&Label> = place_labels(line);
+    for place_label in &place_labels {
+        let place_count: usize = place_labels
+            .iter()
+            .filter(|other_place_label: &&&Label| *other_place_label == place_label)
+            .count();
+        assert_eq!(
+            place_count,
+            1,
+            "{place_label} belongs to {place_count} places of {}\n{}",
+            line.key,
+            readable_floor_configuration(floor_configuration)
+        );
+    }
+}
+
+/// The label of each step, exit, storage and parked tank, as many times as it is given.
+fn place_labels(line: &Line) -> Vec<&Label> {
+    let mut place_labels: Vec<&Label> = vec![];
+    place_labels.extend(line.steps.iter().map(|step: &Step| &step.label));
+    place_labels.extend(line.exits.iter().map(|exit: &Exit| &exit.label));
+    place_labels.extend(line.storage.iter().map(|storage: &Storage| &storage.label));
+    place_labels.extend(
+        line.parked_tanks
+            .iter()
+            .map(|parked_tank: &ParkedTank| &parked_tank.label),
+    );
+    place_labels
+}

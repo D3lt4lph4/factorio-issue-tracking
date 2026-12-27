@@ -3,11 +3,13 @@ use factory_domain::work_item::WorkItem;
 use factory_flow::FloorSnapshot;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
+use crate::readable_floor_configuration::readable_floor_configuration;
 use crate::small_floor_configurations::{
-    EXIT_LABEL, LargestSize, LineParts, PARKED_LABEL, STEP_LABEL, STORAGE_LABEL,
-    every_small_floor_configuration, readable_floor_configuration,
+    EXIT_LABEL, LargestSize, LineParts, PARKED_LABEL, STORAGE_LABEL,
+    every_small_floor_configuration,
 };
 use crate::small_work_items::{every_small_work_item, floor_snapshot_of, readable_work_item};
+use crate::sound_floor_configuration::STEP_LABEL;
 
 /// A place where the floor snapshot shows the work item.
 #[derive(Debug, Clone, Copy, PartialEq)]

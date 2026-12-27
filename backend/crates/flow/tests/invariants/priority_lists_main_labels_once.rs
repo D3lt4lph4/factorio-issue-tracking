@@ -4,8 +4,9 @@ use factory_domain::line::Line;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::every_sequence::every_sequence_of_lengths;
+use crate::readable_floor_configuration::readable_floor_configuration;
 use crate::small_floor_configurations::{
-    LineParts, MAIN_LABELS, SmallLine, readable_floor_configuration, written_floor_configuration,
+    LineParts, MAIN_LABELS, SmallLine, written_floor_configuration,
 };
 
 #[test]
