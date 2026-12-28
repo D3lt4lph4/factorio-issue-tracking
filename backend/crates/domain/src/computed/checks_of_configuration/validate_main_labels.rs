@@ -1,5 +1,5 @@
 use crate::aggregates::floor_configuration::line_only::LineOnly;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
@@ -8,21 +8,21 @@ use crate::computed::checks_of_configuration::validated::{Validated, sound_unles
 
 /// Lines may have the same main label as long as no work item can be on two of them. Every line is compared with all
 /// those before it.
-pub fn validate_main_labels(lines: &[Line]) -> Validated<()> {
+pub fn validate_main_labels(lines: &[LinePlan]) -> Validated<()> {
     let placed_faults: Vec<PlacedFault> = lines
         .iter()
         .enumerate()
-        .flat_map(|(line_index, later_line): (usize, &Line)| {
+        .flat_map(|(line_index, later_line): (usize, &LinePlan)| {
             lines[..line_index]
                 .iter()
-                .filter_map(|earlier_line: &Line| clash_of_lines(earlier_line, later_line))
+                .filter_map(|earlier_line: &LinePlan| clash_of_lines(earlier_line, later_line))
         })
         .collect();
     sound_unless(placed_faults)
 }
 
 /// `None` when no work item can be on both lines. A line without a restriction takes what the restricted ones leave.
-fn clash_of_lines(earlier_line: &Line, later_line: &Line) -> Option<PlacedFault> {
+fn clash_of_lines(earlier_line: &LinePlan, later_line: &LinePlan) -> Option<PlacedFault> {
     if earlier_line.main_label != later_line.main_label {
         return None;
     }
@@ -72,8 +72,8 @@ mod tests {
     use crate::computed::checks_of_configuration::validated::faults_of;
 
     /// A line of the main label `cat::support`, restricted or not.
-    fn support_line(key: &str, only: Option<LineOnly>) -> Line {
-        Line {
+    fn support_line(key: &str, only: Option<LineOnly>) -> LinePlan {
+        LinePlan {
             only,
             ..line(key).of_main_label("cat::support")
         }
@@ -93,7 +93,7 @@ mod tests {
         ])
     }
 
-    fn logged_faults(lines: &[Line]) -> Vec<String> {
+    fn logged_faults(lines: &[LinePlan]) -> Vec<String> {
         faults_of(&validate_main_labels(lines))
             .iter()
             .map(ToString::to_string)
@@ -113,11 +113,11 @@ mod tests {
 
     #[test]
     fn lines_with_different_main_labels_may_share_every_other_label() {
-        let dev_line: Line = line("dev")
+        let dev_line: LinePlan = line("dev")
             .of_main_label("cat::dev")
             .with_step_label("shared::doing")
             .with_exit_label("shared::dropped");
-        let support_line: Line = line("support")
+        let support_line: LinePlan = line("support")
             .of_main_label("cat::support")
             .with_step_label("shared::doing")
             .with_exit_label("shared::dropped");
@@ -149,8 +149,8 @@ mod tests {
 
     #[test]
     fn an_unrestricted_line_may_stand_beside_a_restricted_one_in_either_order() {
-        let restricted_line: Line = support_line("a", Some(only_for(Some("haropa"), None)));
-        let unrestricted_line: Line = support_line("b", None);
+        let restricted_line: LinePlan = support_line("a", Some(only_for(Some("haropa"), None)));
+        let unrestricted_line: LinePlan = support_line("b", None);
         for lines in [
             [restricted_line.clone(), unrestricted_line.clone()],
             [unrestricted_line, restricted_line],
@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn a_first_and_a_third_unrestricted_line_clash_behind_a_restricted_second() {
-        let lines: [Line; 3] = [
+        let lines: [LinePlan; 3] = [
             support_line("a", None),
             support_line("b", Some(only_for(Some("haropa"), None))),
             support_line("c", None),
@@ -207,7 +207,7 @@ mod tests {
 
     #[test]
     fn a_first_and_a_third_restricted_line_clash_behind_a_second_that_overlaps_neither() {
-        let lines: [Line; 3] = [
+        let lines: [LinePlan; 3] = [
             support_line("a", Some(only_for(Some("haropa"), None))),
             support_line("b", Some(only_for(Some("rouen"), None))),
             support_line("c", Some(only_for(Some("haropa"), Some(true)))),

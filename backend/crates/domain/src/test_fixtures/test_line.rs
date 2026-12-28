@@ -1,17 +1,17 @@
 use crate::aggregates::floor_configuration::line_only::LineOnly;
 use crate::aggregates::floor_configuration::shipping::Shipping;
-use crate::computed::floor_plan::exit_plan::Exit;
+use crate::computed::floor_plan::exit_plan::ExitPlan;
 use crate::computed::floor_plan::line_destination::LineDestination;
-use crate::computed::floor_plan::line_plan::Line;
-use crate::computed::floor_plan::parked_tank_plan::ParkedTank;
-use crate::computed::floor_plan::step_plan::Step;
-use crate::computed::floor_plan::storage_plan::Storage;
+use crate::computed::floor_plan::line_plan::LinePlan;
+use crate::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+use crate::computed::floor_plan::step_plan::StepPlan;
+use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::label::Label;
 
 /// A line of the factory `Main`, named after its key, that ends, without any step yet. Its main label is `cat::` and its
 /// key: `cat::dev` for the line `dev`.
-pub fn line(key: &str) -> Line {
-    Line {
+pub fn line(key: &str) -> LinePlan {
+    LinePlan {
         key: key.to_string(),
         name: key.to_string(),
         factory_name: "Main".to_string(),
@@ -32,7 +32,7 @@ pub fn line(key: &str) -> Line {
 /// Exits, storages and parked tanks are named after their label.
 pub trait LineBuilder {
     /// One more step, after those the line has.
-    fn with_step(self, step: Step) -> Self;
+    fn with_step(self, step: StepPlan) -> Self;
     fn with_exit(self, label: &str) -> Self;
     /// A storage without a capacity, with the priority prefix `priority::`.
     fn with_storage(self, label: &str) -> Self;
@@ -50,14 +50,14 @@ pub trait LineBuilder {
     fn only_for_no_email(self) -> Self;
 }
 
-impl LineBuilder for Line {
-    fn with_step(mut self, step: Step) -> Self {
+impl LineBuilder for LinePlan {
+    fn with_step(mut self, step: StepPlan) -> Self {
         self.steps.push(step);
         self
     }
 
     fn with_exit(mut self, label: &str) -> Self {
-        self.exits.push(Exit {
+        self.exits.push(ExitPlan {
             name: label.to_string(),
             label: Label::from(label),
         });
@@ -70,7 +70,7 @@ impl LineBuilder for Line {
     }
 
     fn with_storage_of_capacity(mut self, label: &str, capacity: u32) -> Self {
-        self.storage = Some(Storage {
+        self.storage = Some(StoragePlan {
             capacity: Some(capacity),
             ..storage(label)
         });
@@ -78,7 +78,7 @@ impl LineBuilder for Line {
     }
 
     fn with_parked_tank(mut self, label: &str) -> Self {
-        self.parked_tanks.push(ParkedTank {
+        self.parked_tanks.push(ParkedTankPlan {
             name: label.to_string(),
             label: Label::from(label),
         });
@@ -126,8 +126,8 @@ const NO_RESTRICTION: LineOnly = LineOnly {
     by_email: None,
 };
 
-fn storage(label: &str) -> Storage {
-    Storage {
+fn storage(label: &str) -> StoragePlan {
+    StoragePlan {
         name: label.to_string(),
         label: Label::from(label),
         capacity: None,

@@ -3,11 +3,11 @@
 
 use crate::aggregates::synced_work_item::label_change::LabelChange;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
-use crate::computed::floor_plan::exit_plan::Exit;
-use crate::computed::floor_plan::parked_tank_plan::ParkedTank;
-use crate::computed::floor_plan::step_plan::Step;
-use crate::computed::floor_plan::storage_plan::Storage;
+use crate::computed::floor_plan::FloorPlan;
+use crate::computed::floor_plan::exit_plan::ExitPlan;
+use crate::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+use crate::computed::floor_plan::step_plan::StepPlan;
+use crate::computed::floor_plan::storage_plan::StoragePlan;
 use chrono::{DateTime, Utc};
 
 use crate::computed::line_of_work_item::line_holding_work_item::{
@@ -50,7 +50,7 @@ pub enum WorkItemPosition {
 
 /// Only the labels of the line that holds the item count.
 pub fn work_item_position(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> WorkItemPosition {
@@ -83,7 +83,7 @@ fn position_in_exit(holding_line: HoldingLine, work_item: &WorkItem) -> Option<W
         .line
         .exits
         .iter()
-        .position(|exit: &Exit| work_item.labels.contains(&exit.label))?;
+        .position(|exit: &ExitPlan| work_item.labels.contains(&exit.label))?;
     Some(WorkItemPosition::InExit {
         line_index: holding_line.line_index,
         exit_index,
@@ -99,7 +99,7 @@ fn position_in_parked_tank(
         .line
         .parked_tanks
         .iter()
-        .position(|parked_tank: &ParkedTank| work_item.labels.contains(&parked_tank.label))?;
+        .position(|parked_tank: &ParkedTankPlan| work_item.labels.contains(&parked_tank.label))?;
     Some(WorkItemPosition::Parked {
         line_index: holding_line.line_index,
         parked_tank_index,
@@ -117,8 +117,8 @@ fn position_at_step(
         .steps
         .iter()
         .enumerate()
-        .filter(|(_, step): &(usize, &Step)| work_item.labels.contains(&step.label))
-        .map(|(step_index, step): (usize, &Step)| {
+        .filter(|(_, step): &(usize, &StepPlan)| work_item.labels.contains(&step.label))
+        .map(|(step_index, step): (usize, &StepPlan)| {
             let step_address: StepAddress = StepAddress {
                 line_index: holding_line.line_index,
                 step_index,
@@ -144,7 +144,7 @@ fn position_in_storage(
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<WorkItemPosition> {
-    let storage: &Storage = holding_line.line.storage.as_ref()?;
+    let storage: &StoragePlan = holding_line.line.storage.as_ref()?;
     if !work_item.labels.contains(&storage.label) {
         return None;
     }
@@ -156,16 +156,13 @@ fn position_in_storage(
 
 #[cfg(test)]
 mod tests {
-    use crate::computed::floor_plan::line_plan::Line;
+    use crate::computed::floor_plan::line_plan::LinePlan;
 
     use super::*;
     use crate::test_fixtures::*;
 
     /// Where a work item is that carries these labels since its creation.
-    fn position_with_labels(
-        floor_configuration: &FloorConfiguration,
-        labels: &[&str],
-    ) -> WorkItemPosition {
+    fn position_with_labels(floor_configuration: &FloorPlan, labels: &[&str]) -> WorkItemPosition {
         work_item_position(floor_configuration, &any_work_item().labelled(labels), &[])
     }
 
@@ -179,10 +176,7 @@ mod tests {
     }
 
     /// The position in the storage of the line, of a work item that carries its label since its creation.
-    fn stored_since_creation(
-        floor_configuration: &FloorConfiguration,
-        line_key: &str,
-    ) -> WorkItemPosition {
+    fn stored_since_creation(floor_configuration: &FloorPlan, line_key: &str) -> WorkItemPosition {
         WorkItemPosition::InStorage {
             line_index: line_in(floor_configuration, line_key).line_index,
             entered_at: any_work_item().created_at,
@@ -191,7 +185,7 @@ mod tests {
 
     /// `spec` (step `spec::draft`, exit `spec::no-dev`) feeds `dev` (storage `dev::backlog`, steps `dev::doing` and
     /// `dev::review`).
-    fn spec_and_two_step_dev_floor_configuration() -> FloorConfiguration {
+    fn spec_and_two_step_dev_floor_configuration() -> FloorPlan {
         floor_configuration(vec![
             line("spec")
                 .with_step(step("spec::draft"))
@@ -205,17 +199,14 @@ mod tests {
     }
 
     /// The position of a work item held by the line, carrying none of its step, storage, exit and parked labels.
-    fn spilled_beside(
-        floor_configuration: &FloorConfiguration,
-        line_key: &str,
-    ) -> WorkItemPosition {
+    fn spilled_beside(floor_configuration: &FloorPlan, line_key: &str) -> WorkItemPosition {
         WorkItemPosition::Spilled {
             line_index: line_in(floor_configuration, line_key).line_index,
         }
     }
 
     /// The position in the only exit of `spec`, in the configurations that have one.
-    fn in_exit_of_spec(floor_configuration: &FloorConfiguration) -> WorkItemPosition {
+    fn in_exit_of_spec(floor_configuration: &FloorPlan) -> WorkItemPosition {
         let spec_configured_line: ConfiguredLine<'_> = line_in(floor_configuration, "spec");
         WorkItemPosition::InExit {
             line_index: spec_configured_line.line_index,
@@ -225,7 +216,7 @@ mod tests {
 
     #[test]
     fn a_work_item_with_the_main_label_and_a_step_label_of_a_line_is_at_that_step() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::dev", "dev::review"]),
             at_step_since_creation(
@@ -250,7 +241,7 @@ mod tests {
     #[test]
     fn a_work_item_with_the_main_label_of_a_line_and_no_label_of_a_place_on_it_is_spilled_beside_it()
      {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::dev", "unrelated"]),
             spilled_beside(&floor_configuration, "dev")
@@ -259,7 +250,7 @@ mod tests {
 
     #[test]
     fn a_step_label_of_another_line_does_not_place_a_work_item_on_the_line_that_holds_it() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::spec", "dev::doing"]),
             spilled_beside(&floor_configuration, "spec")
@@ -268,7 +259,7 @@ mod tests {
 
     #[test]
     fn an_exit_label_wins_over_a_step_label() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -280,7 +271,7 @@ mod tests {
 
     #[test]
     fn a_work_item_with_the_storage_label_is_stored_since_the_label_was_added() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::backlog"]);
         let label_change_into_storage: LabelChange =
             added(work_item.id, "dev::backlog", december(9));
@@ -299,7 +290,7 @@ mod tests {
 
     #[test]
     fn a_step_label_wins_over_the_storage_label() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -311,8 +302,8 @@ mod tests {
 
     #[test]
     fn an_exit_label_wins_over_the_storage_label() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration()
-            .changing_line("spec", |line: Line| line.with_storage("spec::backlog"));
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration()
+            .changing_line("spec", |line: LinePlan| line.with_storage("spec::backlog"));
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -324,7 +315,7 @@ mod tests {
 
     #[test]
     fn two_step_labels_of_a_line_place_the_work_item_at_the_most_recent() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         let work_item: WorkItem =
             any_work_item().labelled(&["cat::dev", "dev::doing", "dev::review"]);
         let label_change_into_review: LabelChange = added(work_item.id, "dev::review", december(8));
@@ -345,7 +336,7 @@ mod tests {
 
     #[test]
     fn a_step_label_of_another_line_does_not_count_as_a_second_step() {
-        let floor_configuration: FloorConfiguration = spec_and_two_step_dev_floor_configuration();
+        let floor_configuration: FloorPlan = spec_and_two_step_dev_floor_configuration();
         let work_item: WorkItem =
             any_work_item().labelled(&["cat::spec", "spec::draft", "dev::doing"]);
         let label_change_into_doing: LabelChange = added(work_item.id, "dev::doing", december(9));
@@ -363,7 +354,7 @@ mod tests {
 
     #[test]
     fn a_work_item_that_is_only_a_bug_is_on_the_bugs_line() {
-        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let floor_configuration: FloorPlan = bugs_dev_and_support_floor_configuration();
         assert_eq!(
             position_with_labels(&floor_configuration, &["kind::bug", "bug::new"]),
             stored_since_creation(&floor_configuration, "bugs")
@@ -374,7 +365,7 @@ mod tests {
     fn a_bug_that_is_also_a_development_is_spilled_beside_the_dev_line_when_it_is_at_no_step_of_it()
     {
         // Its `bug::new` label does not store it with the bugs: `cat::dev` wins over `kind::bug`.
-        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let floor_configuration: FloorPlan = bugs_dev_and_support_floor_configuration();
         assert_eq!(
             position_with_labels(&floor_configuration, &["kind::bug", "cat::dev", "bug::new"]),
             spilled_beside(&floor_configuration, "dev")
@@ -383,7 +374,7 @@ mod tests {
 
     #[test]
     fn a_bug_that_is_also_a_development_is_at_its_step_on_the_dev_line() {
-        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let floor_configuration: FloorPlan = bugs_dev_and_support_floor_configuration();
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -397,7 +388,7 @@ mod tests {
 
     #[test]
     fn a_support_request_at_the_step_shared_with_dev_is_on_the_support_line() {
-        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let floor_configuration: FloorPlan = bugs_dev_and_support_floor_configuration();
         // It waits for the release that fixes it.
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::support", "dev::go-prod"]),
@@ -409,7 +400,7 @@ mod tests {
 
     #[test]
     fn a_development_at_the_step_shared_with_support_is_on_the_dev_line() {
-        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration();
+        let floor_configuration: FloorPlan = bugs_dev_and_support_floor_configuration();
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::dev", "dev::go-prod"]),
             at_step_since_creation(
@@ -420,7 +411,7 @@ mod tests {
 
     #[test]
     fn a_work_item_of_two_main_labels_at_a_shared_step_is_on_the_line_the_priority_puts_first() {
-        let floor_configuration: FloorConfiguration = bugs_dev_and_support_floor_configuration()
+        let floor_configuration: FloorPlan = bugs_dev_and_support_floor_configuration()
             .with_main_label_priority(&["cat::support", "cat::dev"]);
         assert_eq!(
             position_with_labels(
@@ -434,7 +425,7 @@ mod tests {
     }
 
     /// dev parks `dev::stale`, then `waiting::client`; ops parks `ops::later`.
-    fn floor_configuration_with_three_parked_tanks() -> FloorConfiguration {
+    fn floor_configuration_with_three_parked_tanks() -> FloorPlan {
         floor_configuration(vec![
             line("dev")
                 .with_step(step("dev::doing"))
@@ -457,7 +448,7 @@ mod tests {
 
     #[test]
     fn a_work_item_with_the_main_label_and_the_parked_label_of_a_line_is_parked_on_it() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        let floor_configuration: FloorPlan = floor_configuration_with_three_parked_tanks();
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::dev", "dev::stale"]),
             parked_in_tank(line_in(&floor_configuration, "dev"), "dev::stale")
@@ -466,7 +457,7 @@ mod tests {
 
     #[test]
     fn the_parked_label_wins_over_a_step_label_of_the_line() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        let floor_configuration: FloorPlan = floor_configuration_with_three_parked_tanks();
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -478,7 +469,7 @@ mod tests {
 
     #[test]
     fn the_parked_label_wins_over_the_storage_label_of_the_line() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        let floor_configuration: FloorPlan = floor_configuration_with_three_parked_tanks();
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -490,7 +481,7 @@ mod tests {
 
     #[test]
     fn a_work_item_with_the_label_of_the_second_tank_of_a_line_is_parked_in_that_tank() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        let floor_configuration: FloorPlan = floor_configuration_with_three_parked_tanks();
         assert_eq!(
             position_with_labels(&floor_configuration, &["cat::dev", "waiting::client"]),
             parked_in_tank(line_in(&floor_configuration, "dev"), "waiting::client")
@@ -499,7 +490,7 @@ mod tests {
 
     #[test]
     fn a_work_item_with_the_labels_of_two_tanks_of_a_line_is_parked_in_the_first() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_three_parked_tanks();
+        let floor_configuration: FloorPlan = floor_configuration_with_three_parked_tanks();
         assert_eq!(
             position_with_labels(
                 &floor_configuration,
@@ -521,9 +512,9 @@ mod tests {
 
     /// The key of the belt that parks the work item, when all three park `support::stale`.
     fn belt_key_parking(work_item: &WorkItem) -> Option<String> {
-        let mut floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let mut floor_configuration: FloorPlan = support_belts_floor_configuration();
         for line_key in ["haropa-email", "haropa", "support"] {
-            floor_configuration = floor_configuration.changing_line(line_key, |line: Line| {
+            floor_configuration = floor_configuration.changing_line(line_key, |line: LinePlan| {
                 line.with_parked_tank("support::stale")
             });
         }
@@ -561,7 +552,7 @@ mod tests {
 
     /// The key of the belt with the work item at its step.
     fn belt_key_working_on(work_item: &WorkItem) -> Option<String> {
-        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let floor_configuration: FloorPlan = support_belts_floor_configuration();
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::AtStep {
                 step_address,
@@ -617,7 +608,7 @@ mod tests {
 
     /// The key of the belt with the work item in its storage.
     fn belt_key_storing(work_item: &WorkItem) -> Option<String> {
-        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let floor_configuration: FloorPlan = support_belts_floor_configuration();
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::InStorage { line_index, .. } => {
                 line_key_at(&floor_configuration, Some(line_index)).map(str::to_string)
@@ -652,7 +643,7 @@ mod tests {
 
     /// The key of the belt beside which the work item is spilled.
     fn belt_key_spilling(work_item: &WorkItem) -> Option<String> {
-        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let floor_configuration: FloorPlan = support_belts_floor_configuration();
         match work_item_position(&floor_configuration, work_item, &[]) {
             WorkItemPosition::Spilled { line_index } => {
                 line_key_at(&floor_configuration, Some(line_index)).map(str::to_string)

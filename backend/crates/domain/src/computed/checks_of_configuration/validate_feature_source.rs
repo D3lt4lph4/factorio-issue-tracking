@@ -1,4 +1,4 @@
-use crate::computed::floor_plan::feature_source_plan::FeatureSource;
+use crate::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenFeatureSource;
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
@@ -7,13 +7,13 @@ use crate::computed::checks_of_configuration::validated::Validated;
 
 pub fn validate_feature_source(
     written_feature_source: &WrittenFeatureSource,
-) -> Validated<FeatureSource> {
+) -> Validated<FeatureSourcePlan> {
     let features_place: ConfigurationPlace = ConfigurationPlace::section("features");
     match written_feature_source.source.as_str() {
-        "epic" => Ok(FeatureSource::Epic),
-        "parent" => Ok(FeatureSource::Parent),
+        "epic" => Ok(FeatureSourcePlan::Epic),
+        "parent" => Ok(FeatureSourcePlan::Parent),
         "label_prefix" => match &written_feature_source.label_prefix {
-            Some(label_prefix) if !label_prefix.is_empty() => Ok(FeatureSource::LabelPrefix {
+            Some(label_prefix) if !label_prefix.is_empty() => Ok(FeatureSourcePlan::LabelPrefix {
                 label_prefix: label_prefix.clone(),
             }),
             _ => Err(vec![
@@ -47,7 +47,7 @@ mod tests {
     fn features_may_be_the_parents_of_work_items() {
         assert_eq!(
             validate_feature_source(&written_feature_source("parent")).unwrap(),
-            FeatureSource::Parent
+            FeatureSourcePlan::Parent
         );
     }
 
@@ -69,7 +69,7 @@ mod tests {
         };
         assert_eq!(
             validate_feature_source(&written_feature_source).unwrap(),
-            FeatureSource::LabelPrefix {
+            FeatureSourcePlan::LabelPrefix {
                 label_prefix: "feature::".to_string()
             }
         );

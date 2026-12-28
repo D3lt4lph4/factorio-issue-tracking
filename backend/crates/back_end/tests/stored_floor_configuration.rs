@@ -3,7 +3,7 @@
 
 #[path = "../../infrastructure/gitlab/tests/captured_log/captured_log.rs"]
 mod captured_log;
-#[path = "test_database/test_database.rs"]
+#[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,6 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
-use factory_api::{AppState, router, stored_or_imported_configuration};
 use factory_application::commands::import_first_configuration::ImportFirstConfigurationError;
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
@@ -22,6 +21,9 @@ use factory_floor_configuration_document::json_document::{document_of, written_i
 use factory_gitlab::GitlabClient;
 use factory_host::factory_yaml_file::{FactoryYamlFile, load_written_floor_configuration};
 use factory_host::system_clock::SystemClock;
+use factory_interface::http::app_state::AppState;
+use factory_interface::http::router::router;
+use factory_interface::jobs::stored_or_imported_configuration::stored_or_imported_configuration;
 use factory_postgres::postgres_repositories::PostgresRepositories;
 use factory_postgres::{StoreError, floor_configuration};
 use http_body_util::BodyExt;

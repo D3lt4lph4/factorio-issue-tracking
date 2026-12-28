@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -51,7 +51,7 @@ pub fn create_issue_of_line(
         &gitlab_layout.line_at(line_index).main_label,
         created_at,
     );
-    if let (Some(feature_index), FeatureSource::LabelPrefix { label_prefix }) =
+    if let (Some(feature_index), FeatureSourcePlan::LabelPrefix { label_prefix }) =
         (feature_index, &gitlab_layout.feature_source)
     {
         let feature_label: Label = Label::from(format!(

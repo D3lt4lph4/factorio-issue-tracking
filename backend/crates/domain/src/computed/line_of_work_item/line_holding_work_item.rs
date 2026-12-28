@@ -4,8 +4,8 @@
 use crate::aggregates::floor_configuration::client::Client;
 use crate::aggregates::floor_configuration::line_only::LineOnly;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::FloorPlan;
+use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::label::Label;
 
 use crate::computed::line_of_work_item::chosen_main_label::chosen_main_label;
@@ -16,11 +16,11 @@ use crate::computed::place_of_work_item::client_of::client_of;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HoldingLine<'a> {
     pub line_index: usize,
-    pub line: &'a Line,
+    pub line: &'a LinePlan,
 }
 
 pub fn line_holding_work_item<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     work_item: &WorkItem,
 ) -> Result<HoldingLine<'a>, NoLineReason> {
     let main_label: &Label = chosen_main_label(floor_configuration, work_item)?;
@@ -30,7 +30,7 @@ pub fn line_holding_work_item<'a>(
 /// Among the lines of the main label, the one whose restriction takes the work item, or else the one without a
 /// restriction.
 pub fn line_of_main_label_taking<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     main_label: &Label,
     work_item: &WorkItem,
 ) -> Result<HoldingLine<'a>, NoLineReason> {
@@ -39,8 +39,8 @@ pub fn line_of_main_label_taking<'a>(
         .lines
         .iter()
         .enumerate()
-        .filter(|(_, line): &(usize, &Line)| &line.main_label == main_label)
-        .map(|(line_index, line): (usize, &'a Line)| HoldingLine { line_index, line })
+        .filter(|(_, line): &(usize, &LinePlan)| &line.main_label == main_label)
+        .map(|(line_index, line): (usize, &'a LinePlan)| HoldingLine { line_index, line })
         .collect();
     let restricted_line_taking_it: Option<&HoldingLine> =
         lines_of_main_label
@@ -84,7 +84,7 @@ mod tests {
     use crate::test_fixtures::*;
 
     fn line_key_holding(
-        floor_configuration: &FloorConfiguration,
+        floor_configuration: &FloorPlan,
         work_item: &WorkItem,
     ) -> Result<String, NoLineReason> {
         line_holding_work_item(floor_configuration, work_item)
@@ -92,7 +92,7 @@ mod tests {
     }
 
     /// `support` takes everything and comes before `mails`, only for the work items created by e-mail.
-    fn unrestricted_line_before_the_email_line() -> FloorConfiguration {
+    fn unrestricted_line_before_the_email_line() -> FloorPlan {
         floor_configuration(vec![
             line("support").of_main_label("cat::support"),
             line("mails")
@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn a_work_item_that_no_line_of_its_main_label_takes_is_held_by_none() {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+        let floor_configuration: FloorPlan = floor_configuration(vec![
             line("mails")
                 .of_main_label("cat::support")
                 .only_for_emails(),
@@ -146,8 +146,8 @@ mod tests {
 
     #[test]
     fn a_line_only_for_a_client_does_not_hold_a_work_item_of_nobody() {
-        let floor_configuration: FloorConfiguration = support_belts_floor_configuration()
-            .changing_line("support", |line: Line| {
+        let floor_configuration: FloorPlan = support_belts_floor_configuration()
+            .changing_line("support", |line: LinePlan| {
                 line.of_main_label("cat::everything-else")
             });
         assert_eq!(

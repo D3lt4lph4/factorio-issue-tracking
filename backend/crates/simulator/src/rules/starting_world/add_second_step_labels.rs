@@ -4,7 +4,7 @@ use crate::world::issue_position::IssueAtStep;
 use chrono::DateTime;
 use chrono::Duration;
 use chrono::Utc;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 use factory_domain::label::Label;
 
 use crate::rules::starting_world::WorldBeingFilled;
@@ -47,8 +47,8 @@ impl<'a> WorldBeingFilled<'a> {
             .into_iter()
             .filter_map(|issue_at_step: IssueAtStep| {
                 let step_address: StepAddress = issue_at_step.step_address;
-                let steps: &Vec<Step> = &gitlab_layout.line_at(step_address.line_index).steps;
-                let next_step: &Step = steps.get(step_address.step_index + 1)?;
+                let steps: &Vec<StepPlan> = &gitlab_layout.line_at(step_address.line_index).steps;
+                let next_step: &StepPlan = steps.get(step_address.step_index + 1)?;
                 Some(IssueWithNextStep {
                     issue_id: issue_at_step.issue_id,
                     next_step_label: &next_step.label,
@@ -63,14 +63,14 @@ mod tests {
     use crate::gitlab_layout::GitlabLayout;
     use crate::test_fixtures::{example_layout, example_world};
     use crate::world::issue::Issue;
-    use factory_domain::computed::floor_plan::line_plan::Line;
-    use factory_domain::computed::floor_plan::step_plan::Step;
+    use factory_domain::computed::floor_plan::line_plan::LinePlan;
+    use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
     fn step_label_count(gitlab_layout: &GitlabLayout, issue: &Issue) -> usize {
         gitlab_layout
             .lines()
-            .flat_map(|line: &Line| &line.steps)
-            .filter(|step: &&Step| issue.has_label(&step.label))
+            .flat_map(|line: &LinePlan| &line.steps)
+            .filter(|step: &&StepPlan| issue.has_label(&step.label))
             .count()
     }
 

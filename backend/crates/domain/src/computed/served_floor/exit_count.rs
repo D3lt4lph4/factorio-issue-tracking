@@ -1,7 +1,7 @@
 //! How many work items left each line through each of its exits.
 
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::exit_plan::Exit;
+use crate::computed::floor_plan::exit_plan::ExitPlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::label::Label;
 use chrono::{DateTime, Utc};
@@ -31,7 +31,7 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
         .exits
         .iter()
         .enumerate()
-        .map(|(exit_index, exit): (usize, &Exit)| {
+        .map(|(exit_index, exit): (usize, &ExitPlan)| {
             let work_item_position_in_exit: WorkItemPosition = WorkItemPosition::InExit {
                 line_index,
                 exit_index,
@@ -59,7 +59,7 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::computed::floor_plan::FloorConfiguration;
+    use crate::computed::floor_plan::FloorPlan;
     use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
     use crate::computed::synced_floor::SyncedFloor;
     use crate::test_fixtures::*;
@@ -67,7 +67,7 @@ mod tests {
     /// The exits of the line of that key on 11 December, with these work items synced.
     fn exit_counts_of_line(
         line_key: &str,
-        floor_configuration: &FloorConfiguration,
+        floor_configuration: &FloorPlan,
         work_items: &[WorkItem],
     ) -> Vec<ExitCount> {
         let synced_floor: SyncedFloor = synced_floor_of(work_items);
@@ -79,7 +79,7 @@ mod tests {
     }
 
     /// The line `spec` has two exits, `dev` has none.
-    fn floor_configuration_with_two_exits() -> FloorConfiguration {
+    fn floor_configuration_with_two_exits() -> FloorPlan {
         floor_configuration(vec![
             line("spec")
                 .with_exit("spec::no-dev")
@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn a_work_item_closed_through_an_exit_of_a_line_shipping_by_train_counts_in_that_exit() {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+        let floor_configuration: FloorPlan = floor_configuration(vec![
             line("support")
                 .with_step(step("support::doing"))
                 .with_exit("support::refused")

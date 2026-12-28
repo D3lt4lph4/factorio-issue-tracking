@@ -1,6 +1,6 @@
 # The functional model of the issue factory: what is kept, what changes it, what is computed from it, and what must
 # always hold. A test named in `stated_by` states the whole invariant; one of `domain/tests/invariants`
-# or `api/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a
+# or `infrastructure/postgres/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a
 # small size, any other on examples.
 # The code of a state function with a `tla` operator is compared with it, case by case, by the tests of
 # `backend/crates/domain/src/test_model_answers.rs`; of the faults of the configuration, only the clashing lines and
@@ -22,7 +22,7 @@ model = "back end"
 name = "floor configuration"
 sentence = "The configuration in force, which is the newest one saved: factories, lines with their main label and restriction, the priority between main labels, clients, checks, and what is read from GitLab."
 code = [
-  "backend/crates/domain/src/computed/floor_plan.rs::FloorConfiguration",
+  "backend/crates/domain/src/computed/floor_plan.rs::FloorPlan",
   "backend/crates/application/src/configuration_in_force.rs::ConfigurationInForce",
   "backend/crates/application/src/ports/floor_configuration_repository.rs::SavedFloorConfiguration",
 ]
@@ -77,8 +77,8 @@ precondition = "No sync run is running, the address and the token of GitLab are 
 changes = ["sync runs"]
 code = [
   "backend/crates/application/src/commands/start_sync_run.rs::start_sync_run",
-  "backend/crates/api/src/route/start_sync.rs::start_sync",
-  "backend/crates/api/src/sync_in_background.rs::sync_in_background",
+  "backend/crates/interface/src/http/route/start_sync.rs::start_sync",
+  "backend/crates/interface/src/jobs/sync_task.rs::sync_in_background",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::start",
 ]
 
@@ -500,7 +500,7 @@ name = "label changes point to synced work items"
 sentence = "Every label change kept is one of a work item that is kept."
 built_from = []
 kept_by = ["save a synced work item", "fill with sample work items"]
-stated_by = ["backend/crates/api/tests/invariants/label_changes_point_to_synced_work_items.rs::every_label_change_kept_is_of_a_work_item_that_is_kept"]
+stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/label_changes_point_to_synced_work_items.rs::every_label_change_kept_is_of_a_work_item_that_is_kept"]
 
 [[invariant]]
 model = "back end"
@@ -508,7 +508,7 @@ name = "merge requests point to synced work items"
 sentence = "Every merge request kept is linked to a work item that is kept, or to none."
 built_from = []
 kept_by = ["save a synced work item", "fill with sample work items"]
-stated_by = ["backend/crates/api/tests/invariants/merge_requests_point_to_synced_work_items.rs::every_merge_request_kept_is_linked_to_a_work_item_that_is_kept_or_to_none"]
+stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/merge_requests_point_to_synced_work_items.rs::every_merge_request_kept_is_linked_to_a_work_item_that_is_kept_or_to_none"]
 
 [[invariant]]
 model = "back end"
@@ -516,7 +516,7 @@ name = "feature memberships point to synced work items"
 sentence = "Every feature membership kept is one of a work item that is kept."
 built_from = []
 kept_by = ["save a synced work item", "fill with sample work items"]
-stated_by = ["backend/crates/api/tests/invariants/feature_memberships_point_to_synced_work_items.rs::every_feature_membership_kept_is_of_a_work_item_that_is_kept"]
+stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/feature_memberships_point_to_synced_work_items.rs::every_feature_membership_kept_is_of_a_work_item_that_is_kept"]
 
 [[invariant]]
 model = "back end"
@@ -524,7 +524,7 @@ name = "feature memberships point to synced features"
 sentence = "Every feature membership kept is one in a feature that is kept."
 built_from = []
 kept_by = ["save a synced work item", "save the open features", "fill with sample work items"]
-stated_by = ["backend/crates/api/tests/invariants/feature_memberships_point_to_synced_features.rs::every_feature_membership_kept_is_in_a_feature_that_is_kept"]
+stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/feature_memberships_point_to_synced_features.rs::every_feature_membership_kept_is_in_a_feature_that_is_kept"]
 
 # ---------------------------------------------------------------- back end: invariants of the floor
 
@@ -589,7 +589,7 @@ name = "at most one sync run running"
 sentence = "At most one sync run is running."
 built_from = ["sync status"]
 kept_by = ["start a sync run", "end a sync run", "fail the interrupted sync runs"]
-stated_by = ["backend/crates/api/tests/postgres_integration.rs::only_one_sync_run_runs_at_a_time"]
+stated_by = ["backend/crates/back_end/tests/postgres_integration.rs::only_one_sync_run_runs_at_a_time"]
 
 # ---------------------------------------------------------------- back end: assumptions
 

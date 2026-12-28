@@ -370,33 +370,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "factory-api"
-version = "0.1.0"
-dependencies = [
- "axum",
- "chrono",
- "factory-application",
- "factory-domain",
- "factory-floor-configuration-document",
- "factory-gitlab",
- "factory-host",
- "factory-postgres",
- "factory-sample",
- "futures",
- "http-body-util",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "sqlx",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "tracing-subscriber",
- "ts-rs",
-]
-
-[[package]]
 name = "factory-application"
 version = "0.1.0"
 dependencies = [
@@ -407,6 +380,32 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "factory-back-end"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "factory-application",
+ "factory-domain",
+ "factory-floor-configuration-document",
+ "factory-gitlab",
+ "factory-host",
+ "factory-interface",
+ "factory-postgres",
+ "factory-sample",
+ "futures",
+ "http-body-util",
+ "serde_json",
+ "serde_yaml_ng",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "tower",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
@@ -463,6 +462,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "factory-interface"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "factory-application",
+ "factory-domain",
+ "factory-floor-configuration-document",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "ts-rs",
+]
+
+[[package]]
 name = "factory-postgres"
 version = "0.1.0"
 dependencies = [
@@ -473,6 +488,7 @@ dependencies = [
  "futures",
  "sqlx",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]

@@ -6,7 +6,7 @@ use factory_application::ports::copy_of_gitlab_repositories::CopyOfGitlabReposit
 use factory_application::ports::sync_run_repository::SyncRunStart;
 use factory_domain::aggregates::sync_run::SyncRun;
 
-use crate::app_state::AppState;
+use crate::http::app_state::AppState;
 
 /// Records a run and performs it in the background; returns the run (the running one when one already is).
 /// The run reads what the configuration in force at its start says, to its end.

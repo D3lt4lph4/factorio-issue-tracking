@@ -13,7 +13,7 @@ use tokio::net::TcpListener;
 use chrono::{DateTime, Duration, Utc};
 use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::label::Label;
 use factory_gitlab::GitlabClient;
 use factory_simulator::gitlab_layout::GitlabLayout;
@@ -31,7 +31,7 @@ const ISSUE_COUNT_PER_PAGE: usize = 100;
 struct ServedSimulator {
     simulator_state: SimulatorState,
     gitlab_client: GitlabClient,
-    floor_configuration: FloorConfiguration,
+    floor_configuration: FloorPlan,
     started_at: DateTime<Utc>,
 }
 
@@ -39,7 +39,7 @@ impl ServedSimulator {
     async fn start() -> Self {
         let floor_configuration_path: PathBuf =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-        let floor_configuration: FloorConfiguration =
+        let floor_configuration: FloorPlan =
             factory_host::factory_yaml_file::load_floor_configuration(&floor_configuration_path)
                 .unwrap();
         let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_configuration).unwrap();

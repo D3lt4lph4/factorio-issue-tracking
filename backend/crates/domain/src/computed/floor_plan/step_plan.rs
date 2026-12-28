@@ -6,8 +6,8 @@ use crate::label::Label;
 
 /// One stage of a line, identified by a GitLab scoped label.
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
-pub struct Step {
+#[ts(export, rename = "Step")]
+pub struct StepPlan {
     pub name: String,
     pub label: Label,
     /// How many items can be worked on at once; items beyond this wait on the belt.

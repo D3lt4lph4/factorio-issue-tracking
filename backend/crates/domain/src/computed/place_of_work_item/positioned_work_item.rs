@@ -2,7 +2,7 @@
 
 use crate::aggregates::synced_work_item::label_change::LabelChange;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use chrono::{DateTime, Utc};
 
 use crate::computed::line_of_work_item::work_item_state::is_open;
@@ -35,7 +35,7 @@ impl PositionedWorkItem<'_> {
 /// One per work item, in the same order. Only the work items closed at or after `released_since` are released; all of
 /// them when it is `None`.
 pub fn positioned_work_items<'a>(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_items_with_history: Vec<WorkItemWithHistory<'a>>,
     released_since: Option<DateTime<Utc>>,
 ) -> Vec<PositionedWorkItem<'a>> {
@@ -48,7 +48,7 @@ pub fn positioned_work_items<'a>(
 }
 
 fn positioned_work_item<'a>(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_item_with_history: WorkItemWithHistory<'a>,
     released_since: Option<DateTime<Utc>>,
 ) -> PositionedWorkItem<'a> {

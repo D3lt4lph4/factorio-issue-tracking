@@ -26,7 +26,7 @@ use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, La
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::label::Label;
 use factory_gitlab::{GitlabClient, GitlabError};
 
@@ -189,7 +189,7 @@ fn whole_group(path: &str) -> IssuesToRead {
 async fn two_issues() -> [Issue; 2] {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
     let issues: Vec<Issue> = client
-        .changed_issues(&[whole_group("example-group")], &FeatureSource::Epic)
+        .changed_issues(&[whole_group("example-group")], &FeatureSourcePlan::Epic)
         .await
         .unwrap();
     issues.try_into().expect("the mock serves two issues")
@@ -205,7 +205,7 @@ async fn every_page_of_the_issues_changed_since_an_instant_is_asked_for() {
                 updated_since: Some(updated_since),
                 ..whole_group("example-group")
             }],
-            &FeatureSource::Epic,
+            &FeatureSourcePlan::Epic,
         )
         .await
         .unwrap();
@@ -275,7 +275,7 @@ async fn only_an_issue_of_the_type_ticket_was_created_by_email() {
 async fn without_a_since_instant_no_updated_after_is_sent() {
     let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
     client
-        .changed_issues(&[whole_group("example-group")], &FeatureSource::Epic)
+        .changed_issues(&[whole_group("example-group")], &FeatureSourcePlan::Epic)
         .await
         .unwrap();
     assert!(
@@ -297,7 +297,7 @@ async fn each_group_is_asked_only_for_what_changed_since_its_own_instant() {
     client
         .changed_issues(
             &[recent_issues_to_read, whole_group("new-group")],
-            &FeatureSource::Epic,
+            &FeatureSourcePlan::Epic,
         )
         .await
         .unwrap();
@@ -322,7 +322,7 @@ async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
     let issues: Vec<Issue> = client
         .changed_issues(
             &[whole_group("example-group"), project_issues_to_read],
-            &FeatureSource::Epic,
+            &FeatureSourcePlan::Epic,
         )
         .await
         .unwrap();
@@ -333,7 +333,7 @@ async fn an_issue_found_through_a_group_then_a_project_is_read_once() {
 #[tokio::test]
 async fn a_label_with_the_configured_prefix_becomes_the_feature() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
-    let feature_source: FeatureSource = FeatureSource::LabelPrefix {
+    let feature_source: FeatureSourcePlan = FeatureSourcePlan::LabelPrefix {
         label_prefix: "feature::".to_string(),
     };
     let issues: Vec<Issue> = client
@@ -427,7 +427,7 @@ async fn a_group_whose_epics_cannot_be_read_says_so() {
 async fn the_parent_feature_source_is_refused_clearly() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
     let error: GitlabError = client
-        .changed_issues(&[whole_group("example-group")], &FeatureSource::Parent)
+        .changed_issues(&[whole_group("example-group")], &FeatureSourcePlan::Parent)
         .await
         .unwrap_err();
     assert!(matches!(
@@ -440,7 +440,7 @@ async fn the_parent_feature_source_is_refused_clearly() {
 async fn error_of_failed_read(token: &str, group_path: &str) -> GitlabError {
     let (client, _): (GitlabClient, ReceivedRequests) = client_with_token(token).await;
     client
-        .changed_issues(&[whole_group(group_path)], &FeatureSource::Epic)
+        .changed_issues(&[whole_group(group_path)], &FeatureSourcePlan::Epic)
         .await
         .unwrap_err()
 }
@@ -468,7 +468,7 @@ async fn the_error_about_a_refused_token_names_its_setting() {
 async fn a_429_is_retried_after_the_wait_it_names() {
     let (client, received_requests): (GitlabClient, Arc<Mutex<Vec<String>>>) = client().await;
     let issues: Vec<Issue> = client
-        .changed_issues(&[whole_group("busy")], &FeatureSource::Epic)
+        .changed_issues(&[whole_group("busy")], &FeatureSourcePlan::Epic)
         .await
         .unwrap();
     let issue_count_of_the_last_page: usize = 1;
@@ -489,7 +489,7 @@ async fn a_429_is_retried_after_the_wait_it_names() {
 async fn a_429_that_never_ends_becomes_an_error() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
     let error: GitlabError = client
-        .changed_issues(&[whole_group("always-busy")], &FeatureSource::Epic)
+        .changed_issues(&[whole_group("always-busy")], &FeatureSourcePlan::Epic)
         .await
         .unwrap_err();
     assert!(matches!(error, GitlabError::RateLimited { .. }));

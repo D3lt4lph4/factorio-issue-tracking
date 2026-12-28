@@ -2,10 +2,10 @@
 
 use crate::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
-use crate::computed::floor_plan::exit_plan::Exit;
-use crate::computed::floor_plan::line_plan::Line;
-use crate::computed::floor_plan::step_plan::Step;
+use crate::computed::floor_plan::FloorPlan;
+use crate::computed::floor_plan::exit_plan::ExitPlan;
+use crate::computed::floor_plan::line_plan::LinePlan;
+use crate::computed::floor_plan::step_plan::StepPlan;
 use crate::label::Label;
 use chrono::{DateTime, Utc};
 
@@ -17,7 +17,7 @@ use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
 /// The line whose main label the item carries or, when it carries none any more, received last. `None` when it never
 /// was at a step of that line, or left it through an exit.
 pub fn line_that_held_closed_work_item<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     closed_work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<HoldingLine<'a>> {
@@ -35,13 +35,13 @@ pub fn line_that_held_closed_work_item<'a>(
         .line
         .exits
         .iter()
-        .any(|exit: &Exit| closed_work_item.labels.contains(&exit.label));
+        .any(|exit: &ExitPlan| closed_work_item.labels.contains(&exit.label));
     (!left_through_exit && was_at_a_step(holding_line.line, closed_work_item, label_changes))
         .then_some(holding_line)
 }
 
 fn main_label_received_last<'a>(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     label_changes: &[&'a LabelChange],
 ) -> Option<&'a Label> {
     label_changes
@@ -51,15 +51,15 @@ fn main_label_received_last<'a>(
                 && floor_configuration
                     .lines
                     .iter()
-                    .any(|line: &Line| line.main_label == label_change.label)
+                    .any(|line: &LinePlan| line.main_label == label_change.label)
         })
         .max_by_key(|label_change: &&&LabelChange| -> DateTime<Utc> { label_change.changed_at })
         .map(|label_change: &&'a LabelChange| &label_change.label)
 }
 
 /// Judged from the labels the item carries and from every label ever added to it.
-fn was_at_a_step(line: &Line, work_item: &WorkItem, label_changes: &[&LabelChange]) -> bool {
-    line.steps.iter().any(|step: &Step| {
+fn was_at_a_step(line: &LinePlan, work_item: &WorkItem, label_changes: &[&LabelChange]) -> bool {
+    line.steps.iter().any(|step: &StepPlan| {
         work_item.labels.contains(&step.label)
             || label_changes.iter().any(|label_change: &&LabelChange| {
                 label_change.action == LabelAction::Added && label_change.label == step.label

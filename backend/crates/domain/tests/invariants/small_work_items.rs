@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
 use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::SyncedFloor;
@@ -53,7 +53,7 @@ fn creation_time() -> DateTime<Utc> {
 
 /// The floor that the program serves for these work items, none of which has a history.
 pub fn floor_snapshot_of(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_items: &[WorkItem],
 ) -> FloorSnapshot {
     let synced_floor: SyncedFloor = SyncedFloor {

@@ -1,10 +1,10 @@
 use crate::aggregates::floor_configuration::check::Check;
 use crate::aggregates::floor_configuration::client::Client;
 use crate::aggregates::floor_configuration::gitlab_scope::GitlabScope;
-use crate::computed::floor_plan::FloorConfiguration;
-use crate::computed::floor_plan::factory_plan::Factory;
-use crate::computed::floor_plan::feature_source_plan::FeatureSource;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::FloorPlan;
+use crate::computed::floor_plan::factory_plan::FactoryPlan;
+use crate::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
+use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::label::Label;
 use indexmap::IndexMap;
 
@@ -38,14 +38,14 @@ use crate::computed::checks_of_configuration::validated::{
 /// item, a line feeding one that does not exist), which cannot be told from a part that is itself faulty.
 pub fn validate_floor_configuration(
     written_floor_configuration: &WrittenFloorConfiguration,
-) -> Validated<FloorConfiguration> {
-    let floor_configuration_without_ore: FloorConfiguration =
+) -> Validated<FloorPlan> {
+    let floor_configuration_without_ore: FloorPlan =
         validate_each_part(written_floor_configuration)?;
     let ore_factory_name: Option<String> = validate_between_parts(
         &floor_configuration_without_ore,
         written_floor_configuration.written_ore.as_ref(),
     )?;
-    Ok(FloorConfiguration {
+    Ok(FloorPlan {
         ore_factory_name,
         ..floor_configuration_without_ore
     })
@@ -54,13 +54,13 @@ pub fn validate_floor_configuration(
 /// The first round: each part on its own. The ore is left out, since it is checked against the factories.
 fn validate_each_part(
     written_floor_configuration: &WrittenFloorConfiguration,
-) -> Validated<FloorConfiguration> {
+) -> Validated<FloorPlan> {
     let gitlab: Validated<GitlabScope> = validate_gitlab_scope(&written_floor_configuration.gitlab);
-    let feature_source: Validated<FeatureSource> =
+    let feature_source: Validated<FeatureSourcePlan> =
         validate_feature_source(&written_floor_configuration.features);
-    let factories: Validated<Vec<Factory>> =
+    let factories: Validated<Vec<FactoryPlan>> =
         validate_factories(&written_floor_configuration.written_factories);
-    let lines: Validated<Vec<Line>> = validate_lines(&written_floor_configuration.lines);
+    let lines: Validated<Vec<LinePlan>> = validate_lines(&written_floor_configuration.lines);
     let clients: Validated<Vec<Client>> = validate_clients(&written_floor_configuration.clients);
     let checks: Validated<Vec<Check>> = validate_checks(&written_floor_configuration.checks);
     sound_unless(
@@ -74,7 +74,7 @@ fn validate_each_part(
         ]
         .concat(),
     )?;
-    Ok(FloorConfiguration {
+    Ok(FloorPlan {
         gitlab: gitlab?,
         feature_source: feature_source?,
         factories: factories?,
@@ -91,7 +91,7 @@ fn validate_each_part(
 }
 
 /// The lines in the order written, each checked on its own.
-fn validate_lines(written_lines: &IndexMap<String, WrittenLine>) -> Validated<Vec<Line>> {
+fn validate_lines(written_lines: &IndexMap<String, WrittenLine>) -> Validated<Vec<LinePlan>> {
     if written_lines.is_empty() {
         let lines_place: ConfigurationPlace = ConfigurationPlace::section("lines");
         return Err(vec![ConfigurationFault::NoLines.at(lines_place)]);
@@ -107,17 +107,17 @@ fn validate_lines(written_lines: &IndexMap<String, WrittenLine>) -> Validated<Ve
 
 /// The checks that compare parts with each other. Returns the name of the factory the ore lies in, `None` without ore.
 fn validate_between_parts(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     written_ore: Option<&WrittenOre>,
 ) -> Validated<Option<String>> {
-    let FloorConfiguration {
+    let FloorPlan {
         factories,
         lines,
         main_label_priority,
         checks,
         clients,
         ..
-    }: &FloorConfiguration = floor_configuration;
+    }: &FloorPlan = floor_configuration;
     let ore_factory_name: Validated<Option<String>> = validate_ore(written_ore, factories);
     sound_unless(
         [

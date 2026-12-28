@@ -2,7 +2,7 @@
 
 use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::step_plan::Step;
+use crate::computed::floor_plan::step_plan::StepPlan;
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
 use serde::Serialize;
 use ts_rs::TS;
@@ -55,7 +55,7 @@ pub fn floor_work_item(
 ) -> FloorWorkItem {
     let work_item_with_history: &WorkItemWithHistory<'_> = work_item_at_step.work_item_with_history;
     let work_item: &WorkItem = work_item_with_history.work_item;
-    let step: &Step = work_item_at_step
+    let step: &StepPlan = work_item_at_step
         .step_address
         .step_in(positioned_floor.floor_configuration);
     let work_item_age: WorkItemAge = WorkItemAge {

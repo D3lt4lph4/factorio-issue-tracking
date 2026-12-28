@@ -1,4 +1,4 @@
-use crate::computed::floor_plan::storage_plan::Storage;
+use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::label::Label;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenStorage;
@@ -11,7 +11,10 @@ use crate::computed::checks_of_configuration::validated::{Validated, sound_unles
 const DEFAULT_PRIORITY_PREFIX: &str = "priority::";
 
 /// A storage needs a name, a label, a capacity of at least 1 when one is given, and a non-empty priority prefix when one is given.
-pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Validated<Storage> {
+pub fn validate_storage(
+    line_key: &str,
+    written_storage: &WrittenStorage,
+) -> Validated<StoragePlan> {
     let label: Label = Label::from(written_storage.label.as_str());
     sound_unless(
         [
@@ -22,7 +25,7 @@ pub fn validate_storage(line_key: &str, written_storage: &WrittenStorage) -> Val
         ]
         .concat(),
     )?;
-    Ok(Storage {
+    Ok(StoragePlan {
         name: written_storage.name.clone(),
         label,
         capacity: written_storage.capacity,
@@ -104,7 +107,7 @@ mod tests {
 
     #[test]
     fn a_storage_keeps_its_name_and_its_label() {
-        let storage: Storage = validate_storage("development", &written_storage()).unwrap();
+        let storage: StoragePlan = validate_storage("development", &written_storage()).unwrap();
         assert_eq!(storage.name, "Backlog");
         assert_eq!(storage.label, Label::from("dev::backlog"));
     }
@@ -116,13 +119,13 @@ mod tests {
             capacity: Some(CAPACITY),
             ..written_storage()
         };
-        let storage: Storage = validate_storage("development", &written_storage).unwrap();
+        let storage: StoragePlan = validate_storage("development", &written_storage).unwrap();
         assert_eq!(storage.capacity, Some(CAPACITY));
     }
 
     #[test]
     fn a_storage_writing_no_capacity_has_none() {
-        let storage: Storage = validate_storage("development", &written_storage()).unwrap();
+        let storage: StoragePlan = validate_storage("development", &written_storage()).unwrap();
         assert_eq!(storage.capacity, None);
     }
 
@@ -132,13 +135,13 @@ mod tests {
             priority_prefix: Some("prio::".to_string()),
             ..written_storage()
         };
-        let storage: Storage = validate_storage("development", &written_storage).unwrap();
+        let storage: StoragePlan = validate_storage("development", &written_storage).unwrap();
         assert_eq!(storage.priority_prefix, "prio::");
     }
 
     #[test]
     fn a_storage_writing_no_priority_prefix_has_the_default_one() {
-        let storage: Storage = validate_storage("development", &written_storage()).unwrap();
+        let storage: StoragePlan = validate_storage("development", &written_storage()).unwrap();
         assert_eq!(storage.priority_prefix, "priority::");
     }
 

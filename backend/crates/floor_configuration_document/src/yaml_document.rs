@@ -3,7 +3,7 @@
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::faults_of_floor_configuration::FaultsOfFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::document_error::DocumentError;
 
@@ -13,7 +13,7 @@ pub fn written_in_yaml(text: &str) -> Result<WrittenFloorConfiguration, Document
 }
 
 /// Parses and validates configuration text.
-pub fn parse_floor_configuration(text: &str) -> Result<FloorConfiguration, DocumentError> {
+pub fn parse_floor_configuration(text: &str) -> Result<FloorPlan, DocumentError> {
     let written_floor_configuration: WrittenFloorConfiguration = written_in_yaml(text)?;
     validate_floor_configuration(&written_floor_configuration)
         .map_err(FaultsOfFloorConfiguration)
@@ -30,10 +30,10 @@ mod tests {
     use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
     use factory_domain::aggregates::floor_configuration::shipping::Shipping;
     use factory_domain::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
-    use factory_domain::computed::floor_plan::factory_plan::Factory;
-    use factory_domain::computed::floor_plan::line_plan::Line;
-    use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
-    use factory_domain::computed::floor_plan::storage_plan::Storage;
+    use factory_domain::computed::floor_plan::factory_plan::FactoryPlan;
+    use factory_domain::computed::floor_plan::line_plan::LinePlan;
+    use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+    use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
     use factory_domain::computed::floor_plan::zone::Zone;
     use factory_domain::label::Label;
     use std::fmt;
@@ -113,8 +113,7 @@ lines:
 
     #[test]
     fn a_configuration_of_one_line_with_one_step_loads() {
-        let floor_configuration: FloorConfiguration =
-            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
+        let floor_configuration: FloorPlan = parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
         assert_eq!(floor_configuration.lines.len(), 1);
     }
 
@@ -199,7 +198,7 @@ lines:
     #[test]
     fn the_ore_is_shown_in_the_factory_the_file_names() {
         let text: String = format!("ore: {{ factory: Main }}\n{MINIMAL_DOCUMENT}");
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
+        let floor_configuration: FloorPlan = parse_floor_configuration(&text).unwrap();
         assert_eq!(
             floor_configuration.ore_factory_name.as_deref(),
             Some("Main")
@@ -208,8 +207,7 @@ lines:
 
     #[test]
     fn a_file_without_the_ore_key_shows_no_ore() {
-        let floor_configuration: FloorConfiguration =
-            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
+        let floor_configuration: FloorPlan = parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
         assert_eq!(floor_configuration.ore_factory_name, None);
     }
 
@@ -230,7 +228,7 @@ lines:
             parse_floor_configuration(MINIMAL_DOCUMENT)
                 .unwrap()
                 .factories,
-            vec![Factory {
+            vec![FactoryPlan {
                 name: "Main".to_string(),
                 zone: Zone {
                     column_number: 1,
@@ -268,11 +266,11 @@ lines:
             minimal_document_shipping_by_train(),
             line_text("support", "ends_at: resolved")
         );
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
+        let floor_configuration: FloorPlan = parse_floor_configuration(&text).unwrap();
         let shippings: Vec<Shipping> = floor_configuration
             .lines
             .iter()
-            .map(|line: &Line| line.ships_by)
+            .map(|line: &LinePlan| line.ships_by)
             .collect();
         assert_eq!(shippings, [Shipping::Train, Shipping::Rocket]);
     }
@@ -287,7 +285,7 @@ lines:
             .unwrap()
             .lines
             .into_iter()
-            .map(|line: Line| line.key)
+            .map(|line: LinePlan| line.key)
             .collect();
         assert_eq!(line_keys, ["zeta", "alpha"]);
     }
@@ -302,9 +300,9 @@ lines:
 
     #[test]
     fn the_storage_of_a_line_is_read() {
-        let floor_configuration: FloorConfiguration =
+        let floor_configuration: FloorPlan =
             parse_floor_configuration(&minimal_document_with_storage()).unwrap();
-        let storage: &Storage = floor_configuration.lines[0].storage.as_ref().unwrap();
+        let storage: &StoragePlan = floor_configuration.lines[0].storage.as_ref().unwrap();
         assert_eq!(storage.name, "Backlog");
     }
 
@@ -352,11 +350,11 @@ lines:
                 .lines[0]
                 .parked_tanks,
             vec![
-                ParkedTank {
+                ParkedTankPlan {
                     name: "Out of scope".to_string(),
                     label: Label::from("dev::out-of-scope"),
                 },
-                ParkedTank {
+                ParkedTankPlan {
                     name: "Waiting for the client".to_string(),
                     label: Label::from("waiting::client"),
                 },
@@ -438,13 +436,13 @@ lines:
 
     #[test]
     fn lines_told_apart_by_what_they_are_only_for_may_share_a_parked_label() {
-        let floor_configuration: FloorConfiguration =
+        let floor_configuration: FloorPlan =
             parse_floor_configuration(&belts_document_sharing_a_parked_label()).unwrap();
         assert!(
             floor_configuration
                 .lines
                 .iter()
-                .all(|line: &Line| !line.parked_tanks.is_empty())
+                .all(|line: &LinePlan| !line.parked_tanks.is_empty())
         );
     }
 
@@ -490,9 +488,9 @@ lines:
 
     #[test]
     fn what_a_line_is_only_for_is_read() {
-        let lines: Vec<Line> = parse_floor_configuration(&belts_document()).unwrap().lines;
+        let lines: Vec<LinePlan> = parse_floor_configuration(&belts_document()).unwrap().lines;
         let line_onlys: Vec<Option<LineOnly>> =
-            lines.into_iter().map(|line: Line| line.only).collect();
+            lines.into_iter().map(|line: LinePlan| line.only).collect();
         let haropa_client_key: Option<String> = Some("haropa".to_string());
         assert_eq!(
             line_onlys,
@@ -570,15 +568,14 @@ lines:
 
     #[test]
     fn a_line_naming_the_train_ships_by_train() {
-        let floor_configuration: FloorConfiguration =
+        let floor_configuration: FloorPlan =
             parse_floor_configuration(&minimal_document_shipping_by_train()).unwrap();
         assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Train);
     }
 
     #[test]
     fn a_line_naming_no_way_of_shipping_ships_by_rocket() {
-        let floor_configuration: FloorConfiguration =
-            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
+        let floor_configuration: FloorPlan = parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
         assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Rocket);
     }
 
@@ -648,7 +645,7 @@ lines:
             "    ends_at: released",
             "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released",
         );
-        let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
+        let floor_configuration: FloorPlan = parse_floor_configuration(&text).unwrap();
         assert_eq!(floor_configuration.lines[0].exits[0].name, "Dropped");
     }
 

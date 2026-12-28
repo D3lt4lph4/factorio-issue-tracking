@@ -5,10 +5,10 @@ use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMem
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
 
@@ -127,13 +127,13 @@ fn work_item(id: i64, title: &str, label: &str) -> WorkItem {
 /// The main label of the line that has this step or exit label.
 fn main_label_beside(step_or_exit_label: &str) -> Label {
     let label: Label = Label::from(step_or_exit_label);
-    let floor_configuration: FloorConfiguration = mockup_floor_configuration();
-    let line: &Line = floor_configuration
+    let floor_configuration: FloorPlan = mockup_floor_configuration();
+    let line: &LinePlan = floor_configuration
         .lines
         .iter()
-        .find(|line: &&Line| {
-            line.steps.iter().any(|step: &Step| step.label == label)
-                || line.exits.iter().any(|exit: &Exit| exit.label == label)
+        .find(|line: &&LinePlan| {
+            line.steps.iter().any(|step: &StepPlan| step.label == label)
+                || line.exits.iter().any(|exit: &ExitPlan| exit.label == label)
         })
         .unwrap();
     line.main_label.clone()

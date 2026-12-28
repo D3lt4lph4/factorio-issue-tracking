@@ -1,6 +1,6 @@
 //! The parked tanks of a line with the open work items set aside in each.
 
-use crate::computed::floor_plan::parked_tank_plan::ParkedTank;
+use crate::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::label::Label;
 use serde::Serialize;
@@ -29,29 +29,31 @@ pub fn parked_tank_floors(
         .parked_tanks
         .iter()
         .enumerate()
-        .map(|(parked_tank_index, parked_tank): (usize, &ParkedTank)| {
-            let work_item_position_in_tank: WorkItemPosition = WorkItemPosition::Parked {
-                line_index,
-                parked_tank_index,
-            };
-            ParkedFloor {
-                name: parked_tank.name.clone(),
-                label: parked_tank.label.clone(),
-                stray_work_items: stray_work_items(
-                    positioned_floor
-                        .positioned_work_items
-                        .iter()
-                        .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
-                            positioned_work_item.open_work_item_position()
-                                == Some(&work_item_position_in_tank)
-                        })
-                        .map(|positioned_work_item: &PositionedWorkItem<'_>| {
-                            &positioned_work_item.work_item_with_history
-                        })
-                        .collect(),
-                ),
-            }
-        })
+        .map(
+            |(parked_tank_index, parked_tank): (usize, &ParkedTankPlan)| {
+                let work_item_position_in_tank: WorkItemPosition = WorkItemPosition::Parked {
+                    line_index,
+                    parked_tank_index,
+                };
+                ParkedFloor {
+                    name: parked_tank.name.clone(),
+                    label: parked_tank.label.clone(),
+                    stray_work_items: stray_work_items(
+                        positioned_floor
+                            .positioned_work_items
+                            .iter()
+                            .filter(|positioned_work_item: &&PositionedWorkItem<'_>| {
+                                positioned_work_item.open_work_item_position()
+                                    == Some(&work_item_position_in_tank)
+                            })
+                            .map(|positioned_work_item: &PositionedWorkItem<'_>| {
+                                &positioned_work_item.work_item_with_history
+                            })
+                            .collect(),
+                    ),
+                }
+            },
+        )
         .collect()
 }
 

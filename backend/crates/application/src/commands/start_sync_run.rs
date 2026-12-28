@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::configuration_in_force::{ConfigurationInForce, FaultyConfiguration};
 use crate::perform_sync_run::SyncSource;
@@ -36,7 +36,7 @@ pub async fn start_sync_run(
 ) -> Result<AskedSyncRun, StartSyncRunError> {
     let gitlab_reader: Arc<dyn GitlabReader> =
         gitlab_reader.ok_or(StartSyncRunError::GitlabNotConfigured)?;
-    let floor_configuration: Arc<FloorConfiguration> =
+    let floor_configuration: Arc<FloorPlan> =
         configuration_in_force.current_floor_configuration()?;
     let sync_run_start: SyncRunStart = sync_runs.start().await?;
     Ok(AskedSyncRun {

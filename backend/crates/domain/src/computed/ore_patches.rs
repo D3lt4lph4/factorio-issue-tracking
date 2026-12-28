@@ -89,7 +89,7 @@ fn patches_of_ore(group_paths: &[String], ore_work_items: Vec<OreWorkItem>) -> V
 mod tests {
     use super::*;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
-    use crate::computed::floor_plan::FloorConfiguration;
+    use crate::computed::floor_plan::FloorPlan;
     use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
     use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
     use crate::label::Label;
@@ -108,7 +108,7 @@ mod tests {
 
     /// The patches of these work items, read through `read_groups`: they carry no main label, so all are ore.
     fn patches_of(work_items: &[WorkItem]) -> Vec<OrePatch> {
-        let mut floor_configuration: FloorConfiguration = floor_configuration_with_ore();
+        let mut floor_configuration: FloorPlan = floor_configuration_with_ore();
         floor_configuration.gitlab.groups = read_groups();
         floor_snapshot_of(&floor_configuration, &synced_floor_of(work_items)).ore_patches
     }
@@ -211,7 +211,7 @@ mod tests {
         const OF_MOBILE_PROXY_ID: i64 = 2;
         const OF_ROADMAP_ID: i64 = 3;
 
-        let mut floor_configuration: FloorConfiguration = floor_configuration_with_ore();
+        let mut floor_configuration: FloorPlan = floor_configuration_with_ore();
         floor_configuration.gitlab.groups = read_groups();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &floor_configuration,
@@ -262,8 +262,8 @@ mod tests {
     }
 
     /// Why the only work item of the ore is on no line, on the floor of that configuration.
-    fn reason_of_ore(floor_configuration: FloorConfiguration, work_item: WorkItem) -> NoLineReason {
-        let floor_configuration_with_ore: FloorConfiguration = FloorConfiguration {
+    fn reason_of_ore(floor_configuration: FloorPlan, work_item: WorkItem) -> NoLineReason {
+        let floor_configuration_with_ore: FloorPlan = FloorPlan {
             ore_factory_name: Some("Main".to_string()),
             ..floor_configuration
         };
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn a_work_item_of_the_ore_that_no_line_of_its_main_label_takes_names_that_label() {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+        let floor_configuration: FloorPlan = floor_configuration(vec![
             line("mails")
                 .of_main_label("cat::support")
                 .only_for_emails(),
@@ -333,7 +333,7 @@ mod tests {
 
     /// Two work items on no line, on a floor that does not show the ore.
     fn floor_without_ore() -> FloorSnapshot {
-        let floor_configuration: FloorConfiguration = FloorConfiguration {
+        let floor_configuration: FloorPlan = FloorPlan {
             ore_factory_name: None,
             ..floor_configuration_with_ore()
         };

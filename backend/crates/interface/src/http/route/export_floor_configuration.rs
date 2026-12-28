@@ -8,8 +8,8 @@ use factory_application::configuration_in_force::CheckedConfiguration;
 use factory_application::queries::floor_configuration::floor_configuration;
 use factory_floor_configuration_document::json_document::yaml_of_document;
 
-use crate::api_error::{ApiError, FailedAction};
-use crate::app_state::AppState;
+use crate::http::api_error::{ApiError, FailedAction};
+use crate::http::app_state::AppState;
 
 /// GET /api/floor-configuration/factory.yaml: the configuration in force as YAML text, in the form of `factory.yaml` but
 /// without comments, which the stored document cannot keep. Answered even when the configuration has faults.

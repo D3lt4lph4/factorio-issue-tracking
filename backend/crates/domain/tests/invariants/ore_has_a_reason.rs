@@ -1,6 +1,6 @@
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::computed::line_of_work_item::no_line_reason::NoLineReason;
 use factory_domain::computed::ore_patches::OrePatch;
 use factory_domain::computed::ore_patches::ore_work_item::OreWorkItem;
@@ -24,7 +24,7 @@ fn a_work_item_in_the_ore_says_why_no_line_holds_it() {
         check_on_accepted_floor_configurations(
             "ore has a reason",
             every_small_floor_configuration(&largest_size),
-            |floor_configuration: &FloorConfiguration| {
+            |floor_configuration: &FloorPlan| {
                 assert_every_reason_is_true(floor_configuration, &work_items)
             },
         );
@@ -32,10 +32,7 @@ fn a_work_item_in_the_ore_says_why_no_line_holds_it() {
 }
 
 /// Returns how many work items are in the ore.
-fn assert_every_reason_is_true(
-    floor_configuration: &FloorConfiguration,
-    work_items: &[WorkItem],
-) -> usize {
+fn assert_every_reason_is_true(floor_configuration: &FloorPlan, work_items: &[WorkItem]) -> usize {
     let floor_snapshot: FloorSnapshot = floor_snapshot_of(floor_configuration, work_items);
     let ore_work_items: Vec<&OreWorkItem> = floor_snapshot
         .ore_patches
@@ -64,7 +61,7 @@ fn assert_every_reason_is_true(
 /// What each reason says, for a work item that no line takes.
 fn is_true_reason(
     no_line_reason: &NoLineReason,
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_item: &WorkItem,
 ) -> bool {
     let carried_main_labels: Vec<&Label> = carried_main_labels(floor_configuration, work_item);
@@ -86,19 +83,19 @@ fn is_true_reason(
 
 /// The main labels of lines that the work item carries, each once, in the order of the lines.
 fn carried_main_labels<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     work_item: &WorkItem,
 ) -> Vec<&'a Label> {
-    let lines: &[Line] = &floor_configuration.lines;
+    let lines: &[LinePlan] = &floor_configuration.lines;
     lines
         .iter()
         .enumerate()
-        .filter(|(line_index, line): &(usize, &Line)| {
+        .filter(|(line_index, line): &(usize, &LinePlan)| {
             let is_first_line_of_main_label: bool = lines[..*line_index]
                 .iter()
-                .all(|earlier_line: &Line| earlier_line.main_label != line.main_label);
+                .all(|earlier_line: &LinePlan| earlier_line.main_label != line.main_label);
             is_first_line_of_main_label && work_item.labels.contains(&line.main_label)
         })
-        .map(|(_, line): (usize, &Line)| &line.main_label)
+        .map(|(_, line): (usize, &LinePlan)| &line.main_label)
         .collect()
 }

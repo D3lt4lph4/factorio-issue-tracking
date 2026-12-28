@@ -1,8 +1,9 @@
-use factory_api::EnvironmentError;
 use factory_application::commands::import_first_configuration::ImportFirstConfigurationError;
 use factory_application::ports::repository_error::RepositoryError;
 use factory_gitlab::GitlabError;
 use factory_postgres::StoreError;
+
+use crate::environment::EnvironmentError;
 
 /// Why the back end stopped before or while serving; each message says what it was doing.
 #[derive(Debug, thiserror::Error)]

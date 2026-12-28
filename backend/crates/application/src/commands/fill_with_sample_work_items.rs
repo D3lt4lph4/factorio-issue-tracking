@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::ports::clock::Clock;
 use crate::ports::repository_error::RepositoryError;
@@ -18,7 +18,7 @@ pub struct PortsOfSampleWorkItems<'a> {
 /// Returns how many work items it saved.
 pub async fn fill_with_sample_work_items(
     ports_of_sample_work_items: PortsOfSampleWorkItems<'_>,
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
 ) -> Result<usize, RepositoryError> {
     let PortsOfSampleWorkItems {
         sample_work_items,

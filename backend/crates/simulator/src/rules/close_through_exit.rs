@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
 use crate::world::World;
 use crate::world::random::Random;
@@ -9,8 +9,8 @@ use crate::world::random::Random;
 /// An issue leaving its line by an exit.
 pub struct ExitTaken<'a> {
     pub issue_id: i64,
-    pub left_step: &'a Step,
-    pub exit: &'a Exit,
+    pub left_step: &'a StepPlan,
+    pub exit: &'a ExitPlan,
     pub left_at: DateTime<Utc>,
 }
 
@@ -28,7 +28,7 @@ pub fn close_through_exit(world: &mut World, exit_taken: &ExitTaken) {
 }
 
 /// The step an issue leaves by an exit from: any but the last, unless the line has only that one.
-pub fn random_step_index_to_leave_from(random: &mut Random, line: &Line) -> usize {
+pub fn random_step_index_to_leave_from(random: &mut Random, line: &LinePlan) -> usize {
     let step_count_before_last: usize = line.steps.len() - 1;
     random.below(step_count_before_last.max(1))
 }

@@ -10,7 +10,7 @@ use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::app_state::AppState;
+use crate::http::app_state::AppState;
 
 /// The configuration in force as it was written, for editing, with its faults.
 #[derive(Debug, Serialize, TS)]

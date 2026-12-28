@@ -3,22 +3,22 @@
 use factory_domain::aggregates::floor_configuration::check::Check;
 use factory_domain::aggregates::floor_configuration::client::Client;
 use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::factory_plan::Factory;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
-use factory_domain::computed::floor_plan::step_plan::Step;
-use factory_domain::computed::floor_plan::storage_plan::Storage;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::factory_plan::FactoryPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
+use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::label::Label;
 
 /// The factories, the lines in order, the priority, the clients and the checks. Labels and names are quoted, so that a
 /// blank one is seen.
-pub fn readable_floor_configuration(floor_configuration: &FloorConfiguration) -> String {
+pub fn readable_floor_configuration(floor_configuration: &FloorPlan) -> String {
     let readable_factories: Vec<String> = floor_configuration
         .factories
         .iter()
-        .map(|factory: &Factory| format!("{:?} in zone {}", factory.name, factory.zone))
+        .map(|factory: &FactoryPlan| format!("{:?} in zone {}", factory.name, factory.zone))
         .collect();
     let readable_lines: Vec<String> = floor_configuration
         .lines
@@ -44,17 +44,25 @@ pub fn readable_floor_configuration(floor_configuration: &FloorConfiguration) ->
     )
 }
 
-fn readable_line(line: &Line) -> String {
-    let step_labels: Vec<&Label> = line.steps.iter().map(|step: &Step| &step.label).collect();
-    let exit_labels: Vec<&Label> = line.exits.iter().map(|exit: &Exit| &exit.label).collect();
+fn readable_line(line: &LinePlan) -> String {
+    let step_labels: Vec<&Label> = line
+        .steps
+        .iter()
+        .map(|step: &StepPlan| &step.label)
+        .collect();
+    let exit_labels: Vec<&Label> = line
+        .exits
+        .iter()
+        .map(|exit: &ExitPlan| &exit.label)
+        .collect();
     let storage_label: Option<&Label> = line
         .storage
         .as_ref()
-        .map(|storage: &Storage| &storage.label);
+        .map(|storage: &StoragePlan| &storage.label);
     let parked_tank_labels: Vec<&Label> = line
         .parked_tanks
         .iter()
-        .map(|parked_tank: &ParkedTank| &parked_tank.label)
+        .map(|parked_tank: &ParkedTankPlan| &parked_tank.label)
         .collect();
     format!(
         "  {}: in factory {:?}, main label {:?}, {}, steps {step_labels:?}, exits {exit_labels:?}, storage {storage_label:?}, parked tanks {parked_tank_labels:?}",

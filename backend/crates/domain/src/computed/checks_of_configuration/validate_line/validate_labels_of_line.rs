@@ -1,8 +1,8 @@
-use crate::computed::floor_plan::exit_plan::Exit;
-use crate::computed::floor_plan::line_plan::Line;
-use crate::computed::floor_plan::parked_tank_plan::ParkedTank;
-use crate::computed::floor_plan::step_plan::Step;
-use crate::computed::floor_plan::storage_plan::Storage;
+use crate::computed::floor_plan::exit_plan::ExitPlan;
+use crate::computed::floor_plan::line_plan::LinePlan;
+use crate::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+use crate::computed::floor_plan::step_plan::StepPlan;
+use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::label::Label;
 use std::collections::HashMap;
 
@@ -21,7 +21,7 @@ struct LabelUse<'a> {
 }
 
 /// Within a line, a label puts a work item in one place: a step, an exit, the storage or a parked tank.
-pub fn validate_labels_of_line(line: &Line) -> Validated<()> {
+pub fn validate_labels_of_line(line: &LinePlan) -> Validated<()> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     let mut last_label_uses: HashMap<&Label, LabelUse> = HashMap::new();
     for label_use in label_uses(line) {
@@ -41,7 +41,7 @@ pub fn validate_labels_of_line(line: &Line) -> Validated<()> {
 }
 
 /// Every use of a label by the line: its steps, then its exits, its storage and its parked tanks.
-fn label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+fn label_uses(line: &LinePlan) -> Vec<LabelUse<'_>> {
     [
         step_label_uses(line),
         exit_label_uses(line),
@@ -53,11 +53,11 @@ fn label_uses(line: &Line) -> Vec<LabelUse<'_>> {
     .collect()
 }
 
-fn step_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+fn step_label_uses(line: &LinePlan) -> Vec<LabelUse<'_>> {
     line.steps
         .iter()
         .enumerate()
-        .map(|(step_index, step): (usize, &Step)| LabelUse {
+        .map(|(step_index, step): (usize, &StepPlan)| LabelUse {
             label: &step.label,
             description: format!("step `{}` of line `{}`", step.name, line.key),
             configuration_place: ConfigurationPlace::line(&line.key)
@@ -67,11 +67,11 @@ fn step_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
         .collect()
 }
 
-fn exit_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+fn exit_label_uses(line: &LinePlan) -> Vec<LabelUse<'_>> {
     line.exits
         .iter()
         .enumerate()
-        .map(|(exit_index, exit): (usize, &Exit)| LabelUse {
+        .map(|(exit_index, exit): (usize, &ExitPlan)| LabelUse {
             label: &exit.label,
             description: format!("exit `{}` of line `{}`", exit.name, line.key),
             configuration_place: ConfigurationPlace::line(&line.key)
@@ -82,10 +82,10 @@ fn exit_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
 }
 
 /// None for a line without a storage.
-fn storage_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+fn storage_label_uses(line: &LinePlan) -> Vec<LabelUse<'_>> {
     line.storage
         .iter()
-        .map(|storage: &Storage| LabelUse {
+        .map(|storage: &StoragePlan| LabelUse {
             label: &storage.label,
             description: format!("storage `{}` of line `{}`", storage.name, line.key),
             configuration_place: ConfigurationPlace::line(&line.key).key("storage"),
@@ -93,12 +93,12 @@ fn storage_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
         .collect()
 }
 
-fn parked_tank_label_uses(line: &Line) -> Vec<LabelUse<'_>> {
+fn parked_tank_label_uses(line: &LinePlan) -> Vec<LabelUse<'_>> {
     line.parked_tanks
         .iter()
         .enumerate()
         .map(
-            |(parked_tank_index, parked_tank): (usize, &ParkedTank)| LabelUse {
+            |(parked_tank_index, parked_tank): (usize, &ParkedTankPlan)| LabelUse {
                 label: &parked_tank.label,
                 description: format!("parked tank `{}` of line `{}`", parked_tank.name, line.key),
                 configuration_place: ConfigurationPlace::line(&line.key)
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn a_line_with_distinct_labels_is_accepted() {
-        let line: Line = line("a")
+        let line: LinePlan = line("a")
             .with_step_label("a::one")
             .with_storage_label("a::backlog")
             .with_exit_label("a::out");
@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn a_label_of_a_step_that_is_also_on_an_exit_is_refused_at_the_exit() {
-        let line: Line = line("a")
+        let line: LinePlan = line("a")
             .with_step_label("a::one")
             .with_exit_label("a::one");
         let placed_fault: PlacedFault = validate_labels_of_line(&line).only_placed_fault();
@@ -139,7 +139,7 @@ mod tests {
 
     #[test]
     fn a_label_of_a_step_that_is_also_on_the_storage_is_refused_at_the_storage() {
-        let line: Line = line("a")
+        let line: LinePlan = line("a")
             .with_step_label("a::one")
             .with_storage_label("a::one");
         let placed_fault: PlacedFault = validate_labels_of_line(&line).only_placed_fault();
@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn every_further_use_of_a_label_is_refused_in_the_order_of_the_line() {
-        let line: Line = line("a")
+        let line: LinePlan = line("a")
             .with_step_label("a::one")
             .with_step_label("a::one")
             .with_exit_label("a::one");

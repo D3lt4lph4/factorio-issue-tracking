@@ -1,4 +1,4 @@
-use crate::computed::floor_plan::factory_plan::Factory;
+use crate::computed::floor_plan::factory_plan::FactoryPlan;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenOre;
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
@@ -8,12 +8,12 @@ use crate::computed::checks_of_configuration::validated::Validated;
 /// The name of the factory the ore lies in; `None` when the configuration shows no ore.
 pub fn validate_ore(
     written_ore: Option<&WrittenOre>,
-    factories: &[Factory],
+    factories: &[FactoryPlan],
 ) -> Validated<Option<String>> {
     let Some(written_ore): Option<&WrittenOre> = written_ore else {
         return Ok(None);
     };
-    let ore_factory: &Factory = listed_ore_factory(written_ore.factory_name.trim(), factories)?;
+    let ore_factory: &FactoryPlan = listed_ore_factory(written_ore.factory_name.trim(), factories)?;
     refuse_ore_in_factory_of_columns(ore_factory)?;
     Ok(Some(ore_factory.name.clone()))
 }
@@ -21,11 +21,11 @@ pub fn validate_ore(
 /// The factory of the list that the ore is said to lie in.
 fn listed_ore_factory<'a>(
     ore_factory_name: &str,
-    factories: &'a [Factory],
-) -> Validated<&'a Factory> {
+    factories: &'a [FactoryPlan],
+) -> Validated<&'a FactoryPlan> {
     factories
         .iter()
-        .find(|factory: &&Factory| factory.name == ore_factory_name)
+        .find(|factory: &&FactoryPlan| factory.name == ore_factory_name)
         .ok_or_else(|| {
             vec![
                 ConfigurationFault::OreInUnknownFactory {
@@ -36,7 +36,7 @@ fn listed_ore_factory<'a>(
         })
 }
 
-fn refuse_ore_in_factory_of_columns(ore_factory: &Factory) -> Validated<()> {
+fn refuse_ore_in_factory_of_columns(ore_factory: &FactoryPlan) -> Validated<()> {
     if !ore_factory.has_columns() {
         return Ok(());
     }
@@ -65,7 +65,7 @@ mod tests {
         let written_ore: WrittenOre = WrittenOre {
             factory_name: factory_name.to_string(),
         };
-        let factories: [Factory; 2] = [
+        let factories: [FactoryPlan; 2] = [
             factory("Main"),
             factory("From us").flowing(FactoryFlow::Down),
         ];

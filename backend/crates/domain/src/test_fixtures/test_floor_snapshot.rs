@@ -1,5 +1,5 @@
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
 use crate::computed::synced_floor::SyncedFloor;
@@ -28,7 +28,7 @@ pub fn synced_floor_of(work_items: &[WorkItem]) -> SyncedFloor {
 
 /// The floor on Friday 11 December, counting everything ever released.
 pub fn floor_snapshot_of(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     synced_floor: &SyncedFloor,
 ) -> FloorSnapshot {
     floor_snapshot(
@@ -39,7 +39,7 @@ pub fn floor_snapshot_of(
 }
 
 pub fn positioned_floor<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     synced_floor: &'a SyncedFloor,
     snapshot_period: &'a SnapshotPeriod,
 ) -> PositionedFloor<'a> {

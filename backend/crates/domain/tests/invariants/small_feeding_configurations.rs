@@ -3,9 +3,9 @@
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
     WrittenFactory, WrittenFloorConfiguration, WrittenLine,
 };
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::line_destination::LineDestination;
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 
 use crate::every_sequence::every_sequence;
 use crate::small_floor_configurations::{
@@ -93,24 +93,24 @@ fn stand_and_feed(written_line: &mut WrittenLine, feeding_line: &FeedingLine) {
 
 /// `None` for a line that ends.
 pub fn fed_line<'a>(
-    floor_configuration: &'a FloorConfiguration,
-    feeding_line: &Line,
-) -> Option<&'a Line> {
+    floor_configuration: &'a FloorPlan,
+    feeding_line: &LinePlan,
+) -> Option<&'a LinePlan> {
     let LineDestination::Feeds { line_key }: &LineDestination = &feeding_line.destination else {
         return None;
     };
     floor_configuration
         .lines
         .iter()
-        .find(|line: &&Line| &line.key == line_key)
+        .find(|line: &&LinePlan| &line.key == line_key)
 }
 
 /// Where each line stands and what it feeds, for the message of a failed test.
-pub fn readable_feeding_configuration(floor_configuration: &FloorConfiguration) -> String {
+pub fn readable_feeding_configuration(floor_configuration: &FloorPlan) -> String {
     let readable_lines: Vec<String> = floor_configuration
         .lines
         .iter()
-        .map(|line: &Line| {
+        .map(|line: &LinePlan| {
             let destination_words: String = match &line.destination {
                 LineDestination::Feeds { line_key } => format!("feeds {line_key}"),
                 LineDestination::EndsAt { final_state } => format!("ends at {final_state}"),

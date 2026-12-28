@@ -3,8 +3,8 @@ use axum::extract::State;
 use factory_application::queries::served_floor::{ServedFloorError, served_floor};
 use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 
-use crate::api_error::{ApiError, FailedAction};
-use crate::app_state::AppState;
+use crate::http::api_error::{ApiError, FailedAction};
+use crate::http::app_state::AppState;
 
 /// GET /api/floor: the floor computed from the stored data at the current time, with the configuration in force; 503
 /// when that one no longer passes the checks.

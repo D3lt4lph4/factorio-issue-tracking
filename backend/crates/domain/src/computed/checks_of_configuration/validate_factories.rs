@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::aggregates::floor_configuration::factory_flow::FactoryFlow;
-use crate::computed::floor_plan::factory_plan::Factory;
+use crate::computed::floor_plan::factory_plan::FactoryPlan;
 use crate::computed::floor_plan::zone::Zone;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenFactory;
@@ -13,12 +13,12 @@ use crate::computed::checks_of_configuration::validated::{
 };
 
 /// The factories in the order written. The name of a factory is its key, and it stands alone in its zone.
-pub fn validate_factories(written_factories: &[WrittenFactory]) -> Validated<Vec<Factory>> {
+pub fn validate_factories(written_factories: &[WrittenFactory]) -> Validated<Vec<FactoryPlan>> {
     if written_factories.is_empty() {
         let factories_place: ConfigurationPlace = ConfigurationPlace::section("factories");
         return Err(vec![ConfigurationFault::NoFactories.at(factories_place)]);
     }
-    let factories: Vec<Factory> = all_sound(written_factories.iter().enumerate().map(
+    let factories: Vec<FactoryPlan> = all_sound(written_factories.iter().enumerate().map(
         |(factory_index, written_factory): (usize, &WrittenFactory)| {
             validate_factory(factory_index, written_factory)
         },
@@ -27,12 +27,15 @@ pub fn validate_factories(written_factories: &[WrittenFactory]) -> Validated<Vec
     Ok(factories)
 }
 
-fn validate_factory(factory_index: usize, written_factory: &WrittenFactory) -> Validated<Factory> {
+fn validate_factory(
+    factory_index: usize,
+    written_factory: &WrittenFactory,
+) -> Validated<FactoryPlan> {
     let name: Validated<String> = validated_name(factory_index, written_factory);
     let zone: Validated<Zone> = validated_zone(factory_index, written_factory);
     let flows: Validated<FactoryFlow> = validated_flow(factory_index, written_factory);
     sound_unless([faults_of(&name), faults_of(&zone), faults_of(&flows)].concat())?;
-    Ok(Factory {
+    Ok(FactoryPlan {
         name: name?,
         zone: zone?,
         flows: flows?,
@@ -83,8 +86,8 @@ fn validated_flow(
 }
 
 /// `Main` and `main` count as one name: nobody would tell the two factories apart.
-fn shared_names(factories: &[Factory]) -> Vec<PlacedFault> {
-    let mut factory_by_lowercase_name: HashMap<String, &Factory> = HashMap::new();
+fn shared_names(factories: &[FactoryPlan]) -> Vec<PlacedFault> {
+    let mut factory_by_lowercase_name: HashMap<String, &FactoryPlan> = HashMap::new();
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for (factory_index, factory) in factories.iter().enumerate() {
         if let Some(earlier_factory) =
@@ -102,8 +105,8 @@ fn shared_names(factories: &[Factory]) -> Vec<PlacedFault> {
     placed_faults
 }
 
-fn shared_zones(factories: &[Factory]) -> Vec<PlacedFault> {
-    let mut factory_by_zone: HashMap<Zone, &Factory> = HashMap::new();
+fn shared_zones(factories: &[FactoryPlan]) -> Vec<PlacedFault> {
+    let mut factory_by_zone: HashMap<Zone, &FactoryPlan> = HashMap::new();
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for (factory_index, factory) in factories.iter().enumerate() {
         if let Some(earlier_factory) = factory_by_zone.insert(factory.zone, factory) {
@@ -163,14 +166,14 @@ mod tests {
         let factory_names: Vec<String> = validate_factories(&written_factories)
             .unwrap()
             .into_iter()
-            .map(|factory: Factory| factory.name)
+            .map(|factory: FactoryPlan| factory.name)
             .collect();
         assert_eq!(factory_names, ["Main", "From us"]);
     }
 
     #[test]
     fn a_factory_stands_in_the_zone_it_names() {
-        let factories: Vec<Factory> =
+        let factories: Vec<FactoryPlan> =
             validate_factories(&[written_factory("Main").in_zone("C2")]).unwrap();
         assert_eq!(
             factories[0].zone,
@@ -183,7 +186,7 @@ mod tests {
 
     #[test]
     fn a_factory_saying_nothing_of_its_direction_is_one_of_rows() {
-        let factories: Vec<Factory> = validate_factories(&[written_factory("Main")]).unwrap();
+        let factories: Vec<FactoryPlan> = validate_factories(&[written_factory("Main")]).unwrap();
         assert_eq!(factories[0].flows, FactoryFlow::Right);
     }
 
@@ -194,7 +197,7 @@ mod tests {
             ("down", FactoryFlow::Down),
             ("up", FactoryFlow::Up),
         ] {
-            let factories: Vec<Factory> =
+            let factories: Vec<FactoryPlan> =
                 validate_factories(&[written_factory("Main").flowing(flow)]).unwrap();
             assert_eq!(factories[0].flows, factory_flow, "{flow}");
         }
@@ -216,7 +219,7 @@ mod tests {
 
     #[test]
     fn the_spaces_around_the_name_of_a_factory_are_dropped() {
-        let factories: Vec<Factory> = validate_factories(&[written_factory(" Main ")]).unwrap();
+        let factories: Vec<FactoryPlan> = validate_factories(&[written_factory(" Main ")]).unwrap();
         assert_eq!(factories[0].name, "Main");
     }
 

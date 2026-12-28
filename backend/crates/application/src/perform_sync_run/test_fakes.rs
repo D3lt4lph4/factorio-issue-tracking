@@ -17,8 +17,8 @@ use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
 use futures::future::{BoxFuture, FutureExt};
@@ -97,13 +97,13 @@ pub async fn sync_of_groups(
 }
 
 /// A configuration that says nothing more than what is read from GitLab.
-fn configuration_reading_groups(group_paths: &[&str]) -> FloorConfiguration {
-    FloorConfiguration {
+fn configuration_reading_groups(group_paths: &[&str]) -> FloorPlan {
+    FloorPlan {
         gitlab: GitlabScope {
             groups: group_paths.iter().map(ToString::to_string).collect(),
             projects: vec![],
         },
-        feature_source: FeatureSource::Epic,
+        feature_source: FeatureSourcePlan::Epic,
         factories: vec![],
         lines: vec![],
         main_label_priority: vec![],
@@ -141,7 +141,7 @@ impl GitlabReader for FakeGitlab {
     fn changed_issues<'a>(
         &'a self,
         issues_to_read: &'a [IssuesToRead],
-        _feature_source: &'a FeatureSource,
+        _feature_source: &'a FeatureSourcePlan,
     ) -> BoxFuture<'a, Result<Vec<Issue>, GitlabReadError>> {
         async {
             self.issues_to_read_by_run
@@ -198,7 +198,7 @@ impl GitlabReader for FakeGitlab {
     fn open_features<'a>(
         &'a self,
         _gitlab_scope: &'a GitlabScope,
-        _feature_source: &'a FeatureSource,
+        _feature_source: &'a FeatureSourcePlan,
     ) -> BoxFuture<'a, Result<Option<Vec<FeatureAtSource>>, GitlabReadError>> {
         async { Ok(self.open_features_at_source.clone()) }.boxed()
     }

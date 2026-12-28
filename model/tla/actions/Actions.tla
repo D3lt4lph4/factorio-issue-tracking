@@ -36,8 +36,8 @@ SaveConfiguration ==
 
 \* The program at its start, or the owner with the sync button, starts copying from GitLab. No sync run is running, the address and the token of GitLab are set, and the configuration in force has no fault.
 \* @code backend/crates/application/src/commands/start_sync_run.rs::start_sync_run
-\* @code backend/crates/api/src/route/start_sync.rs::start_sync
-\* @code backend/crates/api/src/sync_in_background.rs::sync_in_background
+\* @code backend/crates/interface/src/http/route/start_sync.rs::start_sync
+\* @code backend/crates/interface/src/jobs/sync_task.rs::sync_in_background
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::start
 StartSyncRun ==
     /\ RunningSyncRuns = {}

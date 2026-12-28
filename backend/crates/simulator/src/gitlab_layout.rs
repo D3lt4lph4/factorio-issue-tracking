@@ -6,10 +6,10 @@ pub mod task_identifier_shape;
 
 use factory_domain::aggregates::floor_configuration::check::Check;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
 use crate::gitlab_layout::simulated_line::SimulatedLine;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -27,7 +27,7 @@ pub struct GitlabLayout {
     pub group_paths: Vec<String>,
     /// The repositories whose merge requests relate to issues.
     pub repository_paths: Vec<String>,
-    pub feature_source: FeatureSource,
+    pub feature_source: FeatureSourcePlan,
     /// How to write a task identifier in a title, when a check shows what one looks like.
     pub task_identifier_shape: Option<TaskIdentifierShape>,
 }
@@ -44,8 +44,11 @@ pub enum GitlabLayoutError {
 }
 
 impl GitlabLayout {
-    pub fn new(floor_configuration: &FloorConfiguration) -> Result<Self, GitlabLayoutError> {
-        if matches!(floor_configuration.feature_source, FeatureSource::Parent) {
+    pub fn new(floor_configuration: &FloorPlan) -> Result<Self, GitlabLayoutError> {
+        if matches!(
+            floor_configuration.feature_source,
+            FeatureSourcePlan::Parent
+        ) {
             return Err(GitlabLayoutError::ParentFeatureSource);
         }
         let namespace_path: &str =
@@ -65,17 +68,17 @@ impl GitlabLayout {
     }
 
     /// The lines in file order.
-    pub fn lines(&self) -> impl DoubleEndedIterator<Item = &Line> + ExactSizeIterator {
+    pub fn lines(&self) -> impl DoubleEndedIterator<Item = &LinePlan> + ExactSizeIterator {
         self.simulated_lines
             .iter()
             .map(|simulated_line: &SimulatedLine| &simulated_line.line)
     }
 
-    pub fn line_at(&self, line_index: usize) -> &Line {
+    pub fn line_at(&self, line_index: usize) -> &LinePlan {
         &self.simulated_lines[line_index].line
     }
 
-    pub fn step_at(&self, step_address: StepAddress) -> &Step {
+    pub fn step_at(&self, step_address: StepAddress) -> &StepPlan {
         &self.line_at(step_address.line_index).steps[step_address.step_index]
     }
 
@@ -150,7 +153,7 @@ mod tests {
 
     #[test]
     fn without_a_group_the_lines_share_the_configured_projects() {
-        let mut floor_configuration: FloorConfiguration = example_floor_configuration();
+        let mut floor_configuration: FloorPlan = example_floor_configuration();
         floor_configuration.gitlab.groups.clear();
         floor_configuration.gitlab.projects = vec!["acme/app".to_string(), "acme/site".to_string()];
         let project_paths: Vec<String> = GitlabLayout::new(&floor_configuration)
@@ -208,8 +211,8 @@ mod tests {
 
     #[test]
     fn features_told_by_a_parent_are_refused() {
-        let mut floor_configuration: FloorConfiguration = example_floor_configuration();
-        floor_configuration.feature_source = FeatureSource::Parent;
+        let mut floor_configuration: FloorPlan = example_floor_configuration();
+        floor_configuration.feature_source = FeatureSourcePlan::Parent;
         assert_eq!(
             GitlabLayout::new(&floor_configuration).unwrap_err(),
             GitlabLayoutError::ParentFeatureSource
@@ -218,7 +221,7 @@ mod tests {
 
     #[test]
     fn a_configuration_without_group_or_project_is_refused() {
-        let mut floor_configuration: FloorConfiguration = example_floor_configuration();
+        let mut floor_configuration: FloorPlan = example_floor_configuration();
         floor_configuration.gitlab.groups.clear();
         floor_configuration.gitlab.projects.clear();
         assert_eq!(

@@ -202,7 +202,7 @@ fn closed_during<'a>(
 mod tests {
     use super::*;
     use crate::aggregates::synced_work_item::iteration::Iteration;
-    use crate::computed::floor_plan::FloorConfiguration;
+    use crate::computed::floor_plan::FloorPlan;
     use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
     use crate::computed::served_floor::line_floor::LineFloor;
     use crate::computed::synced_floor::SyncedFloor;
@@ -610,7 +610,7 @@ mod tests {
 
     /// The only line of its floor, shipping by train, with a work item closed through its exit and one closed at its step.
     fn support_floor_shipping_by_train() -> LineFloor {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+        let floor_configuration: FloorPlan = floor_configuration(vec![
             line("support")
                 .with_step(step("support::doing"))
                 .with_exit("support::refused")

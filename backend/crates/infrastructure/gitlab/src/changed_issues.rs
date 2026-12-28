@@ -7,7 +7,7 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabSc
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::label::Label;
 use serde::Deserialize;
 
@@ -65,7 +65,7 @@ impl GitlabClient {
     pub async fn changed_issues(
         &self,
         issues_to_read: &[IssuesToRead],
-        feature_source: &FeatureSource,
+        feature_source: &FeatureSourcePlan,
     ) -> Result<Vec<Issue>, GitlabError> {
         let readable_feature_source: ReadableFeatureSource<'_> =
             ReadableFeatureSource::of(feature_source)?;

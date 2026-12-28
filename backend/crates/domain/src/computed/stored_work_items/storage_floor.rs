@@ -3,8 +3,8 @@
 //! only the configured checks apply to them.
 
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::line_plan::Line;
-use crate::computed::floor_plan::storage_plan::Storage;
+use crate::computed::floor_plan::line_plan::LinePlan;
+use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::label::Label;
 use chrono::{DateTime, Utc};
@@ -67,7 +67,7 @@ pub fn storage_floor(
     positioned_floor: &PositionedFloor,
     line_index: usize,
 ) -> Option<StorageFloor> {
-    let storage: &Storage = positioned_floor.floor_configuration.lines[line_index]
+    let storage: &StoragePlan = positioned_floor.floor_configuration.lines[line_index]
         .storage
         .as_ref()?;
     let stored_work_items: Vec<StoredWorkItem> =
@@ -114,9 +114,9 @@ fn work_items_in_storage<'a>(
 fn stored_work_items(
     positioned_floor: &PositionedFloor,
     line_index: usize,
-    storage: &Storage,
+    storage: &StoragePlan,
 ) -> Vec<StoredWorkItem> {
-    let line: &Line = &positioned_floor.floor_configuration.lines[line_index];
+    let line: &LinePlan = &positioned_floor.floor_configuration.lines[line_index];
     let priority_of = |stored_work_item: &WorkItemInStorage| {
         work_item_priority(
             stored_work_item.work_item_with_history.work_item,
@@ -170,8 +170,8 @@ mod tests {
     use super::*;
     use crate::aggregates::synced_work_item::label_change::LabelChange;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
-    use crate::computed::floor_plan::FloorConfiguration;
-    use crate::computed::floor_plan::line_plan::Line;
+    use crate::computed::floor_plan::FloorPlan;
+    use crate::computed::floor_plan::line_plan::LinePlan;
     use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
     use crate::computed::served_floor::line_floor::LineFloor;
     use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
@@ -180,18 +180,18 @@ mod tests {
     use crate::test_fixtures::*;
 
     /// The line `dev` with one step and, for now, no storage.
-    fn dev_line() -> Line {
+    fn dev_line() -> LinePlan {
         line("dev").with_step(step("dev::doing"))
     }
 
     /// One line, whose storage `dev::backlog` has no capacity.
-    fn floor_configuration_with_storage() -> FloorConfiguration {
+    fn floor_configuration_with_storage() -> FloorPlan {
         floor_configuration(vec![dev_line().with_storage("dev::backlog")])
     }
 
     /// The storage of the line `dev`, on Friday 11 December.
     fn storage_floor_of_dev(
-        floor_configuration: &FloorConfiguration,
+        floor_configuration: &FloorPlan,
         synced_floor: &SyncedFloor,
     ) -> StorageFloor {
         let snapshot_period: SnapshotPeriod = everything_until(december(11));
@@ -283,7 +283,7 @@ mod tests {
     }
 
     /// Whether the storage of that line overflows while it holds two work items.
-    fn overflows_with_two_work_items(line: Line) -> bool {
+    fn overflows_with_two_work_items(line: LinePlan) -> bool {
         let synced_floor_with_two_stored: SyncedFloor = synced_floor_of(&[
             any_work_item().labelled(&["cat::dev", "dev::backlog"]),
             any_work_item().labelled(&["cat::dev", "dev::backlog"]),
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn a_stored_work_item_is_warned_about_failed_checks_but_not_about_a_missing_due_date() {
-        let floor_configuration: FloorConfiguration = FloorConfiguration {
+        let floor_configuration: FloorPlan = FloorPlan {
             checks: vec![check("Task").matching("TASK")],
             ..floor_configuration_with_storage()
         };

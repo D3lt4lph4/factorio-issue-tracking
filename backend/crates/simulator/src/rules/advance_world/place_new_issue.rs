@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::rules::create_issue_of_line::{NewIssueOfLine, create_issue_of_line};
@@ -31,7 +31,7 @@ pub fn place_new_issue(
         created_at: arrived_at,
     };
     let issue_id: i64 = create_issue_of_line(world, gitlab_layout, &new_issue_of_line);
-    let line: &Line = gitlab_layout.line_at(line_index);
+    let line: &LinePlan = gitlab_layout.line_at(line_index);
     match &line.storage {
         Some(storage) => world.put_in_storage(storage, issue_id, arrived_at),
         None => world.add_label(issue_id, &line.steps[0].label, arrived_at),

@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
@@ -22,7 +22,7 @@ fn a_work_item_is_held_by_the_line_that_takes_it() {
         check_on_accepted_floor_configurations(
             "held by the line that takes it",
             every_small_floor_configuration(&largest_size),
-            |floor_configuration: &FloorConfiguration| {
+            |floor_configuration: &FloorPlan| {
                 assert_held_by_the_lines_that_take_them(floor_configuration, &work_items);
                 work_items.len()
             },
@@ -31,7 +31,7 @@ fn a_work_item_is_held_by_the_line_that_takes_it() {
 }
 
 fn assert_held_by_the_lines_that_take_them(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_items: &[WorkItem],
 ) {
     let floor_snapshot: FloorSnapshot = floor_snapshot_of(floor_configuration, work_items);
@@ -47,7 +47,7 @@ fn assert_held_by_the_lines_that_take_them(
     for work_item in work_items {
         let taking_line_keys: Vec<&str> = lines_taking_work_item(floor_configuration, work_item)
             .into_iter()
-            .map(|line: &Line| line.key.as_str())
+            .map(|line: &LinePlan| line.key.as_str())
             .collect();
         let line_keys_holding_it: Vec<&str> =
             holding_line_keys.remove(&work_item.id).unwrap_or_default();

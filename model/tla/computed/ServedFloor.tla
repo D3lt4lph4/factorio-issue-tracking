@@ -1,6 +1,6 @@
 ------------------------------ MODULE ServedFloor ------------------------------
 (* The floor that is served: everything the page needs to draw it.             *)
-EXTENDS ChecksOfConfiguration, Stations, DeadlineOfWorkItem, WarningsOfWorkItem, StoredWorkItems, RocketsOfLine, ProgressOfFeatures, OrePatches
+EXTENDS FloorPlan, Stations, DeadlineOfWorkItem, WarningsOfWorkItem, StoredWorkItems, RocketsOfLine, ProgressOfFeatures, OrePatches
 
 \* One line as the page draws it: its stations with their work items, and what stands beside them.
 \* @code backend/crates/domain/src/computed/served_floor/line_floor.rs::line_floors

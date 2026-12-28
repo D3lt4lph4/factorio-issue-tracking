@@ -1,8 +1,8 @@
 use chrono::{DateTime, Utc};
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::step_plan::Step;
-use factory_domain::computed::floor_plan::storage_plan::Storage;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
+use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -36,19 +36,19 @@ pub fn position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> IssuePosition
 fn lines_of_main_label<'a>(
     gitlab_layout: &'a GitlabLayout,
     issue: &'a Issue,
-) -> impl DoubleEndedIterator<Item = (usize, &'a Line)> {
+) -> impl DoubleEndedIterator<Item = (usize, &'a LinePlan)> {
     gitlab_layout
         .lines()
         .enumerate()
-        .filter(|(_, line): &(usize, &Line)| issue.has_label(&line.main_label))
+        .filter(|(_, line): &(usize, &LinePlan)| issue.has_label(&line.main_label))
 }
 
 fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    lines_of_main_label(gitlab_layout, issue).find_map(|(line_index, line): (usize, &Line)| {
+    lines_of_main_label(gitlab_layout, issue).find_map(|(line_index, line): (usize, &LinePlan)| {
         let exit_index: usize = line
             .exits
             .iter()
-            .position(|exit: &Exit| issue.has_label(&exit.label))?;
+            .position(|exit: &ExitPlan| issue.has_label(&exit.label))?;
         Some(IssuePosition::InExit {
             line_index,
             exit_index,
@@ -58,11 +58,11 @@ fn exit_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 
 fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
     let mut lines_from_the_last = lines_of_main_label(gitlab_layout, issue).rev();
-    lines_from_the_last.find_map(|(line_index, line): (usize, &Line)| {
+    lines_from_the_last.find_map(|(line_index, line): (usize, &LinePlan)| {
         let step_index: usize = line
             .steps
             .iter()
-            .rposition(|step: &Step| issue.has_label(&step.label))?;
+            .rposition(|step: &StepPlan| issue.has_label(&step.label))?;
         Some(IssuePosition::AtStep(StepAddress {
             line_index,
             step_index,
@@ -71,11 +71,11 @@ fn step_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<Issue
 }
 
 fn storage_position_of(gitlab_layout: &GitlabLayout, issue: &Issue) -> Option<IssuePosition> {
-    let (line_index, _): (usize, &Line) =
-        lines_of_main_label(gitlab_layout, issue).find(|(_, line): &(usize, &Line)| {
+    let (line_index, _): (usize, &LinePlan) =
+        lines_of_main_label(gitlab_layout, issue).find(|(_, line): &(usize, &LinePlan)| {
             line.storage
                 .as_ref()
-                .is_some_and(|storage: &Storage| issue.has_label(&storage.label))
+                .is_some_and(|storage: &StoragePlan| issue.has_label(&storage.label))
         })?;
     Some(IssuePosition::InStorage { line_index })
 }

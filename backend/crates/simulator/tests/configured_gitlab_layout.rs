@@ -1,10 +1,10 @@
 //! Which configuration the simulator is built from, with a real Postgres.
 //! The tests with a database are skipped (each passes without doing anything) unless `TEST_DATABASE_URL` is set.
 
-#[path = "../../api/tests/test_database/test_database.rs"]
+#[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
 
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 
@@ -39,9 +39,9 @@ fn configuration_to_store() -> WrittenFloorConfiguration {
 }
 
 fn development_name(gitlab_layout: &GitlabLayout) -> &str {
-    let development_line: Option<&Line> = gitlab_layout
+    let development_line: Option<&LinePlan> = gitlab_layout
         .lines()
-        .find(|line: &&Line| line.key == "development");
+        .find(|line: &&LinePlan| line.key == "development");
     &development_line.unwrap().name
 }
 

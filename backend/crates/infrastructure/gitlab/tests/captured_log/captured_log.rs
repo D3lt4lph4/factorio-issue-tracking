@@ -1,4 +1,4 @@
-//! What a test writes to the server log, kept as text. Also used by the tests of `api`.
+//! What a test writes to the server log, kept as text. Also used by the tests of `back_end`.
 
 use std::cell::RefCell;
 use std::io::Write;

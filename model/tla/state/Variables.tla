@@ -7,7 +7,7 @@ CONSTANT
 
 VARIABLES
     \* The configuration in force, which is the newest one saved: factories, lines with their main label and restriction, the priority between main labels, clients, checks, and what is read from GitLab. It is none before the first one.
-    \* @code backend/crates/domain/src/computed/floor_plan.rs::FloorConfiguration
+    \* @code backend/crates/domain/src/computed/floor_plan.rs::FloorPlan
     \* @code backend/crates/application/src/configuration_in_force.rs::ConfigurationInForce
     \* @code backend/crates/application/src/ports/floor_configuration_repository.rs::SavedFloorConfiguration
     floorConfiguration,

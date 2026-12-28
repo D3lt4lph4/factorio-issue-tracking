@@ -1,5 +1,5 @@
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::label::Label;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
@@ -34,14 +34,14 @@ fn the_priority_lists_only_main_labels_of_lines_each_once() {
                         written_floor_configuration(small_lines, main_label_priority)
                     })
             }),
-        |floor_configuration: &FloorConfiguration| {
+        |floor_configuration: &FloorPlan| {
             assert_lists_main_labels_once(floor_configuration);
             1
         },
     );
 }
 
-fn assert_lists_main_labels_once(floor_configuration: &FloorConfiguration) {
+fn assert_lists_main_labels_once(floor_configuration: &FloorPlan) {
     let main_label_priority: &[Label] = &floor_configuration.main_label_priority;
     for listed_label in main_label_priority {
         let times_listed: usize = main_label_priority
@@ -51,7 +51,7 @@ fn assert_lists_main_labels_once(floor_configuration: &FloorConfiguration) {
         let line_count: usize = floor_configuration
             .lines
             .iter()
-            .filter(|line: &&Line| &line.main_label == listed_label)
+            .filter(|line: &&LinePlan| &line.main_label == listed_label)
             .count();
         assert!(
             times_listed == 1 && line_count > 0,

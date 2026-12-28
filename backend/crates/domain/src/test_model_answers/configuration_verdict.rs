@@ -3,7 +3,7 @@ use std::fmt;
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::placed_fault::PlacedFault;
 use crate::computed::checks_of_configuration::validated::Validated;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 
 /// Whether a configuration passes the checks.
 #[derive(Debug, PartialEq)]
@@ -42,11 +42,8 @@ impl ConfigurationVerdict {
         }
     }
 
-    pub fn of_code(
-        validated_floor_configuration: &Validated<FloorConfiguration>,
-    ) -> ConfigurationVerdict {
-        let Err(placed_faults): &Validated<FloorConfiguration> = validated_floor_configuration
-        else {
+    pub fn of_code(validated_floor_configuration: &Validated<FloorPlan>) -> ConfigurationVerdict {
+        let Err(placed_faults): &Validated<FloorPlan> = validated_floor_configuration else {
             return ConfigurationVerdict::Accepted;
         };
         let mut refusing_checks: Vec<RefusingCheck> =

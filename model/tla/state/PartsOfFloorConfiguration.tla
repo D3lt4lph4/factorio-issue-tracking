@@ -25,7 +25,7 @@ CONSTANTS
 LineOnly == [client : ClientKeys \cup {None}, byEmail : {"true", "false", None}]
 
 \* One stage of a line: the label that puts a work item there, how many can be worked on at once, the days expected, and what a work item must have. The days are whole numbers here.
-\* @code backend/crates/domain/src/computed/floor_plan/step_plan.rs::Step
+\* @code backend/crates/domain/src/computed/floor_plan/step_plan.rs::StepPlan
 Step ==
     [name : Texts \cup {None},
      label : Labels \cup {None},
@@ -34,7 +34,7 @@ Step ==
      requires : SUBSET {"merge_request", "reviewer"}]
 
 \* The tank before the first step, where the work items not started wait; its capacity may be left out.
-\* @code backend/crates/domain/src/computed/floor_plan/storage_plan.rs::Storage
+\* @code backend/crates/domain/src/computed/floor_plan/storage_plan.rs::StoragePlan
 Storage ==
     [name : Texts \cup {None},
      label : Labels \cup {None},
@@ -42,15 +42,15 @@ Storage ==
      priorityPrefix : Texts]
 
 \* A tank beside a line for its work items set aside, to be handled later.
-\* @code backend/crates/domain/src/computed/floor_plan/parked_tank_plan.rs::ParkedTank
+\* @code backend/crates/domain/src/computed/floor_plan/parked_tank_plan.rs::ParkedTankPlan
 ParkedTank == [name : Texts \cup {None}, label : Labels \cup {None}]
 
 \* A way out of a line that is not its last step.
-\* @code backend/crates/domain/src/computed/floor_plan/exit_plan.rs::Exit
+\* @code backend/crates/domain/src/computed/floor_plan/exit_plan.rs::ExitPlan
 Exit == [name : Texts \cup {None}, label : Labels \cup {None}]
 
 \* A line of the floor. It feeds the line whose key it gives, or it ends when it feeds none; its key is that of no other line. Left out here: the name of its final state.
-\* @code backend/crates/domain/src/computed/floor_plan/line_plan.rs::Line
+\* @code backend/crates/domain/src/computed/floor_plan/line_plan.rs::LinePlan
 \* @code backend/crates/domain/src/computed/floor_plan/line_destination.rs::LineDestination
 \* @code backend/crates/domain/src/aggregates/floor_configuration/shipping.rs::Shipping
 Line ==
@@ -71,7 +71,7 @@ Line ==
 (* What stands around the lines *)
 
 \* A factory of the floor: its name, the zone it stands in, for example B2, and the way its lines run.
-\* @code backend/crates/domain/src/computed/floor_plan/factory_plan.rs::Factory
+\* @code backend/crates/domain/src/computed/floor_plan/factory_plan.rs::FactoryPlan
 \* @code backend/crates/domain/src/aggregates/floor_configuration/factory_flow.rs::FactoryFlow
 \* @code backend/crates/domain/src/computed/floor_plan/zone.rs::Zone
 Factory ==
@@ -103,8 +103,8 @@ GitlabScope == [groups : Seq(Seq(Texts)), projects : Seq(Seq(Texts))]
 (* The whole *)
 
 \* The whole configuration of the floor; no ore is shown when no factory is given for it.
-\* @code backend/crates/domain/src/computed/floor_plan.rs::FloorConfiguration
-\* @code backend/crates/domain/src/computed/floor_plan/feature_source_plan.rs::FeatureSource
+\* @code backend/crates/domain/src/computed/floor_plan.rs::FloorPlan
+\* @code backend/crates/domain/src/computed/floor_plan/feature_source_plan.rs::FeatureSourcePlan
 FloorConfiguration ==
     [gitlab : GitlabScope,
      featureSource : {"epic", "label_prefix", "parent"},

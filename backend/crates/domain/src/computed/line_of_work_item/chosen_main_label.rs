@@ -1,14 +1,14 @@
 //! The main label that decides the line of a work item: the only one it carries, or the one that wins over the others.
 
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::FloorPlan;
+use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::label::Label;
 
 use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
 
 pub fn chosen_main_label<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     work_item: &WorkItem,
 ) -> Result<&'a Label, NoLineReason> {
     let carried_main_labels: Vec<&Label> =
@@ -27,7 +27,7 @@ pub fn chosen_main_label<'a>(
 }
 
 /// Each once, in the order of the lines.
-fn carried_main_labels<'a>(lines: &'a [Line], work_item: &WorkItem) -> Vec<&'a Label> {
+fn carried_main_labels<'a>(lines: &'a [LinePlan], work_item: &WorkItem) -> Vec<&'a Label> {
     let mut carried_main_labels: Vec<&Label> = vec![];
     for line in lines {
         if work_item.labels.contains(&line.main_label)
@@ -62,7 +62,7 @@ mod tests {
 
     /// Lines of the main labels `cat::spec`, `cat::dev` and `kind::bug`; `cat::dev` wins over `cat::spec`, and
     /// `kind::bug` is not in the priority.
-    fn floor_configuration_ordering_dev_before_spec() -> FloorConfiguration {
+    fn floor_configuration_ordering_dev_before_spec() -> FloorPlan {
         floor_configuration(vec![
             line("spec").of_main_label("cat::spec"),
             line("dev").of_main_label("cat::dev"),
@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn the_main_label_shared_by_two_lines_counts_once() {
-        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let floor_configuration: FloorPlan = support_belts_floor_configuration();
         assert_eq!(
             chosen_main_label(
                 &floor_configuration,

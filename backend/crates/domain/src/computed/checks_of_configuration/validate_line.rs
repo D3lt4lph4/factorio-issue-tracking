@@ -10,12 +10,12 @@ use crate::aggregates::floor_configuration::written_floor_configuration::Written
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenParkedTank;
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenStep;
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenStorage;
-use crate::computed::floor_plan::exit_plan::Exit;
+use crate::computed::floor_plan::exit_plan::ExitPlan;
 use crate::computed::floor_plan::line_destination::LineDestination;
-use crate::computed::floor_plan::line_plan::Line;
-use crate::computed::floor_plan::parked_tank_plan::ParkedTank;
-use crate::computed::floor_plan::step_plan::Step;
-use crate::computed::floor_plan::storage_plan::Storage;
+use crate::computed::floor_plan::line_plan::LinePlan;
+use crate::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+use crate::computed::floor_plan::step_plan::StepPlan;
+use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::label::Label;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::{
@@ -33,11 +33,12 @@ use crate::computed::checks_of_configuration::validated::{
 };
 
 /// Validates everything about one line that can be checked without looking at the other lines.
-pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Line> {
-    let steps: Validated<Vec<Step>> = validated_steps(line_key, written_line);
-    let exits: Validated<Vec<Exit>> = validated_exits(line_key, written_line);
-    let storage: Validated<Option<Storage>> = validated_storage(line_key, written_line);
-    let parked_tanks: Validated<Vec<ParkedTank>> = validated_parked_tanks(line_key, written_line);
+pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<LinePlan> {
+    let steps: Validated<Vec<StepPlan>> = validated_steps(line_key, written_line);
+    let exits: Validated<Vec<ExitPlan>> = validated_exits(line_key, written_line);
+    let storage: Validated<Option<StoragePlan>> = validated_storage(line_key, written_line);
+    let parked_tanks: Validated<Vec<ParkedTankPlan>> =
+        validated_parked_tanks(line_key, written_line);
     let destination: Validated<LineDestination> = validated_destination(line_key, written_line);
     let main_label: Validated<Label> = validated_main_label(line_key, written_line);
     let line_only: Validated<Option<LineOnly>> = validated_only(line_key, written_line);
@@ -59,7 +60,7 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
         ]
         .concat(),
     )?;
-    let line: Line = Line {
+    let line: LinePlan = LinePlan {
         key: line_key.to_string(),
         name: written_line.name.clone(),
         factory_name: factory_name?,
@@ -86,7 +87,7 @@ fn line_key_faults(line_key: &str) -> Vec<PlacedFault> {
     }
 }
 
-fn validated_steps(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<Step>> {
+fn validated_steps(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<StepPlan>> {
     if written_line.steps.is_empty() {
         return Err(vec![
             ConfigurationFault::LineWithoutSteps {
@@ -103,7 +104,7 @@ fn validated_steps(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<
 }
 
 /// A line need not have a storage.
-fn validated_storage(line_key: &str, written_line: &WrittenLine) -> Validated<Option<Storage>> {
+fn validated_storage(line_key: &str, written_line: &WrittenLine) -> Validated<Option<StoragePlan>> {
     written_line
         .storage
         .as_ref()
@@ -214,7 +215,7 @@ fn validated_factory_name(line_key: &str, written_line: &WrittenLine) -> Validat
         })
 }
 
-fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<Exit>> {
+fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<ExitPlan>> {
     let exits_place: ConfigurationPlace = ConfigurationPlace::line(line_key).key("exits");
     all_sound(written_line.exits.iter().enumerate().map(
         |(exit_index, written_exit): (usize, &WrittenExit)| {
@@ -228,7 +229,7 @@ fn validated_exits(line_key: &str, written_line: &WrittenLine) -> Validated<Vec<
                 configuration_place: exits_place.clone().list_position(exit_index),
             };
             sound_unless(named_label.faults())?;
-            Ok(Exit {
+            Ok(ExitPlan {
                 name: written_exit.name.clone(),
                 label,
             })
@@ -260,7 +261,7 @@ fn validated_only(line_key: &str, written_line: &WrittenLine) -> Validated<Optio
 fn validated_parked_tanks(
     line_key: &str,
     written_line: &WrittenLine,
-) -> Validated<Vec<ParkedTank>> {
+) -> Validated<Vec<ParkedTankPlan>> {
     let parked_tanks_place: ConfigurationPlace =
         ConfigurationPlace::line(line_key).key("parked_tanks");
     all_sound(written_line.parked_tanks.iter().enumerate().map(
@@ -275,7 +276,7 @@ fn validated_parked_tanks(
                 configuration_place: parked_tanks_place.clone().list_position(parked_tank_index),
             };
             sound_unless(named_label.faults())?;
-            Ok(ParkedTank {
+            Ok(ParkedTankPlan {
                 name: written_parked_tank.name.clone(),
                 label,
             })
@@ -331,7 +332,7 @@ mod tests {
         }
     }
 
-    fn validated_development(written_line: &WrittenLine) -> Validated<Line> {
+    fn validated_development(written_line: &WrittenLine) -> Validated<LinePlan> {
         validate_line("development", written_line)
     }
 

@@ -1,5 +1,5 @@
 use factory_domain::aggregates::feature::FeatureAtSource;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::label::Label;
 use serde::Deserialize;
 
@@ -21,11 +21,11 @@ pub(crate) enum ReadableFeatureSource<'a> {
 }
 
 impl<'a> ReadableFeatureSource<'a> {
-    pub(crate) fn of(feature_source: &'a FeatureSource) -> Result<Self, GitlabError> {
+    pub(crate) fn of(feature_source: &'a FeatureSourcePlan) -> Result<Self, GitlabError> {
         match feature_source {
-            FeatureSource::Epic => Ok(Self::Epic),
-            FeatureSource::LabelPrefix { label_prefix } => Ok(Self::LabelPrefix(label_prefix)),
-            FeatureSource::Parent => Err(GitlabError::ParentFeatureSourceNotSupported),
+            FeatureSourcePlan::Epic => Ok(Self::Epic),
+            FeatureSourcePlan::LabelPrefix { label_prefix } => Ok(Self::LabelPrefix(label_prefix)),
+            FeatureSourcePlan::Parent => Err(GitlabError::ParentFeatureSourceNotSupported),
         }
     }
 }
@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn the_parent_of_an_issue_cannot_be_its_feature_yet() {
-        let error: GitlabError = ReadableFeatureSource::of(&FeatureSource::Parent).unwrap_err();
+        let error: GitlabError = ReadableFeatureSource::of(&FeatureSourcePlan::Parent).unwrap_err();
         assert!(error.to_string().contains("not supported yet"));
     }
 }

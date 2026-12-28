@@ -1,6 +1,6 @@
 //! The floor snapshot (everything the front end needs to draw the floor and its panels) and the one function that assembles it.
 
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
 use crate::computed::synced_floor::SyncedFloor;
 use serde::Serialize;
@@ -39,7 +39,7 @@ pub struct FloorSnapshot {
 
 /// The floor as it stands at the `now` of the period.
 pub fn floor_snapshot(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     synced_floor: &SyncedFloor,
     snapshot_period: &SnapshotPeriod,
 ) -> FloorSnapshot {
@@ -119,7 +119,7 @@ mod tests {
     use super::*;
     use crate::aggregates::feature::Feature;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
-    use crate::computed::floor_plan::line_plan::Line;
+    use crate::computed::floor_plan::line_plan::LinePlan;
     use crate::computed::served_floor::exit_count::ExitCount;
     use crate::computed::served_floor::floor_work_item::FloorWorkItem;
     use crate::computed::served_floor::station_floor::StationFloor;
@@ -392,7 +392,7 @@ mod tests {
     /// The support belts with a parked tank on the belt `haropa`, and work items of Haropa and of nobody in every place.
     fn floor_with_clients_everywhere() -> FloorSnapshot {
         floor_snapshot_of(
-            &support_belts_floor_configuration().changing_line("haropa", |line: Line| {
+            &support_belts_floor_configuration().changing_line("haropa", |line: LinePlan| {
                 line.with_parked_tank("support::stale")
             }),
             &synced_floor_of(&[

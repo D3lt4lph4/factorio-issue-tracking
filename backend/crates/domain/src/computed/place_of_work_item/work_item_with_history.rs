@@ -9,7 +9,7 @@ use crate::aggregates::feature::feature_state::FeatureState;
 use crate::aggregates::synced_work_item::label_change::LabelChange;
 use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use crate::computed::synced_floor::SyncedFloor;
 
 use crate::computed::place_of_work_item::client_of::client_of;
@@ -30,7 +30,7 @@ pub struct WorkItemWithHistory<'a> {
 
 /// One per synced work item, in the same order.
 pub fn work_items_with_history<'a>(
-    floor_configuration: &'a FloorConfiguration,
+    floor_configuration: &'a FloorPlan,
     synced_floor: &'a SyncedFloor,
 ) -> Vec<WorkItemWithHistory<'a>> {
     let label_changes: HashMap<i64, Vec<&LabelChange>> = grouped_per_work_item(

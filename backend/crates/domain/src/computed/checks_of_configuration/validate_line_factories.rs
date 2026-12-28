@@ -1,6 +1,6 @@
-use crate::computed::floor_plan::factory_plan::Factory;
+use crate::computed::floor_plan::factory_plan::FactoryPlan;
 use crate::computed::floor_plan::line_destination::LineDestination;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
@@ -9,22 +9,22 @@ use crate::computed::checks_of_configuration::validated::{Validated, sound_unles
 
 /// Every line stands in a factory of the list and feeds only a line of the same one, and no factory is left without a
 /// line.
-pub fn validate_line_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
+pub fn validate_line_factories(lines: &[LinePlan], factories: &[FactoryPlan]) -> Validated<()> {
     // First on its own: a misspelt factory name would also be reported as a factory without a line.
     refuse_unknown_factories(lines, factories)?;
     let factories_without_line: Vec<PlacedFault> = factories_without_line(lines, factories);
     sound_unless([factories_without_line, feeds_between_factories(lines)].concat())
 }
 
-fn refuse_unknown_factories(lines: &[Line], factories: &[Factory]) -> Validated<()> {
+fn refuse_unknown_factories(lines: &[LinePlan], factories: &[FactoryPlan]) -> Validated<()> {
     let placed_faults: Vec<PlacedFault> = lines
         .iter()
-        .filter(|line: &&Line| {
+        .filter(|line: &&LinePlan| {
             !factories
                 .iter()
-                .any(|factory: &Factory| factory.name == line.factory_name)
+                .any(|factory: &FactoryPlan| factory.name == line.factory_name)
         })
-        .map(|line: &Line| {
+        .map(|line: &LinePlan| {
             ConfigurationFault::LineInUnknownFactory {
                 line_key: line.key.clone(),
                 factory_name: line.factory_name.clone(),
@@ -36,16 +36,16 @@ fn refuse_unknown_factories(lines: &[Line], factories: &[Factory]) -> Validated<
 }
 
 /// Nothing would be drawn of such a factory.
-fn factories_without_line(lines: &[Line], factories: &[Factory]) -> Vec<PlacedFault> {
+fn factories_without_line(lines: &[LinePlan], factories: &[FactoryPlan]) -> Vec<PlacedFault> {
     factories
         .iter()
         .enumerate()
-        .filter(|(_, factory): &(usize, &Factory)| {
+        .filter(|(_, factory): &(usize, &FactoryPlan)| {
             !lines
                 .iter()
-                .any(|line: &Line| line.factory_name == factory.name)
+                .any(|line: &LinePlan| line.factory_name == factory.name)
         })
-        .map(|(factory_index, factory): (usize, &Factory)| {
+        .map(|(factory_index, factory): (usize, &FactoryPlan)| {
             ConfigurationFault::FactoryWithoutLine {
                 factory_name: factory.name.clone(),
             }
@@ -54,7 +54,7 @@ fn factories_without_line(lines: &[Line], factories: &[Factory]) -> Vec<PlacedFa
         .collect()
 }
 
-fn feeds_between_factories(lines: &[Line]) -> Vec<PlacedFault> {
+fn feeds_between_factories(lines: &[LinePlan]) -> Vec<PlacedFault> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let LineDestination::Feeds {
@@ -62,7 +62,7 @@ fn feeds_between_factories(lines: &[Line]) -> Vec<PlacedFault> {
         } = &line.destination
             && let Some(target_line) = lines
                 .iter()
-                .find(|other: &&Line| &other.key == target_line_key)
+                .find(|other: &&LinePlan| &other.key == target_line_key)
             && target_line.factory_name != line.factory_name
         {
             placed_faults.push(
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn a_line_feeding_a_line_of_its_own_factory_is_accepted() {
-        let lines: [Line; 2] = [
+        let lines: [LinePlan; 2] = [
             line("spec").in_factory("Main").feeding("dev"),
             line("dev").in_factory("Main"),
         ];
@@ -97,7 +97,7 @@ mod tests {
 
     #[test]
     fn a_line_in_a_factory_that_is_not_listed_is_rejected_naming_both() {
-        let lines: [Line; 2] = [
+        let lines: [LinePlan; 2] = [
             line("dev").in_factory("Main"),
             line("support").in_factory("Clients"),
         ];
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn a_factory_without_a_line_is_rejected_naming_it() {
-        let lines: [Line; 1] = [line("dev").in_factory("Main")];
+        let lines: [LinePlan; 1] = [line("dev").in_factory("Main")];
         let configuration_fault: ConfigurationFault =
             validate_line_factories(&lines, &factories_named(&["Main", "From us"])).only_fault();
         assert!(matches!(
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn a_line_feeding_a_line_of_another_factory_is_rejected_naming_both_factories() {
-        let lines: [Line; 2] = [
+        let lines: [LinePlan; 2] = [
             line("spec").in_factory("From us").feeding("dev"),
             line("dev").in_factory("Main"),
         ];

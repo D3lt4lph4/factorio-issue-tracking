@@ -1,10 +1,11 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/api",
     "crates/application",
+    "crates/back_end",
     "crates/domain",
     "crates/floor_configuration_document",
+    "crates/interface",
     "crates/simulator",
     "crates/infrastructure/*",
 ]
@@ -20,6 +21,7 @@ factory-domain = { path = "crates/domain" }
 factory-floor-configuration-document = { path = "crates/floor_configuration_document" }
 factory-gitlab = { path = "crates/infrastructure/gitlab" }
 factory-host = { path = "crates/infrastructure/host" }
+factory-interface = { path = "crates/interface" }
 factory-postgres = { path = "crates/infrastructure/postgres" }
 factory-sample = { path = "crates/infrastructure/sample" }
 

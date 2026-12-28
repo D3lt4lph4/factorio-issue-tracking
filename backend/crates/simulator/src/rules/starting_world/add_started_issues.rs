@@ -1,4 +1,4 @@
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
 use crate::gitlab_layout::step_address::StepAddress;
 use crate::rules::random_feature_index::random_feature_index;
@@ -19,7 +19,7 @@ const LONGEST_STAY_RATIO_AT_BOTTLENECK: f64 = 4.0;
 impl WorldBeingFilled<'_> {
     /// Puts issues on the steps of a line, about as many as each step has places, and a queue before the bottleneck step.
     pub fn add_started_issues(&mut self, line_index: usize) {
-        let steps: &Vec<Step> = &self.gitlab_layout.line_at(line_index).steps;
+        let steps: &Vec<StepPlan> = &self.gitlab_layout.line_at(line_index).steps;
         let bottleneck_step_index: Option<usize> = bottleneck_step_index(steps);
         for (step_index, step) in steps.iter().enumerate() {
             let step_address: StepAddress = StepAddress {
@@ -68,10 +68,10 @@ impl WorldBeingFilled<'_> {
 }
 
 /// The step that gets a queue: the first one needing a merge request or reviewer, otherwise the second step.
-fn bottleneck_step_index(steps: &[Step]) -> Option<usize> {
+fn bottleneck_step_index(steps: &[StepPlan]) -> Option<usize> {
     steps
         .iter()
-        .position(|step: &Step| !step.requires.is_empty())
+        .position(|step: &StepPlan| !step.requires.is_empty())
         .or((steps.len() > 1).then_some(1))
 }
 

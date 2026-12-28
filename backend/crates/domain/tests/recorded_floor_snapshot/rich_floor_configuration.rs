@@ -10,15 +10,15 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
 use factory_domain::aggregates::floor_configuration::shipping::Shipping;
 use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::factory_plan::Factory;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::factory_plan::FactoryPlan;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::floor_plan::line_destination::LineDestination;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
-use factory_domain::computed::floor_plan::step_plan::Step;
-use factory_domain::computed::floor_plan::storage_plan::Storage;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
+use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::computed::floor_plan::zone::Zone;
 use factory_domain::label::Label;
 
@@ -40,8 +40,8 @@ const EMAIL_FACTORY_NAME: &str = "By e-mail";
 /// Flows down.
 const CLIENTS_FACTORY_NAME: &str = "From clients";
 
-pub fn rich_floor_configuration() -> FloorConfiguration {
-    FloorConfiguration {
+pub fn rich_floor_configuration() -> FloorPlan {
+    FloorPlan {
         gitlab: GitlabScope {
             // `acme/product/mobile` lies inside `acme/product`: the deepest group names the ore patch.
             groups: vec![
@@ -51,7 +51,7 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
             ],
             projects: vec!["tools/scripts".to_string()],
         },
-        feature_source: FeatureSource::Epic,
+        feature_source: FeatureSourcePlan::Epic,
         factories: vec![
             factory_in_zone(MAIN_FACTORY_NAME, "A1", FactoryFlow::Right),
             factory_in_zone(EMAIL_FACTORY_NAME, "B1", FactoryFlow::Up),
@@ -100,8 +100,8 @@ pub fn rich_floor_configuration() -> FloorConfiguration {
 }
 
 /// `zone_name` as the configuration file writes it, for example `B2`.
-fn factory_in_zone(factory_name: &str, zone_name: &str, factory_flow: FactoryFlow) -> Factory {
-    Factory {
+fn factory_in_zone(factory_name: &str, zone_name: &str, factory_flow: FactoryFlow) -> FactoryPlan {
+    FactoryPlan {
         name: factory_name.to_string(),
         zone: Zone::from_name(zone_name).unwrap(),
         flows: factory_flow,
@@ -128,10 +128,10 @@ pub fn rich_features() -> Vec<Feature> {
 }
 
 /// Feeds the development line, whose first station is a bottleneck: its own station is blocked.
-fn specification_line() -> Line {
-    Line {
+fn specification_line() -> LinePlan {
+    LinePlan {
         main_label: Label::from("cat::spec"),
-        exits: vec![Exit {
+        exits: vec![ExitPlan {
             name: "Closed without development".to_string(),
             label: Label::from("spec::no-dev"),
         }],
@@ -142,31 +142,31 @@ fn specification_line() -> Line {
     }
 }
 
-fn development_line() -> Line {
-    Line {
+fn development_line() -> LinePlan {
+    LinePlan {
         main_label: Label::from("cat::dev"),
-        storage: Some(Storage {
+        storage: Some(StoragePlan {
             name: "Backlog".to_string(),
             label: Label::from("dev::backlog"),
             capacity: Some(3),
             priority_prefix: "priority::".to_string(),
         }),
         exits: vec![
-            Exit {
+            ExitPlan {
                 name: "Dropped".to_string(),
                 label: Label::from("dev::dropped"),
             },
-            Exit {
+            ExitPlan {
                 name: "Duplicate".to_string(),
                 label: Label::from("dev::duplicate"),
             },
         ],
         parked_tanks: vec![
-            ParkedTank {
+            ParkedTankPlan {
                 name: "On hold".to_string(),
                 label: Label::from("dev::on-hold"),
             },
-            ParkedTank {
+            ParkedTankPlan {
                 name: "Waiting for the client".to_string(),
                 label: Label::from("waiting::client"),
             },
@@ -175,13 +175,13 @@ fn development_line() -> Line {
             "development",
             vec![
                 step("dev::doing"),
-                Step {
+                StepPlan {
                     place_count: 3,
                     requires: vec![StepRequirement::MergeRequest, StepRequirement::Reviewer],
                     ..step("dev::review")
                 },
                 step("dev::test"),
-                Step {
+                StepPlan {
                     expected_days: 0.5,
                     ..step("dev::release")
                 },
@@ -191,8 +191,8 @@ fn development_line() -> Line {
 }
 
 /// The first of three lines of the main label `cat::support`: only the e-mails of one client.
-fn haropa_email_line() -> Line {
-    Line {
+fn haropa_email_line() -> LinePlan {
+    LinePlan {
         key: "haropa_email".to_string(),
         name: "Haropa by e-mail".to_string(),
         factory_name: EMAIL_FACTORY_NAME.to_string(),
@@ -205,8 +205,8 @@ fn haropa_email_line() -> Line {
 }
 
 /// The second: what is not an e-mail of the same client.
-fn haropa_line() -> Line {
-    Line {
+fn haropa_line() -> LinePlan {
+    LinePlan {
         key: "haropa".to_string(),
         name: "Haropa".to_string(),
         only: Some(LineOnly {
@@ -218,16 +218,16 @@ fn haropa_line() -> Line {
 }
 
 /// The last: takes every support request the first two leave.
-fn support_line() -> Line {
-    Line {
+fn support_line() -> LinePlan {
+    LinePlan {
         main_label: Label::from("cat::support"),
-        storage: Some(Storage {
+        storage: Some(StoragePlan {
             name: "Inbox".to_string(),
             label: Label::from("support::inbox"),
             capacity: Some(10),
             priority_prefix: "urgency::".to_string(),
         }),
-        parked_tanks: vec![ParkedTank {
+        parked_tanks: vec![ParkedTankPlan {
             name: "Stale".to_string(),
             label: Label::from("support::stale"),
         }],
@@ -242,17 +242,17 @@ fn support_line() -> Line {
 }
 
 /// Its main label is the last of the priority: a bug that is also of another line is on that line.
-fn bugs_line() -> Line {
-    Line {
+fn bugs_line() -> LinePlan {
+    LinePlan {
         main_label: Label::from("kind::bug"),
         ..line_with_steps("bugs", vec![step("bug::triage")])
     }
 }
 
 /// Its main label is not in the priority.
-fn operations_line() -> Line {
-    Line {
-        storage: Some(Storage {
+fn operations_line() -> LinePlan {
+    LinePlan {
+        storage: Some(StoragePlan {
             name: "Planned".to_string(),
             label: Label::from("ops::planned"),
             capacity: None,
@@ -263,8 +263,8 @@ fn operations_line() -> Line {
 }
 
 /// A line of the main factory that ends, with nothing optional. Its main label is `cat::` and its key.
-fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
-    Line {
+fn line_with_steps(key: &str, steps: Vec<StepPlan>) -> LinePlan {
+    LinePlan {
         key: key.to_string(),
         name: format!("The {key} line"),
         factory_name: MAIN_FACTORY_NAME.to_string(),
@@ -283,8 +283,8 @@ fn line_with_steps(key: &str, steps: Vec<Step>) -> Line {
 }
 
 /// A step with one place and two expected days that requires nothing.
-fn step(label: &str) -> Step {
-    Step {
+fn step(label: &str) -> StepPlan {
+    StepPlan {
         name: format!("Step {label}"),
         label: Label::from(label),
         place_count: 1,

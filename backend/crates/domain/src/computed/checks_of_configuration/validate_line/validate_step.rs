@@ -1,5 +1,5 @@
 use crate::aggregates::floor_configuration::step_requirement::StepRequirement;
-use crate::computed::floor_plan::step_plan::Step;
+use crate::computed::floor_plan::step_plan::StepPlan;
 use crate::label::Label;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenStep;
@@ -16,7 +16,7 @@ pub fn validate_step(
     line_key: &str,
     step_index: usize,
     written_step: &WrittenStep,
-) -> Validated<Step> {
+) -> Validated<StepPlan> {
     let step_place: ConfigurationPlace = ConfigurationPlace::line(line_key)
         .key("steps")
         .list_position(step_index);
@@ -40,7 +40,7 @@ pub fn validate_step(
         ]
         .concat(),
     )?;
-    Ok(Step {
+    Ok(StepPlan {
         name: written_step.name.clone(),
         label,
         place_count: written_step.place_count,

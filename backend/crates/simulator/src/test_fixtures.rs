@@ -1,7 +1,7 @@
 //! Builders for unit tests: a small configuration shaped like the example one (three feeding lines, one development line with a storage), and issues.
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -127,7 +127,7 @@ fn layout_from_yaml(floor_configuration_yaml: &str) -> GitlabLayout {
     .unwrap()
 }
 
-pub fn example_floor_configuration() -> FloorConfiguration {
+pub fn example_floor_configuration() -> FloorPlan {
     factory_floor_configuration_document::yaml_document::parse_floor_configuration(
         FLOOR_CONFIGURATION_YAML,
     )

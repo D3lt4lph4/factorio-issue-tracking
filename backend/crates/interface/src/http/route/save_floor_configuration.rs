@@ -9,13 +9,13 @@ use factory_application::configuration_in_force::CheckedConfiguration;
 use factory_application::ports::repository_error::RepositoryError;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_floor_configuration_document::json_document::written_in_document;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::api_error::{ApiError, FailedAction};
-use crate::app_state::AppState;
+use crate::http::api_error::{ApiError, FailedAction};
+use crate::http::app_state::AppState;
 
 const ROUTE: &str = "PUT /api/floor-configuration/written";
 
@@ -39,7 +39,7 @@ pub enum SaveConfigurationError {
 pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,
-) -> Result<Json<FloorConfiguration>, SaveConfigurationError> {
+) -> Result<Json<FloorPlan>, SaveConfigurationError> {
     let written_floor_configuration: WrittenFloorConfiguration = written_in_document(&body)
         .map_err(|unexpected_shape: PlacedFault| refused(vec![unexpected_shape]))?;
     let SavedSoundConfiguration {

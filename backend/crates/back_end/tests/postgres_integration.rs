@@ -2,7 +2,7 @@
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set, for example
 //! `postgres://postgres:test@localhost:5544/postgres`. Every test works in its own schema, dropped at the end.
 
-#[path = "test_database/test_database.rs"]
+#[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,6 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
-use factory_api::{AppState, router};
 use factory_application::commands::fill_with_sample_work_items::{
     PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
@@ -39,13 +38,15 @@ use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
 use factory_floor_configuration_document::json_document::{document_of, written_in_document};
 use factory_host::factory_yaml_file::load_written_floor_configuration;
 use factory_host::system_clock::SystemClock;
+use factory_interface::http::app_state::AppState;
+use factory_interface::http::router::router;
 use factory_postgres::StoreError;
 use factory_postgres::postgres_repositories::PostgresRepositories;
 use factory_postgres::{
@@ -448,7 +449,7 @@ impl GitlabReader for TwoIssues {
     fn changed_issues<'a>(
         &'a self,
         _issues_to_read: &'a [IssuesToRead],
-        _feature_source: &'a FeatureSource,
+        _feature_source: &'a FeatureSourcePlan,
     ) -> BoxFuture<'a, Result<Vec<Issue>, GitlabReadError>> {
         async {
             Ok(TWO_ISSUE_IDS
@@ -484,7 +485,7 @@ async fn sync_two_issues(pool: &PgPool) -> SyncRun {
     };
     let sync_source: SyncSource = SyncSource {
         gitlab_reader: Arc::new(TwoIssues),
-        floor_configuration: Arc::new(FloorConfiguration {
+        floor_configuration: Arc::new(FloorPlan {
             gitlab: example_group_scope,
             ..validate_floor_configuration(&repository_configuration()).unwrap()
         }),

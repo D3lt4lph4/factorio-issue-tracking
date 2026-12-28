@@ -1,7 +1,7 @@
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, Duration, Utc};
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::label::Label;
 
 use crate::rules::create_issue_of_line::{NewIssueOfLine, create_issue_of_line};
@@ -42,7 +42,7 @@ struct JourneyStop<'a> {
 impl WorldBeingFilled<'_> {
     /// Creates the issue of a journey, with its label changes dated in the past, and returns its id.
     pub fn add_issue_of_journey(&mut self, journey: &Journey) -> i64 {
-        let line: &Line = self.gitlab_layout.line_at(journey.line_index);
+        let line: &LinePlan = self.gitlab_layout.line_at(journey.line_index);
         let mut journey_stops: Vec<JourneyStop<'_>> =
             stops_of_journey(&mut self.world.random, line, journey);
         date_earlier_stops_backwards(&mut journey_stops);
@@ -60,7 +60,12 @@ impl WorldBeingFilled<'_> {
     }
 
     /// Enters each stop in turn: the label of the stop before is removed, that of the stop added.
-    fn walk_through_stops(&mut self, issue_id: i64, line: &Line, journey_stops: &[JourneyStop]) {
+    fn walk_through_stops(
+        &mut self,
+        issue_id: i64,
+        line: &LinePlan,
+        journey_stops: &[JourneyStop],
+    ) {
         for (stop_index, journey_stop) in journey_stops.iter().enumerate() {
             if stop_index > 0 {
                 let label_before: &Label = journey_stops[stop_index - 1].label;
@@ -84,7 +89,7 @@ impl WorldBeingFilled<'_> {
 /// The storage, if the line has one, then the steps up to the last one entered. All are dated as the last one here.
 fn stops_of_journey<'a>(
     random: &mut Random,
-    line: &'a Line,
+    line: &'a LinePlan,
     journey: &Journey,
 ) -> Vec<JourneyStop<'a>> {
     let mut journey_stops: Vec<JourneyStop<'_>> = Vec::new();

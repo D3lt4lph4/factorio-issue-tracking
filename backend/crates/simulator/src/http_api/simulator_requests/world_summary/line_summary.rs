@@ -1,7 +1,7 @@
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::step_plan::Step;
-use factory_domain::computed::floor_plan::storage_plan::Storage;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
+use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::label::Label;
 use serde::Serialize;
 
@@ -39,19 +39,22 @@ impl LineSummary {
         gitlab_layout: &GitlabLayout,
         line_index: usize,
     ) -> Self {
-        let line: &Line = gitlab_layout.line_at(line_index);
+        let line: &LinePlan = gitlab_layout.line_at(line_index);
         Self {
             key: line.key.clone(),
-            stored_label_count: line.storage.as_ref().map(|storage: &Storage| LabelCount {
-                label: storage.label.clone(),
-                issue_count: positions_in_world
-                    .open_issue_count_at(IssuePosition::InStorage { line_index }),
-            }),
+            stored_label_count: line
+                .storage
+                .as_ref()
+                .map(|storage: &StoragePlan| LabelCount {
+                    label: storage.label.clone(),
+                    issue_count: positions_in_world
+                        .open_issue_count_at(IssuePosition::InStorage { line_index }),
+                }),
             step_label_counts: line
                 .steps
                 .iter()
                 .enumerate()
-                .map(|(step_index, step): (usize, &Step)| LabelCount {
+                .map(|(step_index, step): (usize, &StepPlan)| LabelCount {
                     label: step.label.clone(),
                     issue_count: positions_in_world.open_issue_count_at(IssuePosition::AtStep(
                         StepAddress {
@@ -65,7 +68,7 @@ impl LineSummary {
                 .exits
                 .iter()
                 .enumerate()
-                .map(|(exit_index, exit): (usize, &Exit)| LabelCount {
+                .map(|(exit_index, exit): (usize, &ExitPlan)| LabelCount {
                     label: exit.label.clone(),
                     issue_count: positions_in_world.issue_count_at(IssuePosition::InExit {
                         line_index,

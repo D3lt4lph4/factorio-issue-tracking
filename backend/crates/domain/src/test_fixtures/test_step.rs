@@ -1,10 +1,10 @@
 use crate::aggregates::floor_configuration::step_requirement::StepRequirement;
-use crate::computed::floor_plan::step_plan::Step;
+use crate::computed::floor_plan::step_plan::StepPlan;
 use crate::label::Label;
 
 /// A step named after its label, with one place and one expected day, that requires nothing.
-pub fn step(label: &str) -> Step {
-    Step {
+pub fn step(label: &str) -> StepPlan {
+    StepPlan {
         name: label.to_string(),
         label: Label::from(label),
         place_count: 1,
@@ -18,7 +18,7 @@ pub trait StepBuilder {
     fn requiring(self, step_requirement: StepRequirement) -> Self;
 }
 
-impl StepBuilder for Step {
+impl StepBuilder for StepPlan {
     fn expecting_days(mut self, expected_days: f64) -> Self {
         self.expected_days = expected_days;
         self

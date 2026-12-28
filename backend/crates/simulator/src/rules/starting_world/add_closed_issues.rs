@@ -1,4 +1,4 @@
-use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, Utc};
@@ -42,7 +42,7 @@ impl WorldBeingFilled<'_> {
 
     /// Adds a few issues that left by each exit of the line.
     pub fn add_issues_gone_by_exits(&mut self, line_index: usize) {
-        let line: &Line = self.gitlab_layout.line_at(line_index);
+        let line: &LinePlan = self.gitlab_layout.line_at(line_index);
         for exit in &line.exits {
             for _ in 0..ISSUE_COUNT_GONE_BY_EACH_EXIT {
                 let step_index: usize =

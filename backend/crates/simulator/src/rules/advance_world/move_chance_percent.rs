@@ -1,4 +1,4 @@
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
 /// The chance of a step expected to take one day; a step of two days has half of it, and so on.
 const CHANCE_PERCENT_OF_ONE_DAY_STEP: f64 = 160.0;
@@ -8,7 +8,7 @@ const HIGHEST_CHANCE_PERCENT: f64 = 80.0;
 const SLOWDOWN_RATIO_OF_REQUIREMENTS: usize = 2;
 
 /// How likely an issue worked on at a step moves on in one advance: the shorter the expected stay, the likelier.
-pub fn move_chance_percent(step: &Step) -> usize {
+pub fn move_chance_percent(step: &StepPlan) -> usize {
     let chance_percent: usize = (CHANCE_PERCENT_OF_ONE_DAY_STEP / step.expected_days)
         .clamp(LOWEST_CHANCE_PERCENT, HIGHEST_CHANCE_PERCENT)
         as usize;
@@ -29,8 +29,8 @@ mod tests {
     const CHANCE_PERCENT_OF_TWO_DAY_STEP: usize = 80;
 
     /// A step that requires nothing.
-    fn step_of_expected_days(expected_days: f64) -> Step {
-        let mut step: Step = example_layout().step_at(TEST_ADDRESS).clone();
+    fn step_of_expected_days(expected_days: f64) -> StepPlan {
+        let mut step: StepPlan = example_layout().step_at(TEST_ADDRESS).clone();
         step.expected_days = expected_days;
         step
     }
@@ -49,7 +49,7 @@ mod tests {
 
     #[test]
     fn a_requirement_halves_the_chance() {
-        let mut step: Step = step_of_expected_days(2.0);
+        let mut step: StepPlan = step_of_expected_days(2.0);
         step.requires = vec![StepRequirement::Reviewer];
         assert_eq!(
             move_chance_percent(&step),

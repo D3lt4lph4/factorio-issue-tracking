@@ -1,6 +1,6 @@
 use crate::aggregates::floor_configuration::client::Client;
 use crate::aggregates::floor_configuration::line_only::LineOnly;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::label::Label;
 use indexmap::IndexMap;
 
@@ -80,7 +80,7 @@ fn invalid_client_projects(client_key: &str, project_paths: &[String]) -> Vec<Pl
 }
 
 /// A line that is only for a client must name one the `clients` section lists.
-pub fn validate_line_clients(lines: &[Line], clients: &[Client]) -> Validated<()> {
+pub fn validate_line_clients(lines: &[LinePlan], clients: &[Client]) -> Validated<()> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let Some(client_key) = line

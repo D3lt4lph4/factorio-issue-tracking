@@ -4,22 +4,22 @@ use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::shipping::Shipping;
 use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
-use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_domain::computed::floor_plan::exit_plan::Exit;
-use factory_domain::computed::floor_plan::factory_plan::Factory;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::FloorPlan;
+use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
+use factory_domain::computed::floor_plan::factory_plan::FactoryPlan;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::floor_plan::line_destination::LineDestination;
-use factory_domain::computed::floor_plan::line_plan::Line;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::line_plan::LinePlan;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 use factory_domain::computed::floor_plan::zone::Zone;
 use factory_domain::label::Label;
 
 /// The four lines of the mock-up.
-pub fn mockup_floor_configuration() -> FloorConfiguration {
-    FloorConfiguration {
+pub fn mockup_floor_configuration() -> FloorPlan {
+    FloorPlan {
         gitlab: GitlabScope::default(),
-        feature_source: FeatureSource::Epic,
-        factories: vec![Factory {
+        feature_source: FeatureSourcePlan::Epic,
+        factories: vec![FactoryPlan {
             name: "Main".to_string(),
             zone: Zone {
                 column_number: 1,
@@ -40,24 +40,24 @@ pub fn mockup_floor_configuration() -> FloorConfiguration {
     }
 }
 
-fn functional_line() -> Line {
-    Line {
+fn functional_line() -> LinePlan {
+    LinePlan {
         name: "Functional requirements".to_string(),
         steps: vec![
-            Step {
+            StepPlan {
                 name: "Drafting".to_string(),
                 place_count: 2,
                 expected_days: 5.0,
                 ..step("functional::draft")
             },
-            Step {
+            StepPlan {
                 name: "Validation".to_string(),
                 place_count: 2,
                 expected_days: 3.0,
                 ..step("functional::validation")
             },
         ],
-        exits: vec![Exit {
+        exits: vec![ExitPlan {
             name: "Closed without development".to_string(),
             label: Label::from("functional::no-dev"),
         }],
@@ -65,17 +65,17 @@ fn functional_line() -> Line {
     }
 }
 
-fn technical_line() -> Line {
-    Line {
+fn technical_line() -> LinePlan {
+    LinePlan {
         name: "Technical requirements".to_string(),
         steps: vec![
-            Step {
+            StepPlan {
                 name: "Drafting".to_string(),
                 place_count: 2,
                 expected_days: 5.0,
                 ..step("technical::draft")
             },
-            Step {
+            StepPlan {
                 name: "Validation".to_string(),
                 place_count: 1,
                 expected_days: 3.0,
@@ -86,17 +86,17 @@ fn technical_line() -> Line {
     }
 }
 
-fn bugs_line() -> Line {
-    Line {
+fn bugs_line() -> LinePlan {
+    LinePlan {
         name: "Client bugs".to_string(),
         steps: vec![
-            Step {
+            StepPlan {
                 name: "Qualifying".to_string(),
                 place_count: 2,
                 expected_days: 2.0,
                 ..step("support::qualifying")
             },
-            Step {
+            StepPlan {
                 name: "Reproducing".to_string(),
                 place_count: 2,
                 expected_days: 2.0,
@@ -107,30 +107,30 @@ fn bugs_line() -> Line {
     }
 }
 
-fn development_line() -> Line {
-    Line {
+fn development_line() -> LinePlan {
+    LinePlan {
         name: "Development".to_string(),
         steps: vec![
-            Step {
+            StepPlan {
                 name: "Doing".to_string(),
                 place_count: 4,
                 expected_days: 4.0,
                 ..step("dev::doing")
             },
-            Step {
+            StepPlan {
                 name: "Review".to_string(),
                 place_count: 2,
                 expected_days: 2.0,
                 requires: vec![StepRequirement::MergeRequest, StepRequirement::Reviewer],
                 ..step("dev::review")
             },
-            Step {
+            StepPlan {
                 name: "Test".to_string(),
                 place_count: 2,
                 expected_days: 3.0,
                 ..step("dev::test")
             },
-            Step {
+            StepPlan {
                 name: "Release".to_string(),
                 place_count: 2,
                 expected_days: 2.0,
@@ -145,8 +145,8 @@ fn development_line() -> Line {
 }
 
 /// A step of one place, that expects one day and requires nothing, with no name yet.
-fn step(label: &str) -> Step {
-    Step {
+fn step(label: &str) -> StepPlan {
+    StepPlan {
         name: String::new(),
         label: Label::from(label),
         place_count: 1,
@@ -157,8 +157,8 @@ fn step(label: &str) -> Step {
 
 /// A line of the factory `Main` without a name nor a step yet, that feeds the line `development`. Its main label is
 /// `cat::` and its key.
-fn line_feeding_development(key: &str) -> Line {
-    Line {
+fn line_feeding_development(key: &str) -> LinePlan {
+    LinePlan {
         key: key.to_string(),
         name: String::new(),
         factory_name: "Main".to_string(),

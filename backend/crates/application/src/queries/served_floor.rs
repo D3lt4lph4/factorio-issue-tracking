@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
 use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::SyncedFloor;
@@ -25,7 +25,7 @@ pub async fn served_floor(
     synced_work_items: &dyn SyncedWorkItemRepository,
     clock: &dyn Clock,
 ) -> Result<FloorSnapshot, ServedFloorError> {
-    let floor_configuration: Arc<FloorConfiguration> =
+    let floor_configuration: Arc<FloorPlan> =
         configuration_in_force.current_floor_configuration()?;
     let synced_floor: SyncedFloor = synced_work_items.synced_floor().await?;
     Ok(floor_snapshot(

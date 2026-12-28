@@ -1,5 +1,5 @@
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
@@ -38,7 +38,7 @@ fn an_open_work_item_is_in_exactly_one_place() {
     check_on_accepted_floor_configurations(
         "exactly one place",
         every_small_floor_configuration(&largest_size),
-        |floor_configuration: &FloorConfiguration| {
+        |floor_configuration: &FloorPlan| {
             for work_item in &work_items {
                 assert_in_exactly_one_place(floor_configuration, work_item);
             }
@@ -48,7 +48,7 @@ fn an_open_work_item_is_in_exactly_one_place() {
 }
 
 /// The work item is alone on the floor: an exit tells how many work items it took, not which.
-fn assert_in_exactly_one_place(floor_configuration: &FloorConfiguration, work_item: &WorkItem) {
+fn assert_in_exactly_one_place(floor_configuration: &FloorPlan, work_item: &WorkItem) {
     let floor_snapshot: FloorSnapshot =
         floor_snapshot_of(floor_configuration, std::slice::from_ref(work_item));
     let places_on_floor: Vec<PlaceOnFloor> = places_on_floor(&floor_snapshot);

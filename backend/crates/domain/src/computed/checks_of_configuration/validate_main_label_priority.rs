@@ -1,4 +1,4 @@
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::label::Label;
 
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
@@ -9,7 +9,7 @@ use crate::computed::checks_of_configuration::validated::{Validated, sound_unles
 /// The list orders main labels of lines, each once. It may leave some out.
 pub fn validate_main_label_priority(
     main_label_priority: &[Label],
-    lines: &[Line],
+    lines: &[LinePlan],
 ) -> Validated<()> {
     let placed_faults: Vec<PlacedFault> = main_label_priority
         .iter()
@@ -22,7 +22,7 @@ pub fn validate_main_label_priority(
                     }
                 } else if lines
                     .iter()
-                    .all(|line: &Line| &line.main_label != main_label)
+                    .all(|line: &LinePlan| &line.main_label != main_label)
                 {
                     ConfigurationFault::UnknownMainLabelInPriority {
                         main_label: main_label.clone(),
@@ -46,7 +46,7 @@ mod tests {
 
     /// The faults of that list on a floor of the main labels `cat::dev`, `cat::support` and `kind::bug`.
     fn logged_faults(main_label_priority: &[&str]) -> Vec<String> {
-        let lines: [Line; 3] = [
+        let lines: [LinePlan; 3] = [
             line("dev").of_main_label("cat::dev"),
             line("support").of_main_label("cat::support"),
             line("bugs").of_main_label("kind::bug"),
@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn a_main_label_shared_by_two_lines_is_listed_once() {
-        let lines: [Line; 2] = [
+        let lines: [LinePlan; 2] = [
             line("haropa").of_main_label("cat::support"),
             line("support").of_main_label("cat::support"),
         ];

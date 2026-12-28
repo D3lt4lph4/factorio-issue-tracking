@@ -5,9 +5,9 @@ use factory_application::commands::start_sync_run::StartSyncRunError;
 use factory_application::ports::sync_run_repository::SyncRunStart;
 use factory_domain::aggregates::sync_run::SyncRun;
 
-use crate::api_error::{ApiError, FailedAction};
-use crate::app_state::AppState;
-use crate::sync_in_background::sync_in_background;
+use crate::http::api_error::{ApiError, FailedAction};
+use crate::http::app_state::AppState;
+use crate::jobs::sync_task::sync_in_background;
 
 /// POST /api/sync: starts a sync run in the background and returns it (202); when one is already
 /// running, returns that one (200) and starts nothing.

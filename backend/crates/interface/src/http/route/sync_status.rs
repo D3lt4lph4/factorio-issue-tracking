@@ -4,8 +4,8 @@ use factory_application::ports::repository_error::RepositoryError;
 use factory_application::queries;
 use factory_domain::computed::copying_from_gitlab::sync_status::SyncStatus;
 
-use crate::api_error::{ApiError, FailedAction};
-use crate::app_state::AppState;
+use crate::http::api_error::{ApiError, FailedAction};
+use crate::http::app_state::AppState;
 
 /// GET /api/sync: the latest sync run and the last succeeded one (either `null` when there is none).
 pub async fn sync_status(State(app_state): State<AppState>) -> Result<Json<SyncStatus>, ApiError> {

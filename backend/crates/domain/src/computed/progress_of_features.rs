@@ -180,14 +180,14 @@ mod tests {
     use crate::aggregates::synced_work_item::feature_membership::FeatureMembership;
     use crate::aggregates::synced_work_item::label_change::LabelChange;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
-    use crate::computed::floor_plan::FloorConfiguration;
+    use crate::computed::floor_plan::FloorPlan;
     use crate::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
     use crate::computed::synced_floor::SyncedFloor;
     use crate::test_fixtures::*;
     use chrono::{DateTime, Utc};
 
     /// The line `dev`: a storage, then doing (4 days expected), review (2 days) and test (3 days).
-    fn dev_floor_configuration() -> FloorConfiguration {
+    fn dev_floor_configuration() -> FloorPlan {
         floor_configuration(vec![
             line("dev")
                 .with_storage("dev::backlog")
@@ -456,7 +456,7 @@ mod tests {
 
     /// The progress of the only feature, which all the work items belong to.
     fn progress_with_members(
-        floor_configuration: &FloorConfiguration,
+        floor_configuration: &FloorPlan,
         member_work_items: &[WorkItem],
     ) -> FeatureProgress {
         let feature: Feature = any_feature();

@@ -1,17 +1,17 @@
 //! The step an item goes to after a given one: the next step of its line, or the first step of the line it feeds.
 
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use crate::computed::floor_plan::line_destination::LineDestination;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 
 use crate::computed::place_of_work_item::step_address::StepAddress;
 
 /// `None` after the last step of a line that `ends_at`, or when the fed line has no steps.
 pub fn next_step(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     step_address: StepAddress,
 ) -> Option<StepAddress> {
-    let line: &Line = step_address.line_in(floor_configuration);
+    let line: &LinePlan = step_address.line_in(floor_configuration);
     if step_address.step_index + 1 < line.steps.len() {
         return Some(StepAddress {
             line_index: step_address.line_index,
@@ -24,7 +24,7 @@ pub fn next_step(
             let fed_line_index: usize = floor_configuration
                 .lines
                 .iter()
-                .position(|line: &Line| &line.key == line_key)?;
+                .position(|line: &LinePlan| &line.key == line_key)?;
             (!floor_configuration.lines[fed_line_index].steps.is_empty()).then_some(StepAddress {
                 line_index: fed_line_index,
                 step_index: 0,
@@ -39,7 +39,7 @@ mod tests {
     use crate::test_fixtures::*;
 
     /// spec (steps a and b) feeds dev (step a).
-    fn floor_configuration_with_a_fed_line() -> FloorConfiguration {
+    fn floor_configuration_with_a_fed_line() -> FloorPlan {
         floor_configuration(vec![
             line("spec")
                 .with_step(step("spec::a"))
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn the_last_step_of_a_line_feeding_one_without_steps_leads_to_none() {
-        let floor_configuration: FloorConfiguration = floor_configuration(vec![
+        let floor_configuration: FloorPlan = floor_configuration(vec![
             line("spec").with_step(step("spec::a")).feeding("dev"),
             line("dev"),
         ]);

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -30,8 +30,8 @@ pub fn move_to_step(world: &mut World, gitlab_layout: &GitlabLayout, step_move: 
         to_step_address,
         moved_at,
     }: &StepMove = step_move;
-    let left_step: &Step = gitlab_layout.step_at(from_step_address);
-    let entered_step: &Step = gitlab_layout.step_at(to_step_address);
+    let left_step: &StepPlan = gitlab_layout.step_at(from_step_address);
+    let entered_step: &StepPlan = gitlab_layout.step_at(to_step_address);
     world.remove_label(issue_id, &left_step.label, moved_at);
     world.add_label(issue_id, &entered_step.label, moved_at);
     if world.issue(issue_id).assignees.is_empty() {

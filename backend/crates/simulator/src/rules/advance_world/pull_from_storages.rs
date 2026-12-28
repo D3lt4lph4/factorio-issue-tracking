@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
-use factory_domain::computed::floor_plan::step_plan::Step;
-use factory_domain::computed::floor_plan::storage_plan::Storage;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
+use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -12,10 +12,10 @@ use crate::world::random_username::random_username;
 /// the step.
 pub fn pull_from_storages(world: &mut World, gitlab_layout: &GitlabLayout, now: DateTime<Utc>) {
     for (line_index, line) in gitlab_layout.lines().enumerate() {
-        let Some(storage): &Option<Storage> = &line.storage else {
+        let Some(storage): &Option<StoragePlan> = &line.storage else {
             continue;
         };
-        let first_step: &Step = &line.steps[0];
+        let first_step: &StepPlan = &line.steps[0];
         let first_step_address: StepAddress = StepAddress {
             line_index,
             step_index: 0,
@@ -47,7 +47,7 @@ struct PullRank {
 }
 
 impl PullRank {
-    fn of(world: &World, storage: &Storage, issue_id: i64) -> Self {
+    fn of(world: &World, storage: &StoragePlan, issue_id: i64) -> Self {
         let priority_number: Option<u32> =
             priority_number_of(world.issue(issue_id), &storage.priority_prefix);
         Self {

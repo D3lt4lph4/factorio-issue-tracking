@@ -1,5 +1,5 @@
 use crate::aggregates::floor_configuration::check::{ALL_LINES, Check};
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 use regex::Regex;
 
 use crate::aggregates::floor_configuration::written_floor_configuration::WrittenCheck;
@@ -65,13 +65,15 @@ fn invalid_pattern(
 }
 
 /// A check applies to all lines or to one that exists.
-pub fn validate_check_scopes(checks: &[Check], lines: &[Line]) -> Validated<()> {
+pub fn validate_check_scopes(checks: &[Check], lines: &[LinePlan]) -> Validated<()> {
     let placed_faults: Vec<PlacedFault> = checks
         .iter()
         .enumerate()
         .filter(|(_, check): &(usize, &Check)| {
             check.applies_to != ALL_LINES
-                && !lines.iter().any(|line: &Line| line.key == check.applies_to)
+                && !lines
+                    .iter()
+                    .any(|line: &LinePlan| line.key == check.applies_to)
         })
         .map(|(check_index, check): (usize, &Check)| {
             ConfigurationFault::UnknownCheckScope {

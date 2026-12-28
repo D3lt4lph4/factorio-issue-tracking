@@ -1,7 +1,7 @@
 use chrono::DateTime;
 use chrono::Utc;
 use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
-use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::step_plan::StepPlan;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;
@@ -57,7 +57,7 @@ impl WorldBeingFilled<'_> {
         if lacks_merge_request(issue_rank_at_step) {
             return;
         }
-        let required_step: &Step = self
+        let required_step: &StepPlan = self
             .gitlab_layout
             .step_at(issue_needing_merge_request.required_step_address);
         let is_reviewer_required: bool =
@@ -138,7 +138,7 @@ fn need_of_merge_request(
         .line_at(line_index)
         .steps
         .iter()
-        .position(|step: &Step| step.requires.contains(&StepRequirement::MergeRequest))?;
+        .position(|step: &StepPlan| step.requires.contains(&StepRequirement::MergeRequest))?;
     if last_step_address.step_index < required_step_index {
         return None;
     }

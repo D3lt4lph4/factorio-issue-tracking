@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::ports::floor_configuration_repository::SavedFloorConfiguration;
 
@@ -17,7 +17,7 @@ pub struct ConfigurationInForce(Arc<RwLock<Arc<CheckedConfiguration>>>);
 pub struct CheckedConfiguration {
     pub saved_floor_configuration: SavedFloorConfiguration,
     /// What is drawn and synced, or the faults that prevent it: the checks may have changed since it was saved.
-    pub floor_configuration: Result<Arc<FloorConfiguration>, Vec<PlacedFault>>,
+    pub floor_configuration: Result<Arc<FloorPlan>, Vec<PlacedFault>>,
 }
 
 /// The configuration in force has faults, so there is no floor.
@@ -43,9 +43,7 @@ impl ConfigurationInForce {
             .clone()
     }
 
-    pub fn current_floor_configuration(
-        &self,
-    ) -> Result<Arc<FloorConfiguration>, FaultyConfiguration> {
+    pub fn current_floor_configuration(&self) -> Result<Arc<FloorPlan>, FaultyConfiguration> {
         let checked_configuration: Arc<CheckedConfiguration> = self.current();
         checked_configuration
             .floor_configuration
@@ -69,7 +67,7 @@ impl ConfigurationInForce {
 
 impl CheckedConfiguration {
     pub fn of(saved_floor_configuration: SavedFloorConfiguration) -> Self {
-        let floor_configuration: Result<FloorConfiguration, Vec<PlacedFault>> =
+        let floor_configuration: Result<FloorPlan, Vec<PlacedFault>> =
             match &saved_floor_configuration.written_floor_configuration {
                 Ok(written_floor_configuration) => {
                     validate_floor_configuration(written_floor_configuration)

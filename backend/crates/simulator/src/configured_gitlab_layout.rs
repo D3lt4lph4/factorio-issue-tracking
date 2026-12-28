@@ -2,7 +2,7 @@ use factory_application::ports::first_configuration_file_error::FirstConfigurati
 use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
-use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorPlan;
 use std::path::Path;
 
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
@@ -75,15 +75,13 @@ async fn gitlab_layout_of_stored_configuration(
 fn gitlab_layout_of_document(document: &str) -> Result<GitlabLayout, Vec<String>> {
     let written_floor_configuration: WrittenFloorConfiguration = written_in_document(document)
         .map_err(|unexpected_shape_fault: PlacedFault| vec![unexpected_shape_fault.to_string()])?;
-    let floor_configuration: FloorConfiguration = validate_floor_configuration(
-        &written_floor_configuration,
-    )
-    .map_err(|placed_faults: Vec<PlacedFault>| {
-        placed_faults
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-    })?;
+    let floor_configuration: FloorPlan = validate_floor_configuration(&written_floor_configuration)
+        .map_err(|placed_faults: Vec<PlacedFault>| {
+            placed_faults
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        })?;
     GitlabLayout::new(&floor_configuration)
         .map_err(|gitlab_layout_error: GitlabLayoutError| vec![gitlab_layout_error.to_string()])
 }
@@ -92,11 +90,10 @@ fn gitlab_layout_of_file(
     floor_configuration_path: &Path,
 ) -> Result<GitlabLayout, ConfiguredLayoutError> {
     let file_path: String = floor_configuration_path.display().to_string();
-    let floor_configuration: FloorConfiguration =
-        match load_floor_configuration(floor_configuration_path) {
-            Ok(floor_configuration) => floor_configuration,
-            Err(source) => return Err(ConfiguredLayoutError::File { file_path, source }),
-        };
+    let floor_configuration: FloorPlan = match load_floor_configuration(floor_configuration_path) {
+        Ok(floor_configuration) => floor_configuration,
+        Err(source) => return Err(ConfiguredLayoutError::File { file_path, source }),
+    };
     let gitlab_layout: GitlabLayout = match GitlabLayout::new(&floor_configuration) {
         Ok(gitlab_layout) => gitlab_layout,
         Err(source) => return Err(ConfiguredLayoutError::FileNotSimulated { file_path, source }),

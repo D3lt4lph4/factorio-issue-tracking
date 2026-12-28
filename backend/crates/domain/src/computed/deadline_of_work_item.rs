@@ -2,7 +2,7 @@
 
 use crate::aggregates::synced_work_item::iteration::Iteration;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use chrono::DateTime;
 use chrono::Utc;
 use chrono::{Days, NaiveDate};
@@ -40,7 +40,7 @@ pub fn work_item_deadline(work_item: &WorkItem) -> Option<NaiveDate> {
 
 /// What is left of the current step's expected time, plus every later step along `feeds` until a line that `ends_at`.
 pub fn expected_days_ahead(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     step_address: StepAddress,
     days_in_step: f64,
 ) -> f64 {
@@ -104,7 +104,7 @@ mod tests {
     const LAST_STEP_LABEL: &str = "dev::release";
 
     /// spec (2 + 3 days) feeds dev (4 + 1 days), which ends. No step leads to the line `other`.
-    fn chained_floor_configuration() -> FloorConfiguration {
+    fn chained_floor_configuration() -> FloorPlan {
         floor_configuration(vec![
             line("spec")
                 .with_step(step(FIRST_STEP_LABEL).expecting_days(2.0))
@@ -119,7 +119,7 @@ mod tests {
 
     /// The address of the step of `chained_floor_configuration` with that label.
     fn step_address(step_label: &str) -> StepAddress {
-        let floor_configuration: FloorConfiguration = chained_floor_configuration();
+        let floor_configuration: FloorPlan = chained_floor_configuration();
         StepAddress::all(&floor_configuration)
             .find(|step_address: &StepAddress| {
                 step_address.step_in(&floor_configuration).label.as_str() == step_label

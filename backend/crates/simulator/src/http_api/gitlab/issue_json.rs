@@ -1,4 +1,4 @@
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use serde_json::{Value, json};
 
 use crate::gitlab_layout::GitlabLayout;
@@ -36,11 +36,11 @@ pub fn issue_json(world: &World, gitlab_layout: &GitlabLayout, issue: &Issue) ->
 /// The epic of the issue; null when it has none, or when features are not epics.
 fn epic_of_issue_json(world: &World, gitlab_layout: &GitlabLayout, issue: &Issue) -> Value {
     match (&gitlab_layout.feature_source, issue.feature_index) {
-        (FeatureSource::Epic, Some(feature_index)) => {
+        (FeatureSourcePlan::Epic, Some(feature_index)) => {
             epic_json_in_issue(world, gitlab_layout, feature_index)
         }
-        (FeatureSource::Epic, None)
-        | (FeatureSource::LabelPrefix { .. } | FeatureSource::Parent, _) => Value::Null,
+        (FeatureSourcePlan::Epic, None)
+        | (FeatureSourcePlan::LabelPrefix { .. } | FeatureSourcePlan::Parent, _) => Value::Null,
     }
 }
 

@@ -2,7 +2,7 @@ use crate::gitlab_layout::GitlabLayout;
 use crate::world::World;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
-use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use std::sync::Arc;
 use std::sync::MutexGuard;
 
@@ -26,10 +26,10 @@ pub async fn group_epics(
     }
     let world: MutexGuard<'_, World> = simulator_state.locked_world();
     let epics_json: Vec<serde_json::Value> = match gitlab_layout.feature_source {
-        FeatureSource::Epic => (0..world.features.len())
+        FeatureSourcePlan::Epic => (0..world.features.len())
             .map(|feature_index: usize| listed_epic_json(&world, gitlab_layout, feature_index))
             .collect(),
-        FeatureSource::LabelPrefix { .. } | FeatureSource::Parent => Vec::new(),
+        FeatureSourcePlan::LabelPrefix { .. } | FeatureSourcePlan::Parent => Vec::new(),
     };
     page_of_list(epics_json, &page_query)
 }

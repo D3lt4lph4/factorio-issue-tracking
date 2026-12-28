@@ -14,7 +14,7 @@ mod work_item_answer;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 use crate::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use crate::computed::checks_of_configuration::validated::Validated;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use crate::label::Label;
 
 use crate::computed::line_of_work_item::chosen_main_label::chosen_main_label;
@@ -62,7 +62,7 @@ fn the_main_label_chosen_is_the_one_the_model_chooses() {
     assert_answers_of_model(
         "which main label decides the line?",
         |work_item_answers: &WorkItemAnswers| &work_item_answers.chosen_main_labels,
-        |floor_configuration: &FloorConfiguration, work_item: &WorkItem| {
+        |floor_configuration: &FloorPlan, work_item: &WorkItem| {
             chosen_main_label(floor_configuration, work_item)
                 .map(|main_label: &Label| main_label.to_string())
         },
@@ -74,7 +74,7 @@ fn the_line_holding_a_work_item_is_the_one_the_model_gives() {
     assert_answers_of_model(
         "which line holds the work item?",
         |work_item_answers: &WorkItemAnswers| &work_item_answers.keys_of_holding_lines,
-        |floor_configuration: &FloorConfiguration, work_item: &WorkItem| {
+        |floor_configuration: &FloorPlan, work_item: &WorkItem| {
             line_holding_work_item(floor_configuration, work_item)
                 .map(|holding_line: HoldingLine| holding_line.line.key.clone())
         },
@@ -86,7 +86,7 @@ fn the_line_holding_a_work_item_is_the_one_the_model_gives() {
 fn assert_answers_of_model(
     question: &'static str,
     answers_of_model: impl Fn(&WorkItemAnswers) -> &Vec<WorkItemAnswer>,
-    answer_of_code: impl Fn(&FloorConfiguration, &WorkItem) -> WorkItemAnswer,
+    answer_of_code: impl Fn(&FloorPlan, &WorkItem) -> WorkItemAnswer,
 ) {
     let mut case_count: usize = 0;
     let mut disagreements: Vec<Disagreement> = vec![];
@@ -103,7 +103,7 @@ fn assert_answers_of_model(
             else {
                 continue;
             };
-            let floor_configuration: FloorConfiguration =
+            let floor_configuration: FloorPlan =
                 accepted_floor_configuration(answered_floor_configuration, &client_keys);
             let model_answers: &Vec<WorkItemAnswer> = answers_of_model(work_item_answers);
             for (work_item_index, work_item) in work_items.iter().enumerate() {
@@ -132,14 +132,13 @@ fn assert_answers_of_model(
 fn accepted_floor_configuration(
     answered_floor_configuration: &AnsweredFloorConfiguration,
     client_keys: &[&str],
-) -> FloorConfiguration {
-    let validated_floor_configuration: Validated<FloorConfiguration> = validate_floor_configuration(
+) -> FloorPlan {
+    let validated_floor_configuration: Validated<FloorPlan> = validate_floor_configuration(
         &answered_floor_configuration
             .asked_floor_configuration
             .written(client_keys),
     );
-    let Ok(floor_configuration): Validated<FloorConfiguration> = validated_floor_configuration
-    else {
+    let Ok(floor_configuration): Validated<FloorPlan> = validated_floor_configuration else {
         panic!(
             "the code refuses a configuration that the model accepts, so no work item can be asked about\n{}",
             answered_floor_configuration.asked_floor_configuration

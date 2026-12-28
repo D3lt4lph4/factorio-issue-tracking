@@ -1,5 +1,5 @@
 use crate::computed::floor_plan::line_destination::LineDestination;
-use crate::computed::floor_plan::line_plan::Line;
+use crate::computed::floor_plan::line_plan::LinePlan;
 
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
@@ -7,12 +7,12 @@ use crate::computed::checks_of_configuration::placed_fault::PlacedFault;
 use crate::computed::checks_of_configuration::validated::{Validated, sound_unless};
 
 /// Every `feeds` names another existing line, and following `feeds` never loops back.
-pub fn validate_feeds(lines: &[Line]) -> Validated<()> {
+pub fn validate_feeds(lines: &[LinePlan]) -> Validated<()> {
     refuse_invalid_targets(lines)?;
     refuse_cycles(lines)
 }
 
-fn refuse_invalid_targets(lines: &[Line]) -> Validated<()> {
+fn refuse_invalid_targets(lines: &[LinePlan]) -> Validated<()> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     for line in lines {
         if let LineDestination::Feeds {
@@ -29,7 +29,7 @@ fn refuse_invalid_targets(lines: &[Line]) -> Validated<()> {
                 );
             } else if !lines
                 .iter()
-                .any(|other: &Line| &other.key == target_line_key)
+                .any(|other: &LinePlan| &other.key == target_line_key)
             {
                 placed_faults.push(
                     ConfigurationFault::FeedsUnknownLine {
@@ -53,12 +53,12 @@ struct FeedsLoop<'a> {
 }
 
 /// Follows `feeds` from every line; every target must exist. A cycle is reported once, at the line that closes it.
-fn refuse_cycles(lines: &[Line]) -> Validated<()> {
+fn refuse_cycles(lines: &[LinePlan]) -> Validated<()> {
     let mut placed_faults: Vec<PlacedFault> = vec![];
     let mut line_keys_of_reported_cycles: Vec<&str> = vec![];
     for feeds_loop in lines
         .iter()
-        .filter_map(|start_line: &Line| feeds_loop(start_line, lines))
+        .filter_map(|start_line: &LinePlan| feeds_loop(start_line, lines))
     {
         let already_reported: bool = feeds_loop
             .line_keys_followed
@@ -79,9 +79,9 @@ fn refuse_cycles(lines: &[Line]) -> Validated<()> {
 }
 
 /// `None` when the way from the line ends.
-fn feeds_loop<'a>(start_line: &'a Line, lines: &'a [Line]) -> Option<FeedsLoop<'a>> {
+fn feeds_loop<'a>(start_line: &'a LinePlan, lines: &'a [LinePlan]) -> Option<FeedsLoop<'a>> {
     let mut line_keys_followed: Vec<&str> = vec![start_line.key.as_str()];
-    let mut followed_line: &Line = start_line;
+    let mut followed_line: &LinePlan = start_line;
     while let LineDestination::Feeds {
         line_key: target_line_key,
     } = &followed_line.destination
@@ -96,7 +96,7 @@ fn feeds_loop<'a>(start_line: &'a Line, lines: &'a [Line]) -> Option<FeedsLoop<'
         }
         followed_line = lines
             .iter()
-            .find(|other: &&Line| &other.key == target_line_key)
+            .find(|other: &&LinePlan| &other.key == target_line_key)
             .expect("feeds target exists");
     }
     None
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn a_chain_of_lines_whose_last_ends_is_accepted() {
-        let lines: [Line; 3] = [line("a").feeding("b"), line("b").feeding("c"), line("c")];
+        let lines: [LinePlan; 3] = [line("a").feeding("b"), line("b").feeding("c"), line("c")];
         assert!(validate_feeds(&lines).is_ok());
     }
 
@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn a_cycle_of_lines_is_rejected_naming_every_line() {
-        let lines: [Line; 3] = [
+        let lines: [LinePlan; 3] = [
             line("a").feeding("b"),
             line("b").feeding("c"),
             line("c").feeding("a"),

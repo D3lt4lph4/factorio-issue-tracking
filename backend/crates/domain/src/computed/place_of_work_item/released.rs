@@ -2,7 +2,7 @@
 
 use crate::aggregates::synced_work_item::label_change::LabelChange;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
-use crate::computed::floor_plan::FloorConfiguration;
+use crate::computed::floor_plan::FloorPlan;
 use crate::computed::floor_plan::line_destination::LineDestination;
 use chrono::{DateTime, Utc};
 
@@ -24,7 +24,7 @@ pub fn closed_since(work_item: &WorkItem, released_since: Option<DateTime<Utc>>)
 /// The index of the line a closed item was on last. `None` for an open item, one that never was at a step of that line,
 /// and one that left the line through an exit.
 pub fn closed_on_line(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<usize> {
@@ -38,7 +38,7 @@ pub fn closed_on_line(
 /// The index of the line whose end released the item: the line it was closed on, when that line `ends_at`.
 /// With `released_since`, only an item closed at or after that instant.
 pub fn released_from_line(
-    floor_configuration: &FloorConfiguration,
+    floor_configuration: &FloorPlan,
     work_item_with_history: &WorkItemWithHistory,
     released_since: Option<DateTime<Utc>>,
 ) -> Option<usize> {
@@ -65,7 +65,7 @@ mod tests {
     use crate::test_fixtures::*;
 
     /// spec feeds dev, which ends and has an exit; ops ends too.
-    fn floor_configuration_with_a_feeding_line() -> FloorConfiguration {
+    fn floor_configuration_with_a_feeding_line() -> FloorPlan {
         floor_configuration(vec![
             line("spec").with_step(step("spec::draft")).feeding("dev"),
             line("dev")
@@ -91,7 +91,7 @@ mod tests {
 
     /// The key of the line whose end released a work item without history, whenever it was closed.
     fn line_key_releasing(work_item: &WorkItem) -> Option<String> {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_a_feeding_line();
+        let floor_configuration: FloorPlan = floor_configuration_with_a_feeding_line();
         let line_index: Option<usize> =
             released_from_line(&floor_configuration, &without_history(work_item), None);
         line_key_at(&floor_configuration, line_index).map(str::to_string)
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn a_work_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_a_feeding_line();
+        let floor_configuration: FloorPlan = floor_configuration_with_a_feeding_line();
         let closed_work_item: WorkItem = work_item_closed_on_december_10(&[]);
         let label_changes: [LabelChange; 4] = moved_from_draft_to_release(&closed_work_item);
         let work_item_with_history: WorkItemWithHistory<'_> = WorkItemWithHistory {
@@ -191,10 +191,7 @@ mod tests {
     }
 
     /// The key of the line that a work item without history ended on.
-    fn line_key_ending(
-        floor_configuration: &FloorConfiguration,
-        work_item: &WorkItem,
-    ) -> Option<String> {
+    fn line_key_ending(floor_configuration: &FloorPlan, work_item: &WorkItem) -> Option<String> {
         let line_index: Option<usize> = closed_on_line(floor_configuration, work_item, &[]);
         line_key_at(floor_configuration, line_index).map(str::to_string)
     }
@@ -223,7 +220,7 @@ mod tests {
 
     #[test]
     fn a_closed_work_item_without_labels_ended_on_the_last_line_of_its_history() {
-        let floor_configuration: FloorConfiguration = floor_configuration_with_a_feeding_line();
+        let floor_configuration: FloorPlan = floor_configuration_with_a_feeding_line();
         let closed_work_item: WorkItem = work_item_closed_on_december_10(&[]);
         let label_changes: [LabelChange; 4] = moved_from_draft_to_release(&closed_work_item);
         let line_index: Option<usize> = closed_on_line(
@@ -322,7 +319,7 @@ mod tests {
 
     #[test]
     fn a_closed_work_item_of_a_client_is_released_from_the_belt_of_that_client() {
-        let floor_configuration: FloorConfiguration = support_belts_floor_configuration();
+        let floor_configuration: FloorPlan = support_belts_floor_configuration();
         let line_index: Option<usize> = released_from_line(
             &floor_configuration,
             &without_history(&closed_support_request_of_haropa()),
