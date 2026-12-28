@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use factory_application::configuration_in_force::FaultyConfiguration;
-use factory_application::queries::floor_plan::floor_plan;
+use factory_application::use_cases::queries::floor_plan::floor_plan;
 use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::http::api_error::ApiError;

@@ -1,7 +1,7 @@
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 
-use crate::ports::repository_error::RepositoryError;
-use crate::ports::synced_work_item_repository::SyncedWorkItemRepository;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 
 /// Saves what a sync run read about one work item, the features it names included.
 pub async fn save_synced_work_item(

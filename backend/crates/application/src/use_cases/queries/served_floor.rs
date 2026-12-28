@@ -6,9 +6,9 @@ use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::SyncedFloor;
 
 use crate::configuration_in_force::{ConfigurationInForce, FaultyConfiguration};
-use crate::ports::clock::Clock;
-use crate::ports::repository_error::RepositoryError;
-use crate::ports::synced_work_item_repository::SyncedWorkItemRepository;
+use crate::ports::machine::clock::Clock;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 
 /// Why there is no floor to serve.
 #[derive(Debug, thiserror::Error)]

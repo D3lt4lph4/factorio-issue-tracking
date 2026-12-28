@@ -18,16 +18,16 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use futures::{StreamExt, TryStreamExt};
 
-use crate::commands::end_sync_run::{SyncRunEnd, end_sync_run};
-use crate::commands::note_reading_of_gitlab::note_reading_of_gitlab;
-use crate::commands::save_open_features::save_open_features;
-use crate::commands::save_synced_work_item::save_synced_work_item;
 use crate::perform_sync_run::sync_error::SyncError;
-use crate::ports::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
-use crate::ports::gitlab_reader::{GitlabReader, Issue};
-use crate::ports::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
-use crate::ports::repository_error::RepositoryError;
-use crate::ports::sync_run_repository::SyncRunStart;
+use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
+use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::sync_run_repository::SyncRunStart;
+use crate::use_cases::commands::copy_of_gitlab::note_reading_of_gitlab::note_reading_of_gitlab;
+use crate::use_cases::commands::copy_of_gitlab::save_open_features::save_open_features;
+use crate::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
+use crate::use_cases::commands::sync_runs::end_sync_run::{SyncRunEnd, end_sync_run};
 
 /// How many issues have their label events and merge requests fetched at once.
 const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
@@ -192,7 +192,7 @@ mod tests {
     use crate::perform_sync_run::test_fakes::{
         FakeGitlab, FakeStore, issue, open_feature, sync_of_example_group, sync_of_groups,
     };
-    use crate::ports::sync_run_repository::SyncRunRepository;
+    use crate::ports::repositories::sync_run_repository::SyncRunRepository;
 
     use super::*;
     use factory_domain::aggregates::feature::FeatureAtSource;

@@ -1,5 +1,5 @@
-use crate::ports::gitlab_read_error::GitlabReadError;
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::gitlab::gitlab_read_error::GitlabReadError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Why a sync run failed.
 #[derive(Debug, thiserror::Error)]

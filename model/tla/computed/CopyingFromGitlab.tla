@@ -20,7 +20,7 @@ WhatToReadFromGitlab ==
             gitlabScopePart \in gitlabScopeParts}
 
 \* The latest sync run and the last one that succeeded. Each is none when there is no such run.
-\* @code backend/crates/application/src/queries/sync_status.rs::sync_status
+\* @code backend/crates/application/src/use_cases/queries/sync_status.rs::sync_status
 SyncStatus ==
     LET latestOf(runs) == IF runs = {} THEN None ELSE
             CHOOSE syncRun \in runs : \A otherSyncRun \in runs : otherSyncRun.id <= syncRun.id

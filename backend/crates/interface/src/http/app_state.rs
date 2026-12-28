@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use factory_application::configuration_in_force::ConfigurationInForce;
-use factory_application::ports::clock::Clock;
-use factory_application::ports::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
-use factory_application::ports::floor_configuration_repository::FloorConfigurationRepository;
-use factory_application::ports::gitlab_reader::GitlabReader;
+use factory_application::ports::gitlab::gitlab_reader::GitlabReader;
+use factory_application::ports::machine::clock::Clock;
+use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use factory_application::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
 
 /// What every route can reach.
 #[derive(Clone)]

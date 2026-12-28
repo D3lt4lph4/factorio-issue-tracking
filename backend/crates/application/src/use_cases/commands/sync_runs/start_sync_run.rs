@@ -4,9 +4,9 @@ use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::configuration_in_force::{ConfigurationInForce, FaultyConfiguration};
 use crate::perform_sync_run::SyncSource;
-use crate::ports::gitlab_reader::GitlabReader;
-use crate::ports::repository_error::RepositoryError;
-use crate::ports::sync_run_repository::{SyncRunRepository, SyncRunStart};
+use crate::ports::gitlab::gitlab_reader::GitlabReader;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
 
 /// Whether a run started, and what it copies from when it did.
 pub struct AskedSyncRun {

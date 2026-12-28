@@ -1,15 +1,17 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use factory_application::ports::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
-use factory_application::ports::feature_repository::FeatureRepository;
-use factory_application::ports::floor_configuration_repository::{
+use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use factory_application::ports::repositories::feature_repository::FeatureRepository;
+use factory_application::ports::repositories::floor_configuration_repository::{
     FloorConfigurationRepository, SavedFloorConfiguration,
 };
-use factory_application::ports::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
-use factory_application::ports::repository_error::RepositoryError;
-use factory_application::ports::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use factory_application::ports::synced_work_item_repository::SyncedWorkItemRepository;
+use factory_application::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
+use factory_application::ports::repositories::repository_error::RepositoryError;
+use factory_application::ports::repositories::sync_run_repository::{
+    SyncRunRepository, SyncRunStart,
+};
+use factory_application::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;

@@ -2,7 +2,7 @@ use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use futures::future::BoxFuture;
 
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Every sync run ever started.
 pub trait SyncRunRepository: Send + Sync {

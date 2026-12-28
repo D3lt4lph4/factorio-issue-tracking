@@ -1,13 +1,6 @@
-pub mod clock;
-pub mod copy_of_gitlab_repositories;
-pub mod feature_repository;
-pub mod first_configuration_file;
-pub mod first_configuration_file_error;
-pub mod floor_configuration_repository;
-pub mod gitlab_read_error;
-pub mod gitlab_reader;
-pub mod last_reading_of_gitlab_repository;
-pub mod repository_error;
+//! What the use cases ask of the outside.
+
+pub mod gitlab;
+pub mod machine;
+pub mod repositories;
 pub mod sample_work_items;
-pub mod sync_run_repository;
-pub mod synced_work_item_repository;

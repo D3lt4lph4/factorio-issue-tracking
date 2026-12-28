@@ -7,11 +7,11 @@ mod start_up_error;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use factory_application::commands::fail_interrupted_sync_runs::fail_interrupted_sync_runs;
-use factory_application::commands::fill_with_sample_work_items::PortsOfSampleWorkItems;
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
-use factory_application::ports::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
-use factory_application::ports::gitlab_reader::GitlabReader;
+use factory_application::ports::gitlab::gitlab_reader::GitlabReader;
+use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_work_items::PortsOfSampleWorkItems;
+use factory_application::use_cases::commands::sync_runs::fail_interrupted_sync_runs::fail_interrupted_sync_runs;
 use factory_gitlab::GitlabClient;
 use factory_host::factory_yaml_file::FactoryYamlFile;
 use factory_host::system_clock::SystemClock;

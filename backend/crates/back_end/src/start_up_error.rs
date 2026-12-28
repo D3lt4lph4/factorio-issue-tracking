@@ -1,5 +1,5 @@
-use factory_application::commands::import_first_configuration::ImportFirstConfigurationError;
-use factory_application::ports::repository_error::RepositoryError;
+use factory_application::ports::repositories::repository_error::RepositoryError;
+use factory_application::use_cases::commands::floor_configuration::import_first_configuration::ImportFirstConfigurationError;
 use factory_gitlab::GitlabError;
 use factory_postgres::StoreError;
 

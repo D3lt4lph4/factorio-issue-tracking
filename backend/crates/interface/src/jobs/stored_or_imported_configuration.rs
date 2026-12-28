@@ -1,9 +1,9 @@
-use factory_application::commands::import_first_configuration::{
+use factory_application::configuration_in_force::CheckedConfiguration;
+use factory_application::ports::machine::first_configuration_file::FirstConfigurationFile;
+use factory_application::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
+use factory_application::use_cases::commands::floor_configuration::import_first_configuration::{
     FirstConfigurationImport, ImportFirstConfigurationError, import_first_configuration,
 };
-use factory_application::configuration_in_force::CheckedConfiguration;
-use factory_application::ports::first_configuration_file::FirstConfigurationFile;
-use factory_application::ports::floor_configuration_repository::FloorConfigurationRepository;
 
 /// The configuration to start with: the newest in the database, even when it no longer passes the checks, since it is
 /// repaired through the running program. Only a database that holds none imports the file, which must pass them.

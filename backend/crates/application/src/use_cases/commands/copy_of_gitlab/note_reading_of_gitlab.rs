@@ -2,8 +2,8 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabSc
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
 
-use crate::ports::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Notes that this group or project was read up to the start of the sync run.
 pub async fn note_reading_of_gitlab(

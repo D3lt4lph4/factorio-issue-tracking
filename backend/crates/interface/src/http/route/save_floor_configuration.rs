@@ -2,11 +2,11 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use factory_application::commands::save_configuration::{
+use factory_application::configuration_in_force::CheckedConfiguration;
+use factory_application::ports::repositories::repository_error::RepositoryError;
+use factory_application::use_cases::commands::floor_configuration::save_configuration::{
     ConfigurationNotSaved, SavedSoundConfiguration, save_configuration,
 };
-use factory_application::configuration_in_force::CheckedConfiguration;
-use factory_application::ports::repository_error::RepositoryError;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::floor_plan::FloorPlan;

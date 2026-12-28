@@ -1,7 +1,7 @@
 use factory_domain::aggregates::feature::FeatureAtSource;
 use futures::future::BoxFuture;
 
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// The features copied from GitLab.
 pub trait FeatureRepository: Send + Sync {

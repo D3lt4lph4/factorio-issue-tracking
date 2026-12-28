@@ -2,7 +2,7 @@ use std::path::Path;
 
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 
-use crate::ports::first_configuration_file_error::FirstConfigurationFileError;
+use crate::ports::machine::first_configuration_file_error::FirstConfigurationFileError;
 
 /// The file `factory.yaml`, whose configuration is imported when none was ever saved.
 pub trait FirstConfigurationFile: Send + Sync {

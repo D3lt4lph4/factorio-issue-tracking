@@ -24,14 +24,14 @@ use factory_domain::label::Label;
 use futures::future::{BoxFuture, FutureExt};
 
 use crate::perform_sync_run::{SyncSource, sync_now};
-use crate::ports::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
-use crate::ports::feature_repository::FeatureRepository;
-use crate::ports::gitlab_read_error::GitlabReadError;
-use crate::ports::gitlab_reader::{GitlabReader, Issue};
-use crate::ports::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
-use crate::ports::repository_error::RepositoryError;
-use crate::ports::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::ports::synced_work_item_repository::SyncedWorkItemRepository;
+use crate::ports::gitlab::gitlab_read_error::GitlabReadError;
+use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
+use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use crate::ports::repositories::feature_repository::FeatureRepository;
+use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
+use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 
 pub fn issue(id: i64) -> Issue {
     let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();

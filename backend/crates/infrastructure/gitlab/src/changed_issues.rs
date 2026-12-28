@@ -1,7 +1,7 @@
 mod features_of_issue;
 
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
-use factory_application::ports::gitlab_reader::Issue;
+use factory_application::ports::gitlab::gitlab_reader::Issue;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;

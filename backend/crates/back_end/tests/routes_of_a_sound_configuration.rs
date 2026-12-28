@@ -7,7 +7,7 @@ use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
-use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
+use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_floor_configuration_document::json_document::written_in_document;
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;

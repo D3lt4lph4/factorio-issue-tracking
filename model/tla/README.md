@@ -11,6 +11,16 @@ invariants/   what must always be true
 runs/         not the model: the small world TLC tries, the runs, and the answers written out for the Rust tests
 ```
 
+`actions/` is cut into areas. An area is a group of aggregates that some action changes together, and every action belongs to exactly one:
+
+| File of `actions/` | Variables | Actions |
+|---|---|---|
+| `ActionsOnFloorConfiguration.tla` | `floorConfiguration` | `ImportFirstConfiguration`, `SaveConfiguration` |
+| `ActionsOnCopyOfGitlab.tla` | `syncedWorkItems`, `features`, `lastReadingsOfGitlab` | `SaveSyncedWorkItem`, `SaveOpenFeatures`, `NoteReadingOfGitlab`, `FillWithSampleWorkItems` |
+| `ActionsOnSyncRuns.tla` | `syncRuns` | `StartSyncRun`, `EndSyncRun`, `FailInterruptedSyncRuns` |
+
+`actions/Actions.tla` puts the areas together: how the state starts (`Init`), every way it changes (`Next`) and `Spec`.
+
 The files use one another in this direction only, `computed/` also within itself:
 
 ```

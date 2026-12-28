@@ -1,5 +1,5 @@
-use factory_application::ports::gitlab_read_error::GitlabReadError;
-use factory_application::ports::gitlab_reader::{GitlabReader, Issue};
+use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
+use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::synced_work_item::label_change::LabelChange;

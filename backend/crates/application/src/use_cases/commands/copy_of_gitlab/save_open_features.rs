@@ -1,7 +1,7 @@
 use factory_domain::aggregates::feature::FeatureAtSource;
 
-use crate::ports::feature_repository::FeatureRepository;
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::feature_repository::FeatureRepository;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Notes which features a sync run found open; every other stored feature becomes closed.
 pub async fn save_open_features(

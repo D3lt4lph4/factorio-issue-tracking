@@ -2,7 +2,7 @@ use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedW
 use factory_domain::computed::synced_floor::SyncedFloor;
 use futures::future::BoxFuture;
 
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// The work items copied from GitLab, each with what goes with it.
 pub trait SyncedWorkItemRepository: Send + Sync {

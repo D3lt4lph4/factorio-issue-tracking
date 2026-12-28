@@ -1,7 +1,7 @@
 //! The real `factory-gitlab` client against the simulator's router on a local port: the starting listing, then what an advance changed.
 
 use axum::Router;
-use factory_application::ports::gitlab_reader::Issue;
+use factory_application::ports::gitlab::gitlab_reader::Issue;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_simulator::world::World;

@@ -1,7 +1,7 @@
 use axum::Json;
 use axum::extract::State;
-use factory_application::ports::repository_error::RepositoryError;
-use factory_application::queries;
+use factory_application::ports::repositories::repository_error::RepositoryError;
+use factory_application::use_cases::queries;
 use factory_domain::computed::copying_from_gitlab::sync_status::SyncStatus;
 
 use crate::http::api_error::{ApiError, FailedAction};

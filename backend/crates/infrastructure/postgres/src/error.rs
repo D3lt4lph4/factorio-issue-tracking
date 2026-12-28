@@ -1,4 +1,4 @@
-use factory_application::ports::repository_error::RepositoryError;
+use factory_application::ports::repositories::repository_error::RepositoryError;
 
 /// Everything that can go wrong talking to the database.
 #[derive(Debug, thiserror::Error)]

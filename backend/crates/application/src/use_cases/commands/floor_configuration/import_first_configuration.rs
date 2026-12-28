@@ -2,12 +2,12 @@ use factory_domain::aggregates::floor_configuration::written_floor_configuration
 use factory_domain::computed::checks_of_configuration::faults_of_floor_configuration::FaultsOfFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 
-use crate::ports::first_configuration_file::FirstConfigurationFile;
-use crate::ports::first_configuration_file_error::FirstConfigurationFileError;
-use crate::ports::floor_configuration_repository::{
+use crate::ports::machine::first_configuration_file::FirstConfigurationFile;
+use crate::ports::machine::first_configuration_file_error::FirstConfigurationFileError;
+use crate::ports::repositories::floor_configuration_repository::{
     FloorConfigurationRepository, SavedFloorConfiguration,
 };
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Whether the configuration of the file was imported; either way, the newest one saved.
 pub enum FirstConfigurationImport {

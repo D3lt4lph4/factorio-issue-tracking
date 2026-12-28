@@ -4,7 +4,7 @@ use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use factory_application::configuration_in_force::CheckedConfiguration;
-use factory_application::queries::floor_configuration::floor_configuration;
+use factory_application::use_cases::queries::floor_configuration::floor_configuration;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use serde::Serialize;

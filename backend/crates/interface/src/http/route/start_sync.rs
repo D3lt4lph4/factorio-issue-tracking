@@ -1,8 +1,8 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use factory_application::commands::start_sync_run::StartSyncRunError;
-use factory_application::ports::sync_run_repository::SyncRunStart;
+use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
+use factory_application::use_cases::commands::sync_runs::start_sync_run::StartSyncRunError;
 use factory_domain::aggregates::sync_run::SyncRun;
 
 use crate::http::api_error::{ApiError, FailedAction};

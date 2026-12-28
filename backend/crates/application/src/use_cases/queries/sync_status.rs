@@ -1,8 +1,8 @@
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::computed::copying_from_gitlab::sync_status::SyncStatus;
 
-use crate::ports::repository_error::RepositoryError;
-use crate::ports::sync_run_repository::SyncRunRepository;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::sync_run_repository::SyncRunRepository;
 
 /// The latest sync run and the last one that succeeded.
 pub async fn sync_status(sync_runs: &dyn SyncRunRepository) -> Result<SyncStatus, RepositoryError> {

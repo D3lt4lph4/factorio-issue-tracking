@@ -24,7 +24,7 @@ sentence = "The configuration in force, which is the newest one saved: factories
 code = [
   "backend/crates/domain/src/computed/floor_plan.rs::FloorPlan",
   "backend/crates/application/src/configuration_in_force.rs::ConfigurationInForce",
-  "backend/crates/application/src/ports/floor_configuration_repository.rs::SavedFloorConfiguration",
+  "backend/crates/application/src/ports/repositories/floor_configuration_repository.rs::SavedFloorConfiguration",
 ]
 
 [[variable]]
@@ -59,7 +59,7 @@ name = "import the first configuration"
 sentence = "At its start, the program saves the configuration written in the file `factory.yaml`."
 precondition = "No configuration was ever saved, and the one in the file passes every check."
 changes = ["floor configuration"]
-code = ["backend/crates/application/src/commands/import_first_configuration.rs::import_first_configuration"]
+code = ["backend/crates/application/src/use_cases/commands/floor_configuration/import_first_configuration.rs::import_first_configuration"]
 
 [[action]]
 model = "back end"
@@ -67,7 +67,7 @@ name = "save a configuration"
 sentence = "The owner replaces the floor configuration."
 precondition = "Every check of the configuration passes."
 changes = ["floor configuration"]
-code = ["backend/crates/application/src/commands/save_configuration.rs::save_configuration"]
+code = ["backend/crates/application/src/use_cases/commands/floor_configuration/save_configuration.rs::save_configuration"]
 
 [[action]]
 model = "back end"
@@ -76,7 +76,7 @@ sentence = "The program at its start, or the owner with the sync button, starts 
 precondition = "No sync run is running, the address and the token of GitLab are set, and the configuration in force has no fault."
 changes = ["sync runs"]
 code = [
-  "backend/crates/application/src/commands/start_sync_run.rs::start_sync_run",
+  "backend/crates/application/src/use_cases/commands/sync_runs/start_sync_run.rs::start_sync_run",
   "backend/crates/interface/src/http/route/start_sync.rs::start_sync",
   "backend/crates/interface/src/jobs/sync_task.rs::sync_in_background",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::start",
@@ -89,7 +89,7 @@ sentence = "The running sync run replaces one synced work item: its work item an
 precondition = "A sync run is running and has read the work item from GitLab."
 changes = ["synced work items", "features"]
 code = [
-  "backend/crates/application/src/commands/save_synced_work_item.rs::save_synced_work_item",
+  "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item",
   "backend/crates/application/src/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/synced_work_item.rs::save",
 ]
@@ -101,7 +101,7 @@ sentence = "The running sync run notes which features are open and closes all th
 precondition = "A sync run is running, has saved every work item it read, and could ask GitLab for the list of open features."
 changes = ["features"]
 code = [
-  "backend/crates/application/src/commands/save_open_features.rs::save_open_features",
+  "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_open_features.rs::save_open_features",
   "backend/crates/application/src/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/feature.rs::save_open",
 ]
@@ -113,7 +113,7 @@ sentence = "The running sync run notes, for one group or project, that it was re
 precondition = "A sync run is running and has saved everything it read."
 changes = ["last reading of GitLab"]
 code = [
-  "backend/crates/application/src/commands/note_reading_of_gitlab.rs::note_reading_of_gitlab",
+  "backend/crates/application/src/use_cases/commands/copy_of_gitlab/note_reading_of_gitlab.rs::note_reading_of_gitlab",
   "backend/crates/application/src/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at",
 ]
@@ -125,7 +125,7 @@ sentence = "The running sync run becomes succeeded, with what it counted, or fai
 precondition = "A sync run is running and has saved everything, or could not go on."
 changes = ["sync runs"]
 code = [
-  "backend/crates/application/src/commands/end_sync_run.rs::end_sync_run",
+  "backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run",
   "backend/crates/application/src/perform_sync_run.rs::perform_sync_run",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed",
@@ -137,7 +137,7 @@ name = "fail the interrupted sync runs"
 sentence = "At its start, the program marks as failed any sync run still noted as running, since it stopped with the program."
 changes = ["sync runs"]
 code = [
-  "backend/crates/application/src/commands/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs",
+  "backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted",
 ]
 
@@ -147,7 +147,7 @@ name = "fill with sample work items"
 sentence = "At its start, when asked to, the program saves made-up work items to show the floor without GitLab."
 precondition = "No work item is stored, and the configuration in force has no fault."
 changes = ["synced work items", "features"]
-code = ["backend/crates/application/src/commands/fill_with_sample_work_items.rs::fill_with_sample_work_items"]
+code = ["backend/crates/application/src/use_cases/commands/copy_of_gitlab/fill_with_sample_work_items.rs::fill_with_sample_work_items"]
 
 # ---------------------------------------------------------------- back end: state functions, the checks
 
@@ -391,7 +391,7 @@ model = "back end"
 name = "sync status"
 sentence = "The latest sync run and the last one that succeeded."
 reads = ["sync runs"]
-code = ["backend/crates/application/src/queries/sync_status.rs::sync_status"]
+code = ["backend/crates/application/src/use_cases/queries/sync_status.rs::sync_status"]
 
 # ---------------------------------------------------------------- back end: invariants of the configuration
 

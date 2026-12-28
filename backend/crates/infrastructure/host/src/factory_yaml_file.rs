@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use factory_application::ports::first_configuration_file::FirstConfigurationFile;
-use factory_application::ports::first_configuration_file_error::FirstConfigurationFileError;
+use factory_application::ports::machine::first_configuration_file::FirstConfigurationFile;
+use factory_application::ports::machine::first_configuration_file_error::FirstConfigurationFileError;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_floor_configuration_document::document_error::DocumentError;

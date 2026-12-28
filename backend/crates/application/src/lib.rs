@@ -4,8 +4,7 @@
 //! It must not contain a rule of the product, SQL, HTTP, GitLab request details nor the written form of a configuration,
 //! and may depend on `factory-domain` only; its tests also read that written form.
 
-pub mod commands;
 pub mod configuration_in_force;
 pub mod perform_sync_run;
 pub mod ports;
-pub mod queries;
+pub mod use_cases;

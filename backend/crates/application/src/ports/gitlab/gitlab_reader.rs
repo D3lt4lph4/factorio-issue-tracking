@@ -7,7 +7,7 @@ use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::Iss
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use futures::future::{BoxFuture, FutureExt};
 
-use crate::ports::gitlab_read_error::GitlabReadError;
+use crate::ports::gitlab::gitlab_read_error::GitlabReadError;
 
 /// What a sync run reads from GitLab.
 pub trait GitlabReader: Send + Sync {

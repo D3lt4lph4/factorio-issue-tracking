@@ -2,10 +2,10 @@ use chrono::{DateTime, Utc};
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::floor_plan::FloorPlan;
 
-use crate::ports::clock::Clock;
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::machine::clock::Clock;
+use crate::ports::repositories::repository_error::RepositoryError;
+use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use crate::ports::sample_work_items::SampleWorkItems;
-use crate::ports::synced_work_item_repository::SyncedWorkItemRepository;
 
 /// Where the made-up work items come from, where they are saved, and the moment they are made up for.
 pub struct PortsOfSampleWorkItems<'a> {

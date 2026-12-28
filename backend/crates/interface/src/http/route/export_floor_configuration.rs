@@ -5,7 +5,7 @@ use axum::extract::State;
 use axum::http::HeaderName;
 use axum::http::header::CONTENT_TYPE;
 use factory_application::configuration_in_force::CheckedConfiguration;
-use factory_application::queries::floor_configuration::floor_configuration;
+use factory_application::use_cases::queries::floor_configuration::floor_configuration;
 use factory_floor_configuration_document::json_document::yaml_of_document;
 
 use crate::http::api_error::{ApiError, FailedAction};

@@ -3,7 +3,7 @@ use factory_domain::aggregates::floor_configuration::written_floor_configuration
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use futures::future::BoxFuture;
 
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// The floor configurations ever saved, of which the newest is in force.
 pub trait FloorConfigurationRepository: Send + Sync {

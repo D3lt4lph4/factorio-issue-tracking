@@ -3,10 +3,10 @@ use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorPlan;
 
-use crate::ports::floor_configuration_repository::{
+use crate::ports::repositories::floor_configuration_repository::{
     FloorConfigurationRepository, SavedFloorConfiguration,
 };
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// A configuration that passed the checks and was saved.
 pub struct SavedSoundConfiguration {

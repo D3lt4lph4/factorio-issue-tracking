@@ -2,7 +2,7 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabSc
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use futures::future::BoxFuture;
 
-use crate::ports::repository_error::RepositoryError;
+use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Up to when each group and project was read.
 pub trait LastReadingOfGitlabRepository: Send + Sync {

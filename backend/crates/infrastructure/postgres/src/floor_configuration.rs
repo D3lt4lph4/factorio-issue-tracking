@@ -1,4 +1,4 @@
-use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
+use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_floor_configuration_document::json_document::written_in_document;
 use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row};

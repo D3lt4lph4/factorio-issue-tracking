@@ -1,4 +1,4 @@
-use factory_application::ports::gitlab_read_error::GitlabReadError;
+use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 
 /// Everything that can go wrong reading from GitLab; each message says what to check.
 #[derive(Debug, thiserror::Error)]

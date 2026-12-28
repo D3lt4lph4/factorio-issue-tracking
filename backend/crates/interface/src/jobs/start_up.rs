@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use factory_application::commands::fill_with_sample_work_items::{
+use factory_application::configuration_in_force::CheckedConfiguration;
+use factory_application::ports::repositories::repository_error::RepositoryError;
+use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_work_items::{
     PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
-use factory_application::commands::start_sync_run::StartSyncRunError;
-use factory_application::configuration_in_force::CheckedConfiguration;
-use factory_application::ports::repository_error::RepositoryError;
+use factory_application::use_cases::commands::sync_runs::start_sync_run::StartSyncRunError;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::floor_plan::FloorPlan;
 

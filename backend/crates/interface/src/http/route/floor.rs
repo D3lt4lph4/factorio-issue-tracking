@@ -1,6 +1,6 @@
 use axum::Json;
 use axum::extract::State;
-use factory_application::queries::served_floor::{ServedFloorError, served_floor};
+use factory_application::use_cases::queries::served_floor::{ServedFloorError, served_floor};
 use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 
 use crate::http::api_error::{ApiError, FailedAction};

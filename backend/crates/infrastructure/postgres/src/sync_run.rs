@@ -1,4 +1,4 @@
-use factory_application::ports::sync_run_repository::SyncRunStart;
+use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::aggregates::sync_run::sync_state::SyncState;

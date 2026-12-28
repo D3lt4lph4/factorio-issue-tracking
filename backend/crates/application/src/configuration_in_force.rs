@@ -6,7 +6,7 @@ use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorPlan;
 
-use crate::ports::floor_configuration_repository::SavedFloorConfiguration;
+use crate::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 
 /// The newest saved configuration, which every request and every sync reads when it starts; replaced when a newer one
 /// is saved, while the program runs.
