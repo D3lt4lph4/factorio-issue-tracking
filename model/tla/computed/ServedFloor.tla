@@ -31,6 +31,7 @@ LineFloor(line, now) ==
 
 \* Everything the page needs to draw the floor as it stands now. Left out here: that the page may ask for the work items released since a moment only.
 \* @code backend/crates/flow/src/floor_snapshot.rs::floor_snapshot
+\* @computed_only
 FloorSnapshot(now) ==
     LET countOpenIn(kinds) == Cardinality({workItem \in OpenWorkItems : PositionOfWorkItem(workItem).kind \in kinds})
         lines == floorConfiguration.lines

@@ -17,6 +17,8 @@ CONSTANTS
 None == "none"
 
 ASSUME None \notin ClientKeys
+ASSUME None \notin Texts
+ASSUME None \notin Labels
 
 \* What a check applies to when it is for every line, in place of the key of one.
 \* @checking
