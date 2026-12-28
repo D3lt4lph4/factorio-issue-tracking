@@ -312,6 +312,24 @@ FirstSyncRun == {[id |-> 1, state |-> "running", startedAt |-> 0]}
 TriedSyncRuns == [id : {1, 2}, state : {"running", "succeeded", "failed"}, startedAt : {0, MinutesPerDay}]
 
 --------------------------------------------------------------------------------
+(* The small world: an action in steps, with callers between each other *)
+
+\* @checking
+OneConfiguration == {PlainConfiguration}
+
+\* One work item read twice, each time with other values.
+\* @checking
+ReadingsOfOneWorkItem == {readingOfWorkItem \in WorkItemsOfEveryAction : readingOfWorkItem.workItem.id = 1}
+
+\* A made-up floor of two work items in one feature, neither of them the one that is read.
+\* @checking
+OneFloorOfTwoWorkItems ==
+    LET syncedWorkItem(workItemId) ==
+            [workItem |-> TriedWorkItem(workItemId), labelChanges |-> {}, mergeRequests |-> {},
+             featureMemberships |-> {[featureId |-> 1]}]
+    IN  {[syncedWorkItems |-> {syncedWorkItem(2), syncedWorkItem(3)}, features |-> {[id |-> 1, state |-> "opened"]}]}
+
+--------------------------------------------------------------------------------
 (* The small world: the ways the state changes that a run keeps *)
 
 \* One configuration is put in force; nothing is read.

@@ -16,6 +16,7 @@ ImportFirstConfiguration ==
 
 \* The owner replaces the floor configuration. Every check of the configuration passes.
 \* @code backend/crates/application/src/use_cases/commands/floor_configuration/save_configuration.rs::save_configuration
+\* @one_step Once a configuration is in force there always is one, so its condition cannot become false between a look and the save.
 SaveConfiguration ==
     /\ floorConfiguration # None
     /\ floorConfiguration' \in ConfigurationsThatCanBeWritten

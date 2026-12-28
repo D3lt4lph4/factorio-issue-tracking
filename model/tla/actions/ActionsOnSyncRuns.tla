@@ -30,6 +30,7 @@ EndSyncRun ==
 \* At its start, the program marks as failed any sync run still noted as running, since it stopped with the program.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted
+\* @one_step There is no look to come before it: one statement finds the running sync runs and marks them, and marks nothing when there is none.
 FailInterruptedSyncRuns ==
     /\ RunningSyncRuns # {}
     /\ syncRuns' = (syncRuns \ RunningSyncRuns)

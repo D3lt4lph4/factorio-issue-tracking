@@ -8,6 +8,7 @@ state/        what is kept, and the shapes it is made of
 computed/     what is worked out from the state
 actions/      the ways the state changes
 invariants/   what must always be true
+actions_in_steps/   not the model: the same actions the way a program performs them, a look and later a change, to check what makes them safe
 runs/         not the model: the small world TLC tries, the runs, and the answers written out for the Rust tests
 ```
 
@@ -24,7 +25,7 @@ runs/         not the model: the small world TLC tries, the runs, and the answer
 The files use one another in this direction only, `computed/` also within itself:
 
 ```
-runs  ->  BackEnd  ->  actions, invariants  ->  computed  ->  state
+runs  ->  actions_in_steps  ->  BackEnd  ->  actions, invariants  ->  computed  ->  state
 ```
 
 A variable is one aggregate, or a collection of aggregates of one kind. An aggregate is what is loaded and saved as one, and each action replaces whole aggregates:
@@ -48,7 +49,7 @@ Run from this folder, in Git Bash. TLC leaves its files in the scratch folder, n
 ```sh
 SCRATCH=F:/Projects/code-maintainability/scratch/tlc
 mkdir -p $SCRATCH/tmp
-LIBRARY=".;state;computed;actions;invariants;runs"
+LIBRARY=".;state;computed;actions;invariants;actions_in_steps;runs"
 TLA="timeout 600 java -Djava.io.tmpdir=$SCRATCH/tmp -XX:+UseParallelGC -DTLA-Library=$LIBRARY -cp F:/Tools/tla/tla2tools.jar"
 ```
 
@@ -85,6 +86,42 @@ The check finds the fault the code once had, a save that compares a line only wi
 ```sh
 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/BackEnd_neighbours_only -config runs/BackEnd_neighbours_only.cfg runs/SmallWorld.tla | grep -E "violated|^Finished in"
 ```
+
+## The actions in steps
+
+An action of the model looks and changes in one instant. A program looks, and changes later. Each module of `actions_in_steps/` tells one action so, with two callers that can come between each other, and the guard that makes it safe. With the guard TLC finds no error; without it, it must find one.
+
+Expected: `No error` for each `with_guard`, `violated` for each other. One worker, so that the counterexample is always the same.
+
+```sh
+for ACTION in StartSyncRun EndSyncRun ImportFirstConfiguration SaveSyncedWorkItem SaveOpenFeatures NoteReadingOfGitlab FillWithSampleWorkItems; do
+  for RUN in runs/${ACTION}InSteps_*.cfg; do
+    echo "$RUN"
+    $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/$(basename $RUN .cfg) -config $RUN runs/SmallWorldOf${ACTION}InSteps.tla \
+      | grep -E "No error|violated|distinct states found, 0"
+  done
+done
+```
+
+Each run takes about 5 seconds. To see a counterexample, take away the last `grep`.
+
+| Action | The guard | Distinct states with it | Without it TLC finds | What realises the guard in the code |
+|---|---|---|---|---|
+| `StartSyncRun` | no sync run is running | 189 | two sync runs running: `AtMostOneSyncRunRunning` | the unique index `sync_run_one_running` |
+| `EndSyncRun` | the sync run of the caller is still running | 254 | a sync run marked as failed becomes succeeded | nothing yet |
+| `ImportFirstConfiguration` | no configuration was ever saved | 16 | a late import replaces the configuration in force | nothing yet |
+| `SaveSyncedWorkItem` | the sync run of the caller is still running | 924 | a work item saved for a failed sync run | nothing yet |
+| `SaveOpenFeatures` | the same | 1,560 | the open features saved for a failed sync run | nothing yet |
+| `NoteReadingOfGitlab` | the same | 900 | a reading noted for a failed sync run | nothing yet |
+| `FillWithSampleWorkItems` | no work item is stored | 81 | made-up work items beside those of GitLab | nothing yet |
+
+`FillWithSampleWorkItemsInSteps_one_by_one` has the guard and must fail too: it saves the made-up work items in one transaction each, as the code does today, and a program that stops after the first leaves a part of the floor for good.
+
+`SaveConfiguration` and `FailInterruptedSyncRuns` are not told in steps; a line `@one_step` above each says why.
+
+What no run of these tries: more than two callers, a caller that acts twice, and a third sync run.
+
+## What the runs leave out
 
 What a run puts in the place of the model, told in `runs/SmallWorld.tla`: a few numbers, texts and labels for all of them; a few configurations and readings of GitLab for all of them; for the rule of `DeclaredRulesOnTexts.tla`, a stand-in. Every other line of the model is run as it is written.
 
