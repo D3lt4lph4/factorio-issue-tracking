@@ -12,17 +12,10 @@ CONSTANTS
     Texts,                  \* Every name, key and other text the owner can write.
     Labels                  \* Every label of GitLab.
 
-\* Stands for something absent.
-\* @checking
-None == "none"
-
-ASSUME None \notin ClientKeys
-ASSUME None \notin Texts
-ASSUME None \notin Labels
-
-\* What a check applies to when it is for every line, in place of the key of one.
-\* @checking
-AllLines == "all"
+\* A run gives each of these two a value of its own, equal to nothing else.
+CONSTANTS
+    None,                   \* Stands for something absent.
+    AllLines                \* What a check applies to when it is for every line, in place of the key of one; no line may have it as its key.
 
 --------------------------------------------------------------------------------
 (* A line *)

@@ -8,6 +8,7 @@ EXTENDS BackEnd, SmallListsOfLines
 \* @checking
 TriedNumbers == 0..10 \cup {day * MinutesPerDay : day \in 0..10}
 
+\* The texts of a run. `AllLines` is among them so that a line can be tried with it as its key, which the checks refuse.
 \* @checking
 TriedTexts ==
     {"line1", "line2", "line3", "line4", AllLines, "Main", "Side", "Nowhere", "A1", "B1", "name", "haropa", "rouen",

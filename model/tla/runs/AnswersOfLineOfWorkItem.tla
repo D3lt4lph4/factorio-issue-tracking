@@ -15,14 +15,17 @@ CONSTANTS
 ASSUME EmailRestrictions \in {{}, {"true", "false"}}
 
 --------------------------------------------------------------------------------
-(* What is asked about *)
+(* What is asked about, as the rows write it *)
+
+\* The lists are made with the word a row has for an absent value, not with `None`, because TLC orders a set by its values: with the word, the rows keep their order. That order also follows where the names of the fields first stand in this module.
+
+\* A value as a row writes it.
+\* @checking
+AsWritten(value) == IF value = None THEN "none" ELSE value
 
 \* The restrictions a line is given.
 \* @checking
 WrittenRestrictions == {only \in LineOnly : only.byEmail \in EmailRestrictions \cup {None}}
-
-\* @checking
-WrittenLines == ListsOfLines(MainLabels, WrittenRestrictions, MaximumLineCount)
 
 \* @checking
 WrittenMainLabelPriorities == ListsOfMainLabels(MainLabels)
@@ -31,9 +34,31 @@ WrittenMainLabelPriorities == ListsOfMainLabels(MainLabels)
 \* @checking
 PossibleWorkItems ==
     [labels : SUBSET MainLabels,
-     client : ClientKeys \cup {None},
+     client : ClientKeys \cup {AsWritten(None)},
      createdByEmail : {"false"} \cup EmailRestrictions,
      state : WorkItemStates]
+
+\* A restriction as a row writes it.
+\* @checking
+RestrictionWritten(only) == [only EXCEPT !.client = AsWritten(@), !.byEmail = AsWritten(@)]
+
+\* Every list of lines asked about.
+\* @checking
+WrittenLines ==
+    ListsOfLines(MainLabels, {RestrictionWritten(only) : only \in WrittenRestrictions}, MaximumLineCount)
+
+--------------------------------------------------------------------------------
+(* What the rules of the model are asked about *)
+
+\* The value of the model for a value as a row writes it.
+\* @checking
+AsAsked(writtenValue) == IF writtenValue = AsWritten(None) THEN None ELSE writtenValue
+
+\* The configuration the rules are asked about, from one as its row writes it.
+\* @checking
+AskedConfiguration(writtenConfiguration) ==
+    [writtenConfiguration EXCEPT !.lines = [lineIndex \in DOMAIN @ |->
+        [@[lineIndex] EXCEPT !.only.client = AsAsked(@), !.only.byEmail = AsAsked(@)]]]
 
 --------------------------------------------------------------------------------
 (* The writing of lists *)
@@ -64,6 +89,12 @@ Row(columns) == Joined(columns, " | ")
 \* Every work item asked about, in one list.
 \* @checking
 NumberedWorkItems == TLCEval(Listed(PossibleWorkItems))
+
+\* The same work items, by the same numbers, as the rules are asked about them.
+\* @checking
+AskedWorkItems ==
+    TLCEval([workItemNumber \in DOMAIN NumberedWorkItems |->
+        [NumberedWorkItems[workItemNumber] EXCEPT !.client = AsAsked(@)]])
 
 \* The row of one work item.
 \* @checking
@@ -136,13 +167,14 @@ GroupedAnswers(answerTexts) ==
 \* about.
 \* @checking
 ConfigurationRow(configuration) ==
-    LET verdictText == VerdictText(configuration)
+    LET askedConfiguration == TLCEval(AskedConfiguration(configuration))
+        verdictText == VerdictText(askedConfiguration)
         questionColumns ==
             <<"configuration", LinesText(configuration.lines), Joined(configuration.mainLabelPriority, " "), verdictText>>
         chosenMainLabelTexts == TLCEval([workItemNumber \in DOMAIN NumberedWorkItems |->
-            ChosenMainLabelText(configuration, NumberedWorkItems[workItemNumber])])
+            ChosenMainLabelText(askedConfiguration, AskedWorkItems[workItemNumber])])
         lineHoldingWorkItemTexts == TLCEval([workItemNumber \in DOMAIN NumberedWorkItems |->
-            LineHoldingWorkItemText(configuration, NumberedWorkItems[workItemNumber])])
+            LineHoldingWorkItemText(askedConfiguration, AskedWorkItems[workItemNumber])])
     IN  IF verdictText = "accepted"
         THEN Row(questionColumns \o <<GroupedAnswers(chosenMainLabelTexts), GroupedAnswers(lineHoldingWorkItemTexts)>>)
         ELSE Row(questionColumns)
