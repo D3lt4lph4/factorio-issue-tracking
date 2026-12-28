@@ -46,7 +46,6 @@ pub fn validate_line(line_key: &str, written_line: &WrittenLine) -> Validated<Li
             faults_of(&line_only),
             faults_of(&ships_by),
             vehicle_of_feeding_line(line_key, written_line),
-            flows_on_line(line_key, written_line),
             faults_of(&factory_name),
         ]
         .concat(),
@@ -156,21 +155,6 @@ fn validated_shipping(line_key: &str, written_line: &WrittenLine) -> Validated<S
             .at(ConfigurationPlace::line(line_key).key("ships_by")),
         ]),
     }
-}
-
-/// Which way a line runs is said by its factory.
-fn flows_on_line(line_key: &str, written_line: &WrittenLine) -> Vec<PlacedFault> {
-    written_line
-        .flows
-        .iter()
-        .map(|flow: &String| {
-            ConfigurationFault::FlowsOnLine {
-                line_key: line_key.to_string(),
-                flow: flow.clone(),
-            }
-            .at(ConfigurationPlace::line(line_key).key("flows"))
-        })
-        .collect()
 }
 
 /// The vehicle takes work items away at the end of a line, and a line that feeds another has none: its last step leads
@@ -321,7 +305,6 @@ mod tests {
             main_label: Some("cat::dev".to_string()),
             only: None,
             group: None,
-            flows: None,
             parked_tanks: vec![],
             ships_by: None,
             steps: vec![written_doing_step()],
@@ -660,31 +643,6 @@ mod tests {
         assert!(validated_development(&written_line).is_ok());
     }
 
-    #[test]
-    fn a_line_saying_which_way_it_flows_is_refused_at_its_flows() {
-        let mut written_line: WrittenLine = written_development_line();
-        LineFault::FlowsOnLine.introduce_in(&mut written_line);
-        assert_eq!(
-            place_of_only_fault(&written_line),
-            "lines.development.flows"
-        );
-    }
-
-    #[test]
-    fn a_line_saying_which_way_it_flows_is_told_to_write_it_on_its_factory() {
-        let written_line: WrittenLine = WrittenLine {
-            flows: Some("up".to_string()),
-            ..written_development_line()
-        };
-        let fault_message: String = validated_development(&written_line)
-            .only_fault()
-            .to_string();
-        assert!(
-            fault_message.contains("write `flows: up` on its factory"),
-            "{fault_message}"
-        );
-    }
-
     /// Everything that can be wrong with one line, in the order it is looked for.
     #[derive(Debug, Clone, Copy, PartialEq)]
     enum LineFault {
@@ -708,12 +666,11 @@ mod tests {
         UnknownShipping,
         TrainOnFeedingLine,
         RocketOnFeedingLine,
-        FlowsOnLine,
         NoFactory,
         LabelUsedTwice,
     }
 
-    const LINE_FAULTS_IN_ORDER: [LineFault; 23] = [
+    const LINE_FAULTS_IN_ORDER: [LineFault; 22] = [
         LineFault::NoStep,
         LineFault::StepWithoutName,
         LineFault::StepWithoutLabel,
@@ -734,7 +691,6 @@ mod tests {
         LineFault::UnknownShipping,
         LineFault::TrainOnFeedingLine,
         LineFault::RocketOnFeedingLine,
-        LineFault::FlowsOnLine,
         LineFault::NoFactory,
         LineFault::LabelUsedTwice,
     ];
@@ -784,7 +740,6 @@ mod tests {
                     written_line.feeds = Some(FED_LINE_KEY.to_string());
                     written_line.ends_at = None;
                 }
-                Self::FlowsOnLine => written_line.flows = Some("up".to_string()),
                 Self::NoFactory => written_line.factory_name = None,
                 Self::LabelUsedTwice => exit_of(written_line).label = "dev::doing".to_string(),
             }
@@ -818,7 +773,6 @@ mod tests {
                 ConfigurationFault::UnknownShipping { .. } => Self::UnknownShipping,
                 ConfigurationFault::FeedingLineShipsByTrain { .. } => Self::TrainOnFeedingLine,
                 ConfigurationFault::FeedingLineShipsByRocket { .. } => Self::RocketOnFeedingLine,
-                ConfigurationFault::FlowsOnLine { .. } => Self::FlowsOnLine,
                 ConfigurationFault::LineWithoutFactory { .. } => Self::NoFactory,
                 ConfigurationFault::DuplicateLabel { .. } => Self::LabelUsedTwice,
                 other => panic!("not a fault of one line: {other}"),

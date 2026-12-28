@@ -131,11 +131,6 @@ pub struct WrittenLine {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub group: Option<String>,
-    /// Always refused: the factory says it. Read all the same, so that a configuration of an earlier version is converted,
-    /// or refused with a message that says where to write it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(skip)]
-    pub flows: Option<String>,
     #[serde(default)]
     pub steps: Vec<WrittenStep>,
     #[serde(default)]

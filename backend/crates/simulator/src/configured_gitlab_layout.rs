@@ -5,8 +5,7 @@ use factory_store::floor_configuration::SavedFloorConfiguration;
 use std::path::Path;
 
 use factory_config::{
-    ConfigError, document_converted_to_this_version, load_floor_configuration,
-    validate_floor_configuration, written_in_document,
+    ConfigError, load_floor_configuration, validate_floor_configuration, written_in_document,
 };
 use factory_store::{PgPool, StoreError, floor_configuration};
 
@@ -73,12 +72,8 @@ async fn gitlab_layout_of_stored_configuration(
 
 /// The layout, or every reason why the document gives none.
 fn gitlab_layout_of_document(document: &str) -> Result<GitlabLayout, Vec<String>> {
-    // The back end saves the converted document when it starts; until then it is only read so here.
-    let converted_document: Option<String> = document_converted_to_this_version(document);
-    let written_floor_configuration: WrittenFloorConfiguration = written_in_document(
-        converted_document.as_deref().unwrap_or(document),
-    )
-    .map_err(|unexpected_shape_fault: PlacedFault| vec![unexpected_shape_fault.to_string()])?;
+    let written_floor_configuration: WrittenFloorConfiguration = written_in_document(document)
+        .map_err(|unexpected_shape_fault: PlacedFault| vec![unexpected_shape_fault.to_string()])?;
     let floor_configuration: FloorConfiguration = validate_floor_configuration(
         &written_floor_configuration,
     )

@@ -2,8 +2,7 @@ use std::path::Path;
 
 use factory_config::WrittenFloorConfiguration;
 use factory_config::{
-    ConfigError, document_converted_to_this_version, document_of, load_written_floor_configuration,
-    validate_floor_configuration,
+    ConfigError, document_of, load_written_floor_configuration, validate_floor_configuration,
 };
 use factory_store::floor_configuration::SavedFloorConfiguration;
 use factory_store::{PgPool, StoreError, floor_configuration};
@@ -39,7 +38,7 @@ pub async fn stored_or_imported_configuration(
         file_path.display()
     );
     let checked_configuration: CheckedConfiguration =
-        configuration_of_this_version(database, saved_floor_configuration).await?;
+        CheckedConfiguration::of(saved_floor_configuration);
     for placed_fault in checked_configuration.placed_faults() {
         tracing::error!(
             "checking the stored configuration {}: {placed_fault}; there is no floor until a repaired one is saved",
@@ -47,37 +46,6 @@ pub async fn stored_or_imported_configuration(
         );
     }
     Ok(checked_configuration)
-}
-
-/// Converts a configuration saved by an earlier version. The converted configuration is saved as the newest one, once; the
-/// earlier ones stay as they are. One with other faults is not saved: it is served converted, so that it can be repaired
-/// on the page, and the next save stores it so.
-async fn configuration_of_this_version(
-    database: &PgPool,
-    saved_floor_configuration: SavedFloorConfiguration,
-) -> Result<CheckedConfiguration, StoreError> {
-    let Some(converted_document): Option<String> =
-        document_converted_to_this_version(&saved_floor_configuration.document)
-    else {
-        return Ok(CheckedConfiguration::of(saved_floor_configuration));
-    };
-    let earlier_saved_id: i64 = saved_floor_configuration.id;
-    let converted_configuration: CheckedConfiguration =
-        CheckedConfiguration::of(SavedFloorConfiguration {
-            document: converted_document,
-            ..saved_floor_configuration
-        });
-    if converted_configuration.floor_configuration.is_err() {
-        return Ok(converted_configuration);
-    }
-    let converted_document: &String = &converted_configuration.saved_floor_configuration.document;
-    let newest_floor_configuration: SavedFloorConfiguration =
-        floor_configuration::save(database, converted_document).await?;
-    tracing::info!(
-        "the stored configuration {earlier_saved_id} was written by an earlier version: saved it converted, as {}",
-        newest_floor_configuration.id
-    );
-    Ok(CheckedConfiguration::of(newest_floor_configuration))
 }
 
 async fn imported_configuration(

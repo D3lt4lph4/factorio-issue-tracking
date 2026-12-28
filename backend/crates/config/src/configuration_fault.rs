@@ -193,10 +193,6 @@ pub enum ConfigurationFault {
         target_line_key: String,
     },
     #[error(
-        "line `{line_key}` says `flows: {flow}`, but a factory says which way all its lines run: write `flows: {flow}` on its factory, beside the name and the zone, and leave it out of the line"
-    )]
-    FlowsOnLine { line_key: String, flow: String },
-    #[error(
         "the configuration has no factory; list at least one, for example factories: [{{ name: Main, zone: A1 }}]"
     )]
     NoFactories,

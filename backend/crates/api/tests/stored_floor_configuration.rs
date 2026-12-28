@@ -16,10 +16,8 @@ use factory_api::{
     AppState, ConfigurationInForce, StartUpConfigurationError, router,
     stored_or_imported_configuration,
 };
-use factory_config::WrittenLine;
 use factory_config::{
-    WrittenFactory, WrittenFloorConfiguration, document_of, load_written_floor_configuration,
-    written_in_document,
+    WrittenFloorConfiguration, document_of, load_written_floor_configuration, written_in_document,
 };
 use factory_domain::sync_run::SyncRun;
 use factory_gitlab::GitlabClient;
@@ -36,11 +34,9 @@ use crate::test_database::TestDatabase;
 /// Nothing listens on port 1.
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const WRITTEN_ROUTE: &str = "/api/floor-configuration/written";
-/// The places in `factory.yaml`: the development line, its review step, and the factory added by
-/// `configuration_with_flows_on_a_line`.
+/// The places in `factory.yaml`: the development line and its review step.
 const DEVELOPMENT_LINE_INDEX: usize = 3;
 const REVIEW_STEP_INDEX: usize = 1;
-const ADDED_FACTORY_INDEX: usize = 1;
 /// One step place too few: the fault the checks find in `faulty_document`.
 const NO_PLACE_COUNT: u32 = 0;
 
@@ -59,32 +55,12 @@ fn configuration_naming_development(line_name: &str) -> WrittenFloorConfiguratio
     written_floor_configuration
 }
 
-/// A configuration that an earlier version could have saved and that the checks refuse: a step without a place.
+/// A configuration that the checks refuse: a step without a place.
 fn faulty_document() -> String {
     let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
     written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].place_count =
         NO_PLACE_COUNT;
     document_of(&written_floor_configuration)
-}
-
-/// The repository's configuration as an earlier version stored it: the line `bugs` ships by train from a factory of its
-/// own, and says itself that it flows up.
-fn configuration_with_flows_on_a_line() -> WrittenFloorConfiguration {
-    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration
-        .written_factories
-        .push(WrittenFactory {
-            name: "Clients".to_string(),
-            zone: "B1".to_string(),
-            flows: None,
-        });
-    let written_bugs_line: &mut WrittenLine = &mut written_floor_configuration.lines["bugs"];
-    written_bugs_line.factory_name = Some("Clients".to_string());
-    written_bugs_line.ships_by = Some("train".to_string());
-    written_bugs_line.flows = Some("up".to_string());
-    written_bugs_line.feeds = None;
-    written_bugs_line.ends_at = Some("answered".to_string());
-    written_floor_configuration
 }
 
 /// The routes as they are after a start on this database, with a GitLab nobody answers for.
@@ -120,14 +96,6 @@ async fn put_document(app: &Router, document: String) -> (StatusCode, Value) {
         .unwrap();
     let (status, body): (StatusCode, String) = text_answer(app, request).await;
     (status, serde_json::from_str(&body).unwrap())
-}
-
-/// The earliest first.
-async fn saved_documents(test_database: &TestDatabase) -> Vec<String> {
-    sqlx::query_scalar("SELECT document::text FROM floor_configuration ORDER BY id")
-        .fetch_all(&test_database.pool)
-        .await
-        .unwrap()
 }
 
 async fn saved_configuration_count(test_database: &TestDatabase) -> i64 {
@@ -302,214 +270,6 @@ async fn a_stored_configuration_that_fails_the_checks_gives_no_floor_but_a_clear
             "{error_message}"
         );
     }
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn a_start_saves_a_configuration_with_flows_on_its_lines_again_with_them_on_its_factories() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let pool: &PgPool = &test_database.pool;
-    let earlier_document: String = document_of(&configuration_with_flows_on_a_line());
-    floor_configuration::save(pool, &earlier_document)
-        .await
-        .unwrap();
-    let app: Router = started_app(&test_database).await;
-    let (_, served_configuration): (StatusCode, Value) =
-        get(&app, "/api/floor-configuration").await;
-    assert_eq!(
-        served_configuration["factories"][ADDED_FACTORY_INDEX]["flows"],
-        "up"
-    );
-    let mut converted_configuration: WrittenFloorConfiguration =
-        configuration_with_flows_on_a_line();
-    converted_configuration.written_factories[ADDED_FACTORY_INDEX].flows = Some("up".to_string());
-    converted_configuration.lines["bugs"].flows = None;
-    assert_eq!(
-        saved_documents(&test_database).await,
-        [earlier_document, document_of(&converted_configuration)]
-    );
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn a_converted_configuration_is_not_saved_again_by_the_next_start() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let earlier_document: String = document_of(&configuration_with_flows_on_a_line());
-    floor_configuration::save(&test_database.pool, &earlier_document)
-        .await
-        .unwrap();
-    for _ in 0..2 {
-        let _app: Router = started_app(&test_database).await;
-    }
-    let earlier_and_converted_configuration_count: i64 = 2;
-    assert_eq!(
-        saved_configuration_count(&test_database).await,
-        earlier_and_converted_configuration_count
-    );
-    test_database.drop_schema().await;
-}
-
-/// As an earlier version could have stored it, with a fault that has nothing to do with the direction: a step without a place.
-fn faulty_document_with_flows_on_a_line() -> String {
-    let mut written_floor_configuration: WrittenFloorConfiguration =
-        configuration_with_flows_on_a_line();
-    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].place_count =
-        NO_PLACE_COUNT;
-    document_of(&written_floor_configuration)
-}
-
-#[tokio::test]
-async fn a_faulty_configuration_with_flows_on_its_lines_is_served_converted_for_repair() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    floor_configuration::save(&test_database.pool, &faulty_document_with_flows_on_a_line())
-        .await
-        .unwrap();
-    let app: Router = started_app(&test_database).await;
-    let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
-    assert_eq!(
-        body["written_floor_configuration"]["factories"][ADDED_FACTORY_INDEX]["flows"],
-        "up"
-    );
-    let placed_faults: &Vec<Value> = body["placed_faults"].as_array().unwrap();
-    assert_eq!(placed_faults.len(), 1, "{placed_faults:?}");
-    assert_eq!(
-        placed_faults[0]["place"],
-        serde_json::json!([
-            "lines",
-            "development",
-            "steps",
-            REVIEW_STEP_INDEX,
-            "place_count"
-        ])
-    );
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn a_faulty_configuration_with_flows_on_its_lines_stays_stored_as_it_is() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let faulty_document: String = faulty_document_with_flows_on_a_line();
-    floor_configuration::save(&test_database.pool, &faulty_document)
-        .await
-        .unwrap();
-    let _app: Router = started_app(&test_database).await;
-    assert_eq!(saved_documents(&test_database).await, [faulty_document]);
-    test_database.drop_schema().await;
-}
-
-/// The repository's configuration as an earlier version stored it: with categories, the line `bugs` being only for the work
-/// items of no other category. `category_of_technical` stands as it was written on the line `technical`.
-fn document_with_categories(category_of_technical: Option<&str>) -> String {
-    let mut document: Value = serde_json::to_value(repository_configuration()).unwrap();
-    document
-        .as_object_mut()
-        .unwrap()
-        .remove("main_label_priority");
-    for (line_key, written_line) in document["lines"].as_object_mut().unwrap() {
-        let written_line: &mut serde_json::Map<String, Value> =
-            written_line.as_object_mut().unwrap();
-        let main_label: Value = written_line.remove("main_label").unwrap();
-        if line_key != "technical" {
-            written_line.insert("category".to_string(), main_label);
-        } else if let Some(category) = category_of_technical {
-            written_line.insert("category".to_string(), category.into());
-        }
-    }
-    document["lines"]["bugs"]["only"] = serde_json::json!({ "no_other_category": true });
-    document.to_string()
-}
-
-#[tokio::test]
-async fn a_configuration_with_categories_is_saved_again_once_with_main_labels() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let earlier_document: String = document_with_categories(Some("cat::technical"));
-    floor_configuration::save(&test_database.pool, &earlier_document)
-        .await
-        .unwrap();
-    for _ in 0..2 {
-        let _app: Router = started_app(&test_database).await;
-    }
-    let saved_documents: Vec<String> = saved_documents(&test_database).await;
-    let [first_document, converted_document]: &[String] = saved_documents.as_slice() else {
-        panic!("two configurations are expected, not {saved_documents:?}");
-    };
-    assert_eq!(first_document, &earlier_document);
-    let converted_configuration: WrittenFloorConfiguration =
-        written_in_document(converted_document).unwrap();
-    assert_eq!(
-        converted_configuration.lines["development"]
-            .main_label
-            .as_deref(),
-        Some("cat::development")
-    );
-    assert_eq!(
-        converted_configuration
-            .main_label_priority
-            .last()
-            .map(String::as_str),
-        Some("cat::bug")
-    );
-    test_database.drop_schema().await;
-}
-
-/// The repository's configuration as the version before stored it: the same but for the names of two of its keys.
-fn document_with_earlier_keys() -> String {
-    document_of(&repository_configuration())
-        .replace("\"place_count\"", "\"places\"")
-        .replace("\"parked_tanks\"", "\"parked\"")
-}
-
-#[tokio::test]
-async fn a_configuration_with_earlier_keys_is_saved_again_once_with_the_current_ones() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let earlier_document: String = document_with_earlier_keys();
-    floor_configuration::save(&test_database.pool, &earlier_document)
-        .await
-        .unwrap();
-    for _ in 0..2 {
-        let _app: Router = started_app(&test_database).await;
-    }
-    assert_eq!(
-        saved_documents(&test_database).await,
-        [earlier_document, document_of(&repository_configuration())]
-    );
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn a_configuration_with_a_line_without_a_category_is_served_converted_for_repair() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let earlier_document: String = document_with_categories(None);
-    floor_configuration::save(&test_database.pool, &earlier_document)
-        .await
-        .unwrap();
-    let app: Router = started_app(&test_database).await;
-    let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
-    assert_eq!(
-        body["written_floor_configuration"]["lines"]["development"]["main_label"],
-        "cat::development"
-    );
-    let placed_faults: &Vec<Value> = body["placed_faults"].as_array().unwrap();
-    assert_eq!(placed_faults.len(), 1, "{placed_faults:?}");
-    assert_eq!(
-        placed_faults[0]["place"],
-        serde_json::json!(["lines", "technical", "main_label"])
-    );
-    assert_eq!(saved_documents(&test_database).await, [earlier_document]);
     test_database.drop_schema().await;
 }
 

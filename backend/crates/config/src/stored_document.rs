@@ -126,6 +126,36 @@ mod tests {
     }
 
     #[test]
+    fn a_key_the_configuration_does_not_have_is_refused_naming_it() {
+        // Each is a key that configurations had once: none may be passed over, nor read as another.
+        let keys_no_longer_read: [(&str, &str); 6] = [
+            ("/lines/functional", "category"),
+            ("/lines/functional", "flows"),
+            ("/lines/functional", "parked"),
+            ("/lines/functional/steps/0", "places"),
+            ("/features", "prefix"),
+            ("/lines/bugs/only", "no_other_category"),
+        ];
+        for (holder_pointer, unknown_key) in keys_no_longer_read {
+            let mut document: serde_json::Value =
+                serde_json::to_value(repository_configuration()).unwrap();
+            document["lines"]["bugs"]["only"] = serde_json::json!({ "by_email": true });
+            document.pointer_mut(holder_pointer).unwrap()[unknown_key] = serde_json::Value::Null;
+            let placed_fault: PlacedFault = written_in_document(&document.to_string()).unwrap_err();
+            let fault_message: String = placed_fault.configuration_fault.to_string();
+            assert!(
+                fault_message.contains(&format!("unknown field `{unknown_key}`")),
+                "{fault_message}"
+            );
+            let holder_place: String = holder_pointer[1..].replace("/0", "[0]").replace('/', ".");
+            assert_eq!(
+                placed_fault.configuration_place.to_string(),
+                format!("{holder_place}.{unknown_key}")
+            );
+        }
+    }
+
+    #[test]
     fn a_text_that_is_not_json_is_refused_as_a_whole() {
         let placed_fault: PlacedFault = written_in_document("not JSON").unwrap_err();
         assert_eq!(

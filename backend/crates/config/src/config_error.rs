@@ -12,10 +12,6 @@ pub enum ConfigError {
     },
     #[error("the configuration is not valid YAML for the floor: {0}")]
     Parse(#[from] serde_yaml_ng::Error),
-    #[error(
-        "the configuration is not valid YAML for the floor: {0} (its keys of an earlier version were renamed first: the line and column may not be those of the file)"
-    )]
-    ParseWithRenamedKeys(#[source] serde_yaml_ng::Error),
     /// Every fault the checks found, at least one.
     #[error("{}", every_message(.0))]
     Faulty(Vec<PlacedFault>),

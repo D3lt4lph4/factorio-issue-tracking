@@ -3,7 +3,6 @@ use std::path::Path;
 use factory_domain::floor_configuration::FloorConfiguration;
 
 use crate::config_error::ConfigError;
-use crate::earlier_keys_renamed::yaml_with_renamed_keys;
 use crate::validate_floor_configuration::validate_floor_configuration;
 use crate::written_floor_configuration::WrittenFloorConfiguration;
 
@@ -16,15 +15,7 @@ pub fn load_written_floor_configuration(
             path: path.to_path_buf(),
             source,
         })?;
-    written_in_yaml(&text)
-}
-
-/// The configuration written in the text of a `factory.yaml`, that of an earlier version with other keys included.
-fn written_in_yaml(text: &str) -> Result<WrittenFloorConfiguration, ConfigError> {
-    let Some(text_with_renamed_keys): Option<String> = yaml_with_renamed_keys(text) else {
-        return Ok(serde_yaml_ng::from_str(text)?);
-    };
-    serde_yaml_ng::from_str(&text_with_renamed_keys).map_err(ConfigError::ParseWithRenamedKeys)
+    Ok(serde_yaml_ng::from_str(&text)?)
 }
 
 /// Reads and validates the configuration file at `path`.
@@ -36,7 +27,7 @@ pub fn load_floor_configuration(path: &Path) -> Result<FloorConfiguration, Confi
 
 /// Parses and validates configuration text.
 pub fn parse_floor_configuration(text: &str) -> Result<FloorConfiguration, ConfigError> {
-    let written_floor_configuration: WrittenFloorConfiguration = written_in_yaml(text)?;
+    let written_floor_configuration: WrittenFloorConfiguration = serde_yaml_ng::from_str(text)?;
     validate_floor_configuration(&written_floor_configuration).map_err(ConfigError::Faulty)
 }
 
@@ -44,7 +35,6 @@ pub fn parse_floor_configuration(text: &str) -> Result<FloorConfiguration, Confi
 mod tests {
     use super::*;
     use crate::configuration_fault::ConfigurationFault;
-    use crate::placed_fault::PlacedFault;
     use crate::test_refused_configuration::RefusedConfiguration;
     use factory_domain::client::Client;
     use factory_domain::factory::Factory;
@@ -418,60 +408,6 @@ lines:
         );
     }
 
-    /// The minimal file with a parked tank and features told by a label prefix, as written with the keys of this version.
-    fn document_with_every_renamed_key() -> String {
-        MINIMAL_DOCUMENT
-            .replace(
-                "  source: epic",
-                "  source: label_prefix\n  label_prefix: \"feature::\"",
-            )
-            .replace(
-                "    ends_at: released",
-                "    parked_tanks: [{ name: On hold, label: \"dev::on-hold\" }]
-    ends_at: released",
-            )
-    }
-
-    /// The same file as written with the keys of the version before.
-    fn document_with_earlier_keys() -> String {
-        document_with_every_renamed_key()
-            .replace("  label_prefix:", "  prefix:")
-            .replace("parked_tanks:", "parked:")
-            .replace("place_count:", "places:")
-    }
-
-    #[test]
-    fn a_file_with_earlier_keys_gives_the_same_configuration_as_with_the_current_ones() {
-        assert_eq!(
-            parse_floor_configuration(&document_with_earlier_keys()).unwrap(),
-            parse_floor_configuration(&document_with_every_renamed_key()).unwrap()
-        );
-    }
-
-    #[test]
-    fn a_name_written_as_a_bare_number_is_kept_in_a_file_with_earlier_keys() {
-        let text: String = document_with_earlier_keys().replace("name: Development", "name: 2024");
-        assert_eq!(
-            parse_floor_configuration(&text).unwrap().lines[0].name,
-            "2024"
-        );
-    }
-
-    #[test]
-    fn an_unknown_key_in_a_file_with_earlier_keys_is_refused_naming_it() {
-        let text: String =
-            document_with_earlier_keys().replace("expected_days: 1", "expected_days: 1, size: 3");
-        let config_error: ConfigError = parse_floor_configuration(&text).unwrap_err();
-        assert!(config_error.to_string().contains("`size`"));
-    }
-
-    #[test]
-    fn a_step_with_both_places_and_a_place_count_is_refused() {
-        let text: String = MINIMAL_DOCUMENT.replace("place_count: 1", "places: 1, place_count: 1");
-        let config_error: ConfigError = parse_floor_configuration(&text).unwrap_err();
-        assert!(config_error.to_string().contains("`places`"));
-    }
-
     #[test]
     fn two_parked_tanks_of_a_line_with_the_same_label_are_rejected() {
         let text: String = MINIMAL_DOCUMENT.replace(
@@ -758,20 +694,6 @@ lines:
         );
         let floor_configuration: FloorConfiguration = parse_floor_configuration(&text).unwrap();
         assert_eq!(floor_configuration.lines[0].exits[0].name, "Dropped");
-    }
-
-    #[test]
-    fn a_line_saying_which_way_it_flows_is_refused_at_its_flows() {
-        let text: String = format!("{}    flows: up\n", minimal_document_shipping_by_train());
-        let placed_fault: PlacedFault = parse_floor_configuration(&text).only_placed_fault();
-        assert!(matches!(
-            placed_fault.configuration_fault,
-            ConfigurationFault::FlowsOnLine { .. }
-        ));
-        assert_eq!(
-            placed_fault.configuration_place.to_string(),
-            "lines.development.flows"
-        );
     }
 
     #[test]

@@ -17,7 +17,6 @@ pub fn sound_line(main_label: &str) -> WrittenLine {
         only: None,
         ships_by: None,
         group: None,
-        flows: None,
         steps: vec![written_step(STEP_LABEL)],
         exits: vec![],
         storage: None,

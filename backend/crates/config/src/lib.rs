@@ -2,17 +2,12 @@
 //! domain types it is validated into; the only way a configuration enters the program.
 //! It must not contain database, GitLab or HTTP code, nor any flow calculation.
 
-mod categories_moved_to_main_labels;
 mod config_error;
 mod configuration_fault;
 mod configuration_place;
-mod document_converted_to_this_version;
-mod earlier_keys_renamed;
-mod flows_moved_to_factories;
 mod gitlab_path;
 mod load_floor_configuration;
 mod placed_fault;
-mod renamed_key;
 mod stored_document;
 #[cfg(test)]
 mod test_factory;
@@ -39,7 +34,6 @@ mod written_floor_configuration;
 pub use config_error::ConfigError;
 pub use configuration_fault::ConfigurationFault;
 pub use configuration_place::ConfigurationPlace;
-pub use document_converted_to_this_version::document_converted_to_this_version;
 pub use load_floor_configuration::{
     load_floor_configuration, load_written_floor_configuration, parse_floor_configuration,
 };

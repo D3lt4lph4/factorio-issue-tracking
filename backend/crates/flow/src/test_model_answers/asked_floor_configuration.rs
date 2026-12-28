@@ -90,7 +90,6 @@ impl AskedLine {
             }),
             ships_by: None,
             group: None,
-            flows: None,
             steps: vec![WrittenStep {
                 name: "Step".to_string(),
                 label: "place::step".to_string(),
