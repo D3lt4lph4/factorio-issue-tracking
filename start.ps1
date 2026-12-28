@@ -88,7 +88,7 @@ try {
     }
 
     Write-Host 'Back end (the first build takes a few minutes)...'
-    $backend = Start-Process cargo -ArgumentList 'run', '-p', 'factory-api' `
+    $backend = Start-Process cargo -ArgumentList 'run', '-p', 'factory-back-end' `
         -WorkingDirectory (Join-Path $root 'backend') -NoNewWindow -PassThru
 
     $ready = $false
