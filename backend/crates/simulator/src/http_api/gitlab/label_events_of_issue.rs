@@ -2,7 +2,7 @@ use crate::world::World;
 use crate::world::issue::Issue;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
-use factory_domain::label_change::LabelAction;
+use factory_domain::aggregates::synced_work_item::label_change::LabelAction;
 use serde_json::{Value, json};
 use std::sync::MutexGuard;
 

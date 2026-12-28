@@ -1,5 +1,5 @@
-use factory_domain::check::{ALL_LINES, Check};
-use factory_domain::line::Line;
+use factory_domain::aggregates::floor_configuration::check::{ALL_LINES, Check};
+use factory_domain::computed::floor_plan::line_plan::Line;
 use regex::Regex;
 
 use crate::configuration_fault::ConfigurationFault;

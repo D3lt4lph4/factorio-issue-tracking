@@ -1,6 +1,6 @@
 use std::fmt;
 
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 
 use crate::test_fixtures::{WorkItemBuilder, any_work_item};
 

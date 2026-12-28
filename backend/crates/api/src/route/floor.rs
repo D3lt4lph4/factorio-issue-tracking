@@ -1,12 +1,12 @@
 use crate::configuration_in_force::FaultyConfiguration;
-use factory_store::StoreError;
+use factory_postgres::StoreError;
 use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::State;
 use chrono::Utc;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::synced_floor::SyncedFloor;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_flow::{FloorSnapshot, SnapshotPeriod, floor_snapshot};
 
 use crate::api_error::{ApiError, FailedAction};
@@ -21,7 +21,7 @@ pub async fn floor(State(app_state): State<AppState>) -> Result<Json<FloorSnapsh
         .map_err(|error: FaultyConfiguration| {
             ApiError::faulty_configuration("GET /api/floor", &error)
         })?;
-    let synced_floor: SyncedFloor = factory_store::synced_floor::load(&app_state.database)
+    let synced_floor: SyncedFloor = factory_postgres::synced_floor::load(&app_state.database)
         .await
         .map_err(|store_error: StoreError| {
             ApiError::logged(

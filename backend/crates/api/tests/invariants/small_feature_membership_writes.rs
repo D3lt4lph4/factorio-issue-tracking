@@ -1,7 +1,7 @@
 //! Every way a sync puts a work item in a few features, and every membership alone, of a work item and a feature that may
 //! be kept or never are.
 
-use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
 
 use crate::every_sequence::every_subset;
 use crate::floor_write::FloorWrite;

@@ -1,6 +1,6 @@
-use factory_domain::factory::Factory;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::line::Line;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::factory_plan::Factory;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::readable_floor_configuration::readable_floor_configuration;

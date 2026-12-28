@@ -7,7 +7,7 @@ publish.workspace = true
 [dependencies]
 factory-domain.workspace = true
 factory-gitlab.workspace = true
-factory-store.workspace = true
+factory-postgres.workspace = true
 chrono.workspace = true
 futures.workspace = true
 thiserror.workspace = true

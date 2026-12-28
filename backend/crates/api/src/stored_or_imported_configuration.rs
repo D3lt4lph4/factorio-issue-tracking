@@ -4,8 +4,8 @@ use factory_config::WrittenFloorConfiguration;
 use factory_config::{
     ConfigError, document_of, load_written_floor_configuration, validate_floor_configuration,
 };
-use factory_store::floor_configuration::SavedFloorConfiguration;
-use factory_store::{PgPool, StoreError, floor_configuration};
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
+use factory_postgres::{PgPool, StoreError, floor_configuration};
 
 use crate::configuration_in_force::CheckedConfiguration;
 

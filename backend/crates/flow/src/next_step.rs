@@ -1,8 +1,8 @@
 //! The step an item goes to after a given one: the next step of its line, or the first step of the line it feeds.
 
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::line::Line;
-use factory_domain::line::LineDestination;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::step_address::StepAddress;
 

@@ -1,7 +1,7 @@
 use chrono::{DateTime, NaiveDate, Utc};
-use factory_domain::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::label::Label;
-use factory_domain::work_item::WorkItem;
 
 use crate::test_fixtures::{december, made_up_id};
 use crate::work_item_with_history::WorkItemWithHistory;

@@ -1,12 +1,12 @@
 //! Builders of synced work items: a work item together with its label changes, its merge requests and its features.
 
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
-use factory_domain::feature_membership::FeatureMembership;
-use factory_domain::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
+use factory_domain::aggregates::synced_work_item::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::label::Label;
-use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::work_item::WorkItem;
 
 /// Wednesday 16 December 2026, a quarter of a day after the hour of `december(16)`.
 pub fn now() -> DateTime<Utc> {

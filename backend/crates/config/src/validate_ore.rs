@@ -1,4 +1,4 @@
-use factory_domain::factory::Factory;
+use factory_domain::computed::floor_plan::factory_plan::Factory;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
@@ -54,7 +54,7 @@ fn ore_factory_place() -> ConfigurationPlace {
 
 #[cfg(test)]
 mod tests {
-    use factory_domain::factory_flow::FactoryFlow;
+    use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
 
     use super::*;
     use crate::test_factory::{FactoryBuilder, factory};

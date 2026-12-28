@@ -1,5 +1,6 @@
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::line::{Line, LineDestination};
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::small_feeding_configurations::{

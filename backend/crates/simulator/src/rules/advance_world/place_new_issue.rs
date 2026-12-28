@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use factory_domain::line::Line;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::rules::create_issue_of_line::{NewIssueOfLine, create_issue_of_line};

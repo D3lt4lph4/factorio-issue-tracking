@@ -1,12 +1,13 @@
 use chrono::{DateTime, Utc};
-use factory_domain::gitlab_scope_part::GitlabScopePart;
-use factory_domain::label_change::LabelChange;
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::sync_run::{SyncCounts, SyncRun};
-use factory_domain::synced_work_item::SyncedWorkItem;
+use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::sync_run::SyncRun;
+use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_gitlab::{Issue, IssuesToRead};
-use factory_store::StoreError;
-use factory_store::sync_run::SyncRunStart;
+use factory_postgres::StoreError;
+use factory_postgres::sync_run::SyncRunStart;
 use futures::{StreamExt, TryStreamExt};
 
 use crate::issue_source::IssueSource;
@@ -135,14 +136,14 @@ async fn read_synced_work_item<S: IssueSource>(
 
 #[cfg(test)]
 mod tests {
-    use factory_domain::sync_run::SyncState;
+    use factory_domain::aggregates::sync_run::sync_state::SyncState;
 
     use chrono::{DateTime, Utc};
 
     use crate::test_fakes::{FakeSource, FakeStore, group, issue, open_feature};
 
     use super::*;
-    use factory_domain::feature::FeatureAtSource;
+    use factory_domain::aggregates::feature::FeatureAtSource;
     use std::sync::MutexGuard;
 
     /// The places of the runs of a test among those of its store.

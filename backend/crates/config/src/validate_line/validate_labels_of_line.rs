@@ -1,7 +1,9 @@
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::line::{Exit, Line, ParkedTank};
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
 use std::collections::HashMap;
 
 use crate::configuration_fault::ConfigurationFault;

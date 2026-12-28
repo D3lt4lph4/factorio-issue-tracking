@@ -1,5 +1,5 @@
+use factory_domain::computed::floor_plan::zone::Zone;
 use factory_domain::label::Label;
-use factory_domain::zone::Zone;
 
 /// Everything the checks can find wrong in a written configuration; each message names the factory, line, step or check at fault.
 #[derive(Debug, Clone, thiserror::Error)]

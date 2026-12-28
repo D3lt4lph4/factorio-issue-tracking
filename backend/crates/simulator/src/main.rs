@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use chrono::Utc;
+use factory_postgres::{PgPool, StoreError};
 use factory_simulator::configured_gitlab_layout::{
     ConfiguredLayoutError, configured_gitlab_layout,
 };
@@ -14,7 +15,6 @@ use factory_simulator::http_api::simulator_router::simulator_router;
 use factory_simulator::http_api::simulator_state::SimulatorState;
 use factory_simulator::rules::starting_world::{WorldStart, starting_world};
 use factory_simulator::simulator_settings::{SimulatorSettings, read_settings};
-use factory_store::{PgPool, StoreError};
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -46,8 +46,8 @@ async fn run() -> Result<(), String> {
 
 /// The database of the back end. The simulator may be the first to open it, so its tables may still have to be made.
 async fn prepared_database(database_url: &str) -> Result<PgPool, StoreError> {
-    let database: PgPool = factory_store::connect(database_url).await?;
-    factory_store::run_migrations(&database).await?;
+    let database: PgPool = factory_postgres::connect(database_url).await?;
+    factory_postgres::run_migrations(&database).await?;
     Ok(database)
 }
 

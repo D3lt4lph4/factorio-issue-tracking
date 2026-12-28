@@ -44,7 +44,7 @@ mod tests {
     use crate::test_fixtures::*;
     use crate::work_item_with_history::WorkItemWithHistory;
     use chrono::{DateTime, Utc};
-    use factory_domain::work_item::WorkItem;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 
     /// A work item by its id, and when it entered the station.
     type Arrival = (i64, DateTime<Utc>);

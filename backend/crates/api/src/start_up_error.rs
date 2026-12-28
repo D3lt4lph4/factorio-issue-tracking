@@ -1,6 +1,6 @@
 use factory_api::{EnvironmentError, StartUpConfigurationError};
 use factory_gitlab::GitlabError;
-use factory_store::StoreError;
+use factory_postgres::StoreError;
 
 /// Why the back end stopped before or while serving; each message says what it was doing.
 #[derive(Debug, thiserror::Error)]

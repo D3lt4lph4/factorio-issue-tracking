@@ -1,8 +1,8 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use factory_domain::sync_run::SyncRun;
-use factory_store::sync_run::SyncRunStart;
+use factory_domain::aggregates::sync_run::SyncRun;
+use factory_postgres::sync_run::SyncRunStart;
 
 use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;

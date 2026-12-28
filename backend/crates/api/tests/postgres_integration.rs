@@ -18,21 +18,24 @@ use factory_config::{
     WrittenFloorConfiguration, WrittenOre, document_of, load_written_floor_configuration,
     validate_floor_configuration,
 };
-use factory_domain::feature::{FeatureAtSource, FeatureState};
-use factory_domain::gitlab_scope_part::GitlabScopePart;
-use factory_domain::iteration::Iteration;
+use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::sync_run::SyncRun;
+use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
+use factory_domain::aggregates::sync_run::sync_state::SyncState;
+use factory_domain::aggregates::synced_work_item::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
-use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::sync_run::{SyncCounts, SyncRun, SyncState};
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::synced_work_item::SyncedWorkItem;
-use factory_domain::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue, IssuesToRead};
-use factory_store::StoreError;
-use factory_store::floor_configuration::SavedFloorConfiguration;
-use factory_store::sync_run::SyncRunStart;
-use factory_store::{
+use factory_postgres::StoreError;
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
+use factory_postgres::sync_run::SyncRunStart;
+use factory_postgres::{
     PgPool, gitlab_scope_part, sync_run, synced_floor, synced_work_item, work_item,
 };
 use factory_sync::{IssueSource, sync_now};
@@ -923,7 +926,7 @@ fn work_items_naming_epics() -> [SyncedWorkItem; 2] {
 /// Saves the work items, then what the source says: `EPIC_NAMED_BY_FIRST` is open, and so is `EPIC_NAMED_BY_NONE`.
 async fn save_work_items_then_open_epics(test_database: &TestDatabase) {
     save_all(test_database, &work_items_naming_epics()).await;
-    factory_store::feature::save_open(
+    factory_postgres::feature::save_open(
         &test_database.pool,
         &[
             open_epic(EPIC_NAMED_BY_FIRST),

@@ -1,4 +1,4 @@
-use factory_domain::step::Step;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 use crate::gitlab_layout::step_address::StepAddress;
 use crate::rules::random_feature_index::random_feature_index;

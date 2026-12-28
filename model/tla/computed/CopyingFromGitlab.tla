@@ -28,8 +28,16 @@ SyncStatus ==
          lastSucceededSyncRun |-> latestOf({syncRun \in syncRuns : syncRun.state = "succeeded"})]
 
 \* The sync runs that have not ended.
-\* @code backend/crates/domain/src/sync_run.rs::SyncState
+\* @code backend/crates/domain/src/aggregates/sync_run/sync_state.rs::SyncState
 RunningSyncRuns == {syncRun \in syncRuns : syncRun.state = "running"}
+
+\* A work item together with everything a sync run reads about it. It names its features with what GitLab says of them, where a synced work item keeps only its memberships.
+\* @code backend/crates/domain/src/computed/copying_from_gitlab/reading_of_work_item.rs::SyncedWorkItem
+ReadingOfWorkItem ==
+    [workItem : WorkItem,
+     labelChanges : SUBSET LabelChange,
+     mergeRequests : SUBSET MergeRequest,
+     features : SUBSET Feature]
 
 \* No two of these things have the same id.
 \* @checking
@@ -51,10 +59,10 @@ WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) ==
         \A readMergeRequest \in readingOfWorkItem.mergeRequests : readMergeRequest.id # mergeRequest.id}]
 
 \* The synced work item kept once what was read about it is saved: the work item and its feature memberships are replaced, its new label changes are added, and its merge requests are added or replaced.
-\* @code backend/crates/store/src/synced_work_item.rs::save
-\* @code backend/crates/store/src/feature_membership.rs::replace_for_work_item
-\* @code backend/crates/store/src/label_change.rs::insert_missing
-\* @code backend/crates/store/src/merge_request.rs::upsert
+\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
+\* @code backend/crates/infrastructure/postgres/src/feature_membership.rs::replace_for_work_item
+\* @code backend/crates/infrastructure/postgres/src/label_change.rs::insert_missing
+\* @code backend/crates/infrastructure/postgres/src/merge_request.rs::upsert
 SyncedWorkItemOnceSaved(readingOfWorkItem) ==
     LET known == {WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) : syncedWorkItem \in
             {anySyncedWorkItem \in syncedWorkItems : anySyncedWorkItem.workItem.id = readingOfWorkItem.workItem.id}}
@@ -66,13 +74,13 @@ SyncedWorkItemOnceSaved(readingOfWorkItem) ==
          featureMemberships |-> {[featureId |-> feature.id] : feature \in readingOfWorkItem.features}]
 
 \* The other synced work items once what was read about one is saved: a merge request belongs to the work item it was last read with, so it leaves the one that held it.
-\* @code backend/crates/store/src/merge_request.rs::upsert
+\* @code backend/crates/infrastructure/postgres/src/merge_request.rs::upsert
 OtherSyncedWorkItemsOnceSaved(readingOfWorkItem) ==
     {WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) : syncedWorkItem \in
         {anySyncedWorkItem \in syncedWorkItems : anySyncedWorkItem.workItem.id # readingOfWorkItem.workItem.id}}
 
 \* The features kept once these are saved: one read without a state keeps the state it had.
-\* @code backend/crates/store/src/feature.rs::upsert
+\* @code backend/crates/infrastructure/postgres/src/feature.rs::upsert
 FeaturesOnceSaved(readFeatures) ==
     LET known(readFeature) == {feature \in features : feature.id = readFeature.id}
         savedFeature(readFeature) ==

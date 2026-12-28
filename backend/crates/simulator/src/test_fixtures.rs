@@ -1,7 +1,7 @@
 //! Builders for unit tests: a small configuration shaped like the example one (three feeding lines, one development line with a storage), and issues.
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;

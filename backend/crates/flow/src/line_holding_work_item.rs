@@ -1,12 +1,12 @@
 //! The one line that holds a work item, or why there is none: its main label says which lines may hold it, and their
 //! restrictions which one does.
 
-use factory_domain::client::Client;
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
-use factory_domain::line::LineOnly;
-use factory_domain::work_item::WorkItem;
 
 use crate::chosen_main_label::chosen_main_label;
 use crate::client_of::client_of;

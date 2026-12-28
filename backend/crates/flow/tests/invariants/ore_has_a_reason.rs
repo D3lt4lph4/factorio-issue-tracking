@@ -1,7 +1,7 @@
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
-use factory_domain::work_item::WorkItem;
 use factory_flow::{FloorSnapshot, NoLineReason, OrePatch, OreWorkItem};
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;

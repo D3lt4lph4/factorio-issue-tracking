@@ -4,8 +4,8 @@ use crate::world::issue_position::IssueAtStep;
 use chrono::DateTime;
 use chrono::Duration;
 use chrono::Utc;
+use factory_domain::computed::floor_plan::step_plan::Step;
 use factory_domain::label::Label;
-use factory_domain::step::Step;
 
 use crate::rules::starting_world::WorldBeingFilled;
 
@@ -63,8 +63,8 @@ mod tests {
     use crate::gitlab_layout::GitlabLayout;
     use crate::test_fixtures::{example_layout, example_world};
     use crate::world::issue::Issue;
-    use factory_domain::line::Line;
-    use factory_domain::step::Step;
+    use factory_domain::computed::floor_plan::line_plan::Line;
+    use factory_domain::computed::floor_plan::step_plan::Step;
 
     fn step_label_count(gitlab_layout: &GitlabLayout, issue: &Issue) -> usize {
         gitlab_layout

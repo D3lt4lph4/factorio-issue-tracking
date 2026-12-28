@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, NaiveDate, Utc};
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -204,9 +204,9 @@ mod tests {
     use crate::floor_snapshot::FloorSnapshot;
     use crate::line_floor::LineFloor;
     use crate::test_fixtures::*;
-    use factory_domain::floor_configuration::FloorConfiguration;
-    use factory_domain::iteration::Iteration;
-    use factory_domain::synced_floor::SyncedFloor;
+    use factory_domain::aggregates::synced_work_item::iteration::Iteration;
+    use factory_domain::computed::floor_plan::FloorConfiguration;
+    use factory_domain::computed::synced_floor::SyncedFloor;
 
     /// The day written as in `2026-12-19`.
     fn date(iso_date: &str) -> NaiveDate {

@@ -1,8 +1,8 @@
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::line::Exit;
-use factory_domain::line::Line;
-use factory_domain::line::ParkedTank;
-use factory_domain::step::Step;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 use crate::step_address::StepAddress;
 

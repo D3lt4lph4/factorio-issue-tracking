@@ -1,5 +1,5 @@
-use factory_domain::synced_floor::SyncedFloor;
-use factory_store::{PgPool, synced_floor};
+use factory_domain::computed::synced_floor::SyncedFloor;
+use factory_postgres::{PgPool, synced_floor};
 
 use crate::every_sequence::every_sequence_of_lengths;
 use crate::floor_write::{FloorWrite, WriteOutcome};

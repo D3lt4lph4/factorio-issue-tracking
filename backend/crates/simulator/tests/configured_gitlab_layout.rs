@@ -4,16 +4,16 @@
 #[path = "../../api/tests/test_database/test_database.rs"]
 mod test_database;
 
-use factory_domain::line::Line;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 
 use factory_config::{WrittenFloorConfiguration, document_of, load_written_floor_configuration};
+use factory_postgres::floor_configuration;
 use factory_simulator::configured_gitlab_layout::{
     ConfiguredLayoutError, configured_gitlab_layout,
 };
 use factory_simulator::gitlab_layout::GitlabLayout;
-use factory_store::floor_configuration;
 
 use crate::test_database::TestDatabase;
 

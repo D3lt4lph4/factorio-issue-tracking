@@ -1,5 +1,5 @@
 use factory_config::{Validated, WrittenFloorConfiguration, validate_floor_configuration};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 
 /// Checks an invariant on every floor configuration that the real checks accept, and prints on how many (shown by
 /// `cargo test -- --nocapture`). `check_invariant` panics on a counterexample and returns how many cases it checked.

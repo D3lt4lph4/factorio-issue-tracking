@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::storage::Storage;
 
 use crate::rules::storage_priority::random_priority_number;
 use crate::world::World;

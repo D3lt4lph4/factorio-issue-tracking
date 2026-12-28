@@ -3,9 +3,9 @@
 use chrono::DateTime;
 use chrono::Utc;
 use chrono::{Days, NaiveDate};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::iteration::Iteration;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use serde::Serialize;
 use ts_rs::TS;
 

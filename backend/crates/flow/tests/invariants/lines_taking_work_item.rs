@@ -1,11 +1,12 @@
 //! Which lines take a work item, as the product says it and apart from how the program computes it. Nothing here keeps two
 //! lines from taking the same one.
 
-use factory_domain::client::Client;
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::{Line, LineOnly};
-use factory_domain::work_item::WorkItem;
 
 /// Of the lines with the chosen main label, every restricted one that accepts the work item; when none does, every one
 /// without a restriction.

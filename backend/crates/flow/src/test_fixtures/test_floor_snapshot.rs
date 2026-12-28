@@ -1,8 +1,8 @@
 use crate::positioned_work_item::PositionedWorkItem;
 use crate::work_item_with_history::WorkItemWithHistory;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::synced_floor::SyncedFloor;
 
 use crate::floor_snapshot::{FloorSnapshot, floor_snapshot};
 use crate::line_floor::LineFloor;

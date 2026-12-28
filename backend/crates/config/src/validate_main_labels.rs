@@ -1,4 +1,5 @@
-use factory_domain::line::{Line, LineOnly};
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;

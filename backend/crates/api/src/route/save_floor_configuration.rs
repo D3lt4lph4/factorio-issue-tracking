@@ -6,9 +6,9 @@ use factory_config::{
     PlacedFault, WrittenFloorConfiguration, document_of, validate_floor_configuration,
     written_in_document,
 };
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_store::StoreError;
-use factory_store::floor_configuration::SavedFloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_postgres::StoreError;
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -45,7 +45,7 @@ pub async fn save_floor_configuration(
         validate_floor_configuration(&written_floor_configuration).map_err(refused)?;
     let document: String = document_of(&written_floor_configuration);
     let saved_floor_configuration: SavedFloorConfiguration =
-        factory_store::floor_configuration::save(&app_state.database, &document)
+        factory_postgres::floor_configuration::save(&app_state.database, &document)
             .await
             .map_err(not_stored)?;
     tracing::info!(

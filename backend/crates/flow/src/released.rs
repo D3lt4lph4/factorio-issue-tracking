@@ -1,10 +1,10 @@
 //! On which line a closed work item ended (the line that held it last), and whether that counts as released: the line `ends_at`.
 
 use chrono::{DateTime, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::label_change::LabelChange;
-use factory_domain::line::LineDestination;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
 
 use crate::line_holding_work_item::HoldingLine;
 use crate::line_that_held_closed_work_item::line_that_held_closed_work_item;

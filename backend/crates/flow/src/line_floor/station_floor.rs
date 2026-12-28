@@ -123,10 +123,10 @@ mod tests {
     use crate::line_floor::work_item_age::AgeTone;
     use crate::line_floor::work_item_place::WorkItemPlace;
     use crate::test_fixtures::*;
-    use factory_domain::label_change::LabelChange;
-    use factory_domain::merge_request::MergeRequest;
-    use factory_domain::synced_floor::SyncedFloor;
-    use factory_domain::work_item::WorkItem;
+    use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+    use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+    use factory_domain::computed::synced_floor::SyncedFloor;
 
     /// One work item at the last step of `spec`, and two at the first of `dev`, which has one place.
     fn floor_with_a_bottleneck() -> FloorSnapshot {

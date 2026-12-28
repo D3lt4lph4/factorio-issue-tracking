@@ -1,7 +1,7 @@
 use std::fmt;
 
 use factory_config::{ConfigurationFault, PlacedFault, Validated};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 
 /// Whether a configuration passes the checks.
 #[derive(Debug, PartialEq)]

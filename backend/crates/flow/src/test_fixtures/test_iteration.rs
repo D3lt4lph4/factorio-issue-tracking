@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use factory_domain::iteration::Iteration;
+use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 
 /// An iteration without title nor dates.
 pub fn iteration() -> Iteration {

@@ -1,11 +1,11 @@
-use factory_domain::check::Check;
-use factory_domain::client::Client;
-use factory_domain::factory::Factory;
-use factory_domain::feature_source::FeatureSource;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::factory_plan::Factory;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
 use indexmap::IndexMap;
 
 use crate::configuration_fault::ConfigurationFault;

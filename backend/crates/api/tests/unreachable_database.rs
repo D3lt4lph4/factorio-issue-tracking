@@ -1,6 +1,6 @@
 //! What the routes reading the database answer when it cannot be reached, and what they write to the server log.
 
-#[path = "../../gitlab/tests/captured_log/captured_log.rs"]
+#[path = "../../infrastructure/gitlab/tests/captured_log/captured_log.rs"]
 mod captured_log;
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
 use factory_api::{AppState, CheckedConfiguration, ConfigurationInForce, router};
 use factory_gitlab::GitlabClient;
-use factory_store::floor_configuration::SavedFloorConfiguration;
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;

@@ -1,8 +1,8 @@
 //! The parked tanks of a line with the open work items set aside in each.
 
 use crate::positioned_work_item::PositionedWorkItem;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
 use factory_domain::label::Label;
-use factory_domain::line::ParkedTank;
 use serde::Serialize;
 use ts_rs::TS;
 

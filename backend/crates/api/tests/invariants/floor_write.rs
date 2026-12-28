@@ -1,6 +1,6 @@
-use factory_domain::feature_membership::FeatureMembership;
-use factory_domain::synced_work_item::SyncedWorkItem;
-use factory_store::{PgPool, StoreError, synced_work_item};
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_postgres::{PgPool, StoreError, synced_work_item};
 
 /// One write to the copy of GitLab, seen by whoever reads the floor before the next one.
 #[derive(Clone)]

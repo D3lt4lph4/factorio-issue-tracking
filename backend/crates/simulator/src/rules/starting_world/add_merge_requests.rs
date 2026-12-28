@@ -1,7 +1,7 @@
 use chrono::DateTime;
 use chrono::Utc;
-use factory_domain::step::Step;
-use factory_domain::step::StepRequirement;
+use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;

@@ -2,8 +2,8 @@
 
 use regex::Regex;
 
-use factory_domain::check::{ALL_LINES, Check};
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::floor_configuration::check::{ALL_LINES, Check};
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 
 pub struct CompiledChecks {
     checks: Vec<(Check, Regex)>,

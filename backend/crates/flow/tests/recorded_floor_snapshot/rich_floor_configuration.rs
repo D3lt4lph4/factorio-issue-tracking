@@ -1,19 +1,26 @@
 //! A configuration using everything a floor can have: several factories, a line feeding another, storages, exits, parked tanks, a priority between main
 //! labels, clients, lines restricted to some work items, a line shipping by train, checks and ore.
 
-use factory_domain::check::Check;
-use factory_domain::client::Client;
-use factory_domain::factory::Factory;
-use factory_domain::factory_flow::FactoryFlow;
-use factory_domain::feature::{Feature, FeatureState};
-use factory_domain::feature_source::FeatureSource;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::aggregates::feature::Feature;
+use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::aggregates::floor_configuration::shipping::Shipping;
+use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::factory_plan::Factory;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
+use factory_domain::computed::floor_plan::zone::Zone;
 use factory_domain::label::Label;
-use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
-use factory_domain::step::{Step, StepRequirement};
-use factory_domain::storage::Storage;
-use factory_domain::zone::Zone;
 
 use crate::work_item_with_history::now;
 

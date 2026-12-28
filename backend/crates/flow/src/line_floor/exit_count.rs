@@ -2,9 +2,9 @@
 
 use crate::positioned_work_item::PositionedWorkItem;
 use chrono::{DateTime, Utc};
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
 use factory_domain::label::Label;
-use factory_domain::line::Exit;
-use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -61,8 +61,8 @@ mod tests {
     use super::*;
     use crate::snapshot_period::SnapshotPeriod;
     use crate::test_fixtures::*;
-    use factory_domain::floor_configuration::FloorConfiguration;
-    use factory_domain::synced_floor::SyncedFloor;
+    use factory_domain::computed::floor_plan::FloorConfiguration;
+    use factory_domain::computed::synced_floor::SyncedFloor;
 
     /// The exits of the line of that key on 11 December, with these work items synced.
     fn exit_counts_of_line(

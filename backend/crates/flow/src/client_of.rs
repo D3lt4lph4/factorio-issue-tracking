@@ -1,9 +1,9 @@
 //! Which client a work item belongs to: the first client, in file order, whose label it carries; failing that, the first
 //! whose projects contain the project of the item.
 
-use factory_domain::client::Client;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::label::Label;
-use factory_domain::work_item::WorkItem;
 
 use crate::path_below::path_below;
 

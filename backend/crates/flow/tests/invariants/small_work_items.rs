@@ -1,10 +1,10 @@
 //! Every open work item of a small size: every subset of some labels, created by e-mail or not.
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::work_item::WorkItem;
 use factory_flow::{FloorSnapshot, SnapshotPeriod, floor_snapshot};
 
 use crate::every_sequence::every_subset;

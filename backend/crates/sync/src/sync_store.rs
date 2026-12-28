@@ -1,12 +1,15 @@
 use std::future::Future;
 
 use chrono::{DateTime, Utc};
-use factory_domain::feature::FeatureAtSource;
-use factory_domain::gitlab_scope_part::GitlabScopePart;
-use factory_domain::sync_run::{SyncCounts, SyncRun};
-use factory_domain::synced_work_item::SyncedWorkItem;
-use factory_store::sync_run::SyncRunStart;
-use factory_store::{PgPool, StoreError, feature, gitlab_scope_part, sync_run, synced_work_item};
+use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::sync_run::SyncRun;
+use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_postgres::sync_run::SyncRunStart;
+use factory_postgres::{
+    PgPool, StoreError, feature, gitlab_scope_part, sync_run, synced_work_item,
+};
 
 /// Where a sync writes to.
 pub trait SyncStore: Sync {

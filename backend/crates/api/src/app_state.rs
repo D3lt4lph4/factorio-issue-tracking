@@ -1,5 +1,5 @@
 use factory_gitlab::GitlabClient;
-use factory_store::PgPool;
+use factory_postgres::PgPool;
 
 use crate::configuration_in_force::ConfigurationInForce;
 

@@ -7,22 +7,22 @@ CONSTANT
 
 VARIABLES
     \* The configuration in force, which is the newest one saved: factories, lines with their main label and restriction, the priority between main labels, clients, checks, and what is read from GitLab. It is none before the first one.
-    \* @code backend/crates/domain/src/floor_configuration.rs::FloorConfiguration
+    \* @code backend/crates/domain/src/computed/floor_plan.rs::FloorConfiguration
     \* @code backend/crates/api/src/configuration_in_force.rs::ConfigurationInForce
-    \* @code backend/crates/store/src/floor_configuration.rs::SavedFloorConfiguration
+    \* @code backend/crates/infrastructure/postgres/src/floor_configuration.rs::SavedFloorConfiguration
     floorConfiguration,
     \* The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships.
-    \* @code backend/crates/store/src/synced_work_item.rs::save
+    \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
     syncedWorkItems,
     \* The features copied from GitLab. They are kept apart from the work items, since one feature has many and stays when none names it any more.
-    \* @code backend/crates/store/src/feature.rs::upsert
-    \* @code backend/crates/store/src/feature.rs::all
+    \* @code backend/crates/infrastructure/postgres/src/feature.rs::upsert
+    \* @code backend/crates/infrastructure/postgres/src/feature.rs::all
     features,
     \* For each group and project that was read, the start of the last sync run that read it to the end.
-    \* @code backend/crates/store/src/gitlab_scope_part.rs::last_read_at
+    \* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::last_read_at
     lastReadingsOfGitlab,
     \* Every copying from GitLab ever started, with whether it is running, succeeded or failed.
-    \* @code backend/crates/domain/src/sync_run.rs::SyncRun
+    \* @code backend/crates/domain/src/aggregates/sync_run.rs::SyncRun
     syncRuns
 
 vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, syncRuns>>

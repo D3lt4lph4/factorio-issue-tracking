@@ -1,5 +1,6 @@
-use factory_domain::feature::{Feature, FeatureState};
-use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::aggregates::feature::Feature;
+use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
 
 use crate::test_fixtures::{december, made_up_id};
 

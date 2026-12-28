@@ -91,9 +91,9 @@ mod tests {
     use crate::floor_snapshot::FloorSnapshot;
     use crate::no_line_reason::NoLineReason;
     use crate::test_fixtures::*;
-    use factory_domain::floor_configuration::FloorConfiguration;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+    use factory_domain::computed::floor_plan::FloorConfiguration;
     use factory_domain::label::Label;
-    use factory_domain::work_item::WorkItem;
 
     fn names_and_counts(ore_patches: &[OrePatch]) -> Vec<(&str, u32)> {
         ore_patches

@@ -1,9 +1,9 @@
 //! The main label that decides the line of a work item: the only one it carries, or the one that wins over the others.
 
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
-use factory_domain::work_item::WorkItem;
 
 use crate::no_line_reason::NoLineReason;
 

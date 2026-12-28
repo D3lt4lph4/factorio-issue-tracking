@@ -1,8 +1,8 @@
 //! The real `factory-gitlab` client against the simulator's router on a local port: the starting listing, then what an advance changed.
 
 use axum::Router;
-use factory_domain::feature::FeatureAtSource;
-use factory_domain::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_simulator::world::World;
 use std::net::SocketAddr;
 use std::path::Path;
@@ -10,9 +10,9 @@ use std::path::PathBuf;
 use tokio::net::TcpListener;
 
 use chrono::{DateTime, Duration, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_domain::label::Label;
-use factory_domain::label_change::LabelChange;
 use factory_gitlab::{GitlabClient, Issue, IssuesToRead};
 use factory_simulator::gitlab_layout::GitlabLayout;
 use factory_simulator::http_api::simulator_router::simulator_router;

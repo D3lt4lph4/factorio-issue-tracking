@@ -1,7 +1,7 @@
 //! The floor configuration in a real Postgres: saved and loaded, imported at start-up, read, replaced and exported through the routes.
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
 
-#[path = "../../gitlab/tests/captured_log/captured_log.rs"]
+#[path = "../../infrastructure/gitlab/tests/captured_log/captured_log.rs"]
 mod captured_log;
 #[path = "test_database/test_database.rs"]
 mod test_database;
@@ -19,10 +19,10 @@ use factory_api::{
 use factory_config::{
     WrittenFloorConfiguration, document_of, load_written_floor_configuration, written_in_document,
 };
-use factory_domain::sync_run::SyncRun;
+use factory_domain::aggregates::sync_run::SyncRun;
 use factory_gitlab::GitlabClient;
-use factory_store::floor_configuration::SavedFloorConfiguration;
-use factory_store::{StoreError, floor_configuration};
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
+use factory_postgres::{StoreError, floor_configuration};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -283,7 +283,7 @@ async fn no_sync_starts_while_the_stored_configuration_fails_the_checks() {
     let (status, _): (StatusCode, String) = text_answer(&app, request).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     let latest_sync_run: Result<Option<SyncRun>, StoreError> =
-        factory_store::sync_run::latest(&test_database.pool).await;
+        factory_postgres::sync_run::latest(&test_database.pool).await;
     assert_eq!(latest_sync_run.unwrap(), None);
     test_database.drop_schema().await;
 }

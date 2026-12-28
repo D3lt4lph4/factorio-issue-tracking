@@ -1,9 +1,9 @@
 //! When a work item came where a label places it: the last time the label was added, else its creation.
 
 use chrono::{DateTime, Utc};
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::label::Label;
-use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::work_item::WorkItem;
 
 /// `label_changes` are those of this work item, in any order.
 pub fn label_added_at(

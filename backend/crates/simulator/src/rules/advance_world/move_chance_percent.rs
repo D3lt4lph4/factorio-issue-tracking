@@ -1,4 +1,4 @@
-use factory_domain::step::Step;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 /// The chance of a step expected to take one day; a step of two days has half of it, and so on.
 const CHANCE_PERCENT_OF_ONE_DAY_STEP: f64 = 160.0;
@@ -21,7 +21,7 @@ pub fn move_chance_percent(step: &Step) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use factory_domain::step::StepRequirement;
+    use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
 
     use super::*;
     use crate::test_fixtures::{TEST_ADDRESS, example_layout};

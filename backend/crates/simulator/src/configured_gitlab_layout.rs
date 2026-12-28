@@ -1,13 +1,13 @@
 use factory_config::PlacedFault;
 use factory_config::WrittenFloorConfiguration;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_store::floor_configuration::SavedFloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use std::path::Path;
 
 use factory_config::{
     ConfigError, load_floor_configuration, validate_floor_configuration, written_in_document,
 };
-use factory_store::{PgPool, StoreError, floor_configuration};
+use factory_postgres::{PgPool, StoreError, floor_configuration};
 
 use crate::gitlab_layout::{GitlabLayout, GitlabLayoutError};
 

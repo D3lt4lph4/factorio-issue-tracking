@@ -1,6 +1,6 @@
-use factory_domain::label_change::LabelChange;
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::synced_floor::SyncedFloor;
 
 use crate::checked_after_every_write::check_after_every_write;
 use crate::small_synced_work_items::every_write_of_a_label_change;

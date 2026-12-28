@@ -1,13 +1,16 @@
 //! A floor configuration in words, for the message of a failed test.
 
-use factory_domain::check::Check;
-use factory_domain::client::Client;
-use factory_domain::factory::Factory;
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::factory_plan::Factory;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::line::{Exit, Line, LineOnly, ParkedTank};
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
 
 /// The factories, the lines in order, the priority, the clients and the checks. Labels and names are quoted, so that a
 /// blank one is seen.

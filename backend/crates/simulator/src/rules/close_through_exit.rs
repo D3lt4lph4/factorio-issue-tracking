@@ -1,6 +1,7 @@
 use chrono::{DateTime, Utc};
-use factory_domain::line::{Exit, Line};
-use factory_domain::step::Step;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 use crate::world::World;
 use crate::world::random::Random;

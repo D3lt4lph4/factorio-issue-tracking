@@ -12,9 +12,9 @@ mod model_answers_file;
 mod work_item_answer;
 
 use factory_config::{Validated, validate_floor_configuration};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_domain::label::Label;
-use factory_domain::work_item::WorkItem;
 
 use crate::chosen_main_label::chosen_main_label;
 use crate::line_holding_work_item::{HoldingLine, line_holding_work_item};

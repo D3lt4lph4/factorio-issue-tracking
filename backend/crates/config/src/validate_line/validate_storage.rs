@@ -1,5 +1,5 @@
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::storage::Storage;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;

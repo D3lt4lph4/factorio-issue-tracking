@@ -1,4 +1,4 @@
-use factory_domain::client::Client;
+use factory_domain::aggregates::floor_configuration::client::Client;
 use factory_domain::label::Label;
 
 /// A client named after its key, told by no label nor project yet.

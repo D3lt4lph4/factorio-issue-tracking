@@ -5,7 +5,7 @@
 mod recorded_text;
 mod router_answer;
 
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_simulator::world::World;
 use serde_json::Value;
 use std::fmt::Write;

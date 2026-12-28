@@ -54,7 +54,7 @@ pub fn work_items_at_step<'a>(
 mod tests {
     use super::*;
     use crate::test_fixtures::*;
-    use factory_domain::work_item::WorkItem;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 
     #[test]
     fn the_days_in_a_step_are_working_days() {

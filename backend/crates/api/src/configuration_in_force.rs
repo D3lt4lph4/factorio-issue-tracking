@@ -4,8 +4,8 @@ use chrono::{DateTime, Utc};
 use factory_config::{
     PlacedFault, WrittenFloorConfiguration, validate_floor_configuration, written_in_document,
 };
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_store::floor_configuration::SavedFloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_postgres::floor_configuration::SavedFloorConfiguration;
 
 /// The newest saved configuration, which every request and every sync reads when it starts; replaced when a newer one
 /// is saved, while the program runs.

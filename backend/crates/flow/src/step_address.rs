@@ -1,8 +1,8 @@
 //! The address of one step on the floor (line index, step index in file order) and its lookups.
 
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::line::Line;
-use factory_domain::step::Step;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StepAddress {

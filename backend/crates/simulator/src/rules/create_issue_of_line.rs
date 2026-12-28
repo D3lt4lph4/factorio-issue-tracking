@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use factory_domain::feature_source::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 use factory_domain::label::Label;
 
 use crate::gitlab_layout::GitlabLayout;

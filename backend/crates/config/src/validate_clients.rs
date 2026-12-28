@@ -1,7 +1,7 @@
-use factory_domain::client::Client;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
-use factory_domain::line::LineOnly;
 use indexmap::IndexMap;
 
 use crate::configuration_fault::ConfigurationFault;

@@ -1,5 +1,7 @@
-use factory_domain::factory::Factory;
-use factory_domain::line::{Line, LineDestination, Shipping};
+use factory_domain::aggregates::floor_configuration::shipping::Shipping;
+use factory_domain::computed::floor_plan::factory_plan::Factory;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
@@ -88,7 +90,7 @@ fn fed_columns(factory: &Factory, lines_of_factory: &[&Line]) -> Vec<PlacedFault
 
 #[cfg(test)]
 mod tests {
-    use factory_domain::factory_flow::FactoryFlow;
+    use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
 
     use super::*;
     use crate::test_factory::{FactoryBuilder, factory};

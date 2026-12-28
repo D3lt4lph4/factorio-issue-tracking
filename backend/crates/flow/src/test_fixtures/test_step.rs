@@ -1,5 +1,6 @@
+use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
+use factory_domain::computed::floor_plan::step_plan::Step;
 use factory_domain::label::Label;
-use factory_domain::step::{Step, StepRequirement};
 
 /// A step named after its label, with one place and one expected day, that requires nothing.
 pub fn step(label: &str) -> Step {

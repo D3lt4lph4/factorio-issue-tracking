@@ -1,4 +1,4 @@
-use factory_domain::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 
 use crate::test_fixtures::{december, made_up_id};
 

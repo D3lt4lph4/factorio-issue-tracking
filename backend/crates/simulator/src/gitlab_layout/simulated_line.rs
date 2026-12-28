@@ -1,6 +1,7 @@
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::gitlab_scope::GitlabScope;
-use factory_domain::line::{Line, LineDestination};
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 /// A line of the floor, with the GitLab project holding its issues.
 #[derive(Debug, Clone)]

@@ -2,13 +2,13 @@
 //! holds it, spilled beside that line, or on no line at all.
 
 use chrono::{DateTime, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::label_change::LabelChange;
-use factory_domain::line::Exit;
-use factory_domain::line::ParkedTank;
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 
 use crate::label_added_at::label_added_at;
 use crate::line_holding_work_item::{HoldingLine, line_holding_work_item};
@@ -154,7 +154,7 @@ fn position_in_storage(
 
 #[cfg(test)]
 mod tests {
-    use factory_domain::line::Line;
+    use factory_domain::computed::floor_plan::line_plan::Line;
 
     use super::*;
     use crate::test_fixtures::*;

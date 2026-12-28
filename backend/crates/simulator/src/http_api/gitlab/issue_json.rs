@@ -1,4 +1,4 @@
-use factory_domain::feature_source::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 use serde_json::{Value, json};
 
 use crate::gitlab_layout::GitlabLayout;

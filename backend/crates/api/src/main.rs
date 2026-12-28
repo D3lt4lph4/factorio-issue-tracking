@@ -11,9 +11,9 @@ use factory_api::{
     seed_sample_work_items, stored_or_imported_configuration, sync_in_background,
 };
 use factory_config::PlacedFault;
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_gitlab::GitlabClient;
-use factory_store::PgPool;
+use factory_postgres::PgPool;
 use tokio::net::TcpListener;
 
 use crate::server_log::start_server_log;
@@ -52,9 +52,9 @@ async fn run() -> Result<(), StartUpError> {
 
 /// The database with its schema up to date and no sync run left `running` by a process that stopped.
 async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
-    let database: PgPool = factory_store::connect(database_url).await?;
-    factory_store::run_migrations(&database).await?;
-    factory_store::sync_run::fail_interrupted(&database).await?;
+    let database: PgPool = factory_postgres::connect(database_url).await?;
+    factory_postgres::run_migrations(&database).await?;
+    factory_postgres::sync_run::fail_interrupted(&database).await?;
     Ok(database)
 }
 

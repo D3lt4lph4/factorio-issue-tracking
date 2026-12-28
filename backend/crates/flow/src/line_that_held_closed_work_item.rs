@@ -1,12 +1,13 @@
 //! The line a closed work item was on last. Its labels may have been removed when it was closed, so its history counts.
 
 use chrono::{DateTime, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
 use factory_domain::label::Label;
-use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::line::{Exit, Line};
-use factory_domain::step::Step;
-use factory_domain::work_item::WorkItem;
 
 use crate::line_holding_work_item::{
     HoldingLine, line_holding_work_item, line_of_main_label_taking,

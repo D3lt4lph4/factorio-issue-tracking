@@ -37,7 +37,7 @@ mod tests {
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use chrono::Utc;
-    use factory_store::floor_configuration::SavedFloorConfiguration;
+    use factory_postgres::floor_configuration::SavedFloorConfiguration;
     use http_body_util::BodyExt;
     use serde_json::Value;
     use tower::ServiceExt;

@@ -2,7 +2,7 @@ use crate::rules::random_feature_index::random_feature_index;
 use crate::rules::starting_world::WorldBeingFilled;
 use crate::rules::starting_world::journey::Journey;
 use crate::world::days::days;
-use factory_domain::step::Step;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 const FEATURE_CHANCE_PERCENT: usize = 80;
 /// The longest an issue has been at its step, as a share of the expected days of the step (1 for exactly as long): some are late.

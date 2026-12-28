@@ -1,7 +1,7 @@
 //! Per feature: how many member items are released, how many are still open (and of those, not started), and where it is stuck.
 //! Stored items, parked items and items on no line count as open and not started; they never make a feature stuck.
 
-use factory_domain::feature::Feature;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::label::Label;
 use serde::Serialize;
 use ts_rs::TS;
@@ -179,12 +179,12 @@ mod tests {
     use crate::floor_snapshot::{FloorSnapshot, floor_snapshot};
     use crate::test_fixtures::*;
     use chrono::{DateTime, Utc};
-    use factory_domain::feature::FeatureState;
-    use factory_domain::feature_membership::FeatureMembership;
-    use factory_domain::floor_configuration::FloorConfiguration;
-    use factory_domain::label_change::LabelChange;
-    use factory_domain::synced_floor::SyncedFloor;
-    use factory_domain::work_item::WorkItem;
+    use factory_domain::aggregates::feature::feature_state::FeatureState;
+    use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
+    use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+    use factory_domain::computed::floor_plan::FloorConfiguration;
+    use factory_domain::computed::synced_floor::SyncedFloor;
 
     /// The line `dev`: a storage, then doing (4 days expected), review (2 days) and test (3 days).
     fn dev_floor_configuration() -> FloorConfiguration {

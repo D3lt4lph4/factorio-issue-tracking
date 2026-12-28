@@ -1,15 +1,16 @@
 //! Each synced work item joined once with everything synced about it.
 
-use factory_domain::client::Client;
-use factory_domain::feature_membership::FeatureMembership;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
 use std::collections::HashMap;
 
-use factory_domain::feature::{Feature, FeatureState};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::label_change::LabelChange;
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::feature::Feature;
+use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::synced_floor::SyncedFloor;
 
 use crate::client_of::client_of;
 

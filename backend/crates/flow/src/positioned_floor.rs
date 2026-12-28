@@ -1,6 +1,6 @@
 //! The floor with every work item in its position: what the lines, their parts and the ore are computed from.
 
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 
 use crate::compiled_checks::CompiledChecks;
 use crate::positioned_work_item::PositionedWorkItem;

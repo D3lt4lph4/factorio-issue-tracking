@@ -1,15 +1,16 @@
 //! What the synchronisation would have read for the mock-up: its open issues, and the closed ones behind its counts.
 
 use chrono::{NaiveDate, TimeZone, Utc};
-use factory_domain::feature_membership::FeatureMembership;
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
-use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::line::{Exit, Line};
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::step::Step;
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::work_item::WorkItem;
 
 use crate::mockup_features::{
     BILLING_FEATURE_ID, ERP_FEATURE_ID, PORTAL_FEATURE_ID, mockup_features,

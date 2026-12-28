@@ -4,12 +4,12 @@ pub mod simulated_line;
 pub mod step_address;
 pub mod task_identifier_shape;
 
-use factory_domain::check::Check;
-use factory_domain::feature_source::FeatureSource;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::gitlab_scope::GitlabScope;
-use factory_domain::line::Line;
-use factory_domain::step::Step;
+use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
 
 use crate::gitlab_layout::simulated_line::SimulatedLine;
 use crate::gitlab_layout::step_address::StepAddress;

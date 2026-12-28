@@ -22,34 +22,34 @@ model = "back end"
 name = "floor configuration"
 sentence = "The configuration in force, which is the newest one saved: factories, lines with their main label and restriction, the priority between main labels, clients, checks, and what is read from GitLab."
 code = [
-  "backend/crates/domain/src/floor_configuration.rs::FloorConfiguration",
+  "backend/crates/domain/src/computed/floor_plan.rs::FloorConfiguration",
   "backend/crates/api/src/configuration_in_force.rs::ConfigurationInForce",
-  "backend/crates/store/src/floor_configuration.rs::SavedFloorConfiguration",
+  "backend/crates/infrastructure/postgres/src/floor_configuration.rs::SavedFloorConfiguration",
 ]
 
 [[variable]]
 model = "back end"
 name = "synced work items"
 sentence = "The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships."
-code = ["backend/crates/store/src/synced_work_item.rs::save"]
+code = ["backend/crates/infrastructure/postgres/src/synced_work_item.rs::save"]
 
 [[variable]]
 model = "back end"
 name = "features"
 sentence = "The features copied from GitLab."
-code = ["backend/crates/store/src/feature.rs::upsert"]
+code = ["backend/crates/infrastructure/postgres/src/feature.rs::upsert"]
 
 [[variable]]
 model = "back end"
 name = "last reading of GitLab"
 sentence = "For each group and project that was read, the start of the last sync run that read it to the end."
-code = ["backend/crates/store/src/gitlab_scope_part.rs::last_read_at"]
+code = ["backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::last_read_at"]
 
 [[variable]]
 model = "back end"
 name = "sync runs"
 sentence = "Every copying from GitLab ever started, with whether it is running, succeeded or failed."
-code = ["backend/crates/domain/src/sync_run.rs::SyncRun"]
+code = ["backend/crates/domain/src/aggregates/sync_run.rs::SyncRun"]
 
 # ---------------------------------------------------------------- back end: actions
 
@@ -78,7 +78,7 @@ changes = ["sync runs"]
 code = [
   "backend/crates/api/src/route/start_sync.rs::start_sync",
   "backend/crates/api/src/sync_in_background.rs::sync_in_background",
-  "backend/crates/store/src/sync_run.rs::start",
+  "backend/crates/infrastructure/postgres/src/sync_run.rs::start",
 ]
 
 [[action]]
@@ -89,7 +89,7 @@ precondition = "A sync run is running and has read the work item from GitLab."
 changes = ["synced work items", "features"]
 code = [
   "backend/crates/sync/src/run_sync.rs::read_and_save",
-  "backend/crates/store/src/synced_work_item.rs::save",
+  "backend/crates/infrastructure/postgres/src/synced_work_item.rs::save",
 ]
 
 [[action]]
@@ -100,7 +100,7 @@ precondition = "A sync run is running, has saved every work item it read, and co
 changes = ["features"]
 code = [
   "backend/crates/sync/src/run_sync.rs::read_and_save",
-  "backend/crates/store/src/feature.rs::save_open",
+  "backend/crates/infrastructure/postgres/src/feature.rs::save_open",
 ]
 
 [[action]]
@@ -111,7 +111,7 @@ precondition = "A sync run is running and has saved everything it read."
 changes = ["last reading of GitLab"]
 code = [
   "backend/crates/sync/src/run_sync.rs::read_and_save",
-  "backend/crates/store/src/gitlab_scope_part.rs::save_last_read_at",
+  "backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at",
 ]
 
 [[action]]
@@ -122,8 +122,8 @@ precondition = "A sync run is running and has saved everything, or could not go 
 changes = ["sync runs"]
 code = [
   "backend/crates/sync/src/run_sync.rs::run_sync",
-  "backend/crates/store/src/sync_run.rs::finish_succeeded",
-  "backend/crates/store/src/sync_run.rs::finish_failed",
+  "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded",
+  "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed",
 ]
 
 [[action]]
@@ -131,7 +131,7 @@ model = "back end"
 name = "fail the interrupted sync runs"
 sentence = "At its start, the program marks as failed any sync run still noted as running, since it stopped with the program."
 changes = ["sync runs"]
-code = ["backend/crates/store/src/sync_run.rs::fail_interrupted"]
+code = ["backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted"]
 
 [[action]]
 model = "back end"
@@ -367,8 +367,8 @@ name = "synced floor"
 sentence = "Everything copied from GitLab, together: the work items, what goes with them, and the features."
 reads = ["synced work items", "features"]
 code = [
-  "backend/crates/domain/src/synced_floor.rs::SyncedFloor",
-  "backend/crates/store/src/synced_floor.rs::load",
+  "backend/crates/domain/src/computed/synced_floor.rs::SyncedFloor",
+  "backend/crates/infrastructure/postgres/src/synced_floor.rs::load",
 ]
 
 [[state_function]]

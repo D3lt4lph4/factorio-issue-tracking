@@ -1,5 +1,5 @@
 use factory_gitlab::GitlabError;
-use factory_store::StoreError;
+use factory_postgres::StoreError;
 
 /// Why a sync run failed.
 #[derive(Debug, thiserror::Error)]

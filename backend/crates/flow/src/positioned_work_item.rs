@@ -1,9 +1,9 @@
 //! Each work item with where it is on the floor: every part of the floor snapshot is derived from these.
 
 use chrono::{DateTime, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::label_change::LabelChange;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 
 use crate::released::{closed_on_line, released_from_line};
 use crate::work_item_position::{WorkItemPosition, work_item_position};

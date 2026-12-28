@@ -1,12 +1,12 @@
 //! Work items as small as a sync can save them, each pointing to itself, to another, or to one that is never kept.
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::label::Label;
-use factory_domain::label_change::{LabelAction, LabelChange};
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::synced_work_item::SyncedWorkItem;
-use factory_domain::work_item::WorkItem;
 
 use crate::floor_write::FloorWrite;
 

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use factory_domain::floor_configuration::FloorConfiguration;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 
 use crate::config_error::ConfigError;
 use crate::validate_floor_configuration::validate_floor_configuration;
@@ -36,14 +36,17 @@ mod tests {
     use super::*;
     use crate::configuration_fault::ConfigurationFault;
     use crate::test_refused_configuration::RefusedConfiguration;
-    use factory_domain::client::Client;
-    use factory_domain::factory::Factory;
-    use factory_domain::factory_flow::FactoryFlow;
-    use factory_domain::gitlab_scope::GitlabScope;
+    use factory_domain::aggregates::floor_configuration::client::Client;
+    use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
+    use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
+    use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+    use factory_domain::aggregates::floor_configuration::shipping::Shipping;
+    use factory_domain::computed::floor_plan::factory_plan::Factory;
+    use factory_domain::computed::floor_plan::line_plan::Line;
+    use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+    use factory_domain::computed::floor_plan::storage_plan::Storage;
+    use factory_domain::computed::floor_plan::zone::Zone;
     use factory_domain::label::Label;
-    use factory_domain::line::{Line, LineOnly, ParkedTank, Shipping};
-    use factory_domain::storage::Storage;
-    use factory_domain::zone::Zone;
     use std::fmt;
     use std::path::PathBuf;
 

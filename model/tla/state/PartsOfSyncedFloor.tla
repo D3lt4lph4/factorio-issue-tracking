@@ -8,7 +8,7 @@ EXTENDS PartsOfFloorConfiguration
 (* The copy of GitLab *)
 
 \* A time box a work item is planned in. Left out here: its title.
-\* @code backend/crates/domain/src/iteration.rs::Iteration
+\* @code backend/crates/domain/src/aggregates/synced_work_item/iteration.rs::Iteration
 Iteration == [startDate : Nat \cup {None}, dueDate : Nat \cup {None}]
 
 \* The states of a work item.
@@ -16,7 +16,7 @@ Iteration == [startDate : Nat \cup {None}, dueDate : Nat \cup {None}]
 WorkItemStates == {"opened", "closed"}
 
 \* A work item as last read from GitLab. Left out here: its number, address, assignees, start date and last update.
-\* @code backend/crates/domain/src/work_item.rs::WorkItem
+\* @code backend/crates/domain/src/aggregates/synced_work_item/work_item.rs::WorkItem
 WorkItem ==
     [id : Nat,
      projectPath : Seq(Texts),
@@ -31,14 +31,14 @@ WorkItem ==
      closedAt : Nat \cup {None}]
 
 \* A label put on a work item or taken off it, and when. Left out here: the id of the work item, which holds it.
-\* @code backend/crates/domain/src/label_change.rs::LabelChange
+\* @code backend/crates/domain/src/aggregates/synced_work_item/label_change.rs::LabelChange
 LabelChange ==
     [label : Labels,
      action : {"added", "removed"},
      changedAt : Nat]
 
 \* A merge request linked to a work item. Left out here: the id of the work item, which holds it, and its number, title, address and dates.
-\* @code backend/crates/domain/src/merge_request.rs::MergeRequest
+\* @code backend/crates/domain/src/aggregates/synced_work_item/merge_request.rs::MergeRequest
 MergeRequest ==
     [id : Nat,
      repository : Texts,
@@ -46,15 +46,15 @@ MergeRequest ==
      reviewers : SUBSET Texts]
 
 \* A group of work items across lines; its state is none when GitLab did not tell it. Left out here: its title and address.
-\* @code backend/crates/domain/src/feature.rs::Feature
+\* @code backend/crates/domain/src/aggregates/feature.rs::Feature
 Feature == [id : Nat, state : {"opened", "closed", None}]
 
 \* The belonging of a work item to one feature. Left out here: the id of the work item, which holds it.
-\* @code backend/crates/domain/src/feature_membership.rs::FeatureMembership
+\* @code backend/crates/domain/src/aggregates/synced_work_item/feature_membership.rs::FeatureMembership
 FeatureMembership == [featureId : Nat]
 
 \* A work item kept with everything that is only its own: its label changes, its merge requests and its feature memberships. It is loaded and saved as one.
-\* @code backend/crates/store/src/synced_work_item.rs::save
+\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
 SyncedWorkItem ==
     [workItem : WorkItem,
      labelChanges : SUBSET LabelChange,
@@ -64,20 +64,13 @@ SyncedWorkItem ==
 --------------------------------------------------------------------------------
 (* The copying *)
 
-\* A work item together with everything a sync run reads about it. It names its features with what GitLab says of them, where a synced work item keeps only its memberships.
-\* @code backend/crates/domain/src/synced_work_item.rs::SyncedWorkItem
-ReadingOfWorkItem ==
-    [workItem : WorkItem,
-     labelChanges : SUBSET LabelChange,
-     mergeRequests : SUBSET MergeRequest,
-     features : SUBSET Feature]
-
 \* Up to when one group or project was read: the start of the last sync run that read it to the end.
-\* @code backend/crates/store/src/gitlab_scope_part.rs::save_last_read_at
+\* @code backend/crates/domain/src/aggregates/last_reading_of_gitlab.rs::LastReadingOfGitlab
+\* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at
 LastReadingOfGitlab == [gitlabScopePart : GitlabScopePart, lastReadAt : Nat]
 
 \* One copying from GitLab. Left out here: when it ended, what it counted, and why it failed.
-\* @code backend/crates/domain/src/sync_run.rs::SyncRun
-\* @code backend/crates/domain/src/sync_run.rs::SyncState
+\* @code backend/crates/domain/src/aggregates/sync_run.rs::SyncRun
+\* @code backend/crates/domain/src/aggregates/sync_run/sync_state.rs::SyncState
 SyncRun == [id : Nat, state : {"running", "succeeded", "failed"}, startedAt : Nat]
 ================================================================================

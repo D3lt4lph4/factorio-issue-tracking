@@ -1,4 +1,4 @@
-use factory_domain::check::Check;
+use factory_domain::aggregates::floor_configuration::check::Check;
 
 /// A check applying to every line, that looks for its own name unless told otherwise.
 pub fn check(name: &str) -> Check {

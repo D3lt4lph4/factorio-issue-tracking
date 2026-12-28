@@ -1,10 +1,10 @@
 use std::future::Future;
 
-use factory_domain::feature::FeatureAtSource;
-use factory_domain::gitlab_scope_part::GitlabScopePart;
-use factory_domain::label_change::LabelChange;
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_gitlab::{GitlabError, Issue, IssuesToRead};
 
 /// Where a sync reads from.

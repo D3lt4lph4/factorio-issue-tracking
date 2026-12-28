@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;

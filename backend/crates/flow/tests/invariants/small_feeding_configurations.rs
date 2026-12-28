@@ -1,8 +1,9 @@
 //! Every way a few lines, each in one of two factories, end or feed one another, sound or not.
 
 use factory_config::{WrittenFactory, WrittenFloorConfiguration, WrittenLine};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::line::{Line, LineDestination};
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
 
 use crate::every_sequence::every_sequence;
 use crate::small_floor_configurations::{

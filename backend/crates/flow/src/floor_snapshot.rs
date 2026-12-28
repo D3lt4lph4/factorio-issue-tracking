@@ -1,8 +1,8 @@
 //! The floor snapshot (everything the front end needs to draw the floor and its panels) and the one function that assembles it.
 
 use crate::work_item_with_history::WorkItemWithHistory;
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::synced_floor::SyncedFloor;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::synced_floor::SyncedFloor;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -118,10 +118,10 @@ mod tests {
     use crate::line_floor::floor_work_item::FloorWorkItem;
     use crate::line_floor::station_state::StationState;
     use crate::test_fixtures::*;
-    use factory_domain::feature::Feature;
+    use factory_domain::aggregates::feature::Feature;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+    use factory_domain::computed::floor_plan::line_plan::Line;
     use factory_domain::label::Label;
-    use factory_domain::line::Line;
-    use factory_domain::work_item::WorkItem;
 
     fn floor_with_nothing_synced() -> FloorSnapshot {
         floor_snapshot_of(&spec_and_dev_floor_configuration(), &SyncedFloor::default())

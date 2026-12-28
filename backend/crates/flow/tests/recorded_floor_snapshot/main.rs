@@ -11,11 +11,11 @@ use factory_flow::FloorSnapshot;
 use std::path::Path;
 use std::path::PathBuf;
 
-use factory_domain::feature_membership::FeatureMembership;
-use factory_domain::label_change::LabelChange;
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::synced_floor::SyncedFloor;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
+use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_flow::{SnapshotPeriod, floor_snapshot};
 
 use crate::recorded_text::assert_matches_recorded_file;

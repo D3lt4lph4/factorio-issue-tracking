@@ -1,9 +1,12 @@
 //! Builder of the domain lines the validations are tested on.
 
+use factory_domain::aggregates::floor_configuration::shipping::Shipping;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::line::{Exit, Line, LineDestination, Shipping};
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
 
 /// A line of the factory `Main` that ends, with no step and nothing optional. Its main label is `cat::` and its key.
 pub fn line(key: &str) -> Line {

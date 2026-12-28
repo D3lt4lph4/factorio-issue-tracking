@@ -1,8 +1,8 @@
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, Duration, Utc};
+use factory_domain::computed::floor_plan::line_plan::Line;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
 
 use crate::rules::create_issue_of_line::{NewIssueOfLine, create_issue_of_line};
 use crate::rules::starting_world::WorldBeingFilled;

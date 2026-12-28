@@ -1,5 +1,6 @@
+use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
+use factory_domain::computed::floor_plan::step_plan::Step;
 use factory_domain::label::Label;
-use factory_domain::step::{Step, StepRequirement};
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;

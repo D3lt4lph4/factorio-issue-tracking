@@ -2,7 +2,7 @@ use crate::gitlab_layout::GitlabLayout;
 use crate::world::World;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
-use factory_domain::feature_source::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 use std::sync::Arc;
 use std::sync::MutexGuard;
 

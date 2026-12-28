@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
+use factory_domain::aggregates::synced_work_item::label_change::LabelAction;
 use factory_domain::label::Label;
-use factory_domain::label_change::LabelAction;
 
 /// A label added to or removed from an issue, served as a resource label event.
 #[derive(Debug, Clone, PartialEq)]

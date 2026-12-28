@@ -1,4 +1,4 @@
-use factory_domain::line::Line;
+use factory_domain::computed::floor_plan::line_plan::Line;
 use std::ops::RangeInclusive;
 
 use chrono::{DateTime, Utc};

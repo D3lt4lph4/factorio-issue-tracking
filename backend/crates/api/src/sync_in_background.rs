@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::sync_run::SyncRun;
+use factory_domain::aggregates::sync_run::SyncRun;
+use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_gitlab::GitlabClient;
-use factory_store::sync_run::SyncRunStart;
-use factory_store::{PgPool, StoreError};
+use factory_postgres::sync_run::SyncRunStart;
+use factory_postgres::{PgPool, StoreError};
 use factory_sync::{GitlabIssueSource, run_sync};
 
 use crate::app_state::AppState;
@@ -37,7 +37,8 @@ pub async fn sync_in_background(app_state: &AppState) -> Result<SyncRunStart, Sy
         gitlab_scope: floor_configuration.gitlab.clone(),
         feature_source: floor_configuration.feature_source.clone(),
     };
-    let sync_run_start: SyncRunStart = factory_store::sync_run::start(&app_state.database).await?;
+    let sync_run_start: SyncRunStart =
+        factory_postgres::sync_run::start(&app_state.database).await?;
     if let SyncRunStart::Started(sync_run) = &sync_run_start {
         let database: PgPool = app_state.database.clone();
         let sync_run: SyncRun = sync_run.clone();

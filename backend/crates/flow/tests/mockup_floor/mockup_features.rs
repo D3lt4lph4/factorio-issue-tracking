@@ -1,6 +1,6 @@
 //! The features of the mock-up.
 
-use factory_domain::feature::Feature;
+use factory_domain::aggregates::feature::Feature;
 
 use crate::mockup_instants::now;
 

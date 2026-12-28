@@ -1,7 +1,7 @@
 //! The priority of a work item, read from its scoped priority label (for example `priority::1`): a lower number comes first.
 
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::label::Label;
-use factory_domain::work_item::WorkItem;
 
 /// The number after `prefix` in the item's labels; the smallest when it carries several, `None` when it carries none that parses.
 pub fn work_item_priority(work_item: &WorkItem, prefix: &str) -> Option<u32> {

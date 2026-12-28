@@ -1,6 +1,6 @@
 //! Whether a work item is open.
 
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 
 /// Only work items in state `closed` are closed; any other state counts as open.
 pub fn is_open(work_item: &WorkItem) -> bool {

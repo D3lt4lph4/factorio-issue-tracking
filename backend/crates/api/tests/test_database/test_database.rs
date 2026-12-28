@@ -4,7 +4,7 @@ use sqlx::PgConnection;
 use sqlx::pool::PoolConnectionMetadata;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use factory_store::PgPool;
+use factory_postgres::PgPool;
 use sqlx::Executor;
 use sqlx::postgres::{PgPoolOptions, PgQueryResult};
 
@@ -52,7 +52,7 @@ impl TestDatabase {
             .connect(&database_url)
             .await
             .unwrap();
-        factory_store::run_migrations(&pool).await.unwrap();
+        factory_postgres::run_migrations(&pool).await.unwrap();
         Some(Self {
             pool,
             admin_pool,

@@ -1,4 +1,4 @@
-use factory_domain::feature_source::FeatureSource;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;

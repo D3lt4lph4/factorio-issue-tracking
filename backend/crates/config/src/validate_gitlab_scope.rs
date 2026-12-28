@@ -1,4 +1,4 @@
-use factory_domain::gitlab_scope::GitlabScope;
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;

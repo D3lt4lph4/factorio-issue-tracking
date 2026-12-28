@@ -7,11 +7,16 @@ use crate::written_floor_configuration::WrittenExit;
 use crate::written_floor_configuration::WrittenParkedTank;
 use crate::written_floor_configuration::WrittenStep;
 use crate::written_floor_configuration::WrittenStorage;
-use factory_domain::check::ALL_LINES;
+use factory_domain::aggregates::floor_configuration::check::ALL_LINES;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::aggregates::floor_configuration::shipping::Shipping;
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_destination::LineDestination;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::parked_tank_plan::ParkedTank;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::line::{Exit, Line, LineDestination, LineOnly, ParkedTank, Shipping};
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
 
 use crate::configuration_fault::ConfigurationFault;
 use crate::configuration_place::ConfigurationPlace;
@@ -278,7 +283,7 @@ fn validated_parked_tanks(
 mod tests {
     use super::*;
     use crate::test_refused_configuration::RefusedConfiguration;
-    use factory_domain::step::StepRequirement;
+    use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
 
     use crate::written_floor_configuration::{
         WrittenExit, WrittenLineOnly, WrittenParkedTank, WrittenStep, WrittenStorage,

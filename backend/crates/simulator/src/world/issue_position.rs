@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
+use factory_domain::computed::floor_plan::exit_plan::Exit;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::line::Exit;
-use factory_domain::line::Line;
-use factory_domain::step::Step;
-use factory_domain::storage::Storage;
 
 use crate::gitlab_layout::GitlabLayout;
 use crate::gitlab_layout::step_address::StepAddress;

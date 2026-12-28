@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
-use factory_domain::floor_configuration::FloorConfiguration;
-use factory_domain::synced_work_item::SyncedWorkItem;
-use factory_store::{PgPool, StoreError, synced_work_item, work_item};
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_postgres::{PgPool, StoreError, synced_work_item, work_item};
 
 /// Fills an empty database with the made-up floor; does nothing when it holds a work item.
 /// Returns how many work items it saved.

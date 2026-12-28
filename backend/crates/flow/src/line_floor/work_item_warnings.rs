@@ -1,10 +1,10 @@
 //! What is wrong with an item at its step: several step labels, failed checks, missing merge request or reviewer, no date.
 
-use factory_domain::line::Line;
-use factory_domain::merge_request::MergeRequest;
-use factory_domain::step::Step;
-use factory_domain::step::StepRequirement;
-use factory_domain::work_item::WorkItem;
+use factory_domain::aggregates::floor_configuration::step_requirement::StepRequirement;
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::step_plan::Step;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -100,9 +100,9 @@ mod tests {
     use super::*;
     use crate::test_fixtures::*;
     use crate::work_item_with_history::WorkItemWithHistory;
-    use factory_domain::floor_configuration::FloorConfiguration;
-    use factory_domain::merge_request::MergeRequest;
-    use factory_domain::step::Step;
+    use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+    use factory_domain::computed::floor_plan::FloorConfiguration;
+    use factory_domain::computed::floor_plan::step_plan::Step;
 
     /// The line `dev`, with that only step.
     fn floor_configuration_with_step(step: Step) -> FloorConfiguration {

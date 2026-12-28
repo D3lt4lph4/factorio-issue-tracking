@@ -4,10 +4,10 @@
 
 use crate::positioned_work_item::PositionedWorkItem;
 use chrono::{DateTime, Utc};
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor_plan::line_plan::Line;
+use factory_domain::computed::floor_plan::storage_plan::Storage;
 use factory_domain::label::Label;
-use factory_domain::line::Line;
-use factory_domain::storage::Storage;
-use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -173,11 +173,11 @@ mod tests {
     use crate::line_floor::station_state::StationState;
     use crate::snapshot_period::SnapshotPeriod;
     use crate::test_fixtures::*;
-    use factory_domain::floor_configuration::FloorConfiguration;
-    use factory_domain::label_change::LabelChange;
-    use factory_domain::line::Line;
-    use factory_domain::synced_floor::SyncedFloor;
-    use factory_domain::work_item::WorkItem;
+    use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+    use factory_domain::computed::floor_plan::FloorConfiguration;
+    use factory_domain::computed::floor_plan::line_plan::Line;
+    use factory_domain::computed::synced_floor::SyncedFloor;
 
     /// The line `dev` with one step and, for now, no storage.
     fn dev_line() -> Line {

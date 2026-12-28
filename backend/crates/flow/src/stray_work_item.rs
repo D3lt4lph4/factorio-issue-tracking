@@ -2,8 +2,8 @@
 //! parked tank, or in an ore patch.
 
 use chrono::{DateTime, Utc};
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::label::Label;
-use factory_domain::work_item::WorkItem;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -70,9 +70,9 @@ mod tests {
     use crate::line_floor::parked_tank_floor::ParkedFloor;
     use crate::ore_patches::ore_work_item::OreWorkItem;
     use crate::test_fixtures::*;
-    use factory_domain::feature::Feature;
-    use factory_domain::synced_floor::SyncedFloor;
-    use factory_domain::work_item::WorkItem;
+    use factory_domain::aggregates::feature::Feature;
+    use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+    use factory_domain::computed::synced_floor::SyncedFloor;
 
     #[test]
     fn the_longest_untouched_comes_first() {
