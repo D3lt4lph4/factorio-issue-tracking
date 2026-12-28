@@ -385,6 +385,16 @@ RunningSyncRuns == {syncRun \in syncRuns : syncRun.state = "running"}
 \* @checking
 HaveDifferentIds(things) == \A thing, otherThing \in things : thing.id = otherThing.id => thing = otherThing
 
+\* Every work item and feature that the copy names is in the copy.
+\* @checking
+PointsOnlyWithinItself(someFloor) ==
+    LET workItemIds == {workItem.id : workItem \in someFloor.workItems}
+        featureIds == {feature.id : feature \in someFloor.features}
+    IN  /\ \A labelChange \in someFloor.labelChanges : labelChange.workItemId \in workItemIds
+        /\ \A mergeRequest \in someFloor.mergeRequests : mergeRequest.workItemId \in workItemIds \cup {None}
+        /\ \A featureMembership \in someFloor.featureMemberships :
+            featureMembership.workItemId \in workItemIds /\ featureMembership.featureId \in featureIds
+
 \* The merge requests kept once these are saved: one known already is replaced.
 \* @code backend/crates/store/src/merge_request.rs::upsert
 MergeRequestsOnceSaved(readMergeRequests) ==
@@ -521,6 +531,7 @@ FillWithSampleWorkItems ==
         /\ HaveDifferentIds(sampleFloor.workItems)
         /\ HaveDifferentIds(sampleFloor.mergeRequests)
         /\ HaveDifferentIds(sampleFloor.features)
+        /\ PointsOnlyWithinItself(sampleFloor)
         /\ syncedFloor' =
                 [workItems |-> sampleFloor.workItems,
                  labelChanges |-> syncedFloor.labelChanges \cup sampleFloor.labelChanges,
@@ -603,12 +614,22 @@ OnePlacePerLabelInLine ==
 \* @test backend/crates/flow/tests/invariants/priority_lists_main_labels_once.rs::the_priority_lists_only_main_labels_of_lines_each_once
 PriorityListsMainLabelsOnce ==
     FloorConfigurationIsSound =>
-        ValidateMainLabelPriority(floorConfiguration.mainLabelPriority, floorConfiguration.lines)
+        /\ Members(floorConfiguration.mainLabelPriority)
+            \subseteq {line.mainLabel : line \in Members(floorConfiguration.lines)}
+        /\ Cardinality(Members(floorConfiguration.mainLabelPriority)) = Len(floorConfiguration.mainLabelPriority)
 
 \* Going from a line to the one it feeds, and so on, always reaches a line that ends.
 \* @invariant
 \* @test backend/crates/flow/tests/invariants/feeds_never_loops.rs::following_feeds_from_line_to_line_never_loops
 FeedsNeverLoops == FloorConfigurationIsSound => LinesWhoseFeedsLoop = {}
+
+\* A line that feeds another names one that exists.
+\* @invariant
+\* @test backend/crates/flow/tests/invariants/feeds_name_existing_lines.rs::a_line_that_feeds_another_names_one_that_exists
+FeedsNameExistingLines ==
+    FloorConfigurationIsSound =>
+        {line.feeds : line \in Members(floorConfiguration.lines)}
+            \subseteq {line.key : line \in Members(floorConfiguration.lines)} \cup {None}
 
 \* A line feeds only a line of its own factory.
 \* @invariant
@@ -633,6 +654,47 @@ ChecksApplyToExistingLines ==
     FloorConfigurationIsSound =>
         {check.appliesTo : check \in Members(floorConfiguration.checks)}
             \subseteq {line.key : line \in Members(floorConfiguration.lines)} \cup {AllLines}
+
+\* The ore, when it is shown, lies in a factory that exists.
+\* @invariant
+\* @test backend/crates/config/tests/invariants/ore_lies_in_existing_factory.rs::the_ore_lies_in_a_factory_that_exists
+OreLiesInExistingFactory ==
+    FloorConfigurationIsSound =>
+        \/ floorConfiguration.oreFactoryName = None
+        \/ \E factory \in Members(floorConfiguration.factories) :
+            factory.name = floorConfiguration.oreFactoryName
+
+--------------------------------------------------------------------------------
+(* What must always be true of the copy of GitLab as it is kept, between two *)
+(* saves of a sync run too                                                   *)
+
+\* Every label change kept is one of a work item that is kept.
+\* @invariant
+\* @test backend/crates/api/tests/invariants/label_changes_point_to_synced_work_items.rs::every_label_change_kept_is_of_a_work_item_that_is_kept
+LabelChangesPointToSyncedWorkItems ==
+    {labelChange.workItemId : labelChange \in syncedFloor.labelChanges}
+        \subseteq {workItem.id : workItem \in syncedFloor.workItems}
+
+\* Every merge request kept is linked to a work item that is kept, or to none.
+\* @invariant
+\* @test backend/crates/api/tests/invariants/merge_requests_point_to_synced_work_items.rs::every_merge_request_kept_is_linked_to_a_work_item_that_is_kept_or_to_none
+MergeRequestsPointToSyncedWorkItems ==
+    {mergeRequest.workItemId : mergeRequest \in syncedFloor.mergeRequests}
+        \subseteq {workItem.id : workItem \in syncedFloor.workItems} \cup {None}
+
+\* Every feature membership kept is one of a work item that is kept.
+\* @invariant
+\* @test backend/crates/api/tests/invariants/feature_memberships_point_to_synced_work_items.rs::every_feature_membership_kept_is_of_a_work_item_that_is_kept
+FeatureMembershipsPointToSyncedWorkItems ==
+    {featureMembership.workItemId : featureMembership \in syncedFloor.featureMemberships}
+        \subseteq {workItem.id : workItem \in syncedFloor.workItems}
+
+\* Every feature membership kept is one in a feature that is kept.
+\* @invariant
+\* @test backend/crates/api/tests/invariants/feature_memberships_point_to_synced_features.rs::every_feature_membership_kept_is_in_a_feature_that_is_kept
+FeatureMembershipsPointToSyncedFeatures ==
+    {featureMembership.featureId : featureMembership \in syncedFloor.featureMemberships}
+        \subseteq {feature.id : feature \in syncedFloor.features}
 
 --------------------------------------------------------------------------------
 (* What must always be true of the floor *)

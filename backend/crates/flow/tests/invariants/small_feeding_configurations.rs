@@ -29,7 +29,7 @@ pub fn every_small_feeding_configuration() -> Vec<WrittenFloorConfiguration> {
         .collect()
 }
 
-/// In each factory, ending or feeding any line, itself included.
+/// In each factory, ending or feeding any line, itself included, or the one after the last, which does not exist.
 fn every_feeding_line(line_count: usize) -> Vec<FeedingLine> {
     let mut feeding_lines: Vec<FeedingLine> = vec![];
     for (factory_name, _) in FACTORY_ZONES {
@@ -37,7 +37,7 @@ fn every_feeding_line(line_count: usize) -> Vec<FeedingLine> {
             factory_name,
             fed_line_key: None,
         });
-        for line_number in 1..=line_count {
+        for line_number in 1..=line_count + 1 {
             feeding_lines.push(FeedingLine {
                 factory_name,
                 fed_line_key: Some(format!("line-{line_number}")),

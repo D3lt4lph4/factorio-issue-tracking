@@ -1,7 +1,7 @@
 # The functional model of the issue factory: what is kept, what changes it, what is computed from it, and what must
-# always hold. A test named in `stated_by` states the whole invariant; one of `config/tests/invariants` or
-# `flow/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a small size, any other on
-# examples.
+# always hold. A test named in `stated_by` states the whole invariant; one of `config/tests/invariants`,
+# `flow/tests/invariants` or `api/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a
+# small size, any other on examples.
 # The code of a state function with a `tla` operator is compared with it, case by case, by the tests of
 # `backend/crates/flow/src/test_model_answers.rs`.
 format = 1
@@ -437,6 +437,14 @@ stated_by = ["backend/crates/flow/tests/invariants/feeds_never_loops.rs::followi
 
 [[invariant]]
 model = "back end"
+name = "feeds name existing lines"
+sentence = "A line that feeds another names one that exists."
+built_from = ["faults of the feeds"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/flow/tests/invariants/feeds_name_existing_lines.rs::a_line_that_feeds_another_names_one_that_exists"]
+
+[[invariant]]
+model = "back end"
 name = "feeds stays in one factory"
 sentence = "A line feeds only a line of its own factory."
 built_from = ["faults between lines and factories"]
@@ -458,6 +466,48 @@ sentence = "A check on work items applies to all lines or to one that exists."
 built_from = ["checks for an unknown line"]
 kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
 stated_by = ["backend/crates/config/tests/invariants/checks_apply_to_existing_lines.rs::a_check_applies_to_all_lines_or_to_one_that_exists"]
+
+[[invariant]]
+model = "back end"
+name = "ore lies in an existing factory"
+sentence = "The ore, when it is shown, lies in a factory that exists."
+built_from = ["factory of the ore"]
+kept_by = ["import the first configuration", "convert an earlier configuration", "save a configuration"]
+stated_by = ["backend/crates/config/tests/invariants/ore_lies_in_existing_factory.rs::the_ore_lies_in_a_factory_that_exists"]
+
+# ---------------------------------------------------------------- back end: invariants of the copy of GitLab
+
+[[invariant]]
+model = "back end"
+name = "label changes point to synced work items"
+sentence = "Every label change kept is one of a work item that is kept."
+built_from = []
+kept_by = ["save a synced work item", "fill with sample work items"]
+stated_by = ["backend/crates/api/tests/invariants/label_changes_point_to_synced_work_items.rs::every_label_change_kept_is_of_a_work_item_that_is_kept"]
+
+[[invariant]]
+model = "back end"
+name = "merge requests point to synced work items"
+sentence = "Every merge request kept is linked to a work item that is kept, or to none."
+built_from = []
+kept_by = ["save a synced work item", "fill with sample work items"]
+stated_by = ["backend/crates/api/tests/invariants/merge_requests_point_to_synced_work_items.rs::every_merge_request_kept_is_linked_to_a_work_item_that_is_kept_or_to_none"]
+
+[[invariant]]
+model = "back end"
+name = "feature memberships point to synced work items"
+sentence = "Every feature membership kept is one of a work item that is kept."
+built_from = []
+kept_by = ["save a synced work item", "fill with sample work items"]
+stated_by = ["backend/crates/api/tests/invariants/feature_memberships_point_to_synced_work_items.rs::every_feature_membership_kept_is_of_a_work_item_that_is_kept"]
+
+[[invariant]]
+model = "back end"
+name = "feature memberships point to synced features"
+sentence = "Every feature membership kept is one in a feature that is kept."
+built_from = []
+kept_by = ["save a synced work item", "save the open features", "fill with sample work items"]
+stated_by = ["backend/crates/api/tests/invariants/feature_memberships_point_to_synced_features.rs::every_feature_membership_kept_is_in_a_feature_that_is_kept"]
 
 # ---------------------------------------------------------------- back end: invariants of the floor
 

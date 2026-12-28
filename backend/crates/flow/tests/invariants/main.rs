@@ -9,6 +9,7 @@ mod at_most_one_line;
 #[path = "../../../config/tests/invariants/every_sequence.rs"]
 mod every_sequence;
 mod exactly_one_place;
+mod feeds_name_existing_lines;
 mod feeds_never_loops;
 mod feeds_stays_in_one_factory;
 mod held_by_the_line_that_takes_it;
