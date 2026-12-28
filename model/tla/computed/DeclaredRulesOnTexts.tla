@@ -1,7 +1,7 @@
----------------------------- MODULE BackEndDeclared ----------------------------
-(* What the back end computes on texts, whose rule is not written in TLA+: only *)
-(* its name is given. A run of TLC puts a simple rule in its place, told in the *)
-(* last section of BackEnd.tla.                                                 *)
+------------------------- MODULE DeclaredRulesOnTexts --------------------------
+(* What the back end computes on texts, whose rule is not written in TLA+:     *)
+(* only its name is given. A run of TLC puts a simple rule in its place, told  *)
+(* in SmallWorld.tla.                                                          *)
 
 \* The configuration rewritten the way this version of the program writes it; one written by this version stays as it is.
 \* @state_function

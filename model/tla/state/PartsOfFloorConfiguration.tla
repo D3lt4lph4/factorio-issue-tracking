@@ -1,12 +1,22 @@
 ----------------------- MODULE PartsOfFloorConfiguration -----------------------
 (* What a floor configuration is made of, as the owner writes it: it can still *)
-(* have faults, which BackEnd.tla tells. Something left out or blank is `None`. *)
-(* The path of a group or project of GitLab is the list of the names in it.    *)
-EXTENDS LineOfWorkItem
+(* have faults, which ChecksOfConfiguration.tla tells. Something left out or   *)
+(* blank is `None`. The path of a group or project of GitLab is the list of    *)
+(* the names in it.                                                            *)
+EXTENDS Naturals, Sequences
+
+CONSTANT
+    ClientKeys              \* The clients the owner can write in a configuration, by their key.
 
 CONSTANTS
     Texts,                  \* Every name, key and other text the owner can write.
     Labels                  \* Every label of GitLab.
+
+\* Stands for something absent.
+\* @checking
+None == "none"
+
+ASSUME None \notin ClientKeys
 
 \* What a check applies to when it is for every line, in place of the key of one.
 \* @checking
@@ -14,6 +24,10 @@ AllLines == "all"
 
 --------------------------------------------------------------------------------
 (* A line *)
+
+\* The restriction of a line: the client and the origin (by e-mail or not) of the work items it takes, none for any.
+\* @code backend/crates/domain/src/line.rs::LineOnly
+LineOnly == [client : ClientKeys \cup {None}, byEmail : {"true", "false", None}]
 
 \* One stage of a line: the label that puts a work item there, how many can be worked on at once, the days expected, and what a work item must have. The days are whole numbers here.
 \* @code backend/crates/domain/src/step.rs::Step

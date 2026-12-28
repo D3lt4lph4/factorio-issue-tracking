@@ -1,22 +1,9 @@
----------------------------- MODULE LineOfWorkItem ----------------------------
+---------------------------- MODULE LineOfWorkItem -----------------------------
 (* The rules that give a work item its line, for BackEnd.tla, and for          *)
 (* AnswersOfLineOfWorkItem.tla, which writes their answers for the Rust tests. *)
 (* They look at a line only through its key, its main label and its            *)
 (* restriction, whatever else the line has. A work item comes with its client. *)
-EXTENDS Naturals, Sequences, FiniteSets, TLC
-
-CONSTANT
-    ClientKeys              \* The clients the owner can write in a configuration, by their key.
-
-\* Stands for something absent.
-\* @checking
-None == "none"
-
-ASSUME None \notin ClientKeys
-
-\* The set of the values of a list.
-\* @checking
-Members(list) == {list[position] : position \in DOMAIN list}
+EXTENDS PartsOfFloorConfiguration, MembersOfList, FiniteSets
 
 \* The first position of the list whose value is one of these; asked only when there is one.
 \* @checking
@@ -27,10 +14,6 @@ FirstPositionOf(list, values) ==
 
 --------------------------------------------------------------------------------
 (* The restriction of a line *)
-
-\* The restriction of a line: the client and the origin (by e-mail or not) of the work items it takes, none for any.
-\* @code backend/crates/domain/src/line.rs::LineOnly
-LineOnly == [client : ClientKeys \cup {None}, byEmail : {"true", "false", None}]
 
 \* What a line has when it restricts neither client nor origin.
 \* @checking
@@ -142,10 +125,6 @@ LineHoldingWorkItem(configuration, workItem) ==
 \* @code backend/crates/flow/src/no_line_reason.rs::NoLineReason
 NoLineReason(configuration, workItem) == LineHoldingWorkItem(configuration, workItem).noLineReason
 
-\* The states of a work item.
-\* @checking
-WorkItemStates == {"opened", "closed"}
-
 \* Any work item that is not closed is open.
 \* @code backend/crates/flow/src/work_item_state.rs::is_open
 IsOpen(workItem) == workItem.state # "closed"
@@ -180,27 +159,4 @@ IsHeldByLineTakingIt(configuration, workItem) ==
     IN  IF holding.outcome = "ok"
         THEN \E line \in linesTakingIt : line.key = holding.lineKey
         ELSE linesTakingIt = {}
-
---------------------------------------------------------------------------------
-(* The small lists that TLC tries: every list of a few lines and every priority *)
-
-\* The key of a line, told by its position in the list.
-\* @checking
-LineKeyAt(lineIndex) == <<"line1", "line2", "line3">>[lineIndex]
-
-\* Every list of lines with these main labels and restrictions, clashing or not; a line has here only what gives a work item its line.
-\* @checking
-ListsOfLines(mainLabels, restrictions, maximumLineCount) ==
-    UNION {
-        {[lineIndex \in 1..lineCount |->
-            [key |-> LineKeyAt(lineIndex),
-             mainLabel |-> lineChoices[lineIndex].mainLabel,
-             only |-> lineChoices[lineIndex].only]] :
-                lineChoices \in [1..lineCount -> [mainLabel : mainLabels, only : restrictions]]} :
-        lineCount \in 1..maximumLineCount}
-
-\* Every priority list of these main labels, a label twice or a label of no line included.
-\* @checking
-ListsOfMainLabels(mainLabels) ==
-    UNION {[1..labelCount -> mainLabels] : labelCount \in 0..Cardinality(mainLabels)}
 ================================================================================

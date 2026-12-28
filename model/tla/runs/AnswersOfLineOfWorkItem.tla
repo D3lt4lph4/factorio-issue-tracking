@@ -3,8 +3,9 @@
 (* small work item on every small list of lines, one row of text per list and  *)
 (* priority, so that a Rust test can ask the code the same questions. BackEnd  *)
 (* answers with the same rules. Nothing is decided here: every answer comes    *)
-(* from an operator of LineOfWorkItem.tla. The rows are described in README.md. *)
-EXTENDS LineOfWorkItem
+(* from an operator of LineOfWorkItem.tla. The rows are described in           *)
+(* README.md.                                                                  *)
+EXTENDS PartsOfSyncedFloor, LineOfWorkItem, SmallListsOfLines, TLC
 
 CONSTANTS
     MainLabels,             \* The labels a line can have as main label.

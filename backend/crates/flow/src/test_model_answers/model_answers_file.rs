@@ -36,7 +36,7 @@ fn answers_folder() -> PathBuf {
     let other_folder: Option<OsString> = std::env::var_os(ANSWERS_FOLDER_VARIABLE);
     match other_folder {
         Some(folder) => PathBuf::from(folder),
-        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../model/tla/answers"),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../model/tla/runs/answers"),
     }
 }
 

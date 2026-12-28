@@ -1,4 +1,4 @@
---------------------------- MODULE PartsOfSyncedFloor ---------------------------
+-------------------------- MODULE PartsOfSyncedFloor ---------------------------
 (* What the program keeps of GitLab, and of its copying from GitLab. A moment  *)
 (* is a number of minutes and a date a number of days, both from the first     *)
 (* minute of one Monday, in UTC.                                               *)
@@ -10,6 +10,10 @@ EXTENDS PartsOfFloorConfiguration
 \* A time box a work item is planned in. Left out here: its title.
 \* @code backend/crates/domain/src/iteration.rs::Iteration
 Iteration == [startDate : Nat \cup {None}, dueDate : Nat \cup {None}]
+
+\* The states of a work item.
+\* @checking
+WorkItemStates == {"opened", "closed"}
 
 \* A work item as last read from GitLab. Left out here: its number, address, assignees, start date and last update.
 \* @code backend/crates/domain/src/work_item.rs::WorkItem

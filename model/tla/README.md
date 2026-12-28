@@ -1,37 +1,50 @@
 # The model
 
-The model is `BackEnd.tla`, one description of the whole back end that TLC also runs. The other modules are its parts.
+The model is `BackEnd.tla`, one description of the whole back end. It only puts together its parts, each in the folder of its kind:
 
-| Module | Holds |
-|---|---|
-| `BackEnd.tla` | the variables, everything computed from them, every way they change, what must always be true and, in its last sections, the small world TLC tries |
-| `PartsOfFloorConfiguration.tla` | what a floor configuration is made of |
-| `PartsOfSyncedFloor.tla` | what is kept of GitLab and of the copying from it |
-| `LineOfWorkItem.tla` | how a work item gets its line |
-| `BackEndDeclared.tla` | two rules on texts that are not written in TLA+: the rewriting of a configuration of an earlier version, and the finding of a pattern in a text |
-| `AnswersOfLineOfWorkItem.tla` | not a model: writes out the answers of `LineOfWorkItem.tla` for the Rust tests |
+```
+BackEnd.tla
+state/        what is kept, and the shapes it is made of
+computed/     what is worked out from the state
+actions/      the ways the state changes
+invariants/   what must always be true
+runs/         not the model: the small world TLC tries, the runs, and the answers written out for the Rust tests
+```
+
+The files use one another in this direction only, `computed/` also within itself:
+
+```
+runs  ->  BackEnd  ->  actions, invariants  ->  computed  ->  state
+```
+
+`computed/DeclaredRulesOnTexts.tla` holds two rules that are not written in TLA+: the rewriting of a configuration of an earlier version, and the finding of a pattern in a text.
 
 # The runs of TLC
 
-Run from this folder, in Git Bash. TLC leaves its files in the scratch folder, none here.
+Run from this folder, in Git Bash. TLC leaves its files in the scratch folder, none here. The tools find a module of a sub-folder only when `TLA-Library` lists that folder; on Windows the separator is `;`.
 
 ```sh
 SCRATCH=F:/Projects/code-maintainability/scratch/tlc
 mkdir -p $SCRATCH/tmp
-TLA="java -Djava.io.tmpdir=$SCRATCH/tmp -XX:+UseParallelGC -cp F:/Tools/tla/tla2tools.jar"
+LIBRARY=".;state;computed;actions;invariants;runs"
+TLA="timeout 600 java -Djava.io.tmpdir=$SCRATCH/tmp -XX:+UseParallelGC -DTLA-Library=$LIBRARY -cp F:/Tools/tla/tla2tools.jar"
 ```
 
-Every module is well written. Expected: `well written` for each. The parser ends without a failure even when it finds an error, so its text is searched.
+The TLA+ extension of VS Code needs the same list, with the absolute path of each folder: put `-DTLA-Library=<folder>;<folder>;...` in its setting for the Java options (`tlaplus.java.options`).
+
+TLC starts on `runs/SmallWorld.tla`, which extends `BackEnd.tla`: a run can only put in the place of the model what the module it starts on knows, and so nothing of the runs is in the model.
+
+Every module is well written. The parser wants the name of a module without its folder. Expected: `well written` for each. The parser ends without a failure even when it finds an error, so its text is searched.
 
 ```sh
-for MODULE in *.tla; do timeout 120 $TLA tla2sany.SANY $MODULE | grep -i -A 5 -e error || echo "$MODULE: well written"; done
+for MODULE in $(find . -name '*.tla' -printf '%f\n'); do $TLA tla2sany.SANY $MODULE | grep -i -A 5 -e error || echo "$MODULE: well written"; done
 ```
 
 Every invariant is kept, each run on another small world. Expected: `No error has been found` for each.
 
 ```sh
 for WORLD in every_fault every_restriction every_place every_action; do
-  timeout 600 $TLA tlc2.TLC -workers auto -metadir $SCRATCH/BackEnd_$WORLD -config BackEnd_$WORLD.cfg BackEnd.tla \
+  $TLA tlc2.TLC -workers auto -metadir $SCRATCH/BackEnd_$WORLD -config runs/BackEnd_$WORLD.cfg runs/SmallWorld.tla \
     | grep -E "No error|^Error|distinct states found, 0|^Finished in"
 done
 ```
@@ -48,16 +61,16 @@ About 20 seconds of each run go to building the worlds, those of the other runs 
 The check finds the fault the code once had, a save that compares a line only with the one before it. Expected: `Invariant AtMostOneLine is violated`, with three lines.
 
 ```sh
-timeout 600 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/BackEnd_neighbours_only -config BackEnd_neighbours_only.cfg BackEnd.tla | grep -E "violated|^Finished in"
+$TLA tlc2.TLC -workers 1 -metadir $SCRATCH/BackEnd_neighbours_only -config runs/BackEnd_neighbours_only.cfg runs/SmallWorld.tla | grep -E "violated|^Finished in"
 ```
 
-What a run puts in the place of the model, told at the end of `BackEnd.tla`: a few numbers, texts and labels for all of them; a few configurations and readings of GitLab for all of them; for the two rules of `BackEndDeclared.tla`, a stand-in. Every other line of the model is run as it is written.
+What a run puts in the place of the model, told in `runs/SmallWorld.tla`: a few numbers, texts and labels for all of them; a few configurations and readings of GitLab for all of them; for the two rules of `DeclaredRulesOnTexts.tla`, a stand-in. Every other line of the model is run as it is written.
 
 What no run tries: more than three lines, two factories, two clients, three work items or two sync runs; two steps in more than one line; more than one group and one project; two lines with the same key; a pattern that is more than a whole text; a real rewriting of an earlier configuration.
 
 # The code gives the answers of the model
 
-`AnswersOfLineOfWorkItem.tla` makes TLC write out what the rules of `LineOfWorkItem.tla`, those `BackEnd.tla` uses, answer for every configuration of four small sizes, sound or not, and for every work item. The files are in `answers/`, and three tests of `backend/crates/flow/src/test_model_answers.rs` ask the code the same questions; they need no Java.
+`runs/AnswersOfLineOfWorkItem.tla` makes TLC write out what the rules of `computed/LineOfWorkItem.tla`, those `BackEnd.tla` uses, answer for every configuration of four small sizes, sound or not, and for every work item. The files are in `runs/answers/`, and three tests of `backend/crates/flow/src/test_model_answers.rs` ask the code the same questions; they need no Java.
 
 Compare, from `backend/`:
 
@@ -65,24 +78,24 @@ Compare, from `backend/`:
 cargo test -p factory-flow --lib test_model_answers -- --nocapture
 ```
 
-After a change of `LineOfWorkItem.tla`, write the answers again, from this folder, with `SCRATCH` and `TLA` set as above. Expected: one `end` row for each size.
+After a change of `LineOfWorkItem.tla`, write the answers again, from this folder, with `SCRATCH`, `LIBRARY` and `TLA` set as above. Expected: one `end` row for each size.
 
 ```sh
 write_answers() {
   mkdir -p "$1"
   for SIZE in three_main_labels two_clients_on_three_lines client_and_email_on_three_lines every_restriction_on_two_lines; do
-    timeout 600 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/AnswersOfLineOfWorkItem -config AnswersOfLineOfWorkItem_$SIZE.cfg AnswersOfLineOfWorkItem.tla \
+    $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/AnswersOfLineOfWorkItem -config runs/AnswersOfLineOfWorkItem_$SIZE.cfg runs/AnswersOfLineOfWorkItem.tla \
       | sed -n -e 's/\r$//' -e 's/^"\(.*\)"$/\1/p' > "$1/$SIZE.txt"
     tail -n 1 "$1/$SIZE.txt"
   done
 }
-write_answers answers
+write_answers runs/answers
 ```
 
 Check that the committed answers are those of the model as it stands. Expected: `fresh`, and no difference.
 
 ```sh
-write_answers $SCRATCH/fresh_answers && diff -r answers $SCRATCH/fresh_answers && echo fresh
+write_answers $SCRATCH/fresh_answers && diff -r runs/answers $SCRATCH/fresh_answers && echo fresh
 ```
 
 Compare the code with answers written elsewhere, for example those of a model being changed: set `MODEL_ANSWERS_FOLDER` to the absolute path of their folder before `cargo test`.
