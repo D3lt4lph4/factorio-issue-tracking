@@ -1,19 +1,19 @@
-# The modules
+# The model
+
+The model is `BackEnd.tla`, one description of the whole back end that TLC also runs. The other modules are its parts.
 
 | Module | Holds |
 |---|---|
-| `BackEnd.tla` | the whole back end: its variables, everything computed from them, every way they change, and what must always be true. No TLC check runs it. |
+| `BackEnd.tla` | the variables, everything computed from them, every way they change, what must always be true and, in its last sections, the small world TLC tries |
 | `PartsOfFloorConfiguration.tla` | what a floor configuration is made of |
 | `PartsOfSyncedFloor.tla` | what is kept of GitLab and of the copying from it |
-| `BackEndDeclared.tla` | what the back end computes and whose rule is not written in TLA+ yet; only `BackEnd.tla` may extend it, since TLC wants a value for each |
-| `LineOfWorkItem.tla` | how a work item gets its line, for `BackEnd.tla` and `DetailedFloor.tla` alike |
-| `DetailedFloor.tla` | the part of the back end that TLC checks: how a work item gets its line |
-| `SimpleFloor.tla` | what the product promises, which `DetailedFloor.tla` is checked against |
-| `DetailedFloorAnswers.tla` | writes out the answers of the model for the Rust tests |
+| `LineOfWorkItem.tla` | how a work item gets its line |
+| `BackEndDeclared.tla` | two rules on texts that are not written in TLA+: the rewriting of a configuration of an earlier version, and the finding of a pattern in a text |
+| `AnswersOfLineOfWorkItem.tla` | not a model: writes out the answers of `LineOfWorkItem.tla` for the Rust tests |
 
-# Checks of the TLA+ models
+# The runs of TLC
 
-Run from this folder, in Git Bash. `TLC` leaves its files in the scratch folder, none here.
+Run from this folder, in Git Bash. TLC leaves its files in the scratch folder, none here.
 
 ```sh
 SCRATCH=F:/Projects/code-maintainability/scratch/tlc
@@ -27,33 +27,37 @@ Every module is well written. Expected: `well written` for each. The parser ends
 for MODULE in *.tla; do timeout 120 $TLA tla2sany.SANY $MODULE | grep -i -A 5 -e error || echo "$MODULE: well written"; done
 ```
 
-`SimpleFloor` alone: every open work item is in exactly one place. Expected: no error.
+Every invariant is kept, each run on another small world. Expected: `No error has been found` for each.
 
 ```sh
-timeout 600 $TLA tlc2.TLC -workers auto -metadir $SCRATCH/SimpleFloor -config SimpleFloor.cfg SimpleFloor.tla
+for WORLD in every_fault every_restriction every_place every_action; do
+  timeout 600 $TLA tlc2.TLC -workers auto -metadir $SCRATCH/BackEnd_$WORLD -config BackEnd_$WORLD.cfg BackEnd.tla \
+    | grep -E "No error|^Error|distinct states found, 0|^Finished in"
+done
 ```
 
-`DetailedFloor` keeps its invariants and implements `SimpleFloor`, whatever sound configuration is saved. Expected: no error.
+| Run | Its small world | Invariants | Distinct states | Duration on 8 cores |
+|---|---|---|---|---|
+| `every_fault` | 10,131 configurations, 336 of them sound: factories, feeds, labels within a line, names of things, main labels and priority, each with its faults | the shape, and those of the configuration | 338 | about 30 s |
+| `every_restriction` | 43,218 configurations of one to three lines with two main labels, every restriction and every priority, 14,574 of them sound; one work item with every value of what decides its line | the shape, and those of the floor | 728,701 | about 1 min 15 s |
+| `every_place` | 4 configurations of two lines, the first with two steps, a storage, a parked tank and an exit; three work items | the shape, those of the floor, and that everything computed has a value | 10,709 | about 35 s |
+| `every_action` | 7 configurations, two work items read again and again, a made-up floor, two sync runs, in any order | all | 201,011 | about 1 min |
+
+About 20 seconds of each run go to building the worlds, those of the other runs too.
+
+The check finds the fault the code once had, a save that compares a line only with the one before it. Expected: `Invariant AtMostOneLine is violated`, with three lines.
 
 ```sh
-timeout 600 $TLA tlc2.TLC -workers auto -metadir $SCRATCH/DetailedFloor -config DetailedFloor.cfg DetailedFloor.tla
+timeout 600 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/BackEnd_neighbours_only -config BackEnd_neighbours_only.cfg BackEnd.tla | grep -E "violated|^Finished in"
 ```
 
-The invariants of `DetailedFloor` with restrictions by e-mail and two clients. Expected: no error.
+What a run puts in the place of the model, told at the end of `BackEnd.tla`: a few numbers, texts and labels for all of them; a few configurations and readings of GitLab for all of them; for the two rules of `BackEndDeclared.tla`, a stand-in. Every other line of the model is run as it is written.
 
-```sh
-timeout 600 $TLA tlc2.TLC -workers auto -metadir $SCRATCH/DetailedFloor_every_restriction -config DetailedFloor_every_restriction.cfg DetailedFloor.tla
-```
-
-The fault the code once had, a save that compares neighbouring lines only. Expected: `Invariant AtMostOneLine is violated`, with three lines.
-
-```sh
-timeout 600 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/DetailedFloor_neighbours_only -config DetailedFloor_neighbours_only.cfg DetailedFloor.tla
-```
+What no run tries: more than three lines, two factories, two clients, three work items or two sync runs; two steps in more than one line; more than one group and one project; two lines with the same key; a pattern that is more than a whole text; a real rewriting of an earlier configuration.
 
 # The code gives the answers of the model
 
-`DetailedFloorAnswers.tla` makes TLC write out what `DetailedFloor` answers for every configuration of four small sizes, sound or not, and for every work item. The files are in `answers/`, and three tests of `backend/crates/flow/src/test_model_answers.rs` ask the code the same questions; they need no Java.
+`AnswersOfLineOfWorkItem.tla` makes TLC write out what the rules of `LineOfWorkItem.tla`, those `BackEnd.tla` uses, answer for every configuration of four small sizes, sound or not, and for every work item. The files are in `answers/`, and three tests of `backend/crates/flow/src/test_model_answers.rs` ask the code the same questions; they need no Java.
 
 Compare, from `backend/`:
 
@@ -61,13 +65,13 @@ Compare, from `backend/`:
 cargo test -p factory-flow --lib test_model_answers -- --nocapture
 ```
 
-After a change of `DetailedFloor.tla` or `LineOfWorkItem.tla`, write the answers again, from this folder, with `SCRATCH` and `TLA` set as above. Expected: one `end` row for each size.
+After a change of `LineOfWorkItem.tla`, write the answers again, from this folder, with `SCRATCH` and `TLA` set as above. Expected: one `end` row for each size.
 
 ```sh
 write_answers() {
   mkdir -p "$1"
   for SIZE in three_main_labels two_clients_on_three_lines client_and_email_on_three_lines every_restriction_on_two_lines; do
-    timeout 600 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/DetailedFloorAnswers -config DetailedFloorAnswers_$SIZE.cfg DetailedFloorAnswers.tla \
+    timeout 600 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/AnswersOfLineOfWorkItem -config AnswersOfLineOfWorkItem_$SIZE.cfg AnswersOfLineOfWorkItem.tla \
       | sed -n -e 's/\r$//' -e 's/^"\(.*\)"$/\1/p' > "$1/$SIZE.txt"
     tail -n 1 "$1/$SIZE.txt"
   done
@@ -100,4 +104,4 @@ The columns of a row are separated by ` | `, the parts of a column by ` ; `, and
 - `configuration | lines | priority | verdict | main labels chosen | lines holding`. A line is its key, its main label, and the client and the origin it is restricted to. The verdict is `accepted`, or `refused` and the checks that refuse. The last two columns, only of an accepted configuration, give each answer followed by the numbers of the work items it is for: `ok` and the main label or the line key, or `err` and the reason.
 - `end | number of configurations`
 
-The model gives the client of a work item, where the code computes it (`client_of`): the test puts the work item in a project of that client. The model has two of the checks of `validate_floor_configuration`, the clash of lines and the priority; the others are not compared.
+The model gives the client of a work item, where the code computes it (`client_of`): the test puts the work item in a project of that client. The answers are about two of the checks of `validate_floor_configuration`, the clash of lines and the priority; the others are not compared.

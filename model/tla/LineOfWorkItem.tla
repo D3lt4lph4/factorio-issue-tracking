@@ -1,6 +1,6 @@
 ---------------------------- MODULE LineOfWorkItem ----------------------------
-(* The rules that give a work item its line, written once for the two models   *)
-(* that use them: DetailedFloor.tla, where they are checked, and BackEnd.tla.  *)
+(* The rules that give a work item its line, for BackEnd.tla, and for          *)
+(* AnswersOfLineOfWorkItem.tla, which writes their answers for the Rust tests. *)
 (* They look at a line only through its key, its main label and its            *)
 (* restriction, whatever else the line has. A work item comes with its client. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
@@ -63,20 +63,11 @@ ClashOfLines(line, otherLine) ==
           /\ otherLine.only # Unrestricted
           /\ CanTakeTheSameWorkItem(line.only, otherLine.only)
 
-\* The code compares every pair of lines.
-\* @checking
-EveryPair == "every pair"
-
-\* The fault the code once had, kept to show that the check finds it.
-\* @checking
-NeighboursOnly == "neighbours only"
-
 \* No two lines with the same main label could take the same work item; every pair of lines is compared.
 \* @code backend/crates/config/src/validate_main_labels.rs::validate_main_labels
-ValidateMainLabels(lines, linesCompared) ==
+ValidateMainLabels(lines) ==
     \A laterIndex \in DOMAIN lines : \A earlierIndex \in 1..(laterIndex - 1) :
-        (linesCompared = EveryPair \/ earlierIndex = laterIndex - 1)
-            => ~ClashOfLines(lines[earlierIndex], lines[laterIndex])
+        ~ClashOfLines(lines[earlierIndex], lines[laterIndex])
 
 \* The priority lists main labels of lines, each once; it may leave some out.
 \* @code backend/crates/config/src/validate_main_label_priority.rs::validate_main_label_priority
@@ -117,31 +108,35 @@ ChosenMainLabel(configuration, workItem) ==
                       noLineReason |-> [kind |-> "main_labels_without_priority",
                                         mainLabels |-> carriedMainLabels]]
 
-\* The line of the chosen main label whose restriction takes the work item, else the one without a restriction, or why no line holds it.
-\* @code backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item
+\* Of the lines with this main label, the one whose restriction takes the work item, else the one without a restriction, or why none of them holds it.
 \* @code backend/crates/flow/src/line_holding_work_item.rs::line_of_main_label_taking
-\* @code backend/crates/flow/src/no_line_reason.rs::NoLineReason
-LineHoldingWorkItem(configuration, workItem) ==
+LineOfMainLabelTaking(configuration, mainLabel, workItem) ==
     LET lines == configuration.lines
-        chosen == ChosenMainLabel(configuration, workItem)
         restrictedLinesTakingIt == {lineIndex \in DOMAIN lines :
-            /\ lines[lineIndex].mainLabel = chosen.mainLabel
+            /\ lines[lineIndex].mainLabel = mainLabel
             /\ lines[lineIndex].only # Unrestricted
             /\ RestrictionTakes(lines[lineIndex].only, workItem)}
         unrestrictedLines == {lineIndex \in DOMAIN lines :
-            /\ lines[lineIndex].mainLabel = chosen.mainLabel
+            /\ lines[lineIndex].mainLabel = mainLabel
             /\ lines[lineIndex].only = Unrestricted}
         first(lineIndexes) == CHOOSE lineIndex \in lineIndexes :
             \A otherIndex \in lineIndexes : lineIndex <= otherIndex
-    IN  CASE chosen.outcome = "err" -> chosen
-          [] chosen.outcome = "ok" /\ restrictedLinesTakingIt # {} ->
+    IN  CASE restrictedLinesTakingIt # {} ->
                 [outcome |-> "ok", lineKey |-> lines[first(restrictedLinesTakingIt)].key]
-          [] chosen.outcome = "ok" /\ restrictedLinesTakingIt = {} /\ unrestrictedLines # {} ->
+          [] restrictedLinesTakingIt = {} /\ unrestrictedLines # {} ->
                 [outcome |-> "ok", lineKey |-> lines[first(unrestrictedLines)].key]
           [] OTHER ->
                 [outcome |-> "err",
-                 noLineReason |-> [kind |-> "not_taken_by_lines_of_main_label",
-                                   mainLabel |-> chosen.mainLabel]]
+                 noLineReason |-> [kind |-> "not_taken_by_lines_of_main_label", mainLabel |-> mainLabel]]
+
+\* The line of the chosen main label whose restriction takes the work item, else the one without a restriction, or why no line holds it.
+\* @code backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item
+\* @code backend/crates/flow/src/no_line_reason.rs::NoLineReason
+LineHoldingWorkItem(configuration, workItem) ==
+    LET chosen == ChosenMainLabel(configuration, workItem)
+    IN  IF chosen.outcome = "err"
+        THEN chosen
+        ELSE LineOfMainLabelTaking(configuration, chosen.mainLabel, workItem)
 
 \* Why no line holds a work item; asked only of a work item that no line holds.
 \* @code backend/crates/flow/src/no_line_reason.rs::NoLineReason
@@ -178,9 +173,34 @@ LinesTakingWorkItem(configuration, workItem) ==
 IsTakenByAtMostOneLine(configuration, workItem) ==
     Cardinality(LinesTakingWorkItem(configuration, workItem)) <= 1
 
-\* The line the code picks for the work item, when it picks one, is a line that takes it.
+\* The line the code picks for the work item is a line that takes it, and it picks none only when none takes it.
 IsHeldByLineTakingIt(configuration, workItem) ==
     LET holding == LineHoldingWorkItem(configuration, workItem)
-    IN  holding.outcome = "ok" =>
-            \E line \in LinesTakingWorkItem(configuration, workItem) : line.key = holding.lineKey
+        linesTakingIt == LinesTakingWorkItem(configuration, workItem)
+    IN  IF holding.outcome = "ok"
+        THEN \E line \in linesTakingIt : line.key = holding.lineKey
+        ELSE linesTakingIt = {}
+
+--------------------------------------------------------------------------------
+(* The small lists that TLC tries: every list of a few lines and every priority *)
+
+\* The key of a line, told by its position in the list.
+\* @checking
+LineKeyAt(lineIndex) == <<"line1", "line2", "line3">>[lineIndex]
+
+\* Every list of lines with these main labels and restrictions, clashing or not; a line has here only what gives a work item its line.
+\* @checking
+ListsOfLines(mainLabels, restrictions, maximumLineCount) ==
+    UNION {
+        {[lineIndex \in 1..lineCount |->
+            [key |-> LineKeyAt(lineIndex),
+             mainLabel |-> lineChoices[lineIndex].mainLabel,
+             only |-> lineChoices[lineIndex].only]] :
+                lineChoices \in [1..lineCount -> [mainLabel : mainLabels, only : restrictions]]} :
+        lineCount \in 1..maximumLineCount}
+
+\* Every priority list of these main labels, a label twice or a label of no line included.
+\* @checking
+ListsOfMainLabels(mainLabels) ==
+    UNION {[1..labelCount -> mainLabels] : labelCount \in 0..Cardinality(mainLabels)}
 ================================================================================

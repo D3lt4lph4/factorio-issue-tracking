@@ -1,6 +1,7 @@
 --------------------------- MODULE PartsOfSyncedFloor ---------------------------
 (* What the program keeps of GitLab, and of its copying from GitLab. A moment  *)
-(* is a number of minutes and a date a number of days, both from a fixed start. *)
+(* is a number of minutes and a date a number of days, both from the first     *)
+(* minute of one Monday, in UTC.                                               *)
 EXTENDS PartsOfFloorConfiguration
 
 --------------------------------------------------------------------------------
@@ -49,6 +50,14 @@ Feature == [id : Nat, state : {"opened", "closed", None}]
 \* One work item belonging to one feature.
 \* @code backend/crates/domain/src/feature_membership.rs::FeatureMembership
 FeatureMembership == [workItemId : Nat, featureId : Nat]
+
+\* A work item together with everything a sync run reads about it, saved as one.
+\* @code backend/crates/domain/src/synced_work_item.rs::SyncedWorkItem
+SyncedWorkItem ==
+    [workItem : WorkItem,
+     labelChanges : SUBSET LabelChange,
+     mergeRequests : SUBSET MergeRequest,
+     features : SUBSET Feature]
 
 \* Everything copied from GitLab.
 \* @code backend/crates/domain/src/synced_floor.rs::SyncedFloor

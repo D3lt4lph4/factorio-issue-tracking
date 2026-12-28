@@ -3,7 +3,8 @@
 # `flow/tests/invariants` or `api/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a
 # small size, any other on examples.
 # The code of a state function with a `tla` operator is compared with it, case by case, by the tests of
-# `backend/crates/flow/src/test_model_answers.rs`.
+# `backend/crates/flow/src/test_model_answers.rs`; of the faults of the configuration, only the clashing lines and
+# the priority.
 format = 1
 
 [[model]]
@@ -150,7 +151,7 @@ name = "faults of the configuration"
 sentence = "Everything wrong in a configuration, each fault with its place, or none when it may be in force."
 reads = ["floor configuration"]
 code = ["backend/crates/config/src/validate_floor_configuration.rs::validate_floor_configuration"]
-tla = "model/tla/DetailedFloor.tla::ValidFloorConfigurations"
+tla = "model/tla/BackEnd.tla::FaultsOfFloorConfiguration"
 
 [[state_function]]
 model = "back end"
@@ -524,7 +525,7 @@ kept_by = [
   "fill with sample work items",
 ]
 stated_by = ["backend/crates/flow/tests/invariants/at_most_one_line.rs::a_work_item_is_held_by_at_most_one_line"]
-tla = "model/tla/DetailedFloor.tla::AtMostOneLine"
+tla = "model/tla/BackEnd.tla::AtMostOneLine"
 
 [[invariant]]
 model = "back end"
@@ -539,7 +540,7 @@ kept_by = [
   "fill with sample work items",
 ]
 stated_by = ["backend/crates/flow/tests/invariants/held_by_the_line_that_takes_it.rs::a_work_item_is_held_by_the_line_that_takes_it"]
-tla = "model/tla/DetailedFloor.tla::HoldingLineTakesWorkItem"
+tla = "model/tla/BackEnd.tla::HoldingLineTakesWorkItem"
 
 [[invariant]]
 model = "back end"
@@ -554,7 +555,7 @@ kept_by = [
   "fill with sample work items",
 ]
 stated_by = ["backend/crates/flow/tests/invariants/exactly_one_place.rs::an_open_work_item_is_in_exactly_one_place"]
-tla = "model/tla/DetailedFloor.tla::ExactlyOnePlace"
+tla = "model/tla/BackEnd.tla::ExactlyOnePlace"
 
 [[invariant]]
 model = "back end"

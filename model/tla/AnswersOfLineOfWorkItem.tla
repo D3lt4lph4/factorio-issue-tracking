@@ -1,11 +1,41 @@
-------------------------- MODULE DetailedFloorAnswers -------------------------
-(* Writes out what DetailedFloor.tla answers for every small floor             *)
-(* configuration and every small work item, one row of text per configuration, *)
-(* so that a Rust test can ask the code the same questions.                    *)
-(* It decides nothing itself: every answer comes from an operator of           *)
-(* DetailedFloor.tla or LineOfWorkItem.tla. The rows are described in          *)
-(* README.md.                                                                  *)
-EXTENDS DetailedFloor
+------------------------ MODULE AnswersOfLineOfWorkItem ------------------------
+(* Writes out the line that the rules of LineOfWorkItem.tla give to every      *)
+(* small work item on every small list of lines, one row of text per list and  *)
+(* priority, so that a Rust test can ask the code the same questions. BackEnd  *)
+(* answers with the same rules. Nothing is decided here: every answer comes    *)
+(* from an operator of LineOfWorkItem.tla. The rows are described in README.md. *)
+EXTENDS LineOfWorkItem
+
+CONSTANTS
+    MainLabels,             \* The labels a line can have as main label.
+    EmailRestrictions,      \* What a line can ask of e-mail origin: {"true", "false"}, or {} to leave origin out.
+    MaximumLineCount        \* A list has at most this many lines.
+
+ASSUME EmailRestrictions \in {{}, {"true", "false"}}
+
+--------------------------------------------------------------------------------
+(* What is asked about *)
+
+\* The restrictions a line is given.
+\* @checking
+WrittenRestrictions == {only \in LineOnly : only.byEmail \in EmailRestrictions \cup {None}}
+
+\* @checking
+WrittenLines == ListsOfLines(MainLabels, WrittenRestrictions, MaximumLineCount)
+
+\* @checking
+WrittenMainLabelPriorities == ListsOfMainLabels(MainLabels)
+
+\* Every work item, with only what decides its line, and its client given.
+\* @checking
+PossibleWorkItems ==
+    [labels : SUBSET MainLabels,
+     client : ClientKeys \cup {None},
+     createdByEmail : {"false"} \cup EmailRestrictions,
+     state : WorkItemStates]
+
+--------------------------------------------------------------------------------
+(* The writing of lists *)
 
 \* The texts one after the other, with the separator between two of them.
 \* @checking
@@ -30,7 +60,7 @@ Row(columns) == Joined(columns, " | ")
 --------------------------------------------------------------------------------
 (* The work items asked about, each known by its number in this list *)
 
-\* Every work item of the model, in one list.
+\* Every work item asked about, in one list.
 \* @checking
 NumberedWorkItems == TLCEval(Listed(PossibleWorkItems))
 
@@ -58,7 +88,7 @@ LinesText(lines) == Joined([lineIndex \in DOMAIN lines |-> LineText(lines[lineIn
 \* Whether the configuration passes the checks, or each of the two checks that refuses it.
 \* @checking
 VerdictText(configuration) ==
-    LET linesPass == ValidateMainLabels(configuration.lines, LinesCompared)
+    LET linesPass == ValidateMainLabels(configuration.lines)
         priorityPasses == ValidateMainLabelPriority(configuration.mainLabelPriority, configuration.lines)
     IN  CASE linesPass /\ priorityPasses -> "accepted"
           [] ~linesPass /\ priorityPasses -> "refused clashing_lines"
@@ -130,14 +160,4 @@ ASSUME
         PrintT(ConfigurationRow([lines |-> lines, mainLabelPriority |-> mainLabelPriority]))
 
 ASSUME PrintT(Row(<<"end", ToString(WrittenConfigurationCount)>>))
-
-\* TLC wants a behaviour even when the assumptions above are all there is to compute: one state, in which nothing is kept.
-\* @checking
-NothingKept ==
-    /\ floorConfiguration = None
-    /\ workItems = None
-
-\* Nothing ever changes.
-\* @checking
-NothingChanges == UNCHANGED vars
 ================================================================================

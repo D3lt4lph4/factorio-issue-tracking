@@ -1,5 +1,6 @@
-//! Whether the code gives the answers of the TLA+ model: each file of `model/tla/answers/` holds what
-//! `model/tla/DetailedFloor.tla` answers for every case of a small size, and the code is asked the same questions.
+//! Whether the code gives the answers of the TLA+ model: each file of `model/tla/answers/` holds what the rules of
+//! `model/tla/LineOfWorkItem.tla`, those `BackEnd.tla` uses, answer for every case of a small size, and the code is
+//! asked the same questions.
 //! It must not contain an answer of its own: a difference is a fault of the code or of the model, to be judged by a person.
 
 mod answered_floor_configuration;
