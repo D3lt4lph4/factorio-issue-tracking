@@ -15,7 +15,7 @@ NameOfPatch(workItem) ==
 \* @code backend/crates/flow/src/ore_patches.rs::ore_patches
 \* @code backend/crates/flow/src/ore_patches/ore_work_item.rs::ore_work_item
 OrePatches ==
-    LET ore == {workItem \in syncedFloor.workItems : IsOre(floorConfiguration, WorkItemWithClient(workItem))}
+    LET ore == {workItem \in WorkItems : IsOre(floorConfiguration, WorkItemWithClient(workItem))}
         oreWorkItem(workItem) ==
             [workItem |-> workItem,
              noLineReason |-> NoLineReason(floorConfiguration, WorkItemWithClient(workItem))]

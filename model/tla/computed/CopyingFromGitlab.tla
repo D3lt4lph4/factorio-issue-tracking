@@ -35,31 +35,50 @@ RunningSyncRuns == {syncRun \in syncRuns : syncRun.state = "running"}
 \* @checking
 HaveDifferentIds(things) == \A thing, otherThing \in things : thing.id = otherThing.id => thing = otherThing
 
-\* Every work item and feature that the copy names is in the copy.
+\* No work item is in two of these synced work items, and no merge request is in two of them nor twice in one.
 \* @checking
-PointsOnlyWithinItself(someFloor) ==
-    LET workItemIds == {workItem.id : workItem \in someFloor.workItems}
-        featureIds == {feature.id : feature \in someFloor.features}
-    IN  /\ \A labelChange \in someFloor.labelChanges : labelChange.workItemId \in workItemIds
-        /\ \A mergeRequest \in someFloor.mergeRequests : mergeRequest.workItemId \in workItemIds \cup {None}
-        /\ \A featureMembership \in someFloor.featureMemberships :
-            featureMembership.workItemId \in workItemIds /\ featureMembership.featureId \in featureIds
+HoldEachThingOnce(someSyncedWorkItems) ==
+    \A syncedWorkItem, otherSyncedWorkItem \in someSyncedWorkItems :
+        /\ syncedWorkItem.workItem.id = otherSyncedWorkItem.workItem.id => syncedWorkItem = otherSyncedWorkItem
+        /\ \A mergeRequest \in syncedWorkItem.mergeRequests, otherMergeRequest \in otherSyncedWorkItem.mergeRequests :
+            mergeRequest.id = otherMergeRequest.id =>
+                syncedWorkItem = otherSyncedWorkItem /\ mergeRequest = otherMergeRequest
 
-\* The merge requests kept once these are saved: one known already is replaced.
+\* A synced work item without the merge requests that were read, for whichever work item.
+\* @checking
+WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) ==
+    [syncedWorkItem EXCEPT !.mergeRequests = {mergeRequest \in @ :
+        \A readMergeRequest \in readingOfWorkItem.mergeRequests : readMergeRequest.id # mergeRequest.id}]
+
+\* The synced work item kept once what was read about it is saved: the work item and its feature memberships are replaced, its new label changes are added, and its merge requests are added or replaced.
+\* @code backend/crates/store/src/synced_work_item.rs::save
+\* @code backend/crates/store/src/feature_membership.rs::replace_for_work_item
+\* @code backend/crates/store/src/label_change.rs::insert_missing
 \* @code backend/crates/store/src/merge_request.rs::upsert
-MergeRequestsOnceSaved(readMergeRequests) ==
-    {mergeRequest \in syncedFloor.mergeRequests :
-        \A readMergeRequest \in readMergeRequests : readMergeRequest.id # mergeRequest.id}
-    \cup readMergeRequests
+SyncedWorkItemOnceSaved(readingOfWorkItem) ==
+    LET known == {WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) : syncedWorkItem \in
+            {anySyncedWorkItem \in syncedWorkItems : anySyncedWorkItem.workItem.id = readingOfWorkItem.workItem.id}}
+    IN  [workItem |-> readingOfWorkItem.workItem,
+         labelChanges |->
+            UNION {syncedWorkItem.labelChanges : syncedWorkItem \in known} \cup readingOfWorkItem.labelChanges,
+         mergeRequests |->
+            UNION {syncedWorkItem.mergeRequests : syncedWorkItem \in known} \cup readingOfWorkItem.mergeRequests,
+         featureMemberships |-> {[featureId |-> feature.id] : feature \in readingOfWorkItem.features}]
+
+\* The other synced work items once what was read about one is saved: a merge request belongs to the work item it was last read with, so it leaves the one that held it.
+\* @code backend/crates/store/src/merge_request.rs::upsert
+OtherSyncedWorkItemsOnceSaved(readingOfWorkItem) ==
+    {WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) : syncedWorkItem \in
+        {anySyncedWorkItem \in syncedWorkItems : anySyncedWorkItem.workItem.id # readingOfWorkItem.workItem.id}}
 
 \* The features kept once these are saved: one read without a state keeps the state it had.
 \* @code backend/crates/store/src/feature.rs::upsert
 FeaturesOnceSaved(readFeatures) ==
-    LET known(readFeature) == {feature \in syncedFloor.features : feature.id = readFeature.id}
+    LET known(readFeature) == {feature \in features : feature.id = readFeature.id}
         savedFeature(readFeature) ==
             IF readFeature.state = None /\ known(readFeature) # {}
             THEN CHOOSE feature \in known(readFeature) : TRUE
             ELSE readFeature
-    IN  {feature \in syncedFloor.features : \A readFeature \in readFeatures : readFeature.id # feature.id}
+    IN  {feature \in features : \A readFeature \in readFeatures : readFeature.id # feature.id}
         \cup {savedFeature(readFeature) : readFeature \in readFeatures}
 ================================================================================

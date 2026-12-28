@@ -20,9 +20,9 @@ LineFloor(line, now) ==
     IN  [key |-> line.key,
          stationFloors |-> [step \in DOMAIN line.steps |-> stationFloor([lineKey |-> line.key, step |-> step])],
          exitCounts |-> [exit \in DOMAIN line.exits |-> Cardinality(
-            idsAt(syncedFloor.workItems, [kind |-> "in_exit", lineKey |-> line.key, exit |-> exit]))],
+            idsAt(WorkItems, [kind |-> "in_exit", lineKey |-> line.key, exit |-> exit]))],
          releasedWorkItemCount |->
-            Cardinality({workItem \in syncedFloor.workItems : LineThatReleasedWorkItem(workItem) = line.key}),
+            Cardinality({workItem \in WorkItems : LineThatReleasedWorkItem(workItem) = line.key}),
          rockets |-> RocketsOfLine(line, now),
          spilledWorkItemIds |-> idsAt(OpenWorkItems, [kind |-> "spilled", lineKey |-> line.key]),
          parkedWorkItemIds |-> [parkedTank \in DOMAIN line.parkedTanks |->
@@ -38,7 +38,7 @@ FloorSnapshot(now) ==
     IN  [lineFloors |-> [position \in DOMAIN lines |-> LineFloor(lines[position], now)],
          featureProgresses |-> ProgressOfFeatures(now),
          releasedWorkItemCount |->
-            Cardinality({workItem \in syncedFloor.workItems : LineThatReleasedWorkItem(workItem) # None}),
+            Cardinality({workItem \in WorkItems : LineThatReleasedWorkItem(workItem) # None}),
          openWorkItemCount |-> Cardinality(OpenWorkItems),
          parkedWorkItemCount |-> countOpenIn({"parked"}),
          offFloorWorkItemCount |-> countOpenIn({"spilled", "on_no_line"}),

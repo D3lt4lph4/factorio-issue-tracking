@@ -1,6 +1,6 @@
 ---------------------------- MODULE PlaceOfWorkItem ----------------------------
 (* Where a work item is.                                                       *)
-EXTENDS Variables, LineOfWorkItem, TLC
+EXTENDS SyncedFloor, LineOfWorkItem, TLC
 
 \* The path of a group or project contains the other path, on whole names; a path does not contain itself.
 \* @code backend/crates/flow/src/path_below.rs::path_below
@@ -31,7 +31,7 @@ LineWithKey(lineKey) == CHOOSE line \in Members(floorConfiguration.lines) : line
 \* When a work item came where a label places it: the last time the label was added, else its creation.
 \* @code backend/crates/flow/src/label_added_at.rs::label_added_at
 LabelAddedAt(workItem, label) ==
-    LET additions == {labelChange \in syncedFloor.labelChanges :
+    LET additions == {labelChange \in LabelChanges :
             labelChange.workItemId = workItem.id /\ labelChange.action = "added" /\ labelChange.label = label}
         moments == {labelChange.changedAt : labelChange \in additions}
     IN  IF moments = {}
@@ -65,13 +65,13 @@ PositionOfWorkItem(workItem) ==
 
 \* The work items that are not closed.
 \* @code backend/crates/flow/src/positioned_work_item.rs::open_work_item_position
-OpenWorkItems == {workItem \in syncedFloor.workItems : IsOpen(workItem)}
+OpenWorkItems == {workItem \in WorkItems : IsOpen(workItem)}
 
 \* The line a work item was on when it was closed, told by its labels or, when they were removed, by its label changes. The label changes are looked at when it carries no main label any more: the one it received last counts. It is none when the work item never was at a step of that line, or left it through an exit.
 \* @code backend/crates/flow/src/line_that_held_closed_work_item.rs::line_that_held_closed_work_item
 LineAClosedWorkItemWasOn(workItem) ==
     LET lines == Members(floorConfiguration.lines)
-        additions == {labelChange \in syncedFloor.labelChanges :
+        additions == {labelChange \in LabelChanges :
             labelChange.workItemId = workItem.id /\ labelChange.action = "added"}
         additionsOfMainLabels == {addition \in additions : \E line \in lines : line.mainLabel = addition.label}
         lastAddition == CHOOSE addition \in additionsOfMainLabels :

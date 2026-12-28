@@ -17,7 +17,19 @@ The files use one another in this direction only, `computed/` also within itself
 runs  ->  BackEnd  ->  actions, invariants  ->  computed  ->  state
 ```
 
-`computed/DeclaredRulesOnTexts.tla` holds two rules that are not written in TLA+: the rewriting of a configuration of an earlier version, and the finding of a pattern in a text.
+A variable is one aggregate, or a collection of aggregates of one kind. An aggregate is what is loaded and saved as one, and each action replaces whole aggregates:
+
+| Variable | Its aggregate |
+|---|---|
+| `floorConfiguration` | the one `FloorConfiguration` in force, or none |
+| `syncedWorkItems` | a `SyncedWorkItem`: a work item with its label changes, its merge requests and its feature memberships |
+| `features` | a `Feature` |
+| `lastReadingsOfGitlab` | a `LastReadingOfGitlab` |
+| `syncRuns` | a `SyncRun` |
+
+Saving a work item read from GitLab replaces several aggregates in one transaction: its `SyncedWorkItem`, the features it names, and any other `SyncedWorkItem` that held one of its merge requests. `computed/SyncedFloor.tla` gives everything copied from GitLab as flat lists, which the rules of the floor read.
+
+`computed/DeclaredRulesOnTexts.tla` holds the one rule that is not written in TLA+, the finding of a pattern in a text.
 
 # The runs of TLC
 
@@ -51,10 +63,10 @@ done
 
 | Run | Its small world | Invariants | Distinct states | Duration on 8 cores |
 |---|---|---|---|---|
-| `every_fault` | 10,131 configurations, 336 of them sound: factories, feeds, labels within a line, names of things, main labels and priority, each with its faults | the shape, and those of the configuration | 338 | about 30 s |
+| `every_fault` | 10,129 configurations, 334 of them sound: factories, feeds, labels within a line, names of things, main labels and priority, each with its faults | the shape, and those of the configuration | 335 | about 30 s |
 | `every_restriction` | 43,218 configurations of one to three lines with two main labels, every restriction and every priority, 14,574 of them sound; one work item with every value of what decides its line | the shape, and those of the floor | 728,701 | about 1 min 15 s |
 | `every_place` | 4 configurations of two lines, the first with two steps, a storage, a parked tank and an exit; three work items | the shape, those of the floor, and that everything computed has a value | 10,709 | about 35 s |
-| `every_action` | 7 configurations, two work items read again and again, a made-up floor, two sync runs, in any order | all | 201,011 | about 1 min |
+| `every_action` | 5 configurations, two work items read again and again, a made-up floor, two sync runs, in any order | all | 80,405 | about 40 s |
 
 About 20 seconds of each run go to building the worlds, those of the other runs too.
 
@@ -64,9 +76,9 @@ The check finds the fault the code once had, a save that compares a line only wi
 $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/BackEnd_neighbours_only -config runs/BackEnd_neighbours_only.cfg runs/SmallWorld.tla | grep -E "violated|^Finished in"
 ```
 
-What a run puts in the place of the model, told in `runs/SmallWorld.tla`: a few numbers, texts and labels for all of them; a few configurations and readings of GitLab for all of them; for the two rules of `DeclaredRulesOnTexts.tla`, a stand-in. Every other line of the model is run as it is written.
+What a run puts in the place of the model, told in `runs/SmallWorld.tla`: a few numbers, texts and labels for all of them; a few configurations and readings of GitLab for all of them; for the rule of `DeclaredRulesOnTexts.tla`, a stand-in. Every other line of the model is run as it is written.
 
-What no run tries: more than three lines, two factories, two clients, three work items or two sync runs; two steps in more than one line; more than one group and one project; two lines with the same key; a pattern that is more than a whole text; a real rewriting of an earlier configuration.
+What no run tries: more than three lines, two factories, two clients, three work items or two sync runs; two steps in more than one line; more than one group and one project; two lines with the same key; a pattern that is more than a whole text.
 
 # The code gives the answers of the model
 

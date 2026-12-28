@@ -11,9 +11,13 @@ VARIABLES
     \* @code backend/crates/api/src/configuration_in_force.rs::ConfigurationInForce
     \* @code backend/crates/store/src/floor_configuration.rs::SavedFloorConfiguration
     floorConfiguration,
-    \* The work items copied from GitLab, with their label changes, their merge requests, the features and which work items belong to them.
-    \* @code backend/crates/domain/src/synced_floor.rs::SyncedFloor
-    syncedFloor,
+    \* The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships.
+    \* @code backend/crates/store/src/synced_work_item.rs::save
+    syncedWorkItems,
+    \* The features copied from GitLab. They are kept apart from the work items, since one feature has many and stays when none names it any more.
+    \* @code backend/crates/store/src/feature.rs::upsert
+    \* @code backend/crates/store/src/feature.rs::all
+    features,
     \* For each group and project that was read, the start of the last sync run that read it to the end.
     \* @code backend/crates/store/src/gitlab_scope_part.rs::last_read_at
     lastReadingsOfGitlab,
@@ -21,7 +25,7 @@ VARIABLES
     \* @code backend/crates/domain/src/sync_run.rs::SyncRun
     syncRuns
 
-vars == <<floorConfiguration, syncedFloor, lastReadingsOfGitlab, syncRuns>>
+vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, syncRuns>>
 
 --------------------------------------------------------------------------------
 (* What is taken for granted about the outside *)

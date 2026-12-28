@@ -6,9 +6,9 @@ EXTENDS PlaceOfWorkItem, WorkingTime
 \* @code backend/crates/flow/src/line_floor/silo.rs::silo
 RocketsOfLine(line, now) ==
     LET today == now \div MinutesPerDay
-        closedOnLine == {workItem \in syncedFloor.workItems :
+        closedOnLine == {workItem \in WorkItems :
             ~IsOpen(workItem) /\ LineAClosedWorkItemWasOn(workItem) = line.key}
-        iterations == {workItem.iteration : workItem \in syncedFloor.workItems} \ {None}
+        iterations == {workItem.iteration : workItem \in WorkItems} \ {None}
         startedIterations == {iteration \in iterations :
             /\ iteration.startDate # None
             /\ iteration.dueDate # None

@@ -7,7 +7,7 @@ EXTENDS ChecksOfConfiguration, OrePatches
 \* @test backend/crates/flow/tests/invariants/at_most_one_line.rs::a_work_item_is_held_by_at_most_one_line
 AtMostOneLine ==
     FloorConfigurationIsSound =>
-        \A workItem \in syncedFloor.workItems :
+        \A workItem \in WorkItems :
             IsTakenByAtMostOneLine(floorConfiguration, WorkItemWithClient(workItem))
 
 \* The line shown to hold a work item is the one that takes it by its main label and restriction, and none is shown when none takes it. A work item that a line takes is never left without one.
@@ -15,7 +15,7 @@ AtMostOneLine ==
 \* @test backend/crates/flow/tests/invariants/held_by_the_line_that_takes_it.rs::a_work_item_is_held_by_the_line_that_takes_it
 HoldingLineTakesWorkItem ==
     FloorConfigurationIsSound =>
-        \A workItem \in syncedFloor.workItems :
+        \A workItem \in WorkItems :
             IsHeldByLineTakingIt(floorConfiguration, WorkItemWithClient(workItem))
 
 \* When the ore is shown, an open work item is seen in exactly one place: at a place of its line, spilled beside it, or in the ore.

@@ -17,7 +17,7 @@ WarningsOfWorkItem(workItem) ==
         line == LineWithKey(position.lineKey)
         requires == line.steps[position.step].requires
         stepsCarried == {stepPosition \in DOMAIN line.steps : line.steps[stepPosition].label \in workItem.labels}
-        mergeRequests == {mergeRequest \in syncedFloor.mergeRequests :
+        mergeRequests == {mergeRequest \in MergeRequests :
             mergeRequest.workItemId = workItem.id /\ mergeRequest.state # "closed"}
         warningWhen(isWrong, kind) == IF isWrong THEN {[kind |-> kind]} ELSE {}
     IN  warningWhen(Cardinality(stepsCarried) > 1, "several_steps")

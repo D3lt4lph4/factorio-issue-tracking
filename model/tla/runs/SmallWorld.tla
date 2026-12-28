@@ -23,14 +23,6 @@ TriedLabels ==
 \* @checking
 TriedPatternIsFoundIn(pattern, text) == pattern = text
 
-\* In a run, two ways to find features mark a configuration of an earlier version: one is rewritten into a sound configuration, the other into one with a fault.
-\* @checking
-TriedConversion(configuration) ==
-    CASE configuration.featureSource = "parent" -> [configuration EXCEPT !.featureSource = "epic"]
-      [] configuration.featureSource = "label_prefix" ->
-            [configuration EXCEPT !.featureSource = "epic", !.oreFactoryName = "Nowhere"]
-      [] OTHER -> configuration
-
 --------------------------------------------------------------------------------
 (* The small world: the parts from which its configurations are made *)
 
@@ -199,14 +191,9 @@ ConfigurationsOfMainLabels ==
         mainLabelPriority \in ListsOfMainLabels({"cat::dev", "cat::support"})}
 
 \* @checking
-ConfigurationsOfEarlierVersion ==
-    {[PlainConfiguration EXCEPT !.featureSource = featureSource] : featureSource \in {"parent", "label_prefix"}}
-
-\* @checking
 ConfigurationsOfEveryFault ==
     ConfigurationsOfFactories \cup ConfigurationsOfFeeds \cup ConfigurationsOfLabelsInLine
         \cup ConfigurationsOfLineAlone \cup ConfigurationsOfNames \cup ConfigurationsOfMainLabels
-        \cup ConfigurationsOfEarlierVersion
 
 --------------------------------------------------------------------------------
 (* The small world: every place where a work item can be *)
@@ -230,8 +217,8 @@ ConfigurationsOfEveryPlace ==
 
 \* The label is put on the work item at the start of a day.
 \* @checking
-AddedOnDay(workItemId, label, day) ==
-    [workItemId |-> workItemId, label |-> label, action |-> "added", changedAt |-> day * MinutesPerDay]
+AddedOnDay(label, day) ==
+    [label |-> label, action |-> "added", changedAt |-> day * MinutesPerDay]
 
 \* A first work item with any labels of the first line, open or closed, with three histories; a second one with a few labels, to share its places; and a third one, always at the first step, that the second step can block.
 \* @checking
@@ -243,15 +230,15 @@ WorkItemsOfEveryPlace ==
                   {"cat::dev", "place::storage", "priority::2"}}
         histories ==
             {{},
-             {AddedOnDay(1, "cat::dev", 1), AddedOnDay(1, "step::work", 1), AddedOnDay(1, "step::review", 2)},
-             {AddedOnDay(1, "cat::dev", 1), AddedOnDay(1, "cat::support", 2), AddedOnDay(1, "step::work", 3),
-              AddedOnDay(1, "step::review", 2)}}
+             {AddedOnDay("cat::dev", 1), AddedOnDay("step::work", 1), AddedOnDay("step::review", 2)},
+             {AddedOnDay("cat::dev", 1), AddedOnDay("cat::support", 2), AddedOnDay("step::work", 3),
+              AddedOnDay("step::review", 2)}}
         firstWorkItem(labels, state) ==
             [TriedWorkItem(1) EXCEPT !.labels = labels, !.state = state, !.projectPath = <<"haropa", "product">>,
              !.closedAt = IF state = "closed" THEN 3 * MinutesPerDay ELSE None,
              !.iteration = [startDate |-> 0, dueDate |-> 4]]
         secondWorkItem(labels) == [TriedWorkItem(2) EXCEPT !.labels = labels, !.dueDate = 5]
-        mergeRequest == [id |-> 1, workItemId |-> 1, repository |-> "product", state |-> "opened", reviewers |-> {}]
+        mergeRequest == [id |-> 1, repository |-> "product", state |-> "opened", reviewers |-> {}]
         feature == [id |-> 1, state |-> "opened"]
     IN  {[workItem |-> firstWorkItem(labels, state), labelChanges |-> labelChanges,
           mergeRequests |-> {mergeRequest}, features |-> {feature}] :
@@ -264,7 +251,7 @@ WorkItemsOfEveryPlace ==
 --------------------------------------------------------------------------------
 (* The small world: every way the state changes, in any order *)
 
-\* Two sound configurations, two of an earlier version, and three that a save must refuse.
+\* Two sound configurations, and three that a save must refuse.
 \* @checking
 ConfigurationsOfEveryAction ==
     {PlainConfiguration,
@@ -272,49 +259,44 @@ ConfigurationsOfEveryAction ==
      [PlainConfiguration EXCEPT !.lines = <<TriedLine(1), TriedLine(1)>>],
      [PlainConfiguration EXCEPT !.factories = <<>>],
      [PlainConfiguration EXCEPT !.lines[1].feeds = "line1"]}
-    \cup ConfigurationsOfEarlierVersion
 
 \* Two work items that are read more than once, each time with other values, and share a feature and a merge request.
 \* @checking
 WorkItemsOfEveryAction ==
-    LET mergeRequest(workItemId, state) ==
-            [id |-> 1, workItemId |-> workItemId, repository |-> "product", state |-> state, reviewers |-> {}]
+    LET mergeRequest(state) ==
+            [id |-> 1, repository |-> "product", state |-> state, reviewers |-> {}]
         feature(featureId, state) == [id |-> featureId, state |-> state]
         labelled(workItemId, labels) == [TriedWorkItem(workItemId) EXCEPT !.labels = labels]
     IN  {[workItem |-> labelled(1, {"cat::dev", "step::work"}),
-          labelChanges |-> {AddedOnDay(1, "step::work", 1)},
-          mergeRequests |-> {mergeRequest(1, "opened")},
+          labelChanges |-> {AddedOnDay("step::work", 1)},
+          mergeRequests |-> {mergeRequest("opened")},
           features |-> {feature(1, "opened")}],
          [workItem |-> [labelled(1, {"cat::support"}) EXCEPT !.state = "closed", !.closedAt = MinutesPerDay],
-          labelChanges |-> {[AddedOnDay(1, "step::work", 2) EXCEPT !.action = "removed"]},
+          labelChanges |-> {[AddedOnDay("step::work", 2) EXCEPT !.action = "removed"]},
           mergeRequests |-> {},
           features |-> {feature(1, None)}],
          [workItem |-> labelled(2, {"cat::dev", "cat::support"}),
           labelChanges |-> {},
-          mergeRequests |-> {mergeRequest(2, "merged")},
+          mergeRequests |-> {mergeRequest("merged")},
           features |-> {feature(1, "opened"), feature(2, None)}],
          WithoutHistory(labelled(2, {})),
-         \* What GitLab never says, and the action must refuse: things of another work item, and one thing twice.
-         [WithoutHistory(labelled(2, {})) EXCEPT !.labelChanges = {AddedOnDay(1, "step::work", 1)}],
-         [WithoutHistory(labelled(2, {})) EXCEPT !.mergeRequests = {mergeRequest(1, "opened")}],
-         [WithoutHistory(labelled(2, {})) EXCEPT !.mergeRequests = {mergeRequest(2, "opened"), mergeRequest(2, "merged")}],
+         \* What GitLab never says, and the action must refuse: one thing twice.
+         [WithoutHistory(labelled(2, {})) EXCEPT !.mergeRequests = {mergeRequest("opened"), mergeRequest("merged")}],
          [WithoutHistory(labelled(2, {})) EXCEPT !.features = {feature(1, "opened"), feature(1, "closed")}]}
 
-\* One floor that holds together, and four that do not and must be refused.
+\* One floor that holds together, and three that do not and must be refused: a work item twice, a merge request in two work items, and a membership in a feature that is not there.
 \* @checking
 FloorsOfEveryAction ==
-    LET floor ==
-            [workItems |-> {[TriedWorkItem(1) EXCEPT !.labels = {"cat::dev"}]},
-             labelChanges |-> {AddedOnDay(1, "cat::dev", 1)},
-             mergeRequests |-> {[id |-> 1, workItemId |-> None, repository |-> "product", state |-> "opened",
-                                 reviewers |-> {"name"}]},
-             features |-> {[id |-> 1, state |-> "opened"]},
-             featureMemberships |-> {[workItemId |-> 1, featureId |-> 1]}]
+    LET syncedWorkItem(workItemId) ==
+            [workItem |-> [TriedWorkItem(workItemId) EXCEPT !.labels = {"cat::dev"}],
+             labelChanges |-> {AddedOnDay("cat::dev", 1)},
+             mergeRequests |-> {[id |-> 1, repository |-> "product", state |-> "opened", reviewers |-> {"name"}]},
+             featureMemberships |-> {[featureId |-> 1]}]
+        floor == [syncedWorkItems |-> {syncedWorkItem(1)}, features |-> {[id |-> 1, state |-> "opened"]}]
     IN  {floor,
-         [floor EXCEPT !.workItems = @ \cup {TriedWorkItem(1)}],
-         [floor EXCEPT !.workItems = {}],
-         [floor EXCEPT !.features = {}],
-         [floor EXCEPT !.mergeRequests = {}, !.labelChanges = {AddedOnDay(2, "cat::dev", 1)}]}
+         [floor EXCEPT !.syncedWorkItems = @ \cup {[syncedWorkItem(1) EXCEPT !.mergeRequests = {}]}],
+         [floor EXCEPT !.syncedWorkItems = @ \cup {syncedWorkItem(2)}],
+         [floor EXCEPT !.features = {}]}
 
 \* @checking
 TriedFeatures == [id : {1, 2}, state : {"opened", "closed", None}]
@@ -332,17 +314,17 @@ TriedSyncRuns == [id : {1, 2}, state : {"running", "succeeded", "failed"}, start
 --------------------------------------------------------------------------------
 (* The small world: the ways the state changes that a run keeps *)
 
-\* One configuration is put in force, and rewritten when an earlier version wrote it; nothing is read.
+\* One configuration is put in force; nothing is read.
 \* @checking
-SpecOfConfigurations == Init /\ [][ImportFirstConfiguration \/ ConvertEarlierConfiguration]_vars
+SpecOfConfigurations == Init /\ [][ImportFirstConfiguration]_vars
 
 \* A work item is read that was never read before.
 \* @checking
 FirstReadingOfWorkItem ==
-    LET knownIds == {workItem.id : workItem \in syncedFloor.workItems}
-    IN  /\ knownIds # {syncedWorkItem.workItem.id : syncedWorkItem \in SyncedWorkItem}
+    LET knownIds == {workItem.id : workItem \in WorkItems}
+    IN  /\ knownIds # {readingOfWorkItem.workItem.id : readingOfWorkItem \in ReadingOfWorkItem}
         /\ SaveSyncedWorkItem
-        /\ Cardinality(syncedFloor'.workItems) > Cardinality(knownIds)
+        /\ Cardinality(syncedWorkItems') > Cardinality(knownIds)
 
 \* One configuration is put in force, one sync run starts, and it reads each work item once. Every pair of a tried configuration and tried work items is reached so, in far fewer steps than with every action. What it leaves out is a history that grows over several readings.
 \* @checking
@@ -353,5 +335,5 @@ SpecOfFirstReadings == Init /\ [][ImportFirstConfiguration \/ StartSyncRun \/ Fi
 EveryAnswerIsFound ==
     FloorConfigurationIsSound =>
         \A now \in {day * MinutesPerDay : day \in {2, 5, 8}} :
-            ToString(<<ServedFloor(now), WhatToReadFromGitlab, SyncStatus>>) # ""
+            ToString(<<SyncedFloor, ServedFloor(now), WhatToReadFromGitlab, SyncStatus>>) # ""
 ================================================================================

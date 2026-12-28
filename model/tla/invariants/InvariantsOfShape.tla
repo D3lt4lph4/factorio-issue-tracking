@@ -6,11 +6,11 @@ EXTENDS CopyingFromGitlab
 \* @invariant
 TypeOk ==
     /\ floorConfiguration \in FloorConfiguration \cup {None}
-    /\ syncedFloor \in SyncedFloor
+    /\ syncedWorkItems \subseteq SyncedWorkItem
+    /\ features \subseteq Feature
     /\ lastReadingsOfGitlab \subseteq LastReadingOfGitlab
     /\ syncRuns \subseteq SyncRun
-    /\ HaveDifferentIds(syncedFloor.workItems)
-    /\ HaveDifferentIds(syncedFloor.mergeRequests)
-    /\ HaveDifferentIds(syncedFloor.features)
+    /\ HoldEachThingOnce(syncedWorkItems)
+    /\ HaveDifferentIds(features)
     /\ HaveDifferentIds(syncRuns)
 ================================================================================
