@@ -2,10 +2,10 @@
 resolver = "3"
 members = [
     "crates/api",
+    "crates/application",
     "crates/domain",
     "crates/floor_configuration_document",
     "crates/simulator",
-    "crates/sync",
     "crates/infrastructure/*",
 ]
 
@@ -15,13 +15,13 @@ version = "0.1.0"
 publish = false
 
 [workspace.dependencies]
+factory-application = { path = "crates/application" }
 factory-domain = { path = "crates/domain" }
 factory-floor-configuration-document = { path = "crates/floor_configuration_document" }
 factory-gitlab = { path = "crates/infrastructure/gitlab" }
 factory-host = { path = "crates/infrastructure/host" }
 factory-postgres = { path = "crates/infrastructure/postgres" }
 factory-sample = { path = "crates/infrastructure/sample" }
-factory-sync = { path = "crates/sync" }
 
 axum = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["serde", "alloc", "clock"] }

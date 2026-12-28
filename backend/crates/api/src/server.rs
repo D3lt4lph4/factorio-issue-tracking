@@ -37,33 +37,38 @@ mod tests {
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use chrono::Utc;
-    use factory_postgres::floor_configuration::SavedFloorConfiguration;
+    use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+    use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
+    use factory_floor_configuration_document::json_document::written_in_document;
+    use factory_host::system_clock::SystemClock;
+    use factory_postgres::postgres_repositories::PostgresRepositories;
     use http_body_util::BodyExt;
     use serde_json::Value;
     use tower::ServiceExt;
 
     use super::*;
-    use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
     use axum::body::Bytes;
     use axum::http::Response;
     use sqlx::PgPool;
+    use std::sync::Arc;
 
     /// The router of a floor of one line, without GitLab settings. The pool never connects: no route tested here touches
     /// the database.
     fn test_router() -> Router {
-        let saved_floor_configuration: SavedFloorConfiguration = SavedFloorConfiguration {
-            // Nothing here depends on the number under which it was saved.
-            id: 1,
-            saved_at: Utc::now(),
-            document: r#"{
+        let document: &str = r#"{
                 "features": { "source": "epic" },
                 "factories": [{ "name": "Main", "zone": "A1" }],
                 "lines": { "development": {
                     "name": "Development", "factory": "Main", "main_label": "cat::dev", "ends_at": "released",
                     "steps": [{ "name": "Doing", "label": "dev::doing", "place_count": 1, "expected_days": 1 }]
                 } }
-            }"#
-            .to_string(),
+            }"#;
+        let saved_floor_configuration: SavedFloorConfiguration = SavedFloorConfiguration {
+            // Nothing here depends on the number under which it was saved.
+            id: 1,
+            saved_at: Utc::now(),
+            document: document.to_string(),
+            written_floor_configuration: written_in_document(document),
         };
         let database: PgPool = sqlx::postgres::PgPoolOptions::new()
             .connect_lazy("postgres://nobody@localhost/none")
@@ -72,8 +77,10 @@ mod tests {
             configuration_in_force: ConfigurationInForce::new(CheckedConfiguration::of(
                 saved_floor_configuration,
             )),
-            database,
-            gitlab_client: None,
+            floor_configurations: Arc::new(PostgresRepositories::new(database.clone())),
+            copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(database),
+            gitlab_reader: None,
+            clock: Arc::new(SystemClock),
         })
     }
 

@@ -1,27 +1,45 @@
 //! The file `factory.yaml`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use factory_application::ports::first_configuration_file::FirstConfigurationFile;
+use factory_application::ports::first_configuration_file_error::FirstConfigurationFileError;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_floor_configuration_document::document_error::DocumentError;
 use factory_floor_configuration_document::yaml_document::{
     parse_floor_configuration, written_in_yaml,
 };
 
-use crate::first_configuration_file_error::FirstConfigurationFileError;
+/// The file `factory.yaml` the program is given.
+pub struct FactoryYamlFile {
+    pub path: PathBuf,
+}
+
+impl FirstConfigurationFile for FactoryYamlFile {
+    fn path(&self) -> &Path {
+        &self.path
+    }
+
+    fn written_floor_configuration(
+        &self,
+    ) -> Result<WrittenFloorConfiguration, FirstConfigurationFileError> {
+        load_written_floor_configuration(&self.path)
+    }
+}
 
 /// The configuration the file at `path` writes, not checked.
 pub fn load_written_floor_configuration(
     path: &Path,
 ) -> Result<WrittenFloorConfiguration, FirstConfigurationFileError> {
-    Ok(written_in_yaml(&text_of_file(path)?)?)
+    written_in_yaml(&text_of_file(path)?).map_err(no_configuration_in_file)
 }
 
 /// Reads and validates the configuration file at `path`.
 pub fn load_floor_configuration(
     path: &Path,
 ) -> Result<FloorConfiguration, FirstConfigurationFileError> {
-    Ok(parse_floor_configuration(&text_of_file(path)?)?)
+    parse_floor_configuration(&text_of_file(path)?).map_err(no_configuration_in_file)
 }
 
 fn text_of_file(path: &Path) -> Result<String, FirstConfigurationFileError> {
@@ -33,12 +51,22 @@ fn text_of_file(path: &Path) -> Result<String, FirstConfigurationFileError> {
     })
 }
 
+fn no_configuration_in_file(document_error: DocumentError) -> FirstConfigurationFileError {
+    match document_error {
+        DocumentError::Parse(_) => {
+            FirstConfigurationFileError::NotAConfiguration(Box::new(document_error))
+        }
+        DocumentError::Faulty(faults_of_floor_configuration) => {
+            FirstConfigurationFileError::Faulty(faults_of_floor_configuration)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use factory_domain::computed::floor_plan::line_plan::Line;
     use factory_domain::computed::floor_plan::storage_plan::Storage;
-    use std::path::PathBuf;
 
     #[test]
     fn a_missing_file_names_its_path() {

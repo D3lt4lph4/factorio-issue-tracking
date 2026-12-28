@@ -19,7 +19,7 @@ Init ==
     /\ syncRuns = {}
 
 \* At its start, the program saves the configuration written in the file `factory.yaml`. No configuration was ever saved, and the one in the file passes every check.
-\* @code backend/crates/api/src/stored_or_imported_configuration.rs::imported_configuration
+\* @code backend/crates/application/src/commands/import_first_configuration.rs::import_first_configuration
 ImportFirstConfiguration ==
     /\ floorConfiguration = None
     /\ floorConfiguration' \in ConfigurationsThatCanBeWritten
@@ -27,7 +27,7 @@ ImportFirstConfiguration ==
     /\ UNCHANGED <<syncedWorkItems, features, lastReadingsOfGitlab, syncRuns>>
 
 \* The owner replaces the floor configuration. Every check of the configuration passes.
-\* @code backend/crates/api/src/route/save_floor_configuration.rs::save_floor_configuration
+\* @code backend/crates/application/src/commands/save_configuration.rs::save_configuration
 SaveConfiguration ==
     /\ floorConfiguration # None
     /\ floorConfiguration' \in ConfigurationsThatCanBeWritten
@@ -35,6 +35,7 @@ SaveConfiguration ==
     /\ UNCHANGED <<syncedWorkItems, features, lastReadingsOfGitlab, syncRuns>>
 
 \* The program at its start, or the owner with the sync button, starts copying from GitLab. No sync run is running, the address and the token of GitLab are set, and the configuration in force has no fault.
+\* @code backend/crates/application/src/commands/start_sync_run.rs::start_sync_run
 \* @code backend/crates/api/src/route/start_sync.rs::start_sync
 \* @code backend/crates/api/src/sync_in_background.rs::sync_in_background
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::start
@@ -49,7 +50,8 @@ StartSyncRun ==
     /\ UNCHANGED <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab>>
 
 \* The running sync run replaces one synced work item: its work item and its feature memberships become what GitLab says now, its new label changes are added, and its merge requests are added or replaced. Saved with it as one: each feature it names, and the synced work item that held one of its merge requests until then. A sync run is running and has read the work item from GitLab.
-\* @code backend/crates/sync/src/run_sync.rs::read_and_save
+\* @code backend/crates/application/src/commands/save_synced_work_item.rs::save_synced_work_item
+\* @code backend/crates/application/src/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
 SaveSyncedWorkItem ==
     /\ RunningSyncRuns # {}
@@ -62,7 +64,8 @@ SaveSyncedWorkItem ==
     /\ UNCHANGED <<floorConfiguration, lastReadingsOfGitlab, syncRuns>>
 
 \* The running sync run notes which features are open and closes all the others. A sync run is running, has saved every work item it read, and could ask GitLab for the list of open features.
-\* @code backend/crates/sync/src/run_sync.rs::read_and_save
+\* @code backend/crates/application/src/commands/save_open_features.rs::save_open_features
+\* @code backend/crates/application/src/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/feature.rs::save_open
 SaveOpenFeatures ==
     /\ RunningSyncRuns # {}
@@ -72,7 +75,8 @@ SaveOpenFeatures ==
     /\ UNCHANGED <<floorConfiguration, syncedWorkItems, lastReadingsOfGitlab, syncRuns>>
 
 \* The running sync run notes, for one group or project, that it was read up to the start of the run. A sync run is running and has saved everything it read.
-\* @code backend/crates/sync/src/run_sync.rs::read_and_save
+\* @code backend/crates/application/src/commands/note_reading_of_gitlab.rs::note_reading_of_gitlab
+\* @code backend/crates/application/src/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at
 NoteReadingOfGitlab ==
     /\ \E syncRun \in RunningSyncRuns, readPart \in GitlabScopePart :
@@ -82,7 +86,8 @@ NoteReadingOfGitlab ==
     /\ UNCHANGED <<floorConfiguration, syncedWorkItems, features, syncRuns>>
 
 \* The running sync run becomes succeeded, with what it counted, or failed, with the reason. A sync run is running and has saved everything, or could not go on.
-\* @code backend/crates/sync/src/run_sync.rs::run_sync
+\* @code backend/crates/application/src/commands/end_sync_run.rs::end_sync_run
+\* @code backend/crates/application/src/perform_sync_run.rs::perform_sync_run
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed
 EndSyncRun ==
@@ -91,6 +96,7 @@ EndSyncRun ==
     /\ UNCHANGED <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab>>
 
 \* At its start, the program marks as failed any sync run still noted as running, since it stopped with the program.
+\* @code backend/crates/application/src/commands/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted
 FailInterruptedSyncRuns ==
     /\ RunningSyncRuns # {}
@@ -99,7 +105,7 @@ FailInterruptedSyncRuns ==
     /\ UNCHANGED <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab>>
 
 \* At its start, when asked to, the program saves made-up work items to show the floor without GitLab. No work item is stored, and the configuration in force has no fault.
-\* @code backend/crates/api/src/seed_sample_work_items.rs::seed_sample_work_items
+\* @code backend/crates/application/src/commands/fill_with_sample_work_items.rs::fill_with_sample_work_items
 FillWithSampleWorkItems ==
     /\ syncedWorkItems = {}
     /\ FloorConfigurationIsSound

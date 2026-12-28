@@ -1,18 +1,9 @@
-use chrono::{DateTime, Utc};
+use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
+use factory_floor_configuration_document::json_document::written_in_document;
 use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row};
 
 use crate::error::StoreError;
-
-/// A floor configuration as it was saved.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SavedFloorConfiguration {
-    /// Greater than those of the configurations saved before.
-    pub id: i64,
-    pub saved_at: DateTime<Utc>,
-    /// The configuration as written, as JSON text; whether it passes the checks is not known here.
-    pub document: String,
-}
 
 const SAVED_CONFIGURATION_COLUMNS: &str = "id, saved_at, document::text AS document";
 
@@ -45,9 +36,11 @@ pub async fn newest(database: &PgPool) -> Result<Option<SavedFloorConfiguration>
 }
 
 fn from_row(row: PgRow) -> Result<SavedFloorConfiguration, sqlx::Error> {
+    let document: String = row.try_get("document")?;
     Ok(SavedFloorConfiguration {
         id: row.try_get("id")?,
         saved_at: row.try_get("saved_at")?,
-        document: row.try_get("document")?,
+        written_floor_configuration: written_in_document(&document),
+        document,
     })
 }

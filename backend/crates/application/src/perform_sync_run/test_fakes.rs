@@ -1,0 +1,366 @@
+//! A fake GitLab and the repositories kept in memory, for the tests of a sync run.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use chrono::{DateTime, TimeZone, Utc};
+use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
+use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
+use factory_domain::aggregates::sync_run::SyncRun;
+use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
+use factory_domain::aggregates::sync_run::sync_state::SyncState;
+use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
+use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
+use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
+use factory_domain::computed::synced_floor::SyncedFloor;
+use factory_domain::label::Label;
+use futures::future::{BoxFuture, FutureExt};
+
+use crate::perform_sync_run::{SyncSource, sync_now};
+use crate::ports::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use crate::ports::feature_repository::FeatureRepository;
+use crate::ports::gitlab_read_error::GitlabReadError;
+use crate::ports::gitlab_reader::{GitlabReader, Issue};
+use crate::ports::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
+use crate::ports::repository_error::RepositoryError;
+use crate::ports::sync_run_repository::{SyncRunRepository, SyncRunStart};
+use crate::ports::synced_work_item_repository::SyncedWorkItemRepository;
+
+pub fn issue(id: i64) -> Issue {
+    let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    Issue {
+        work_item: WorkItem {
+            id,
+            iid: id,
+            project_path: "example-group/connectors".to_string(),
+            title: format!("Issue {id}"),
+            description: None,
+            state: "opened".to_string(),
+            web_url: format!("https://gitlab.example/issues/{id}"),
+            assignees: vec![],
+            iteration: None,
+            start_date: None,
+            due_date: None,
+            created_at,
+            updated_at: created_at,
+            closed_at: None,
+            labels: vec![],
+            created_by_email: false,
+        },
+        features: vec![],
+    }
+}
+
+pub fn open_feature(source_ref: &str) -> FeatureAtSource {
+    FeatureAtSource {
+        source_ref: source_ref.to_string(),
+        title: format!("Feature {source_ref}"),
+        web_url: Some(format!("https://gitlab.example/epics/{source_ref}")),
+        state: Some(FeatureState::Opened),
+    }
+}
+
+/// Runs a sync whose configuration names the one group `example-group`.
+pub async fn sync_of_example_group(
+    fake_gitlab: &Arc<FakeGitlab>,
+    fake_store: &Arc<FakeStore>,
+) -> SyncRun {
+    sync_of_groups(fake_gitlab, fake_store, &["example-group"]).await
+}
+
+/// Runs a sync whose configuration names these groups.
+pub async fn sync_of_groups(
+    fake_gitlab: &Arc<FakeGitlab>,
+    fake_store: &Arc<FakeStore>,
+    group_paths: &[&str],
+) -> SyncRun {
+    let sync_source: SyncSource = SyncSource {
+        gitlab_reader: fake_gitlab.clone(),
+        floor_configuration: Arc::new(configuration_reading_groups(group_paths)),
+    };
+    let copy_of_gitlab_repositories: CopyOfGitlabRepositories = CopyOfGitlabRepositories {
+        synced_work_items: fake_store.clone(),
+        features: fake_store.clone(),
+        last_readings_of_gitlab: fake_store.clone(),
+        sync_runs: fake_store.clone(),
+    };
+    sync_now(&sync_source, &copy_of_gitlab_repositories)
+        .await
+        .unwrap()
+}
+
+/// A configuration that says nothing more than what is read from GitLab.
+fn configuration_reading_groups(group_paths: &[&str]) -> FloorConfiguration {
+    FloorConfiguration {
+        gitlab: GitlabScope {
+            groups: group_paths.iter().map(ToString::to_string).collect(),
+            projects: vec![],
+        },
+        feature_source: FeatureSource::Epic,
+        factories: vec![],
+        lines: vec![],
+        main_label_priority: vec![],
+        checks: vec![],
+        clients: vec![],
+        ore_factory_name: None,
+    }
+}
+
+#[derive(Default)]
+pub struct FakeGitlab {
+    pub issues: Vec<Issue>,
+    /// What GitLab says is open; `None` for a source of features that tells no state.
+    pub open_features_at_source: Option<Vec<FeatureAtSource>>,
+    pub fail_label_changes: bool,
+    /// What each run asked for.
+    pub issues_to_read_by_run: Mutex<Vec<Vec<IssuesToRead>>>,
+}
+
+impl FakeGitlab {
+    /// A GitLab of one issue, for a run whose issues do not matter beyond that there is something to read.
+    pub fn with_one_issue() -> Self {
+        Self::with_issues(vec![issue(1)])
+    }
+
+    pub fn with_issues(issues: Vec<Issue>) -> Self {
+        Self {
+            issues,
+            ..Self::default()
+        }
+    }
+}
+
+impl GitlabReader for FakeGitlab {
+    fn changed_issues<'a>(
+        &'a self,
+        issues_to_read: &'a [IssuesToRead],
+        _feature_source: &'a FeatureSource,
+    ) -> BoxFuture<'a, Result<Vec<Issue>, GitlabReadError>> {
+        async {
+            self.issues_to_read_by_run
+                .lock()
+                .unwrap()
+                .push(issues_to_read.to_vec());
+            Ok(self.issues.clone())
+        }
+        .boxed()
+    }
+
+    fn label_changes<'a>(
+        &'a self,
+        work_item: &'a WorkItem,
+    ) -> BoxFuture<'a, Result<Vec<LabelChange>, GitlabReadError>> {
+        async {
+            if self.fail_label_changes {
+                return Err(GitlabReadError::new(
+                    "GitLab forbids reading label events: check the token has the `read_api` scope",
+                ));
+            }
+            Ok(vec![LabelChange {
+                work_item_id: work_item.id,
+                label: Label::from("dev::doing"),
+                action: LabelAction::Added,
+                changed_at: work_item.created_at,
+            }])
+        }
+        .boxed()
+    }
+
+    fn merge_requests<'a>(
+        &'a self,
+        work_item: &'a WorkItem,
+    ) -> BoxFuture<'a, Result<Vec<MergeRequest>, GitlabReadError>> {
+        async {
+            Ok(vec![MergeRequest {
+                id: work_item.id + 1000,
+                iid: 1,
+                repository: "example-group/api".to_string(),
+                work_item_id: Some(work_item.id),
+                title: "Merge request".to_string(),
+                state: "opened".to_string(),
+                web_url: "https://gitlab.example/mr".to_string(),
+                reviewers: vec![],
+                created_at: work_item.created_at,
+                updated_at: work_item.created_at,
+                merged_at: None,
+            }])
+        }
+        .boxed()
+    }
+
+    fn open_features<'a>(
+        &'a self,
+        _gitlab_scope: &'a GitlabScope,
+        _feature_source: &'a FeatureSource,
+    ) -> BoxFuture<'a, Result<Option<Vec<FeatureAtSource>>, GitlabReadError>> {
+        async { Ok(self.open_features_at_source.clone()) }.boxed()
+    }
+}
+
+/// Keeps sync runs and saved work items in memory, with the same "one running at a time" rule as the database.
+#[derive(Default)]
+pub struct FakeStore {
+    pub last_read_at_by_scope_part: Mutex<HashMap<GitlabScopePart, DateTime<Utc>>>,
+    pub sync_runs: Mutex<Vec<SyncRun>>,
+    pub saved_synced_work_items: Mutex<Vec<SyncedWorkItem>>,
+    /// One list per time the open features were saved.
+    pub saved_open_features_at_source: Mutex<Vec<Vec<FeatureAtSource>>>,
+    /// How many work items were already saved each time the open features were.
+    pub work_item_counts_before_open_features: Mutex<Vec<usize>>,
+}
+
+impl SyncRunRepository for FakeStore {
+    fn start(&self) -> BoxFuture<'_, Result<SyncRunStart, RepositoryError>> {
+        async {
+            let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
+            if let Some(running_sync_run) = sync_runs
+                .iter()
+                .find(|sync_run: &&SyncRun| sync_run.state == SyncState::Running)
+            {
+                return Ok(SyncRunStart::AlreadyRunning(running_sync_run.clone()));
+            }
+            let sync_run: SyncRun = SyncRun {
+                id: sync_runs.len() as i64 + 1,
+                state: SyncState::Running,
+                // Each run starts a minute after the previous one.
+                started_at: Utc.with_ymd_and_hms(2026, 12, 10, 8, 0, 0).unwrap()
+                    + chrono::Duration::minutes(sync_runs.len() as i64),
+                finished_at: None,
+                error_message: None,
+                counts: None,
+            };
+            sync_runs.push(sync_run.clone());
+            Ok(SyncRunStart::Started(sync_run))
+        }
+        .boxed()
+    }
+
+    fn finish_succeeded(
+        &self,
+        sync_run_id: i64,
+        sync_counts: SyncCounts,
+    ) -> BoxFuture<'_, Result<SyncRun, RepositoryError>> {
+        async move {
+            let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
+            let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
+            sync_run.state = SyncState::Succeeded;
+            sync_run.finished_at = Some(Utc::now());
+            sync_run.counts = Some(sync_counts);
+            Ok(sync_run.clone())
+        }
+        .boxed()
+    }
+
+    fn finish_failed<'a>(
+        &'a self,
+        sync_run_id: i64,
+        error_message: &'a str,
+    ) -> BoxFuture<'a, Result<SyncRun, RepositoryError>> {
+        async move {
+            let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
+            let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
+            sync_run.state = SyncState::Failed;
+            sync_run.finished_at = Some(Utc::now());
+            sync_run.error_message = Some(error_message.to_string());
+            Ok(sync_run.clone())
+        }
+        .boxed()
+    }
+
+    fn fail_interrupted(&self) -> BoxFuture<'_, Result<(), RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+
+    fn latest(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+
+    fn last_succeeded(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+}
+
+impl LastReadingOfGitlabRepository for FakeStore {
+    fn last_reading_of<'a>(
+        &'a self,
+        gitlab_scope_part: &'a GitlabScopePart,
+    ) -> BoxFuture<'a, Result<Option<LastReadingOfGitlab>, RepositoryError>> {
+        async {
+            let last_read_at_by_scope_part: MutexGuard<HashMap<GitlabScopePart, DateTime<Utc>>> =
+                self.last_read_at_by_scope_part.lock().unwrap();
+            Ok(last_read_at_by_scope_part.get(gitlab_scope_part).map(
+                |last_read_at: &DateTime<Utc>| LastReadingOfGitlab {
+                    gitlab_scope_part: gitlab_scope_part.clone(),
+                    last_read_at: *last_read_at,
+                },
+            ))
+        }
+        .boxed()
+    }
+
+    fn save<'a>(
+        &'a self,
+        last_reading_of_gitlab: &'a LastReadingOfGitlab,
+    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
+        async {
+            self.last_read_at_by_scope_part.lock().unwrap().insert(
+                last_reading_of_gitlab.gitlab_scope_part.clone(),
+                last_reading_of_gitlab.last_read_at,
+            );
+            Ok(())
+        }
+        .boxed()
+    }
+}
+
+impl SyncedWorkItemRepository for FakeStore {
+    fn is_empty(&self) -> BoxFuture<'_, Result<bool, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+
+    fn save<'a>(
+        &'a self,
+        synced_work_item: &'a SyncedWorkItem,
+    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
+        async {
+            self.saved_synced_work_items
+                .lock()
+                .unwrap()
+                .push(synced_work_item.clone());
+            Ok(())
+        }
+        .boxed()
+    }
+
+    fn synced_floor(&self) -> BoxFuture<'_, Result<SyncedFloor, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+}
+
+impl FeatureRepository for FakeStore {
+    fn save_open<'a>(
+        &'a self,
+        open_features_at_source: &'a [FeatureAtSource],
+    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
+        async {
+            let saved_work_item_count: usize = self.saved_synced_work_items.lock().unwrap().len();
+            self.work_item_counts_before_open_features
+                .lock()
+                .unwrap()
+                .push(saved_work_item_count);
+            self.saved_open_features_at_source
+                .lock()
+                .unwrap()
+                .push(open_features_at_source.to_vec());
+            Ok(())
+        }
+        .boxed()
+    }
+}

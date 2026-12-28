@@ -1,3 +1,5 @@
+use factory_application::ports::gitlab_read_error::GitlabReadError;
+
 /// Everything that can go wrong reading from GitLab; each message says what to check.
 #[derive(Debug, thiserror::Error)]
 pub enum GitlabError {
@@ -33,4 +35,10 @@ pub enum GitlabError {
         "the feature source `parent` is not supported yet; use `epic` or `label_prefix` in factory.yaml"
     )]
     ParentFeatureSourceNotSupported,
+}
+
+impl From<GitlabError> for GitlabReadError {
+    fn from(gitlab_error: GitlabError) -> Self {
+        Self::new(gitlab_error)
+    }
 }

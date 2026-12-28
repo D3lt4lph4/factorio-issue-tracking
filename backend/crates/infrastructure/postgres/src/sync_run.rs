@@ -1,3 +1,4 @@
+use factory_application::ports::sync_run_repository::SyncRunStart;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::aggregates::sync_run::sync_state::SyncState;
@@ -7,13 +8,6 @@ use std::num::TryFromIntError;
 
 use crate::error::StoreError;
 use crate::stored_word::StoredWord;
-
-/// What asking for a sync run gave: a run just started, or the one already running, as only one runs at a time.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SyncRunStart {
-    Started(SyncRun),
-    AlreadyRunning(SyncRun),
-}
 
 const SYNC_RUN_COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_item_count, label_change_count, merge_request_count";
 

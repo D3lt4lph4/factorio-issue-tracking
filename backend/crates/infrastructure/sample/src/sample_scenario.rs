@@ -1,3 +1,23 @@
+use chrono::{DateTime, Utc};
+use factory_application::ports::sample_work_items::SampleWorkItems;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+
+use crate::sample_work_items::sample_work_items;
+
+/// The made-up floor written in this file.
+pub struct SampleScenario;
+
+impl SampleWorkItems for SampleScenario {
+    fn made_up_for(
+        &self,
+        floor_configuration: &FloorConfiguration,
+        now: DateTime<Utc>,
+    ) -> Vec<SyncedWorkItem> {
+        sample_work_items(floor_configuration, now)
+    }
+}
+
 /// A feature some of the sample work items belong to.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum SampleFeature {

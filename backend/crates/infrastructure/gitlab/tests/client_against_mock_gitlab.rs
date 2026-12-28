@@ -17,6 +17,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use chrono::{TimeZone, Utc};
+use factory_application::ports::gitlab_reader::Issue;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
@@ -24,9 +25,10 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabSc
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 use factory_domain::label::Label;
-use factory_gitlab::{GitlabClient, GitlabError, Issue, IssuesToRead};
+use factory_gitlab::{GitlabClient, GitlabError};
 
 use crate::captured_log::CapturedLog;
 

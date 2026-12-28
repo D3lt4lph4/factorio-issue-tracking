@@ -2,19 +2,20 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use factory_application::commands::save_configuration::{
+    ConfigurationNotSaved, SavedSoundConfiguration, save_configuration,
+};
+use factory_application::configuration_in_force::CheckedConfiguration;
+use factory_application::ports::repository_error::RepositoryError;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
-use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_floor_configuration_document::json_document::{document_of, written_in_document};
-use factory_postgres::StoreError;
-use factory_postgres::floor_configuration::SavedFloorConfiguration;
+use factory_floor_configuration_document::json_document::written_in_document;
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;
-use crate::configuration_in_force::CheckedConfiguration;
 
 const ROUTE: &str = "PUT /api/floor-configuration/written";
 
@@ -41,13 +42,20 @@ pub async fn save_floor_configuration(
 ) -> Result<Json<FloorConfiguration>, SaveConfigurationError> {
     let written_floor_configuration: WrittenFloorConfiguration = written_in_document(&body)
         .map_err(|unexpected_shape: PlacedFault| refused(vec![unexpected_shape]))?;
-    let floor_configuration: FloorConfiguration =
-        validate_floor_configuration(&written_floor_configuration).map_err(refused)?;
-    let document: String = document_of(&written_floor_configuration);
-    let saved_floor_configuration: SavedFloorConfiguration =
-        factory_postgres::floor_configuration::save(&app_state.database, &document)
-            .await
-            .map_err(not_stored)?;
+    let SavedSoundConfiguration {
+        saved_floor_configuration,
+        floor_configuration,
+    }: SavedSoundConfiguration = save_configuration(
+        app_state.floor_configurations.as_ref(),
+        &written_floor_configuration,
+    )
+    .await
+    .map_err(
+        |configuration_not_saved: ConfigurationNotSaved| match configuration_not_saved {
+            ConfigurationNotSaved::Faulty(placed_faults) => refused(placed_faults),
+            ConfigurationNotSaved::Repository(repository_error) => not_stored(repository_error),
+        },
+    )?;
     tracing::info!(
         "{ROUTE}: saved the configuration {}, now in force: {} factories, {} lines",
         saved_floor_configuration.id,
@@ -70,14 +78,14 @@ fn refused(placed_faults: Vec<PlacedFault>) -> SaveConfigurationError {
     })
 }
 
-fn not_stored(store_error: StoreError) -> SaveConfigurationError {
+fn not_stored(repository_error: RepositoryError) -> SaveConfigurationError {
     SaveConfigurationError::Failed(ApiError::logged(
         FailedAction {
             route: ROUTE,
             action: "storing the configuration",
             user_message: "The configuration could not be saved",
         },
-        store_error,
+        repository_error,
     ))
 }
 

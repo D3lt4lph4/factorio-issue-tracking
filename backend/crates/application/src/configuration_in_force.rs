@@ -5,8 +5,8 @@ use factory_domain::aggregates::floor_configuration::written_floor_configuration
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorConfiguration;
-use factory_floor_configuration_document::json_document::written_in_document;
-use factory_postgres::floor_configuration::SavedFloorConfiguration;
+
+use crate::ports::floor_configuration_repository::SavedFloorConfiguration;
 
 /// The newest saved configuration, which every request and every sync reads when it starts; replaced when a newer one
 /// is saved, while the program runs.
@@ -16,8 +16,6 @@ pub struct ConfigurationInForce(Arc<RwLock<Arc<CheckedConfiguration>>>);
 /// A saved configuration with what the checks of this version of the program say of it.
 pub struct CheckedConfiguration {
     pub saved_floor_configuration: SavedFloorConfiguration,
-    /// `None` when the document does not have the shape of a configuration; the fault then says where.
-    pub written_floor_configuration: Option<WrittenFloorConfiguration>,
     /// What is drawn and synced, or the faults that prevent it: the checks may have changed since it was saved.
     pub floor_configuration: Result<Arc<FloorConfiguration>, Vec<PlacedFault>>,
 }
@@ -71,19 +69,25 @@ impl ConfigurationInForce {
 
 impl CheckedConfiguration {
     pub fn of(saved_floor_configuration: SavedFloorConfiguration) -> Self {
-        match written_in_document(&saved_floor_configuration.document) {
-            Ok(written_floor_configuration) => Self {
-                floor_configuration: validate_floor_configuration(&written_floor_configuration)
-                    .map(Arc::new),
-                written_floor_configuration: Some(written_floor_configuration),
-                saved_floor_configuration,
-            },
-            Err(unexpected_shape) => Self {
-                floor_configuration: Err(vec![unexpected_shape]),
-                written_floor_configuration: None,
-                saved_floor_configuration,
-            },
+        let floor_configuration: Result<FloorConfiguration, Vec<PlacedFault>> =
+            match &saved_floor_configuration.written_floor_configuration {
+                Ok(written_floor_configuration) => {
+                    validate_floor_configuration(written_floor_configuration)
+                }
+                Err(unexpected_shape) => Err(vec![unexpected_shape.clone()]),
+            };
+        Self {
+            floor_configuration: floor_configuration.map(Arc::new),
+            saved_floor_configuration,
         }
+    }
+
+    /// `None` when the document does not have the shape of a configuration; the fault then says where.
+    pub fn written_floor_configuration(&self) -> Option<&WrittenFloorConfiguration> {
+        self.saved_floor_configuration
+            .written_floor_configuration
+            .as_ref()
+            .ok()
     }
 
     /// Empty when the configuration passes the checks.
@@ -97,6 +101,8 @@ impl CheckedConfiguration {
 
 #[cfg(test)]
 mod tests {
+    use factory_floor_configuration_document::json_document::written_in_document;
+
     use super::*;
 
     const SOUND_DOCUMENT: &str = r#"{
@@ -116,6 +122,7 @@ mod tests {
             id: saved_id,
             saved_at: Utc::now(),
             document: document.to_string(),
+            written_floor_configuration: written_in_document(document),
         })
     }
 
@@ -186,7 +193,11 @@ mod tests {
     #[test]
     fn a_document_without_the_shape_of_a_configuration_is_not_read_as_written() {
         let checked_configuration: CheckedConfiguration = checked(EARLIER_SAVED_ID, "{}");
-        assert!(checked_configuration.written_floor_configuration.is_none());
+        assert!(
+            checked_configuration
+                .written_floor_configuration()
+                .is_none()
+        );
     }
 
     #[test]

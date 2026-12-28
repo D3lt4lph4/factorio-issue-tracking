@@ -4,8 +4,8 @@
 EXTENDS Variables, MembersOfList
 
 \* For each group and project of the configuration, from when its changes are read: shortly before its last reading, or from the beginning. Shortly is ten minutes; none stands for the beginning.
-\* @code backend/crates/sync/src/run_sync.rs::issues_to_read
-\* @code backend/crates/sync/src/run_sync.rs::OVERLAP_MINUTES
+\* @code backend/crates/domain/src/computed/copying_from_gitlab/what_to_read_from_gitlab.rs::what_to_read_from_gitlab
+\* @code backend/crates/domain/src/computed/copying_from_gitlab/what_to_read_from_gitlab.rs::OVERLAP_MINUTES
 WhatToReadFromGitlab ==
     LET scope == floorConfiguration.gitlab
         gitlabScopeParts == {[kind |-> "group", path |-> path] : path \in Members(scope.groups)}
@@ -20,7 +20,7 @@ WhatToReadFromGitlab ==
             gitlabScopePart \in gitlabScopeParts}
 
 \* The latest sync run and the last one that succeeded. Each is none when there is no such run.
-\* @code backend/crates/api/src/route/sync_status.rs::sync_status
+\* @code backend/crates/application/src/queries/sync_status.rs::sync_status
 SyncStatus ==
     LET latestOf(runs) == IF runs = {} THEN None ELSE
             CHOOSE syncRun \in runs : \A otherSyncRun \in runs : otherSyncRun.id <= syncRun.id

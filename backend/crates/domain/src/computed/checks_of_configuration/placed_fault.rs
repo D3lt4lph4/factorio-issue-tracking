@@ -7,7 +7,7 @@ use crate::computed::checks_of_configuration::configuration_fault::Configuration
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
 
 /// A fault of a written configuration with the place it concerns, so that the page shows it beside the right field.
-#[derive(Debug, Clone, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct PlacedFault {
     #[serde(rename = "message")]

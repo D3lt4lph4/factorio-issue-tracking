@@ -2,9 +2,8 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use chrono::Utc;
+use factory_application::configuration_in_force::FaultyConfiguration;
 use serde_json::json;
-
-use crate::configuration_in_force::FaultyConfiguration;
 
 /// An error answer: a status and a message for the user, without internal text.
 #[derive(Debug)]

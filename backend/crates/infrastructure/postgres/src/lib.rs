@@ -1,6 +1,7 @@
 //! The Postgres side of the issue factory: the connection pool, the schema migrations, and one file of queries per table
 //! (work_item, label_change, merge_request, feature, feature_membership, sync_run, gitlab_scope_part, floor_configuration), plus the two units that span tables (synced_work_item, synced_floor).
-//! It must not contain GitLab code, configuration parsing or flow calculations, and returns domain types, but for the saved floor configuration, whose document it does not read.
+//! `PostgresRepositories` gives them to the use cases as the repositories they ask for.
+//! It must not contain GitLab code, checks of a configuration or flow calculations.
 
 mod connect;
 mod error;
@@ -11,6 +12,7 @@ pub mod gitlab_scope_part;
 pub mod label_change;
 pub mod merge_request;
 mod migrate;
+pub mod postgres_repositories;
 mod stored_word;
 pub mod sync_run;
 pub mod synced_floor;

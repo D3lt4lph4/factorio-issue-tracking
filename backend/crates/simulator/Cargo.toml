@@ -9,6 +9,7 @@ name = "factory-simulator"
 path = "src/main.rs"
 
 [dependencies]
+factory-application.workspace = true
 factory-domain.workspace = true
 factory-floor-configuration-document.workspace = true
 factory-host.workspace = true

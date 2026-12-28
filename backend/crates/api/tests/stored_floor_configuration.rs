@@ -7,21 +7,22 @@ mod captured_log;
 mod test_database;
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
-use factory_api::CheckedConfiguration;
-use factory_api::{
-    AppState, ConfigurationInForce, StartUpConfigurationError, router,
-    stored_or_imported_configuration,
-};
+use factory_api::{AppState, router, stored_or_imported_configuration};
+use factory_application::commands::import_first_configuration::ImportFirstConfigurationError;
+use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_floor_configuration_document::json_document::{document_of, written_in_document};
 use factory_gitlab::GitlabClient;
-use factory_host::factory_yaml_file::load_written_floor_configuration;
-use factory_postgres::floor_configuration::SavedFloorConfiguration;
+use factory_host::factory_yaml_file::{FactoryYamlFile, load_written_floor_configuration};
+use factory_host::system_clock::SystemClock;
+use factory_postgres::postgres_repositories::PostgresRepositories;
 use factory_postgres::{StoreError, floor_configuration};
 use http_body_util::BodyExt;
 use serde_json::Value;
@@ -63,17 +64,35 @@ fn faulty_document() -> String {
     document_of(&written_floor_configuration)
 }
 
+/// The configuration a program starts with on this database, given this file.
+async fn configuration_at_start(
+    pool: &PgPool,
+    file_path: PathBuf,
+) -> Result<CheckedConfiguration, ImportFirstConfigurationError> {
+    stored_or_imported_configuration(
+        &FactoryYamlFile { path: file_path },
+        &PostgresRepositories::new(pool.clone()),
+    )
+    .await
+}
+
 /// The routes as they are after a start on this database, with a GitLab nobody answers for.
 async fn started_app(test_database: &TestDatabase) -> Router {
     let checked_configuration: CheckedConfiguration =
-        stored_or_imported_configuration(&test_database.pool, &repository_file())
+        configuration_at_start(&test_database.pool, repository_file())
             .await
             .unwrap();
     let token: &str = "no-token";
     router(AppState {
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
-        database: test_database.pool.clone(),
-        gitlab_client: Some(GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap()),
+        floor_configurations: Arc::new(PostgresRepositories::new(test_database.pool.clone())),
+        copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(
+            test_database.pool.clone(),
+        ),
+        gitlab_reader: Some(Arc::new(
+            GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
+        )),
+        clock: Arc::new(SystemClock),
     })
 }
 
@@ -194,11 +213,9 @@ async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() 
     let document: String = document_of(&configuration_naming_development("Stored"));
     let saved_floor_configuration: SavedFloorConfiguration =
         floor_configuration::save(pool, &document).await.unwrap();
-    let missing_file: &Path = Path::new("does-not-exist.yaml");
+    let missing_file: PathBuf = PathBuf::from("does-not-exist.yaml");
     let checked_configuration: CheckedConfiguration =
-        stored_or_imported_configuration(pool, missing_file)
-            .await
-            .unwrap();
+        configuration_at_start(pool, missing_file).await.unwrap();
     assert_eq!(
         checked_configuration.saved_floor_configuration,
         saved_floor_configuration
@@ -211,12 +228,12 @@ async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let missing_file: &Path = Path::new("does-not-exist.yaml");
-    let checked_configuration: Result<CheckedConfiguration, StartUpConfigurationError> =
-        stored_or_imported_configuration(&test_database.pool, missing_file).await;
+    let missing_file: PathBuf = PathBuf::from("does-not-exist.yaml");
+    let checked_configuration: Result<CheckedConfiguration, ImportFirstConfigurationError> =
+        configuration_at_start(&test_database.pool, missing_file).await;
     assert!(matches!(
         checked_configuration,
-        Err(StartUpConfigurationError::Import(_))
+        Err(ImportFirstConfigurationError::File(_))
     ));
     assert_eq!(saved_configuration_count(&test_database).await, 0);
     test_database.drop_schema().await;

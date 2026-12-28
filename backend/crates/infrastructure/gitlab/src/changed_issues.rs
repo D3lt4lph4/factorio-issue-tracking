@@ -1,10 +1,12 @@
 mod features_of_issue;
 
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
+use factory_application::ports::gitlab_reader::Issue;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 use factory_domain::label::Label;
 use serde::Deserialize;
@@ -15,16 +17,8 @@ use crate::changed_issues::features_of_issue::{
 use crate::encoded_path::encoded_path;
 use crate::error::GitlabError;
 use crate::gitlab_client::GitlabClient;
-use crate::issues_to_read::IssuesToRead;
 use crate::references_json::ReferencesJson;
 use crate::user_json::{UserJson, usernames};
-
-/// An issue read from GitLab, with the features it belongs to under the configured feature source.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Issue {
-    pub work_item: WorkItem,
-    pub features: Vec<FeatureAtSource>,
-}
 
 #[derive(Debug, Deserialize)]
 struct IssueJson {

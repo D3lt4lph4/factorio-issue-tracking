@@ -45,7 +45,7 @@ FloorSnapshot(now) ==
          orePatches |-> OrePatches]
 
 \* The floor the page is given at this moment, or none while the configuration in force has a fault.
-\* @code backend/crates/api/src/route/floor.rs::floor
+\* @code backend/crates/application/src/queries/served_floor.rs::served_floor
 ServedFloor(now) ==
     IF FloorConfigurationIsSound THEN FloorSnapshot(now) ELSE None
 ================================================================================

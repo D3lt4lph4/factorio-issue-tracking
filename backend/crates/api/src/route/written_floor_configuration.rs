@@ -3,12 +3,13 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
+use factory_application::configuration_in_force::CheckedConfiguration;
+use factory_application::queries::floor_configuration::floor_configuration;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::CheckedConfiguration;
 use crate::app_state::AppState;
 
 /// The configuration in force as it was written, for editing, with its faults.
@@ -28,10 +29,10 @@ pub async fn written_floor_configuration(
     State(app_state): State<AppState>,
 ) -> Json<WrittenConfigurationInForce> {
     let checked_configuration: Arc<CheckedConfiguration> =
-        app_state.configuration_in_force.current();
+        floor_configuration(&app_state.configuration_in_force);
     Json(WrittenConfigurationInForce {
         saved_at: checked_configuration.saved_floor_configuration.saved_at,
-        written_floor_configuration: checked_configuration.written_floor_configuration.clone(),
+        written_floor_configuration: checked_configuration.written_floor_configuration().cloned(),
         placed_faults: checked_configuration.placed_faults().to_vec(),
     })
 }

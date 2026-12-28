@@ -6,16 +6,25 @@
 mod test_database;
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
-use factory_api::{
-    AppState, CheckedConfiguration, ConfigurationInForce, router, seed_sample_work_items,
+use factory_api::{AppState, router};
+use factory_application::commands::fill_with_sample_work_items::{
+    PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
+use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use factory_application::perform_sync_run::{SyncSource, sync_now};
+use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
+use factory_application::ports::gitlab_read_error::GitlabReadError;
+use factory_application::ports::gitlab_reader::{GitlabReader, Issue};
+use factory_application::ports::sync_run_repository::SyncRunStart;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
     WrittenFloorConfiguration, WrittenOre,
@@ -29,18 +38,21 @@ use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
+use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::floor_plan::feature_source_plan::FeatureSource;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
-use factory_floor_configuration_document::json_document::document_of;
-use factory_gitlab::{GitlabError, Issue, IssuesToRead};
+use factory_floor_configuration_document::json_document::{document_of, written_in_document};
 use factory_host::factory_yaml_file::load_written_floor_configuration;
+use factory_host::system_clock::SystemClock;
 use factory_postgres::StoreError;
-use factory_postgres::floor_configuration::SavedFloorConfiguration;
-use factory_postgres::sync_run::SyncRunStart;
+use factory_postgres::postgres_repositories::PostgresRepositories;
 use factory_postgres::{
     PgPool, gitlab_scope_part, sync_run, synced_floor, synced_work_item, work_item,
 };
-use factory_sync::{IssueSource, sync_now};
+use factory_sample::SampleScenario;
+use futures::future::{BoxFuture, FutureExt};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
@@ -429,33 +441,60 @@ fn example_group() -> GitlabScopePart {
 
 const TWO_ISSUE_IDS: [i64; 2] = [1, 2];
 
-/// A source with two fixed issues, to run the real `sync_now` against the Postgres store.
+/// A GitLab with two fixed issues, to run the real `sync_now` against Postgres.
 struct TwoIssues;
 
-impl IssueSource for TwoIssues {
-    fn gitlab_scope_parts(&self) -> Vec<GitlabScopePart> {
-        vec![example_group()]
+impl GitlabReader for TwoIssues {
+    fn changed_issues<'a>(
+        &'a self,
+        _issues_to_read: &'a [IssuesToRead],
+        _feature_source: &'a FeatureSource,
+    ) -> BoxFuture<'a, Result<Vec<Issue>, GitlabReadError>> {
+        async {
+            Ok(TWO_ISSUE_IDS
+                .map(|id: i64| Issue {
+                    work_item: work_item_of(id),
+                    features: vec![],
+                })
+                .to_vec())
+        }
+        .boxed()
     }
 
-    async fn changed_issues(
-        &self,
-        _issues_to_read: &[IssuesToRead],
-    ) -> Result<Vec<Issue>, GitlabError> {
-        Ok(TWO_ISSUE_IDS
-            .map(|id: i64| Issue {
-                work_item: work_item_of(id),
-                features: vec![],
-            })
-            .to_vec())
+    fn label_changes<'a>(
+        &'a self,
+        work_item: &'a WorkItem,
+    ) -> BoxFuture<'a, Result<Vec<LabelChange>, GitlabReadError>> {
+        async { Ok(synced_work_item_of(work_item.id).label_changes) }.boxed()
     }
 
-    async fn label_changes(&self, work_item: &WorkItem) -> Result<Vec<LabelChange>, GitlabError> {
-        Ok(synced_work_item_of(work_item.id).label_changes)
+    fn merge_requests<'a>(
+        &'a self,
+        work_item: &'a WorkItem,
+    ) -> BoxFuture<'a, Result<Vec<MergeRequest>, GitlabReadError>> {
+        async { Ok(synced_work_item_of(work_item.id).merge_requests) }.boxed()
     }
+}
 
-    async fn merge_requests(&self, work_item: &WorkItem) -> Result<Vec<MergeRequest>, GitlabError> {
-        Ok(synced_work_item_of(work_item.id).merge_requests)
-    }
+/// Runs a sync of the two issues, with a configuration that names the example group only.
+async fn sync_two_issues(pool: &PgPool) -> SyncRun {
+    let example_group_scope: GitlabScope = GitlabScope {
+        groups: vec!["example-group".to_string()],
+        projects: vec![],
+    };
+    let sync_source: SyncSource = SyncSource {
+        gitlab_reader: Arc::new(TwoIssues),
+        floor_configuration: Arc::new(FloorConfiguration {
+            gitlab: example_group_scope,
+            ..validate_floor_configuration(&repository_configuration()).unwrap()
+        }),
+    };
+    sync_now(
+        &sync_source,
+        &PostgresRepositories::of_copy_of_gitlab(pool.clone()),
+    )
+    .await
+    .unwrap()
 }
 
 #[tokio::test]
@@ -463,7 +502,7 @@ async fn a_sync_saves_in_postgres_as_many_work_items_as_it_counts() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let sync_run: SyncRun = sync_now(&TwoIssues, &test_database.pool).await.unwrap();
+    let sync_run: SyncRun = sync_two_issues(&test_database.pool).await;
     assert_eq!(sync_run.state, SyncState::Succeeded);
     assert_eq!(
         sync_run.counts,
@@ -483,11 +522,11 @@ async fn a_sync_that_succeeds_dates_the_reading_of_its_group_from_its_start() {
         return;
     };
     let pool: &PgPool = &test_database.pool;
-    let first_sync_run: SyncRun = sync_now(&TwoIssues, pool).await.unwrap();
+    let first_sync_run: SyncRun = sync_two_issues(pool).await;
     let last_read_at: Result<Option<DateTime<Utc>>, StoreError> =
         gitlab_scope_part::last_read_at(pool, &example_group()).await;
     assert_eq!(last_read_at.unwrap(), Some(first_sync_run.started_at));
-    let second_sync_run: SyncRun = sync_now(&TwoIssues, pool).await.unwrap();
+    let second_sync_run: SyncRun = sync_two_issues(pool).await;
     let last_read_at: Result<Option<DateTime<Utc>>, StoreError> =
         gitlab_scope_part::last_read_at(pool, &example_group()).await;
     assert_eq!(last_read_at.unwrap(), Some(second_sync_run.started_at));
@@ -525,16 +564,22 @@ async fn get_json_of(
     written_floor_configuration: &WrittenFloorConfiguration,
     route_path: &str,
 ) -> Value {
+    let document: String = document_of(written_floor_configuration);
     let checked_configuration: CheckedConfiguration =
         CheckedConfiguration::of(SavedFloorConfiguration {
             id: ANY_SAVED_ID,
             saved_at: Utc::now(),
-            document: document_of(written_floor_configuration),
+            written_floor_configuration: written_in_document(&document),
+            document,
         });
     let app: Router = router(AppState {
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
-        database: test_database.pool.clone(),
-        gitlab_client: None,
+        floor_configurations: Arc::new(PostgresRepositories::new(test_database.pool.clone())),
+        copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(
+            test_database.pool.clone(),
+        ),
+        gitlab_reader: None,
+        clock: Arc::new(SystemClock),
     });
     let response: Response<Body> = app
         .oneshot(Request::get(route_path).body(Body::empty()).unwrap())
@@ -569,11 +614,14 @@ async fn an_empty_database_still_shows_every_configured_line() {
 }
 
 /// Fills the database with the sample work items as of now, and returns how many were saved.
-async fn fill_with_sample_work_items(test_database: &TestDatabase) -> usize {
-    seed_sample_work_items(
-        &test_database.pool,
+async fn fill_database_with_sample_work_items(test_database: &TestDatabase) -> usize {
+    fill_with_sample_work_items(
+        PortsOfSampleWorkItems {
+            sample_work_items: &SampleScenario,
+            synced_work_items: &PostgresRepositories::new(test_database.pool.clone()),
+            clock: &SystemClock,
+        },
         &validate_floor_configuration(&repository_configuration()).unwrap(),
-        Utc::now(),
     )
     .await
     .unwrap()
@@ -587,7 +635,8 @@ async fn the_sample_work_items_fill_an_empty_database() {
     // The samples are many: the development storage alone holds forty.
     let less_than_the_sample_work_item_count: usize = 20;
     assert!(
-        fill_with_sample_work_items(&test_database).await > less_than_the_sample_work_item_count
+        fill_database_with_sample_work_items(&test_database).await
+            > less_than_the_sample_work_item_count
     );
     test_database.drop_schema().await;
 }
@@ -597,14 +646,17 @@ async fn a_database_that_holds_work_items_gets_no_sample_work_item() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    fill_with_sample_work_items(&test_database).await;
-    assert_eq!(fill_with_sample_work_items(&test_database).await, 0);
+    fill_database_with_sample_work_items(&test_database).await;
+    assert_eq!(
+        fill_database_with_sample_work_items(&test_database).await,
+        0
+    );
     test_database.drop_schema().await;
 }
 
 /// The floor of the sample work items in a database that was empty.
 async fn get_sample_floor(test_database: &TestDatabase) -> Value {
-    fill_with_sample_work_items(test_database).await;
+    fill_database_with_sample_work_items(test_database).await;
     get_floor(test_database).await
 }
 

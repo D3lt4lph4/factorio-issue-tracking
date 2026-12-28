@@ -4,9 +4,10 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::HeaderName;
 use axum::http::header::CONTENT_TYPE;
+use factory_application::configuration_in_force::CheckedConfiguration;
+use factory_application::queries::floor_configuration::floor_configuration;
 use factory_floor_configuration_document::json_document::yaml_of_document;
 
-use crate::CheckedConfiguration;
 use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;
 
@@ -16,7 +17,7 @@ pub async fn export_floor_configuration(
     State(app_state): State<AppState>,
 ) -> Result<([(HeaderName, &'static str); 1], String), ApiError> {
     let checked_configuration: Arc<CheckedConfiguration> =
-        app_state.configuration_in_force.current();
+        floor_configuration(&app_state.configuration_in_force);
     let yaml_text: String = yaml_of_document(
         &checked_configuration.saved_floor_configuration.document,
     )

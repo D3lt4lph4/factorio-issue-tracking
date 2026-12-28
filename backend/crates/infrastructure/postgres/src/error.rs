@@ -1,3 +1,5 @@
+use factory_application::ports::repository_error::RepositoryError;
+
 /// Everything that can go wrong talking to the database.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -17,5 +19,11 @@ impl StoreError {
     pub(crate) fn while_doing(action: impl Into<String>) -> impl FnOnce(sqlx::Error) -> Self {
         let action: String = action.into();
         move |source: sqlx::Error| Self::Query { action, source }
+    }
+}
+
+impl From<StoreError> for RepositoryError {
+    fn from(store_error: StoreError) -> Self {
+        Self::new(store_error)
     }
 }

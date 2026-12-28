@@ -1,12 +1,13 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use factory_application::commands::start_sync_run::StartSyncRunError;
+use factory_application::ports::sync_run_repository::SyncRunStart;
 use factory_domain::aggregates::sync_run::SyncRun;
-use factory_postgres::sync_run::SyncRunStart;
 
 use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;
-use crate::sync_in_background::{SyncStartError, sync_in_background};
+use crate::sync_in_background::sync_in_background;
 
 /// POST /api/sync: starts a sync run in the background and returns it (202); when one is already
 /// running, returns that one (200) and starts nothing.
@@ -16,23 +17,23 @@ pub async fn start_sync(
     match sync_in_background(&app_state).await {
         Ok(SyncRunStart::Started(sync_run)) => Ok((StatusCode::ACCEPTED, Json(sync_run))),
         Ok(SyncRunStart::AlreadyRunning(sync_run)) => Ok((StatusCode::OK, Json(sync_run))),
-        Err(refusal @ SyncStartError::GitlabNotConfigured) => {
+        Err(refusal @ StartSyncRunError::GitlabNotConfigured) => {
             tracing::warn!("POST /api/sync: no sync started: {refusal}");
             Err(ApiError {
                 status: StatusCode::SERVICE_UNAVAILABLE,
                 error_message: refusal.to_string(),
             })
         }
-        Err(SyncStartError::FaultyConfiguration(error)) => {
+        Err(StartSyncRunError::FaultyConfiguration(error)) => {
             Err(ApiError::faulty_configuration("POST /api/sync", &error))
         }
-        Err(SyncStartError::Store(store_error)) => Err(ApiError::logged(
+        Err(StartSyncRunError::Repository(repository_error)) => Err(ApiError::logged(
             FailedAction {
                 route: "POST /api/sync",
                 action: "starting a sync run",
                 user_message: "The sync could not be started",
             },
-            store_error,
+            repository_error,
         )),
     }
 }

@@ -4,17 +4,23 @@
 mod captured_log;
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
-use factory_api::{AppState, CheckedConfiguration, ConfigurationInForce, router};
+use factory_api::{AppState, router};
+use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use factory_application::ports::floor_configuration_repository::SavedFloorConfiguration;
+use factory_floor_configuration_document::json_document::written_in_document;
 use factory_gitlab::GitlabClient;
-use factory_postgres::floor_configuration::SavedFloorConfiguration;
+use factory_host::system_clock::SystemClock;
+use factory_postgres::postgres_repositories::PostgresRepositories;
 use http_body_util::BodyExt;
 use serde_json::Value;
+use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 
@@ -34,21 +40,28 @@ fn repository_document() -> String {
 }
 
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
+    let document: String = repository_document();
     let checked_configuration: CheckedConfiguration =
         CheckedConfiguration::of(SavedFloorConfiguration {
             id: ANY_SAVED_ID,
             saved_at: Utc::now(),
-            document: repository_document(),
+            written_floor_configuration: written_in_document(&document),
+            document,
         });
     let token: &str = "no-token";
+    let database: PgPool = PgPoolOptions::new()
+        .acquire_timeout(Duration::from_millis(200))
+        .connect_lazy(UNREACHABLE_DATABASE_URL)
+        .unwrap();
     let app: Router = router(AppState {
         // Never asked: a sync is recorded in the database before anything is read from GitLab.
-        gitlab_client: Some(GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap()),
+        gitlab_reader: Some(Arc::new(
+            GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
+        )),
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
-        database: PgPoolOptions::new()
-            .acquire_timeout(Duration::from_millis(200))
-            .connect_lazy(UNREACHABLE_DATABASE_URL)
-            .unwrap(),
+        floor_configurations: Arc::new(PostgresRepositories::new(database.clone())),
+        copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(database),
+        clock: Arc::new(SystemClock),
     });
     let response: Response<Body> = app.oneshot(request).await.unwrap();
     let status: StatusCode = response.status();
