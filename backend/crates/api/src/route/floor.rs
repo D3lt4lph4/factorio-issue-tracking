@@ -6,8 +6,9 @@ use axum::Json;
 use axum::extract::State;
 use chrono::Utc;
 use factory_domain::computed::floor_plan::FloorConfiguration;
+use factory_domain::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
+use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::SyncedFloor;
-use factory_flow::{FloorSnapshot, SnapshotPeriod, floor_snapshot};
 
 use crate::api_error::{ApiError, FailedAction};
 use crate::app_state::AppState;

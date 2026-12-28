@@ -1,9 +1,12 @@
 use std::path::Path;
 
-use factory_config::WrittenFloorConfiguration;
-use factory_config::{
-    ConfigError, document_of, load_written_floor_configuration, validate_floor_configuration,
-};
+use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::computed::checks_of_configuration::faults_of_floor_configuration::FaultsOfFloorConfiguration;
+use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
+use factory_floor_configuration_document::document_error::DocumentError;
+use factory_floor_configuration_document::json_document::document_of;
+use factory_host::factory_yaml_file::load_written_floor_configuration;
+use factory_host::first_configuration_file_error::FirstConfigurationFileError;
 use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use factory_postgres::{PgPool, StoreError, floor_configuration};
 
@@ -15,7 +18,7 @@ pub enum StartUpConfigurationError {
     #[error("{0}")]
     Store(#[from] StoreError),
     #[error("the database holds no configuration yet, and the first one cannot be imported: {0}")]
-    Import(#[from] ConfigError),
+    Import(#[from] FirstConfigurationFileError),
 }
 
 /// The configuration to start with: the newest in the database, even when it no longer passes the checks, since it is
@@ -54,7 +57,10 @@ async fn imported_configuration(
 ) -> Result<CheckedConfiguration, StartUpConfigurationError> {
     let written_floor_configuration: WrittenFloorConfiguration =
         load_written_floor_configuration(file_path)?;
-    validate_floor_configuration(&written_floor_configuration).map_err(ConfigError::Faulty)?;
+    validate_floor_configuration(&written_floor_configuration)
+        .map_err(FaultsOfFloorConfiguration)
+        .map_err(DocumentError::Faulty)
+        .map_err(FirstConfigurationFileError::from)?;
     let saved_floor_configuration: SavedFloorConfiguration =
         floor_configuration::save(database, &document_of(&written_floor_configuration)).await?;
     tracing::info!(

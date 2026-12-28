@@ -20,7 +20,7 @@ FirstPositionOf(list, values) ==
 Unrestricted == [client |-> None, byEmail |-> None]
 
 \* The restriction lets the work item in: its client and its origin are those asked for, where one is asked for.
-\* @code backend/crates/flow/src/line_holding_work_item.rs::restriction_takes
+\* @code backend/crates/domain/src/computed/line_of_work_item/line_holding_work_item.rs::restriction_takes
 RestrictionTakes(only, workItem) ==
     /\ only.client # None => workItem.client = only.client
     /\ only.byEmail # None => workItem.createdByEmail = only.byEmail
@@ -29,7 +29,7 @@ RestrictionTakes(only, workItem) ==
 (* Lines that may not stand together *)
 
 \* Some work item can be taken by both restrictions: they do not name two clients, and do not take opposite origins.
-\* @code backend/crates/config/src/validate_main_labels.rs::can_take_the_same_work_item
+\* @code backend/crates/domain/src/computed/checks_of_configuration/validate_main_labels.rs::can_take_the_same_work_item
 CanTakeTheSameWorkItem(only, otherOnly) ==
     LET clientsDiffer ==
             only.client # None /\ otherOnly.client # None /\ only.client # otherOnly.client
@@ -38,7 +38,7 @@ CanTakeTheSameWorkItem(only, otherOnly) ==
     IN  ~clientsDiffer /\ ~oneTakesEmailsAndTheOtherDoesNot
 
 \* A work item could be on either of the two lines, so they may not stand together.
-\* @code backend/crates/config/src/validate_main_labels.rs::clash_of_lines
+\* @code backend/crates/domain/src/computed/checks_of_configuration/validate_main_labels.rs::clash_of_lines
 ClashOfLines(line, otherLine) ==
     /\ line.mainLabel = otherLine.mainLabel
     /\ \/ line.only = Unrestricted /\ otherLine.only = Unrestricted
@@ -47,13 +47,13 @@ ClashOfLines(line, otherLine) ==
           /\ CanTakeTheSameWorkItem(line.only, otherLine.only)
 
 \* No two lines with the same main label could take the same work item; every pair of lines is compared.
-\* @code backend/crates/config/src/validate_main_labels.rs::validate_main_labels
+\* @code backend/crates/domain/src/computed/checks_of_configuration/validate_main_labels.rs::validate_main_labels
 ValidateMainLabels(lines) ==
     \A laterIndex \in DOMAIN lines : \A earlierIndex \in 1..(laterIndex - 1) :
         ~ClashOfLines(lines[earlierIndex], lines[laterIndex])
 
 \* The priority lists main labels of lines, each once; it may leave some out.
-\* @code backend/crates/config/src/validate_main_label_priority.rs::validate_main_label_priority
+\* @code backend/crates/domain/src/computed/checks_of_configuration/validate_main_label_priority.rs::validate_main_label_priority
 ValidateMainLabelPriority(mainLabelPriority, lines) ==
     \A position \in DOMAIN mainLabelPriority :
         /\ \A earlierPosition \in 1..(position - 1) :
@@ -64,7 +64,7 @@ ValidateMainLabelPriority(mainLabelPriority, lines) ==
 (* The line of a work item *)
 
 \* The main labels of the lines that the work item carries, each once, in the order of the lines.
-\* @code backend/crates/flow/src/chosen_main_label.rs::carried_main_labels
+\* @code backend/crates/domain/src/computed/line_of_work_item/chosen_main_label.rs::carried_main_labels
 CarriedMainLabels(lines, workItem) ==
     LET isFirstOfItsMainLabel(line) ==
             \E lineIndex \in DOMAIN lines :
@@ -75,7 +75,7 @@ CarriedMainLabels(lines, workItem) ==
     IN  [position \in 1..Len(carriedLines) |-> carriedLines[position].mainLabel]
 
 \* The only main label a work item carries, or the one the priority list puts before all the others it carries, or why there is none.
-\* @code backend/crates/flow/src/chosen_main_label.rs::chosen_main_label
+\* @code backend/crates/domain/src/computed/line_of_work_item/chosen_main_label.rs::chosen_main_label
 ChosenMainLabel(configuration, workItem) ==
     LET carriedMainLabels == CarriedMainLabels(configuration.lines, workItem)
         priority == configuration.mainLabelPriority
@@ -92,7 +92,7 @@ ChosenMainLabel(configuration, workItem) ==
                                         mainLabels |-> carriedMainLabels]]
 
 \* Of the lines with this main label, the one whose restriction takes the work item, else the one without a restriction, or why none of them holds it.
-\* @code backend/crates/flow/src/line_holding_work_item.rs::line_of_main_label_taking
+\* @code backend/crates/domain/src/computed/line_of_work_item/line_holding_work_item.rs::line_of_main_label_taking
 LineOfMainLabelTaking(configuration, mainLabel, workItem) ==
     LET lines == configuration.lines
         restrictedLinesTakingIt == {lineIndex \in DOMAIN lines :
@@ -113,8 +113,8 @@ LineOfMainLabelTaking(configuration, mainLabel, workItem) ==
                  noLineReason |-> [kind |-> "not_taken_by_lines_of_main_label", mainLabel |-> mainLabel]]
 
 \* The line of the chosen main label whose restriction takes the work item, else the one without a restriction, or why no line holds it.
-\* @code backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item
-\* @code backend/crates/flow/src/no_line_reason.rs::NoLineReason
+\* @code backend/crates/domain/src/computed/line_of_work_item/line_holding_work_item.rs::line_holding_work_item
+\* @code backend/crates/domain/src/computed/line_of_work_item/no_line_reason.rs::NoLineReason
 LineHoldingWorkItem(configuration, workItem) ==
     LET chosen == ChosenMainLabel(configuration, workItem)
     IN  IF chosen.outcome = "err"
@@ -122,15 +122,15 @@ LineHoldingWorkItem(configuration, workItem) ==
         ELSE LineOfMainLabelTaking(configuration, chosen.mainLabel, workItem)
 
 \* Why no line holds a work item; asked only of a work item that no line holds.
-\* @code backend/crates/flow/src/no_line_reason.rs::NoLineReason
+\* @code backend/crates/domain/src/computed/line_of_work_item/no_line_reason.rs::NoLineReason
 NoLineReason(configuration, workItem) == LineHoldingWorkItem(configuration, workItem).noLineReason
 
 \* Any work item that is not closed is open.
-\* @code backend/crates/flow/src/work_item_state.rs::is_open
+\* @code backend/crates/domain/src/computed/line_of_work_item/work_item_state.rs::is_open
 IsOpen(workItem) == workItem.state # "closed"
 
 \* An open work item that no line holds is ore.
-\* @code backend/crates/flow/src/ore_patches/ore_work_item.rs::ore_work_item
+\* @code backend/crates/domain/src/computed/ore_patches/ore_work_item.rs::ore_work_item
 IsOre(configuration, workItem) ==
     IsOpen(workItem) /\ LineHoldingWorkItem(configuration, workItem).outcome = "err"
 

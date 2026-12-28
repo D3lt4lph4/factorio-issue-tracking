@@ -3,7 +3,8 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use factory_config::{PlacedFault, WrittenFloorConfiguration};
+use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use serde::Serialize;
 use ts_rs::TS;
 

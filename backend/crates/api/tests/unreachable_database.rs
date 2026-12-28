@@ -28,8 +28,8 @@ const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
 fn repository_document() -> String {
     let file_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    factory_config::document_of(
-        &factory_config::load_written_floor_configuration(&file_path).unwrap(),
+    factory_floor_configuration_document::json_document::document_of(
+        &factory_host::factory_yaml_file::load_written_floor_configuration(&file_path).unwrap(),
     )
 }
 

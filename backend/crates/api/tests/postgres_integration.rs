@@ -14,13 +14,12 @@ use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use factory_api::{
     AppState, CheckedConfiguration, ConfigurationInForce, router, seed_sample_work_items,
 };
-use factory_config::{
-    WrittenFloorConfiguration, WrittenOre, document_of, load_written_floor_configuration,
-    validate_floor_configuration,
-};
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
+use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
+    WrittenFloorConfiguration, WrittenOre,
+};
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::aggregates::sync_run::sync_state::SyncState;
@@ -28,10 +27,13 @@ use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
+use factory_floor_configuration_document::json_document::document_of;
 use factory_gitlab::{GitlabError, Issue, IssuesToRead};
+use factory_host::factory_yaml_file::load_written_floor_configuration;
 use factory_postgres::StoreError;
 use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use factory_postgres::sync_run::SyncRunStart;

@@ -3,7 +3,7 @@
 EXTENDS PlaceOfWorkItem
 
 \* The step after a given one, on the same line or at the start of the line it feeds, or none.
-\* @code backend/crates/flow/src/next_step.rs::next_step
+\* @code backend/crates/domain/src/computed/stations/next_step.rs::next_step
 NextStep(stepAddress) ==
     LET line == LineWithKey(stepAddress.lineKey)
     IN  IF stepAddress.step < Len(line.steps)
@@ -13,7 +13,7 @@ NextStep(stepAddress) ==
         ELSE None
 
 \* The open work items at a step, in work or waiting.
-\* @code backend/crates/flow/src/line_floor/work_item_at_step.rs::work_items_at_step
+\* @code backend/crates/domain/src/computed/stations/work_item_at_step.rs::work_items_at_step
 WorkItemsAtStep(stepAddress) ==
     {workItem \in OpenWorkItems :
         LET position == PositionOfWorkItem(workItem)
@@ -22,7 +22,7 @@ WorkItemsAtStep(stepAddress) ==
             /\ position.step = stepAddress.step}
 
 \* At each station, the work items that entered first are in work, as many as it has places, and the others wait.
-\* @code backend/crates/flow/src/line_floor/work_item_place.rs::work_items_with_place
+\* @code backend/crates/domain/src/computed/stations/work_item_place.rs::work_items_with_place
 WorkItemsInWorkOrWaiting(stepAddress) ==
     LET workItems == WorkItemsAtStep(stepAddress)
         placeCount == LineWithKey(stepAddress.lineKey).steps[stepAddress.step].placeCount
@@ -34,14 +34,14 @@ WorkItemsInWorkOrWaiting(stepAddress) ==
     IN  [inWork |-> inWork, waiting |-> workItems \ inWork]
 
 \* Work items wait at a station, and at least as many as it has places.
-\* @code backend/crates/flow/src/line_floor/station_load.rs::is_bottleneck
+\* @code backend/crates/domain/src/computed/stations/station_load.rs::is_bottleneck
 IsBottleneck(stepAddress) ==
     LET waitingCount == Cardinality(WorkItemsInWorkOrWaiting(stepAddress).waiting)
     IN  /\ waitingCount > 0
         /\ waitingCount >= LineWithKey(stepAddress.lineKey).steps[stepAddress.step].placeCount
 
 \* Whether a station is running, a bottleneck, blocked, starved or idle.
-\* @code backend/crates/flow/src/line_floor/station_state.rs::station_state
+\* @code backend/crates/domain/src/computed/stations/station_state.rs::station_state
 StateOfStation(stepAddress) ==
     LET isEmpty == WorkItemsAtStep(stepAddress) = {}
         nextStep == NextStep(stepAddress)

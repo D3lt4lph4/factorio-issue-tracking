@@ -8,7 +8,9 @@ use factory_domain::computed::floor_plan::line_plan::Line;
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 
-use factory_config::{WrittenFloorConfiguration, document_of, load_written_floor_configuration};
+use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_floor_configuration_document::json_document::document_of;
+use factory_host::factory_yaml_file::load_written_floor_configuration;
 use factory_postgres::floor_configuration;
 use factory_simulator::configured_gitlab_layout::{
     ConfiguredLayoutError, configured_gitlab_layout,

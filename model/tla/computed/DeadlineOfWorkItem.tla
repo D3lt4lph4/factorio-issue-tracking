@@ -5,7 +5,7 @@ EXTENDS Stations, AgeOfWorkItem
 RECURSIVE ExpectedDaysAfterStep(_)
 
 \* The days expected at all the steps after a given one, along the lines fed, until a line that ends. It is asked only of a configuration without a fault, whose feeds never loop.
-\* @code backend/crates/flow/src/line_floor/work_item_deadline_status.rs::expected_days_ahead
+\* @code backend/crates/domain/src/computed/deadline_of_work_item.rs::expected_days_ahead
 ExpectedDaysAfterStep(stepAddress) ==
     LET nextStep == NextStep(stepAddress)
     IN  IF nextStep = None
@@ -13,7 +13,7 @@ ExpectedDaysAfterStep(stepAddress) ==
         ELSE LineWithKey(nextStep.lineKey).steps[nextStep.step].expectedDays + ExpectedDaysAfterStep(nextStep)
 
 \* Whether a work item will make its deadline, by the days expected at the steps ahead of it. The deadline is its due date or else the end of its iteration: it is late once that day is over, at risk when less working time remains than is expected, on track otherwise. It is asked only of a work item at a step.
-\* @code backend/crates/flow/src/line_floor/work_item_deadline_status.rs::work_item_deadline_status
+\* @code backend/crates/domain/src/computed/deadline_of_work_item.rs::work_item_deadline_status
 DeadlineStatusOfWorkItem(workItem, now) ==
     LET deadline ==
             IF workItem.dueDate # None THEN workItem.dueDate

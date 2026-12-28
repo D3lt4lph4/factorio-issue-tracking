@@ -6,3 +6,4 @@ pub mod gitlab_scope_part;
 pub mod line_only;
 pub mod shipping;
 pub mod step_requirement;
+pub mod written_floor_configuration;

@@ -6,8 +6,8 @@ publish.workspace = true
 
 [dependencies]
 factory-domain.workspace = true
-factory-config.workspace = true
-factory-flow.workspace = true
+factory-floor-configuration-document.workspace = true
+factory-host.workspace = true
 factory-gitlab.workspace = true
 factory-sample.workspace = true
 factory-postgres.workspace = true

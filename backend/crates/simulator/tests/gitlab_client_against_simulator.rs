@@ -38,7 +38,8 @@ impl ServedSimulator {
         let floor_configuration_path: PathBuf =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
         let floor_configuration: FloorConfiguration =
-            factory_config::load_floor_configuration(&floor_configuration_path).unwrap();
+            factory_host::factory_yaml_file::load_floor_configuration(&floor_configuration_path)
+                .unwrap();
         let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_configuration).unwrap();
         let started_at: DateTime<Utc> = Utc::now() - Duration::hours(1);
         let world_start: WorldStart = WorldStart {

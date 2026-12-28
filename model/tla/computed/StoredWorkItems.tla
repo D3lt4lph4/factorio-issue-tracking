@@ -3,7 +3,7 @@
 EXTENDS WarningsOfWorkItem, WorkingTime, TLC
 
 \* The number a work item carries after the priority prefix, for example 1 in `priority::1`: the smallest of several, none without one. A number the owner of GitLab wrote with spaces or zeros is left out here.
-\* @code backend/crates/flow/src/line_floor/work_item_priority.rs::work_item_priority
+\* @code backend/crates/domain/src/computed/stored_work_items/work_item_priority.rs::work_item_priority
 PriorityOfWorkItem(workItem, priorityPrefix) ==
     LET priorities == {number \in Nat : priorityPrefix \o ToString(number) \in workItem.labels}
     IN  IF priorities = {}
@@ -11,7 +11,7 @@ PriorityOfWorkItem(workItem, priorityPrefix) ==
         ELSE CHOOSE priority \in priorities : \A otherPriority \in priorities : priority <= otherPriority
 
 \* The work items waiting in the storage of a line, the highest priority first, and whether there are too many. Of two with the same priority, the longest stored is first; too many is more than the capacity. It is none when the line has no storage.
-\* @code backend/crates/flow/src/line_floor/storage_floor.rs::storage_floor
+\* @code backend/crates/domain/src/computed/stored_work_items/storage_floor.rs::storage_floor
 StoredWorkItems(line, now) ==
     LET stored == {workItem \in OpenWorkItems :
             LET position == PositionOfWorkItem(workItem)

@@ -3,7 +3,7 @@
 EXTENDS ChecksOfConfiguration, Stations, DeadlineOfWorkItem, WarningsOfWorkItem, StoredWorkItems, RocketsOfLine, ProgressOfFeatures, OrePatches
 
 \* One line as the page draws it: its stations with their work items, and what stands beside them.
-\* @code backend/crates/flow/src/line_floor.rs::line_floors
+\* @code backend/crates/domain/src/computed/served_floor/line_floor.rs::line_floors
 LineFloor(line, now) ==
     LET floorWorkItem(workItem) ==
             [workItemId |-> workItem.id,
@@ -30,7 +30,7 @@ LineFloor(line, now) ==
          storage |-> StoredWorkItems(line, now)]
 
 \* Everything the page needs to draw the floor as it stands now. Left out here: that the page may ask for the work items released since a moment only.
-\* @code backend/crates/flow/src/floor_snapshot.rs::floor_snapshot
+\* @code backend/crates/domain/src/computed/served_floor/floor_snapshot.rs::floor_snapshot
 \* @computed_only
 FloorSnapshot(now) ==
     LET countOpenIn(kinds) == Cardinality({workItem \in OpenWorkItems : PositionOfWorkItem(workItem).kind \in kinds})

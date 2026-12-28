@@ -16,11 +16,11 @@ use factory_api::{
     AppState, ConfigurationInForce, StartUpConfigurationError, router,
     stored_or_imported_configuration,
 };
-use factory_config::{
-    WrittenFloorConfiguration, document_of, load_written_floor_configuration, written_in_document,
-};
+use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::aggregates::sync_run::SyncRun;
+use factory_floor_configuration_document::json_document::{document_of, written_in_document};
 use factory_gitlab::GitlabClient;
+use factory_host::factory_yaml_file::load_written_floor_configuration;
 use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use factory_postgres::{StoreError, floor_configuration};
 use http_body_util::BodyExt;

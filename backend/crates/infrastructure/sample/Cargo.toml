@@ -9,7 +9,7 @@ factory-domain.workspace = true
 chrono.workspace = true
 
 [dev-dependencies]
-factory-config.workspace = true
+factory-host.workspace = true
 
 [lints]
 workspace = true

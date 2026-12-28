@@ -5,6 +5,6 @@
 
 \* Whether the pattern of a check, a regular expression, is found in a text.
 \* @state_function
-\* @code backend/crates/flow/src/compiled_checks.rs::CompiledChecks
+\* @code backend/crates/domain/src/computed/declared_rules_on_texts.rs::CompiledChecks
 CONSTANT PatternIsFoundIn(_, _)
 ================================================================================

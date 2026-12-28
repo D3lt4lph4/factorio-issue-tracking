@@ -2,9 +2,8 @@
 resolver = "3"
 members = [
     "crates/api",
-    "crates/config",
     "crates/domain",
-    "crates/flow",
+    "crates/floor_configuration_document",
     "crates/simulator",
     "crates/sync",
     "crates/infrastructure/*",
@@ -17,9 +16,9 @@ publish = false
 
 [workspace.dependencies]
 factory-domain = { path = "crates/domain" }
-factory-config = { path = "crates/config" }
-factory-flow = { path = "crates/flow" }
+factory-floor-configuration-document = { path = "crates/floor_configuration_document" }
 factory-gitlab = { path = "crates/infrastructure/gitlab" }
+factory-host = { path = "crates/infrastructure/host" }
 factory-postgres = { path = "crates/infrastructure/postgres" }
 factory-sample = { path = "crates/infrastructure/sample" }
 factory-sync = { path = "crates/sync" }

@@ -3,13 +3,13 @@
 EXTENDS SyncedFloor, LineOfWorkItem, TLC
 
 \* The path of a group or project contains the other path, on whole names; a path does not contain itself.
-\* @code backend/crates/flow/src/path_below.rs::path_below
+\* @code backend/crates/domain/src/computed/place_of_work_item/path_below.rs::path_below
 PathContains(containingPath, path) ==
     /\ Len(containingPath) < Len(path)
     /\ SubSeq(path, 1, Len(containingPath)) = containingPath
 
 \* The first client whose label the work item carries, else the first whose projects contain its project, else none.
-\* @code backend/crates/flow/src/client_of.rs::client_of
+\* @code backend/crates/domain/src/computed/place_of_work_item/client_of.rs::client_of
 ClientOf(workItem) ==
     LET clients == floorConfiguration.clients
         labelled == {position \in DOMAIN clients : clients[position].label \in workItem.labels}
@@ -21,7 +21,7 @@ ClientOf(workItem) ==
           [] OTHER -> None
 
 \* A work item together with the client it belongs to, as the rules that give it its line look at it.
-\* @code backend/crates/flow/src/work_item_with_history.rs::WorkItemWithHistory
+\* @code backend/crates/domain/src/computed/place_of_work_item/work_item_with_history.rs::WorkItemWithHistory
 WorkItemWithClient(workItem) == workItem @@ [client |-> ClientOf(workItem)]
 
 \* The line that has this key.
@@ -29,7 +29,7 @@ WorkItemWithClient(workItem) == workItem @@ [client |-> ClientOf(workItem)]
 LineWithKey(lineKey) == CHOOSE line \in Members(floorConfiguration.lines) : line.key = lineKey
 
 \* When a work item came where a label places it: the last time the label was added, else its creation.
-\* @code backend/crates/flow/src/label_added_at.rs::label_added_at
+\* @code backend/crates/domain/src/computed/place_of_work_item/label_added_at.rs::label_added_at
 LabelAddedAt(workItem, label) ==
     LET additions == {labelChange \in LabelChanges :
             labelChange.workItemId = workItem.id /\ labelChange.action = "added" /\ labelChange.label = label}
@@ -39,7 +39,7 @@ LabelAddedAt(workItem, label) ==
         ELSE CHOOSE moment \in moments : \A otherMoment \in moments : otherMoment <= moment
 
 \* The exit, parked tank, step or storage of its line where a work item is, or that it is spilled beside that line, or that no line holds it. An exit wins over a parked tank, which wins over a step, which wins over the storage; of several steps, the one entered last wins.
-\* @code backend/crates/flow/src/work_item_position.rs::work_item_position
+\* @code backend/crates/domain/src/computed/place_of_work_item/work_item_position.rs::work_item_position
 PositionOfWorkItem(workItem) ==
     LET holding == LineHoldingWorkItem(floorConfiguration, WorkItemWithClient(workItem))
         line == LineWithKey(holding.lineKey)
@@ -64,11 +64,11 @@ PositionOfWorkItem(workItem) ==
         ELSE [kind |-> "spilled", lineKey |-> line.key]
 
 \* The work items that are not closed.
-\* @code backend/crates/flow/src/positioned_work_item.rs::open_work_item_position
+\* @code backend/crates/domain/src/computed/place_of_work_item/positioned_work_item.rs::open_work_item_position
 OpenWorkItems == {workItem \in WorkItems : IsOpen(workItem)}
 
 \* The line a work item was on when it was closed, told by its labels or, when they were removed, by its label changes. The label changes are looked at when it carries no main label any more: the one it received last counts. It is none when the work item never was at a step of that line, or left it through an exit.
-\* @code backend/crates/flow/src/line_that_held_closed_work_item.rs::line_that_held_closed_work_item
+\* @code backend/crates/domain/src/computed/place_of_work_item/line_that_held_closed_work_item.rs::line_that_held_closed_work_item
 LineAClosedWorkItemWasOn(workItem) ==
     LET lines == Members(floorConfiguration.lines)
         additions == {labelChange \in LabelChanges :
@@ -90,7 +90,7 @@ LineAClosedWorkItemWasOn(workItem) ==
     IN  IF lastHolding.outcome = "ok" /\ ~leftThroughAnExit /\ wasAtAStep THEN lastLine.key ELSE None
 
 \* The line whose end a closed work item left by, or none when it was not released.
-\* @code backend/crates/flow/src/released.rs::released_from_line
+\* @code backend/crates/domain/src/computed/place_of_work_item/released.rs::released_from_line
 LineThatReleasedWorkItem(workItem) ==
     LET lineKey == LineAClosedWorkItemWasOn(workItem)
     IN  IF ~IsOpen(workItem) /\ lineKey # None /\ LineWithKey(lineKey).feeds = None THEN lineKey ELSE None

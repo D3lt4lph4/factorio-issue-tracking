@@ -82,12 +82,12 @@ What no run tries: more than three lines, two factories, two clients, three work
 
 # The code gives the answers of the model
 
-`runs/AnswersOfLineOfWorkItem.tla` makes TLC write out what the rules of `computed/LineOfWorkItem.tla`, those `BackEnd.tla` uses, answer for every configuration of four small sizes, sound or not, and for every work item. The files are in `runs/answers/`, and three tests of `backend/crates/flow/src/test_model_answers.rs` ask the code the same questions; they need no Java.
+`runs/AnswersOfLineOfWorkItem.tla` makes TLC write out what the rules of `computed/LineOfWorkItem.tla`, those `BackEnd.tla` uses, answer for every configuration of four small sizes, sound or not, and for every work item. The files are in `runs/answers/`, and three tests of `backend/crates/domain/src/test_model_answers.rs` ask the code the same questions; they need no Java.
 
 Compare, from `backend/`:
 
 ```sh
-cargo test -p factory-flow --lib test_model_answers -- --nocapture
+cargo test -p factory-domain --lib test_model_answers -- --nocapture
 ```
 
 After a change of `LineOfWorkItem.tla`, write the answers again, from this folder, with `SCRATCH`, `LIBRARY` and `TLA` set as above. Expected: one `end` row for each size.

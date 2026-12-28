@@ -3,7 +3,7 @@
 EXTENDS PlaceOfWorkItem, DeclaredRulesOnTexts
 
 \* The names of the checks of a line that a work item fails: the pattern is neither in its title nor in its description.
-\* @code backend/crates/flow/src/line_floor/work_item_warnings.rs::failed_check_warnings
+\* @code backend/crates/domain/src/computed/warnings_of_work_item.rs::failed_check_warnings
 NamesOfFailedChecks(lineKey, workItem) ==
     {check.name : check \in {anyCheck \in Members(floorConfiguration.checks) :
         /\ anyCheck.appliesTo \in {AllLines, lineKey}
@@ -11,7 +11,7 @@ NamesOfFailedChecks(lineKey, workItem) ==
         /\ workItem.description # None => ~PatternIsFoundIn(anyCheck.pattern, workItem.description)}}
 
 \* What a work item at a step lacks or breaks, for example a merge request the step requires. It can also carry the labels of several steps, fail a check, have a merge request without the reviewer the step requires, or have no due date. A merge request that was closed counts for nothing.
-\* @code backend/crates/flow/src/line_floor/work_item_warnings.rs::work_item_warnings
+\* @code backend/crates/domain/src/computed/warnings_of_work_item.rs::work_item_warnings
 WarningsOfWorkItem(workItem) ==
     LET position == PositionOfWorkItem(workItem)
         line == LineWithKey(position.lineKey)

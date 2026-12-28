@@ -10,7 +10,7 @@ use factory_api::{
     AppState, CheckedConfiguration, ConfigurationInForce, Environment, SyncStartError, router,
     seed_sample_work_items, stored_or_imported_configuration, sync_in_background,
 };
-use factory_config::PlacedFault;
+use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_gitlab::GitlabClient;
 use factory_postgres::PgPool;

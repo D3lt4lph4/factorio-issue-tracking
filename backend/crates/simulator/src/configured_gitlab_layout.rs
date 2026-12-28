@@ -1,12 +1,13 @@
-use factory_config::PlacedFault;
-use factory_config::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::floor_plan::FloorConfiguration;
 use factory_postgres::floor_configuration::SavedFloorConfiguration;
 use std::path::Path;
 
-use factory_config::{
-    ConfigError, load_floor_configuration, validate_floor_configuration, written_in_document,
-};
+use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
+use factory_floor_configuration_document::json_document::written_in_document;
+use factory_host::factory_yaml_file::load_floor_configuration;
+use factory_host::first_configuration_file_error::FirstConfigurationFileError;
 use factory_postgres::{PgPool, StoreError, floor_configuration};
 
 use crate::gitlab_layout::{GitlabLayout, GitlabLayoutError};
@@ -19,7 +20,7 @@ pub enum ConfiguredLayoutError {
     #[error("reading the configuration {file_path}: {source}")]
     File {
         file_path: String,
-        source: ConfigError,
+        source: FirstConfigurationFileError,
     },
     #[error("the configuration {file_path} cannot be simulated: {source}")]
     FileNotSimulated {

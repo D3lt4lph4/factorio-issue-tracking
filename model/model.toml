@@ -1,9 +1,9 @@
 # The functional model of the issue factory: what is kept, what changes it, what is computed from it, and what must
-# always hold. A test named in `stated_by` states the whole invariant; one of `config/tests/invariants`,
-# `flow/tests/invariants` or `api/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a
+# always hold. A test named in `stated_by` states the whole invariant; one of `domain/tests/invariants`
+# or `api/tests/invariants`, and `atMostOneThingSelected.test.ts`, does so on every case of a
 # small size, any other on examples.
 # The code of a state function with a `tla` operator is compared with it, case by case, by the tests of
-# `backend/crates/flow/src/test_model_answers.rs`; of the faults of the configuration, only the clashing lines and
+# `backend/crates/domain/src/test_model_answers.rs`; of the faults of the configuration, only the clashing lines and
 # the priority.
 format = 1
 
@@ -148,7 +148,7 @@ model = "back end"
 name = "faults of the configuration"
 sentence = "Everything wrong in a configuration, each fault with its place, or none when it may be in force."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_floor_configuration.rs::validate_floor_configuration"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_floor_configuration.rs::validate_floor_configuration"]
 tla = "model/tla/computed/ChecksOfConfiguration.tla::FaultsOfFloorConfiguration"
 
 [[state_function]]
@@ -156,28 +156,28 @@ model = "back end"
 name = "faults of the factories"
 sentence = "The factories without a name or a zone, and those that share one."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_factories.rs::validate_factories"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_factories.rs::validate_factories"]
 
 [[state_function]]
 model = "back end"
 name = "faults of a line alone"
 sentence = "What is wrong in one line without looking at the others, for example no step or no main label."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_line.rs::validate_line"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_line.rs::validate_line"]
 
 [[state_function]]
 model = "back end"
 name = "labels used twice in a line"
 sentence = "The labels that one line gives to two of its steps, exits, storage and parked tanks."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_line/validate_labels_of_line.rs::validate_labels_of_line"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_line/validate_labels_of_line.rs::validate_labels_of_line"]
 
 [[state_function]]
 model = "back end"
 name = "clashing lines"
 sentence = "The pairs of lines with the same main label that could take the same work item."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_main_labels.rs::validate_main_labels"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_main_labels.rs::validate_main_labels"]
 tla = "model/tla/computed/LineOfWorkItem.tla::ValidateMainLabels"
 
 [[state_function]]
@@ -185,7 +185,7 @@ model = "back end"
 name = "faults of the priority"
 sentence = "The labels in the priority list that are listed twice or are the main label of no line."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_main_label_priority.rs::validate_main_label_priority"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_main_label_priority.rs::validate_main_label_priority"]
 tla = "model/tla/computed/LineOfWorkItem.tla::ValidateMainLabelPriority"
 
 [[state_function]]
@@ -193,42 +193,42 @@ model = "back end"
 name = "faults of the feeds"
 sentence = "The lines that feed themselves or a line that does not exist, and the loops of lines feeding one another."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_feeds.rs::validate_feeds"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_feeds.rs::validate_feeds"]
 
 [[state_function]]
 model = "back end"
 name = "faults between lines and factories"
 sentence = "The lines in a factory that does not exist, the factories without a line, and the lines feeding a line of another factory."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_line_factories.rs::validate_line_factories"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_line_factories.rs::validate_line_factories"]
 
 [[state_function]]
 model = "back end"
 name = "lines for an unknown client"
 sentence = "The lines restricted to a client that the configuration does not list."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_clients.rs::validate_line_clients"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_clients.rs::validate_line_clients"]
 
 [[state_function]]
 model = "back end"
 name = "checks for an unknown line"
 sentence = "The checks on work items that apply neither to all lines nor to a line that exists."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_checks.rs::validate_check_scopes"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_checks.rs::validate_check_scopes"]
 
 [[state_function]]
 model = "back end"
 name = "what the floor cannot draw"
 sentence = "The lines that are sound but cannot be drawn in a factory whose lines run that way."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_drawing_limits.rs::validate_drawing_limits"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_drawing_limits.rs::validate_drawing_limits"]
 
 [[state_function]]
 model = "back end"
 name = "factory of the ore"
 sentence = "The factory the ore lies in, none when no ore is shown, or why it cannot lie where the configuration says."
 reads = ["floor configuration"]
-code = ["backend/crates/config/src/validate_ore.rs::validate_ore"]
+code = ["backend/crates/domain/src/computed/checks_of_configuration/validate_ore.rs::validate_ore"]
 
 # ---------------------------------------------------------------- back end: state functions, the floor
 
@@ -237,14 +237,14 @@ model = "back end"
 name = "client of a work item"
 sentence = "The first client whose label the work item carries, else the first whose projects contain its project, else none."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/client_of.rs::client_of"]
+code = ["backend/crates/domain/src/computed/place_of_work_item/client_of.rs::client_of"]
 
 [[state_function]]
 model = "back end"
 name = "chosen main label"
 sentence = "The only main label a work item carries, or the one the priority list puts before all the others it carries, or why there is none."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/chosen_main_label.rs::chosen_main_label"]
+code = ["backend/crates/domain/src/computed/line_of_work_item/chosen_main_label.rs::chosen_main_label"]
 tla = "model/tla/computed/LineOfWorkItem.tla::ChosenMainLabel"
 
 [[state_function]]
@@ -253,8 +253,8 @@ name = "line holding a work item"
 sentence = "The line of the chosen main label whose restriction takes the work item, else the one without a restriction, or why no line holds it."
 reads = ["floor configuration", "synced work items"]
 code = [
-  "backend/crates/flow/src/line_holding_work_item.rs::line_holding_work_item",
-  "backend/crates/flow/src/no_line_reason.rs::NoLineReason",
+  "backend/crates/domain/src/computed/line_of_work_item/line_holding_work_item.rs::line_holding_work_item",
+  "backend/crates/domain/src/computed/line_of_work_item/no_line_reason.rs::NoLineReason",
 ]
 tla = "model/tla/computed/LineOfWorkItem.tla::LineHoldingWorkItem"
 
@@ -263,77 +263,77 @@ model = "back end"
 name = "position of a work item"
 sentence = "The exit, parked tank, step or storage of its line where a work item is, or that it is spilled beside that line, or that no line holds it."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/work_item_position.rs::work_item_position"]
+code = ["backend/crates/domain/src/computed/place_of_work_item/work_item_position.rs::work_item_position"]
 
 [[state_function]]
 model = "back end"
 name = "line a closed work item was on"
 sentence = "The line a work item was on when it was closed, told by its labels or, when they were removed, by its label changes."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_that_held_closed_work_item.rs::line_that_held_closed_work_item"]
+code = ["backend/crates/domain/src/computed/place_of_work_item/line_that_held_closed_work_item.rs::line_that_held_closed_work_item"]
 
 [[state_function]]
 model = "back end"
 name = "line that released a work item"
 sentence = "The line whose end a closed work item left by, or none when it was not released."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/released.rs::released_from_line"]
+code = ["backend/crates/domain/src/computed/place_of_work_item/released.rs::released_from_line"]
 
 [[state_function]]
 model = "back end"
 name = "next step"
 sentence = "The step after a given one, on the same line or at the start of the line it feeds."
 reads = ["floor configuration"]
-code = ["backend/crates/flow/src/next_step.rs::next_step"]
+code = ["backend/crates/domain/src/computed/stations/next_step.rs::next_step"]
 
 [[state_function]]
 model = "back end"
 name = "work items in work or waiting"
 sentence = "At each station, the work items that entered first are in work, as many as it has places, and the others wait."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/work_item_place.rs::work_items_with_place"]
+code = ["backend/crates/domain/src/computed/stations/work_item_place.rs::work_items_with_place"]
 
 [[state_function]]
 model = "back end"
 name = "state of a station"
 sentence = "Whether a station is running, a bottleneck, blocked, starved or idle."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/station_state.rs::station_state"]
+code = ["backend/crates/domain/src/computed/stations/station_state.rs::station_state"]
 
 [[state_function]]
 model = "back end"
 name = "age of a work item"
 sentence = "How long a work item has been at its step, against the days expected there."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/work_item_age.rs::WorkItemAge"]
+code = ["backend/crates/domain/src/computed/age_of_work_item.rs::WorkItemAge"]
 
 [[state_function]]
 model = "back end"
 name = "deadline status of a work item"
 sentence = "Whether a work item will make its deadline, by the days expected at the steps ahead of it."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/work_item_deadline_status.rs::work_item_deadline_status"]
+code = ["backend/crates/domain/src/computed/deadline_of_work_item.rs::work_item_deadline_status"]
 
 [[state_function]]
 model = "back end"
 name = "warnings of a work item"
 sentence = "What a work item at a step lacks or breaks, for example a merge request the step requires."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/work_item_warnings.rs::work_item_warnings"]
+code = ["backend/crates/domain/src/computed/warnings_of_work_item.rs::work_item_warnings"]
 
 [[state_function]]
 model = "back end"
 name = "stored work items"
 sentence = "The work items waiting in the storage of a line, the highest priority first, and whether there are too many."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/storage_floor.rs::storage_floor"]
+code = ["backend/crates/domain/src/computed/stored_work_items/storage_floor.rs::storage_floor"]
 
 [[state_function]]
 model = "back end"
 name = "rockets of a line"
 sentence = "For each iteration, the work items closed on a line, as the load of a rocket or a train."
 reads = ["floor configuration", "synced work items"]
-code = ["backend/crates/flow/src/line_floor/silo.rs::silo"]
+code = ["backend/crates/domain/src/computed/rockets_of_line.rs::silo"]
 
 [[state_function]]
 model = "back end"
@@ -341,8 +341,8 @@ name = "ore patches"
 sentence = "The open work items no line holds, each with the reason, grouped by where their projects are."
 reads = ["floor configuration", "synced work items"]
 code = [
-  "backend/crates/flow/src/ore_patches.rs::ore_patches",
-  "backend/crates/flow/src/ore_patches/ore_work_item.rs::ore_work_item",
+  "backend/crates/domain/src/computed/ore_patches.rs::ore_patches",
+  "backend/crates/domain/src/computed/ore_patches/ore_work_item.rs::ore_work_item",
 ]
 
 [[state_function]]
@@ -350,14 +350,14 @@ model = "back end"
 name = "progress of the features"
 sentence = "For each feature not closed, how many of its work items are released, open or not started, and where it is stuck."
 reads = ["floor configuration", "synced work items", "features"]
-code = ["backend/crates/flow/src/feature_progress.rs::feature_progresses"]
+code = ["backend/crates/domain/src/computed/progress_of_features.rs::feature_progresses"]
 
 [[state_function]]
 model = "back end"
 name = "floor snapshot"
 sentence = "Everything the page needs to draw the floor as it stands now."
 reads = ["floor configuration", "synced work items", "features"]
-code = ["backend/crates/flow/src/floor_snapshot.rs::floor_snapshot"]
+code = ["backend/crates/domain/src/computed/served_floor/floor_snapshot.rs::floor_snapshot"]
 
 # ---------------------------------------------------------------- back end: state functions, the sync
 
@@ -401,7 +401,7 @@ name = "factories told apart"
 sentence = "No two factories have the same name or stand in the same zone."
 built_from = ["faults of the factories"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/factories_told_apart.rs::no_two_factories_have_the_same_name_or_zone"]
+stated_by = ["backend/crates/domain/tests/invariants/factories_told_apart.rs::no_two_factories_have_the_same_name_or_zone"]
 
 [[invariant]]
 model = "back end"
@@ -409,7 +409,7 @@ name = "lines and factories match"
 sentence = "Every line stands in a factory that exists, and every factory has a line."
 built_from = ["faults between lines and factories"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/lines_and_factories_match.rs::every_line_stands_in_a_factory_that_exists_and_every_factory_has_a_line"]
+stated_by = ["backend/crates/domain/tests/invariants/lines_and_factories_match.rs::every_line_stands_in_a_factory_that_exists_and_every_factory_has_a_line"]
 
 [[invariant]]
 model = "back end"
@@ -417,7 +417,7 @@ name = "every line has a main label"
 sentence = "Every line has a main label, which is not blank."
 built_from = ["faults of a line alone"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/every_line_has_a_main_label.rs::every_line_has_a_main_label_which_is_not_blank"]
+stated_by = ["backend/crates/domain/tests/invariants/every_line_has_a_main_label.rs::every_line_has_a_main_label_which_is_not_blank"]
 
 [[invariant]]
 model = "back end"
@@ -425,7 +425,7 @@ name = "one place per label in a line"
 sentence = "Within one line, a label belongs to one step, exit, storage or parked tank only."
 built_from = ["labels used twice in a line"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/one_place_per_label_in_a_line.rs::within_a_line_a_label_belongs_to_one_place_only"]
+stated_by = ["backend/crates/domain/tests/invariants/one_place_per_label_in_a_line.rs::within_a_line_a_label_belongs_to_one_place_only"]
 
 [[invariant]]
 model = "back end"
@@ -433,7 +433,7 @@ name = "priority lists main labels once"
 sentence = "Every label in the priority list is the main label of a line and is listed once."
 built_from = ["faults of the priority"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/flow/tests/invariants/priority_lists_main_labels_once.rs::the_priority_lists_only_main_labels_of_lines_each_once"]
+stated_by = ["backend/crates/domain/tests/invariants/priority_lists_main_labels_once.rs::the_priority_lists_only_main_labels_of_lines_each_once"]
 tla = "model/tla/computed/LineOfWorkItem.tla::ValidateMainLabelPriority"
 
 [[invariant]]
@@ -442,7 +442,7 @@ name = "feeds never loops"
 sentence = "Going from a line to the one it feeds, and so on, always reaches a line that ends."
 built_from = ["faults of the feeds"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/flow/tests/invariants/feeds_never_loops.rs::following_feeds_from_line_to_line_never_loops"]
+stated_by = ["backend/crates/domain/tests/invariants/feeds_never_loops.rs::following_feeds_from_line_to_line_never_loops"]
 
 [[invariant]]
 model = "back end"
@@ -450,7 +450,7 @@ name = "feeds name existing lines"
 sentence = "A line that feeds another names one that exists."
 built_from = ["faults of the feeds"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/flow/tests/invariants/feeds_name_existing_lines.rs::a_line_that_feeds_another_names_one_that_exists"]
+stated_by = ["backend/crates/domain/tests/invariants/feeds_name_existing_lines.rs::a_line_that_feeds_another_names_one_that_exists"]
 
 [[invariant]]
 model = "back end"
@@ -458,7 +458,7 @@ name = "feeds stays in one factory"
 sentence = "A line feeds only a line of its own factory."
 built_from = ["faults between lines and factories"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/flow/tests/invariants/feeds_stays_in_one_factory.rs::a_line_feeds_only_a_line_of_its_own_factory"]
+stated_by = ["backend/crates/domain/tests/invariants/feeds_stays_in_one_factory.rs::a_line_feeds_only_a_line_of_its_own_factory"]
 
 [[invariant]]
 model = "back end"
@@ -466,7 +466,7 @@ name = "restrictions name listed clients"
 sentence = "A line restricted to a client names one that the configuration lists."
 built_from = ["lines for an unknown client"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/restrictions_name_listed_clients.rs::a_line_restricted_to_a_client_names_one_that_is_listed"]
+stated_by = ["backend/crates/domain/tests/invariants/restrictions_name_listed_clients.rs::a_line_restricted_to_a_client_names_one_that_is_listed"]
 
 [[invariant]]
 model = "back end"
@@ -474,7 +474,7 @@ name = "checks apply to existing lines"
 sentence = "A check on work items applies to all lines or to one that exists."
 built_from = ["checks for an unknown line"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/checks_apply_to_existing_lines.rs::a_check_applies_to_all_lines_or_to_one_that_exists"]
+stated_by = ["backend/crates/domain/tests/invariants/checks_apply_to_existing_lines.rs::a_check_applies_to_all_lines_or_to_one_that_exists"]
 
 [[invariant]]
 model = "back end"
@@ -482,7 +482,7 @@ name = "ore lies in an existing factory"
 sentence = "The ore, when it is shown, lies in a factory that exists."
 built_from = ["factory of the ore"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/config/tests/invariants/ore_lies_in_existing_factory.rs::the_ore_lies_in_a_factory_that_exists"]
+stated_by = ["backend/crates/domain/tests/invariants/ore_lies_in_existing_factory.rs::the_ore_lies_in_a_factory_that_exists"]
 
 # ---------------------------------------------------------------- back end: invariants of the copy of GitLab
 
@@ -531,7 +531,7 @@ kept_by = [
   "save a synced work item",
   "fill with sample work items",
 ]
-stated_by = ["backend/crates/flow/tests/invariants/at_most_one_line.rs::a_work_item_is_held_by_at_most_one_line"]
+stated_by = ["backend/crates/domain/tests/invariants/at_most_one_line.rs::a_work_item_is_held_by_at_most_one_line"]
 tla = "model/tla/invariants/InvariantsOfFloor.tla::AtMostOneLine"
 
 [[invariant]]
@@ -545,7 +545,7 @@ kept_by = [
   "save a synced work item",
   "fill with sample work items",
 ]
-stated_by = ["backend/crates/flow/tests/invariants/held_by_the_line_that_takes_it.rs::a_work_item_is_held_by_the_line_that_takes_it"]
+stated_by = ["backend/crates/domain/tests/invariants/held_by_the_line_that_takes_it.rs::a_work_item_is_held_by_the_line_that_takes_it"]
 tla = "model/tla/invariants/InvariantsOfFloor.tla::HoldingLineTakesWorkItem"
 
 [[invariant]]
@@ -559,7 +559,7 @@ kept_by = [
   "save a synced work item",
   "fill with sample work items",
 ]
-stated_by = ["backend/crates/flow/tests/invariants/exactly_one_place.rs::an_open_work_item_is_in_exactly_one_place"]
+stated_by = ["backend/crates/domain/tests/invariants/exactly_one_place.rs::an_open_work_item_is_in_exactly_one_place"]
 tla = "model/tla/invariants/InvariantsOfFloor.tla::ExactlyOnePlace"
 
 [[invariant]]
@@ -573,7 +573,7 @@ kept_by = [
   "save a synced work item",
   "fill with sample work items",
 ]
-stated_by = ["backend/crates/flow/tests/invariants/ore_has_a_reason.rs::a_work_item_in_the_ore_says_why_no_line_holds_it"]
+stated_by = ["backend/crates/domain/tests/invariants/ore_has_a_reason.rs::a_work_item_in_the_ore_says_why_no_line_holds_it"]
 
 [[invariant]]
 model = "back end"

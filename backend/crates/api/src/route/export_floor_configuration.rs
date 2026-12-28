@@ -1,10 +1,10 @@
-use factory_config::StoredDocumentError;
+use factory_floor_configuration_document::json_document::StoredDocumentError;
 use std::sync::Arc;
 
 use axum::extract::State;
 use axum::http::HeaderName;
 use axum::http::header::CONTENT_TYPE;
-use factory_config::yaml_of_document;
+use factory_floor_configuration_document::json_document::yaml_of_document;
 
 use crate::CheckedConfiguration;
 use crate::api_error::{ApiError, FailedAction};

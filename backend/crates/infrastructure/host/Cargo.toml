@@ -1,0 +1,13 @@
+[package]
+name = "factory-host"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+factory-domain.workspace = true
+factory-floor-configuration-document.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

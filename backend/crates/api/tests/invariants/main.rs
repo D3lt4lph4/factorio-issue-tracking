@@ -4,7 +4,7 @@
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
 
 mod checked_after_every_write;
-#[path = "../../../config/tests/invariants/every_sequence.rs"]
+#[path = "../../../domain/tests/invariants/every_sequence.rs"]
 mod every_sequence;
 mod feature_memberships_point_to_synced_features;
 mod feature_memberships_point_to_synced_work_items;

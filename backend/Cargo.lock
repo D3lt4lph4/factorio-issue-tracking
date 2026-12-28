@@ -375,10 +375,10 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "chrono",
- "factory-config",
  "factory-domain",
- "factory-flow",
+ "factory-floor-configuration-document",
  "factory-gitlab",
+ "factory-host",
  "factory-postgres",
  "factory-sample",
  "factory-sync",
@@ -396,40 +396,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "factory-config"
+name = "factory-domain"
 version = "0.1.0"
 dependencies = [
- "factory-domain",
+ "chrono",
  "indexmap",
  "regex",
  "serde",
  "serde_json",
- "serde_path_to_error",
  "serde_yaml_ng",
  "thiserror",
  "ts-rs",
 ]
 
 [[package]]
-name = "factory-domain"
+name = "factory-floor-configuration-document"
 version = "0.1.0"
 dependencies = [
- "chrono",
- "serde",
- "ts-rs",
-]
-
-[[package]]
-name = "factory-flow"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "factory-config",
  "factory-domain",
- "regex",
- "serde",
  "serde_json",
- "ts-rs",
+ "serde_path_to_error",
+ "serde_yaml_ng",
+ "thiserror",
 ]
 
 [[package]]
@@ -449,6 +437,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "factory-host"
+version = "0.1.0"
+dependencies = [
+ "factory-domain",
+ "factory-floor-configuration-document",
+ "thiserror",
+]
+
+[[package]]
 name = "factory-postgres"
 version = "0.1.0"
 dependencies = [
@@ -463,8 +460,8 @@ name = "factory-sample"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "factory-config",
  "factory-domain",
+ "factory-host",
 ]
 
 [[package]]
@@ -473,9 +470,10 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "chrono",
- "factory-config",
  "factory-domain",
+ "factory-floor-configuration-document",
  "factory-gitlab",
+ "factory-host",
  "factory-postgres",
  "serde",
  "serde_json",

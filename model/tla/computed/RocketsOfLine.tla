@@ -3,7 +3,7 @@
 EXTENDS PlaceOfWorkItem, WorkingTime
 
 \* For each iteration, the work items closed on a line, as the load of a rocket or a train. They are those closed during its dates; the rocket loading is that of the latest iteration that has started and is not over, those launched are of the iterations over.
-\* @code backend/crates/flow/src/line_floor/silo.rs::silo
+\* @code backend/crates/domain/src/computed/rockets_of_line.rs::silo
 RocketsOfLine(line, now) ==
     LET today == now \div MinutesPerDay
         closedOnLine == {workItem \in WorkItems :
