@@ -1,6 +1,6 @@
 //! What a database filled before the migration `0011_merge_request_held_by_each_work_item.sql` holds after it, with a real
 //! Postgres.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "test_database/database_filled_before_migration.rs"]
 mod database_filled_before_migration;
@@ -64,7 +64,7 @@ const FLOOR_SAVED_BEFORE: &str = "
         ('group', 'acme', '2026-12-10T08:00Z'), ('project', 'other/tool', '2026-12-10T08:00Z');
 ";
 
-async fn migrated_database() -> Option<TestDatabase> {
+async fn migrated_database() -> TestDatabase {
     database_filled_before_migration(MIGRATION_VERSION, FLOOR_SAVED_BEFORE).await
 }
 
@@ -136,9 +136,7 @@ async fn held_merge_requests(test_database: &TestDatabase) -> Vec<(i64, MergeReq
 
 #[tokio::test]
 async fn every_merge_request_of_a_work_item_stays_with_it_and_keeps_its_reviewers() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     assert_eq!(
         held_merge_requests(&test_database).await,
         [
@@ -151,9 +149,7 @@ async fn every_merge_request_of_a_work_item_stays_with_it_and_keeps_its_reviewer
 
 #[tokio::test]
 async fn a_merge_request_of_no_work_item_goes_with_its_reviewers() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     let unlinked_row_count: i64 = sqlx::query_scalar(
         "SELECT (SELECT count(*) FROM merge_request WHERE id = 1003)
               + (SELECT count(*) FROM merge_request_reviewer WHERE merge_request_id = 1003)",
@@ -167,9 +163,7 @@ async fn a_merge_request_of_no_work_item_goes_with_its_reviewers() {
 
 #[tokio::test]
 async fn every_work_item_keeps_its_history_and_its_feature() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     let synced_floor: SyncedFloor = stored_floor(&test_database.pool).await;
     let work_item_ids: Vec<i64> = synced_floor
         .work_items
@@ -211,9 +205,7 @@ async fn every_work_item_keeps_its_history_and_its_feature() {
 
 #[tokio::test]
 async fn every_group_and_project_read_before_is_to_be_read_whole_again() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     for gitlab_scope_part in [
         GitlabScopePart::Group {
             path: "acme".to_string(),
@@ -276,9 +268,7 @@ async fn read_first_work_item_again(pool: &PgPool) {
 
 #[tokio::test]
 async fn a_merge_request_lost_to_another_work_item_comes_back_when_its_work_item_is_read_again() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     read_first_work_item_again(&test_database.pool).await;
     assert_eq!(
         held_merge_requests(&test_database).await,
@@ -293,9 +283,7 @@ async fn a_merge_request_lost_to_another_work_item_comes_back_when_its_work_item
 
 #[tokio::test]
 async fn the_history_gitlab_no_longer_tells_stays_when_the_work_item_is_read_again() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     read_first_work_item_again(&test_database.pool).await;
     let label_change_count_of_first: usize = stored_floor(&test_database.pool)
         .await

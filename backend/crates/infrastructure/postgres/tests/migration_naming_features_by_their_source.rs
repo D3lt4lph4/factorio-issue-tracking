@@ -1,6 +1,6 @@
 //! That the migration `0010_feature_named_by_its_source.sql` loses nothing of a database filled before it, with a real
 //! Postgres.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "test_database/database_filled_before_migration.rs"]
 mod database_filled_before_migration;
@@ -40,7 +40,7 @@ const FLOOR_SAVED_BEFORE: &str = "
     INSERT INTO feature_membership (work_item_id, feature_id) VALUES (101, 1), (101, 3), (102, 2);
 ";
 
-async fn migrated_database() -> Option<TestDatabase> {
+async fn migrated_database() -> TestDatabase {
     database_filled_before_migration(MIGRATION_VERSION, FLOOR_SAVED_BEFORE).await
 }
 
@@ -70,9 +70,7 @@ fn features_saved_before() -> Vec<Feature> {
 
 #[tokio::test]
 async fn every_feature_saved_before_keeps_its_content_and_its_place() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     let features: Vec<Feature> = feature::all(&test_database.pool).await.unwrap();
     assert_eq!(features, features_saved_before());
     test_database.drop_schema().await;
@@ -80,9 +78,7 @@ async fn every_feature_saved_before_keeps_its_content_and_its_place() {
 
 #[tokio::test]
 async fn every_feature_membership_saved_before_names_the_same_feature_by_its_id_at_its_source() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     let work_item_and_feature_ids: Vec<(i64, String)> = stored_floor(&test_database.pool)
         .await
         .feature_memberships
@@ -111,9 +107,7 @@ async fn every_feature_membership_saved_before_names_the_same_feature_by_its_id_
 
 #[tokio::test]
 async fn a_feature_saved_before_and_read_again_is_not_kept_twice() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     let database: &PgPool = &test_database.pool;
     let open_epics: [Feature; 2] = [
         epic("9", "Portal", FeatureState::Opened),
@@ -127,9 +121,7 @@ async fn a_feature_saved_before_and_read_again_is_not_kept_twice() {
 
 #[tokio::test]
 async fn a_feature_first_saved_after_the_migration_comes_last() {
-    let Some(test_database): Option<TestDatabase> = migrated_database().await else {
-        return;
-    };
+    let test_database: TestDatabase = migrated_database().await;
     let database: &PgPool = &test_database.pool;
     let new_epic: Feature = epic("11", "New", FeatureState::Opened);
     feature::save_open(database, std::slice::from_ref(&new_epic))

@@ -1,5 +1,5 @@
 //! That one copy of the program runs on a database at a time, with a real Postgres.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "test_database/test_database.rs"]
 mod test_database;
@@ -26,9 +26,7 @@ async fn lock_taken_on(database: &PgPool) -> AnswerToCopy {
 
 #[tokio::test]
 async fn a_second_copy_is_refused_while_the_first_one_runs() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let _lock_of_first_copy: Box<dyn HeldProgramLock> =
         lock_taken_on(&test_database.pool).await.unwrap();
     assert!(matches!(
@@ -40,9 +38,7 @@ async fn a_second_copy_is_refused_while_the_first_one_runs() {
 
 #[tokio::test]
 async fn of_two_copies_that_start_at_the_same_moment_only_one_runs() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let (one_answer, other_answer): (AnswerToCopy, AnswerToCopy) = tokio::join!(
         lock_taken_on(&test_database.pool),
         lock_taken_on(&test_database.pool)
@@ -53,9 +49,7 @@ async fn of_two_copies_that_start_at_the_same_moment_only_one_runs() {
 
 #[tokio::test]
 async fn a_copy_can_start_once_the_one_before_it_ended() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let lock_of_first_copy: Box<dyn HeldProgramLock> =
         lock_taken_on(&test_database.pool).await.unwrap();
     drop(lock_of_first_copy);
@@ -73,11 +67,8 @@ async fn a_copy_can_start_once_the_one_before_it_ended() {
 
 #[tokio::test]
 async fn copies_that_work_in_different_schemas_run_side_by_side() {
-    let (Some(one_database), Some(other_database)): (Option<TestDatabase>, Option<TestDatabase>) =
-        (TestDatabase::create().await, TestDatabase::create().await)
-    else {
-        return;
-    };
+    let (one_database, other_database): (TestDatabase, TestDatabase) =
+        (TestDatabase::create().await, TestDatabase::create().await);
     let _lock_of_one_copy: Box<dyn HeldProgramLock> =
         lock_taken_on(&one_database.pool).await.unwrap();
     assert!(lock_taken_on(&other_database.pool).await.is_ok());
@@ -100,9 +91,7 @@ async fn cut_the_connection_of_the_lock(database: &PgPool) {
 
 #[tokio::test]
 async fn a_copy_learns_that_it_lost_the_lock_when_its_connection_is_cut() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let held_program_lock: Box<dyn HeldProgramLock> =
         lock_taken_on(&test_database.pool).await.unwrap();
     cut_the_connection_of_the_lock(&test_database.pool).await;

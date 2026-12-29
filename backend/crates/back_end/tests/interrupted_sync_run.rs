@@ -1,5 +1,5 @@
 //! A sync run whose end the database refuses, and two ends of one run, with a real Postgres.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
@@ -190,9 +190,7 @@ async fn ask_until_a_run_starts(app: &Router) {
 
 #[tokio::test]
 async fn asking_for_a_sync_fails_the_run_whose_end_was_refused_and_performs_another() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let app: Router = app_with_an_interrupted_run(pool).await;
     ask_until_a_run_starts(&app).await;
@@ -203,9 +201,7 @@ async fn asking_for_a_sync_fails_the_run_whose_end_was_refused_and_performs_anot
 
 #[tokio::test]
 async fn an_end_refused_once_is_recorded_at_the_next_try() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     pool.execute(REFUSE_THE_FIRST_END).await.unwrap();
     let app: Router = started_app(pool).await;
@@ -225,9 +221,7 @@ async fn noted_sync_run(pool: &PgPool) -> SyncRun {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn of_two_syncs_asked_for_at_once_after_an_interrupted_run_only_one_starts() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let app: Router = started_app(pool).await;
     noted_sync_run(pool).await;
@@ -253,9 +247,7 @@ async fn of_two_syncs_asked_for_at_once_after_an_interrupted_run_only_one_starts
 
 #[tokio::test]
 async fn a_late_end_leaves_a_failed_run_as_it_is() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let sync_run: SyncRun = noted_sync_run(pool).await;
     let failed_sync_run: SyncRun = sync_run::finish_failed(pool, sync_run.id, FAILURE_MESSAGE)
@@ -271,9 +263,7 @@ async fn a_late_end_leaves_a_failed_run_as_it_is() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn of_a_success_and_a_failure_recorded_at_the_same_moment_the_first_stays() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let sync_run_id: i64 = noted_sync_run(&test_database.pool).await.id;
     let both_are_ready: Arc<Barrier> = Arc::new(Barrier::new(2));
     let (pool, is_ready): (PgPool, Arc<Barrier>) =

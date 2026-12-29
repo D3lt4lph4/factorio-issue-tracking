@@ -16,9 +16,7 @@ pub async fn check_after_every_write(
     floor_writes: &[FloorWrite],
     check_invariant: impl Fn(&StoredRows) -> usize,
 ) {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let database: &PgPool = &test_database.pool;
     let mut kept_write_count: usize = 0;
     let mut refused_write_count: usize = 0;

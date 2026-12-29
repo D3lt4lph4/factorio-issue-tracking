@@ -1,6 +1,6 @@
 //! A stored configuration with a fault, which only someone else than the program can have written: the program does not start on
 //! it, says how to repair it, and starts once it is. With a real Postgres.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "stopped_program/stopped_program.rs"]
 mod stopped_program;
@@ -71,9 +71,7 @@ async fn configuration_at_start(pool: &PgPool) -> Result<FloorConfiguration, Sta
 
 #[tokio::test]
 async fn the_program_stops_telling_the_place_of_the_fault() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     store_faulty_configuration(&test_database.pool).await;
     let program: Output = stopped_program(&test_database.schema).await;
     assert!(!program.status.success());
@@ -89,9 +87,7 @@ async fn the_program_stops_telling_the_place_of_the_fault() {
 
 #[tokio::test]
 async fn the_program_stops_telling_how_to_repair_the_configuration() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let repair: RepairOfStoredConfiguration = store_faulty_configuration(&test_database.pool).await;
     let program: Output = stopped_program(&test_database.schema).await;
     let server_log: String = String::from_utf8(program.stderr).unwrap();
@@ -106,9 +102,7 @@ async fn the_program_stops_telling_how_to_repair_the_configuration() {
 
 #[tokio::test]
 async fn a_start_after_saving_a_corrected_copy_takes_the_corrected_one() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let repair: RepairOfStoredConfiguration = store_faulty_configuration(pool).await;
     assert!(configuration_at_start(pool).await.is_err());
@@ -129,9 +123,7 @@ async fn a_start_after_saving_a_corrected_copy_takes_the_corrected_one() {
 
 #[tokio::test]
 async fn a_start_after_going_back_takes_the_configuration_saved_before() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let earlier_floor_configuration: FloorConfiguration =
         configuration_naming_development("Earlier");
@@ -152,9 +144,7 @@ async fn a_start_after_going_back_takes_the_configuration_saved_before() {
 
 #[tokio::test]
 async fn a_start_after_going_back_from_the_only_configuration_imports_the_file() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let repair: RepairOfStoredConfiguration = store_faulty_configuration(pool).await;
     sqlx::query(&repair.statement_going_back())

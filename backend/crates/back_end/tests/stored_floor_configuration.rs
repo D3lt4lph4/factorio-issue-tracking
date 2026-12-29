@@ -1,5 +1,5 @@
 //! The floor configuration in a real Postgres: saved and loaded, imported at start-up, read, replaced and exported through the routes.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "../../infrastructure/gitlab/tests/captured_log/captured_log.rs"]
 mod captured_log;
@@ -135,9 +135,7 @@ async fn saved_configuration_count(test_database: &TestDatabase) -> i64 {
 
 #[tokio::test]
 async fn a_database_without_a_saved_configuration_has_no_newest_one() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let newest_configuration: Result<Option<SavedFloorConfiguration>, StoreError> =
         floor_configuration::newest(&test_database.pool).await;
     assert_eq!(newest_configuration.unwrap(), None);
@@ -146,9 +144,7 @@ async fn a_database_without_a_saved_configuration_has_no_newest_one() {
 
 #[tokio::test]
 async fn the_newest_configuration_is_the_one_saved_last() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     floor_configuration::save(pool, r#"{"saved": "first"}"#)
         .await
@@ -165,9 +161,7 @@ async fn the_newest_configuration_is_the_one_saved_last() {
 
 #[tokio::test]
 async fn a_configuration_is_saved_exactly_as_written() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let document_with_keys_out_of_order: &str = r#"{"lines": {"zeta": 1, "alpha": 2}}"#;
     floor_configuration::save(&test_database.pool, document_with_keys_out_of_order)
         .await
@@ -183,9 +177,7 @@ async fn a_configuration_is_saved_exactly_as_written() {
 
 #[tokio::test]
 async fn saving_a_configuration_keeps_the_earlier_ones() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let save_count: i64 = 2;
     for _ in 0..save_count {
         floor_configuration::save(&test_database.pool, "{}")
@@ -198,9 +190,7 @@ async fn saving_a_configuration_keeps_the_earlier_ones() {
 
 #[tokio::test]
 async fn the_first_start_imports_the_file() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let _app: Router = started_app(&test_database).await;
     let newest_configuration: SavedFloorConfiguration =
         floor_configuration::newest(&test_database.pool)
@@ -216,9 +206,7 @@ async fn the_first_start_imports_the_file() {
 
 #[tokio::test]
 async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let stored_floor_configuration: FloorConfiguration = configuration_naming_development("Stored");
     floor_configuration::save(pool, &document_of(&stored_floor_configuration))
@@ -236,9 +224,7 @@ async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() 
 
 #[tokio::test]
 async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let missing_file: PathBuf = PathBuf::from("does-not-exist.yaml");
     let configuration_in_force: Result<ConfigurationInForce, StartUpProcessError> =
         configuration_at_start(&test_database.pool, missing_file).await;
@@ -254,9 +240,7 @@ async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
 
 #[tokio::test]
 async fn the_configuration_as_written_is_saved_back_unchanged() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
     let (status, _): (StatusCode, Value) =
@@ -267,9 +251,7 @@ async fn the_configuration_as_written_is_saved_back_unchanged() {
 
 #[tokio::test]
 async fn a_saved_configuration_is_answered_validated() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let document: String = document_of(&configuration_naming_development("Renamed"));
     let (_, saved_answer): (StatusCode, Value) = put_document(&app, document).await;
@@ -284,9 +266,7 @@ async fn a_saved_configuration_is_answered_validated() {
 
 #[tokio::test]
 async fn the_floor_no_longer_shows_a_line_once_a_configuration_without_it_is_saved() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let mut floor_configuration: FloorConfiguration = repository_configuration();
     floor_configuration
@@ -304,9 +284,7 @@ async fn the_floor_no_longer_shows_a_line_once_a_configuration_without_it_is_sav
 
 #[tokio::test]
 async fn a_saved_configuration_is_the_one_of_the_next_start() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let first_app: Router = started_app(&test_database).await;
     let document: String = document_of(&configuration_naming_development("Renamed"));
     put_document(&first_app, document).await;
@@ -321,9 +299,7 @@ async fn a_saved_configuration_is_the_one_of_the_next_start() {
 
 #[tokio::test]
 async fn a_refused_configuration_is_answered_with_its_faults() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let (status, body): (StatusCode, Value) = put_document(&app, faulty_document()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -339,9 +315,7 @@ async fn a_refused_configuration_is_answered_with_its_faults() {
 
 #[tokio::test]
 async fn a_refused_configuration_is_not_stored() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     put_document(&app, faulty_document()).await;
     let imported_at_start_configuration_count: i64 = 1;
@@ -354,9 +328,7 @@ async fn a_refused_configuration_is_not_stored() {
 
 #[tokio::test]
 async fn a_refused_configuration_leaves_the_one_in_force() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let (_, configuration_before): (StatusCode, Value) =
         get(&app, "/api/floor-configuration").await;
@@ -368,9 +340,7 @@ async fn a_refused_configuration_leaves_the_one_in_force() {
 
 #[tokio::test]
 async fn a_body_without_the_shape_of_a_configuration_is_refused_at_the_wrong_field() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let body_without_zone: &str =
         r#"{"features": {"source": "epic"}, "factories": [{"name": "Main", "zone": null}]}"#;
@@ -386,9 +356,7 @@ async fn a_body_without_the_shape_of_a_configuration_is_refused_at_the_wrong_fie
 
 #[tokio::test]
 async fn the_log_of_a_refused_save_tells_its_route_with_the_place_of_the_fault() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let captured_log: CapturedLog = CapturedLog::start();
     put_document(&app, faulty_document()).await;
@@ -402,9 +370,7 @@ async fn the_log_of_a_refused_save_tells_its_route_with_the_place_of_the_fault()
 
 #[tokio::test]
 async fn the_exported_yaml_read_back_gives_the_configuration_in_force() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let name_that_yaml_must_quote: &str = "Renamed: \"now\"";
     let floor_configuration: FloorConfiguration =

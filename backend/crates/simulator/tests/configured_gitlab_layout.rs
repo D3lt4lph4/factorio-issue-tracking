@@ -1,5 +1,5 @@
 //! Which configuration the simulator is built from, with a real Postgres.
-//! The tests with a database are skipped (each passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! The tests with a database fail unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
@@ -70,9 +70,7 @@ async fn layout_with_stored(
 
 #[tokio::test]
 async fn the_stored_configuration_is_simulated_without_reading_the_file() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     floor_configuration::save(pool, &document_of(&configuration_to_store()))
         .await
@@ -86,9 +84,7 @@ async fn the_stored_configuration_is_simulated_without_reading_the_file() {
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_database_holds_no_configuration() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let gitlab_layout: GitlabLayout = configured_gitlab_layout(Some(pool), &repository_file())
         .await
@@ -99,10 +95,7 @@ async fn the_file_is_simulated_while_the_database_holds_no_configuration() {
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_database_has_no_table() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create_without_tables().await
-    else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create_without_tables().await;
     let gitlab_layout: GitlabLayout =
         configured_gitlab_layout(Some(&test_database.pool), &repository_file())
             .await
@@ -113,9 +106,7 @@ async fn the_file_is_simulated_while_the_database_has_no_table() {
 
 #[tokio::test]
 async fn the_simulator_stores_no_configuration() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     configured_gitlab_layout(Some(pool), &repository_file())
         .await
@@ -126,9 +117,7 @@ async fn the_simulator_stores_no_configuration() {
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_stored_configuration_has_a_step_without_places() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let mut floor_configuration: FloorConfiguration = configuration_to_store();
     development_line_of(&mut floor_configuration).steps[0].place_count = 0;
     let gitlab_layout: GitlabLayout =
@@ -139,9 +128,7 @@ async fn the_file_is_simulated_while_the_stored_configuration_has_a_step_without
 
 #[tokio::test]
 async fn the_file_is_simulated_while_the_stored_configuration_reads_nothing_from_gitlab() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let mut floor_configuration: FloorConfiguration = configuration_to_store();
     floor_configuration.gitlab.groups.clear();
     let gitlab_layout: GitlabLayout =

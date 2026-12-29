@@ -1,5 +1,5 @@
 //! That the made-up work items are saved all together, in a database without any, with a real Postgres.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 #[path = "../../infrastructure/postgres/tests/test_database/stored_floor.rs"]
 mod stored_floor;
@@ -64,9 +64,7 @@ async fn fill_with(
 
 #[tokio::test]
 async fn a_sample_that_fails_halfway_leaves_nothing_stored() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     assert!(fill_with(&SampleRefusedHalfway, pool).await.is_err());
     let synced_floor: SyncedFloor = stored_floor(pool).await;
@@ -77,9 +75,7 @@ async fn a_sample_that_fails_halfway_leaves_nothing_stored() {
 
 #[tokio::test]
 async fn the_start_after_a_sample_that_failed_halfway_saves_it_whole() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     assert!(fill_with(&SampleRefusedHalfway, pool).await.is_err());
     let saved_work_item_count: usize = fill_with(&SampleScenario, pool).await.unwrap();
@@ -91,9 +87,7 @@ async fn the_start_after_a_sample_that_failed_halfway_saves_it_whole() {
 
 #[tokio::test]
 async fn of_two_fills_at_the_same_moment_only_one_saves() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
+    let test_database: TestDatabase = TestDatabase::create().await;
     let pool: &PgPool = &test_database.pool;
     let (one_fill, other_fill): (
         Result<usize, RepositoryError>,

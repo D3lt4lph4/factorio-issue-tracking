@@ -3,7 +3,7 @@
 //! A label change, a merge request and a feature membership belong to a kept work item by the shape of `SyncedWorkItem`, which
 //! holds them; the tables could still hold one alone, and three of these tests say that they never do.
 //! It must not contain hand-picked cases, and what a sync saves is saved by the command the sync calls.
-//! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
+//! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 
 mod checked_after_every_write;
 #[path = "../../../../domain/tests/invariants/every_sequence.rs"]
