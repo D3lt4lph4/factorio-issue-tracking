@@ -13,13 +13,11 @@ import { faultyLineKeys } from "./place/faultsAtPlace";
 import { type FoundFaults, standingFaults } from "./place/standingFaults";
 import { unreadableFieldFaults } from "./place/unreadableFieldFaults";
 
-/** Null until loaded, and when what is stored no longer has the shape of a configuration. */
+/** Null until loaded. */
 export const editedWrittenFloorConfiguration: Ref<WrittenFloorConfiguration | null> = ref(null);
 /** As the back end last gave or took it. */
 const storedWrittenFloorConfiguration: ShallowRef<WrittenFloorConfiguration | null> = shallowRef(null);
 const foundFaults: ShallowRef<FoundFaults | null> = shallowRef(null);
-/** Why what is stored cannot be edited at all. */
-export const placedFaultsOfUnreadableDocument: ShallowRef<PlacedFault[]> = shallowRef([]);
 
 export const isSaving: Ref<boolean> = ref(false);
 const wasSaved: Ref<boolean> = ref(false);
@@ -45,14 +43,10 @@ export const shownPlacedFaults: ComputedRef<PlacedFault[]> = computed((): Placed
 export async function loadEditedConfiguration(): Promise<void> {
   forgetEditing();
   try {
-    const { written_floor_configuration: writtenFloorConfiguration, placed_faults: placedFaults }: WrittenConfigurationInForce = await fetchWrittenFloorConfiguration();
-    if (writtenFloorConfiguration === null) {
-      placedFaultsOfUnreadableDocument.value = placedFaults;
-      return;
-    }
+    const { written_floor_configuration: writtenFloorConfiguration }: WrittenConfigurationInForce = await fetchWrittenFloorConfiguration();
     storedWrittenFloorConfiguration.value = writtenFloorConfiguration;
     editedWrittenFloorConfiguration.value = copiedConfiguration(writtenFloorConfiguration);
-    showFoundFaults([...placedFaults, ...unreadableFieldFaults(writtenFloorConfiguration)]);
+    showFoundFaults(unreadableFieldFaults(writtenFloorConfiguration));
   } catch (error) {
     console.error("Loading the written configuration failed:", error);
     configurationProblem.value = errorMessage(error);
@@ -63,7 +57,6 @@ function forgetEditing(): void {
   editedWrittenFloorConfiguration.value = null;
   storedWrittenFloorConfiguration.value = null;
   foundFaults.value = null;
-  placedFaultsOfUnreadableDocument.value = [];
   refusedKeysLeftInFields.value = [];
   openedLineKeys.value = new Set();
   wasSaved.value = false;

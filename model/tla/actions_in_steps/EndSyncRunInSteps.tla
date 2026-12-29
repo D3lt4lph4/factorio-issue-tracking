@@ -1,7 +1,8 @@
 --------------------------- MODULE EndSyncRunInSteps ---------------------------
 (* Ending a sync run in two steps, the way a program does it: a caller sees    *)
 (* its sync run running, performs it, and later records how it ended. Between  *)
-(* the two, another program that starts can have marked it as failed.          *)
+(* the two, another program can have marked it as failed. An end is recorded   *)
+(* again when the database did not answer, though it may have kept it.         *)
 EXTENDS BackEnd
 
 CONSTANT GuardIsOn          \* TRUE: the end is recorded only on a sync run that is still running.
@@ -21,7 +22,10 @@ InitInSteps ==
 
 \* The sync run this caller performs is still running.
 \* @guard
-\* @covered_by OnlyOneCopyRuns In the program that performs it, a sync run is ended once, by the task that performs it. Only another program that starts can mark it as failed before.
+\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded
+\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed
+\* @test backend/crates/back_end/tests/interrupted_sync_run.rs::of_a_success_and_a_failure_recorded_at_the_same_moment_the_first_stays
+\* @test backend/crates/back_end/tests/interrupted_sync_run.rs::a_late_end_leaves_a_failed_run_as_it_is
 SyncRunIsStillRunning(caller) == \E syncRun \in RunningSyncRuns : syncRun.id = syncRunIdOf[caller]
 
 \* Step 1: a caller sees a sync run running, which no other caller performs, and performs it.

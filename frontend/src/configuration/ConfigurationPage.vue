@@ -12,9 +12,7 @@ import {
   loadEditedConfiguration,
   saveEditedConfiguration,
   shownPlacedFaults,
-  placedFaultsOfUnreadableDocument,
 } from "./editedConfiguration";
-import { emptyConfiguration } from "./emptyConfiguration";
 import ExportedYaml from "./ExportedYaml.vue";
 import FactoryEditor from "./factory/FactoryEditor.vue";
 import { type KeyedLine, linesWithoutFactory } from "./factory/factoryLines";
@@ -27,8 +25,6 @@ import { identityOf } from "./list/identityOf";
 import MainLabelPriorityList from "./mainLabelPriority/MainLabelPriorityList.vue";
 import OreField from "./ore/OreField.vue";
 import { placeElementId } from "./place/place";
-
-defineProps<{ hasFloorBehind: boolean }>();
 
 interface ConfigurationPageEvents {
   close: [];
@@ -64,7 +60,7 @@ onBeforeUnmount((): void => window.removeEventListener("beforeunload", askBefore
 <template>
   <div ref="pageElement" class="configuration">
     <main aria-label="Configuration">
-      <ConfigurationBar :has-floor-behind="hasFloorBehind" @close="emit('close')" @export="exportIsShown = !exportIsShown" @save="save" />
+      <ConfigurationBar @close="emit('close')" @export="exportIsShown = !exportIsShown" @save="save" />
       <p v-if="configurationProblem" class="problem" role="alert">{{ configurationProblem }}</p>
       <ExportedYaml v-if="exportIsShown" @close="exportIsShown = false" />
       <FaultList v-if="shownPlacedFaults.length > 0" :placed-faults="shownPlacedFaults" />
@@ -96,11 +92,6 @@ onBeforeUnmount((): void => window.removeEventListener("beforeunload", askBefore
         </section>
       </template>
 
-      <section v-else-if="placedFaultsOfUnreadableDocument.length > 0" class="card">
-        <p>What is stored cannot be read as a configuration; Export still gives it.</p>
-        <p v-for="placedFault in placedFaultsOfUnreadableDocument" :key="placedFault.message" class="problem">{{ placedFault.message }}</p>
-        <button type="button" class="add" @click="editedWrittenFloorConfiguration = emptyConfiguration()">Start from an empty one</button>
-      </section>
       <button v-else-if="configurationProblem" type="button" @click="loadEditedConfiguration">Try again</button>
       <p v-else>Loading the configuration…</p>
     </main>

@@ -4,6 +4,7 @@ EXTENDS ChecksOfConfiguration, CopyingFromGitlab
 
 \* The program at its start, or the owner with the sync button, starts copying from GitLab. No sync run is running, the address and the token of GitLab are set, and the configuration in force has no fault.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/start_sync_run.rs::start_sync_run
+\* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run
 \* @code backend/crates/interface/src/http/route/start_sync.rs::start_sync
 \* @code backend/crates/interface/src/jobs/sync_task.rs::sync_in_background
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::start
@@ -27,10 +28,10 @@ EndSyncRun ==
         syncRuns' = (syncRuns \ {syncRun}) \cup {[syncRun EXCEPT !.state = endState]}
     /\ UNCHANGED <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab>>
 
-\* At its start, the program marks as failed any sync run still noted as running, since it stopped with the program.
+\* The program marks as failed any sync run noted as running that it is not performing: the run stopped with the program, or its end could not be recorded. It does so at its start, and when a sync is asked for. Left out here: whether the program performs the run, which only its memory holds and FailInterruptedSyncRunsInSteps tells; here it can happen to any running sync run, at any time.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs
+\* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted
-\* @one_step There is no look to come before it: one statement finds the running sync runs and marks them, and marks nothing when there is none.
 FailInterruptedSyncRuns ==
     /\ RunningSyncRuns # {}
     /\ syncRuns' = (syncRuns \ RunningSyncRuns)

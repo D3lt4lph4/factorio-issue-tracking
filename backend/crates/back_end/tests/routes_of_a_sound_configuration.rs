@@ -6,22 +6,29 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
-use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
-use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
+use factory_application::ports::repositories::floor_configuration_repository::{
+    FloorConfigurationRepository, SavedFloorConfiguration,
+};
+use factory_application::ports::repositories::repository_error::RepositoryError;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use factory_host::system_clock::SystemClock;
+use factory_host::system_pause::SystemPause;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
 use factory_postgres::postgres_repositories::PostgresRepositories;
+use futures::future::{BoxFuture, FutureExt};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::PgPool;
 use tower::ServiceExt;
 
-/// The router of a floor of one line, without GitLab settings. The pool never connects: no route tested here touches
-/// the database.
-fn test_router() -> Router {
-    let document: &str = r#"{
+/// Always holds the same configuration, of one line.
+struct OneLineConfiguration;
+
+impl FloorConfigurationRepository for OneLineConfiguration {
+    fn newest(&self) -> BoxFuture<'_, Result<Option<SavedFloorConfiguration>, RepositoryError>> {
+        let document: &str = r#"{
             "features": { "source": "epic" },
             "factories": [{ "name": "Main", "zone": "A1" }],
             "lines": { "development": {
@@ -29,24 +36,36 @@ fn test_router() -> Router {
                 "steps": [{ "name": "Doing", "label": "dev::doing", "place_count": 1, "expected_days": 1 }]
             } }
         }"#;
-    let saved_floor_configuration: SavedFloorConfiguration = SavedFloorConfiguration {
-        // Nothing here depends on the number under which it was saved.
-        id: 1,
-        saved_at: Utc::now(),
-        document: document.to_string(),
-        floor_configuration: floor_configuration_in_document(document),
-    };
+        let saved_floor_configuration: SavedFloorConfiguration = SavedFloorConfiguration {
+            // Nothing here depends on the number under which it was saved.
+            id: 1,
+            saved_at: Utc::now(),
+            floor_configuration: floor_configuration_in_document(document),
+        };
+        async { Ok(Some(saved_floor_configuration)) }.boxed()
+    }
+
+    fn save<'a>(
+        &'a self,
+        _floor_configuration: &'a FloorConfiguration,
+    ) -> BoxFuture<'a, Result<SavedFloorConfiguration, RepositoryError>> {
+        unimplemented!("no test here saves a configuration")
+    }
+}
+
+/// The router of a floor of one line, without GitLab settings. The pool never connects: no route tested here touches
+/// the database.
+fn test_router() -> Router {
     let database: PgPool = sqlx::postgres::PgPoolOptions::new()
         .connect_lazy("postgres://nobody@localhost/none")
         .unwrap();
     router(AppState {
-        configuration_in_force: ConfigurationInForce::new(CheckedConfiguration::of(
-            saved_floor_configuration,
-        )),
-        floor_configurations: Arc::new(PostgresRepositories::new(database.clone())),
+        floor_configurations: Arc::new(OneLineConfiguration),
         copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(database),
         gitlab_reader: None,
         clock: Arc::new(SystemClock),
+        pause: Arc::new(SystemPause),
+        performed_sync_run: Arc::default(),
     })
 }
 

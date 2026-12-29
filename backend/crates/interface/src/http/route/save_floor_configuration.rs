@@ -2,13 +2,13 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use factory_application::configuration_in_force::CheckedConfiguration;
 use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::use_cases::commands::floor_configuration::save_configuration::{
-    ConfigurationNotSaved, SavedSoundConfiguration, save_configuration,
+    ConfigurationNotSaved, save_configuration,
 };
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
+use factory_domain::computed::floor_plan::FloorPlan;
 use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use serde::Serialize;
 use ts_rs::TS;
@@ -35,38 +35,26 @@ pub enum SaveConfigurationError {
 }
 
 /// PUT /api/floor-configuration/written: checks the configuration as written in the body. With a fault, stores nothing
-/// and answers 422 with the faults; otherwise stores it, puts it in force for every request and sync that starts from
-/// then on, and answers the validated configuration.
+/// and answers 422 with the faults; otherwise stores it, which puts it in force for every request and sync that starts
+/// from then on, and answers the validated configuration.
 pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,
 ) -> Result<Json<FloorPlanJson>, SaveConfigurationError> {
     let floor_configuration: FloorConfiguration =
         floor_configuration_in_document(&body).map_err(refused)?;
-    let SavedSoundConfiguration {
-        saved_floor_configuration,
-        floor_plan,
-    }: SavedSoundConfiguration = save_configuration(
+    save_configuration(
         app_state.floor_configurations.as_ref(),
         &floor_configuration,
     )
     .await
+    .map(|floor_plan: FloorPlan| Json(FloorPlanJson::from(floor_plan)))
     .map_err(
         |configuration_not_saved: ConfigurationNotSaved| match configuration_not_saved {
             ConfigurationNotSaved::Faulty(placed_faults) => refused(placed_faults),
             ConfigurationNotSaved::Repository(repository_error) => not_stored(repository_error),
         },
-    )?;
-    tracing::info!(
-        "{ROUTE}: saved the configuration {}, now in force: {} factories, {} lines",
-        saved_floor_configuration.id,
-        floor_plan.factories.len(),
-        floor_plan.lines.len()
-    );
-    app_state
-        .configuration_in_force
-        .replace_with(CheckedConfiguration::of(saved_floor_configuration));
-    Ok(Json(FloorPlanJson::from(floor_plan)))
+    )
 }
 
 fn refused(placed_faults: Vec<PlacedFault>) -> SaveConfigurationError {

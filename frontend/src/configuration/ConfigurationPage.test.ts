@@ -16,7 +16,6 @@ import { closeConfiguration, openConfiguration } from "./openedConfiguration";
 
 const SHARED_ZONE_FAULT: PlacedFault = { message: "both in the zone A1", place: ["factories", 1, "zone"] };
 const TRAIN_IN_ROWS_FAULT: PlacedFault = { message: "ships by train but its factory is a factory of rows", place: ["lines", "support", "ships_by"] };
-const PLACE_COUNT_FAULT: PlacedFault = { message: "place_count must be at least 1", place: ["lines", "development", "steps", 0, "place_count"] };
 
 const CLIENTS_FACTORY_INDEX: number = 1;
 const UNPROCESSABLE_STATUS: number = 422;
@@ -27,14 +26,14 @@ const WHOLE_NUMBER_KEY_FAULT: PlacedFault = { message: "a key cannot be a whole 
 /** The configuration sent by the last save. */
 let sentDocument: string | null = null;
 
-/** Makes the back end hold the configuration of the tests, with these faults, and answer a save with this response. */
-function backEndHolds({ placedFaults = [], saveResponse = Response.json({}) }: { placedFaults?: PlacedFault[]; saveResponse?: Response }): void {
+/** Makes the back end hold the configuration of the tests, and answer a save with this response. */
+function backEndHolds({ saveResponse = Response.json({}) }: { saveResponse?: Response }): void {
   vi.stubGlobal("fetch", async (_path: string, request: RequestInit): Promise<Response> => {
     if (request.method === HttpMethod.PUT) {
       sentDocument = String(request.body);
       return saveResponse;
     }
-    return Response.json({ saved_at: "2026-12-25T08:00:00Z", written_floor_configuration: twoFactoryConfiguration(), placed_faults: placedFaults });
+    return Response.json({ written_floor_configuration: twoFactoryConfiguration() });
   });
 }
 
@@ -94,12 +93,6 @@ describe("opening the configuration", (): void => {
     expect(await saveButtonHtml()).toContain("disabled");
   });
 
-  it("shows a fault the stored configuration already has beside its field, in its opened line", async (): Promise<void> => {
-    backEndHolds({ placedFaults: [PLACE_COUNT_FAULT] });
-    await openConfiguration();
-    expect(await renderedField("place/lines/development/steps/0/place_count")).toContain(PLACE_COUNT_FAULT.message);
-  });
-
   it("tells why the configuration could not be loaded", async (): Promise<void> => {
     vi.spyOn(console, "error").mockImplementationOnce((): void => {});
     vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error_message: "The configuration could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
@@ -146,8 +139,9 @@ describe("editing a field", (): void => {
   });
 
   it("shows a refused key as it was typed, with the reason", async (): Promise<void> => {
-    backEndHolds({ placedFaults: [PLACE_COUNT_FAULT] });
+    backEndHolds({});
     await openConfiguration();
+    openedLineKeys.value.add("development");
     leaveRefusedKeyInFieldWithMessage({ typedKey: WHOLE_NUMBER_KEY, placedFault: WHOLE_NUMBER_KEY_FAULT });
     expect(await renderedField("place/lines/development/key")).toMatch(new RegExp(`value="${WHOLE_NUMBER_KEY}".*${WHOLE_NUMBER_KEY_FAULT.message}`, "s"));
   });
@@ -237,14 +231,16 @@ describe("the priority between main labels", (): void => {
   });
 
   it("shows a fault of one position on its entry", async (): Promise<void> => {
-    backEndHolds({ placedFaults: [NOT_LISTED_FAULT] });
+    backEndHolds({ saveResponse: refusalOf([NOT_LISTED_FAULT]) });
     await openConfiguration();
+    await saveEditedConfiguration();
     expect(await renderedPriority()).toMatch(new RegExp(`id="place/main_label_priority/1"(?:(?!</li>).)*${NOT_LISTED_FAULT.message}`, "s"));
   });
 
   it("shows the fault of a main label beside its field", async (): Promise<void> => {
-    backEndHolds({ placedFaults: [BLANK_MAIN_LABEL_FAULT] });
+    backEndHolds({ saveResponse: refusalOf([BLANK_MAIN_LABEL_FAULT]) });
     await openConfiguration();
+    await saveEditedConfiguration();
     expect(await renderedField("place/lines/development/main_label")).toContain(BLANK_MAIN_LABEL_FAULT.message);
   });
 

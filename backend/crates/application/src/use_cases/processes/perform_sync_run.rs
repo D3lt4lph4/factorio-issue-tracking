@@ -1,7 +1,8 @@
 mod reading_of_issue;
+mod recorded_end;
 pub mod sync_error;
 #[cfg(test)]
-mod test_fakes;
+pub(super) mod test_fakes;
 
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
@@ -15,6 +16,7 @@ use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan
 use futures::{StreamExt, TryStreamExt};
 
 use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
+use crate::ports::machine::pause::Pause;
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
@@ -22,24 +24,28 @@ use crate::sync_source::SyncSource;
 use crate::use_cases::commands::copy_of_gitlab::note_reading_of_gitlab::note_reading_of_gitlab;
 use crate::use_cases::commands::copy_of_gitlab::save_open_features::save_open_features;
 use crate::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
-use crate::use_cases::commands::sync_runs::end_sync_run::{SyncRunEnd, end_sync_run};
+use crate::use_cases::commands::sync_runs::end_sync_run::SyncRunEnd;
+use crate::use_cases::processes::ask_for_sync_run::StartedSyncRun;
 use crate::use_cases::processes::perform_sync_run::reading_of_issue::reading_of_issue;
+use crate::use_cases::processes::perform_sync_run::recorded_end::recorded_end;
 use crate::use_cases::processes::perform_sync_run::sync_error::SyncError;
 
 /// How many issues have their label events and merge requests fetched at once.
 const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
 
-/// Performs the run `sync_run` (already recorded as running): reads what changed and which features are open, saves it,
-/// and records the run as succeeded with counts or failed with the error message.
+/// Performs a run that has started: reads what changed and which features are open, saves it, and records the run as
+/// succeeded with counts or failed with the error message. An error means that the end could not be recorded, at any try:
+/// the run is noted as running and nothing performs it any more, until the next sync asked for marks it as failed.
 pub async fn perform_sync_run(
-    sync_source: &SyncSource,
+    started_sync_run: StartedSyncRun,
     copy_of_gitlab_repositories: &CopyOfGitlabRepositories,
-    sync_run: &SyncRun,
+    pause: &dyn Pause,
 ) -> Result<SyncRun, RepositoryError> {
+    let sync_run: &SyncRun = &started_sync_run.sync_run;
     let sync_run_id: i64 = sync_run.id;
     tracing::info!("sync run {sync_run_id} started");
     let sync_run_end: SyncRunEnd = match read_and_save(
-        sync_source,
+        &started_sync_run.sync_source,
         copy_of_gitlab_repositories,
         sync_run,
     )
@@ -62,8 +68,9 @@ pub async fn perform_sync_run(
             }
         }
     };
-    end_sync_run(
+    recorded_end(
         copy_of_gitlab_repositories.sync_runs.as_ref(),
+        pause,
         sync_run_id,
         sync_run_end,
     )
@@ -150,16 +157,18 @@ mod tests {
 
     use chrono::{DateTime, Utc};
 
-    use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
     use crate::use_cases::processes::perform_sync_run::test_fakes::{
-        FakeGitlab, FakeStore, issue, merge_request_of, open_feature, sync_of_example_group,
-        sync_of_groups,
+        FakeGitlab, FakeStore, asked_sync, issue, merge_request_of, open_feature, perform,
+        sync_of_example_group, sync_of_groups,
     };
 
     use super::*;
+    use crate::use_cases::processes::ask_for_sync_run::AskedSync;
     use factory_domain::aggregates::feature::Feature;
+    use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
     use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
     use std::sync::{Arc, MutexGuard};
+    use std::time::Duration;
 
     /// The places of the runs of a test among those of its store.
     const FIRST_RUN_INDEX: usize = 0;
@@ -347,6 +356,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_run_reads_the_groups_of_the_configuration_it_started_with_when_another_is_saved_meanwhile()
+     {
+        let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab::with_one_issue());
+        let fake_store: Arc<FakeStore> = Arc::default();
+        fake_store.save_configuration_reading_groups(&["group-at-start"]);
+        let AskedSync::Started(started_sync_run): AskedSync =
+            asked_sync(&fake_gitlab, &fake_store).await
+        else {
+            panic!("nothing was running");
+        };
+        fake_store.save_configuration_reading_groups(&["group-saved-meanwhile"]);
+        perform(*started_sync_run, &fake_store).await.unwrap();
+        let read_scope_parts: Vec<GitlabScopePart> = fake_store
+            .last_read_at_by_scope_part
+            .lock()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(
+            read_scope_parts,
+            [GitlabScopePart::Group {
+                path: "group-at-start".to_string()
+            }]
+        );
+    }
+
+    #[tokio::test]
     async fn a_failed_read_records_the_run_as_failed_with_the_message_and_no_counts() {
         let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab {
             fail_label_changes: true,
@@ -371,32 +408,25 @@ mod tests {
         assert_eq!(updated_since_by_run(&fake_gitlab), [[None], [None]]);
     }
 
-    /// A store where a run is already running, and that run.
-    async fn store_with_running_sync_run() -> (Arc<FakeStore>, SyncRun) {
+    #[tokio::test]
+    async fn an_end_that_the_database_refuses_once_is_recorded_at_the_next_try() {
         let fake_store: Arc<FakeStore> = Arc::default();
-        match fake_store.start().await.unwrap() {
-            SyncRunStart::Started(sync_run) => (fake_store, sync_run),
-            SyncRunStart::AlreadyRunning(_) => panic!("nothing was running"),
-        }
+        *fake_store.refused_end_count.lock().unwrap() = 1;
+        let sync_run: SyncRun =
+            sync_of_example_group(&gitlab_of_several_issues(), &fake_store).await;
+        assert_eq!(sync_run.state, SyncState::Succeeded);
+        assert_eq!(sync_run.counts.unwrap().work_item_count, ISSUE_COUNT);
     }
 
     #[tokio::test]
-    async fn a_second_sync_while_one_runs_reports_the_running_one() {
-        let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab::with_one_issue());
-        let (fake_store, running_sync_run): (Arc<FakeStore>, SyncRun) =
-            store_with_running_sync_run().await;
-        let reported_sync_run: SyncRun = sync_of_example_group(&fake_gitlab, &fake_store).await;
-        assert_eq!(reported_sync_run, running_sync_run);
-        assert_eq!(reported_sync_run.state, SyncState::Running);
-    }
-
-    #[tokio::test]
-    async fn a_second_sync_while_one_runs_does_nothing() {
-        let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab::with_one_issue());
-        let (fake_store, _): (Arc<FakeStore>, SyncRun) = store_with_running_sync_run().await;
-        sync_of_example_group(&fake_gitlab, &fake_store).await;
-        assert!(updated_since_by_run(&fake_gitlab).is_empty());
-        assert_eq!(fake_store.sync_runs.lock().unwrap().len(), 1);
+    async fn each_new_try_to_record_an_end_comes_after_a_longer_pause() {
+        let fake_store: Arc<FakeStore> = Arc::default();
+        let refused_try_count: usize = 3;
+        *fake_store.refused_end_count.lock().unwrap() = refused_try_count;
+        sync_of_example_group(&gitlab_of_several_issues(), &fake_store).await;
+        let pauses: MutexGuard<Vec<Duration>> = fake_store.pauses.lock().unwrap();
+        assert_eq!(pauses.len(), refused_try_count);
+        assert!(pauses.is_sorted(), "{pauses:?}");
     }
 
     #[tokio::test]

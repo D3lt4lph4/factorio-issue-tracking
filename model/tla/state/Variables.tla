@@ -41,6 +41,11 @@ vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, s
 \* @test backend/crates/infrastructure/postgres/tests/program_lock.rs::of_two_copies_that_start_at_the_same_moment_only_one_runs
 \* @test backend/crates/back_end/tests/second_copy_of_the_program.rs::a_second_copy_stops_and_says_that_one_is_running
 
+\* The configuration stored when the program starts passes every check of the version that starts. Another one can only come from outside, written into the database by hand or saved by an earlier version whose checks were weaker, and the program does not start on it.
+\* @assumption StoredConfigurationPassesTheChecks
+\* @code backend/crates/application/src/use_cases/processes/start_up/stored_or_imported_configuration.rs::stored_or_imported_configuration
+\* @test backend/crates/application/src/use_cases/processes/start_up.rs::a_start_on_a_stored_configuration_with_a_fault_stops_and_tells_the_fault
+
 \* GitLab serves a change of a work item at most ten minutes late, and serves all of its label changes.
 \* @assumption
 

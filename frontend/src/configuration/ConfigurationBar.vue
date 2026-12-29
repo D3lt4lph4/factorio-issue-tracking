@@ -3,11 +3,6 @@
 import { type EmitFn, type Ref, ref } from "vue";
 import { editedWrittenFloorConfiguration, hasUnsavedChanges, isJustSaved, isSaving } from "./editedConfiguration";
 
-interface ConfigurationBarProps {
-  hasFloorBehind: boolean;
-}
-const props: Readonly<ConfigurationBarProps> = defineProps<ConfigurationBarProps>();
-
 interface ConfigurationBarEvents {
   close: [];
   export: [];
@@ -34,7 +29,7 @@ function leave(): void {
       <button type="button" class="main-action" @click="isAskingToLeave = false">Keep editing</button>
     </template>
     <template v-else>
-      <button v-if="props.hasFloorBehind" type="button" @click="leave">← Floor</button>
+      <button type="button" @click="leave">← Floor</button>
       <p class="message" role="status">{{ isJustSaved ? "Saved" : "" }}</p>
       <button type="button" @click="emit('export')">Export</button>
       <button v-if="editedWrittenFloorConfiguration" type="button" class="main-action" :disabled="!hasUnsavedChanges || isSaving" @click="emit('save')">

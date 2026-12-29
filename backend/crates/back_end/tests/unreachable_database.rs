@@ -10,12 +10,9 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
-use chrono::Utc;
-use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
-use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
-use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use factory_gitlab::GitlabClient;
 use factory_host::system_clock::SystemClock;
+use factory_host::system_pause::SystemPause;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
 use factory_postgres::postgres_repositories::PostgresRepositories;
@@ -29,8 +26,6 @@ use crate::captured_log::CapturedLog;
 
 /// Nothing listens on port 1.
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
-/// The number under which the configuration was saved: nothing here depends on it.
-const ANY_SAVED_ID: i64 = 1;
 const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 
 fn repository_document() -> String {
@@ -41,14 +36,6 @@ fn repository_document() -> String {
 }
 
 async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) {
-    let document: String = repository_document();
-    let checked_configuration: CheckedConfiguration =
-        CheckedConfiguration::of(SavedFloorConfiguration {
-            id: ANY_SAVED_ID,
-            saved_at: Utc::now(),
-            floor_configuration: floor_configuration_in_document(&document),
-            document,
-        });
     let token: &str = "no-token";
     let database: PgPool = PgPoolOptions::new()
         .acquire_timeout(Duration::from_millis(200))
@@ -59,10 +46,11 @@ async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) 
         gitlab_reader: Some(Arc::new(
             GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
         )),
-        configuration_in_force: ConfigurationInForce::new(checked_configuration),
         floor_configurations: Arc::new(PostgresRepositories::new(database.clone())),
         copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(database),
         clock: Arc::new(SystemClock),
+        pause: Arc::new(SystemPause),
+        performed_sync_run: Arc::default(),
     });
     let response: Response<Body> = app.oneshot(request).await.unwrap();
     let status: StatusCode = response.status();
@@ -96,6 +84,18 @@ async fn the_floor_answers_an_internal_error_when_the_database_is_unreachable() 
 }
 
 #[tokio::test]
+async fn the_configuration_answers_an_internal_error_when_the_database_is_unreachable() {
+    for route_path in [
+        "/api/floor-configuration",
+        "/api/floor-configuration/written",
+    ] {
+        let (status, body): (StatusCode, Value) = answer_without_database(get(route_path)).await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_tells_only(&body, "The configuration could not be loaded");
+    }
+}
+
+#[tokio::test]
 async fn the_sync_status_answers_an_internal_error_when_the_database_is_unreachable() {
     let (status, body): (StatusCode, Value) = answer_without_database(get("/api/sync")).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
@@ -116,7 +116,7 @@ async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause()
     answer_without_database(get("/api/floor")).await;
     let log: String = captured_log.text();
     assert!(
-        log.contains("ERROR") && log.contains("GET /api/floor: loading the synced floor: the database query failed while loading the work items: pool timed out"),
+        log.contains("ERROR") && log.contains("GET /api/floor: loading the configuration in force: the database query failed while loading the newest floor configuration: pool timed out"),
         "{log}"
     );
 }

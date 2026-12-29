@@ -28,16 +28,13 @@ pub async fn start_sync(
                 error_message: refusal.to_string(),
             })
         }
-        Err(StartSyncRunError::FaultyConfiguration(error)) => {
-            Err(ApiError::faulty_configuration("POST /api/sync", &error))
-        }
-        Err(StartSyncRunError::Repository(repository_error)) => Err(ApiError::logged(
+        Err(error) => Err(ApiError::logged(
             FailedAction {
                 route: "POST /api/sync",
                 action: "starting a sync run",
                 user_message: "The sync could not be started",
             },
-            repository_error,
+            error,
         )),
     }
 }

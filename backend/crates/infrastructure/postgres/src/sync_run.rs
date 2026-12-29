@@ -52,6 +52,7 @@ async fn running(database: &PgPool) -> Result<Option<SyncRun>, StoreError> {
     .map_err(StoreError::while_doing("reading the running sync run"))
 }
 
+/// Records a running run as succeeded; one that is no longer running stays as it is, and is returned so.
 pub async fn finish_succeeded(
     database: &PgPool,
     sync_run_id: i64,
@@ -65,47 +66,71 @@ pub async fn finish_succeeded(
         count_as_sql_integer(sync_counts.label_change_count).map_err(while_recording())?;
     let merge_request_count: i32 =
         count_as_sql_integer(sync_counts.merge_request_count).map_err(while_recording())?;
-    sqlx::query(&format!(
+    let ended_sync_run: Option<SyncRun> = sqlx::query(&format!(
         "UPDATE sync_run SET state = $5, finished_at = now(), error_message = NULL,
              work_item_count = $2, label_change_count = $3, merge_request_count = $4
-         WHERE id = $1 RETURNING {SYNC_RUN_COLUMNS}"
+         WHERE id = $1 AND state = $6 RETURNING {SYNC_RUN_COLUMNS}"
     ))
     .bind(sync_run_id)
     .bind(work_item_count)
     .bind(label_change_count)
     .bind(merge_request_count)
     .bind(SyncState::Succeeded.stored_word())
+    .bind(SyncState::Running.stored_word())
     .try_map(from_row)
-    .fetch_one(database)
+    .fetch_optional(database)
     .await
-    .map_err(while_recording())
+    .map_err(while_recording())?;
+    match ended_sync_run {
+        Some(ended_sync_run) => Ok(ended_sync_run),
+        None => with_id(database, sync_run_id).await,
+    }
 }
 
+/// Records a running run as failed; one that is no longer running stays as it is, and is returned so.
 pub async fn finish_failed(
     database: &PgPool,
     sync_run_id: i64,
     error_message: &str,
 ) -> Result<SyncRun, StoreError> {
-    sqlx::query(&format!(
+    let ended_sync_run: Option<SyncRun> = sqlx::query(&format!(
         "UPDATE sync_run SET state = $3, finished_at = now(), error_message = $2
-         WHERE id = $1 RETURNING {SYNC_RUN_COLUMNS}"
+         WHERE id = $1 AND state = $4 RETURNING {SYNC_RUN_COLUMNS}"
     ))
     .bind(sync_run_id)
     .bind(error_message)
     .bind(SyncState::Failed.stored_word())
+    .bind(SyncState::Running.stored_word())
+    .try_map(from_row)
+    .fetch_optional(database)
+    .await
+    .map_err(StoreError::while_doing(format!(
+        "recording sync run {sync_run_id} as failed"
+    )))?;
+    match ended_sync_run {
+        Some(ended_sync_run) => Ok(ended_sync_run),
+        None => with_id(database, sync_run_id).await,
+    }
+}
+
+async fn with_id(database: &PgPool, sync_run_id: i64) -> Result<SyncRun, StoreError> {
+    sqlx::query(&format!(
+        "SELECT {SYNC_RUN_COLUMNS} FROM sync_run WHERE id = $1"
+    ))
+    .bind(sync_run_id)
     .try_map(from_row)
     .fetch_one(database)
     .await
     .map_err(StoreError::while_doing(format!(
-        "recording sync run {sync_run_id} as failed"
+        "reading sync run {sync_run_id}, which is no longer running"
     )))
 }
 
-/// Marks as failed the runs left `running` by a process that stopped.
+/// Marks as failed the runs noted as `running`, which nothing performs any more.
 pub async fn fail_interrupted(database: &PgPool) -> Result<(), StoreError> {
     sqlx::query(
         "UPDATE sync_run SET state = $1, finished_at = now(),
-             error_message = 'interrupted: the back end stopped while the sync was running'
+             error_message = 'interrupted: the back end stopped, or could not reach its database, before the sync was recorded as ended'
          WHERE state = $2",
     )
     .bind(SyncState::Failed.stored_word())

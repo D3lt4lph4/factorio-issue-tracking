@@ -11,7 +11,7 @@ use crate::ports::repositories::repository_error::RepositoryError;
 
 /// Whether the configuration of the file was imported; either way, the newest one saved.
 pub enum FirstConfigurationImport {
-    /// Nothing was imported, and the file was not read. Whether this one still passes the checks is not known here.
+    /// Nothing was imported, and the file was not read. Whether this one passes the checks is not known here.
     AlreadySaved(SavedFloorConfiguration),
     Imported(SavedFloorConfiguration),
 }

@@ -1,10 +1,13 @@
-use std::sync::Arc;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 
-use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use crate::configuration_in_force::{ConfigurationInForceError, configuration_in_force};
+use crate::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
 
-/// The configuration in force as it was written, with its faults: given even when it has some.
-pub fn floor_configuration(
-    configuration_in_force: &ConfigurationInForce,
-) -> Arc<CheckedConfiguration> {
-    configuration_in_force.current()
+/// The configuration in force as the owner wrote it.
+pub async fn floor_configuration(
+    floor_configurations: &dyn FloorConfigurationRepository,
+) -> Result<FloorConfiguration, ConfigurationInForceError> {
+    Ok(configuration_in_force(floor_configurations)
+        .await?
+        .floor_configuration)
 }

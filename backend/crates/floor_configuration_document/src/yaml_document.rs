@@ -8,6 +8,7 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use crate::document_error::DocumentError;
 use crate::floor_configuration_of_written::floor_configuration_of_written;
 use crate::written_floor_configuration::WrittenFloorConfiguration;
+use crate::written_of_floor_configuration::written_of_floor_configuration;
 
 /// The configuration the text writes, not checked; a word that is not on its closed list makes it none.
 pub fn floor_configuration_in_yaml(text: &str) -> Result<FloorConfiguration, DocumentError> {
@@ -15,6 +16,12 @@ pub fn floor_configuration_in_yaml(text: &str) -> Result<FloorConfiguration, Doc
     floor_configuration_of_written(written_floor_configuration)
         .map_err(FaultsOfFloorConfiguration)
         .map_err(DocumentError::Faulty)
+}
+
+/// The text that writes the configuration, in the form of `factory.yaml`, its lines and clients in the order written.
+pub fn yaml_of(floor_configuration: &FloorConfiguration) -> String {
+    serde_yaml_ng::to_string(&written_of_floor_configuration(floor_configuration.clone()))
+        .expect("a written configuration holds only texts, numbers, lists and text keys")
 }
 
 /// Parses and validates configuration text.
@@ -56,6 +63,25 @@ lines:
       - { name: Doing, label: "dev::doing", place_count: 1, expected_days: 1 }
     ends_at: released
 "#;
+
+    fn repository_configuration() -> FloorConfiguration {
+        floor_configuration_in_yaml(include_str!("../../../../factory.yaml")).unwrap()
+    }
+
+    #[test]
+    fn the_yaml_of_a_configuration_is_read_back_as_the_same_configuration() {
+        let yaml_text: String = yaml_of(&repository_configuration());
+        assert_eq!(
+            floor_configuration_in_yaml(&yaml_text).unwrap(),
+            repository_configuration()
+        );
+    }
+
+    #[test]
+    fn the_yaml_of_a_configuration_leaves_out_the_keys_not_written() {
+        let yaml_text: String = yaml_of(&repository_configuration());
+        assert!(!yaml_text.contains("null"), "{yaml_text}");
+    }
 
     /// A line of the factory `Main` as the file writes it, with the one step `Doing`. Its main label is `cat::` and its key,
     /// unless another is given.

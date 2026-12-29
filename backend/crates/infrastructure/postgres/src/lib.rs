@@ -4,6 +4,7 @@
 //! `PostgresRepositories` gives them to the use cases as the repositories they ask for, and `copy_of_gitlab_transaction` as one
 //! transaction; `program_lock` keeps a second copy of
 //! the program off the database.
+//! `repair_of_stored_configuration` tells the owner how to repair one the program refuses.
 //! It must not contain GitLab code, checks of a configuration or flow calculations.
 
 mod connect;
@@ -19,6 +20,7 @@ mod merge_request;
 mod migrate;
 pub mod postgres_repositories;
 pub mod program_lock;
+pub mod repair_of_stored_configuration;
 mod stored_word;
 pub mod sync_run;
 pub mod synced_work_item;

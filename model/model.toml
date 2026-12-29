@@ -9,7 +9,7 @@ format = 1
 
 [[model]]
 name = "back end"
-sentence = "The floor configuration, the copy of GitLab and the sync runs, with everything computed from them; the invariants about the configuration are about one without a fault, since a faulty one gives no floor."
+sentence = "The floor configuration, the copy of GitLab and the sync runs, with everything computed from them; the configuration in force has no fault."
 
 [[model]]
 name = "front end"
@@ -80,6 +80,7 @@ precondition = "No sync run is running, the address and the token of GitLab are 
 changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/start_sync_run.rs::start_sync_run",
+  "backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run",
   "backend/crates/interface/src/http/route/start_sync.rs::start_sync",
   "backend/crates/interface/src/jobs/sync_task.rs::sync_in_background",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::start",
@@ -137,10 +138,11 @@ code = [
 [[action]]
 model = "back end"
 name = "fail the interrupted sync runs"
-sentence = "At its start, the program marks as failed any sync run still noted as running, since it stopped with the program."
+sentence = "The program marks as failed any sync run noted as running that it is not performing: the run stopped with the program, or its end could not be recorded."
 changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs",
+  "backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted",
 ]
 
@@ -400,11 +402,14 @@ code = ["backend/crates/application/src/use_cases/queries/sync_status.rs::sync_s
 
 [[invariant]]
 model = "back end"
-name = "no floor from a faulty configuration"
-sentence = "While the configuration in force has a fault, no floor is served."
-built_from = ["faults of the configuration", "floor snapshot"]
+name = "the configuration in force has no fault"
+sentence = "The configuration in force has no fault."
+built_from = ["faults of the configuration"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/application/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_plan"]
+stated_by = [
+  "backend/crates/back_end/tests/stored_floor_configuration.rs::a_refused_configuration_is_not_stored",
+  "backend/crates/application/src/use_cases/processes/start_up.rs::a_start_on_a_stored_configuration_with_a_fault_stops_and_tells_the_fault",
+]
 
 [[invariant]]
 model = "back end"
@@ -602,6 +607,10 @@ sentence = "The database returns what was saved, and only this program writes to
 
 [[assumption]]
 model = "back end"
+sentence = "The configuration stored when the program starts passes every check of the version that starts. Another one can only come from outside, written into the database by hand or saved by an earlier version whose checks were weaker, and the program does not start on it."
+
+[[assumption]]
+model = "back end"
 sentence = "GitLab serves a change of a work item at most ten minutes late, and serves all of its label changes."
 
 [[assumption]]
@@ -674,11 +683,8 @@ code = ["frontend/src/floor/FactoryFloor.vue::drawnFloor"]
 [[variable]]
 model = "front end"
 name = "reading problem"
-sentence = "Why the floor could not be read the last time, and whether the configuration in force is the cause."
-code = [
-  "frontend/src/floor/loadedFloor.ts::loadError",
-  "frontend/src/floor/loadedFloor.ts::configurationIsFaulty",
-]
+sentence = "Why the floor could not be read the last time."
+code = ["frontend/src/floor/loadedFloor.ts::loadError"]
 
 [[variable]]
 model = "front end"
@@ -701,11 +707,8 @@ code = ["frontend/src/configuration/editedConfiguration.ts::storedWrittenFloorCo
 [[variable]]
 model = "front end"
 name = "faults found"
-sentence = "The faults found at the last check of the edited configuration, with a copy of what was checked, and those that make a stored one impossible to edit."
-code = [
-  "frontend/src/configuration/editedConfiguration.ts::foundFaults",
-  "frontend/src/configuration/editedConfiguration.ts::placedFaultsOfUnreadableDocument",
-]
+sentence = "The faults found at the last check of the edited configuration, with a copy of what was checked."
+code = ["frontend/src/configuration/editedConfiguration.ts::foundFaults"]
 
 [[variable]]
 model = "front end"
@@ -826,15 +829,14 @@ code = [
 [[action]]
 model = "front end"
 name = "ask for a sync"
-sentence = "The user asks the back end to start a sync run, which the page then follows to its end."
-precondition = "The page knows of no running sync run."
+sentence = "The user asks the back end to start a sync run, which the page then follows to its end; while one is running, the back end answers that one, unless it was interrupted."
 changes = ["sync problem"]
 code = ["frontend/src/sync/syncRun.ts::startRun"]
 
 [[action]]
 model = "front end"
 name = "open the configuration"
-sentence = "The user, or the page itself when the configuration in force has faults, shows the configuration in place of the floor, read afresh."
+sentence = "The user shows the configuration in place of the floor, read afresh."
 changes = [
   "page shown",
   "edited configuration",

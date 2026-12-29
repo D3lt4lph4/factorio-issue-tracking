@@ -10,11 +10,8 @@ pub async fn start_first_sync(app_state: &AppState) {
         Err(StartSyncRunError::GitlabNotConfigured) => {
             tracing::info!("GitLab is not configured (GITLAB_URL, GITLAB_TOKEN); sync is off");
         }
-        Err(StartSyncRunError::FaultyConfiguration(error)) => {
-            tracing::warn!("the first sync is not started: {error}");
-        }
-        Err(StartSyncRunError::Repository(repository_error)) => {
-            tracing::error!("could not start the first sync: {repository_error}");
+        Err(error) => {
+            tracing::error!("could not start the first sync: {error}");
         }
     }
 }

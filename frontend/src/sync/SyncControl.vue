@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // The sync button with the time of the last successful sync, or the back end's message when a run cannot start or failed. Emits `synced` when a run finishes well.
+// It can be pressed while a run is noted as running: only the back end knows whether that run was interrupted, and then starts another.
 import { type ComputedRef, type EmitFn, computed, onBeforeUnmount, onMounted } from "vue";
 import { SyncRunState } from "../api/servedList/SyncRunState";
 import { lastSucceededAt, latestSyncRun, loadLatestRun, startRun, stopFollowing, syncProblem } from "./syncRun";
@@ -22,7 +23,7 @@ onBeforeUnmount(stopFollowing);
 
 <template>
   <div class="sync">
-    <button type="button" :disabled="running" @click="startRun(() => emit('synced'))">
+    <button type="button" @click="startRun(() => emit('synced'))">
       {{ running ? "Syncing…" : "Sync" }}
     </button>
     <p v-if="syncProblem" class="problem" role="alert">{{ syncProblem }}</p>
@@ -50,11 +51,6 @@ button {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-}
-
-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
 }
 
 p {

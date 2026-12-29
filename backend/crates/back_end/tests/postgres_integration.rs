@@ -15,12 +15,11 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
-use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use factory_application::performed_sync_run::PerformedSyncRun;
 use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use factory_application::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
-use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
 use factory_application::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
@@ -28,8 +27,8 @@ use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_w
     PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
 use factory_application::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
-use factory_application::use_cases::commands::sync_runs::start_sync_run::{
-    AskedSyncRun, start_sync_run,
+use factory_application::use_cases::processes::ask_for_sync_run::{
+    AskedSync, PortsOfAskedSync, ask_for_sync_run,
 };
 use factory_application::use_cases::processes::perform_sync_run::perform_sync_run;
 use factory_domain::aggregates::feature::Feature;
@@ -55,16 +54,17 @@ use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
 use factory_domain::computed::synced_floor::merge_request_of_work_item::MergeRequestOfWorkItem;
 use factory_domain::label::Label;
-use factory_floor_configuration_document::json_document::{
-    document_of, floor_configuration_in_document,
-};
+use factory_floor_configuration_document::json_document::document_of;
 use factory_host::factory_yaml_file::load_floor_configuration;
 use factory_host::system_clock::SystemClock;
+use factory_host::system_pause::SystemPause;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
 use factory_postgres::StoreError;
 use factory_postgres::postgres_repositories::PostgresRepositories;
-use factory_postgres::{PgPool, gitlab_scope_part, sync_run, synced_work_item, work_item};
+use factory_postgres::{
+    PgPool, floor_configuration, gitlab_scope_part, sync_run, synced_work_item, work_item,
+};
 use factory_sample::SampleScenario;
 use futures::future::{BoxFuture, FutureExt};
 use http_body_util::BodyExt;
@@ -77,8 +77,6 @@ use crate::stored_floor::stored_floor;
 use crate::test_database::TestDatabase;
 
 const WORK_ITEM_ID: i64 = 7;
-/// The number under which the served configuration was saved: nothing here depends on it.
-const ANY_SAVED_ID: i64 = 1;
 /// What a run that fails says went wrong.
 const FAILURE_MESSAGE: &str = "boom";
 /// The places in `factory.yaml` of the first of the lines that feed and of the line that releases.
@@ -704,35 +702,35 @@ async fn sync_two_issues(pool: &PgPool) -> SyncRun {
         gitlab: example_group_scope,
         ..repository_configuration()
     };
+    save_configuration(pool, &floor_configuration).await;
     let copy_of_gitlab_repositories: CopyOfGitlabRepositories =
         PostgresRepositories::of_copy_of_gitlab(pool.clone());
-    let AskedSyncRun {
-        sync_run_start,
-        sync_source,
-    }: AskedSyncRun = start_sync_run(
-        Some(Arc::new(TwoIssues)),
-        &in_force(&floor_configuration),
-        copy_of_gitlab_repositories.sync_runs.as_ref(),
-    )
-    .await
-    .unwrap();
-    let SyncRunStart::Started(sync_run): SyncRunStart = sync_run_start else {
+    let ports_of_asked_sync: PortsOfAskedSync<'_> = PortsOfAskedSync {
+        gitlab_reader: Some(Arc::new(TwoIssues)),
+        floor_configurations: &PostgresRepositories::new(pool.clone()),
+        sync_runs: copy_of_gitlab_repositories.sync_runs.as_ref(),
+    };
+    let AskedSync::Started(started_sync_run): AskedSync =
+        ask_for_sync_run(ports_of_asked_sync, &PerformedSyncRun::default())
+            .await
+            .unwrap()
+    else {
         panic!("a new run starts once none runs");
     };
-    perform_sync_run(&sync_source, &copy_of_gitlab_repositories, &sync_run)
-        .await
-        .unwrap()
+    perform_sync_run(
+        *started_sync_run,
+        &copy_of_gitlab_repositories,
+        &SystemPause,
+    )
+    .await
+    .unwrap()
 }
 
-/// This configuration in force, as if it had just been saved.
-fn in_force(floor_configuration: &FloorConfiguration) -> ConfigurationInForce {
-    let document: String = document_of(floor_configuration);
-    ConfigurationInForce::new(CheckedConfiguration::of(SavedFloorConfiguration {
-        id: ANY_SAVED_ID,
-        saved_at: Utc::now(),
-        floor_configuration: floor_configuration_in_document(&document),
-        document,
-    }))
+/// Puts this configuration in force.
+async fn save_configuration(pool: &PgPool, floor_configuration: &FloorConfiguration) {
+    floor_configuration::save(pool, &document_of(floor_configuration))
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
@@ -802,14 +800,16 @@ async fn get_json_of(
     floor_configuration: &FloorConfiguration,
     route_path: &str,
 ) -> Value {
+    save_configuration(&test_database.pool, floor_configuration).await;
     let app: Router = router(AppState {
-        configuration_in_force: in_force(floor_configuration),
         floor_configurations: Arc::new(PostgresRepositories::new(test_database.pool.clone())),
         copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(
             test_database.pool.clone(),
         ),
         gitlab_reader: None,
         clock: Arc::new(SystemClock),
+        pause: Arc::new(SystemPause),
+        performed_sync_run: Arc::default(),
     });
     let response: Response<Body> = app
         .oneshot(Request::get(route_path).body(Body::empty()).unwrap())

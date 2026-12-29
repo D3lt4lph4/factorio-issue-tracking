@@ -2,10 +2,12 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
@@ -17,23 +19,28 @@ use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, La
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::label::Label;
 use futures::future::{BoxFuture, FutureExt};
 
-use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use crate::performed_sync_run::PerformedSyncRun;
 use crate::ports::gitlab::gitlab_read_error::GitlabReadError;
 use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
+use crate::ports::machine::pause::Pause;
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use crate::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
 use crate::ports::repositories::feature_repository::FeatureRepository;
-use crate::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
+use crate::ports::repositories::floor_configuration_repository::{
+    FloorConfigurationRepository, SavedFloorConfiguration,
+};
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
 use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
-use crate::use_cases::commands::sync_runs::start_sync_run::{AskedSyncRun, start_sync_run};
+use crate::test_saved_configuration::{configuration_saved_with, document_reading_groups};
+use crate::use_cases::processes::ask_for_sync_run::{
+    AskedSync, PortsOfAskedSync, StartedSyncRun, ask_for_sync_run,
+};
 use crate::use_cases::processes::perform_sync_run::perform_sync_run;
 
 pub fn issue(id: i64) -> Issue {
@@ -94,67 +101,54 @@ pub async fn sync_of_example_group(
     sync_of_groups(fake_gitlab, fake_store, &["example-group"]).await
 }
 
-/// Asks for a sync whose configuration names these groups, and performs it when it starts; returns the run already
+/// Saves a configuration that names these groups, asks for a sync, and performs it when it starts; returns the run already
 /// running when there is one.
 pub async fn sync_of_groups(
     fake_gitlab: &Arc<FakeGitlab>,
     fake_store: &Arc<FakeStore>,
     group_paths: &[&str],
 ) -> SyncRun {
-    let copy_of_gitlab_repositories: CopyOfGitlabRepositories = CopyOfGitlabRepositories {
+    fake_store.save_configuration_reading_groups(group_paths);
+    match asked_sync(fake_gitlab, fake_store).await {
+        AskedSync::Started(started_sync_run) => {
+            perform(*started_sync_run, fake_store).await.unwrap()
+        }
+        AskedSync::AlreadyRunning(sync_run) => sync_run,
+    }
+}
+
+/// Asks for a sync with the configuration in force, and does not perform it.
+pub async fn asked_sync(fake_gitlab: &Arc<FakeGitlab>, fake_store: &Arc<FakeStore>) -> AskedSync {
+    let gitlab_reader: Arc<dyn GitlabReader> = fake_gitlab.clone();
+    let ports_of_asked_sync: PortsOfAskedSync<'_> = PortsOfAskedSync {
+        gitlab_reader: Some(gitlab_reader),
+        floor_configurations: fake_store.as_ref(),
+        sync_runs: fake_store.as_ref(),
+    };
+    ask_for_sync_run(ports_of_asked_sync, &fake_store.performed_sync_run)
+        .await
+        .unwrap()
+}
+
+/// Performs it without waiting between two tries to record its end.
+pub async fn perform(
+    started_sync_run: StartedSyncRun,
+    fake_store: &Arc<FakeStore>,
+) -> Result<SyncRun, RepositoryError> {
+    perform_sync_run(
+        started_sync_run,
+        &copy_of_gitlab_repositories(fake_store),
+        fake_store.as_ref(),
+    )
+    .await
+}
+
+fn copy_of_gitlab_repositories(fake_store: &Arc<FakeStore>) -> CopyOfGitlabRepositories {
+    CopyOfGitlabRepositories {
         synced_work_items: fake_store.clone(),
         features: fake_store.clone(),
         last_readings_of_gitlab: fake_store.clone(),
         sync_runs: fake_store.clone(),
-    };
-    let gitlab_reader: Arc<dyn GitlabReader> = fake_gitlab.clone();
-    let AskedSyncRun {
-        sync_run_start,
-        sync_source,
-    }: AskedSyncRun = start_sync_run(
-        Some(gitlab_reader),
-        &in_force(configuration_reading_groups(group_paths)),
-        fake_store.as_ref(),
-    )
-    .await
-    .unwrap();
-    match sync_run_start {
-        SyncRunStart::Started(sync_run) => {
-            perform_sync_run(&sync_source, &copy_of_gitlab_repositories, &sync_run)
-                .await
-                .unwrap()
-        }
-        SyncRunStart::AlreadyRunning(sync_run) => sync_run,
-    }
-}
-
-/// In force without having been written: a sync run reads only what the checks made of the document.
-fn in_force(floor_plan: FloorPlan) -> ConfigurationInForce {
-    ConfigurationInForce::new(CheckedConfiguration {
-        saved_floor_configuration: SavedFloorConfiguration {
-            id: 1,
-            saved_at: Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap(),
-            document: String::new(),
-            floor_configuration: Err(vec![]),
-        },
-        floor_plan: Ok(Arc::new(floor_plan)),
-    })
-}
-
-/// A configuration that says nothing more than what is read from GitLab.
-fn configuration_reading_groups(group_paths: &[&str]) -> FloorPlan {
-    FloorPlan {
-        gitlab: GitlabScope {
-            groups: group_paths.iter().map(ToString::to_string).collect(),
-            projects: vec![],
-        },
-        feature_source: FeatureSourcePlan::Epic,
-        factories: vec![],
-        lines: vec![],
-        main_label_priority: vec![],
-        checks: vec![],
-        clients: vec![],
-        ore_factory_name: None,
     }
 }
 
@@ -236,6 +230,13 @@ impl GitlabReader for FakeGitlab {
 /// Keeps sync runs and saved work items in memory, with the same "one running at a time" rule as the database.
 #[derive(Default)]
 pub struct FakeStore {
+    /// What the program of the test performs; beside its database, so that each test has its own.
+    pub performed_sync_run: PerformedSyncRun,
+    /// How many times more the end of a run cannot be recorded.
+    pub refused_end_count: Mutex<usize>,
+    /// Those asked for, none of them waited.
+    pub pauses: Mutex<Vec<Duration>>,
+    pub newest_floor_configuration: Mutex<Option<SavedFloorConfiguration>>,
     pub last_read_at_by_scope_part: Mutex<HashMap<GitlabScopePart, DateTime<Utc>>>,
     pub sync_runs: Mutex<Vec<SyncRun>>,
     pub saved_synced_work_items: Mutex<Vec<SyncedWorkItem>>,
@@ -243,6 +244,53 @@ pub struct FakeStore {
     pub saved_open_features: Mutex<Vec<Vec<Feature>>>,
     /// How many work items were already saved each time the open features were.
     pub work_item_counts_before_open_features: Mutex<Vec<usize>>,
+}
+
+impl FakeStore {
+    pub fn save_configuration_reading_groups(&self, group_paths: &[&str]) {
+        let saved_floor_configuration: SavedFloorConfiguration =
+            configuration_saved_with(&document_reading_groups(group_paths));
+        *self.newest_floor_configuration.lock().unwrap() = Some(saved_floor_configuration);
+    }
+
+    /// Changes the run as its end asks, or fails when the store refuses it.
+    fn end(
+        &self,
+        sync_run_id: i64,
+        change_to_ended: impl FnOnce(&mut SyncRun),
+    ) -> Result<SyncRun, RepositoryError> {
+        let mut refused_end_count: MutexGuard<usize> = self.refused_end_count.lock().unwrap();
+        if *refused_end_count > 0 {
+            *refused_end_count -= 1;
+            return Err(RepositoryError::new("the database is gone"));
+        }
+        let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
+        let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
+        if sync_run.state == SyncState::Running {
+            sync_run.finished_at = Some(Utc::now());
+            change_to_ended(sync_run);
+        }
+        Ok(sync_run.clone())
+    }
+}
+
+impl Pause for FakeStore {
+    fn wait(&self, duration: Duration) -> BoxFuture<'_, ()> {
+        async move { self.pauses.lock().unwrap().push(duration) }.boxed()
+    }
+}
+
+impl FloorConfigurationRepository for FakeStore {
+    fn newest(&self) -> BoxFuture<'_, Result<Option<SavedFloorConfiguration>, RepositoryError>> {
+        async { Ok(self.newest_floor_configuration.lock().unwrap().clone()) }.boxed()
+    }
+
+    fn save<'a>(
+        &'a self,
+        _floor_configuration: &'a FloorConfiguration,
+    ) -> BoxFuture<'a, Result<SavedFloorConfiguration, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
 }
 
 impl SyncRunRepository for FakeStore {
@@ -277,12 +325,10 @@ impl SyncRunRepository for FakeStore {
         sync_counts: SyncCounts,
     ) -> BoxFuture<'_, Result<SyncRun, RepositoryError>> {
         async move {
-            let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
-            let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
-            sync_run.state = SyncState::Succeeded;
-            sync_run.finished_at = Some(Utc::now());
-            sync_run.counts = Some(sync_counts);
-            Ok(sync_run.clone())
+            self.end(sync_run_id, |sync_run: &mut SyncRun| {
+                sync_run.state = SyncState::Succeeded;
+                sync_run.counts = Some(sync_counts);
+            })
         }
         .boxed()
     }
@@ -293,18 +339,27 @@ impl SyncRunRepository for FakeStore {
         error_message: &'a str,
     ) -> BoxFuture<'a, Result<SyncRun, RepositoryError>> {
         async move {
-            let mut sync_runs: MutexGuard<Vec<SyncRun>> = self.sync_runs.lock().unwrap();
-            let sync_run: &mut SyncRun = &mut sync_runs[sync_run_id as usize - 1];
-            sync_run.state = SyncState::Failed;
-            sync_run.finished_at = Some(Utc::now());
-            sync_run.error_message = Some(error_message.to_string());
-            Ok(sync_run.clone())
+            self.end(sync_run_id, |sync_run: &mut SyncRun| {
+                sync_run.state = SyncState::Failed;
+                sync_run.error_message = Some(error_message.to_string());
+            })
         }
         .boxed()
     }
 
     fn fail_interrupted(&self) -> BoxFuture<'_, Result<(), RepositoryError>> {
-        unimplemented!("a sync run never asks for it")
+        async {
+            // As a database does, it lets others go on meanwhile.
+            tokio::task::yield_now().await;
+            for sync_run in self.sync_runs.lock().unwrap().iter_mut() {
+                if sync_run.state == SyncState::Running {
+                    sync_run.state = SyncState::Failed;
+                    sync_run.finished_at = Some(Utc::now());
+                }
+            }
+            Ok(())
+        }
+        .boxed()
     }
 
     fn latest(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {

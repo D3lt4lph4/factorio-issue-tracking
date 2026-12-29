@@ -4,7 +4,7 @@ pub mod stored_or_imported_configuration;
 #[cfg(test)]
 mod test_fakes;
 
-use crate::configuration_in_force::CheckedConfiguration;
+use crate::configuration_in_force::ConfigurationInForce;
 use crate::ports::machine::clock::Clock;
 use crate::ports::machine::first_configuration_file::FirstConfigurationFile;
 use crate::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
@@ -27,12 +27,12 @@ pub struct PortsOfStartUp<'a> {
     pub clock: &'a dyn Clock,
 }
 
-/// What is done before the program serves, in this order; returns the configuration it starts with. The first sync is
+/// What is done before the program serves, in this order; a stored configuration with a fault stops it. The first sync is
 /// not part of it: it is asked for once the program is put together, and performed in the background.
 pub async fn start_up(
     ports_of_start_up: PortsOfStartUp<'_>,
     fills_with_sample_work_items: bool,
-) -> Result<CheckedConfiguration, StartUpProcessError> {
+) -> Result<(), StartUpProcessError> {
     let PortsOfStartUp {
         sync_runs,
         first_configuration_file,
@@ -45,7 +45,7 @@ pub async fn start_up(
     fail_interrupted_sync_runs(sync_runs)
         .await
         .map_err(StartUpProcessError::InterruptedSyncRuns)?;
-    let checked_configuration: CheckedConfiguration =
+    let ConfigurationInForce { floor_plan, .. }: ConfigurationInForce =
         stored_or_imported_configuration(first_configuration_file, floor_configurations).await?;
     if fills_with_sample_work_items {
         let ports_of_sample_work_items: PortsOfSampleWorkItems<'_> = PortsOfSampleWorkItems {
@@ -53,11 +53,11 @@ pub async fn start_up(
             synced_work_items,
             clock,
         };
-        show_sample_work_items(ports_of_sample_work_items, &checked_configuration)
+        show_sample_work_items(ports_of_sample_work_items, &floor_plan)
             .await
             .map_err(StartUpProcessError::SampleWorkItems)?;
     }
-    Ok(checked_configuration)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -102,7 +102,7 @@ mod tests {
             fails_to_fail_interrupted_sync_runs: true,
             ..FakeProgramStart::with_a_stored_configuration()
         };
-        let start_up_outcome: Result<CheckedConfiguration, StartUpProcessError> =
+        let start_up_outcome: Result<(), StartUpProcessError> =
             start_up(fake_program_start.ports(), SAMPLE_WORK_ITEMS_ASKED_FOR).await;
         assert!(matches!(
             start_up_outcome,
@@ -151,14 +151,30 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_faulty_stored_configuration_gets_no_sample_work_items() {
-        let calls: Vec<StartUpCall> = calls_of_start_up(
-            &FakeProgramStart::with_a_faulty_stored_configuration(),
-            SAMPLE_WORK_ITEMS_ASKED_FOR,
-        )
-        .await;
+    async fn a_start_on_a_stored_configuration_with_a_fault_stops_and_tells_the_fault() {
+        let fake_program_start: FakeProgramStart =
+            FakeProgramStart::with_a_faulty_stored_configuration();
+        let start_up_process_error: StartUpProcessError =
+            start_up(fake_program_start.ports(), SAMPLE_WORK_ITEMS_ASKED_FOR)
+                .await
+                .unwrap_err();
         assert_eq!(
-            calls,
+            start_up_process_error.to_string(),
+            "the stored configuration 1, saved on 2026-12-01 00:00 UTC, has faults:\n\
+             - lines.development.steps[0].place_count: step `Doing` of line `development` has place_count = 0; \
+             place_count must be at least 1"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_start_on_a_stored_configuration_with_a_fault_makes_up_no_work_item() {
+        let fake_program_start: FakeProgramStart =
+            FakeProgramStart::with_a_faulty_stored_configuration();
+        let start_up_outcome: Result<(), StartUpProcessError> =
+            start_up(fake_program_start.ports(), SAMPLE_WORK_ITEMS_ASKED_FOR).await;
+        assert!(start_up_outcome.is_err());
+        assert_eq!(
+            fake_program_start.calls(),
             [
                 StartUpCall::FailInterruptedSyncRuns,
                 StartUpCall::LoadNewestConfiguration

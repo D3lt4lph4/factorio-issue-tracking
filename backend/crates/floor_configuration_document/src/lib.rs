@@ -9,5 +9,5 @@ pub mod json_document;
 mod test_refused_configuration;
 mod written_as_word;
 pub mod written_floor_configuration;
-mod written_of_floor_configuration;
+pub mod written_of_floor_configuration;
 pub mod yaml_document;

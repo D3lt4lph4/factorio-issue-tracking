@@ -1,13 +1,14 @@
 ----------------------- MODULE InvariantsOfConfiguration -----------------------
-(* What must always be true of the configuration, as long as it has no fault:  *)
-(* a faulty one gives no floor.                                                *)
-EXTENDS ServedFloor
+(* What must always be true of the configuration in force: it has no fault,    *)
+(* and what a configuration without a fault promises.                          *)
+EXTENDS ChecksOfConfiguration, PlaceOfWorkItem
 
-\* While the configuration in force has a fault, no floor is served.
+\* The configuration in force has no fault.
 \* @invariant
-\* @test backend/crates/application/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_plan
-NoFloorFromFaultyConfiguration ==
-    (floorConfiguration # None /\ FaultsOfFloorConfiguration # {}) => \A now \in Nat : ServedFloor(now) = None
+\* @test backend/crates/back_end/tests/stored_floor_configuration.rs::a_refused_configuration_is_not_stored
+\* @test backend/crates/application/src/use_cases/processes/start_up.rs::a_start_on_a_stored_configuration_with_a_fault_stops_and_tells_the_fault
+ConfigurationInForceHasNoFault ==
+    floorConfiguration # None => FaultsOfFloorConfiguration = {}
 
 \* No two factories have the same name or stand in the same zone.
 \* @invariant

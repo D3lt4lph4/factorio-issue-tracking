@@ -15,7 +15,7 @@ export type ConfigurationSaveOutcome =
   | { state: typeof ConfigurationSaveState.Saved; floorConfiguration: FloorConfiguration }
   | { state: typeof ConfigurationSaveState.Refused; configurationRefusal: ConfigurationRefusal };
 
-/** The configuration in force as it was written, for editing, with the faults it has when the checks changed since. */
+/** The configuration in force as it was written, for editing. */
 export function fetchWrittenFloorConfiguration(): Promise<WrittenConfigurationInForce> {
   return askBackEnd(HttpMethod.GET, WRITTEN_CONFIGURATION_PATH);
 }

@@ -5,11 +5,10 @@ import { everyPartFloor } from "./layout/fixtures/everyPartFloor";
 import { KeptMainFactory } from "./layout/fixtures/KeptMainFactory";
 import type { FloorConfigurationWithSnapshot } from "./layout/fixtures/madeUpFloor";
 import type { FloorLayout } from "./layout/floorLayout";
-import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
+import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { RowLayout } from "./layout/line/lineLayout";
 
-const SERVICE_UNAVAILABLE_STATUS: number = 503;
 const INTERNAL_ERROR_STATUS: number = 500;
 const MISSING_LINE_MESSAGE: string = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
 
@@ -57,16 +56,10 @@ describe("loading the floor", (): void => {
     expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
   });
 
-  it("tells that there is no floor because of the configuration when the back end answers so", async (): Promise<void> => {
-    vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error_message: "the stored configuration has faults" }, { status: SERVICE_UNAVAILABLE_STATUS }));
-    await loadFloor();
-    expect(configurationIsFaulty.value).toBe(true);
-  });
-
-  it("does not blame the configuration for another failure", async (): Promise<void> => {
+  it("tells the user the message of a back end that fails", async (): Promise<void> => {
     vi.stubGlobal("fetch", async (): Promise<Response> => Response.json({ error_message: "The floor could not be loaded" }, { status: INTERNAL_ERROR_STATUS }));
     await loadFloor();
-    expect(configurationIsFaulty.value).toBe(false);
+    expect(loadError.value).toBe("The floor could not be loaded");
   });
 
   it("writes to the console that laying out the floor failed", async (): Promise<void> => {

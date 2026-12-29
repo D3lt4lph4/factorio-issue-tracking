@@ -7,7 +7,7 @@ mod start_up_error;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use factory_application::performed_sync_run::PerformedSyncRun;
 use factory_application::ports::gitlab::gitlab_reader::GitlabReader;
 use factory_application::ports::program_lock::{HeldProgramLock, ProgramLock};
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
@@ -15,6 +15,7 @@ use factory_application::use_cases::processes::start_up::{PortsOfStartUp, start_
 use factory_gitlab::GitlabClient;
 use factory_host::factory_yaml_file::FactoryYamlFile;
 use factory_host::system_clock::SystemClock;
+use factory_host::system_pause::SystemPause;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
 use factory_interface::jobs::first_sync::start_first_sync;
@@ -70,14 +71,14 @@ async fn start_and_serve(environment: Environment, database: PgPool) -> Result<(
         synced_work_items: copy_of_gitlab_repositories.synced_work_items.as_ref(),
         clock: &SystemClock,
     };
-    let checked_configuration: CheckedConfiguration =
-        start_up(ports_of_start_up, environment.fills_with_sample_work_items).await?;
+    start_up(ports_of_start_up, environment.fills_with_sample_work_items).await?;
     let app_state: AppState = AppState {
-        configuration_in_force: ConfigurationInForce::new(checked_configuration),
         floor_configurations: Arc::new(floor_configurations),
         copy_of_gitlab_repositories,
         gitlab_reader: gitlab_reader(&environment)?,
         clock: Arc::new(SystemClock),
+        pause: Arc::new(SystemPause),
+        performed_sync_run: Arc::new(PerformedSyncRun::default()),
     };
     start_first_sync(&app_state).await;
     serve(app_state).await

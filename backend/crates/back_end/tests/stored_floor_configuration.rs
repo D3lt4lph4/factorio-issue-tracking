@@ -12,20 +12,19 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
-use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
+use factory_application::configuration_in_force::ConfigurationInForce;
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_application::use_cases::commands::floor_configuration::import_first_configuration::ImportFirstConfigurationError;
+use factory_application::use_cases::processes::start_up::start_up_process_error::StartUpProcessError;
 use factory_application::use_cases::processes::start_up::stored_or_imported_configuration::stored_or_imported_configuration;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::line::Line;
-use factory_domain::aggregates::sync_run::SyncRun;
-use factory_floor_configuration_document::json_document::{
-    document_of, floor_configuration_in_document,
-};
+use factory_floor_configuration_document::json_document::document_of;
 use factory_floor_configuration_document::yaml_document::floor_configuration_in_yaml;
 use factory_gitlab::GitlabClient;
 use factory_host::factory_yaml_file::{FactoryYamlFile, load_floor_configuration};
 use factory_host::system_clock::SystemClock;
+use factory_host::system_pause::SystemPause;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
 use factory_postgres::postgres_repositories::PostgresRepositories;
@@ -78,7 +77,7 @@ fn faulty_document() -> String {
 async fn configuration_at_start(
     pool: &PgPool,
     file_path: PathBuf,
-) -> Result<CheckedConfiguration, ImportFirstConfigurationError> {
+) -> Result<ConfigurationInForce, StartUpProcessError> {
     stored_or_imported_configuration(
         &FactoryYamlFile { path: file_path },
         &PostgresRepositories::new(pool.clone()),
@@ -88,13 +87,11 @@ async fn configuration_at_start(
 
 /// The routes as they are after a start on this database, with a GitLab nobody answers for.
 async fn started_app(test_database: &TestDatabase) -> Router {
-    let checked_configuration: CheckedConfiguration =
-        configuration_at_start(&test_database.pool, repository_file())
-            .await
-            .unwrap();
+    configuration_at_start(&test_database.pool, repository_file())
+        .await
+        .unwrap();
     let token: &str = "no-token";
     router(AppState {
-        configuration_in_force: ConfigurationInForce::new(checked_configuration),
         floor_configurations: Arc::new(PostgresRepositories::new(test_database.pool.clone())),
         copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(
             test_database.pool.clone(),
@@ -103,6 +100,8 @@ async fn started_app(test_database: &TestDatabase) -> Router {
             GitlabClient::new(UNREACHABLE_GITLAB_URL, token).unwrap(),
         )),
         clock: Arc::new(SystemClock),
+        pause: Arc::new(SystemPause),
+        performed_sync_run: Arc::default(),
     })
 }
 
@@ -170,14 +169,15 @@ async fn a_configuration_is_saved_exactly_as_written() {
         return;
     };
     let document_with_keys_out_of_order: &str = r#"{"lines": {"zeta": 1, "alpha": 2}}"#;
-    let saved_floor_configuration: SavedFloorConfiguration =
-        floor_configuration::save(&test_database.pool, document_with_keys_out_of_order)
+    floor_configuration::save(&test_database.pool, document_with_keys_out_of_order)
+        .await
+        .unwrap();
+    let stored_document: String =
+        sqlx::query_scalar("SELECT document::text FROM floor_configuration")
+            .fetch_one(&test_database.pool)
             .await
             .unwrap();
-    assert_eq!(
-        saved_floor_configuration.document,
-        document_with_keys_out_of_order
-    );
+    assert_eq!(stored_document, document_with_keys_out_of_order);
     test_database.drop_schema().await;
 }
 
@@ -208,7 +208,7 @@ async fn the_first_start_imports_the_file() {
             .unwrap()
             .unwrap();
     assert_eq!(
-        floor_configuration_in_document(&newest_configuration.document).unwrap(),
+        newest_configuration.floor_configuration.unwrap(),
         repository_configuration()
     );
     test_database.drop_schema().await;
@@ -220,15 +220,16 @@ async fn a_later_start_uses_the_stored_configuration_without_reading_the_file() 
         return;
     };
     let pool: &PgPool = &test_database.pool;
-    let document: String = document_of(&configuration_naming_development("Stored"));
-    let saved_floor_configuration: SavedFloorConfiguration =
-        floor_configuration::save(pool, &document).await.unwrap();
+    let stored_floor_configuration: FloorConfiguration = configuration_naming_development("Stored");
+    floor_configuration::save(pool, &document_of(&stored_floor_configuration))
+        .await
+        .unwrap();
     let missing_file: PathBuf = PathBuf::from("does-not-exist.yaml");
-    let checked_configuration: CheckedConfiguration =
+    let configuration_in_force: ConfigurationInForce =
         configuration_at_start(pool, missing_file).await.unwrap();
     assert_eq!(
-        checked_configuration.saved_floor_configuration,
-        saved_floor_configuration
+        configuration_in_force.floor_configuration,
+        stored_floor_configuration
     );
     test_database.drop_schema().await;
 }
@@ -239,93 +240,15 @@ async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
         return;
     };
     let missing_file: PathBuf = PathBuf::from("does-not-exist.yaml");
-    let checked_configuration: Result<CheckedConfiguration, ImportFirstConfigurationError> =
+    let configuration_in_force: Result<ConfigurationInForce, StartUpProcessError> =
         configuration_at_start(&test_database.pool, missing_file).await;
     assert!(matches!(
-        checked_configuration,
-        Err(ImportFirstConfigurationError::File(_))
+        configuration_in_force,
+        Err(StartUpProcessError::FirstConfiguration(
+            ImportFirstConfigurationError::File(_)
+        ))
     ));
     assert_eq!(saved_configuration_count(&test_database).await, 0);
-    test_database.drop_schema().await;
-}
-
-/// An app started on a stored configuration that the checks refuse.
-async fn app_with_faulty_configuration(test_database: &TestDatabase) -> Router {
-    floor_configuration::save(&test_database.pool, &faulty_document())
-        .await
-        .unwrap();
-    started_app(test_database).await
-}
-
-#[tokio::test]
-async fn a_stored_configuration_that_fails_the_checks_is_served_with_its_faults() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let app: Router = app_with_faulty_configuration(&test_database).await;
-    let (status, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        body["written_floor_configuration"]["lines"]["development"]["steps"][REVIEW_STEP_INDEX]["place_count"],
-        NO_PLACE_COUNT
-    );
-    assert_eq!(
-        body["placed_faults"][0]["place"],
-        serde_json::json!([
-            "lines",
-            "development",
-            "steps",
-            REVIEW_STEP_INDEX,
-            "place_count"
-        ])
-    );
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn a_stored_configuration_that_fails_the_checks_gives_no_floor_but_a_clear_message() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let app: Router = app_with_faulty_configuration(&test_database).await;
-    for route_path in ["/api/floor", "/api/floor-configuration"] {
-        let (status, body): (StatusCode, Value) = get(&app, route_path).await;
-        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-        let error_message: &str = body["error_message"].as_str().unwrap();
-        assert!(
-            error_message.contains("no longer passes the checks"),
-            "{error_message}"
-        );
-    }
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn no_sync_starts_while_the_stored_configuration_fails_the_checks() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let app: Router = app_with_faulty_configuration(&test_database).await;
-    let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
-    let (status, _): (StatusCode, String) = text_answer(&app, request).await;
-    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-    let latest_sync_run: Result<Option<SyncRun>, StoreError> =
-        factory_postgres::sync_run::latest(&test_database.pool).await;
-    assert_eq!(latest_sync_run.unwrap(), None);
-    test_database.drop_schema().await;
-}
-
-#[tokio::test]
-async fn saving_a_repaired_configuration_brings_the_floor_back() {
-    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
-        return;
-    };
-    let app: Router = app_with_faulty_configuration(&test_database).await;
-    let (status, _): (StatusCode, Value) =
-        put_document(&app, document_of(&repository_configuration())).await;
-    assert_eq!(status, StatusCode::OK);
-    let (floor_status, _): (StatusCode, Value) = get(&app, "/api/floor").await;
-    assert_eq!(floor_status, StatusCode::OK);
     test_database.drop_schema().await;
 }
 

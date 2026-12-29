@@ -456,6 +456,8 @@ dependencies = [
  "factory-application",
  "factory-domain",
  "factory-floor-configuration-document",
+ "futures",
+ "tokio",
 ]
 
 [[package]]

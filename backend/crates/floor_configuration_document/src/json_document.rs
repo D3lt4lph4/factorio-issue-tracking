@@ -1,4 +1,4 @@
-//! The document: the JSON text in which a configuration is stored, sent by the page, and exported as YAML.
+//! The document: the JSON text in which a configuration is stored and sent by the page.
 
 use serde_json::Deserializer;
 use serde_json::de::StrRead;
@@ -29,7 +29,7 @@ pub fn floor_configuration_in_document(document: &str) -> Validated<FloorConfigu
 }
 
 /// What the document writes, word for word; the fault says where the document has not the shape of a configuration.
-pub fn written_in_document(document: &str) -> Result<WrittenFloorConfiguration, PlacedFault> {
+fn written_in_document(document: &str) -> Result<WrittenFloorConfiguration, PlacedFault> {
     let mut deserializer: Deserializer<StrRead> = serde_json::Deserializer::from_str(document);
     let written_floor_configuration: WrittenFloorConfiguration = serde_path_to_error::deserialize(
         &mut deserializer,
@@ -48,21 +48,6 @@ fn unexpected_shape(error: &serde_json::Error) -> ConfigurationFault {
     ConfigurationFault::UnexpectedShape {
         reason: error.to_string(),
     }
-}
-
-/// The document as YAML, in the form of `factory.yaml`. A document that no longer has the shape of a configuration is
-/// written all the same, so that it can still be taken out.
-pub fn yaml_of_document(document: &str) -> Result<String, StoredDocumentError> {
-    let ordered_document: serde_yaml_ng::Value = serde_json::from_str(document)?;
-    Ok(serde_yaml_ng::to_string(&ordered_document)?)
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum StoredDocumentError {
-    #[error("the stored configuration is not JSON: {0}")]
-    NotJson(#[from] serde_json::Error),
-    #[error("the stored configuration cannot be written as YAML: {0}")]
-    NotWritableAsYaml(#[from] serde_yaml_ng::Error),
 }
 
 fn place_of_path(path: &serde_path_to_error::Path) -> ConfigurationPlace {
@@ -111,22 +96,6 @@ mod tests {
             line_keys,
             ["functional", "technical", "bugs", "development"]
         );
-    }
-
-    #[test]
-    fn the_yaml_of_a_document_is_read_back_as_the_same_configuration() {
-        let yaml_text: String =
-            yaml_of_document(&document_of(&repository_configuration())).unwrap();
-        let floor_configuration: FloorConfiguration =
-            floor_configuration_in_yaml(&yaml_text).unwrap();
-        assert_eq!(floor_configuration, repository_configuration());
-    }
-
-    #[test]
-    fn the_yaml_of_a_document_leaves_out_the_keys_not_written() {
-        let yaml_text: String =
-            yaml_of_document(&document_of(&repository_configuration())).unwrap();
-        assert!(!yaml_text.contains("null"), "{yaml_text}");
     }
 
     #[test]

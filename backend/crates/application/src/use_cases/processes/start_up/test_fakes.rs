@@ -24,16 +24,10 @@ use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
 use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use crate::ports::sample_work_items::{MadeUpFloor, SampleWorkItems};
+use crate::test_saved_configuration::{
+    SOUND_DOCUMENT, configuration_saved_with, document_with_a_step_without_a_place,
+};
 use crate::use_cases::processes::start_up::PortsOfStartUp;
-
-const SOUND_DOCUMENT: &str = r#"{
-    "features": { "source": "epic" },
-    "factories": [{ "name": "Main", "zone": "A1" }],
-    "lines": { "development": {
-        "name": "Development", "factory": "Main", "main_label": "cat::dev", "ends_at": "released",
-        "steps": [{ "name": "Doing", "label": "dev::doing", "place_count": 1, "expected_days": 1 }]
-    } }
-}"#;
 
 /// What a start asked of the outside.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -69,10 +63,9 @@ impl FakeProgramStart {
         }
     }
 
-    /// Its source of features is not one there is.
     pub fn with_a_faulty_stored_configuration() -> Self {
         Self {
-            stored_document: Some(SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"")),
+            stored_document: Some(document_with_a_step_without_a_place()),
             ..Self::without_a_stored_configuration()
         }
     }
@@ -94,15 +87,6 @@ impl FakeProgramStart {
 
     fn note(&self, start_up_call: StartUpCall) {
         self.noted_calls.lock().unwrap().push(start_up_call);
-    }
-}
-
-fn saved_configuration(document: &str) -> SavedFloorConfiguration {
-    SavedFloorConfiguration {
-        id: 1,
-        saved_at: Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap(),
-        document: document.to_string(),
-        floor_configuration: floor_configuration_in_document(document),
     }
 }
 
@@ -151,7 +135,10 @@ impl FloorConfigurationRepository for FakeProgramStart {
     fn newest(&self) -> BoxFuture<'_, Result<Option<SavedFloorConfiguration>, RepositoryError>> {
         async {
             self.note(StartUpCall::LoadNewestConfiguration);
-            Ok(self.stored_document.as_deref().map(saved_configuration))
+            Ok(self
+                .stored_document
+                .as_deref()
+                .map(configuration_saved_with))
         }
         .boxed()
     }
@@ -162,7 +149,7 @@ impl FloorConfigurationRepository for FakeProgramStart {
     ) -> BoxFuture<'a, Result<SavedFloorConfiguration, RepositoryError>> {
         async {
             self.note(StartUpCall::SaveConfiguration);
-            Ok(saved_configuration(SOUND_DOCUMENT))
+            Ok(configuration_saved_with(SOUND_DOCUMENT))
         }
         .boxed()
     }

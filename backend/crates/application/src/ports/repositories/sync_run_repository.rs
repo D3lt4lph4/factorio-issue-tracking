@@ -9,19 +9,21 @@ pub trait SyncRunRepository: Send + Sync {
     /// Records a run as running, unless one already is.
     fn start(&self) -> BoxFuture<'_, Result<SyncRunStart, RepositoryError>>;
 
+    /// A run that is no longer running stays as it is, and is returned so.
     fn finish_succeeded(
         &self,
         sync_run_id: i64,
         sync_counts: SyncCounts,
     ) -> BoxFuture<'_, Result<SyncRun, RepositoryError>>;
 
+    /// A run that is no longer running stays as it is, and is returned so.
     fn finish_failed<'a>(
         &'a self,
         sync_run_id: i64,
         error_message: &'a str,
     ) -> BoxFuture<'a, Result<SyncRun, RepositoryError>>;
 
-    /// Marks as failed the runs left running by a process that stopped.
+    /// Marks as failed the runs noted as running, which nothing performs any more.
     fn fail_interrupted(&self) -> BoxFuture<'_, Result<(), RepositoryError>>;
 
     /// `None` when no run started yet.

@@ -6,7 +6,6 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use std::path::Path;
 
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
-use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use factory_host::factory_yaml_file::load_floor_plan;
 use factory_postgres::{PgPool, StoreError, floor_configuration};
 
@@ -58,7 +57,7 @@ async fn gitlab_layout_of_stored_configuration(
         return Ok(None);
     };
     let saved_id: i64 = saved_floor_configuration.id;
-    match gitlab_layout_of_document(&saved_floor_configuration.document) {
+    match gitlab_layout_of_saved_configuration(saved_floor_configuration) {
         Ok(gitlab_layout) => {
             println!("factory-simulator: using the stored configuration {saved_id}");
             Ok(Some(gitlab_layout))
@@ -74,9 +73,12 @@ async fn gitlab_layout_of_stored_configuration(
     }
 }
 
-/// The layout, or every reason why the document gives none.
-fn gitlab_layout_of_document(document: &str) -> Result<GitlabLayout, Vec<String>> {
-    let floor_plan: FloorPlan = floor_configuration_in_document(document)
+/// The layout, or every reason why the configuration gives none.
+fn gitlab_layout_of_saved_configuration(
+    saved_floor_configuration: SavedFloorConfiguration,
+) -> Result<GitlabLayout, Vec<String>> {
+    let floor_plan: FloorPlan = saved_floor_configuration
+        .floor_configuration
         .and_then(|floor_configuration: FloorConfiguration| {
             validate_floor_configuration(&floor_configuration)
         })

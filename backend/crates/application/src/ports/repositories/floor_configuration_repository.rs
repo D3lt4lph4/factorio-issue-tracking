@@ -23,9 +23,7 @@ pub struct SavedFloorConfiguration {
     /// Greater than those of the configurations saved before.
     pub id: i64,
     pub saved_at: DateTime<Utc>,
-    /// The text that was saved, kept so that it can be exported even when it can no longer be read.
-    pub document: String,
-    /// What the document writes, not checked; or why it writes no configuration: its shape is not that of one, or it holds
-    /// words that are not on their closed list.
+    /// What was saved, not checked; or why it is no configuration: its shape is not that of one, or it holds words that are
+    /// not on their closed list.
     pub floor_configuration: Result<FloorConfiguration, Vec<PlacedFault>>,
 }

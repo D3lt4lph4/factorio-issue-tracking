@@ -7,7 +7,7 @@ BackEnd.tla
 state/        what is kept, and the shapes it is made of
 computed/     what is worked out from the state
 actions/      the ways the state changes
-invariants/   what must always be true
+invariants/   what must always be true, and what must happen sooner or later
 actions_in_steps/   not the model: the same actions the way a program performs them, a look and later a change, to check what makes them safe
 runs/         not the model: the small world TLC tries, the runs, and the answers written out for the Rust tests
 ```
@@ -44,8 +44,11 @@ Saving a work item read from GitLab replaces several aggregates in one transacti
 
 # Decisions
 
-- **A read may mix two moments** (the owner, 2026-12-29). The model treats a read as instantaneous. The code does not, on purpose: the served floor is loaded in five queries and the sync status in two, each query seeing the state of its own moment, so a display can show a work item as it was with a label change that came after. It is right again at the next refresh, and nothing is saved from it. Decided for these two displays; a read whose answer feeds a save is another question.
-- **One copy of the program** (the owner). Five guards are covered by a lock taken at the start in place of a check each: see "The actions in steps".
+- **A read may mix two moments** (the owner, 2026-12-29). The model treats a read as instantaneous. The code does not, on purpose: the served floor is loaded in six queries, the configuration in force first, and the sync status in two, each query seeing the state of its own moment, so a display can show a work item as it was with a label change that came after. It is right again at the next refresh, and nothing is saved from it. Decided for these two displays; a read whose answer feeds a save is another question.
+- **A stored configuration with a fault stops the program at its start** (the owner). `ConfigurationInForceHasNoFault` holds because every action that saves a configuration checks it first. One written from outside, by hand or by an earlier version with weaker checks, is excluded by the assumption `StoredConfigurationPassesTheChecks` of `state/Variables.tla`, which the start makes a fact: it refuses, names the faults and tells how to repair the row. It can no longer be repaired on the page.
+- **The program keeps no copy of the configuration in force**: each request loads the stored one and checks it. A sync run keeps the one it started with, to its end, whatever the owner saves meanwhile; the next run takes the new one.
+- **An interrupted sync run is marked as failed when a sync is asked for**, not only when the program starts. A sync run noted as running is interrupted when the program is not performing it. The variables hold what is stored, so the model does not say who performs a sync run: in `ActionsOnSyncRuns.tla` any running one can be marked as failed at any time, which is more than the program does, and what TLC finds true of it is true of the program. `FailInterruptedSyncRunsInSteps.tla` holds what the program knows in its memory, and the guard.
+- **One copy of the program** (the owner). Four guards are covered by a lock taken at the start in place of a check each: see "The actions in steps".
 
 # The runs of TLC
 
@@ -96,10 +99,10 @@ $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/BackEnd_neighbours_only -config runs/
 
 An action of the model looks and changes in one instant. A program looks, and changes later. Each module of `actions_in_steps/` tells one action so, with two callers that can come between each other, and the guard that makes it safe. With the guard TLC finds no error; without it, it must find one.
 
-Expected: `No error` for each `with_guard`, `violated` for each other. One worker, so that the counterexample is always the same.
+Expected: `No error` for each `with_guard` and for `every_sync_run_ends`, `violated` for each other. One worker, so that the counterexample is always the same.
 
 ```sh
-for ACTION in StartSyncRun EndSyncRun ImportFirstConfiguration SaveSyncedWorkItem SaveOpenFeatures NoteReadingOfGitlab FillWithSampleWorkItems; do
+for ACTION in StartSyncRun EndSyncRun FailInterruptedSyncRuns ImportFirstConfiguration SaveSyncedWorkItem SaveOpenFeatures NoteReadingOfGitlab FillWithSampleWorkItems; do
   for RUN in runs/${ACTION}InSteps_*.cfg; do
     echo "$RUN"
     $TLA tlc2.TLC -workers 1 -metadir $SCRATCH/$(basename $RUN .cfg) -config $RUN runs/SmallWorldOf${ACTION}InSteps.tla \
@@ -113,7 +116,8 @@ Each run takes about 5 seconds. To see a counterexample, take away the last `gre
 | Action | The guard | Distinct states with it | Without it TLC finds | What realises the guard in the code |
 |---|---|---|---|---|
 | `StartSyncRun` | no sync run is running | 189 | two sync runs running: `AtMostOneSyncRunRunning` | the unique index `sync_run_one_running` |
-| `EndSyncRun` | the sync run of the caller is still running | 254 | a sync run marked as failed becomes succeeded | covered: only one copy of the program runs |
+| `EndSyncRun` | the sync run of the caller is still running | 254 | a sync run marked as failed becomes succeeded | the update itself, which finds only a running sync run |
+| `FailInterruptedSyncRuns` | the program performs no sync run | 104 | the sync run a program has just started marked as failed: `PerformedSyncRunIsRunning` | a lock in the memory of the program, held from the look until the new sync run is performed |
 | `ImportFirstConfiguration` | no configuration was ever saved | 16 | a late import replaces the configuration in force | covered: only one copy of the program runs |
 | `SaveSyncedWorkItem` | the sync run of the caller is still running | 924 | a work item saved for a failed sync run | covered: only one copy of the program runs |
 | `SaveOpenFeatures` | the same | 1,560 | the open features saved for a failed sync run | covered: only one copy of the program runs |
@@ -122,11 +126,24 @@ Each run takes about 5 seconds. To see a counterexample, take away the last `gre
 
 `FillWithSampleWorkItemsInSteps_one_by_one` has the guard and must fail too: it saves the made-up work items in one transaction each, as the code once did, and a program that stops after the first leaves a part of the floor for good.
 
-**Covered** says that nothing in the code checks the guard, because what would break it needs a second copy of the program. In each of the five counterexamples that is one step: another program that starts marks the running sync run as failed (`FailInterruptedSyncRuns`), or imports its own first configuration. The assumption `OnlyOneCopyRuns` of `state/Variables.tla` excludes it, and the program makes it a fact: before it touches the database it takes a lock there, a second copy that finds it taken stops, and a program that loses it stops too. It looks at its lock every second: between losing it and seeing so, nothing covers these five guards.
+**Covered** says that nothing in the code checks the guard, because what would break it needs a second copy of the program. In each of the four counterexamples that is one step: another program, which does not perform the running sync run, marks it as failed (`FailInterruptedSyncRuns`), or imports its own first configuration. The assumption `OnlyOneCopyRuns` of `state/Variables.tla` excludes it, and the program makes it a fact: before it touches the database it takes a lock there, a second copy that finds it taken stops, and a program that loses it stops too. It looks at its lock every second: between losing it and seeing so, nothing covers these four guards.
 
-`SaveConfiguration` and `FailInterruptedSyncRuns` are not told in steps; a line `@one_step` above each says why.
+`SaveConfiguration` is not told in steps; a line `@one_step` above it says why.
+
+`EndSyncRun` was covered too, until an end came to be recorded again when the database does not answer: the first try can have been kept, so the program itself records twice. Its guard is now in the update.
 
 What no run of these tries: more than two callers, a caller that acts twice, and a third sync run.
+
+## Every sync run ends
+
+`EverySyncRunEnds` (`invariants/WhatEventuallyHappens.tla`) says what must happen sooner or later: a sync run that starts ends one day. It is no invariant, since no single moment breaks it, and it is only true of a program that keeps going. Two more runs of `FailInterruptedSyncRunsInSteps`, where an end can stay unrecorded (`LeaveUnended`), show it; the loop above runs them too:
+
+| Run | What is promised | Expected |
+|---|---|---|
+| `every_sync_run_ends` | the program performs no sync run for ever, and somebody asks for a sync again one day, or starts the program again | `No error`, 104 states |
+| `nothing_fails_it` | only the first, and asking for a sync marks no sync run as failed, as the program once was | `Temporal properties were violated`: a sync run starts, its end is not recorded, and nothing changes any more |
+
+What is promised is written as fairness (`WF_`) in `runs/SmallWorldOfFailInterruptedSyncRunsInSteps.tla`. That an end is always recorded is not promised: that is the point.
 
 ## What the runs leave out
 

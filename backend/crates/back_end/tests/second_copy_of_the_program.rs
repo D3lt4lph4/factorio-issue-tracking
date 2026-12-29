@@ -1,41 +1,19 @@
 //! What the program itself does when another copy runs on its database, with a real Postgres.
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
 
+#[path = "stopped_program/stopped_program.rs"]
+mod stopped_program;
 #[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
 
-use std::process::{Command, Output};
+use std::process::Output;
 
 use factory_application::ports::program_lock::{HeldProgramLock, ProgramLock};
 use factory_postgres::PgPool;
 use factory_postgres::program_lock::PostgresProgramLock;
 
+use crate::stopped_program::stopped_program;
 use crate::test_database::TestDatabase;
-
-/// So that a program which is wrongly let in stops at once, before it listens.
-const MISSING_FILE: &str = "does-not-exist.yaml";
-
-/// Starts the program on this schema of the test database, and waits until it stops.
-async fn stopped_program(schema: &str) -> Output {
-    let test_database_url: String = std::env::var("TEST_DATABASE_URL").unwrap();
-    let separator: char = if test_database_url.contains('?') {
-        '&'
-    } else {
-        '?'
-    };
-    let database_url: String =
-        format!("{test_database_url}{separator}options[search_path]={schema}");
-    let mut program: Command = Command::new(env!("CARGO_BIN_EXE_factory-back-end"));
-    program
-        .env("DATABASE_URL", database_url)
-        .env("FACTORY_CONFIG", MISSING_FILE)
-        .env_remove("GITLAB_URL")
-        .env_remove("GITLAB_TOKEN")
-        .env_remove("FACTORY_SAMPLE_DATA");
-    tokio::task::spawn_blocking(move || program.output().unwrap())
-        .await
-        .unwrap()
-}
 
 async fn table_count(database: &PgPool) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM pg_tables WHERE schemaname = current_schema()")

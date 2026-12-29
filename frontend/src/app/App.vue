@@ -18,7 +18,7 @@ import { filterName, openWorkItemCounts } from "../floor/filteredCounts";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { configurationIsFaulty, loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -65,13 +65,6 @@ function select(tappedTarget: FloorHit | null): void {
   selectedStray.value = tappedTarget?.kind === FloorHitKind.Spill || tappedTarget?.kind === FloorHitKind.Parked || tappedTarget?.kind === FloorHitKind.Ore ? tappedTarget : null;
 }
 
-async function loadFloorOrOpenConfiguration(): Promise<void> {
-  await loadFloor();
-  if (configurationIsFaulty.value) {
-    await openConfiguration();
-  }
-}
-
 /** Draws the floor of the configuration just saved; what was selected or filtered by may no longer be on it. */
 async function loadFloorOfSavedConfiguration(): Promise<void> {
   select(null);
@@ -79,7 +72,7 @@ async function loadFloorOfSavedConfiguration(): Promise<void> {
   await loadFloor();
 }
 
-onMounted(loadFloorOrOpenConfiguration);
+onMounted(loadFloor);
 
 if (import.meta.env.DEV) {
   // For the screenshot script: reload the snapshot as after a sync, to watch items travel.
@@ -88,7 +81,7 @@ if (import.meta.env.DEV) {
 </script>
 
 <template>
-  <ConfigurationPage v-if="configurationIsOpened" :has-floor-behind="loadedFloorLayout !== null" @close="closeConfiguration" @saved="loadFloorOfSavedConfiguration" />
+  <ConfigurationPage v-if="configurationIsOpened" @close="closeConfiguration" @saved="loadFloorOfSavedConfiguration" />
   <div v-else-if="loadedFloorConfiguration && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
       <FeatureCards
@@ -159,7 +152,7 @@ if (import.meta.env.DEV) {
   </div>
   <div v-else-if="loadError" class="notice" role="alert">
     <p>The back end cannot be reached or answered with an error: {{ loadError }}</p>
-    <button type="button" @click="loadFloorOrOpenConfiguration">Try again</button>
+    <button type="button" @click="loadFloor">Try again</button>
   </div>
   <p v-else class="notice">Loading the floor…</p>
 </template>

@@ -51,6 +51,5 @@ fn from_row(row: PgRow) -> Result<SavedFloorConfiguration, sqlx::Error> {
         id: row.try_get("id")?,
         saved_at: row.try_get("saved_at")?,
         floor_configuration: floor_configuration_in_document(&document),
-        document,
     })
 }

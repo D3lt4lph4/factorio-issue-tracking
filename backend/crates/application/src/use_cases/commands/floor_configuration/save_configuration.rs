@@ -8,12 +8,6 @@ use crate::ports::repositories::floor_configuration_repository::{
 };
 use crate::ports::repositories::repository_error::RepositoryError;
 
-/// A configuration that passed the checks and was saved.
-pub struct SavedSoundConfiguration {
-    pub saved_floor_configuration: SavedFloorConfiguration,
-    pub floor_plan: FloorPlan,
-}
-
 /// Why a configuration was not saved.
 pub enum ConfigurationNotSaved {
     /// Every fault, at least one.
@@ -21,20 +15,23 @@ pub enum ConfigurationNotSaved {
     Repository(RepositoryError),
 }
 
-/// Saves the configuration as the newest one when it passes every check. The copy that the program holds in memory
-/// (`ConfigurationInForce`) is not touched: the caller replaces it.
+/// Saves the configuration when it passes every check, and returns its floor plan: it is in force for whatever starts from
+/// then on. A sync run that is running keeps the one it started with.
 pub async fn save_configuration(
     floor_configurations: &dyn FloorConfigurationRepository,
     floor_configuration: &FloorConfiguration,
-) -> Result<SavedSoundConfiguration, ConfigurationNotSaved> {
+) -> Result<FloorPlan, ConfigurationNotSaved> {
     let floor_plan: FloorPlan =
         validate_floor_configuration(floor_configuration).map_err(ConfigurationNotSaved::Faulty)?;
     let saved_floor_configuration: SavedFloorConfiguration = floor_configurations
         .save(floor_configuration)
         .await
         .map_err(ConfigurationNotSaved::Repository)?;
-    Ok(SavedSoundConfiguration {
-        saved_floor_configuration,
-        floor_plan,
-    })
+    tracing::info!(
+        "saved the configuration {}, now in force: {} factories, {} lines",
+        saved_floor_configuration.id,
+        floor_plan.factories.len(),
+        floor_plan.lines.len()
+    );
+    Ok(floor_plan)
 }

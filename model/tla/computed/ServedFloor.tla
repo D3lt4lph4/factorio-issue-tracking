@@ -44,7 +44,7 @@ FloorSnapshot(now) ==
          offFloorWorkItemCount |-> countOpenIn({"spilled", "on_no_line"}),
          orePatches |-> OrePatches]
 
-\* The floor the page is given at this moment, or none while the configuration in force has a fault.
+\* The floor the page is given at this moment, or none before the first configuration.
 \* @code backend/crates/application/src/use_cases/queries/served_floor.rs::served_floor
 ServedFloor(now) ==
     IF FloorConfigurationIsSound THEN FloorSnapshot(now) ELSE None

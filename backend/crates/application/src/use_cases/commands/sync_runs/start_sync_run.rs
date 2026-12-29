@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
-use factory_domain::computed::floor_plan::FloorPlan;
-
-use crate::configuration_in_force::{ConfigurationInForce, FaultyConfiguration};
+use crate::configuration_in_force::{
+    ConfigurationInForce, ConfigurationInForceError, configuration_in_force,
+};
 use crate::ports::gitlab::gitlab_reader::GitlabReader;
+use crate::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
 use crate::sync_source::SyncSource;
@@ -22,7 +23,7 @@ pub enum StartSyncRunError {
     )]
     GitlabNotConfigured,
     #[error("{0}")]
-    FaultyConfiguration(#[from] FaultyConfiguration),
+    ConfigurationInForce(#[from] ConfigurationInForceError),
     #[error("{0}")]
     Repository(#[from] RepositoryError),
 }
@@ -31,12 +32,13 @@ pub enum StartSyncRunError {
 /// `gitlab_reader` when the address or the token of GitLab is not set.
 pub async fn start_sync_run(
     gitlab_reader: Option<Arc<dyn GitlabReader>>,
-    configuration_in_force: &ConfigurationInForce,
+    floor_configurations: &dyn FloorConfigurationRepository,
     sync_runs: &dyn SyncRunRepository,
 ) -> Result<AskedSyncRun, StartSyncRunError> {
     let gitlab_reader: Arc<dyn GitlabReader> =
         gitlab_reader.ok_or(StartSyncRunError::GitlabNotConfigured)?;
-    let floor_plan: Arc<FloorPlan> = configuration_in_force.current_floor_plan()?;
+    let ConfigurationInForce { floor_plan, .. }: ConfigurationInForce =
+        configuration_in_force(floor_configurations).await?;
     let sync_run_start: SyncRunStart = sync_runs.start().await?;
     Ok(AskedSyncRun {
         sync_run_start,

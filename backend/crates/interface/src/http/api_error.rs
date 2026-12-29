@@ -2,7 +2,6 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use chrono::Utc;
-use factory_application::configuration_in_force::FaultyConfiguration;
 use serde_json::json;
 
 /// An error answer: a status and a message for the user, without internal text.
@@ -38,15 +37,6 @@ impl ApiError {
                 "{user_message} (see the server log at {} UTC).",
                 Utc::now().format("%H:%M:%S")
             ),
-        }
-    }
-
-    /// The answer of a route that needs a floor while the configuration in force has faults.
-    pub fn faulty_configuration(route: &str, faulty_configuration: &FaultyConfiguration) -> Self {
-        tracing::warn!("{route}: reading the configuration in force: {faulty_configuration}");
-        Self {
-            status: StatusCode::SERVICE_UNAVAILABLE,
-            error_message: faulty_configuration.to_string(),
         }
     }
 }

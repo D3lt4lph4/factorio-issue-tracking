@@ -135,6 +135,6 @@ FaultsOfFloorConfiguration ==
         \cup faultWhen(FactoryOfTheOre.outcome = "err", "ore")
 
 \* There is a configuration in force, and it has no fault.
-\* @code backend/crates/application/src/configuration_in_force.rs::current_floor_plan
+\* @code backend/crates/application/src/configuration_in_force.rs::configuration_in_force
 FloorConfigurationIsSound == floorConfiguration # None /\ FaultsOfFloorConfiguration = {}
 ================================================================================
