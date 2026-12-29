@@ -1,8 +1,6 @@
 //! A line on the floor: its stations and everything that stands beside them.
 
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::stray_work_item::{StrayWorkItem, stray_work_items};
@@ -13,8 +11,7 @@ use crate::computed::served_floor::parked_tank_floor::{ParkedFloor, parked_tank_
 use crate::computed::served_floor::station_floor::{StationFloor, station_floors};
 use crate::computed::stored_work_items::storage_floor::{StorageFloor, storage_floor};
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LineFloor {
     pub key: String,
     /// One per step, in order.

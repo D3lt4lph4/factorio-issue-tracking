@@ -2,6 +2,7 @@
 
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::check_scope::{ALL_LINES, CheckScope};
 use factory_domain::aggregates::floor_configuration::line::Line;
 
 use crate::every_sequence::{every_sequence_of_lengths, every_subset};
@@ -41,10 +42,21 @@ fn floor_configuration(line_keys: &[&str], scopes_of_checks: &[&str]) -> FloorCo
             .iter()
             .map(|check_scope: &&str| Check {
                 name: "A check".to_string(),
-                applies_to: check_scope.to_string(),
+                applies_to: written_check_scope(check_scope),
                 pattern: "TASK".to_string(),
             })
             .collect(),
         ..sound_floor_configuration(vec![])
+    }
+}
+
+/// What a document writing this text under `applies_to` says.
+fn written_check_scope(check_scope: &str) -> CheckScope {
+    if check_scope == ALL_LINES {
+        CheckScope::EveryLine
+    } else {
+        CheckScope::OneLine {
+            line_key: check_scope.to_string(),
+        }
     }
 }

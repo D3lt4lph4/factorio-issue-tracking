@@ -47,7 +47,7 @@ fn label_event_json(label_change: &LabelChange) -> Value {
         "resource_id": label_change.issue_id,
         "label": {
             "id": label_change.id,
-            "name": label_change.label,
+            "name": label_change.label.as_str(),
             "color": LABEL_COLOUR,
             "description": "",
         },

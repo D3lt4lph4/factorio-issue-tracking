@@ -1,4 +1,5 @@
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
+use factory_domain::label::Label;
 use serde_json::{Value, json};
 
 use crate::gitlab_layout::GitlabLayout;
@@ -12,6 +13,11 @@ use crate::world::issue::Issue;
 
 /// An issue as the issue list endpoints show it (the fields the client reads, and the usual ones around them).
 pub fn issue_json(world: &World, gitlab_layout: &GitlabLayout, issue: &Issue) -> Value {
+    let label_names: Vec<&str> = issue
+        .labels
+        .iter()
+        .map(|label: &Label| label.as_str())
+        .collect();
     json!({
         "id": issue.id,
         "iid": issue.iid,
@@ -22,7 +28,7 @@ pub fn issue_json(world: &World, gitlab_layout: &GitlabLayout, issue: &Issue) ->
         "created_at": issue.created_at,
         "updated_at": issue.updated_at,
         "closed_at": issue.closed_at,
-        "labels": issue.labels,
+        "labels": label_names,
         "assignees": assignees_json(&issue.assignees),
         "web_url": format!("{WEB_ADDRESS}/{}/-/issues/{}", issue.project_path, issue.iid),
         "references": issue_references_json(issue),

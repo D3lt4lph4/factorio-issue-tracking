@@ -1,6 +1,6 @@
 //! The sample work items of the repository's `factory.yaml` at a fixed instant, compared with a recorded file.
 
-#[path = "../../../domain/tests/recorded/recorded_text.rs"]
+#[path = "../../../interface/tests/recorded/recorded_text.rs"]
 mod recorded_text;
 
 use chrono::DateTime;

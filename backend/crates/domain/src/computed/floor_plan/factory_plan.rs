@@ -1,12 +1,8 @@
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::aggregates::floor_configuration::factory_flow::FactoryFlow;
 use crate::computed::floor_plan::zone::Zone;
 
 /// One walled factory of the floor, holding the lines that name it, for example `From clients`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export, rename = "Factory")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactoryPlan {
     /// Shown on the floor; it is also the key of the factory: no two factories have the same.
     pub name: String,

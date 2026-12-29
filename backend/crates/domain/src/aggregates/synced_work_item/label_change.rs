@@ -1,10 +1,9 @@
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 
 use crate::label::Label;
 
 /// One label added to or removed from a work item at a point in time; the history of a work item on the lines.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LabelChange {
     pub work_item_id: i64,
     pub label: Label,
@@ -12,8 +11,7 @@ pub struct LabelChange {
     pub changed_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LabelAction {
     Added,
     Removed,

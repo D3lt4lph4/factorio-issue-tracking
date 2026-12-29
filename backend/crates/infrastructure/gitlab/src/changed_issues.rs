@@ -29,7 +29,7 @@ struct IssueJson {
     state: String,
     web_url: String,
     #[serde(default)]
-    labels: Vec<Label>,
+    labels: Vec<String>,
     #[serde(default)]
     assignees: Vec<UserJson>,
     epic: Option<EpicJson>,
@@ -118,11 +118,9 @@ fn query_for_issues_updated_since(
 }
 
 fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSource) -> Issue {
-    let features: Vec<FeatureAtSource> = features_of_issue(
-        readable_feature_source,
-        issue_json.epic.as_ref(),
-        &issue_json.labels,
-    );
+    let labels: Vec<Label> = issue_json.labels.into_iter().map(Label::from).collect();
+    let features: Vec<FeatureAtSource> =
+        features_of_issue(readable_feature_source, issue_json.epic.as_ref(), &labels);
     Issue {
         work_item: WorkItem {
             id: issue_json.id,
@@ -145,7 +143,7 @@ fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSour
             created_at: issue_json.created_at,
             updated_at: issue_json.updated_at,
             closed_at: issue_json.closed_at,
-            labels: issue_json.labels,
+            labels,
             created_by_email: issue_json.issue_type.as_deref() == Some("ticket"),
         },
         features,

@@ -2,7 +2,6 @@ use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
 use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::computed::floor_plan::step_plan::StepPlan;
 use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
-use factory_domain::label::Label;
 use serde::Serialize;
 
 use crate::gitlab_layout::GitlabLayout;
@@ -28,7 +27,7 @@ pub struct LineSummary {
 /// How many issues are where a label puts them.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LabelCount {
-    pub label: Label,
+    pub label: String,
     #[serde(rename = "work_items")]
     pub issue_count: usize,
 }
@@ -46,7 +45,7 @@ impl LineSummary {
                 .storage
                 .as_ref()
                 .map(|storage: &StoragePlan| LabelCount {
-                    label: storage.label.clone(),
+                    label: storage.label.to_string(),
                     issue_count: positions_in_world
                         .open_issue_count_at(IssuePosition::InStorage { line_index }),
                 }),
@@ -55,7 +54,7 @@ impl LineSummary {
                 .iter()
                 .enumerate()
                 .map(|(step_index, step): (usize, &StepPlan)| LabelCount {
-                    label: step.label.clone(),
+                    label: step.label.to_string(),
                     issue_count: positions_in_world.open_issue_count_at(IssuePosition::AtStep(
                         StepAddress {
                             line_index,
@@ -69,7 +68,7 @@ impl LineSummary {
                 .iter()
                 .enumerate()
                 .map(|(exit_index, exit): (usize, &ExitPlan)| LabelCount {
-                    label: exit.label.clone(),
+                    label: exit.label.to_string(),
                     issue_count: positions_in_world.issue_count_at(IssuePosition::InExit {
                         line_index,
                         exit_index,

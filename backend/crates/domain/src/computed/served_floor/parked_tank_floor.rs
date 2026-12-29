@@ -3,16 +3,13 @@
 use crate::computed::floor_plan::parked_tank_plan::ParkedTankPlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::label::Label;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::stray_work_item::{StrayWorkItem, stray_work_items};
 use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
 
 /// A parked tank of a line and the open work items set aside in it.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ParkedFloor {
     pub name: String,
     pub label: Label,

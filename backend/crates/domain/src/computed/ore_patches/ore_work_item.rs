@@ -1,16 +1,11 @@
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::computed::place_of_work_item::stray_work_item::{StrayWorkItem, stray_work_item};
 use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
 
 /// An open work item that no line holds, with the reason why.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OreWorkItem {
-    #[serde(flatten)]
     pub stray_work_item: StrayWorkItem,
     pub no_line_reason: NoLineReason,
 }

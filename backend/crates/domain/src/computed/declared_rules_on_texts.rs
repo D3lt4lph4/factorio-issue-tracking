@@ -2,7 +2,7 @@
 
 use regex::Regex;
 
-use crate::aggregates::floor_configuration::check::{ALL_LINES, Check};
+use crate::aggregates::floor_configuration::check::Check;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 
 pub struct CompiledChecks {
@@ -32,9 +32,7 @@ impl CompiledChecks {
     ) -> impl Iterator<Item = &'a str> + 'a {
         self.checks
             .iter()
-            .filter(move |(check, _): &&(Check, Regex)| {
-                check.applies_to == ALL_LINES || check.applies_to == line_key
-            })
+            .filter(move |(check, _): &&(Check, Regex)| check.applies_to.covers_line(line_key))
             .filter(move |(_, regex): &&(Check, Regex)| {
                 !regex.is_match(&work_item.title)
                     && !work_item

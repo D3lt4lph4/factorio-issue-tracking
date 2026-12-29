@@ -1,14 +1,10 @@
 use std::fmt;
 
-use serde::Serialize;
-use ts_rs::TS;
-
 const ALPHABET_LETTER_COUNT: u32 = 26;
 
 /// A cell of the grid laid over the floor, in which one factory stands. It is written as in a spreadsheet: letters
 /// for the column (A, B, ... Z, AA, AB, ...), then a number for the row, for example `B2`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Zone {
     /// Counted from 1 at the left: 1 is written `A`, 27 is written `AA`.
     pub column_number: u32,

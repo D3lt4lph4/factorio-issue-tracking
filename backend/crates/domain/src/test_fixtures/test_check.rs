@@ -1,10 +1,11 @@
 use crate::aggregates::floor_configuration::check::Check;
+use crate::aggregates::floor_configuration::check_scope::CheckScope;
 
 /// A check applying to every line, that looks for its own name unless told otherwise.
 pub fn check(name: &str) -> Check {
     Check {
         name: name.to_string(),
-        applies_to: "all".to_string(),
+        applies_to: CheckScope::EveryLine,
         pattern: name.to_string(),
     }
 }
@@ -21,7 +22,9 @@ impl CheckBuilder for Check {
     }
 
     fn applying_to_line(mut self, line_key: &str) -> Self {
-        self.applies_to = line_key.to_string();
+        self.applies_to = CheckScope::OneLine {
+            line_key: line_key.to_string(),
+        };
         self
     }
 }

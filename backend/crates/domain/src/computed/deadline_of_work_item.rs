@@ -6,8 +6,6 @@ use crate::computed::floor_plan::FloorPlan;
 use chrono::DateTime;
 use chrono::Utc;
 use chrono::{Days, NaiveDate};
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::step_address::StepAddress;
@@ -15,9 +13,7 @@ use crate::computed::stations::next_step::next_step;
 use crate::computed::stations::work_item_at_step::WorkItemAtStep;
 use crate::computed::working_time::{start_of_day, working_days_between};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkItemDeadlineStatus {
     /// The deadline is past.
     Late,

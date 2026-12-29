@@ -4,8 +4,6 @@ use crate::computed::stations::station_load::StationLoad;
 use crate::computed::stations::work_item_at_step::WorkItemAtStep;
 use crate::computed::stations::work_item_place::WorkItemPlace;
 use crate::label::Label;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::step_address::StepAddress;
@@ -20,8 +18,7 @@ use crate::computed::stations::work_item_place::work_items_with_place;
 use crate::computed::stored_work_items::storage_floor::stored_work_item_count;
 use crate::computed::warnings_of_work_item::WorkItemWarning;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StationFloor {
     pub step_label: Label,
     pub station_state: StationState,

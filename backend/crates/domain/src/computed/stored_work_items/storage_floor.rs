@@ -8,8 +8,6 @@ use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::label::Label;
 use chrono::{DateTime, Utc};
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
@@ -18,8 +16,7 @@ use crate::computed::stored_work_items::work_item_priority::work_item_priority;
 use crate::computed::warnings_of_work_item::{WorkItemWarning, failed_check_warnings};
 use crate::computed::working_time::working_days_between;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StorageFloor {
     pub name: String,
     pub label: Label,
@@ -32,19 +29,15 @@ pub struct StorageFloor {
     pub stored_work_items: Vec<StoredWorkItem>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StoredWorkItem {
-    #[ts(type = "number")]
     pub work_item_id: i64,
-    #[ts(type = "number")]
     pub iid: i64,
     pub project_path: String,
     pub title: String,
     pub web_url: String,
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
-    #[ts(type = "Array<number>")]
     pub feature_ids: Vec<i64>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<String>,

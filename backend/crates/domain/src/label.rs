@@ -1,12 +1,9 @@
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
 /// A GitLab label, by its whole name as GitLab shows it, for example `dev::review`. It says where a work item is (at a
 /// step, in an exit, a storage or a parked tank), which line holds it (its main label), which client it is for, or its
 /// priority. Two labels are the same when their names are, capitals included.
-#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Label(String);
 
 impl Label {
@@ -48,20 +45,6 @@ impl fmt::Display for Label {
 impl fmt::Debug for Label {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Debug::fmt(&self.0, formatter)
-    }
-}
-
-/// The front end reads a label as the plain string it is in the JSON, so no type of its own is generated for it.
-impl TS for Label {
-    type WithoutGenerics = Self;
-    type OptionInnerType = Self;
-
-    fn name(_: &ts_rs::Config) -> String {
-        "string".to_string()
-    }
-
-    fn inline(ts_config: &ts_rs::Config) -> String {
-        Self::name(ts_config)
     }
 }
 

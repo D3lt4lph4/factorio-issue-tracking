@@ -1,12 +1,8 @@
 //! Why no line holds a work item.
 
 use crate::label::Label;
-use serde::Serialize;
-use ts_rs::TS;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoLineReason {
     /// The work item carries the main label of no line.
     NoMainLabel,

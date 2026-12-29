@@ -52,7 +52,6 @@ mod tests {
     use crate::test_fixtures::{
         DEVELOPMENT_LINE_INDEX, FEATURE_COUNT, STORED_ISSUE_COUNT, example_layout, example_world,
     };
-    use factory_domain::label::Label;
 
     fn example_summary() -> WorldSummary {
         let gitlab_layout: GitlabLayout = example_layout();
@@ -79,7 +78,7 @@ mod tests {
             .stored_label_count
             .as_ref()
             .unwrap();
-        assert_eq!(stored_label_count.label, Label::from("dev::backlog"));
+        assert_eq!(stored_label_count.label, "dev::backlog");
         assert_eq!(stored_label_count.issue_count, STORED_ISSUE_COUNT);
     }
 

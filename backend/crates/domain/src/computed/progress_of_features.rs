@@ -3,8 +3,6 @@
 
 use crate::aggregates::feature::Feature;
 use crate::label::Label;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::age_of_work_item::{AgeTone, WorkItemAge};
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
@@ -12,10 +10,8 @@ use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
 use crate::computed::served_floor::floor_work_item::FloorWorkItem;
 use crate::computed::served_floor::line_floor::LineFloor;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FeatureProgress {
-    #[ts(type = "number")]
     pub feature_id: i64,
     pub title: String,
     pub web_url: Option<String>,
@@ -28,8 +24,7 @@ pub struct FeatureProgress {
     pub stuck_at: Option<StuckAt>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StuckAt {
     pub line_key: String,
     pub step_label: Label,

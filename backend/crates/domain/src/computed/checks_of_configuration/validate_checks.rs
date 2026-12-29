@@ -1,4 +1,5 @@
-use crate::aggregates::floor_configuration::check::{ALL_LINES, Check};
+use crate::aggregates::floor_configuration::check::Check;
+use crate::aggregates::floor_configuration::check_scope::CheckScope;
 use crate::computed::floor_plan::line_plan::LinePlan;
 use regex::Regex;
 
@@ -64,18 +65,18 @@ pub fn validate_check_scopes(checks: &[Check], lines: &[LinePlan]) -> Validated<
     let placed_faults: Vec<PlacedFault> = checks
         .iter()
         .enumerate()
-        .filter(|(_, check): &(usize, &Check)| {
-            check.applies_to != ALL_LINES
-                && !lines
-                    .iter()
-                    .any(|line: &LinePlan| line.key == check.applies_to)
-        })
-        .map(|(check_index, check): (usize, &Check)| {
-            ConfigurationFault::UnknownCheckScope {
-                check_name: check.name.clone(),
-                check_scope: check.applies_to.clone(),
+        .filter_map(|(check_index, check): (usize, &Check)| {
+            let CheckScope::OneLine { line_key } = &check.applies_to else {
+                return None;
+            };
+            if lines.iter().any(|line: &LinePlan| line.key == *line_key) {
+                return None;
             }
-            .at(check_place(check_index).key("applies_to"))
+            let unknown_check_scope: ConfigurationFault = ConfigurationFault::UnknownCheckScope {
+                check_name: check.name.clone(),
+                check_scope: line_key.clone(),
+            };
+            Some(unknown_check_scope.at(check_place(check_index).key("applies_to")))
         })
         .collect();
     sound_unless(placed_faults)
@@ -94,15 +95,15 @@ mod tests {
     fn task_check() -> Check {
         Check {
             name: "Task identifier".to_string(),
-            applies_to: "all".to_string(),
+            applies_to: CheckScope::EveryLine,
             pattern: "TASK-\\d+".to_string(),
         }
     }
 
-    fn check_applying_to(check_scope: &str) -> Check {
+    fn check_applying_to(check_scope: CheckScope) -> Check {
         Check {
             name: "Task identifier".to_string(),
-            applies_to: check_scope.to_string(),
+            applies_to: check_scope,
             pattern: "TASK-\\d+".to_string(),
         }
     }
@@ -114,7 +115,7 @@ mod tests {
 
     #[test]
     fn a_check_may_apply_to_every_line() {
-        assert!(validate_check_scopes(&[check_applying_to("all")], &[]).is_ok());
+        assert!(validate_check_scopes(&[check_applying_to(CheckScope::EveryLine)], &[]).is_ok());
     }
 
     #[test]
@@ -157,7 +158,9 @@ mod tests {
 
     #[test]
     fn a_check_applying_to_an_unknown_line_is_rejected() {
-        let check: Check = check_applying_to("nowhere");
+        let check: Check = check_applying_to(CheckScope::OneLine {
+            line_key: "nowhere".to_string(),
+        });
         let configuration_fault: ConfigurationFault =
             validate_check_scopes(&[check], &[]).only_fault();
         assert!(matches!(

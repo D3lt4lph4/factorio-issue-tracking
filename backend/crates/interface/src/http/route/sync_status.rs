@@ -6,12 +6,15 @@ use factory_domain::computed::copying_from_gitlab::sync_status::SyncStatus;
 
 use crate::http::api_error::{ApiError, FailedAction};
 use crate::http::app_state::AppState;
+use crate::http::body::sync_status_json::SyncStatusJson;
 
 /// GET /api/sync: the latest sync run and the last succeeded one (either `null` when there is none).
-pub async fn sync_status(State(app_state): State<AppState>) -> Result<Json<SyncStatus>, ApiError> {
+pub async fn sync_status(
+    State(app_state): State<AppState>,
+) -> Result<Json<SyncStatusJson>, ApiError> {
     queries::sync_status::sync_status(app_state.copy_of_gitlab_repositories.sync_runs.as_ref())
         .await
-        .map(Json)
+        .map(|sync_status: SyncStatus| Json(SyncStatusJson::from(sync_status)))
         .map_err(|repository_error: RepositoryError| {
             ApiError::logged(
                 FailedAction {

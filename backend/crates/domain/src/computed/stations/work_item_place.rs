@@ -1,13 +1,8 @@
 //! Which items at a step are in work in the station and which wait on the belt before it.
 
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::computed::stations::work_item_at_step::WorkItemAtStep;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkItemPlace {
     InWork,
     Waiting,

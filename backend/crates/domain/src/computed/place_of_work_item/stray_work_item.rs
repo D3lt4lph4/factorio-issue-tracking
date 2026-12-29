@@ -4,31 +4,24 @@
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 use crate::label::Label;
 use chrono::{DateTime, Utc};
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StrayWorkItem {
-    #[ts(type = "number")]
     pub work_item_id: i64,
-    #[ts(type = "number")]
     pub iid: i64,
     pub project_path: String,
     pub title: String,
     pub web_url: String,
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
-    #[ts(type = "Array<number>")]
     pub feature_ids: Vec<i64>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<String>,
     /// All the labels of the item, to tell why it is where it is.
     pub labels: Vec<Label>,
     /// When the item was last touched in GitLab.
-    #[ts(type = "string")]
     pub updated_at: DateTime<Utc>,
 }
 

@@ -1,11 +1,7 @@
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 
 /// Which parts of GitLab the sync reads, as full paths.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct GitlabScope {
     /// Groups whose issues are all read, subgroups included.
     pub groups: Vec<String>,

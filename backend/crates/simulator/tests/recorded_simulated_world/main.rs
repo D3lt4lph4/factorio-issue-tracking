@@ -1,7 +1,7 @@
 //! What the simulator answers for seed 1 at a fixed instant, at the start and after 20 advances, compared with recorded
 //! files. One draw of the random generator added, removed or moved changes every world built after it: this sees it.
 
-#[path = "../../../domain/tests/recorded/recorded_text.rs"]
+#[path = "../../../interface/tests/recorded/recorded_text.rs"]
 mod recorded_text;
 mod router_answer;
 

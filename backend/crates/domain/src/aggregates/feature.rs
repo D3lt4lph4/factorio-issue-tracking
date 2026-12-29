@@ -1,12 +1,11 @@
 pub mod feature_state;
 
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
 
 use crate::aggregates::feature::feature_state::FeatureState;
 
 /// A group of work items across lines. It is never itself on a line.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Feature {
     pub id: i64,
     /// What identifies the feature at its source: epic id, full label or parent id.
@@ -19,7 +18,7 @@ pub struct Feature {
 }
 
 /// A feature as found in GitLab, before the database gave it an id.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FeatureAtSource {
     /// What identifies the feature at its source: epic id or full label.
     pub source_ref: String,

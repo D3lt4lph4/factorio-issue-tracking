@@ -2,6 +2,7 @@ use indexmap::IndexMap;
 
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::check_scope::{ALL_LINES, CheckScope};
 use factory_domain::aggregates::floor_configuration::client::Client;
 use factory_domain::aggregates::floor_configuration::exit::Exit;
 use factory_domain::aggregates::floor_configuration::factory::Factory;
@@ -178,7 +179,10 @@ fn written_check_of(check: Check) -> WrittenCheck {
     }: Check = check;
     WrittenCheck {
         name,
-        applies_to,
+        applies_to: match applies_to {
+            CheckScope::EveryLine => ALL_LINES.to_string(),
+            CheckScope::OneLine { line_key } => line_key,
+        },
         pattern,
     }
 }

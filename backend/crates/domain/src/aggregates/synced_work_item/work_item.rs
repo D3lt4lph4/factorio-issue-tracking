@@ -1,11 +1,10 @@
 use chrono::{DateTime, NaiveDate, Utc};
-use serde::{Deserialize, Serialize};
 
 use crate::aggregates::synced_work_item::iteration::Iteration;
 use crate::label::Label;
 
 /// A GitLab issue, task or similar item, as last synced.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkItem {
     /// The GitLab global id.
     pub id: i64,
@@ -28,6 +27,5 @@ pub struct WorkItem {
     /// All labels the work item has now.
     pub labels: Vec<Label>,
     /// The item was created from an e-mail a client sent to the support address, not written by the team.
-    #[serde(default)]
     pub created_by_email: bool,
 }

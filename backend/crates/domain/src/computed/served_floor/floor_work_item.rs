@@ -4,8 +4,6 @@ use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 use crate::computed::floor_plan::step_plan::StepPlan;
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::age_of_work_item::{AgeTone, WorkItemAge};
 use crate::computed::deadline_of_work_item::{WorkItemDeadlineStatus, work_item_deadline_status};
@@ -14,19 +12,15 @@ use crate::computed::stations::work_item_at_step::WorkItemAtStep;
 use crate::computed::stations::work_item_place::WorkItemPlace;
 use crate::computed::warnings_of_work_item::{WorkItemWarning, work_item_warnings};
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FloorWorkItem {
-    #[ts(type = "number")]
     pub work_item_id: i64,
-    #[ts(type = "number")]
     pub iid: i64,
     pub project_path: String,
     pub title: String,
     pub web_url: String,
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
-    #[ts(type = "Array<number>")]
     pub feature_ids: Vec<i64>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<String>,
@@ -40,8 +34,7 @@ pub struct FloorWorkItem {
     pub work_item_merge_requests: Vec<WorkItemMergeRequest>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkItemMergeRequest {
     pub repository: String,
     pub web_url: String,

@@ -1,6 +1,3 @@
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::aggregates::floor_configuration::line_only::LineOnly;
 use crate::aggregates::floor_configuration::shipping::Shipping;
 use crate::computed::floor_plan::exit_plan::ExitPlan;
@@ -11,8 +8,7 @@ use crate::computed::floor_plan::storage_plan::StoragePlan;
 use crate::label::Label;
 
 /// A process pipeline made of steps, for example functional requirements or development.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export, rename = "Line")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LinePlan {
     /// The key of the line in the configuration file, for example `development`.
     pub key: String,

@@ -5,16 +5,12 @@ pub mod ore_work_item;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use std::collections::BTreeMap;
 
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::computed::ore_patches::ore_work_item::{OreWorkItem, ore_work_item};
 use crate::computed::place_of_work_item::path_below::path_below;
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::stray_work_item::longest_untouched_first;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OrePatch {
     /// The subgroup or project directly inside a read group (`mobile`, `roadmap`), or the full path of a project inside none.
     pub name: String,
@@ -303,19 +299,6 @@ mod tests {
             NoLineReason::NotTakenByLinesOfMainLabel {
                 main_label: Label::from("cat::support")
             }
-        );
-    }
-
-    #[test]
-    fn a_work_item_of_the_ore_is_served_as_a_stray_with_its_reason() {
-        let ore_patches: Vec<OrePatch> =
-            patches_of(&[any_work_item().in_project("acme/product/roadmap")]);
-        let ore_work_item: serde_json::Value =
-            serde_json::to_value(&ore_patches[0].ore_work_items[0]).unwrap();
-        assert_eq!(ore_work_item["project_path"], "acme/product/roadmap");
-        assert_eq!(
-            ore_work_item["no_line_reason"],
-            serde_json::json!({ "kind": "no_main_label" })
         );
     }
 

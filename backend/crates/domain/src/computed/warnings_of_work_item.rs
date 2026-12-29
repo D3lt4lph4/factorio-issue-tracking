@@ -5,16 +5,12 @@ use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::computed::floor_plan::step_plan::StepPlan;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::declared_rules_on_texts::CompiledChecks;
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::stations::work_item_at_step::WorkItemAtStep;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkItemWarning {
     /// The item carries two or more step labels.
     SeveralSteps,

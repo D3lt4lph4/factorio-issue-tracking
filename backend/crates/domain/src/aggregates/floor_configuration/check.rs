@@ -1,16 +1,10 @@
-use serde::Serialize;
-use ts_rs::TS;
-
-/// What a check applies to when it is for every line, in place of the key of one.
-pub const ALL_LINES: &str = "all";
+use crate::aggregates::floor_configuration::check_scope::CheckScope;
 
 /// A requirement on work items, for example that the title holds a task identifier.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Check {
     pub name: String,
-    /// `all`, or the key of the one line the check applies to.
-    pub applies_to: String,
+    pub applies_to: CheckScope,
     /// A regular expression the work item must match.
     pub pattern: String,
 }

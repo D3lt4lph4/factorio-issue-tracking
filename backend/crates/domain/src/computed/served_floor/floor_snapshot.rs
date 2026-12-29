@@ -3,8 +3,6 @@
 use crate::computed::floor_plan::FloorPlan;
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
 use crate::computed::synced_floor::SyncedFloor;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::ore_patches::{OrePatch, ore_patches};
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
@@ -19,8 +17,7 @@ use crate::computed::progress_of_features::{FeatureProgress, feature_progresses}
 use crate::computed::served_floor::line_floor::{LineFloor, line_floors};
 use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FloorSnapshot {
     /// In the order of the configuration.
     pub line_floors: Vec<LineFloor>,

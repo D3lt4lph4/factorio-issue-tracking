@@ -1,12 +1,8 @@
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::aggregates::floor_configuration::step_requirement::StepRequirement;
 use crate::label::Label;
 
 /// One stage of a line, identified by a GitLab scoped label.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export, rename = "Step")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StepPlan {
     pub name: String,
     pub label: Label,

@@ -3,7 +3,7 @@ mod validate_labels_of_line;
 mod validate_step;
 mod validate_storage;
 
-use crate::aggregates::floor_configuration::check::ALL_LINES;
+use crate::aggregates::floor_configuration::check_scope::ALL_LINES;
 use crate::aggregates::floor_configuration::exit::Exit;
 use crate::aggregates::floor_configuration::line_only::LineOnly;
 use crate::aggregates::floor_configuration::parked_tank::ParkedTank;

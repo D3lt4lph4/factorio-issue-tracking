@@ -9,13 +9,14 @@ use factory_application::use_cases::commands::floor_configuration::save_configur
 };
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
-use factory_domain::computed::floor_plan::FloorPlan;
 use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::http::api_error::{ApiError, FailedAction};
 use crate::http::app_state::AppState;
+use crate::http::body::floor_plan_json::FloorPlanJson;
+use crate::http::body::placed_fault_json::PlacedFaultJson;
 
 const ROUTE: &str = "PUT /api/floor-configuration/written";
 
@@ -25,7 +26,7 @@ const ROUTE: &str = "PUT /api/floor-configuration/written";
 pub struct ConfigurationRefusal {
     pub error_message: String,
     /// At least one.
-    pub placed_faults: Vec<PlacedFault>,
+    pub placed_faults: Vec<PlacedFaultJson>,
 }
 
 pub enum SaveConfigurationError {
@@ -39,7 +40,7 @@ pub enum SaveConfigurationError {
 pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,
-) -> Result<Json<FloorPlan>, SaveConfigurationError> {
+) -> Result<Json<FloorPlanJson>, SaveConfigurationError> {
     let floor_configuration: FloorConfiguration =
         floor_configuration_in_document(&body).map_err(refused)?;
     let SavedSoundConfiguration {
@@ -65,7 +66,7 @@ pub async fn save_floor_configuration(
     app_state
         .configuration_in_force
         .replace_with(CheckedConfiguration::of(saved_floor_configuration));
-    Ok(Json(floor_plan))
+    Ok(Json(FloorPlanJson::from(floor_plan)))
 }
 
 fn refused(placed_faults: Vec<PlacedFault>) -> SaveConfigurationError {
@@ -74,7 +75,10 @@ fn refused(placed_faults: Vec<PlacedFault>) -> SaveConfigurationError {
     }
     SaveConfigurationError::Refused(ConfigurationRefusal {
         error_message: "The configuration was not saved: it has faults.".to_string(),
-        placed_faults,
+        placed_faults: placed_faults
+            .into_iter()
+            .map(PlacedFaultJson::from)
+            .collect(),
     })
 }
 

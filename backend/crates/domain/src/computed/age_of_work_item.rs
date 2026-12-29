@@ -1,11 +1,6 @@
 //! How long an item has been at its step compared with the step's expected time.
 
-use serde::Serialize;
-use ts_rs::TS;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AgeTone {
     /// At most the expected time.
     Within,

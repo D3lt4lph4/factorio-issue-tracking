@@ -8,9 +8,6 @@ pub mod step_plan;
 pub mod storage_plan;
 pub mod zone;
 
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::aggregates::floor_configuration::check::Check;
 use crate::aggregates::floor_configuration::client::Client;
 use crate::aggregates::floor_configuration::gitlab_scope::GitlabScope;
@@ -20,8 +17,7 @@ use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::label::Label;
 
 /// The whole validated configuration: what is read from GitLab, how features are found, the factories and the lines in file order, which main label wins, the checks, and whether and where the ore is shown.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export, rename = "FloorConfiguration")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FloorPlan {
     pub gitlab: GitlabScope,
     pub feature_source: FeatureSourcePlan,

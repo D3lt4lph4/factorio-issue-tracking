@@ -6,13 +6,10 @@ use std::ops::RangeInclusive;
 
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 use chrono::{DateTime, NaiveDate, Utc};
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Silo {
     /// The rocket of the iteration whose dates contain today; `None` when no known iteration does.
     pub loading_rocket: Option<Rocket>,
@@ -25,30 +22,23 @@ pub struct Silo {
 }
 
 /// One iteration and how many work items were closed during its dates after a last step on the line.
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Rocket {
     /// The iteration's title; empty when it has none.
     pub title: String,
-    #[ts(type = "string")]
     pub start_date: NaiveDate,
-    #[ts(type = "string")]
     pub due_date: NaiveDate,
     pub work_item_count: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RocketWorkItem {
-    #[ts(type = "number")]
     pub work_item_id: i64,
-    #[ts(type = "number")]
     pub iid: i64,
     pub project_path: String,
     pub title: String,
     pub web_url: String,
     pub assignees: Vec<String>,
-    #[ts(type = "string")]
     pub closed_at: DateTime<Utc>,
 }
 

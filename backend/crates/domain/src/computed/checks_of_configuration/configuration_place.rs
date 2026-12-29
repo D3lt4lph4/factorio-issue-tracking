@@ -1,15 +1,12 @@
 use std::fmt;
 
-use serde::Serialize;
-
 /// Where in a configuration something stands: the keys and list positions leading to it from the top, with the
 /// keys of `factory.yaml`. For example `["lines", "development", "steps", 1, "place_count"]`; the empty list is the whole
 /// configuration.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ConfigurationPlace(Vec<PathPart>);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(untagged)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PathPart {
     Key(String),
     /// Counted from 0.
@@ -41,6 +38,12 @@ impl ConfigurationPlace {
         self.0.push(PathPart::ListPosition(list_position));
         self
     }
+
+    /// The keys and list positions leading to the place, from the top.
+    pub fn into_path_parts(self) -> Vec<PathPart> {
+        let Self(path_parts): Self = self;
+        path_parts
+    }
 }
 
 /// As in the log, for example `lines.development.steps[1].place_count`.
@@ -69,14 +72,6 @@ mod tests {
             .key("steps")
             .list_position(1)
             .key("place_count")
-    }
-
-    #[test]
-    fn a_place_is_served_as_the_list_of_its_keys_and_positions() {
-        assert_eq!(
-            serde_json::to_string(&places_of_second_step()).unwrap(),
-            r#"["lines","development","steps",1,"place_count"]"#
-        );
     }
 
     #[test]

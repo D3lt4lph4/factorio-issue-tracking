@@ -4,6 +4,7 @@
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::check_scope::CheckScope;
 use factory_domain::aggregates::floor_configuration::client::Client;
 use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
@@ -72,12 +73,14 @@ pub fn rich_floor_plan() -> FloorPlan {
         checks: vec![
             Check {
                 name: "Task identifier".to_string(),
-                applies_to: "all".to_string(),
+                applies_to: CheckScope::EveryLine,
                 pattern: r"TASK-\d+".to_string(),
             },
             Check {
                 name: "Repository named".to_string(),
-                applies_to: "development".to_string(),
+                applies_to: CheckScope::OneLine {
+                    line_key: "development".to_string(),
+                },
                 pattern: "api|web".to_string(),
             },
         ],

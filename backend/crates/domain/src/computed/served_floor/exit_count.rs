@@ -5,16 +5,13 @@ use crate::computed::floor_plan::exit_plan::ExitPlan;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::label::Label;
 use chrono::{DateTime, Utc};
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::computed::line_of_work_item::work_item_state::is_open;
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::released::closed_since;
 use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExitCount {
     pub label: Label,
     pub work_item_count: u32,

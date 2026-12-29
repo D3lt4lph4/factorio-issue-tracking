@@ -19,7 +19,7 @@ struct LabelEventJson {
 
 #[derive(Debug, Deserialize)]
 struct LabelJson {
-    name: Label,
+    name: String,
 }
 
 impl GitlabClient {
@@ -57,7 +57,7 @@ impl GitlabClient {
             };
             label_changes.push(LabelChange {
                 work_item_id: work_item.id,
-                label: label_json.name,
+                label: Label::from(label_json.name),
                 action,
                 changed_at: label_event_json.created_at,
             });

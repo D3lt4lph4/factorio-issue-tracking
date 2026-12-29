@@ -1,4 +1,5 @@
 pub mod check;
+pub mod check_scope;
 pub mod client;
 pub mod exit;
 pub mod factory;

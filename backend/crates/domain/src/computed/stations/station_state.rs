@@ -1,13 +1,8 @@
 //! The state of a station (bottleneck, blocked, idle, starved, running) and whether the belt before it moves.
 
-use serde::Serialize;
-use ts_rs::TS;
-
 use crate::computed::stations::station_load::StationLoad;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StationState {
     /// Items wait on the belt and at least as many wait as the station has places.
     Bottleneck,
@@ -20,9 +15,7 @@ pub enum StationState {
     Running,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BeltState {
     Moving,
     /// The station the belt leads into is a bottleneck.

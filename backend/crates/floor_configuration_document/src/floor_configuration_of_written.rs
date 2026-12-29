@@ -2,6 +2,7 @@ use indexmap::IndexMap;
 
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::check::Check;
+use factory_domain::aggregates::floor_configuration::check_scope::{ALL_LINES, CheckScope};
 use factory_domain::aggregates::floor_configuration::client::Client;
 use factory_domain::aggregates::floor_configuration::exit::Exit;
 use factory_domain::aggregates::floor_configuration::factory::Factory;
@@ -253,8 +254,19 @@ fn check_of(written_check: WrittenCheck) -> Check {
     }: WrittenCheck = written_check;
     Check {
         name,
-        applies_to,
+        applies_to: check_scope_of(applies_to),
         pattern,
+    }
+}
+
+/// `all` is every line, any other text the key of one: the checks say whether there is such a line.
+fn check_scope_of(written_check_scope: String) -> CheckScope {
+    if written_check_scope == ALL_LINES {
+        CheckScope::EveryLine
+    } else {
+        CheckScope::OneLine {
+            line_key: written_check_scope,
+        }
     }
 }
 

@@ -12,6 +12,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::http::app_state::AppState;
+use crate::http::body::placed_fault_json::PlacedFaultJson;
 
 /// The configuration in force as it was written, for editing, with its faults.
 #[derive(Debug, Serialize, TS)]
@@ -22,7 +23,7 @@ pub struct WrittenConfigurationInForce {
     /// `null` when what is stored no longer has the shape of a configuration; the export still gives it.
     pub written_floor_configuration: Option<WrittenFloorConfiguration>,
     /// Empty unless the checks changed since the configuration was saved; there is no floor while it has any.
-    pub placed_faults: Vec<PlacedFault>,
+    pub placed_faults: Vec<PlacedFaultJson>,
 }
 
 /// GET /api/floor-configuration/written: the configuration in force as written, answered even when it has faults.
@@ -38,6 +39,10 @@ pub async fn written_floor_configuration(
     Json(WrittenConfigurationInForce {
         saved_at: checked_configuration.saved_floor_configuration.saved_at,
         written_floor_configuration,
-        placed_faults: checked_configuration.placed_faults().to_vec(),
+        placed_faults: checked_configuration
+            .placed_faults()
+            .iter()
+            .map(|placed_fault: &PlacedFault| PlacedFaultJson::from(placed_fault.clone()))
+            .collect(),
     })
 }
