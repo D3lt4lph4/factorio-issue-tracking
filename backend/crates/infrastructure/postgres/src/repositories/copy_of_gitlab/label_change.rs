@@ -6,8 +6,8 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Row};
 
 use crate::error::StoreError;
-use crate::grouped_per_work_item::grouped_per_work_item;
-use crate::stored_word::StoredWord;
+use crate::repositories::copy_of_gitlab::grouped_per_work_item::grouped_per_work_item;
+use crate::repositories::stored_word::StoredWord;
 
 /// Makes these exactly the label changes of the work item. One already stored keeps its row, and with it its place among
 /// those of the same instant.

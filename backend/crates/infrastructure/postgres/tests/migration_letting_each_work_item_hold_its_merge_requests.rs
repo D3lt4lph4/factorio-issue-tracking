@@ -26,8 +26,9 @@ use factory_domain::computed::synced_floor::feature_membership_of_work_item::Fea
 use factory_domain::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
 use factory_domain::computed::synced_floor::merge_request_of_work_item::MergeRequestOfWorkItem;
 use factory_domain::label::Label;
+use factory_postgres::PgPool;
 use factory_postgres::postgres_repositories::PostgresRepositories;
-use factory_postgres::{PgPool, gitlab_scope_part};
+use factory_postgres::repositories::copy_of_gitlab::gitlab_scope_part;
 
 use crate::database_filled_before_migration::database_filled_before_migration;
 use crate::stored_floor::stored_floor;

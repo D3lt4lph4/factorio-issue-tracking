@@ -7,7 +7,8 @@ use std::path::Path;
 
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_host::factory_yaml_file::load_floor_plan;
-use factory_postgres::{PgPool, StoreError, floor_configuration};
+use factory_postgres::repositories::floor_configuration;
+use factory_postgres::{PgPool, StoreError};
 
 use crate::gitlab_layout::{GitlabLayout, GitlabLayoutError};
 

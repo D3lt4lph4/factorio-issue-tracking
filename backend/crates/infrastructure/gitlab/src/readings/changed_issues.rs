@@ -11,14 +11,14 @@ use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan
 use factory_domain::label::Label;
 use serde::Deserialize;
 
-use crate::changed_issues::features_of_issue::{
+use crate::answers_json::references_json::ReferencesJson;
+use crate::answers_json::user_json::{UserJson, usernames};
+use crate::error::GitlabError;
+use crate::readings::changed_issues::features_of_issue::{
     EpicJson, ReadableFeatureSource, features_of_issue,
 };
-use crate::encoded_path::encoded_path;
-use crate::error::GitlabError;
-use crate::gitlab_client::GitlabClient;
-use crate::references_json::ReferencesJson;
-use crate::user_json::{UserJson, usernames};
+use crate::requests::encoded_path::encoded_path;
+use crate::requests::gitlab_client::GitlabClient;
 
 #[derive(Debug, Deserialize)]
 struct IssueJson {

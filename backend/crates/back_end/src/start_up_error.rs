@@ -3,7 +3,7 @@ use factory_application::ports::program_lock::program_lock_error::ProgramLockErr
 use factory_application::use_cases::processes::start_up::start_up_process_error::StartUpProcessError;
 use factory_gitlab::GitlabError;
 use factory_postgres::StoreError;
-use factory_postgres::repair_of_stored_configuration::RepairOfStoredConfiguration;
+use factory_postgres::repositories::floor_configuration::repair_of_stored_configuration::RepairOfStoredConfiguration;
 
 use crate::environment::EnvironmentError;
 

@@ -22,8 +22,8 @@ InitInSteps ==
 
 \* The sync run this caller performs is still running.
 \* @guard
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_succeeded
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_failed
 \* @test backend/crates/back_end/tests/interrupted_sync_run.rs::of_a_success_and_a_failure_recorded_at_the_same_moment_the_first_stays
 \* @test backend/crates/back_end/tests/interrupted_sync_run.rs::a_late_end_leaves_a_failed_run_as_it_is
 SyncRunIsStillRunning(caller) == \E syncRun \in RunningSyncRuns : syncRun.id = syncRunIdOf[caller]

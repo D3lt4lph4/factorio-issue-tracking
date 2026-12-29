@@ -7,7 +7,7 @@ use sqlx::{PgPool, Row};
 use std::num::TryFromIntError;
 
 use crate::error::StoreError;
-use crate::stored_word::StoredWord;
+use crate::repositories::stored_word::StoredWord;
 
 const SYNC_RUN_COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_item_count, label_change_count, merge_request_count";
 

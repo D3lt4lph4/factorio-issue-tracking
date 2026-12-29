@@ -4,7 +4,7 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 
 use crate::error::StoreError;
-use crate::stored_word::StoredWord;
+use crate::repositories::stored_word::StoredWord;
 
 /// Saves each of these features in place of the stored one of its id, if any; the others stay.
 pub(crate) async fn save(

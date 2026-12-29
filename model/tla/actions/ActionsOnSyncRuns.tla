@@ -7,7 +7,7 @@ EXTENDS ChecksOfConfiguration, CopyingFromGitlab
 \* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run
 \* @code backend/crates/interface/src/http/route/start_sync.rs::start_sync
 \* @code backend/crates/interface/src/jobs/sync_task.rs::sync_in_background
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::start
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::start
 \* @actor owner
 \* @actor program
 StartSyncRun ==
@@ -23,8 +23,8 @@ StartSyncRun ==
 \* The running sync run becomes succeeded, with what it counted, or failed, with the reason. A sync run is running and has saved everything, or could not go on.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run
 \* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_succeeded
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_failed
 \* @actor program
 EndSyncRun ==
     /\ \E syncRun \in RunningSyncRuns, endState \in {"succeeded", "failed"} :
@@ -34,7 +34,7 @@ EndSyncRun ==
 \* The program marks as failed any sync run noted as running that it is not performing: the run stopped with the program, or its end could not be recorded. It does so at its start, and when a sync is asked for. Left out here: whether the program performs the run, which only its memory holds and FailInterruptedSyncRunsInSteps tells; here it can happen to any running sync run, at any time.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs
 \* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::fail_interrupted
 \* @actor program
 FailInterruptedSyncRuns ==
     /\ RunningSyncRuns # {}

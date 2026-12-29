@@ -6,7 +6,8 @@ use futures::future::{BoxFuture, FutureExt, TryFutureExt};
 use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::error::StoreError;
-use crate::{feature, synced_work_item};
+use crate::repositories::copy_of_gitlab::feature;
+use crate::repositories::copy_of_gitlab::synced_work_item;
 
 /// One transaction of Postgres; dropped before `commit`, it is rolled back.
 pub(crate) struct PostgresCopyOfGitlabTransaction {

@@ -3,11 +3,11 @@ use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use serde::Deserialize;
 
-use crate::encoded_path::encoded_path;
+use crate::answers_json::references_json::ReferencesJson;
+use crate::answers_json::user_json::{UserJson, usernames};
 use crate::error::GitlabError;
-use crate::gitlab_client::GitlabClient;
-use crate::references_json::ReferencesJson;
-use crate::user_json::{UserJson, usernames};
+use crate::requests::encoded_path::encoded_path;
+use crate::requests::gitlab_client::GitlabClient;
 
 #[derive(Debug, Deserialize)]
 struct MergeRequestJson {

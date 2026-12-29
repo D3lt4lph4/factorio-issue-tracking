@@ -5,7 +5,7 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Row};
 
 use crate::error::StoreError;
-use crate::grouped_per_work_item::grouped_per_work_item;
+use crate::repositories::copy_of_gitlab::grouped_per_work_item::grouped_per_work_item;
 
 /// Makes these exactly the merge requests the work item holds, with their reviewers. The copies other work items hold stay
 /// as they are.

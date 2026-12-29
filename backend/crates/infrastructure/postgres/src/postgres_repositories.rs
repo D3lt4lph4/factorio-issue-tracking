@@ -24,8 +24,12 @@ use factory_floor_configuration_document::json_document::document_of;
 use futures::future::{BoxFuture, FutureExt, TryFutureExt};
 use sqlx::PgPool;
 
-use crate::copy_of_gitlab_transaction::PostgresCopyOfGitlabTransaction;
-use crate::{feature, floor_configuration, gitlab_scope_part, sync_run, synced_work_item};
+use crate::repositories::copy_of_gitlab::copy_of_gitlab_transaction::PostgresCopyOfGitlabTransaction;
+use crate::repositories::copy_of_gitlab::feature;
+use crate::repositories::copy_of_gitlab::gitlab_scope_part;
+use crate::repositories::copy_of_gitlab::synced_work_item;
+use crate::repositories::floor_configuration;
+use crate::repositories::sync_runs::sync_run;
 
 /// The repositories of the application, kept in one Postgres database. Each method is on its own: what shares a transaction
 /// goes through the one that `begin_transaction` gives.

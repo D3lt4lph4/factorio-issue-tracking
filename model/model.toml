@@ -33,20 +33,20 @@ name = "synced work items"
 sentence = "The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships."
 code = [
   "backend/crates/domain/src/aggregates/synced_work_item.rs::SyncedWorkItem",
-  "backend/crates/infrastructure/postgres/src/synced_work_item.rs::save",
+  "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/synced_work_item.rs::save",
 ]
 
 [[variable]]
 model = "back end"
 name = "features"
 sentence = "The features copied from GitLab."
-code = ["backend/crates/domain/src/aggregates/feature.rs::Feature", "backend/crates/infrastructure/postgres/src/feature.rs::save"]
+code = ["backend/crates/domain/src/aggregates/feature.rs::Feature", "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/feature.rs::save"]
 
 [[variable]]
 model = "back end"
 name = "last reading of GitLab"
 sentence = "For each group and project that was read, the start of the last sync run that read it to the end."
-code = ["backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::last_read_at"]
+code = ["backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/gitlab_scope_part.rs::last_read_at"]
 
 [[variable]]
 model = "back end"
@@ -83,7 +83,7 @@ code = [
   "backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run",
   "backend/crates/interface/src/http/route/start_sync.rs::start_sync",
   "backend/crates/interface/src/jobs/sync_task.rs::sync_in_background",
-  "backend/crates/infrastructure/postgres/src/sync_run.rs::start",
+  "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::start",
 ]
 
 [[action]]
@@ -95,7 +95,7 @@ changes = ["synced work items", "features"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item",
   "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
-  "backend/crates/infrastructure/postgres/src/synced_work_item.rs::save",
+  "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/synced_work_item.rs::save",
 ]
 
 [[action]]
@@ -107,7 +107,7 @@ changes = ["features"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_open_features.rs::save_open_features",
   "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
-  "backend/crates/infrastructure/postgres/src/feature.rs::save_open",
+  "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/feature.rs::save_open",
 ]
 
 [[action]]
@@ -119,7 +119,7 @@ changes = ["last reading of GitLab"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/note_reading_of_gitlab.rs::note_reading_of_gitlab",
   "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
-  "backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at",
+  "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/gitlab_scope_part.rs::save_last_read_at",
 ]
 
 [[action]]
@@ -131,8 +131,8 @@ changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run",
   "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run",
-  "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded",
-  "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed",
+  "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_succeeded",
+  "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_failed",
 ]
 
 [[action]]
@@ -143,7 +143,7 @@ changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs",
   "backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run",
-  "backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted",
+  "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::fail_interrupted",
 ]
 
 [[action]]

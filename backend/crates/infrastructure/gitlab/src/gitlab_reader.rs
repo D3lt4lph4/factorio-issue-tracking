@@ -9,7 +9,7 @@ use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::Iss
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use futures::future::{BoxFuture, FutureExt, TryFutureExt};
 
-use crate::gitlab_client::GitlabClient;
+use crate::requests::gitlab_client::GitlabClient;
 
 impl GitlabReader for GitlabClient {
     fn changed_issues<'a>(

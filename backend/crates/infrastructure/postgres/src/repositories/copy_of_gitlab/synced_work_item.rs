@@ -8,7 +8,10 @@ use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use sqlx::{PgConnection, PgPool};
 
 use crate::error::StoreError;
-use crate::{feature_membership, label_change, merge_request, work_item};
+use crate::repositories::copy_of_gitlab::feature_membership;
+use crate::repositories::copy_of_gitlab::label_change;
+use crate::repositories::copy_of_gitlab::merge_request;
+use crate::repositories::copy_of_gitlab::work_item;
 
 /// Every one, oldest work item id first, in one query for each table.
 pub async fn all(database: &PgPool) -> Result<Vec<SyncedWorkItem>, StoreError> {

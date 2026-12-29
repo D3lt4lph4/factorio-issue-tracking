@@ -17,9 +17,10 @@ use factory_application::use_cases::processes::start_up::stored_or_imported_conf
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_floor_configuration_document::json_document::document_of;
 use factory_host::factory_yaml_file::{FactoryYamlFile, load_floor_configuration};
+use factory_postgres::PgPool;
 use factory_postgres::postgres_repositories::PostgresRepositories;
-use factory_postgres::repair_of_stored_configuration::RepairOfStoredConfiguration;
-use factory_postgres::{PgPool, floor_configuration};
+use factory_postgres::repositories::floor_configuration;
+use factory_postgres::repositories::floor_configuration::repair_of_stored_configuration::RepairOfStoredConfiguration;
 
 use crate::stopped_program::stopped_program;
 use crate::test_database::TestDatabase;

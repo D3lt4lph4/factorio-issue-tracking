@@ -18,7 +18,7 @@ InitInSteps ==
 \* No sync run is running. The index of the database takes only one running sync run, so the insert of a second one fails.
 \* @guard
 \* @code backend/crates/infrastructure/postgres/migrations/0005_sync_run.sql::sync_run_one_running
-\* @code backend/crates/infrastructure/postgres/src/sync_run.rs::start
+\* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::start
 \* @test backend/crates/back_end/tests/postgres_integration.rs::only_one_sync_run_runs_at_a_time
 \* @test backend/crates/back_end/tests/postgres_integration.rs::of_two_starts_at_the_same_moment_one_starts_and_the_other_sees_it_running
 NoSyncRunIsRunning == RunningSyncRuns = {}

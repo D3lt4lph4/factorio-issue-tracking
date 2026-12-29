@@ -60,11 +60,14 @@ use factory_host::system_clock::SystemClock;
 use factory_host::system_pause::SystemPause;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
+use factory_postgres::PgPool;
 use factory_postgres::StoreError;
 use factory_postgres::postgres_repositories::PostgresRepositories;
-use factory_postgres::{
-    PgPool, floor_configuration, gitlab_scope_part, sync_run, synced_work_item, work_item,
-};
+use factory_postgres::repositories::copy_of_gitlab::gitlab_scope_part;
+use factory_postgres::repositories::copy_of_gitlab::synced_work_item;
+use factory_postgres::repositories::copy_of_gitlab::work_item;
+use factory_postgres::repositories::floor_configuration;
+use factory_postgres::repositories::sync_runs::sync_run;
 use factory_sample::SampleScenario;
 use futures::future::{BoxFuture, FutureExt};
 use http_body_util::BodyExt;
@@ -1124,7 +1127,7 @@ fn readings_naming_epics() -> [ReadingOfWorkItem; 2] {
 /// Saves the work items, then what the source says: `EPIC_NAMED_BY_FIRST` is open, and so is `EPIC_NAMED_BY_NONE`.
 async fn save_work_items_then_open_epics(test_database: &TestDatabase) {
     save_all(test_database, &readings_naming_epics()).await;
-    factory_postgres::feature::save_open(
+    factory_postgres::repositories::copy_of_gitlab::feature::save_open(
         &test_database.pool,
         &[
             open_epic(EPIC_NAMED_BY_FIRST),

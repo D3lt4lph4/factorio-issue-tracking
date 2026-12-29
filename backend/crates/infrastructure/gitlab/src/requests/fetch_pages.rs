@@ -3,8 +3,8 @@ use reqwest::header::HeaderValue;
 use serde::de::DeserializeOwned;
 
 use crate::error::GitlabError;
-use crate::error_with_causes::error_with_causes;
-use crate::gitlab_client::GitlabClient;
+use crate::requests::error_with_causes::error_with_causes;
+use crate::requests::gitlab_client::GitlabClient;
 
 /// The most GitLab gives in one page.
 const ITEMS_PER_PAGE: u32 = 100;

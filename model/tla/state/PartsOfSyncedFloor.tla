@@ -55,7 +55,7 @@ FeatureMembership == [featureId : Texts]
 
 \* A work item kept with everything that is only its own: its label changes, its merge requests and its feature memberships. It is loaded and saved as one.
 \* @code backend/crates/domain/src/aggregates/synced_work_item.rs::SyncedWorkItem
-\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
+\* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/synced_work_item.rs::save
 SyncedWorkItem ==
     [workItem : WorkItem,
      labelChanges : SUBSET LabelChange,
@@ -67,7 +67,7 @@ SyncedWorkItem ==
 
 \* Up to when one group or project was read: the start of the last sync run that read it to the end.
 \* @code backend/crates/domain/src/aggregates/last_reading_of_gitlab.rs::LastReadingOfGitlab
-\* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at
+\* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/gitlab_scope_part.rs::save_last_read_at
 LastReadingOfGitlab == [gitlabScopePart : GitlabScopePart, lastReadAt : Nat]
 
 \* One copying from GitLab. Left out here: when it ended, what it counted, and why it failed.

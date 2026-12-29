@@ -13,14 +13,14 @@ VARIABLES
     \* @served
     floorConfiguration,
     \* The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships.
-    \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
+    \* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/synced_work_item.rs::save
     syncedWorkItems,
     \* The features copied from GitLab. They are kept apart from the work items, since one feature has many and stays when none names it any more.
-    \* @code backend/crates/infrastructure/postgres/src/feature.rs::upsert
-    \* @code backend/crates/infrastructure/postgres/src/feature.rs::all
+    \* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/feature.rs::upsert
+    \* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/feature.rs::all
     features,
     \* For each group and project that was read, the start of the last sync run that read it to the end.
-    \* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::last_read_at
+    \* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/gitlab_scope_part.rs::last_read_at
     lastReadingsOfGitlab,
     \* Every copying from GitLab ever started, with whether it is running, succeeded or failed.
     \* @code backend/crates/domain/src/aggregates/sync_run.rs::SyncRun

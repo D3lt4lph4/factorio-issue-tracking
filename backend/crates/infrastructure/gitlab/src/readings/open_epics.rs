@@ -3,9 +3,9 @@ use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use serde::Deserialize;
 
-use crate::encoded_path::encoded_path;
 use crate::error::GitlabError;
-use crate::gitlab_client::GitlabClient;
+use crate::requests::encoded_path::encoded_path;
+use crate::requests::gitlab_client::GitlabClient;
 
 /// An epic as the epic list of a group shows it.
 #[derive(Debug, Deserialize)]

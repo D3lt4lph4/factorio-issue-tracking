@@ -1,3 +1,5 @@
+pub mod repair_of_stored_configuration;
+
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use sqlx::postgres::PgRow;

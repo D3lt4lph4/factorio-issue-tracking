@@ -5,7 +5,7 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgPool, Row};
 
 use crate::error::StoreError;
-use crate::grouped_per_work_item::grouped_per_work_item;
+use crate::repositories::copy_of_gitlab::grouped_per_work_item::grouped_per_work_item;
 
 /// Makes these exactly the feature memberships of the work item.
 pub(crate) async fn replace_for_work_item(

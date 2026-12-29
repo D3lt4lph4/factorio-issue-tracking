@@ -4,29 +4,16 @@
 //! `PostgresRepositories` gives them to the use cases as the repositories they ask for, and `copy_of_gitlab_transaction` as one
 //! transaction; `program_lock` keeps a second copy of
 //! the program off the database.
-//! `repair_of_stored_configuration` tells the owner how to repair one the program refuses.
+//! `repositories::floor_configuration::repair_of_stored_configuration` tells the owner how to repair one the program refuses.
 //! It must not contain GitLab code, checks of a configuration or flow calculations.
 
-mod connect;
-mod copy_of_gitlab_transaction;
+mod connection;
 mod error;
-pub mod feature;
-mod feature_membership;
-pub mod floor_configuration;
-pub mod gitlab_scope_part;
-mod grouped_per_work_item;
-mod label_change;
-mod merge_request;
-mod migrate;
 pub mod postgres_repositories;
 pub mod program_lock;
-pub mod repair_of_stored_configuration;
-mod stored_word;
-pub mod sync_run;
-pub mod synced_work_item;
-pub mod work_item;
+pub mod repositories;
 
-pub use connect::connect;
+pub use connection::connect::connect;
+pub use connection::migrate::run_migrations;
 pub use error::StoreError;
-pub use migrate::run_migrations;
 pub use sqlx::PgPool;

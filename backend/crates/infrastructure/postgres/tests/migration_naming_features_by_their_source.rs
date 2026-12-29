@@ -16,7 +16,8 @@ mod test_database;
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::computed::synced_floor::feature_membership_of_work_item::FeatureMembershipOfWorkItem;
-use factory_postgres::{PgPool, feature};
+use factory_postgres::PgPool;
+use factory_postgres::repositories::copy_of_gitlab::feature;
 
 use crate::database_filled_before_migration::database_filled_before_migration;
 use crate::stored_floor::stored_floor;

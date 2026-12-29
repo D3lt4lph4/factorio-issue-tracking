@@ -6,8 +6,8 @@ use reqwest::{Response, StatusCode};
 use serde::Deserialize;
 
 use crate::error::GitlabError;
-use crate::error_with_causes::error_with_causes;
-use crate::gitlab_client::GitlabClient;
+use crate::requests::error_with_causes::error_with_causes;
+use crate::requests::gitlab_client::GitlabClient;
 
 const MAX_RETRY_COUNT: u32 = 5;
 const WAIT_WITHOUT_RETRY_AFTER: Duration = Duration::from_secs(10);
