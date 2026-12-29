@@ -37,7 +37,7 @@ LabelChange ==
      action : {"added", "removed"},
      changedAt : Nat]
 
-\* A merge request linked to a work item. Left out here: the id of the work item, which holds it, and its number, title, address and dates.
+\* A merge request linked to a work item, as it was when that work item was last read. One linked to several work items is held by each. Left out here: the id of the work item, which holds it, and its number, title, address and dates.
 \* @code backend/crates/domain/src/aggregates/synced_work_item/merge_request.rs::MergeRequest
 MergeRequest ==
     [id : Nat,
@@ -54,6 +54,7 @@ Feature == [id : Texts, state : {"opened", "closed", None}]
 FeatureMembership == [featureId : Texts]
 
 \* A work item kept with everything that is only its own: its label changes, its merge requests and its feature memberships. It is loaded and saved as one.
+\* @code backend/crates/domain/src/aggregates/synced_work_item.rs::SyncedWorkItem
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
 SyncedWorkItem ==
     [workItem : WorkItem,

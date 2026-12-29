@@ -31,7 +31,7 @@ pub use test_floor_snapshot::{
 };
 pub use test_instants::{december, december_noon, everything_until};
 pub use test_iteration::{IterationBuilder, iteration};
-pub use test_label_change::added;
+pub use test_label_change::{LabelChangeBuilder, added};
 pub use test_line::{LineBuilder, line};
 use test_made_up_id::made_up_id;
 pub use test_merge_request::{MergeRequestBuilder, merge_request_in};

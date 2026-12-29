@@ -265,8 +265,7 @@ mod tests {
     fn a_work_item_with_the_storage_label_is_stored_since_the_label_was_added() {
         let floor_plan: FloorPlan = spec_and_two_step_dev_floor_plan();
         let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::backlog"]);
-        let label_change_into_storage: LabelChange =
-            added(work_item.id, "dev::backlog", december(9));
+        let label_change_into_storage: LabelChange = added("dev::backlog", december(9));
         assert_eq!(
             work_item_position(&floor_plan, &work_item, &[&label_change_into_storage]),
             WorkItemPosition::InStorage {
@@ -300,8 +299,8 @@ mod tests {
         let floor_plan: FloorPlan = spec_and_two_step_dev_floor_plan();
         let work_item: WorkItem =
             any_work_item().labelled(&["cat::dev", "dev::doing", "dev::review"]);
-        let label_change_into_review: LabelChange = added(work_item.id, "dev::review", december(8));
-        let label_change_into_doing: LabelChange = added(work_item.id, "dev::doing", december(9));
+        let label_change_into_review: LabelChange = added("dev::review", december(8));
+        let label_change_into_doing: LabelChange = added("dev::doing", december(9));
         assert_eq!(
             work_item_position(
                 &floor_plan,
@@ -321,7 +320,7 @@ mod tests {
         let floor_plan: FloorPlan = spec_and_two_step_dev_floor_plan();
         let work_item: WorkItem =
             any_work_item().labelled(&["cat::spec", "spec::draft", "dev::doing"]);
-        let label_change_into_doing: LabelChange = added(work_item.id, "dev::doing", december(9));
+        let label_change_into_doing: LabelChange = added("dev::doing", december(9));
         assert_eq!(
             work_item_position(&floor_plan, &work_item, &[&label_change_into_doing]),
             at_step_since_creation(line_in(&floor_plan, "spec").step_address("spec::draft"))

@@ -25,7 +25,8 @@ struct MergeRequestJson {
 }
 
 impl GitlabClient {
-    /// The merge requests related to the issue `work_item` comes from (mentioning or closing it), linked to it.
+    /// The merge requests related to the issue `work_item` comes from (mentioning or closing it). GitLab gives
+    /// the same one for every issue it is related to.
     pub async fn related_merge_requests(
         &self,
         work_item: &WorkItem,
@@ -47,7 +48,6 @@ impl GitlabClient {
                 id: merge_request_json.id,
                 iid: merge_request_json.iid,
                 repository: merge_request_json.references.project_path().to_string(),
-                work_item_id: Some(work_item.id),
                 title: merge_request_json.title,
                 state: merge_request_json.state,
                 web_url: merge_request_json.web_url,

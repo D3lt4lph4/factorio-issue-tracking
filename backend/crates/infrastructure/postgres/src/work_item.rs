@@ -53,17 +53,27 @@ pub(crate) async fn upsert(
 }
 
 /// Every stored work item, oldest id first.
-pub async fn all(database: &PgPool) -> Result<Vec<WorkItem>, StoreError> {
-    sqlx::query(
-        "SELECT id, iid, project_path, title, description, state, web_url, assignees,
-                iteration_title, iteration_start_date, iteration_due_date, start_date, due_date,
-                created_at, updated_at, closed_at, labels, created_by_email
-         FROM work_item ORDER BY id",
-    )
-    .try_map(from_row)
-    .fetch_all(database)
-    .await
-    .map_err(StoreError::while_doing("loading the work items"))
+pub(crate) async fn all(database: &PgPool) -> Result<Vec<WorkItem>, StoreError> {
+    sqlx::query("SELECT * FROM work_item ORDER BY id")
+        .try_map(from_row)
+        .fetch_all(database)
+        .await
+        .map_err(StoreError::while_doing("loading the work items"))
+}
+
+/// `None` when it is not stored. Its row stays locked until the end of the transaction.
+pub(crate) async fn locked_with_id(
+    connection: &mut PgConnection,
+    work_item_id: i64,
+) -> Result<Option<WorkItem>, StoreError> {
+    sqlx::query("SELECT * FROM work_item WHERE id = $1 FOR UPDATE")
+        .bind(work_item_id)
+        .try_map(from_row)
+        .fetch_optional(connection)
+        .await
+        .map_err(StoreError::while_doing(format!(
+            "loading work item {work_item_id}"
+        )))
 }
 
 pub async fn count(database: &PgPool) -> Result<i64, StoreError> {

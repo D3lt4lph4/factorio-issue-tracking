@@ -1,11 +1,10 @@
 use crate::sample_scenario::ReleasedSampleWorkItem;
 use crate::sample_scenario::StoredSampleWorkItem;
 use chrono::{DateTime, NaiveDate, Utc};
-use factory_domain::aggregates::feature::Feature;
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
 use factory_domain::computed::floor_plan::line_plan::LinePlan;
@@ -13,8 +12,9 @@ use factory_domain::computed::floor_plan::step_plan::StepPlan;
 use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::label::Label;
 
+use crate::sample_features::SampleFeature;
 use crate::sample_scenario::{
-    ISSUE_NUMBERS_CLOSED_THROUGH_EXIT, RELEASED, STARTED, STORED, SampleFeature, SampleMergeRequest,
+    ISSUE_NUMBERS_CLOSED_THROUGH_EXIT, RELEASED, STARTED, STORED, SampleMergeRequest,
 };
 use crate::working_days_before::working_days_before;
 
@@ -66,10 +66,11 @@ fn started_work_items(floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedW
         synced_work_item.work_item.assignees = vec![started_sample_work_item.assignee.to_string()];
         for sample_merge_request in started_sample_work_item.sample_merge_requests {
             last_merge_request_number += 1;
-            synced_work_item.merge_requests.push(MergeRequest {
-                work_item_id: Some(synced_work_item.work_item.id),
-                ..merge_request(sample_merge_request, last_merge_request_number, now)
-            });
+            synced_work_item.merge_requests.push(merge_request(
+                sample_merge_request,
+                last_merge_request_number,
+                now,
+            ));
         }
         started_work_items.push(synced_work_item);
     }
@@ -205,22 +206,24 @@ impl LabelledWorkItem<'_> {
                 labels: vec![self.main_label.clone(), self.label.clone()],
                 created_by_email: false,
             },
-            features: self.sample_feature.map(feature_of).into_iter().collect(),
             label_changes: vec![
                 LabelChange {
-                    work_item_id,
                     label: self.main_label.clone(),
                     action: LabelAction::Added,
                     changed_at: created_at,
                 },
                 LabelChange {
-                    work_item_id,
                     label: self.label.clone(),
                     action: LabelAction::Added,
                     changed_at: self.label_added_at,
                 },
             ],
             merge_requests: vec![],
+            feature_memberships: self
+                .sample_feature
+                .map(SampleFeature::feature_membership)
+                .into_iter()
+                .collect(),
         }
     }
 
@@ -233,21 +236,6 @@ impl LabelledWorkItem<'_> {
     }
 }
 
-fn feature_of(sample_feature: SampleFeature) -> Feature {
-    let (feature_id, title): (&str, &str) = match sample_feature {
-        SampleFeature::Billing => ("sample-billing", "Billing connector"),
-        SampleFeature::Portal => ("sample-portal", "Client portal"),
-        SampleFeature::Erp => ("sample-erp", "ERP sync"),
-    };
-    Feature {
-        id: feature_id.to_string(),
-        title: title.to_string(),
-        web_url: None,
-        state: None,
-    }
-}
-
-/// An open merge request, linked to no work item yet.
 fn merge_request(
     sample_merge_request: &SampleMergeRequest,
     merge_request_number: i64,
@@ -258,7 +246,6 @@ fn merge_request(
     MergeRequest {
         id: MERGE_REQUEST_ID_BASE + merge_request_number,
         iid: merge_request_number,
-        work_item_id: None,
         title: "Sample merge request".to_string(),
         state: "opened".to_string(),
         web_url: format!(

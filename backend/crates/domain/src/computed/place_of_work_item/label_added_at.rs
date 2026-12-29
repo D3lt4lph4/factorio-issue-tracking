@@ -40,8 +40,8 @@ mod tests {
     #[test]
     fn a_label_added_twice_dates_from_the_last_time() {
         let work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
-        let first_label_change: LabelChange = added(work_item.id, "dev::doing", december(8));
-        let last_label_change: LabelChange = added(work_item.id, "dev::doing", december(11));
+        let first_label_change: LabelChange = added("dev::doing", december(8));
+        let last_label_change: LabelChange = added("dev::doing", december(11));
         assert_eq!(
             doing_added_at(&work_item, &[&last_label_change, &first_label_change]),
             december(11)
@@ -51,10 +51,10 @@ mod tests {
     #[test]
     fn the_removal_of_a_label_does_not_change_when_it_was_added() {
         let work_item: WorkItem = any_work_item();
-        let label_change_adding_doing: LabelChange = added(work_item.id, "dev::doing", december(8));
+        let label_change_adding_doing: LabelChange = added("dev::doing", december(8));
         let label_change_removing_doing: LabelChange = LabelChange {
             action: LabelAction::Removed,
-            ..added(work_item.id, "dev::doing", december(9))
+            ..added("dev::doing", december(9))
         };
         assert_eq!(
             doing_added_at(
@@ -68,9 +68,8 @@ mod tests {
     #[test]
     fn another_label_added_later_does_not_change_when_a_label_was_added() {
         let work_item: WorkItem = any_work_item().labelled(&["dev::doing", "dev::review"]);
-        let label_change_adding_doing: LabelChange = added(work_item.id, "dev::doing", december(8));
-        let label_change_adding_review: LabelChange =
-            added(work_item.id, "dev::review", december(10));
+        let label_change_adding_doing: LabelChange = added("dev::doing", december(8));
+        let label_change_adding_review: LabelChange = added("dev::review", december(10));
         assert_eq!(
             doing_added_at(
                 &work_item,
@@ -83,8 +82,7 @@ mod tests {
     #[test]
     fn with_a_history_of_other_labels_only_the_label_dates_from_the_creation() {
         let work_item: WorkItem = any_work_item().labelled(&["dev::doing"]);
-        let label_change_adding_review: LabelChange =
-            added(work_item.id, "dev::review", december(10));
+        let label_change_adding_review: LabelChange = added("dev::review", december(10));
         assert_eq!(
             doing_added_at(&work_item, &[&label_change_adding_review]),
             work_item.created_at

@@ -544,12 +544,6 @@ async fn a_label_event_that_removes_a_label_becomes_a_removal() {
 }
 
 #[tokio::test]
-async fn a_label_change_belongs_to_the_work_item_whose_events_were_asked_for() {
-    let label_changes: Vec<LabelChange> = label_changes().await;
-    assert_eq!(label_changes[0].work_item_id, ASKED_WORK_ITEM_ID);
-}
-
-#[tokio::test]
 async fn an_event_about_a_label_deleted_since_is_skipped() {
     let label_changes: Vec<LabelChange> = label_changes().await;
     let changed_labels: Vec<Label> = label_changes
@@ -584,12 +578,6 @@ async fn a_related_merge_request_tells_its_repository() {
 async fn a_related_merge_request_tells_its_reviewers() {
     let [open_merge_request, _]: [MergeRequest; 2] = two_merge_requests().await;
     assert_eq!(open_merge_request.reviewers, ["user-b"]);
-}
-
-#[tokio::test]
-async fn a_related_merge_request_belongs_to_the_work_item_it_was_asked_for() {
-    let [open_merge_request, _]: [MergeRequest; 2] = two_merge_requests().await;
-    assert_eq!(open_merge_request.work_item_id, Some(ASKED_WORK_ITEM_ID));
 }
 
 #[tokio::test]

@@ -3,11 +3,12 @@ use crate::aggregates::synced_work_item::label_change::LabelChange;
 use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 
-/// A work item together with everything the sync reads about it, saved as one unit.
+/// A work item together with everything a sync run reads about it. It names its features with what GitLab says of them,
+/// where a synced work item keeps only its memberships.
 #[derive(Debug, Clone, PartialEq)]
-pub struct SyncedWorkItem {
+pub struct ReadingOfWorkItem {
     pub work_item: WorkItem,
-    pub features: Vec<Feature>,
     pub label_changes: Vec<LabelChange>,
     pub merge_requests: Vec<MergeRequest>,
+    pub features: Vec<Feature>,
 }

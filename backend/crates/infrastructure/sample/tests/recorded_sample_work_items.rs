@@ -4,12 +4,12 @@
 mod recorded_text;
 
 use chrono::DateTime;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::floor_plan::FloorPlan;
 use std::path::Path;
 
 use chrono::{TimeZone, Utc};
-use factory_sample::sample_work_items;
+use factory_application::ports::sample_work_items::{MadeUpFloor, SampleWorkItems};
+use factory_sample::SampleScenario;
 
 use crate::recorded_text::assert_matches_recorded_file;
 
@@ -23,10 +23,13 @@ fn the_sample_work_items_of_the_repository_floor_configuration_are_the_recorded_
     // Wednesday 16 December 2026: the entry times go back over several weekends.
     let now: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 16, 15, 0, 0).unwrap();
 
-    let synced_work_items: Vec<SyncedWorkItem> = sample_work_items(&floor_plan, now);
+    let MadeUpFloor {
+        synced_work_items,
+        features,
+    }: MadeUpFloor = SampleScenario.made_up_for(&floor_plan, now);
 
     assert_matches_recorded_file(
         &crate_folder.join("tests/recorded/sample_work_items.txt"),
-        &format!("{synced_work_items:#?}\n"),
+        &format!("{synced_work_items:#?}\n{features:#?}\n"),
     );
 }

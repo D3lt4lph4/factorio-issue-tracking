@@ -6,7 +6,7 @@ EXTENDS ChecksOfConfiguration, CopyingFromGitlab
 \* @checking
 FloorsThatCanBeMadeUp == [syncedWorkItems : SUBSET SyncedWorkItem, features : SUBSET Feature]
 
-\* The running sync run replaces one synced work item: its work item and its feature memberships become what GitLab says now, its new label changes are added, and its merge requests are added or replaced. Saved with it as one: each feature it names, and the synced work item that held one of its merge requests until then. A sync run is running and has read the work item from GitLab.
+\* The running sync run replaces one synced work item: its work item and its feature memberships become what GitLab says now, its new label changes are added, and its merge requests are added or replaced. Saved with it as one: each feature it names. No other synced work item changes. A sync run is running and has read the work item from GitLab.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item
 \* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
@@ -16,7 +16,8 @@ SaveSyncedWorkItem ==
         /\ HaveDifferentIds(readingOfWorkItem.mergeRequests)
         /\ HaveDifferentIds(readingOfWorkItem.features)
         /\ syncedWorkItems' =
-                OtherSyncedWorkItemsOnceSaved(readingOfWorkItem) \cup {SyncedWorkItemOnceSaved(readingOfWorkItem)}
+            {syncedWorkItem \in syncedWorkItems : syncedWorkItem.workItem.id # readingOfWorkItem.workItem.id}
+            \cup {SyncedWorkItemOnceSaved(readingOfWorkItem)}
         /\ features' = FeaturesOnceSaved(readingOfWorkItem.features)
     /\ UNCHANGED <<floorConfiguration, lastReadingsOfGitlab, syncRuns>>
 
@@ -44,7 +45,7 @@ NoteReadingOfGitlab ==
 
 \* At its start, when asked to, the program saves made-up work items to show the floor without GitLab. No work item is stored, and the configuration in force has no fault.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/fill_with_sample_work_items.rs::fill_with_sample_work_items
-\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::fill_when_none_is_stored
+\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::none_is_stored
 FillWithSampleWorkItems ==
     /\ syncedWorkItems = {}
     /\ FloorConfigurationIsSound

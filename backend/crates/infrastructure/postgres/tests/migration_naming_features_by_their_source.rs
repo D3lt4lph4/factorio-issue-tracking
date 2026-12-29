@@ -2,6 +2,10 @@
 //! Postgres.
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set.
 
+#[path = "test_database/database_filled_before_migration.rs"]
+mod database_filled_before_migration;
+#[path = "test_database/stored_floor.rs"]
+mod stored_floor;
 #[path = "test_database/test_database.rs"]
 #[expect(
     dead_code,
@@ -9,15 +13,13 @@
 )]
 mod test_database;
 
-use std::borrow::Cow;
-
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
-use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
-use factory_postgres::{PgPool, feature, feature_membership, run_migrations};
-use sqlx::Executor;
-use sqlx::migrate::{Migration, Migrator};
+use factory_domain::computed::synced_floor::feature_membership_of_work_item::FeatureMembershipOfWorkItem;
+use factory_postgres::{PgPool, feature};
 
+use crate::database_filled_before_migration::database_filled_before_migration;
+use crate::stored_floor::stored_floor;
 use crate::test_database::TestDatabase;
 
 /// The number of the migration tried here.
@@ -38,28 +40,8 @@ const FLOOR_SAVED_BEFORE: &str = "
     INSERT INTO feature_membership (work_item_id, feature_id) VALUES (101, 1), (101, 3), (102, 2);
 ";
 
-/// The migrations that come before the one tried here.
-fn earlier_migrations() -> Migrator {
-    let every_migration: Migrator = sqlx::migrate!("./migrations");
-    let earlier_migrations: Vec<Migration> = every_migration
-        .iter()
-        .filter(|migration: &&Migration| migration.version < MIGRATION_VERSION)
-        .cloned()
-        .collect();
-    Migrator {
-        migrations: Cow::Owned(earlier_migrations),
-        ..every_migration
-    }
-}
-
-/// A database filled as the program did before the migration, then migrated; `None` when `TEST_DATABASE_URL` is unset.
 async fn migrated_database() -> Option<TestDatabase> {
-    let test_database: TestDatabase = TestDatabase::create_without_tables().await?;
-    let database: &PgPool = &test_database.pool;
-    earlier_migrations().run(database).await.unwrap();
-    database.execute(FLOOR_SAVED_BEFORE).await.unwrap();
-    run_migrations(database).await.unwrap();
-    Some(test_database)
+    database_filled_before_migration(MIGRATION_VERSION, FLOOR_SAVED_BEFORE).await
 }
 
 fn epic(id: &str, title: &str, feature_state: FeatureState) -> Feature {
@@ -101,18 +83,21 @@ async fn every_feature_membership_saved_before_names_the_same_feature_by_its_id_
     let Some(test_database): Option<TestDatabase> = migrated_database().await else {
         return;
     };
-    let work_item_and_feature_ids: Vec<(i64, String)> =
-        feature_membership::all(&test_database.pool)
-            .await
-            .unwrap()
-            .into_iter()
-            .map(|feature_membership: FeatureMembership| {
+    let work_item_and_feature_ids: Vec<(i64, String)> = stored_floor(&test_database.pool)
+        .await
+        .feature_memberships
+        .into_iter()
+        .map(
+            |feature_membership_of_work_item: FeatureMembershipOfWorkItem| {
                 (
-                    feature_membership.work_item_id,
-                    feature_membership.feature_id,
+                    feature_membership_of_work_item.work_item_id,
+                    feature_membership_of_work_item
+                        .feature_membership
+                        .feature_id,
                 )
-            })
-            .collect();
+            },
+        )
+        .collect();
     assert_eq!(
         work_item_and_feature_ids,
         [

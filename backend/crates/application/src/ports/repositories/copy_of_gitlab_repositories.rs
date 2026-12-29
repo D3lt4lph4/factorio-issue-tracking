@@ -5,7 +5,8 @@ use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOf
 use crate::ports::repositories::sync_run_repository::SyncRunRepository;
 use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 
-/// The repositories of what is copied from GitLab and of the runs that copy it. Each of their methods is saved on its own.
+/// The repositories of what is copied from GitLab and of the runs that copy it. Each of their methods is saved on its own;
+/// what must be saved as one goes through a `CopyOfGitlabTransaction`.
 #[derive(Clone)]
 pub struct CopyOfGitlabRepositories {
     pub synced_work_items: Arc<dyn SyncedWorkItemRepository>,

@@ -176,12 +176,12 @@ fn members_at_steps<'a>(feature_id: &str, line_floors: &'a [LineFloor]) -> Vec<M
 mod tests {
     use super::*;
     use crate::aggregates::feature::feature_state::FeatureState;
-    use crate::aggregates::synced_work_item::feature_membership::FeatureMembership;
-    use crate::aggregates::synced_work_item::label_change::LabelChange;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
     use crate::computed::floor_plan::FloorPlan;
     use crate::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
     use crate::computed::synced_floor::SyncedFloor;
+    use crate::computed::synced_floor::feature_membership_of_work_item::FeatureMembershipOfWorkItem;
+    use crate::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
     use crate::test_fixtures::*;
     use chrono::{DateTime, Utc};
 
@@ -199,7 +199,7 @@ mod tests {
     /// A work item of a feature, with its history.
     struct Member {
         work_item: WorkItem,
-        label_changes: Vec<LabelChange>,
+        label_changes: Vec<LabelChangeOfWorkItem>,
     }
 
     fn member_on_no_line() -> Member {
@@ -212,7 +212,7 @@ mod tests {
     fn member_at_step_since(step_label: &str, entered_at: DateTime<Utc>) -> Member {
         let work_item: WorkItem = any_work_item().labelled(&["cat::dev", step_label]);
         Member {
-            label_changes: vec![added(work_item.id, step_label, entered_at)],
+            label_changes: vec![added(step_label, entered_at).of_work_item(work_item.id)],
             work_item,
         }
     }
@@ -368,13 +368,10 @@ mod tests {
 
         let billing_feature: Feature = feature(BILLING_ID);
         let portal_feature: Feature = feature(PORTAL_ID);
-        let billing_feature_memberships: Vec<FeatureMembership> =
+        let billing_feature_memberships: Vec<FeatureMembershipOfWorkItem> =
             billing_feature.memberships_of(&[OF_BILLING_ID, OF_BILLING_AND_PORTAL_ID]);
-        let portal_feature_memberships: Vec<FeatureMembership> = portal_feature.memberships_of(&[
-            OF_BILLING_AND_PORTAL_ID,
-            OF_PORTAL_ID,
-            OF_PORTAL_TOO_ID,
-        ]);
+        let portal_feature_memberships: Vec<FeatureMembershipOfWorkItem> = portal_feature
+            .memberships_of(&[OF_BILLING_AND_PORTAL_ID, OF_PORTAL_ID, OF_PORTAL_TOO_ID]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
             &dev_floor_plan(),
             &SyncedFloor {

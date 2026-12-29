@@ -1,6 +1,9 @@
 //! What the synchronisation would have read for the mock-up: its open issues, and the closed ones behind its counts.
 
+use std::ops::RangeFrom;
+
 use chrono::{NaiveDate, TimeZone, Utc};
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
@@ -9,7 +12,7 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::exit_plan::ExitPlan;
 use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::computed::floor_plan::step_plan::StepPlan;
-use factory_domain::computed::synced_floor::SyncedFloor;
+use factory_domain::computed::synced_floor::{SyncedFloor, synced_floor};
 use factory_domain::label::Label;
 
 use crate::mockup_features::{
@@ -23,75 +26,95 @@ use crate::mockup_issues::{MockupIssue, MockupMergeRequest, mockup_issues};
 const FIRST_MERGE_REQUEST_ID: i64 = 1001;
 
 pub fn mockup_synced_floor() -> SyncedFloor {
-    let mut synced_floor: SyncedFloor = SyncedFloor {
-        features: mockup_features(),
-        ..SyncedFloor::default()
-    };
-    for mockup_issue in mockup_issues() {
-        add_issue(&mut synced_floor, &mockup_issue);
-    }
-    add_released_work_items(&mut synced_floor);
-    add_work_items_closed_without_development(&mut synced_floor);
-    synced_floor
+    synced_floor(
+        [
+            open_work_items(),
+            released_work_items(),
+            work_items_closed_without_development(),
+        ]
+        .concat(),
+        mockup_features(),
+    )
 }
 
-fn add_issue(synced_floor: &mut SyncedFloor, mockup_issue: &MockupIssue) {
-    synced_floor.work_items.push(WorkItem {
-        assignees: vec![mockup_issue.assignee.to_string()],
-        ..work_item(mockup_issue.id, mockup_issue.title, mockup_issue.step_label)
-    });
-    synced_floor.label_changes.push(LabelChange {
-        work_item_id: mockup_issue.id,
-        label: Label::from(mockup_issue.step_label),
-        action: LabelAction::Added,
-        changed_at: working_days_before(mockup_issue.days_in_step),
-    });
-    synced_floor
-        .feature_memberships
-        .extend(
-            mockup_issue
-                .feature_id
-                .map(|feature_id: &str| FeatureMembership {
-                    work_item_id: mockup_issue.id,
-                    feature_id: feature_id.to_string(),
-                }),
-        );
-    for mockup_merge_request in &mockup_issue.mockup_merge_requests {
-        let merge_request_id: i64 =
-            FIRST_MERGE_REQUEST_ID + synced_floor.merge_requests.len() as i64;
-        synced_floor.merge_requests.push(merge_request(
-            merge_request_id,
-            mockup_issue,
-            mockup_merge_request,
-        ));
+fn open_work_items() -> Vec<SyncedWorkItem> {
+    let mut merge_request_ids: RangeFrom<i64> = FIRST_MERGE_REQUEST_ID..;
+    mockup_issues()
+        .iter()
+        .map(|mockup_issue: &MockupIssue| open_work_item(mockup_issue, &mut merge_request_ids))
+        .collect()
+}
+
+/// Its merge requests take the next of these ids.
+fn open_work_item(
+    mockup_issue: &MockupIssue,
+    merge_request_ids: &mut RangeFrom<i64>,
+) -> SyncedWorkItem {
+    SyncedWorkItem {
+        work_item: WorkItem {
+            assignees: vec![mockup_issue.assignee.to_string()],
+            ..work_item(mockup_issue.id, mockup_issue.title, mockup_issue.step_label)
+        },
+        label_changes: vec![LabelChange {
+            label: Label::from(mockup_issue.step_label),
+            action: LabelAction::Added,
+            changed_at: working_days_before(mockup_issue.days_in_step),
+        }],
+        merge_requests: mockup_issue
+            .mockup_merge_requests
+            .iter()
+            .zip(merge_request_ids)
+            .map(
+                |(mockup_merge_request, merge_request_id): (&MockupMergeRequest, i64)| {
+                    merge_request(merge_request_id, mockup_issue, mockup_merge_request)
+                },
+            )
+            .collect(),
+        feature_memberships: mockup_issue
+            .feature_id
+            .map(membership_in)
+            .into_iter()
+            .collect(),
+    }
+}
+
+fn membership_in(feature_id: &str) -> FeatureMembership {
+    FeatureMembership {
+        feature_id: feature_id.to_string(),
     }
 }
 
 /// 3 of the billing connector, 1 of the client portal, 2 of the ERP sync.
-fn add_released_work_items(synced_floor: &mut SyncedFloor) {
-    for (work_item_id, feature_id) in [
+fn released_work_items() -> Vec<SyncedWorkItem> {
+    [
         (101, BILLING_FEATURE_ID),
         (102, BILLING_FEATURE_ID),
         (103, BILLING_FEATURE_ID),
         (104, PORTAL_FEATURE_ID),
         (105, ERP_FEATURE_ID),
         (106, ERP_FEATURE_ID),
-    ] {
-        synced_floor
-            .work_items
-            .push(closed_work_item(work_item_id, "dev::to-release"));
-        synced_floor.feature_memberships.push(FeatureMembership {
-            work_item_id,
-            feature_id: feature_id.to_string(),
-        });
-    }
+    ]
+    .map(|(work_item_id, feature_id): (i64, &str)| SyncedWorkItem {
+        feature_memberships: vec![membership_in(feature_id)],
+        ..without_history(closed_work_item(work_item_id, "dev::to-release"))
+    })
+    .to_vec()
 }
 
-fn add_work_items_closed_without_development(synced_floor: &mut SyncedFloor) {
-    for work_item_id in [150, 151] {
-        synced_floor
-            .work_items
-            .push(closed_work_item(work_item_id, "functional::no-dev"));
+fn work_items_closed_without_development() -> Vec<SyncedWorkItem> {
+    [150, 151]
+        .map(|work_item_id: i64| {
+            without_history(closed_work_item(work_item_id, "functional::no-dev"))
+        })
+        .to_vec()
+}
+
+fn without_history(work_item: WorkItem) -> SyncedWorkItem {
+    SyncedWorkItem {
+        work_item,
+        label_changes: vec![],
+        merge_requests: vec![],
+        feature_memberships: vec![],
     }
 }
 
@@ -149,7 +172,6 @@ fn merge_request(
         id,
         iid: id,
         repository: repository.to_string(),
-        work_item_id: Some(mockup_issue.id),
         title: mockup_issue.title.to_string(),
         state: "opened".to_string(),
         web_url: format!("https://gitlab.example/acme/{repository}/-/merge_requests/{id}"),

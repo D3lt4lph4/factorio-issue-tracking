@@ -38,7 +38,7 @@ A variable is one aggregate, or a collection of aggregates of one kind. An aggre
 | `lastReadingsOfGitlab` | a `LastReadingOfGitlab` |
 | `syncRuns` | a `SyncRun` |
 
-Saving a work item read from GitLab replaces several aggregates in one transaction: its `SyncedWorkItem`, the features it names, and any other `SyncedWorkItem` that held one of its merge requests. `computed/SyncedFloor.tla` gives everything copied from GitLab as flat lists, which the rules of the floor read.
+Saving a work item read from GitLab replaces several aggregates in one transaction: its `SyncedWorkItem` and the features it names. A merge request linked to several work items is held by each of them, as it was when that work item was last read: saving one changes no other, and two copies can differ until both are read again. `computed/SyncedFloor.tla` gives everything copied from GitLab as flat lists, which the rules of the floor read.
 
 `computed/DeclaredRulesOnTexts.tla` holds the one rule that is not written in TLA+, the finding of a pattern in a text.
 
@@ -82,7 +82,7 @@ done
 | `every_fault` | 10,129 configurations, 334 of them sound: factories, feeds, labels within a line, names of things, main labels and priority, each with its faults | the shape, and those of the configuration | 335 | about 30 s |
 | `every_restriction` | 43,218 configurations of one to three lines with two main labels, every restriction and every priority, 14,574 of them sound; one work item with every value of what decides its line | the shape, and those of the floor | 728,701 | about 1 min 15 s |
 | `every_place` | 4 configurations of two lines, the first with two steps, a storage, a parked tank and an exit; three work items | the shape, those of the floor, and that everything computed has a value | 10,709 | about 35 s |
-| `every_action` | 5 configurations, two work items read again and again, a made-up floor, two sync runs, in any order | all | 80,405 | about 40 s |
+| `every_action` | 5 configurations, two work items read again and again, two made-up floors, two sync runs, in any order | all | 102,607 | about 40 s |
 
 About 20 seconds of each run go to building the worlds, those of the other runs too.
 

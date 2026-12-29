@@ -76,13 +76,13 @@ mod tests {
         any_work_item().labelled(labels).closed_on(december(10))
     }
 
-    /// The work item goes to `spec::draft` on the line `spec`, then to `dev::release` on the line `dev`.
-    fn moved_from_draft_to_release(work_item: &WorkItem) -> [LabelChange; 4] {
+    /// A work item goes to `spec::draft` on the line `spec`, then to `dev::release` on the line `dev`.
+    fn moved_from_draft_to_release() -> [LabelChange; 4] {
         [
-            added(work_item.id, "cat::spec", december(7)),
-            added(work_item.id, "spec::draft", december(7)),
-            added(work_item.id, "cat::dev", december(9)),
-            added(work_item.id, "dev::release", december(9)),
+            added("cat::spec", december(7)),
+            added("spec::draft", december(7)),
+            added("cat::dev", december(9)),
+            added("dev::release", december(9)),
         ]
     }
 
@@ -154,7 +154,7 @@ mod tests {
     fn a_work_item_whose_labels_were_removed_on_closing_is_released_by_its_history() {
         let floor_plan: FloorPlan = floor_plan_with_a_feeding_line();
         let closed_work_item: WorkItem = work_item_closed_on_december_10(&[]);
-        let label_changes: [LabelChange; 4] = moved_from_draft_to_release(&closed_work_item);
+        let label_changes: [LabelChange; 4] = moved_from_draft_to_release();
         let work_item_with_history: WorkItemWithHistory<'_> = WorkItemWithHistory {
             label_changes: label_changes.iter().collect(),
             ..without_history(&closed_work_item)
@@ -219,7 +219,7 @@ mod tests {
     fn a_closed_work_item_without_labels_ended_on_the_last_line_of_its_history() {
         let floor_plan: FloorPlan = floor_plan_with_a_feeding_line();
         let closed_work_item: WorkItem = work_item_closed_on_december_10(&[]);
-        let label_changes: [LabelChange; 4] = moved_from_draft_to_release(&closed_work_item);
+        let label_changes: [LabelChange; 4] = moved_from_draft_to_release();
         let line_index: Option<usize> = closed_on_line(
             &floor_plan,
             &closed_work_item,

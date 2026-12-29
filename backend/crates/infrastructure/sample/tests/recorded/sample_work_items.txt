@@ -25,29 +25,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000305,
                 label: "cat::functional",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000305,
                 label: "functional::draft",
                 action: Added,
                 changed_at: 2026-12-14T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -75,29 +70,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000298,
                 label: "cat::functional",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000298,
                 label: "functional::draft",
                 action: Added,
                 changed_at: 2026-12-10T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -125,29 +115,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000301,
                 label: "cat::functional",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000301,
                 label: "functional::validation",
                 action: Added,
                 changed_at: 2026-12-14T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -175,29 +160,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000294,
                 label: "cat::technical",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000294,
                 label: "technical::draft",
                 action: Added,
                 changed_at: 2026-12-08T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -225,29 +205,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000292,
                 label: "cat::technical",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000292,
                 label: "technical::draft",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -275,29 +250,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000290,
                 label: "cat::technical",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000290,
                 label: "technical::validation",
                 action: Added,
                 changed_at: 2026-12-07T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -325,29 +295,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000288,
                 label: "cat::technical",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000288,
                 label: "technical::validation",
                 action: Added,
                 changed_at: 2026-12-09T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -375,29 +340,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000286,
                 label: "cat::technical",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000286,
                 label: "technical::validation",
                 action: Added,
                 changed_at: 2026-12-10T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -425,22 +385,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000409,
                 label: "cat::bug",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000409,
                 label: "bug::analysis",
                 action: Added,
                 changed_at: 2026-12-15T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -468,29 +426,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000214,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000214,
                 label: "dev::doing",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -518,29 +471,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000219,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000219,
                 label: "dev::doing",
                 action: Added,
                 changed_at: 2026-12-01T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -568,29 +516,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000222,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000222,
                 label: "dev::doing",
                 action: Added,
                 changed_at: 2026-12-15T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -618,29 +561,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000225,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000225,
                 label: "dev::doing",
                 action: Added,
                 changed_at: 2026-12-09T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -668,29 +606,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000231,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000231,
                 label: "dev::doing",
                 action: Added,
                 changed_at: 2026-12-14T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -718,29 +651,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000236,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000236,
                 label: "dev::doing",
                 action: Added,
                 changed_at: 2026-12-03T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -768,23 +696,13 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000207,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000207,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-08T15:00:00Z,
@@ -795,9 +713,6 @@
                 id: 9000001001,
                 iid: 1,
                 repository: "sample-group/api",
-                work_item_id: Some(
-                    9000000207,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/api/-/merge_requests/1",
@@ -812,9 +727,6 @@
                 id: 9000001002,
                 iid: 2,
                 repository: "sample-group/connectors",
-                work_item_id: Some(
-                    9000000207,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/connectors/-/merge_requests/2",
@@ -822,6 +734,11 @@
                 created_at: 2026-12-16T15:00:00Z,
                 updated_at: 2026-12-16T15:00:00Z,
                 merged_at: None,
+            },
+        ],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
             },
         ],
     },
@@ -851,23 +768,13 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000211,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000211,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-15T15:00:00Z,
@@ -878,9 +785,6 @@
                 id: 9000001003,
                 iid: 3,
                 repository: "sample-group/api",
-                work_item_id: Some(
-                    9000000211,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/api/-/merge_requests/3",
@@ -890,6 +794,11 @@
                 created_at: 2026-12-16T15:00:00Z,
                 updated_at: 2026-12-16T15:00:00Z,
                 merged_at: None,
+            },
+        ],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
             },
         ],
     },
@@ -919,23 +828,13 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000203,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000203,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-09T15:00:00Z,
@@ -946,9 +845,6 @@
                 id: 9000001004,
                 iid: 4,
                 repository: "sample-group/web",
-                work_item_id: Some(
-                    9000000203,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/web/-/merge_requests/4",
@@ -958,6 +854,11 @@
                 created_at: 2026-12-16T15:00:00Z,
                 updated_at: 2026-12-16T15:00:00Z,
                 merged_at: None,
+            },
+        ],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
             },
         ],
     },
@@ -987,23 +888,13 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000205,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000205,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-10T15:00:00Z,
@@ -1014,9 +905,6 @@
                 id: 9000001005,
                 iid: 5,
                 repository: "sample-group/web",
-                work_item_id: Some(
-                    9000000205,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/web/-/merge_requests/5",
@@ -1024,6 +912,11 @@
                 created_at: 2026-12-16T15:00:00Z,
                 updated_at: 2026-12-16T15:00:00Z,
                 merged_at: None,
+            },
+        ],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
             },
         ],
     },
@@ -1053,23 +946,13 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000209,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000209,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
@@ -1080,9 +963,6 @@
                 id: 9000001006,
                 iid: 6,
                 repository: "sample-group/api",
-                work_item_id: Some(
-                    9000000209,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/api/-/merge_requests/6",
@@ -1097,9 +977,6 @@
                 id: 9000001007,
                 iid: 7,
                 repository: "sample-group/web",
-                work_item_id: Some(
-                    9000000209,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/web/-/merge_requests/7",
@@ -1109,6 +986,11 @@
                 created_at: 2026-12-16T15:00:00Z,
                 updated_at: 2026-12-16T15:00:00Z,
                 merged_at: None,
+            },
+        ],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
             },
         ],
     },
@@ -1138,23 +1020,13 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000212,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000212,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-14T15:00:00Z,
@@ -1165,9 +1037,6 @@
                 id: 9000001008,
                 iid: 8,
                 repository: "sample-group/api",
-                work_item_id: Some(
-                    9000000212,
-                ),
                 title: "Sample merge request",
                 state: "opened",
                 web_url: "https://gitlab.example/sample-group/api/-/merge_requests/8",
@@ -1177,6 +1046,11 @@
                 created_at: 2026-12-16T15:00:00Z,
                 updated_at: 2026-12-16T15:00:00Z,
                 merged_at: None,
+            },
+        ],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
             },
         ],
     },
@@ -1206,29 +1080,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000213,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000213,
                 label: "dev::review",
                 action: Added,
                 changed_at: 2026-12-14T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1256,29 +1125,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000198,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000198,
                 label: "dev::test",
                 action: Added,
                 changed_at: 2026-12-14T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1305,29 +1169,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000501,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000501,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-21T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1356,29 +1215,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000502,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000502,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-30T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1405,29 +1259,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000503,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000503,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-16T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1454,29 +1303,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000504,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000504,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-30T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1505,29 +1349,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000505,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000505,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-12-04T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1554,29 +1393,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000506,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000506,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-04T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1603,29 +1437,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000507,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000507,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-20T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1652,22 +1481,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000508,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000508,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-09T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1694,29 +1521,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000509,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000509,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-10T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1742,29 +1564,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000510,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000510,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-17T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1793,29 +1610,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000511,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000511,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-12-03T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1842,29 +1654,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000512,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000512,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-15T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1891,29 +1698,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000513,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000513,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-26T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1939,29 +1741,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000514,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000514,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-25T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -1988,29 +1785,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000515,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000515,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-07T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2036,22 +1828,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000516,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000516,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-08-26T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2078,29 +1868,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000517,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000517,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-17T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2127,29 +1912,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000518,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000518,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-30T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2175,29 +1955,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000519,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000519,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-12T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2226,22 +2001,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000520,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000520,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-12-08T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2268,29 +2041,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000521,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000521,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-05T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2316,29 +2084,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000522,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000522,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-25T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2365,29 +2128,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000523,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000523,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-20T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2413,29 +2171,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000524,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000524,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-15T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2462,29 +2215,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000525,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000525,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-27T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2511,29 +2259,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000526,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000526,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-12T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2560,22 +2303,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000527,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000527,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-02T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2602,29 +2343,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000528,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000528,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-28T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2651,29 +2387,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000529,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000529,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-19T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2699,29 +2430,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000530,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000530,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-05T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2747,29 +2473,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000531,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000531,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-09T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2796,29 +2517,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000532,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000532,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-22T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2845,29 +2561,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000533,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000533,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-24T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2893,22 +2604,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000534,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000534,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-08-12T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2935,29 +2644,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000535,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000535,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-12-01T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -2983,29 +2687,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000536,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000536,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-16T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3032,29 +2731,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000537,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000537,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-03T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3080,29 +2774,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000538,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000538,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-09-28T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3129,29 +2818,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000539,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000539,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-10-23T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3178,22 +2862,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000540,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000540,
                 label: "dev::backlog",
                 action: Added,
                 changed_at: 2026-11-18T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3221,29 +2903,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000101,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000101,
                 label: "dev::release",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3271,29 +2948,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000102,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000102,
                 label: "dev::release",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3321,29 +2993,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-billing",
-                title: "Billing connector",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000103,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000103,
                 label: "dev::release",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-billing",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3371,29 +3038,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-portal",
-                title: "Client portal",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000104,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000104,
                 label: "dev::release",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-portal",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3421,29 +3083,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000105,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000105,
                 label: "dev::release",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3471,29 +3128,24 @@
             ],
             created_by_email: false,
         },
-        features: [
-            Feature {
-                id: "sample-erp",
-                title: "ERP sync",
-                web_url: None,
-                state: None,
-            },
-        ],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000106,
                 label: "cat::development",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000106,
                 label: "dev::release",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [
+            FeatureMembership {
+                feature_id: "sample-erp",
+            },
+        ],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3521,22 +3173,20 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000150,
                 label: "cat::functional",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000150,
                 label: "functional::no-dev",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
     },
     SyncedWorkItem {
         work_item: WorkItem {
@@ -3564,21 +3214,39 @@
             ],
             created_by_email: false,
         },
-        features: [],
         label_changes: [
             LabelChange {
-                work_item_id: 9000000151,
                 label: "cat::functional",
                 action: Added,
                 changed_at: 2026-09-23T15:00:00Z,
             },
             LabelChange {
-                work_item_id: 9000000151,
                 label: "functional::no-dev",
                 action: Added,
                 changed_at: 2026-12-11T15:00:00Z,
             },
         ],
         merge_requests: [],
+        feature_memberships: [],
+    },
+]
+[
+    Feature {
+        id: "sample-billing",
+        title: "Billing connector",
+        web_url: None,
+        state: None,
+    },
+    Feature {
+        id: "sample-portal",
+        title: "Client portal",
+        web_url: None,
+        state: None,
+    },
+    Feature {
+        id: "sample-erp",
+        title: "ERP sync",
+        web_url: None,
+        state: None,
     },
 ]

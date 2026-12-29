@@ -528,10 +528,10 @@ mod tests {
             &spec_and_dev_floor_plan(),
             &SyncedFloor {
                 label_changes: vec![
-                    added(work_item.id, "cat::spec", december(8)),
-                    added(work_item.id, "spec::draft", december(8)),
-                    added(work_item.id, "cat::dev", december(9)),
-                    added(work_item.id, "dev::doing", december(9)),
+                    added("cat::spec", december(8)).of_work_item(work_item.id),
+                    added("spec::draft", december(8)).of_work_item(work_item.id),
+                    added("cat::dev", december(9)).of_work_item(work_item.id),
+                    added("dev::doing", december(9)).of_work_item(work_item.id),
                 ],
                 ..synced_floor_of(&[work_item])
             },

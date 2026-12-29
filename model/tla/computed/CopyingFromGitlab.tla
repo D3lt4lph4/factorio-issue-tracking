@@ -32,7 +32,7 @@ SyncStatus ==
 RunningSyncRuns == {syncRun \in syncRuns : syncRun.state = "running"}
 
 \* A work item together with everything a sync run reads about it. It names its features with what GitLab says of them, where a synced work item keeps only its memberships.
-\* @code backend/crates/domain/src/computed/copying_from_gitlab/reading_of_work_item.rs::SyncedWorkItem
+\* @code backend/crates/domain/src/computed/copying_from_gitlab/reading_of_work_item.rs::ReadingOfWorkItem
 ReadingOfWorkItem ==
     [workItem : WorkItem,
      labelChanges : SUBSET LabelChange,
@@ -43,44 +43,30 @@ ReadingOfWorkItem ==
 \* @checking
 HaveDifferentIds(things) == \A thing, otherThing \in things : thing.id = otherThing.id => thing = otherThing
 
-\* No work item is in two of these synced work items, and no merge request is in two of them nor twice in one.
+\* No work item is in two of these synced work items, and none of them holds a merge request twice. Two of them can hold the same merge request, each as it was when its own work item was last read.
 \* @checking
 HoldEachThingOnce(someSyncedWorkItems) ==
-    \A syncedWorkItem, otherSyncedWorkItem \in someSyncedWorkItems :
-        /\ syncedWorkItem.workItem.id = otherSyncedWorkItem.workItem.id => syncedWorkItem = otherSyncedWorkItem
-        /\ \A mergeRequest \in syncedWorkItem.mergeRequests, otherMergeRequest \in otherSyncedWorkItem.mergeRequests :
-            mergeRequest.id = otherMergeRequest.id =>
-                syncedWorkItem = otherSyncedWorkItem /\ mergeRequest = otherMergeRequest
-
-\* A synced work item without the merge requests that were read, for whichever work item.
-\* @checking
-WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) ==
-    [syncedWorkItem EXCEPT !.mergeRequests = {mergeRequest \in @ :
-        \A readMergeRequest \in readingOfWorkItem.mergeRequests : readMergeRequest.id # mergeRequest.id}]
+    /\ \A syncedWorkItem, otherSyncedWorkItem \in someSyncedWorkItems :
+        syncedWorkItem.workItem.id = otherSyncedWorkItem.workItem.id => syncedWorkItem = otherSyncedWorkItem
+    /\ \A syncedWorkItem \in someSyncedWorkItems : HaveDifferentIds(syncedWorkItem.mergeRequests)
 
 \* The synced work item kept once what was read about it is saved: the work item and its feature memberships are replaced, its new label changes are added, and its merge requests are added or replaced.
-\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
-\* @code backend/crates/infrastructure/postgres/src/feature_membership.rs::replace_for_work_item
-\* @code backend/crates/infrastructure/postgres/src/label_change.rs::insert_missing
-\* @code backend/crates/infrastructure/postgres/src/merge_request.rs::upsert
+\* @code backend/crates/domain/src/computed/copying_from_gitlab/synced_work_item_once_saved.rs::synced_work_item_once_saved
 SyncedWorkItemOnceSaved(readingOfWorkItem) ==
-    LET known == {WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) : syncedWorkItem \in
-            {anySyncedWorkItem \in syncedWorkItems : anySyncedWorkItem.workItem.id = readingOfWorkItem.workItem.id}}
+    LET known ==
+            {syncedWorkItem \in syncedWorkItems : syncedWorkItem.workItem.id = readingOfWorkItem.workItem.id}
+        knownMergeRequests == UNION {syncedWorkItem.mergeRequests : syncedWorkItem \in known}
+        mergeRequestsNotRead ==
+            {mergeRequest \in knownMergeRequests :
+                \A readMergeRequest \in readingOfWorkItem.mergeRequests : readMergeRequest.id # mergeRequest.id}
     IN  [workItem |-> readingOfWorkItem.workItem,
          labelChanges |->
             UNION {syncedWorkItem.labelChanges : syncedWorkItem \in known} \cup readingOfWorkItem.labelChanges,
-         mergeRequests |->
-            UNION {syncedWorkItem.mergeRequests : syncedWorkItem \in known} \cup readingOfWorkItem.mergeRequests,
+         mergeRequests |-> mergeRequestsNotRead \cup readingOfWorkItem.mergeRequests,
          featureMemberships |-> {[featureId |-> feature.id] : feature \in readingOfWorkItem.features}]
 
-\* The other synced work items once what was read about one is saved: a merge request belongs to the work item it was last read with, so it leaves the one that held it.
-\* @code backend/crates/infrastructure/postgres/src/merge_request.rs::upsert
-OtherSyncedWorkItemsOnceSaved(readingOfWorkItem) ==
-    {WithoutMergeRequestsOf(readingOfWorkItem, syncedWorkItem) : syncedWorkItem \in
-        {anySyncedWorkItem \in syncedWorkItems : anySyncedWorkItem.workItem.id # readingOfWorkItem.workItem.id}}
-
 \* The features kept once these are saved: one read without a state keeps the state it had.
-\* @code backend/crates/infrastructure/postgres/src/feature.rs::upsert
+\* @code backend/crates/domain/src/computed/copying_from_gitlab/features_once_saved.rs::features_once_saved
 FeaturesOnceSaved(readFeatures) ==
     LET known(readFeature) == {feature \in features : feature.id = readFeature.id}
         savedFeature(readFeature) ==

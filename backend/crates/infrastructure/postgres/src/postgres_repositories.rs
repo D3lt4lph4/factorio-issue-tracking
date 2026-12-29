@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use factory_application::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
 use factory_application::ports::repositories::feature_repository::FeatureRepository;
 use factory_application::ports::repositories::floor_configuration_repository::{
     FloorConfigurationRepository, SavedFloorConfiguration,
@@ -11,27 +12,23 @@ use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::ports::repositories::sync_run_repository::{
     SyncRunRepository, SyncRunStart,
 };
-use factory_application::ports::repositories::synced_work_item_repository::{
-    FillOfEmptyRepository, SyncedWorkItemRepository,
-};
+use factory_application::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
-use factory_domain::computed::synced_floor::SyncedFloor;
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_floor_configuration_document::json_document::document_of;
 use futures::future::{BoxFuture, FutureExt, TryFutureExt};
 use sqlx::PgPool;
 
-use crate::{
-    feature, floor_configuration, gitlab_scope_part, sync_run, synced_floor, synced_work_item,
-};
+use crate::copy_of_gitlab_transaction::PostgresCopyOfGitlabTransaction;
+use crate::{feature, floor_configuration, gitlab_scope_part, sync_run, synced_work_item};
 
-/// The repositories of the application, kept in one Postgres database. Each method is on its own: none shares a
-/// transaction with another.
+/// The repositories of the application, kept in one Postgres database. Each method is on its own: what shares a transaction
+/// goes through the one that `begin_transaction` gives.
 pub struct PostgresRepositories {
     database: PgPool,
 }
@@ -73,32 +70,31 @@ impl FloorConfigurationRepository for PostgresRepositories {
 }
 
 impl SyncedWorkItemRepository for PostgresRepositories {
-    fn fill_when_none_is_stored<'a>(
-        &'a self,
-        synced_work_items: &'a [SyncedWorkItem],
-    ) -> BoxFuture<'a, Result<FillOfEmptyRepository, RepositoryError>> {
-        synced_work_item::fill_when_none_is_stored(&self.database, synced_work_items)
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncedWorkItem>, RepositoryError>> {
+        synced_work_item::all(&self.database)
             .map_err(RepositoryError::from)
             .boxed()
     }
 
-    fn save<'a>(
-        &'a self,
-        synced_work_item: &'a SyncedWorkItem,
-    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
-        synced_work_item::save(&self.database, synced_work_item)
-            .map_err(RepositoryError::from)
-            .boxed()
-    }
-
-    fn synced_floor(&self) -> BoxFuture<'_, Result<SyncedFloor, RepositoryError>> {
-        synced_floor::load(&self.database)
-            .map_err(RepositoryError::from)
-            .boxed()
+    fn begin_transaction(
+        &self,
+    ) -> BoxFuture<'_, Result<Box<dyn CopyOfGitlabTransaction + '_>, RepositoryError>> {
+        async {
+            let transaction: Box<dyn CopyOfGitlabTransaction + '_> =
+                Box::new(PostgresCopyOfGitlabTransaction::begin(&self.database).await?);
+            Ok(transaction)
+        }
+        .boxed()
     }
 }
 
 impl FeatureRepository for PostgresRepositories {
+    fn all(&self) -> BoxFuture<'_, Result<Vec<Feature>, RepositoryError>> {
+        feature::all(&self.database)
+            .map_err(RepositoryError::from)
+            .boxed()
+    }
+
     fn save_open<'a>(
         &'a self,
         open_features: &'a [Feature],

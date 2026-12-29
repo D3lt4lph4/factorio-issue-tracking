@@ -31,13 +31,16 @@ code = [
 model = "back end"
 name = "synced work items"
 sentence = "The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships."
-code = ["backend/crates/infrastructure/postgres/src/synced_work_item.rs::save"]
+code = [
+  "backend/crates/domain/src/aggregates/synced_work_item.rs::SyncedWorkItem",
+  "backend/crates/infrastructure/postgres/src/synced_work_item.rs::save",
+]
 
 [[variable]]
 model = "back end"
 name = "features"
 sentence = "The features copied from GitLab."
-code = ["backend/crates/infrastructure/postgres/src/feature.rs::upsert"]
+code = ["backend/crates/domain/src/aggregates/feature.rs::Feature", "backend/crates/infrastructure/postgres/src/feature.rs::save"]
 
 [[variable]]
 model = "back end"
@@ -376,7 +379,7 @@ sentence = "Everything copied from GitLab, together: the work items, what goes w
 reads = ["synced work items", "features"]
 code = [
   "backend/crates/domain/src/computed/synced_floor.rs::SyncedFloor",
-  "backend/crates/infrastructure/postgres/src/synced_floor.rs::load",
+  "backend/crates/domain/src/computed/synced_floor.rs::synced_floor",
 ]
 
 [[state_function]]
@@ -505,10 +508,10 @@ stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/label_chan
 [[invariant]]
 model = "back end"
 name = "merge requests point to synced work items"
-sentence = "Every merge request kept is linked to a work item that is kept, or to none."
+sentence = "Every merge request kept is held by a work item that is kept."
 built_from = []
 kept_by = ["save a synced work item", "fill with sample work items"]
-stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/merge_requests_point_to_synced_work_items.rs::every_merge_request_kept_is_linked_to_a_work_item_that_is_kept_or_to_none"]
+stated_by = ["backend/crates/infrastructure/postgres/tests/invariants/merge_requests_point_to_synced_work_items.rs::every_merge_request_kept_is_of_a_work_item_that_is_kept"]
 
 [[invariant]]
 model = "back end"

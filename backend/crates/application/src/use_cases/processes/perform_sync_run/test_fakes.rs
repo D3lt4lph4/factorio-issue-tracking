@@ -12,14 +12,13 @@ use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::aggregates::sync_run::sync_state::SyncState;
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
-use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
 use futures::future::{BoxFuture, FutureExt};
 
@@ -27,14 +26,13 @@ use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use crate::ports::gitlab::gitlab_read_error::GitlabReadError;
 use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use crate::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
 use crate::ports::repositories::feature_repository::FeatureRepository;
 use crate::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::ports::repositories::synced_work_item_repository::{
-    FillOfEmptyRepository, SyncedWorkItemRepository,
-};
+use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use crate::use_cases::commands::sync_runs::start_sync_run::{AskedSyncRun, start_sync_run};
 use crate::use_cases::processes::perform_sync_run::perform_sync_run;
 
@@ -60,6 +58,22 @@ pub fn issue(id: i64) -> Issue {
             created_by_email: false,
         },
         features: vec![],
+    }
+}
+
+/// The one merge request this GitLab relates to the issue of a work item.
+pub fn merge_request_of(work_item: &WorkItem) -> MergeRequest {
+    MergeRequest {
+        id: work_item.id + 1000,
+        iid: work_item.id,
+        repository: "example-group/api".to_string(),
+        title: "Merge request".to_string(),
+        state: "opened".to_string(),
+        web_url: "https://gitlab.example/mr".to_string(),
+        reviewers: vec![],
+        created_at: work_item.created_at,
+        updated_at: work_item.created_at,
+        merged_at: None,
     }
 }
 
@@ -195,7 +209,6 @@ impl GitlabReader for FakeGitlab {
                 ));
             }
             Ok(vec![LabelChange {
-                work_item_id: work_item.id,
                 label: Label::from("dev::doing"),
                 action: LabelAction::Added,
                 changed_at: work_item.created_at,
@@ -208,22 +221,7 @@ impl GitlabReader for FakeGitlab {
         &'a self,
         work_item: &'a WorkItem,
     ) -> BoxFuture<'a, Result<Vec<MergeRequest>, GitlabReadError>> {
-        async {
-            Ok(vec![MergeRequest {
-                id: work_item.id + 1000,
-                iid: 1,
-                repository: "example-group/api".to_string(),
-                work_item_id: Some(work_item.id),
-                title: "Merge request".to_string(),
-                state: "opened".to_string(),
-                web_url: "https://gitlab.example/mr".to_string(),
-                reviewers: vec![],
-                created_at: work_item.created_at,
-                updated_at: work_item.created_at,
-                merged_at: None,
-            }])
-        }
-        .boxed()
+        async { Ok(vec![merge_request_of(work_item)]) }.boxed()
     }
 
     fn open_features<'a>(
@@ -352,33 +350,90 @@ impl LastReadingOfGitlabRepository for FakeStore {
 }
 
 impl SyncedWorkItemRepository for FakeStore {
-    fn fill_when_none_is_stored<'a>(
-        &'a self,
-        _synced_work_items: &'a [SyncedWorkItem],
-    ) -> BoxFuture<'a, Result<FillOfEmptyRepository, RepositoryError>> {
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncedWorkItem>, RepositoryError>> {
         unimplemented!("a sync run never asks for it")
     }
 
-    fn save<'a>(
-        &'a self,
+    fn begin_transaction(
+        &self,
+    ) -> BoxFuture<'_, Result<Box<dyn CopyOfGitlabTransaction + '_>, RepositoryError>> {
+        async {
+            let fake_transaction: Box<dyn CopyOfGitlabTransaction + '_> =
+                Box::new(FakeTransaction {
+                    fake_store: self,
+                    uncommitted_synced_work_items: vec![],
+                });
+            Ok(fake_transaction)
+        }
+        .boxed()
+    }
+}
+
+/// Every work item is new to it, and it forgets the features it saves: no test here looks at them.
+struct FakeTransaction<'a> {
+    fake_store: &'a FakeStore,
+    uncommitted_synced_work_items: Vec<SyncedWorkItem>,
+}
+
+impl CopyOfGitlabTransaction for FakeTransaction<'_> {
+    fn no_work_item_is_stored(&mut self) -> BoxFuture<'_, Result<bool, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+
+    fn synced_work_item(
+        &mut self,
+        _work_item_id: i64,
+    ) -> BoxFuture<'_, Result<Option<SyncedWorkItem>, RepositoryError>> {
+        async { Ok(None) }.boxed()
+    }
+
+    fn features<'a>(
+        &'a mut self,
+        _feature_ids: &'a [&'a str],
+    ) -> BoxFuture<'a, Result<Vec<Feature>, RepositoryError>> {
+        async { Ok(vec![]) }.boxed()
+    }
+
+    fn save_synced_work_item<'a>(
+        &'a mut self,
         synced_work_item: &'a SyncedWorkItem,
     ) -> BoxFuture<'a, Result<(), RepositoryError>> {
         async {
-            self.saved_synced_work_items
-                .lock()
-                .unwrap()
+            self.uncommitted_synced_work_items
                 .push(synced_work_item.clone());
             Ok(())
         }
         .boxed()
     }
 
-    fn synced_floor(&self) -> BoxFuture<'_, Result<SyncedFloor, RepositoryError>> {
-        unimplemented!("a sync run never asks for it")
+    fn save_features<'a>(
+        &'a mut self,
+        _features: &'a [Feature],
+    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
+        async { Ok(()) }.boxed()
+    }
+
+    fn commit<'a>(self: Box<Self>) -> BoxFuture<'a, Result<(), RepositoryError>>
+    where
+        Self: 'a,
+    {
+        async move {
+            self.fake_store
+                .saved_synced_work_items
+                .lock()
+                .unwrap()
+                .extend(self.uncommitted_synced_work_items);
+            Ok(())
+        }
+        .boxed()
     }
 }
 
 impl FeatureRepository for FakeStore {
+    fn all(&self) -> BoxFuture<'_, Result<Vec<Feature>, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+
     fn save_open<'a>(
         &'a self,
         open_features: &'a [Feature],

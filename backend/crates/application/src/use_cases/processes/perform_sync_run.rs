@@ -1,4 +1,4 @@
-mod read_synced_work_item;
+mod reading_of_issue;
 pub mod sync_error;
 #[cfg(test)]
 mod test_fakes;
@@ -7,7 +7,7 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::ReadingOfWorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::{
     IssuesToRead, what_to_read_from_gitlab,
 };
@@ -23,7 +23,7 @@ use crate::use_cases::commands::copy_of_gitlab::note_reading_of_gitlab::note_rea
 use crate::use_cases::commands::copy_of_gitlab::save_open_features::save_open_features;
 use crate::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
 use crate::use_cases::commands::sync_runs::end_sync_run::{SyncRunEnd, end_sync_run};
-use crate::use_cases::processes::perform_sync_run::read_synced_work_item::read_synced_work_item;
+use crate::use_cases::processes::perform_sync_run::reading_of_issue::reading_of_issue;
 use crate::use_cases::processes::perform_sync_run::sync_error::SyncError;
 
 /// How many issues have their label events and merge requests fetched at once.
@@ -89,16 +89,16 @@ async fn read_and_save(
         .changed_issues(&issues_to_read, feature_source)
         .await?;
     let mut sync_counts: SyncCounts = SyncCounts::default();
-    let mut synced_work_items = futures::stream::iter(issues)
-        .map(|issue: Issue| read_synced_work_item(gitlab_reader, issue))
+    let mut readings_of_work_items = futures::stream::iter(issues)
+        .map(|issue: Issue| reading_of_issue(gitlab_reader, issue))
         .buffer_unordered(MAX_ISSUE_COUNT_READ_AT_ONCE);
-    while let Some(synced_work_item) = synced_work_items.try_next().await? {
+    while let Some(reading_of_work_item) = readings_of_work_items.try_next().await? {
         save_synced_work_item(
             copy_of_gitlab_repositories.synced_work_items.as_ref(),
-            &synced_work_item,
+            &reading_of_work_item,
         )
         .await?;
-        add_to_counts(&mut sync_counts, &synced_work_item);
+        add_to_counts(&mut sync_counts, &reading_of_work_item);
     }
     // After the issues: saving an issue names its epic without a state.
     if let Some(open_features) = gitlab_reader
@@ -138,10 +138,10 @@ async fn last_readings_of_gitlab(
     Ok(last_readings_of_gitlab)
 }
 
-fn add_to_counts(sync_counts: &mut SyncCounts, synced_work_item: &SyncedWorkItem) {
+fn add_to_counts(sync_counts: &mut SyncCounts, reading_of_work_item: &ReadingOfWorkItem) {
     sync_counts.work_item_count += 1;
-    sync_counts.label_change_count += synced_work_item.label_changes.len() as u32;
-    sync_counts.merge_request_count += synced_work_item.merge_requests.len() as u32;
+    sync_counts.label_change_count += reading_of_work_item.label_changes.len() as u32;
+    sync_counts.merge_request_count += reading_of_work_item.merge_requests.len() as u32;
 }
 
 #[cfg(test)]
@@ -152,11 +152,13 @@ mod tests {
 
     use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
     use crate::use_cases::processes::perform_sync_run::test_fakes::{
-        FakeGitlab, FakeStore, issue, open_feature, sync_of_example_group, sync_of_groups,
+        FakeGitlab, FakeStore, issue, merge_request_of, open_feature, sync_of_example_group,
+        sync_of_groups,
     };
 
     use super::*;
     use factory_domain::aggregates::feature::Feature;
+    use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
     use std::sync::{Arc, MutexGuard};
 
     /// The places of the runs of a test among those of its store.
@@ -208,6 +210,20 @@ mod tests {
         let saved_synced_work_items: MutexGuard<Vec<SyncedWorkItem>> =
             fake_store.saved_synced_work_items.lock().unwrap();
         assert_eq!(saved_synced_work_items.len(), ISSUE_COUNT as usize);
+    }
+
+    #[tokio::test]
+    async fn each_work_item_is_saved_with_the_merge_request_gitlab_relates_to_its_issue() {
+        let fake_store: Arc<FakeStore> = Arc::default();
+        sync_of_example_group(&gitlab_of_several_issues(), &fake_store).await;
+        let saved_synced_work_items: MutexGuard<Vec<SyncedWorkItem>> =
+            fake_store.saved_synced_work_items.lock().unwrap();
+        for saved_synced_work_item in saved_synced_work_items.iter() {
+            assert_eq!(
+                saved_synced_work_item.merge_requests,
+                [merge_request_of(&saved_synced_work_item.work_item)]
+            );
+        }
     }
 
     #[tokio::test]

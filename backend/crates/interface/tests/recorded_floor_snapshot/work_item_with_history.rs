@@ -1,6 +1,7 @@
 //! Builders of synced work items: a work item together with its label changes, its merge requests and its features.
 
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
@@ -24,9 +25,9 @@ pub fn november(day: u32) -> DateTime<Utc> {
 }
 
 pub struct WorkItemWithHistory {
-    pub work_item: WorkItem,
-    pub label_changes: Vec<LabelChange>,
-    pub merge_requests: Vec<MergeRequest>,
+    work_item: WorkItem,
+    label_changes: Vec<LabelChange>,
+    merge_requests: Vec<MergeRequest>,
     feature_ids: Vec<&'static str>,
 }
 
@@ -59,14 +60,19 @@ pub fn work_item(id: i64, title: &str) -> WorkItemWithHistory {
 }
 
 impl WorkItemWithHistory {
-    pub fn feature_memberships(&self) -> Vec<FeatureMembership> {
-        self.feature_ids
-            .iter()
-            .map(|&feature_id: &&str| FeatureMembership {
-                work_item_id: self.work_item.id,
-                feature_id: feature_id.to_string(),
-            })
-            .collect()
+    pub fn synced_work_item(self) -> SyncedWorkItem {
+        SyncedWorkItem {
+            work_item: self.work_item,
+            label_changes: self.label_changes,
+            merge_requests: self.merge_requests,
+            feature_memberships: self
+                .feature_ids
+                .iter()
+                .map(|feature_id: &&str| FeatureMembership {
+                    feature_id: feature_id.to_string(),
+                })
+                .collect(),
+        }
     }
 
     /// Labels carried now whose adding was never read.
@@ -100,7 +106,6 @@ impl WorkItemWithHistory {
         changed_at: DateTime<Utc>,
     ) {
         self.label_changes.push(LabelChange {
-            work_item_id: self.work_item.id,
             label: Label::from(label),
             action: label_action,
             changed_at,
@@ -113,10 +118,7 @@ impl WorkItemWithHistory {
     }
 
     pub fn with_merge_request(mut self, merge_request: MergeRequest) -> Self {
-        self.merge_requests.push(MergeRequest {
-            work_item_id: Some(self.work_item.id),
-            ..merge_request
-        });
+        self.merge_requests.push(merge_request);
         self
     }
 
@@ -169,13 +171,12 @@ impl WorkItemWithHistory {
     }
 }
 
-/// An open merge request without reviewer, linked to no work item yet.
+/// An open merge request without reviewer.
 pub fn merge_request(id: i64, repository: &str) -> MergeRequest {
     MergeRequest {
         id,
         iid: id,
         repository: repository.to_string(),
-        work_item_id: None,
         title: format!("Merge request {id}"),
         state: "opened".to_string(),
         web_url: format!("https://gitlab.example/{repository}/-/merge_requests/{id}"),

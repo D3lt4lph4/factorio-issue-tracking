@@ -5,11 +5,12 @@
 EXTENDS Variables
 
 \* The work items of the synced work items.
-\* @code backend/crates/infrastructure/postgres/src/work_item.rs::all
+\* @code backend/crates/domain/src/computed/synced_floor.rs::synced_floor
 WorkItems == {syncedWorkItem.workItem : syncedWorkItem \in syncedWorkItems}
 
 \* The label changes of all the synced work items, each with the id of its work item.
-\* @code backend/crates/infrastructure/postgres/src/label_change.rs::all
+\* @code backend/crates/domain/src/computed/synced_floor/label_change_of_work_item.rs::LabelChangeOfWorkItem
+\* @code backend/crates/domain/src/computed/synced_floor.rs::synced_floor
 LabelChanges ==
     UNION {
         {[workItemId |-> syncedWorkItem.workItem.id,
@@ -19,7 +20,8 @@ LabelChanges ==
         syncedWorkItem \in syncedWorkItems}
 
 \* The merge requests of all the synced work items, each with the id of its work item.
-\* @code backend/crates/infrastructure/postgres/src/merge_request.rs::all
+\* @code backend/crates/domain/src/computed/synced_floor/merge_request_of_work_item.rs::MergeRequestOfWorkItem
+\* @code backend/crates/domain/src/computed/synced_floor.rs::synced_floor
 MergeRequests ==
     UNION {
         {[id |-> mergeRequest.id,
@@ -30,7 +32,8 @@ MergeRequests ==
         syncedWorkItem \in syncedWorkItems}
 
 \* The feature memberships of all the synced work items, each with the id of its work item.
-\* @code backend/crates/infrastructure/postgres/src/feature_membership.rs::all
+\* @code backend/crates/domain/src/computed/synced_floor/feature_membership_of_work_item.rs::FeatureMembershipOfWorkItem
+\* @code backend/crates/domain/src/computed/synced_floor.rs::synced_floor
 FeatureMemberships ==
     UNION {
         {[workItemId |-> syncedWorkItem.workItem.id,
@@ -39,7 +42,7 @@ FeatureMemberships ==
 
 \* Everything copied from GitLab, together: the work items, what goes with them, and the features.
 \* @code backend/crates/domain/src/computed/synced_floor.rs::SyncedFloor
-\* @code backend/crates/infrastructure/postgres/src/synced_floor.rs::load
+\* @code backend/crates/domain/src/computed/synced_floor.rs::synced_floor
 \* @computed_only
 SyncedFloor ==
     [workItems |-> WorkItems,

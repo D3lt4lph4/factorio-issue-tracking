@@ -2,11 +2,14 @@
 //! Skipped (each test passes without doing anything) unless `TEST_DATABASE_URL` is set, for example
 //! `postgres://postgres:test@localhost:5544/postgres`. Every test works in its own schema, dropped at the end.
 
+#[path = "../../infrastructure/postgres/tests/test_database/stored_floor.rs"]
+mod stored_floor;
 #[path = "../../infrastructure/postgres/tests/test_database/test_database.rs"]
 mod test_database;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -16,11 +19,15 @@ use factory_application::configuration_in_force::{CheckedConfiguration, Configur
 use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
+use factory_application::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
+use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
+use factory_application::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_work_items::{
     PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
+use factory_application::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
 use factory_application::use_cases::commands::sync_runs::start_sync_run::{
     AskedSyncRun, start_sync_run,
 };
@@ -33,15 +40,20 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabSc
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::aggregates::sync_run::sync_state::SyncState;
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
+use factory_domain::aggregates::synced_work_item::feature_membership::FeatureMembership;
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::ReadingOfWorkItem;
+use factory_domain::computed::copying_from_gitlab::synced_work_item_once_saved::synced_work_item_once_saved;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
+use factory_domain::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
+use factory_domain::computed::synced_floor::merge_request_of_work_item::MergeRequestOfWorkItem;
 use factory_domain::label::Label;
 use factory_floor_configuration_document::json_document::{
     document_of, floor_configuration_in_document,
@@ -52,9 +64,7 @@ use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
 use factory_postgres::StoreError;
 use factory_postgres::postgres_repositories::PostgresRepositories;
-use factory_postgres::{
-    PgPool, gitlab_scope_part, sync_run, synced_floor, synced_work_item, work_item,
-};
+use factory_postgres::{PgPool, gitlab_scope_part, sync_run, synced_work_item, work_item};
 use factory_sample::SampleScenario;
 use futures::future::{BoxFuture, FutureExt};
 use http_body_util::BodyExt;
@@ -63,6 +73,7 @@ use tokio::sync::Barrier;
 use tokio::task::JoinHandle;
 use tower::ServiceExt;
 
+use crate::stored_floor::stored_floor;
 use crate::test_database::TestDatabase;
 
 const WORK_ITEM_ID: i64 = 7;
@@ -109,8 +120,8 @@ fn work_item_of(id: i64) -> WorkItem {
     }
 }
 
-fn synced_work_item_of(id: i64) -> SyncedWorkItem {
-    SyncedWorkItem {
+fn reading_of(id: i64) -> ReadingOfWorkItem {
+    ReadingOfWorkItem {
         work_item: work_item_of(id),
         features: vec![Feature {
             id: "41".to_string(),
@@ -119,7 +130,6 @@ fn synced_work_item_of(id: i64) -> SyncedWorkItem {
             state: None,
         }],
         label_changes: vec![LabelChange {
-            work_item_id: id,
             label: Label::from("dev::doing"),
             action: LabelAction::Added,
             changed_at: december(3),
@@ -128,7 +138,6 @@ fn synced_work_item_of(id: i64) -> SyncedWorkItem {
             id: id + 1000,
             iid: id + 5,
             repository: "example-group/api".to_string(),
-            work_item_id: Some(id),
             title: "A merge request".to_string(),
             state: "opened".to_string(),
             web_url: "https://gitlab.example/mr/5".to_string(),
@@ -140,9 +149,12 @@ fn synced_work_item_of(id: i64) -> SyncedWorkItem {
     }
 }
 
-async fn save_all(test_database: &TestDatabase, synced_work_items: &[SyncedWorkItem]) {
-    for synced_work_item in synced_work_items {
-        synced_work_item::save(&test_database.pool, synced_work_item)
+/// Saves each in turn, as a sync run does.
+async fn save_all(test_database: &TestDatabase, readings_of_work_items: &[ReadingOfWorkItem]) {
+    let postgres_repositories: PostgresRepositories =
+        PostgresRepositories::new(test_database.pool.clone());
+    for reading_of_work_item in readings_of_work_items {
+        save_synced_work_item(&postgres_repositories, reading_of_work_item)
             .await
             .unwrap();
     }
@@ -150,15 +162,24 @@ async fn save_all(test_database: &TestDatabase, synced_work_items: &[SyncedWorkI
 
 /// Saves `WORK_ITEM_ID` that many times and checks that it is loaded as it was saved.
 async fn assert_comes_back_unchanged_after_saves(test_database: &TestDatabase, save_count: usize) {
-    let synced_work_item: SyncedWorkItem = synced_work_item_of(WORK_ITEM_ID);
+    let reading_of_work_item: ReadingOfWorkItem = reading_of(WORK_ITEM_ID);
     for _ in 0..save_count {
-        save_all(test_database, std::slice::from_ref(&synced_work_item)).await;
+        save_all(test_database, std::slice::from_ref(&reading_of_work_item)).await;
     }
 
-    let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
-    assert_eq!(synced_floor.work_items, vec![synced_work_item.work_item]);
-    assert_eq!(synced_floor.label_changes, synced_work_item.label_changes);
-    assert_eq!(synced_floor.merge_requests, synced_work_item.merge_requests);
+    let stored_synced_work_items: Vec<SyncedWorkItem> =
+        synced_work_item::all(&test_database.pool).await.unwrap();
+    assert_eq!(
+        stored_synced_work_items,
+        [SyncedWorkItem {
+            work_item: reading_of_work_item.work_item,
+            label_changes: reading_of_work_item.label_changes,
+            merge_requests: reading_of_work_item.merge_requests,
+            feature_memberships: vec![FeatureMembership {
+                feature_id: "41".to_string()
+            }],
+        }]
+    );
 }
 
 #[tokio::test]
@@ -185,9 +206,9 @@ async fn a_saved_work_item_comes_back_in_its_feature() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    save_all(&test_database, &[synced_work_item_of(WORK_ITEM_ID)]).await;
+    save_all(&test_database, &[reading_of(WORK_ITEM_ID)]).await;
 
-    let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
+    let synced_floor: SyncedFloor = stored_floor(&test_database.pool).await;
     assert_eq!(synced_floor.features[0].title, "Billing");
     assert_eq!(
         synced_floor.feature_memberships[0].work_item_id,
@@ -203,45 +224,38 @@ async fn saving_a_work_item_again_adds_no_duplicate() {
     };
     save_all(
         &test_database,
-        &[
-            synced_work_item_of(WORK_ITEM_ID),
-            synced_work_item_of(WORK_ITEM_ID),
-        ],
+        &[reading_of(WORK_ITEM_ID), reading_of(WORK_ITEM_ID)],
     )
     .await;
 
     assert_eq!(work_item::count(&test_database.pool).await.unwrap(), 1);
-    let synced_floor: SyncedFloor = synced_floor::load(&test_database.pool).await.unwrap();
+    let synced_floor: SyncedFloor = stored_floor(&test_database.pool).await;
     assert_eq!(synced_floor.features.len(), 1);
     assert_eq!(synced_floor.feature_memberships.len(), 1);
     test_database.drop_schema().await;
 }
 
 /// `WORK_ITEM_ID` after it was renamed, left its feature and lost its label.
-fn changed_synced_work_item() -> SyncedWorkItem {
-    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(WORK_ITEM_ID);
-    synced_work_item.work_item.title = "TASK-7 Renamed".to_string();
-    synced_work_item.features.clear();
-    synced_work_item.label_changes.push(LabelChange {
-        work_item_id: WORK_ITEM_ID,
+fn changed_reading() -> ReadingOfWorkItem {
+    let mut reading_of_work_item: ReadingOfWorkItem = reading_of(WORK_ITEM_ID);
+    reading_of_work_item.work_item.title = "TASK-7 Renamed".to_string();
+    reading_of_work_item.features.clear();
+    reading_of_work_item.label_changes.push(LabelChange {
         label: Label::from("dev::doing"),
         action: LabelAction::Removed,
         changed_at: december(5),
     });
-    synced_work_item
+    reading_of_work_item
 }
 
 /// Saves `WORK_ITEM_ID`, then the same work item changed, and loads the floor.
 async fn floor_after_saving_a_change(test_database: &TestDatabase) -> SyncedFloor {
     save_all(
         test_database,
-        &[
-            synced_work_item_of(WORK_ITEM_ID),
-            changed_synced_work_item(),
-        ],
+        &[reading_of(WORK_ITEM_ID), changed_reading()],
     )
     .await;
-    synced_floor::load(&test_database.pool).await.unwrap()
+    stored_floor(&test_database.pool).await
 }
 
 #[tokio::test]
@@ -271,7 +285,143 @@ async fn saving_a_changed_work_item_keeps_its_history() {
     };
     let synced_floor: SyncedFloor = floor_after_saving_a_change(&test_database).await;
     assert_eq!(synced_floor.label_changes.len(), 2);
-    assert_eq!(synced_floor.label_changes[1].action, LabelAction::Removed);
+    assert_eq!(
+        synced_floor.label_changes[1].label_change.action,
+        LabelAction::Removed
+    );
+    test_database.drop_schema().await;
+}
+
+/// `WORK_ITEM_ID` once it also got this label.
+fn reading_with_added_label(label: &str) -> ReadingOfWorkItem {
+    let mut reading_of_work_item: ReadingOfWorkItem = reading_of(WORK_ITEM_ID);
+    reading_of_work_item.label_changes.push(LabelChange {
+        label: Label::from(label),
+        action: LabelAction::Added,
+        changed_at: december(5),
+    });
+    reading_of_work_item
+}
+
+#[tokio::test]
+async fn a_save_that_comes_during_another_of_the_same_work_item_keeps_the_label_change_that_one_adds()
+ {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let pool: &PgPool = &test_database.pool;
+    save_all(&test_database, &[reading_of(WORK_ITEM_ID)]).await;
+    let postgres_repositories: PostgresRepositories = PostgresRepositories::new(pool.clone());
+    let mut transaction: Box<dyn CopyOfGitlabTransaction + '_> =
+        postgres_repositories.begin_transaction().await.unwrap();
+    let known_synced_work_item: Option<SyncedWorkItem> =
+        transaction.synced_work_item(WORK_ITEM_ID).await.unwrap();
+
+    let other_repositories: PostgresRepositories = PostgresRepositories::new(pool.clone());
+    let other_save: JoinHandle<Result<(), RepositoryError>> = tokio::spawn(async move {
+        save_synced_work_item(
+            &other_repositories,
+            &reading_with_added_label("dev::review"),
+        )
+        .await
+    });
+    // Long enough for a save that would not wait to be over.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    transaction
+        .save_synced_work_item(&synced_work_item_once_saved(
+            known_synced_work_item,
+            &reading_with_added_label("dev::test"),
+        ))
+        .await
+        .unwrap();
+    transaction.commit().await.unwrap();
+    other_save.await.unwrap().unwrap();
+    let synced_floor: SyncedFloor = stored_floor(pool).await;
+    let labels: Vec<&str> = synced_floor
+        .label_changes
+        .iter()
+        .map(|label_change_of_work_item: &LabelChangeOfWorkItem| {
+            label_change_of_work_item.label_change.label.as_str()
+        })
+        .collect();
+    assert_eq!(labels, ["dev::doing", "dev::test", "dev::review"]);
+    test_database.drop_schema().await;
+}
+
+const OTHER_WORK_ITEM_ID: i64 = 8;
+
+/// The merge request linked to `WORK_ITEM_ID` and to `OTHER_WORK_ITEM_ID`, as it was when that one of the two was read.
+fn reading_with_shared_merge_request(work_item_id: i64, state: &str) -> ReadingOfWorkItem {
+    let shared_merge_request: MergeRequest = MergeRequest {
+        state: state.to_string(),
+        ..reading_of(WORK_ITEM_ID).merge_requests.remove(0)
+    };
+    ReadingOfWorkItem {
+        merge_requests: vec![shared_merge_request],
+        ..reading_of(work_item_id)
+    }
+}
+
+/// The state of every merge request kept, with the work item that holds it.
+async fn work_items_and_merge_request_states(test_database: &TestDatabase) -> Vec<(i64, String)> {
+    stored_floor(&test_database.pool)
+        .await
+        .merge_requests
+        .into_iter()
+        .map(|merge_request_of_work_item: MergeRequestOfWorkItem| {
+            (
+                merge_request_of_work_item.work_item_id,
+                merge_request_of_work_item.merge_request.state,
+            )
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_merge_request_linked_to_two_work_items_is_kept_with_each() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    save_all(
+        &test_database,
+        &[
+            reading_with_shared_merge_request(WORK_ITEM_ID, "opened"),
+            reading_with_shared_merge_request(OTHER_WORK_ITEM_ID, "opened"),
+        ],
+    )
+    .await;
+    assert_eq!(
+        work_items_and_merge_request_states(&test_database).await,
+        [
+            (WORK_ITEM_ID, "opened".to_string()),
+            (OTHER_WORK_ITEM_ID, "opened".to_string())
+        ]
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn saving_a_work_item_leaves_the_merge_request_another_holds_as_it_was() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    save_all(
+        &test_database,
+        &[
+            reading_with_shared_merge_request(WORK_ITEM_ID, "opened"),
+            reading_with_shared_merge_request(OTHER_WORK_ITEM_ID, "opened"),
+            reading_with_shared_merge_request(OTHER_WORK_ITEM_ID, "merged"),
+        ],
+    )
+    .await;
+    assert_eq!(
+        work_items_and_merge_request_states(&test_database).await,
+        [
+            (WORK_ITEM_ID, "opened".to_string()),
+            (OTHER_WORK_ITEM_ID, "merged".to_string())
+        ]
+    );
     test_database.drop_schema().await;
 }
 
@@ -533,14 +683,14 @@ impl GitlabReader for TwoIssues {
         &'a self,
         work_item: &'a WorkItem,
     ) -> BoxFuture<'a, Result<Vec<LabelChange>, GitlabReadError>> {
-        async { Ok(synced_work_item_of(work_item.id).label_changes) }.boxed()
+        async { Ok(reading_of(work_item.id).label_changes) }.boxed()
     }
 
     fn merge_requests<'a>(
         &'a self,
         work_item: &'a WorkItem,
     ) -> BoxFuture<'a, Result<Vec<MergeRequest>, GitlabReadError>> {
-        async { Ok(synced_work_item_of(work_item.id).merge_requests) }.boxed()
+        async { Ok(reading_of(work_item.id).merge_requests) }.boxed()
     }
 }
 
@@ -909,19 +1059,19 @@ fn iterations_around(today: NaiveDate) -> IterationsAround {
 }
 
 /// A work item closed at the end of the development line.
-fn released_work_item_of(
+fn reading_of_released(
     id: i64,
     closed_at: DateTime<Utc>,
     iteration: &Iteration,
-) -> SyncedWorkItem {
-    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(id);
-    synced_work_item.work_item.state = "closed".to_string();
-    synced_work_item.work_item.closed_at = Some(closed_at);
-    synced_work_item.work_item.labels =
+) -> ReadingOfWorkItem {
+    let mut reading_of_work_item: ReadingOfWorkItem = reading_of(id);
+    reading_of_work_item.work_item.state = "closed".to_string();
+    reading_of_work_item.work_item.closed_at = Some(closed_at);
+    reading_of_work_item.work_item.labels =
         vec![Label::from("cat::development"), Label::from("dev::release")];
-    synced_work_item.work_item.iteration = Some(iteration.clone());
-    synced_work_item.label_changes[0].label = Label::from("dev::release");
-    synced_work_item
+    reading_of_work_item.work_item.iteration = Some(iteration.clone());
+    reading_of_work_item.label_changes[0].label = Label::from("dev::release");
+    reading_of_work_item
 }
 
 /// Saves two work items released in the current iteration and one in the previous. The floor is computed at the current
@@ -933,9 +1083,9 @@ async fn save_released_work_items(test_database: &TestDatabase) -> IterationsAro
     save_all(
         test_database,
         &[
-            released_work_item_of(1, now, &iterations.current_iteration),
-            released_work_item_of(2, now, &iterations.current_iteration),
-            released_work_item_of(3, ten_days_ago, &iterations.previous_iteration),
+            reading_of_released(1, now, &iterations.current_iteration),
+            reading_of_released(2, now, &iterations.current_iteration),
+            reading_of_released(3, ten_days_ago, &iterations.previous_iteration),
         ],
     )
     .await;
@@ -1048,18 +1198,18 @@ const EPIC_NAMED_BY_SECOND: &str = "52";
 const EPIC_NAMED_BY_NONE: &str = "77";
 
 /// Work item 1 names the epic `EPIC_NAMED_BY_FIRST`, work item 2 the epic `EPIC_NAMED_BY_SECOND`.
-fn work_items_naming_epics() -> [SyncedWorkItem; 2] {
+fn readings_naming_epics() -> [ReadingOfWorkItem; 2] {
     [(1, EPIC_NAMED_BY_FIRST), (2, EPIC_NAMED_BY_SECOND)].map(
-        |(work_item_id, epic_id): (i64, &str)| SyncedWorkItem {
+        |(work_item_id, epic_id): (i64, &str)| ReadingOfWorkItem {
             features: vec![epic_named_by_issue(epic_id)],
-            ..synced_work_item_of(work_item_id)
+            ..reading_of(work_item_id)
         },
     )
 }
 
 /// Saves the work items, then what the source says: `EPIC_NAMED_BY_FIRST` is open, and so is `EPIC_NAMED_BY_NONE`.
 async fn save_work_items_then_open_epics(test_database: &TestDatabase) {
-    save_all(test_database, &work_items_naming_epics()).await;
+    save_all(test_database, &readings_naming_epics()).await;
     factory_postgres::feature::save_open(
         &test_database.pool,
         &[
@@ -1076,7 +1226,7 @@ async fn a_feature_whose_source_told_no_state_has_a_card() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    save_all(&test_database, &work_items_naming_epics()).await;
+    save_all(&test_database, &readings_naming_epics()).await;
     let floor: Value = get_floor(&test_database).await;
     assert_eq!(floor["feature_progresses"].as_array().unwrap().len(), 2);
     test_database.drop_schema().await;
@@ -1130,7 +1280,7 @@ async fn saving_a_work_item_again_keeps_its_open_feature_with_its_full_address()
         return;
     };
     save_work_items_then_open_epics(&test_database).await;
-    save_all(&test_database, &work_items_naming_epics()[..1]).await;
+    save_all(&test_database, &readings_naming_epics()[..1]).await;
     let floor: Value = get_floor(&test_database).await;
     assert_eq!(floor["feature_progresses"].as_array().unwrap().len(), 2);
     assert_eq!(
@@ -1141,11 +1291,11 @@ async fn saving_a_work_item_again_keeps_its_open_feature_with_its_full_address()
 }
 
 /// An open work item carrying exactly these labels, whose adding was never read.
-fn work_item_with_labels(id: i64, labels: &[&str]) -> SyncedWorkItem {
-    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(id);
-    synced_work_item.work_item.labels = labels.iter().copied().map(Label::from).collect();
-    synced_work_item.label_changes.clear();
-    synced_work_item
+fn reading_with_labels(id: i64, labels: &[&str]) -> ReadingOfWorkItem {
+    let mut reading_of_work_item: ReadingOfWorkItem = reading_of(id);
+    reading_of_work_item.work_item.labels = labels.iter().copied().map(Label::from).collect();
+    reading_of_work_item.label_changes.clear();
+    reading_of_work_item
 }
 
 const DOING_WITHOUT_MAIN_LABEL_ID: i64 = 1;
@@ -1162,11 +1312,11 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
     save_all(
         test_database,
         &[
-            work_item_with_labels(DOING_WITHOUT_MAIN_LABEL_ID, &["dev::doing"]),
-            work_item_with_labels(AT_UNKNOWN_STEP_ID, &["cat::development", "dev::stale"]),
-            work_item_with_labels(OF_AN_UNKNOWN_LABEL_ID, &["cat::support"]),
-            work_item_with_labels(WITHOUT_LABEL_ID, &[]),
-            work_item_with_labels(AT_DOING_ID, &["cat::development", "dev::doing"]),
+            reading_with_labels(DOING_WITHOUT_MAIN_LABEL_ID, &["dev::doing"]),
+            reading_with_labels(AT_UNKNOWN_STEP_ID, &["cat::development", "dev::stale"]),
+            reading_with_labels(OF_AN_UNKNOWN_LABEL_ID, &["cat::support"]),
+            reading_with_labels(WITHOUT_LABEL_ID, &[]),
+            reading_with_labels(AT_DOING_ID, &["cat::development", "dev::doing"]),
         ],
     )
     .await;
@@ -1261,17 +1411,15 @@ async fn every_save_of_a_work_item_keeps_whether_an_email_created_it() {
     };
     let emailed_work_item_id: i64 = 1;
     let not_emailed_work_item_id: i64 = 2;
-    let mut emailed_work_item: SyncedWorkItem = synced_work_item_of(emailed_work_item_id);
+    let mut emailed_work_item: ReadingOfWorkItem = reading_of(emailed_work_item_id);
     emailed_work_item.work_item.created_by_email = true;
-    let synced_work_items: [SyncedWorkItem; 2] = [
-        emailed_work_item,
-        synced_work_item_of(not_emailed_work_item_id),
-    ];
-    save_all(&test_database, &synced_work_items).await;
-    save_all(&test_database, &synced_work_items).await;
-    let work_item_ids_and_created_by_email: Vec<(i64, bool)> = work_item::all(&test_database.pool)
+    let readings_of_work_items: [ReadingOfWorkItem; 2] =
+        [emailed_work_item, reading_of(not_emailed_work_item_id)];
+    save_all(&test_database, &readings_of_work_items).await;
+    save_all(&test_database, &readings_of_work_items).await;
+    let work_item_ids_and_created_by_email: Vec<(i64, bool)> = stored_floor(&test_database.pool)
         .await
-        .unwrap()
+        .work_items
         .into_iter()
         .map(|work_item: WorkItem| (work_item.id, work_item.created_by_email))
         .collect();
@@ -1290,14 +1438,14 @@ const STORED_PRIORITY: u32 = 2;
 
 /// The floor with one work item, of priority `STORED_PRIORITY`, in the storage of the development line.
 async fn get_floor_with_a_stored_work_item(test_database: &TestDatabase) -> Value {
-    let mut synced_work_item: SyncedWorkItem = synced_work_item_of(STORED_WORK_ITEM_ID);
-    synced_work_item.work_item.labels = vec![
+    let mut reading_of_work_item: ReadingOfWorkItem = reading_of(STORED_WORK_ITEM_ID);
+    reading_of_work_item.work_item.labels = vec![
         Label::from("cat::development"),
         Label::from("dev::backlog"),
         Label::from(format!("priority::{STORED_PRIORITY}")),
     ];
-    synced_work_item.label_changes[0].label = Label::from("dev::backlog");
-    save_all(test_database, &[synced_work_item]).await;
+    reading_of_work_item.label_changes[0].label = Label::from("dev::backlog");
+    save_all(test_database, &[reading_of_work_item]).await;
     get_floor(test_database).await
 }
 

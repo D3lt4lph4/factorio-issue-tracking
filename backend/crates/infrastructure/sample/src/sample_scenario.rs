@@ -1,25 +1,22 @@
 use chrono::{DateTime, Utc};
-use factory_application::ports::sample_work_items::SampleWorkItems;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_application::ports::sample_work_items::{MadeUpFloor, SampleWorkItems};
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_domain::computed::floor_plan::FloorPlan;
 
+use crate::sample_features::{SampleFeature, features_of};
 use crate::sample_work_items::sample_work_items;
 
 /// The made-up floor written in this file.
 pub struct SampleScenario;
 
 impl SampleWorkItems for SampleScenario {
-    fn made_up_for(&self, floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
-        sample_work_items(floor_plan, now)
+    fn made_up_for(&self, floor_plan: &FloorPlan, now: DateTime<Utc>) -> MadeUpFloor {
+        let synced_work_items: Vec<SyncedWorkItem> = sample_work_items(floor_plan, now);
+        MadeUpFloor {
+            features: features_of(&synced_work_items),
+            synced_work_items,
+        }
     }
-}
-
-/// A feature some of the sample work items belong to.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum SampleFeature {
-    Billing,
-    Portal,
-    Erp,
 }
 
 /// A merge request of a started sample work item.

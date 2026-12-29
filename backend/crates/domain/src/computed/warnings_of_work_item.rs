@@ -185,11 +185,8 @@ mod tests {
     #[test]
     fn of_several_merge_requests_only_the_one_lacking_a_reviewer_gets_a_warning() {
         let work_item: WorkItem = any_work_item();
-        let reviewed_merge_request: MergeRequest = merge_request_in("api")
-            .of_work_item(work_item.id)
-            .reviewed_by("ak");
-        let unreviewed_merge_request: MergeRequest =
-            merge_request_in("connectors").of_work_item(work_item.id);
+        let reviewed_merge_request: MergeRequest = merge_request_in("api").reviewed_by("ak");
+        let unreviewed_merge_request: MergeRequest = merge_request_in("connectors");
         let work_item_with_history: WorkItemWithHistory<'_> = WorkItemWithHistory {
             merge_requests: vec![&reviewed_merge_request, &unreviewed_merge_request],
             ..without_history(&work_item)

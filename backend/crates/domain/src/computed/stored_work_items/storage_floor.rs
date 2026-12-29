@@ -161,7 +161,6 @@ fn stored_work_items(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::aggregates::synced_work_item::label_change::LabelChange;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
     use crate::computed::floor_plan::FloorPlan;
     use crate::computed::floor_plan::line_plan::LinePlan;
@@ -170,6 +169,7 @@ mod tests {
     use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
     use crate::computed::stations::station_state::StationState;
     use crate::computed::synced_floor::SyncedFloor;
+    use crate::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
     use crate::test_fixtures::*;
 
     /// The line `dev` with one step and, for now, no storage.
@@ -198,9 +198,9 @@ mod tests {
     const UNPRIORITISED_STORED_LAST_ID: i64 = 1;
 
     fn storage_floor_with_priorities() -> StorageFloor {
-        let stored_since: fn(i64, DateTime<Utc>) -> LabelChange =
-            |work_item_id: i64, entered_at: DateTime<Utc>| -> LabelChange {
-                added(work_item_id, "dev::backlog", entered_at)
+        let stored_since: fn(i64, DateTime<Utc>) -> LabelChangeOfWorkItem =
+            |work_item_id: i64, entered_at: DateTime<Utc>| -> LabelChangeOfWorkItem {
+                added("dev::backlog", entered_at).of_work_item(work_item_id)
             };
         let synced_floor: SyncedFloor = SyncedFloor {
             label_changes: vec![
@@ -257,8 +257,8 @@ mod tests {
     #[test]
     fn a_stored_work_item_tells_its_working_days_in_the_storage() {
         let stored_work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::backlog"]);
-        let label_change_on_tuesday: LabelChange =
-            added(stored_work_item.id, "dev::backlog", december(8));
+        let label_change_on_tuesday: LabelChangeOfWorkItem =
+            added("dev::backlog", december(8)).of_work_item(stored_work_item.id);
         let storage_floor_on_friday: StorageFloor = storage_floor_of_dev(
             &floor_plan_with_storage(),
             &SyncedFloor {

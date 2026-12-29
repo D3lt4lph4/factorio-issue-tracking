@@ -113,7 +113,6 @@ fn work_item_count_lacking_requirement(floor_work_items: &[FloorWorkItem]) -> u3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::aggregates::synced_work_item::label_change::LabelChange;
     use crate::aggregates::synced_work_item::merge_request::MergeRequest;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
     use crate::computed::age_of_work_item::AgeTone;
@@ -123,6 +122,7 @@ mod tests {
     use crate::computed::stations::work_item_place::WorkItemPlace;
     use crate::computed::stored_work_items::storage_floor::StorageFloor;
     use crate::computed::synced_floor::SyncedFloor;
+    use crate::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
     use crate::test_fixtures::*;
 
     /// One work item at the last step of `spec`, and two at the first of `dev`, which has one place.
@@ -291,7 +291,7 @@ mod tests {
 
     fn floor_with_label_changes(
         work_items: &[WorkItem],
-        label_changes: &[LabelChange],
+        label_changes: &[LabelChangeOfWorkItem],
     ) -> FloorSnapshot {
         floor_snapshot_of(
             &spec_and_dev_floor_plan(),
@@ -308,9 +308,9 @@ mod tests {
             any_work_item().labelled(&["cat::dev", "dev::doing"]);
         let work_item_entered_first: WorkItem =
             any_work_item().labelled(&["cat::dev", "dev::doing"]);
-        let label_changes: [LabelChange; 2] = [
-            added(work_item_entered_next.id, "dev::doing", december(10)),
-            added(work_item_entered_first.id, "dev::doing", december(9)),
+        let label_changes: [LabelChangeOfWorkItem; 2] = [
+            added("dev::doing", december(10)).of_work_item(work_item_entered_next.id),
+            added("dev::doing", december(9)).of_work_item(work_item_entered_first.id),
         ];
         let expected_ids_and_places: Vec<(i64, WorkItemPlace)> = vec![
             (work_item_entered_first.id, WorkItemPlace::InWork),
@@ -337,7 +337,8 @@ mod tests {
     /// On Friday 11 December, a work item at `dev::doing`, which expects two days, since Wednesday.
     fn work_item_two_days_at_step() -> FloorWorkItem {
         let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::doing"]);
-        let label_change_on_wednesday: LabelChange = added(work_item.id, "dev::doing", december(9));
+        let label_change_on_wednesday: LabelChangeOfWorkItem =
+            added("dev::doing", december(9)).of_work_item(work_item.id);
         let floor_snapshot: FloorSnapshot =
             floor_with_label_changes(&[work_item], &[label_change_on_wednesday]);
         station_of_step(&floor_snapshot, "dev::doing").floor_work_items[0].clone()
@@ -357,9 +358,9 @@ mod tests {
     fn floor_with_a_work_item_with_two_step_labels() -> FloorSnapshot {
         let work_item: WorkItem =
             any_work_item().labelled(&["cat::dev", "dev::review", "dev::doing"]);
-        let label_changes: [LabelChange; 2] = [
-            added(work_item.id, "dev::review", december(8)),
-            added(work_item.id, "dev::doing", december(9)),
+        let label_changes: [LabelChangeOfWorkItem; 2] = [
+            added("dev::review", december(8)).of_work_item(work_item.id),
+            added("dev::doing", december(9)).of_work_item(work_item.id),
         ];
         floor_with_label_changes(&[work_item], &label_changes)
     }
@@ -415,8 +416,8 @@ mod tests {
                 merge_requests: vec![
                     merge_request_in("connectors").of_work_item(work_item_without_reviewer.id),
                     merge_request_in("web")
-                        .of_work_item(work_item_lacking_nothing.id)
-                        .reviewed_by("lm"),
+                        .reviewed_by("lm")
+                        .of_work_item(work_item_lacking_nothing.id),
                 ],
                 ..synced_floor_of(&[
                     work_item_without_merge_request,

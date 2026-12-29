@@ -28,10 +28,6 @@ pub fn rich_work_items() -> Vec<WorkItemWithHistory> {
     .collect()
 }
 
-pub fn merge_request_without_work_item() -> MergeRequest {
-    merge_request(990, "acme/product/api")
-}
-
 fn day_of_december(day: u32) -> NaiveDate {
     december(day).date_naive()
 }

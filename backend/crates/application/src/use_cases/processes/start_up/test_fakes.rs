@@ -4,27 +4,26 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use chrono::{DateTime, TimeZone, Utc};
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
 use factory_domain::computed::floor_plan::FloorPlan;
-use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use futures::future::{BoxFuture, FutureExt};
 
 use crate::ports::machine::clock::Clock;
 use crate::ports::machine::first_configuration_file::FirstConfigurationFile;
 use crate::ports::machine::first_configuration_file_error::FirstConfigurationFileError;
+use crate::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
 use crate::ports::repositories::floor_configuration_repository::{
     FloorConfigurationRepository, SavedFloorConfiguration,
 };
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::ports::repositories::synced_work_item_repository::{
-    FillOfEmptyRepository, SyncedWorkItemRepository,
-};
-use crate::ports::sample_work_items::SampleWorkItems;
+use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
+use crate::ports::sample_work_items::{MadeUpFloor, SampleWorkItems};
 use crate::use_cases::processes::start_up::PortsOfStartUp;
 
 const SOUND_DOCUMENT: &str = r#"{
@@ -181,33 +180,82 @@ impl FirstConfigurationFile for FakeProgramStart {
 }
 
 impl SyncedWorkItemRepository for FakeProgramStart {
-    fn fill_when_none_is_stored<'a>(
-        &'a self,
-        _synced_work_items: &'a [SyncedWorkItem],
-    ) -> BoxFuture<'a, Result<FillOfEmptyRepository, RepositoryError>> {
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncedWorkItem>, RepositoryError>> {
+        unimplemented!("a start-up never asks for it")
+    }
+
+    fn begin_transaction(
+        &self,
+    ) -> BoxFuture<'_, Result<Box<dyn CopyOfGitlabTransaction + '_>, RepositoryError>> {
         async {
-            self.note(StartUpCall::FillWithSampleWorkItems);
-            Ok(FillOfEmptyRepository::Filled)
+            let fake_transaction: Box<dyn CopyOfGitlabTransaction + '_> =
+                Box::new(FakeTransaction {
+                    fake_program_start: self,
+                });
+            Ok(fake_transaction)
         }
         .boxed()
     }
+}
 
-    fn save<'a>(
-        &'a self,
-        _synced_work_item: &'a SyncedWorkItem,
-    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
-        unimplemented!("a start-up saves its work items as one")
+/// On a database without work items or features. The start notes it once it is committed.
+struct FakeTransaction<'a> {
+    fake_program_start: &'a FakeProgramStart,
+}
+
+impl CopyOfGitlabTransaction for FakeTransaction<'_> {
+    fn no_work_item_is_stored(&mut self) -> BoxFuture<'_, Result<bool, RepositoryError>> {
+        async { Ok(true) }.boxed()
     }
 
-    fn synced_floor(&self) -> BoxFuture<'_, Result<SyncedFloor, RepositoryError>> {
+    fn synced_work_item(
+        &mut self,
+        _work_item_id: i64,
+    ) -> BoxFuture<'_, Result<Option<SyncedWorkItem>, RepositoryError>> {
         unimplemented!("a start-up never asks for it")
+    }
+
+    fn features<'a>(
+        &'a mut self,
+        _feature_ids: &'a [&'a str],
+    ) -> BoxFuture<'a, Result<Vec<Feature>, RepositoryError>> {
+        async { Ok(vec![]) }.boxed()
+    }
+
+    fn save_synced_work_item<'a>(
+        &'a mut self,
+        _synced_work_item: &'a SyncedWorkItem,
+    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
+        unimplemented!("no work item is made up here")
+    }
+
+    fn save_features<'a>(
+        &'a mut self,
+        _features: &'a [Feature],
+    ) -> BoxFuture<'a, Result<(), RepositoryError>> {
+        async { Ok(()) }.boxed()
+    }
+
+    fn commit<'a>(self: Box<Self>) -> BoxFuture<'a, Result<(), RepositoryError>>
+    where
+        Self: 'a,
+    {
+        async move {
+            self.fake_program_start
+                .note(StartUpCall::FillWithSampleWorkItems);
+            Ok(())
+        }
+        .boxed()
     }
 }
 
 impl SampleWorkItems for FakeProgramStart {
-    fn made_up_for(&self, _floor_plan: &FloorPlan, _now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+    fn made_up_for(&self, _floor_plan: &FloorPlan, _now: DateTime<Utc>) -> MadeUpFloor {
         self.note(StartUpCall::MakeUpSampleWorkItems);
-        vec![]
+        MadeUpFloor {
+            synced_work_items: vec![],
+            features: vec![],
+        }
     }
 }
 

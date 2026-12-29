@@ -42,7 +42,8 @@ Save(caller) ==
         /\ HaveDifferentIds(readingOfWorkItem.mergeRequests)
         /\ HaveDifferentIds(readingOfWorkItem.features)
         /\ syncedWorkItems' =
-                OtherSyncedWorkItemsOnceSaved(readingOfWorkItem) \cup {SyncedWorkItemOnceSaved(readingOfWorkItem)}
+            {syncedWorkItem \in syncedWorkItems : syncedWorkItem.workItem.id # readingOfWorkItem.workItem.id}
+            \cup {SyncedWorkItemOnceSaved(readingOfWorkItem)}
         /\ features' = FeaturesOnceSaved(readingOfWorkItem.features)
     /\ stage' = [stage EXCEPT ![caller] = "saved"]
     /\ UNCHANGED <<floorConfiguration, lastReadingsOfGitlab, syncRuns, syncRunIdOf>>

@@ -1,6 +1,7 @@
 use crate::aggregates::feature::Feature;
 use crate::aggregates::feature::feature_state::FeatureState;
 use crate::aggregates::synced_work_item::feature_membership::FeatureMembership;
+use crate::computed::synced_floor::feature_membership_of_work_item::FeatureMembershipOfWorkItem;
 
 use crate::test_fixtures::made_up_id;
 
@@ -22,7 +23,7 @@ pub fn any_feature() -> Feature {
 pub trait FeatureBuilder {
     fn in_state(self, feature_state: FeatureState) -> Self;
     /// What makes these work items members of the feature.
-    fn memberships_of(&self, work_item_ids: &[i64]) -> Vec<FeatureMembership>;
+    fn memberships_of(&self, work_item_ids: &[i64]) -> Vec<FeatureMembershipOfWorkItem>;
 }
 
 impl FeatureBuilder for Feature {
@@ -31,12 +32,14 @@ impl FeatureBuilder for Feature {
         self
     }
 
-    fn memberships_of(&self, work_item_ids: &[i64]) -> Vec<FeatureMembership> {
+    fn memberships_of(&self, work_item_ids: &[i64]) -> Vec<FeatureMembershipOfWorkItem> {
         work_item_ids
             .iter()
-            .map(|&work_item_id: &i64| FeatureMembership {
+            .map(|&work_item_id: &i64| FeatureMembershipOfWorkItem {
                 work_item_id,
-                feature_id: self.id.clone(),
+                feature_membership: FeatureMembership {
+                    feature_id: self.id.clone(),
+                },
             })
             .collect()
     }

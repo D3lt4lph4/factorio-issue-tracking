@@ -12,10 +12,7 @@ use crate::http::body::floor_snapshot_json::FloorSnapshotJson;
 pub async fn floor(State(app_state): State<AppState>) -> Result<Json<FloorSnapshotJson>, ApiError> {
     served_floor(
         &app_state.configuration_in_force,
-        app_state
-            .copy_of_gitlab_repositories
-            .synced_work_items
-            .as_ref(),
+        &app_state.copy_of_gitlab_repositories,
         app_state.clock.as_ref(),
     )
     .await

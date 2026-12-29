@@ -23,7 +23,7 @@ InitInSteps ==
 
 \* No work item is stored. The save first locks the table of the work items, looks and saves in one transaction, so that a second save waits and then sees the first.
 \* @guard
-\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::fill_when_none_is_stored
+\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::none_is_stored
 \* @test backend/crates/back_end/tests/fill_with_sample_work_items.rs::of_two_fills_at_the_same_moment_only_one_saves
 NoWorkItemIsStored == syncedWorkItems = {}
 

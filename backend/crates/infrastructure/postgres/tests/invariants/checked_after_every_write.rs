@@ -1,8 +1,8 @@
-use factory_domain::computed::synced_floor::SyncedFloor;
-use factory_postgres::{PgPool, synced_floor};
+use factory_postgres::PgPool;
 
 use crate::every_sequence::every_sequence_of_lengths;
 use crate::floor_write::{FloorWrite, WriteOutcome};
+use crate::stored_rows::StoredRows;
 use crate::test_database::TestDatabase;
 
 const LONGEST_SEQUENCE: usize = 2;
@@ -14,7 +14,7 @@ const LONGEST_SEQUENCE: usize = 2;
 pub async fn check_after_every_write(
     invariant: &str,
     floor_writes: &[FloorWrite],
-    check_invariant: impl Fn(&SyncedFloor) -> usize,
+    check_invariant: impl Fn(&StoredRows) -> usize,
 ) {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
@@ -30,8 +30,8 @@ pub async fn check_after_every_write(
                 WriteOutcome::Kept => kept_write_count += 1,
                 WriteOutcome::RefusedForReference => refused_write_count += 1,
             }
-            let synced_floor: SyncedFloor = synced_floor::load(database).await.unwrap();
-            checked_case_count += check_invariant(&synced_floor);
+            let stored_rows: StoredRows = StoredRows::load(database).await;
+            checked_case_count += check_invariant(&stored_rows);
         }
     }
     println!(

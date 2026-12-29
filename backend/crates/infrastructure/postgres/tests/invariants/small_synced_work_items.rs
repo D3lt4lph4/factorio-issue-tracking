@@ -1,48 +1,71 @@
-//! Work items as small as a sync can save them, each pointing to itself, to another, or to one that is never kept.
+//! Every way a sync saves a work item with one label change, one merge request or none, and every such row alone, of a work
+//! item that may be kept or never is.
 
-use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
-use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
+use factory_domain::computed::copying_from_gitlab::reading_of_work_item::ReadingOfWorkItem;
 use factory_domain::label::Label;
 
-use crate::floor_write::FloorWrite;
+use crate::floor_write::{FloorWrite, any_moment};
 
 /// The work items that may be kept.
 pub const WORK_ITEM_IDS: [i64; 2] = [1, 2];
 /// Of no work item.
 pub const WORK_ITEM_ID_NEVER_KEPT: i64 = 3;
-/// The same merge request whatever it is linked to, so that saving it again moves it from one work item to another.
+/// The same merge request whichever work item is read, so that both can hold it.
 const MERGE_REQUEST_ID: i64 = 10;
 
-/// Each work item with a label change of each work item, of one never kept, or with none.
+/// Each work item read with a label change and without, and a label change alone of each work item and of one never kept.
 pub fn every_write_of_a_label_change() -> Vec<FloorWrite> {
-    every_work_item_with_every_reference(|work_item_id: i64, referred_work_item_id: Option<i64>| {
-        SyncedWorkItem {
-            label_changes: referred_work_item_id
-                .map(label_change_of)
-                .into_iter()
-                .collect(),
-            ..bare_synced_work_item(work_item_id)
-        }
-    })
+    let readings_with_a_label_change: Vec<ReadingOfWorkItem> = WORK_ITEM_IDS
+        .map(|work_item_id: i64| ReadingOfWorkItem {
+            label_changes: vec![label_change()],
+            ..bare_reading(work_item_id)
+        })
+        .to_vec();
+    every_reading_and_row_alone(
+        readings_with_a_label_change,
+        |work_item_id: i64| -> FloorWrite { FloorWrite::LabelChangeOf { work_item_id } },
+    )
 }
 
-/// Each work item with a merge request linked to each work item, to one never kept, or to none.
+/// Each work item read with a merge request and without, and a merge request alone of each work item and of one never kept.
 pub fn every_write_of_a_merge_request() -> Vec<FloorWrite> {
-    every_work_item_with_every_reference(|work_item_id: i64, referred_work_item_id: Option<i64>| {
-        SyncedWorkItem {
-            merge_requests: vec![merge_request_linked_to(referred_work_item_id)],
-            ..bare_synced_work_item(work_item_id)
-        }
-    })
+    let readings_with_a_merge_request: Vec<ReadingOfWorkItem> = WORK_ITEM_IDS
+        .map(|work_item_id: i64| ReadingOfWorkItem {
+            merge_requests: vec![merge_request()],
+            ..bare_reading(work_item_id)
+        })
+        .to_vec();
+    every_reading_and_row_alone(
+        readings_with_a_merge_request,
+        |work_item_id: i64| -> FloorWrite { FloorWrite::MergeRequestOf { work_item_id } },
+    )
+}
+
+/// These readings, those of the same work items with nothing read about them, and the row alone of every work item.
+fn every_reading_and_row_alone(
+    readings_of_work_items: Vec<ReadingOfWorkItem>,
+    row_alone_of: impl Fn(i64) -> FloorWrite,
+) -> Vec<FloorWrite> {
+    let bare_readings: Vec<ReadingOfWorkItem> = WORK_ITEM_IDS.map(bare_reading).to_vec();
+    let mut floor_writes: Vec<FloorWrite> = [readings_of_work_items, bare_readings]
+        .concat()
+        .into_iter()
+        .map(|reading_of_work_item: ReadingOfWorkItem| {
+            FloorWrite::ReadingOfWorkItem(Box::new(reading_of_work_item))
+        })
+        .collect();
+    floor_writes.extend(WORK_ITEM_IDS.map(&row_alone_of));
+    floor_writes.push(row_alone_of(WORK_ITEM_ID_NEVER_KEPT));
+    floor_writes
 }
 
 /// The work item with nothing read about it but the features it belongs to.
-pub fn synced_work_item_in_features(work_item_id: i64, feature_ids: &[&str]) -> SyncedWorkItem {
-    SyncedWorkItem {
+pub fn reading_in_features(work_item_id: i64, feature_ids: &[&str]) -> ReadingOfWorkItem {
+    ReadingOfWorkItem {
         features: feature_ids
             .iter()
             .map(|feature_id: &&str| Feature {
@@ -52,37 +75,12 @@ pub fn synced_work_item_in_features(work_item_id: i64, feature_ids: &[&str]) -> 
                 state: None,
             })
             .collect(),
-        ..bare_synced_work_item(work_item_id)
+        ..bare_reading(work_item_id)
     }
 }
 
-fn every_work_item_with_every_reference(
-    synced_work_item_of: impl Fn(i64, Option<i64>) -> SyncedWorkItem,
-) -> Vec<FloorWrite> {
-    let referred_work_item_ids: [Option<i64>; 4] = [
-        None,
-        Some(WORK_ITEM_IDS[0]),
-        Some(WORK_ITEM_IDS[1]),
-        Some(WORK_ITEM_ID_NEVER_KEPT),
-    ];
-    let mut floor_writes: Vec<FloorWrite> = vec![];
-    for work_item_id in WORK_ITEM_IDS {
-        for referred_work_item_id in referred_work_item_ids {
-            floor_writes.push(FloorWrite::SyncedWorkItem(Box::new(synced_work_item_of(
-                work_item_id,
-                referred_work_item_id,
-            ))));
-        }
-    }
-    floor_writes
-}
-
-fn any_moment() -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 12, 1, 9, 0, 0).unwrap()
-}
-
-fn bare_synced_work_item(work_item_id: i64) -> SyncedWorkItem {
-    SyncedWorkItem {
+fn bare_reading(work_item_id: i64) -> ReadingOfWorkItem {
+    ReadingOfWorkItem {
         work_item: WorkItem {
             id: work_item_id,
             iid: work_item_id,
@@ -101,27 +99,25 @@ fn bare_synced_work_item(work_item_id: i64) -> SyncedWorkItem {
             labels: vec![],
             created_by_email: false,
         },
-        features: vec![],
         label_changes: vec![],
         merge_requests: vec![],
+        features: vec![],
     }
 }
 
-fn label_change_of(work_item_id: i64) -> LabelChange {
+fn label_change() -> LabelChange {
     LabelChange {
-        work_item_id,
         label: Label::from("place::step"),
         action: LabelAction::Added,
         changed_at: any_moment(),
     }
 }
 
-fn merge_request_linked_to(work_item_id: Option<i64>) -> MergeRequest {
+fn merge_request() -> MergeRequest {
     MergeRequest {
         id: MERGE_REQUEST_ID,
         iid: MERGE_REQUEST_ID,
         repository: "example-group/api".to_string(),
-        work_item_id,
         title: "A merge request".to_string(),
         state: "opened".to_string(),
         web_url: "https://gitlab.example/merge_requests".to_string(),

@@ -260,7 +260,7 @@ ConfigurationsOfEveryAction ==
      [PlainConfiguration EXCEPT !.factories = <<>>],
      [PlainConfiguration EXCEPT !.lines[1].feeds = "line1"]}
 
-\* Two work items that are read more than once, each time with other values, and share a feature and a merge request.
+\* Two work items that are read more than once, each time with other values, and share a feature and a merge request. One is read with a later state of its merge request, the other without the merge request it was read with before.
 \* @checking
 WorkItemsOfEveryAction ==
     LET mergeRequest(state) ==
@@ -273,7 +273,7 @@ WorkItemsOfEveryAction ==
           features |-> {feature("feature::billing", "opened")}],
          [workItem |-> [labelled(1, {"cat::support"}) EXCEPT !.state = "closed", !.closedAt = MinutesPerDay],
           labelChanges |-> {[AddedOnDay("step::work", 2) EXCEPT !.action = "removed"]},
-          mergeRequests |-> {},
+          mergeRequests |-> {mergeRequest("merged")},
           features |-> {feature("feature::billing", None)}],
          [workItem |-> labelled(2, {"cat::dev", "cat::support"}),
           labelChanges |-> {},
@@ -284,18 +284,21 @@ WorkItemsOfEveryAction ==
          [WithoutHistory(labelled(2, {})) EXCEPT !.mergeRequests = {mergeRequest("opened"), mergeRequest("merged")}],
          [WithoutHistory(labelled(2, {})) EXCEPT !.features = {feature("feature::billing", "opened"), feature("feature::billing", "closed")}]}
 
-\* One floor that holds together, and three that do not and must be refused: a work item twice, a merge request in two work items, and a membership in a feature that is not there.
+\* Two floors that hold together, the second with a merge request in two work items, and three that do not and must be refused: a work item twice, a merge request twice in one work item, and a membership in a feature that is not there.
 \* @checking
 FloorsOfEveryAction ==
-    LET syncedWorkItem(workItemId) ==
+    LET mergeRequest(state) ==
+            [id |-> 1, repository |-> "product", state |-> state, reviewers |-> {"name"}]
+        syncedWorkItem(workItemId) ==
             [workItem |-> [TriedWorkItem(workItemId) EXCEPT !.labels = {"cat::dev"}],
              labelChanges |-> {AddedOnDay("cat::dev", 1)},
-             mergeRequests |-> {[id |-> 1, repository |-> "product", state |-> "opened", reviewers |-> {"name"}]},
+             mergeRequests |-> {mergeRequest("opened")},
              featureMemberships |-> {[featureId |-> "feature::billing"]}]
         floor == [syncedWorkItems |-> {syncedWorkItem(1)}, features |-> {[id |-> "feature::billing", state |-> "opened"]}]
     IN  {floor,
-         [floor EXCEPT !.syncedWorkItems = @ \cup {[syncedWorkItem(1) EXCEPT !.mergeRequests = {}]}],
          [floor EXCEPT !.syncedWorkItems = @ \cup {syncedWorkItem(2)}],
+         [floor EXCEPT !.syncedWorkItems = @ \cup {[syncedWorkItem(1) EXCEPT !.mergeRequests = {}]}],
+         [floor EXCEPT !.syncedWorkItems = {[syncedWorkItem(1) EXCEPT !.mergeRequests = @ \cup {mergeRequest("merged")}]}],
          [floor EXCEPT !.features = {}]}
 
 \* @checking

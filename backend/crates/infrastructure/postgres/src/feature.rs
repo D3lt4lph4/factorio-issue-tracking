@@ -6,21 +6,28 @@ use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 use crate::error::StoreError;
 use crate::stored_word::StoredWord;
 
-/// Inserts the feature, or updates the one with its id.
-/// A feature given without a state (as an issue names its epic) keeps the state and the address it has: only the list
-/// of open features tells them.
-pub(crate) async fn upsert(
+/// Saves each of these features in place of the stored one of its id, if any; the others stay.
+pub(crate) async fn save(
     connection: &mut PgConnection,
-    feature: &Feature,
-) -> Result<(), sqlx::Error> {
+    features: &[Feature],
+) -> Result<(), StoreError> {
+    for feature in features {
+        upsert(&mut *connection, feature)
+            .await
+            .map_err(StoreError::while_doing(format!(
+                "saving the feature `{}`",
+                feature.id
+            )))?;
+    }
+    Ok(())
+}
+
+async fn upsert(connection: &mut PgConnection, feature: &Feature) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO feature (id, title, web_url, state, synced_at)
          VALUES ($1, $2, $3, $4, now())
          ON CONFLICT (id) DO UPDATE SET
-             title = EXCLUDED.title,
-             web_url = CASE WHEN EXCLUDED.state IS NULL AND feature.state IS NOT NULL
-                            THEN feature.web_url ELSE EXCLUDED.web_url END,
-             state = COALESCE(EXCLUDED.state, feature.state),
+             title = EXCLUDED.title, web_url = EXCLUDED.web_url, state = EXCLUDED.state,
              synced_at = now()",
     )
     .bind(&feature.id)
@@ -37,16 +44,11 @@ pub async fn save_open(database: &PgPool, open_features: &[Feature]) -> Result<(
     let mut transaction: Transaction<Postgres> = database.begin().await.map_err(
         StoreError::while_doing("starting to save the open features"),
     )?;
-    let mut open_feature_ids: Vec<&str> = Vec::new();
-    for open_feature in open_features {
-        upsert(&mut transaction, open_feature)
-            .await
-            .map_err(StoreError::while_doing(format!(
-                "saving the open feature `{}`",
-                open_feature.id
-            )))?;
-        open_feature_ids.push(&open_feature.id);
-    }
+    save(&mut transaction, open_features).await?;
+    let open_feature_ids: Vec<&str> = open_features
+        .iter()
+        .map(|open_feature: &Feature| open_feature.id.as_str())
+        .collect();
     sqlx::query("UPDATE feature SET state = $1 WHERE id <> ALL($2)")
         .bind(FeatureState::Closed.stored_word())
         .bind(&open_feature_ids)
@@ -59,6 +61,25 @@ pub async fn save_open(database: &PgPool, open_features: &[Feature]) -> Result<(
         .commit()
         .await
         .map_err(StoreError::while_doing("committing the open features"))
+}
+
+/// Those of these ids that are stored, in the order in which they were first saved. Their rows stay locked until the end of
+/// the transaction.
+pub(crate) async fn with_ids(
+    connection: &mut PgConnection,
+    feature_ids: &[&str],
+) -> Result<Vec<Feature>, StoreError> {
+    sqlx::query(
+        "SELECT id, title, web_url, state FROM feature WHERE id = ANY($1)
+         ORDER BY first_saved_rank FOR UPDATE",
+    )
+    .bind(feature_ids)
+    .try_map(from_row)
+    .fetch_all(connection)
+    .await
+    .map_err(StoreError::while_doing(format!(
+        "loading the features {feature_ids:?}"
+    )))
 }
 
 /// In the order in which they were first saved.

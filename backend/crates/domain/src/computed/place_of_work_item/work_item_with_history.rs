@@ -1,7 +1,6 @@
 //! Each synced work item joined once with everything synced about it.
 
 use crate::aggregates::floor_configuration::client::Client;
-use crate::aggregates::synced_work_item::feature_membership::FeatureMembership;
 use std::collections::HashMap;
 
 use crate::aggregates::feature::Feature;
@@ -11,6 +10,9 @@ use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
 use crate::computed::floor_plan::FloorPlan;
 use crate::computed::synced_floor::SyncedFloor;
+use crate::computed::synced_floor::feature_membership_of_work_item::FeatureMembershipOfWorkItem;
+use crate::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;
+use crate::computed::synced_floor::merge_request_of_work_item::MergeRequestOfWorkItem;
 
 use crate::computed::place_of_work_item::client_of::client_of;
 
@@ -33,36 +35,55 @@ pub fn work_items_with_history<'a>(
     floor_plan: &'a FloorPlan,
     synced_floor: &'a SyncedFloor,
 ) -> Vec<WorkItemWithHistory<'a>> {
-    let label_changes: HashMap<i64, Vec<&LabelChange>> = grouped_per_work_item(
-        synced_floor
-            .label_changes
-            .iter()
-            .map(|label_change: &LabelChange| (label_change.work_item_id, label_change)),
-    );
+    let label_changes: HashMap<i64, Vec<&LabelChange>> =
+        grouped_per_work_item(synced_floor.label_changes.iter().map(
+            |label_change_of_work_item: &LabelChangeOfWorkItem| {
+                (
+                    label_change_of_work_item.work_item_id,
+                    &label_change_of_work_item.label_change,
+                )
+            },
+        ));
     let merge_requests: HashMap<i64, Vec<&MergeRequest>> = grouped_per_work_item(
         synced_floor
             .merge_requests
             .iter()
             // A merge request in state `closed` was abandoned: it is as if the work item had none.
-            .filter(|merge_request: &&MergeRequest| merge_request.state != "closed")
-            .filter_map(|merge_request: &MergeRequest| {
-                Some((merge_request.work_item_id?, merge_request))
+            .filter(|merge_request_of_work_item: &&MergeRequestOfWorkItem| {
+                merge_request_of_work_item.merge_request.state != "closed"
+            })
+            .map(|merge_request_of_work_item: &MergeRequestOfWorkItem| {
+                (
+                    merge_request_of_work_item.work_item_id,
+                    &merge_request_of_work_item.merge_request,
+                )
             }),
     );
     let feature_ids: HashMap<i64, Vec<String>> = grouped_per_work_item(
         synced_floor
             .feature_memberships
             .iter()
-            .filter(|feature_membership: &&FeatureMembership| {
-                shown_features(synced_floor)
-                    .any(|feature: &Feature| feature.id == feature_membership.feature_id)
-            })
-            .map(|feature_membership: &FeatureMembership| {
-                (
-                    feature_membership.work_item_id,
-                    feature_membership.feature_id.clone(),
-                )
-            }),
+            .filter(
+                |feature_membership_of_work_item: &&FeatureMembershipOfWorkItem| {
+                    shown_features(synced_floor).any(|feature: &Feature| {
+                        feature.id
+                            == feature_membership_of_work_item
+                                .feature_membership
+                                .feature_id
+                    })
+                },
+            )
+            .map(
+                |feature_membership_of_work_item: &FeatureMembershipOfWorkItem| {
+                    (
+                        feature_membership_of_work_item.work_item_id,
+                        feature_membership_of_work_item
+                            .feature_membership
+                            .feature_id
+                            .clone(),
+                    )
+                },
+            ),
     );
     synced_floor
         .work_items

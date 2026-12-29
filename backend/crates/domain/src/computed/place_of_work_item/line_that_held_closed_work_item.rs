@@ -76,7 +76,7 @@ mod tests {
         let closed_work_item: WorkItem = any_work_item().labelled(labels).closed_on(december(11));
         let label_changes: Vec<LabelChange> = (7..)
             .zip(added_labels)
-            .map(|(day, label): (u32, &&str)| added(closed_work_item.id, label, december(day)))
+            .map(|(day, label): (u32, &&str)| added(label, december(day)))
             .collect();
         line_that_held_closed_work_item(
             &bugs_dev_and_support_floor_plan(),
