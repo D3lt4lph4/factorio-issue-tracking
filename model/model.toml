@@ -90,7 +90,7 @@ precondition = "A sync run is running and has read the work item from GitLab."
 changes = ["synced work items", "features"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item",
-  "backend/crates/application/src/perform_sync_run.rs::read_and_save",
+  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/synced_work_item.rs::save",
 ]
 
@@ -102,7 +102,7 @@ precondition = "A sync run is running, has saved every work item it read, and co
 changes = ["features"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_open_features.rs::save_open_features",
-  "backend/crates/application/src/perform_sync_run.rs::read_and_save",
+  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/feature.rs::save_open",
 ]
 
@@ -114,7 +114,7 @@ precondition = "A sync run is running and has saved everything it read."
 changes = ["last reading of GitLab"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/note_reading_of_gitlab.rs::note_reading_of_gitlab",
-  "backend/crates/application/src/perform_sync_run.rs::read_and_save",
+  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at",
 ]
 
@@ -126,7 +126,7 @@ precondition = "A sync run is running and has saved everything, or could not go 
 changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run",
-  "backend/crates/application/src/perform_sync_run.rs::perform_sync_run",
+  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded",
   "backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed",
 ]

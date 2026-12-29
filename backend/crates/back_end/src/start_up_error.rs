@@ -1,5 +1,4 @@
-use factory_application::ports::repositories::repository_error::RepositoryError;
-use factory_application::use_cases::commands::floor_configuration::import_first_configuration::ImportFirstConfigurationError;
+use factory_application::use_cases::processes::start_up::start_up_process_error::StartUpProcessError;
 use factory_gitlab::GitlabError;
 use factory_postgres::StoreError;
 
@@ -11,13 +10,9 @@ pub enum StartUpError {
     #[error("{0}")]
     Environment(#[from] EnvironmentError),
     #[error("{0}")]
-    Configuration(#[from] ImportFirstConfigurationError),
-    #[error("{0}")]
     Database(#[from] StoreError),
     #[error("{0}")]
-    InterruptedSyncRuns(RepositoryError),
-    #[error("cannot fill the empty database with sample work items: {0}")]
-    SampleWorkItems(RepositoryError),
+    StartUpProcess(#[from] StartUpProcessError),
     #[error("cannot set up the GitLab client: {0}")]
     GitlabClient(#[from] GitlabError),
     #[error("cannot listen on {address}: {source}")]

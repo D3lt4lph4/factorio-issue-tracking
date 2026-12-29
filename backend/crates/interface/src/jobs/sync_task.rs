@@ -1,9 +1,9 @@
-use factory_application::perform_sync_run::perform_sync_run;
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
 use factory_application::use_cases::commands::sync_runs::start_sync_run::{
     AskedSyncRun, StartSyncRunError, start_sync_run,
 };
+use factory_application::use_cases::processes::perform_sync_run::perform_sync_run;
 use factory_domain::aggregates::sync_run::SyncRun;
 
 use crate::http::app_state::AppState;

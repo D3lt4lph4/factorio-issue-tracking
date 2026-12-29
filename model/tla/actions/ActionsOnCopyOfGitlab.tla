@@ -8,7 +8,7 @@ FloorsThatCanBeMadeUp == [syncedWorkItems : SUBSET SyncedWorkItem, features : SU
 
 \* The running sync run replaces one synced work item: its work item and its feature memberships become what GitLab says now, its new label changes are added, and its merge requests are added or replaced. Saved with it as one: each feature it names, and the synced work item that held one of its merge requests until then. A sync run is running and has read the work item from GitLab.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item
-\* @code backend/crates/application/src/perform_sync_run.rs::read_and_save
+\* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
 SaveSyncedWorkItem ==
     /\ RunningSyncRuns # {}
@@ -22,7 +22,7 @@ SaveSyncedWorkItem ==
 
 \* The running sync run notes which features are open and closes all the others. A sync run is running, has saved every work item it read, and could ask GitLab for the list of open features.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_open_features.rs::save_open_features
-\* @code backend/crates/application/src/perform_sync_run.rs::read_and_save
+\* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/feature.rs::save_open
 SaveOpenFeatures ==
     /\ RunningSyncRuns # {}
@@ -33,7 +33,7 @@ SaveOpenFeatures ==
 
 \* The running sync run notes, for one group or project, that it was read up to the start of the run. A sync run is running and has saved everything it read.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/note_reading_of_gitlab.rs::note_reading_of_gitlab
-\* @code backend/crates/application/src/perform_sync_run.rs::read_and_save
+\* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at
 NoteReadingOfGitlab ==
     /\ \E syncRun \in RunningSyncRuns, readPart \in GitlabScopePart :

@@ -15,6 +15,7 @@ use axum::http::{Request, Response, StatusCode};
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_application::use_cases::commands::floor_configuration::import_first_configuration::ImportFirstConfigurationError;
+use factory_application::use_cases::processes::start_up::stored_or_imported_configuration::stored_or_imported_configuration;
 use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_floor_configuration_document::json_document::{document_of, written_in_document};
@@ -23,7 +24,6 @@ use factory_host::factory_yaml_file::{FactoryYamlFile, load_written_floor_config
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
-use factory_interface::jobs::stored_or_imported_configuration::stored_or_imported_configuration;
 use factory_postgres::postgres_repositories::PostgresRepositories;
 use factory_postgres::{StoreError, floor_configuration};
 use http_body_util::BodyExt;

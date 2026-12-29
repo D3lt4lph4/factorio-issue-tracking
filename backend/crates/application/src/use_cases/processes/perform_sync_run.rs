@@ -1,3 +1,4 @@
+mod read_synced_work_item;
 pub mod sync_error;
 #[cfg(test)]
 mod test_fakes;
@@ -8,8 +9,6 @@ use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
-use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
-use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::{
     IssuesToRead, what_to_read_from_gitlab,
@@ -18,7 +17,6 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use futures::{StreamExt, TryStreamExt};
 
-use crate::perform_sync_run::sync_error::SyncError;
 use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
@@ -28,6 +26,8 @@ use crate::use_cases::commands::copy_of_gitlab::note_reading_of_gitlab::note_rea
 use crate::use_cases::commands::copy_of_gitlab::save_open_features::save_open_features;
 use crate::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
 use crate::use_cases::commands::sync_runs::end_sync_run::{SyncRunEnd, end_sync_run};
+use crate::use_cases::processes::perform_sync_run::read_synced_work_item::read_synced_work_item;
+use crate::use_cases::processes::perform_sync_run::sync_error::SyncError;
 
 /// How many issues have their label events and merge requests fetched at once.
 const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
@@ -167,32 +167,16 @@ fn add_to_counts(sync_counts: &mut SyncCounts, synced_work_item: &SyncedWorkItem
     sync_counts.merge_request_count += synced_work_item.merge_requests.len() as u32;
 }
 
-async fn read_synced_work_item(
-    gitlab_reader: &dyn GitlabReader,
-    issue: Issue,
-) -> Result<SyncedWorkItem, SyncError> {
-    let (label_changes, merge_requests): (Vec<LabelChange>, Vec<MergeRequest>) = futures::try_join!(
-        gitlab_reader.label_changes(&issue.work_item),
-        gitlab_reader.merge_requests(&issue.work_item)
-    )?;
-    Ok(SyncedWorkItem {
-        work_item: issue.work_item,
-        features: issue.features,
-        label_changes,
-        merge_requests,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use factory_domain::aggregates::sync_run::sync_state::SyncState;
 
     use chrono::{DateTime, Utc};
 
-    use crate::perform_sync_run::test_fakes::{
+    use crate::ports::repositories::sync_run_repository::SyncRunRepository;
+    use crate::use_cases::processes::perform_sync_run::test_fakes::{
         FakeGitlab, FakeStore, issue, open_feature, sync_of_example_group, sync_of_groups,
     };
-    use crate::ports::repositories::sync_run_repository::SyncRunRepository;
 
     use super::*;
     use factory_domain::aggregates::feature::FeatureAtSource;

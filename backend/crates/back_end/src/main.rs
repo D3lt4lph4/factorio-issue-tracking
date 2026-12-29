@@ -1,4 +1,4 @@
-//! The binary entry: reads the environment, connects and migrates the database, takes the stored configuration or imports the first, seeds sample data and starts a sync when asked for, then serves the API.
+//! The binary entry: reads the environment, connects and migrates the database, runs the start-up process, asks for the first sync, then serves the API.
 
 mod environment;
 mod server_log;
@@ -10,15 +10,13 @@ use std::sync::Arc;
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::gitlab::gitlab_reader::GitlabReader;
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
-use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_work_items::PortsOfSampleWorkItems;
-use factory_application::use_cases::commands::sync_runs::fail_interrupted_sync_runs::fail_interrupted_sync_runs;
+use factory_application::use_cases::processes::start_up::{PortsOfStartUp, start_up};
 use factory_gitlab::GitlabClient;
 use factory_host::factory_yaml_file::FactoryYamlFile;
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
-use factory_interface::jobs::start_up::{show_sample_work_items, start_first_sync};
-use factory_interface::jobs::stored_or_imported_configuration::stored_or_imported_configuration;
+use factory_interface::jobs::first_sync::start_first_sync;
 use factory_postgres::PgPool;
 use factory_postgres::postgres_repositories::PostgresRepositories;
 use factory_sample::SampleScenario;
@@ -48,25 +46,19 @@ async fn run() -> Result<(), StartUpError> {
     let floor_configurations: PostgresRepositories = PostgresRepositories::new(database.clone());
     let copy_of_gitlab_repositories: CopyOfGitlabRepositories =
         PostgresRepositories::of_copy_of_gitlab(database);
-    // No sync run is left `running` by a process that stopped.
-    fail_interrupted_sync_runs(copy_of_gitlab_repositories.sync_runs.as_ref())
-        .await
-        .map_err(StartUpError::InterruptedSyncRuns)?;
     let factory_yaml_file: FactoryYamlFile = FactoryYamlFile {
         path: environment.floor_configuration_path.clone(),
     };
+    let ports_of_start_up: PortsOfStartUp<'_> = PortsOfStartUp {
+        sync_runs: copy_of_gitlab_repositories.sync_runs.as_ref(),
+        first_configuration_file: &factory_yaml_file,
+        floor_configurations: &floor_configurations,
+        sample_work_items: &SampleScenario,
+        synced_work_items: copy_of_gitlab_repositories.synced_work_items.as_ref(),
+        clock: &SystemClock,
+    };
     let checked_configuration: CheckedConfiguration =
-        stored_or_imported_configuration(&factory_yaml_file, &floor_configurations).await?;
-    if environment.fills_with_sample_work_items {
-        let ports_of_sample_work_items: PortsOfSampleWorkItems<'_> = PortsOfSampleWorkItems {
-            sample_work_items: &SampleScenario,
-            synced_work_items: copy_of_gitlab_repositories.synced_work_items.as_ref(),
-            clock: &SystemClock,
-        };
-        show_sample_work_items(ports_of_sample_work_items, &checked_configuration)
-            .await
-            .map_err(StartUpError::SampleWorkItems)?;
-    }
+        start_up(ports_of_start_up, environment.fills_with_sample_work_items).await?;
     let app_state: AppState = AppState {
         configuration_in_force: ConfigurationInForce::new(checked_configuration),
         floor_configurations: Arc::new(floor_configurations),

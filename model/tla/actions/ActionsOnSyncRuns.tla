@@ -19,7 +19,7 @@ StartSyncRun ==
 
 \* The running sync run becomes succeeded, with what it counted, or failed, with the reason. A sync run is running and has saved everything, or could not go on.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run
-\* @code backend/crates/application/src/perform_sync_run.rs::perform_sync_run
+\* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed
 EndSyncRun ==

@@ -13,7 +13,6 @@ use axum::body::{Body, Bytes};
 use axum::http::{Request, Response, StatusCode};
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
-use factory_application::perform_sync_run::{SyncSource, sync_now};
 use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
@@ -21,6 +20,7 @@ use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
 use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_work_items::{
     PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
+use factory_application::use_cases::processes::perform_sync_run::{SyncSource, sync_now};
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;

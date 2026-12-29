@@ -1,7 +1,7 @@
-use factory_application::configuration_in_force::CheckedConfiguration;
-use factory_application::ports::machine::first_configuration_file::FirstConfigurationFile;
-use factory_application::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
-use factory_application::use_cases::commands::floor_configuration::import_first_configuration::{
+use crate::configuration_in_force::CheckedConfiguration;
+use crate::ports::machine::first_configuration_file::FirstConfigurationFile;
+use crate::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
+use crate::use_cases::commands::floor_configuration::import_first_configuration::{
     FirstConfigurationImport, ImportFirstConfigurationError, import_first_configuration,
 };
 
