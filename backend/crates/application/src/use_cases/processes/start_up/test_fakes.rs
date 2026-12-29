@@ -21,7 +21,9 @@ use crate::ports::repositories::floor_configuration_repository::{
 };
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
+use crate::ports::repositories::synced_work_item_repository::{
+    FillOfEmptyRepository, SyncedWorkItemRepository,
+};
 use crate::ports::sample_work_items::SampleWorkItems;
 use crate::use_cases::processes::start_up::PortsOfStartUp;
 
@@ -41,8 +43,8 @@ pub enum StartUpCall {
     LoadNewestConfiguration,
     ReadConfigurationFile,
     SaveConfiguration,
-    LookForSyncedWorkItems,
     MakeUpSampleWorkItems,
+    FillWithSampleWorkItems,
 }
 
 /// A database without work items, a `factory.yaml` that passes the checks, and what a start asked of them.
@@ -179,10 +181,13 @@ impl FirstConfigurationFile for FakeProgramStart {
 }
 
 impl SyncedWorkItemRepository for FakeProgramStart {
-    fn is_empty(&self) -> BoxFuture<'_, Result<bool, RepositoryError>> {
+    fn fill_when_none_is_stored<'a>(
+        &'a self,
+        _synced_work_items: &'a [SyncedWorkItem],
+    ) -> BoxFuture<'a, Result<FillOfEmptyRepository, RepositoryError>> {
         async {
-            self.note(StartUpCall::LookForSyncedWorkItems);
-            Ok(true)
+            self.note(StartUpCall::FillWithSampleWorkItems);
+            Ok(FillOfEmptyRepository::Filled)
         }
         .boxed()
     }
@@ -191,7 +196,7 @@ impl SyncedWorkItemRepository for FakeProgramStart {
         &'a self,
         _synced_work_item: &'a SyncedWorkItem,
     ) -> BoxFuture<'a, Result<(), RepositoryError>> {
-        unimplemented!("no sample work item is made up by this fake")
+        unimplemented!("a start-up saves its work items as one")
     }
 
     fn synced_floor(&self) -> BoxFuture<'_, Result<SyncedFloor, RepositoryError>> {

@@ -11,29 +11,45 @@ use crate::stored_word::StoredWord;
 
 const SYNC_RUN_COLUMNS: &str = "id, started_at, finished_at, state, error_message, work_item_count, label_change_count, merge_request_count";
 
-/// Records a run as running, unless one is already running (then that one is returned).
+/// A run that ends just when it refuses another is the only reason to try again.
+const MAX_START_ATTEMPT_COUNT: usize = 2;
+
+/// Records a run as running, unless one is already running (then that one is returned). When the running one ends before
+/// it is read, a run can start again, as for a caller that arrives a moment later: it is tried once more.
 pub async fn start(database: &PgPool) -> Result<SyncRunStart, StoreError> {
-    let inserted_sync_run: Result<SyncRun, sqlx::Error> = sqlx::query(&format!(
-        "INSERT INTO sync_run DEFAULT VALUES RETURNING {SYNC_RUN_COLUMNS}"
+    for _ in 0..MAX_START_ATTEMPT_COUNT {
+        if let Some(new_sync_run) = insert_unless_one_is_running(database).await? {
+            return Ok(SyncRunStart::Started(new_sync_run));
+        }
+        if let Some(running_sync_run) = running(database).await? {
+            return Ok(SyncRunStart::AlreadyRunning(running_sync_run));
+        }
+    }
+    Err(StoreError::while_doing(format!(
+        "recording a new sync run: {MAX_START_ATTEMPT_COUNT} times a running one refused it and had ended when it was read"
+    ))(sqlx::Error::RowNotFound))
+}
+
+/// `None` when the index `sync_run_one_running` refuses the new run because one is running.
+async fn insert_unless_one_is_running(database: &PgPool) -> Result<Option<SyncRun>, StoreError> {
+    sqlx::query(&format!(
+        "INSERT INTO sync_run DEFAULT VALUES ON CONFLICT DO NOTHING RETURNING {SYNC_RUN_COLUMNS}"
     ))
     .try_map(from_row)
-    .fetch_one(database)
-    .await;
-    match inserted_sync_run {
-        Ok(sync_run) => Ok(SyncRunStart::Started(sync_run)),
-        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-            let running_sync_run: SyncRun = sqlx::query(&format!(
-                "SELECT {SYNC_RUN_COLUMNS} FROM sync_run WHERE state = $1"
-            ))
-            .bind(SyncState::Running.stored_word())
-            .try_map(from_row)
-            .fetch_one(database)
-            .await
-            .map_err(StoreError::while_doing("reading the running sync run"))?;
-            Ok(SyncRunStart::AlreadyRunning(running_sync_run))
-        }
-        Err(error) => Err(StoreError::while_doing("recording a new sync run")(error)),
-    }
+    .fetch_optional(database)
+    .await
+    .map_err(StoreError::while_doing("recording a new sync run"))
+}
+
+async fn running(database: &PgPool) -> Result<Option<SyncRun>, StoreError> {
+    sqlx::query(&format!(
+        "SELECT {SYNC_RUN_COLUMNS} FROM sync_run WHERE state = $1"
+    ))
+    .bind(SyncState::Running.stored_word())
+    .try_map(from_row)
+    .fetch_optional(database)
+    .await
+    .map_err(StoreError::while_doing("reading the running sync run"))
 }
 
 pub async fn finish_succeeded(

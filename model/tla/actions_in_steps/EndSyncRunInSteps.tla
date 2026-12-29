@@ -21,6 +21,7 @@ InitInSteps ==
 
 \* The sync run this caller performs is still running.
 \* @guard
+\* @covered_by OnlyOneCopyRuns In the program that performs it, a sync run is ended once, by the task that performs it. Only another program that starts can mark it as failed before.
 SyncRunIsStillRunning(caller) == \E syncRun \in RunningSyncRuns : syncRun.id = syncRunIdOf[caller]
 
 \* Step 1: a caller sees a sync run running, which no other caller performs, and performs it.

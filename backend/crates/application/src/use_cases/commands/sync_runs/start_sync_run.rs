@@ -6,7 +6,7 @@ use crate::configuration_in_force::{ConfigurationInForce, FaultyConfiguration};
 use crate::ports::gitlab::gitlab_reader::GitlabReader;
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::use_cases::processes::perform_sync_run::SyncSource;
+use crate::sync_source::SyncSource;
 
 /// Whether a run started, and what it copies from when it did.
 pub struct AskedSyncRun {

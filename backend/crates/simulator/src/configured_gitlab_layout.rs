@@ -30,8 +30,8 @@ pub enum ConfiguredLayoutError {
 }
 
 /// The simulated GitLab laid out as the newest configuration in the database of the back end says, so that both work on
-/// the same one. The file is read without a database, or when the database holds no configuration yet: the back end then
-/// imports that file. It is read too when the stored configuration cannot be simulated: that one is changed through the
+/// the same one. The file is read without a database, or when the database holds no configuration yet, or not even
+/// the tables, which the back end makes: the back end then imports that file. It is read too when the stored configuration cannot be simulated: that one is changed through the
 /// running back end, which must therefore still find a simulator to start with.
 pub async fn configured_gitlab_layout(
     database: Option<&PgPool>,
@@ -45,10 +45,13 @@ pub async fn configured_gitlab_layout(
     gitlab_layout_of_file(floor_configuration_path)
 }
 
-/// `None` when no configuration is stored, or when the newest cannot be simulated; the log then says why.
+/// `None` when no configuration is stored or can be yet, or when the newest cannot be simulated; the log then says why.
 async fn gitlab_layout_of_stored_configuration(
     database: &PgPool,
 ) -> Result<Option<GitlabLayout>, StoreError> {
+    if !floor_configuration::table_exists(database).await? {
+        return Ok(None);
+    }
     let Some(saved_floor_configuration): Option<SavedFloorConfiguration> =
         floor_configuration::newest(database).await?
     else {

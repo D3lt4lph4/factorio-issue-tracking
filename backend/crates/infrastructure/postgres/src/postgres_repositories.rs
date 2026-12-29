@@ -11,7 +11,9 @@ use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::ports::repositories::sync_run_repository::{
     SyncRunRepository, SyncRunStart,
 };
-use factory_application::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
+use factory_application::ports::repositories::synced_work_item_repository::{
+    FillOfEmptyRepository, SyncedWorkItemRepository,
+};
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
@@ -26,7 +28,6 @@ use sqlx::PgPool;
 
 use crate::{
     feature, floor_configuration, gitlab_scope_part, sync_run, synced_floor, synced_work_item,
-    work_item,
 };
 
 /// The repositories of the application, kept in one Postgres database. Each method is on its own: none shares a
@@ -72,8 +73,13 @@ impl FloorConfigurationRepository for PostgresRepositories {
 }
 
 impl SyncedWorkItemRepository for PostgresRepositories {
-    fn is_empty(&self) -> BoxFuture<'_, Result<bool, RepositoryError>> {
-        async { Ok(work_item::count(&self.database).await? == 0) }.boxed()
+    fn fill_when_none_is_stored<'a>(
+        &'a self,
+        synced_work_items: &'a [SyncedWorkItem],
+    ) -> BoxFuture<'a, Result<FillOfEmptyRepository, RepositoryError>> {
+        synced_work_item::fill_when_none_is_stored(&self.database, synced_work_items)
+            .map_err(RepositoryError::from)
+            .boxed()
     }
 
     fn save<'a>(

@@ -22,6 +22,7 @@ InitInSteps ==
 
 \* The sync run this caller performs is still running. It is not enough that some sync run is: it can be that of another program, whose newer readings would be overwritten.
 \* @guard
+\* @covered_by OnlyOneCopyRuns In the program that performs it, the task that saves is the one that ends the sync run, after its last save. Only another program that starts can mark it as failed before.
 SyncRunIsStillRunning(caller) == \E syncRun \in RunningSyncRuns : syncRun.id = syncRunIdOf[caller]
 
 \* Step 1: a caller sees a sync run running, which no other caller performs, and performs it.

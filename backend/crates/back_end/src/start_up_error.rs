@@ -1,3 +1,4 @@
+use factory_application::ports::program_lock::program_lock_error::ProgramLockError;
 use factory_application::use_cases::processes::start_up::start_up_process_error::StartUpProcessError;
 use factory_gitlab::GitlabError;
 use factory_postgres::StoreError;
@@ -11,6 +12,8 @@ pub enum StartUpError {
     Environment(#[from] EnvironmentError),
     #[error("{0}")]
     Database(#[from] StoreError),
+    #[error("{0}")]
+    ProgramLock(#[from] ProgramLockError),
     #[error("{0}")]
     StartUpProcess(#[from] StartUpProcessError),
     #[error("cannot set up the GitLab client: {0}")]

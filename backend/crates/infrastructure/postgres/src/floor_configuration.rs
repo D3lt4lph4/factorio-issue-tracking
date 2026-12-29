@@ -22,6 +22,16 @@ pub async fn save(
     .map_err(StoreError::while_doing("saving a floor configuration"))
 }
 
+/// Whether the back end, whose migrations make the table, ever started on this database.
+pub async fn table_exists(database: &PgPool) -> Result<bool, StoreError> {
+    sqlx::query_scalar("SELECT to_regclass('floor_configuration') IS NOT NULL")
+        .fetch_one(database)
+        .await
+        .map_err(StoreError::while_doing(
+            "looking for the table of the floor configurations",
+        ))
+}
+
 /// The configuration saved last; `None` when none was ever saved.
 pub async fn newest(database: &PgPool) -> Result<Option<SavedFloorConfiguration>, StoreError> {
     sqlx::query(&format!(

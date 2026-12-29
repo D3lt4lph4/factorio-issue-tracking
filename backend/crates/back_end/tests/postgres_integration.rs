@@ -15,12 +15,16 @@ use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
+use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
 use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_work_items::{
     PortsOfSampleWorkItems, fill_with_sample_work_items,
 };
-use factory_application::use_cases::processes::perform_sync_run::{SyncSource, sync_now};
+use factory_application::use_cases::commands::sync_runs::start_sync_run::{
+    AskedSyncRun, start_sync_run,
+};
+use factory_application::use_cases::processes::perform_sync_run::perform_sync_run;
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
@@ -36,7 +40,6 @@ use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::IssuesToRead;
-use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
@@ -56,6 +59,8 @@ use factory_sample::SampleScenario;
 use futures::future::{BoxFuture, FutureExt};
 use http_body_util::BodyExt;
 use serde_json::Value;
+use tokio::sync::Barrier;
+use tokio::task::JoinHandle;
 use tower::ServiceExt;
 
 use crate::test_database::TestDatabase;
@@ -306,6 +311,68 @@ async fn only_one_sync_run_runs_at_a_time() {
     test_database.drop_schema().await;
 }
 
+/// Asks for a sync run from a task of its own, once the other task is ready too.
+fn start_with_another(pool: &PgPool, both_are_ready: &Arc<Barrier>) -> JoinHandle<SyncRunStart> {
+    let pool: PgPool = pool.clone();
+    let both_are_ready: Arc<Barrier> = both_are_ready.clone();
+    tokio::spawn(async move {
+        both_are_ready.wait().await;
+        sync_run::start(&pool).await.unwrap()
+    })
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn of_two_starts_at_the_same_moment_one_starts_and_the_other_sees_it_running() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let both_are_ready: Arc<Barrier> = Arc::new(Barrier::new(2));
+    let one_task: JoinHandle<SyncRunStart> =
+        start_with_another(&test_database.pool, &both_are_ready);
+    let other_task: JoinHandle<SyncRunStart> =
+        start_with_another(&test_database.pool, &both_are_ready);
+    match (one_task.await.unwrap(), other_task.await.unwrap()) {
+        (SyncRunStart::Started(started), SyncRunStart::AlreadyRunning(seen_running))
+        | (SyncRunStart::AlreadyRunning(seen_running), SyncRunStart::Started(started)) => {
+            assert_eq!(seen_running, started);
+        }
+        both_starts => panic!("one starts and the other sees it running, not {both_starts:?}"),
+    }
+    test_database.drop_schema().await;
+}
+
+/// Makes this run end right after the database refused another because of it, before anyone can read it as running.
+async fn end_when_it_refuses_another(pool: &PgPool, sync_run_id: i64) {
+    for statement in [
+        format!(
+            "CREATE FUNCTION end_refusing_sync_run() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+                 UPDATE sync_run SET state = 'succeeded', finished_at = now() WHERE id = {sync_run_id};
+                 RETURN NULL;
+             END $$"
+        ),
+        // Of the statement, not of a row: it runs too when the insert is refused.
+        "CREATE TRIGGER end_refusing_sync_run AFTER INSERT ON sync_run
+             FOR EACH STATEMENT EXECUTE FUNCTION end_refusing_sync_run()"
+            .to_string(),
+    ] {
+        sqlx::query(&statement).execute(pool).await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_start_refused_by_a_run_that_ends_at_that_moment_starts_a_run() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
+        return;
+    };
+    let pool: &PgPool = &test_database.pool;
+    let ending_sync_run: SyncRun = started_sync_run(pool).await;
+    end_when_it_refuses_another(pool, ending_sync_run.id).await;
+    let new_sync_run: SyncRun = started_sync_run(pool).await;
+    assert_ne!(new_sync_run.id, ending_sync_run.id);
+    assert_eq!(new_sync_run.state, SyncState::Running);
+    test_database.drop_schema().await;
+}
+
 #[tokio::test]
 async fn a_sync_run_that_succeeds_is_finished_with_its_counts() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
@@ -442,7 +509,7 @@ fn example_group() -> GitlabScopePart {
 
 const TWO_ISSUE_IDS: [i64; 2] = [1, 2];
 
-/// A GitLab with two fixed issues, to run the real `sync_now` against Postgres.
+/// A GitLab with two fixed issues, to perform a real sync run against Postgres.
 struct TwoIssues;
 
 impl GitlabReader for TwoIssues {
@@ -483,19 +550,39 @@ async fn sync_two_issues(pool: &PgPool) -> SyncRun {
         groups: vec!["example-group".to_string()],
         projects: vec![],
     };
-    let sync_source: SyncSource = SyncSource {
-        gitlab_reader: Arc::new(TwoIssues),
-        floor_plan: Arc::new(FloorPlan {
-            gitlab: example_group_scope,
-            ..validate_floor_configuration(&repository_configuration()).unwrap()
-        }),
+    let floor_configuration: FloorConfiguration = FloorConfiguration {
+        gitlab: example_group_scope,
+        ..repository_configuration()
     };
-    sync_now(
-        &sync_source,
-        &PostgresRepositories::of_copy_of_gitlab(pool.clone()),
+    let copy_of_gitlab_repositories: CopyOfGitlabRepositories =
+        PostgresRepositories::of_copy_of_gitlab(pool.clone());
+    let AskedSyncRun {
+        sync_run_start,
+        sync_source,
+    }: AskedSyncRun = start_sync_run(
+        Some(Arc::new(TwoIssues)),
+        &in_force(&floor_configuration),
+        copy_of_gitlab_repositories.sync_runs.as_ref(),
     )
     .await
-    .unwrap()
+    .unwrap();
+    let SyncRunStart::Started(sync_run): SyncRunStart = sync_run_start else {
+        panic!("a new run starts once none runs");
+    };
+    perform_sync_run(&sync_source, &copy_of_gitlab_repositories, &sync_run)
+        .await
+        .unwrap()
+}
+
+/// This configuration in force, as if it had just been saved.
+fn in_force(floor_configuration: &FloorConfiguration) -> ConfigurationInForce {
+    let document: String = document_of(floor_configuration);
+    ConfigurationInForce::new(CheckedConfiguration::of(SavedFloorConfiguration {
+        id: ANY_SAVED_ID,
+        saved_at: Utc::now(),
+        floor_configuration: floor_configuration_in_document(&document),
+        document,
+    }))
 }
 
 #[tokio::test]
@@ -565,16 +652,8 @@ async fn get_json_of(
     floor_configuration: &FloorConfiguration,
     route_path: &str,
 ) -> Value {
-    let document: String = document_of(floor_configuration);
-    let checked_configuration: CheckedConfiguration =
-        CheckedConfiguration::of(SavedFloorConfiguration {
-            id: ANY_SAVED_ID,
-            saved_at: Utc::now(),
-            floor_configuration: floor_configuration_in_document(&document),
-            document,
-        });
     let app: Router = router(AppState {
-        configuration_in_force: ConfigurationInForce::new(checked_configuration),
+        configuration_in_force: in_force(floor_configuration),
         floor_configurations: Arc::new(PostgresRepositories::new(test_database.pool.clone())),
         copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(
             test_database.pool.clone(),

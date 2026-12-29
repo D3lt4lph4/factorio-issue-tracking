@@ -34,7 +34,12 @@ vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, s
 \* @assumption
 
 \* Only one copy of this program runs on a database at a time: a second one never works beside the first.
-\* @assumption
+\* @assumption OnlyOneCopyRuns
+\* @code backend/crates/application/src/ports/program_lock.rs::ProgramLock
+\* @code backend/crates/infrastructure/postgres/src/program_lock.rs::take
+\* @code backend/crates/back_end/src/main.rs::run
+\* @test backend/crates/infrastructure/postgres/tests/program_lock.rs::of_two_copies_that_start_at_the_same_moment_only_one_runs
+\* @test backend/crates/back_end/tests/second_copy_of_the_program.rs::a_second_copy_stops_and_says_that_one_is_running
 
 \* GitLab serves a change of a work item at most ten minutes late, and serves all of its label changes.
 \* @assumption

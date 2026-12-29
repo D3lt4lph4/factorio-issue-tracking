@@ -144,8 +144,8 @@ mod tests {
             [
                 StartUpCall::FailInterruptedSyncRuns,
                 StartUpCall::LoadNewestConfiguration,
-                StartUpCall::LookForSyncedWorkItems,
-                StartUpCall::MakeUpSampleWorkItems
+                StartUpCall::MakeUpSampleWorkItems,
+                StartUpCall::FillWithSampleWorkItems
             ]
         );
     }

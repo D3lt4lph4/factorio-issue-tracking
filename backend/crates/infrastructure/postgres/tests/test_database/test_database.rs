@@ -10,16 +10,25 @@ use sqlx::postgres::{PgPoolOptions, PgQueryResult};
 
 static NEXT_SCHEMA: AtomicU32 = AtomicU32::new(0);
 
-/// A pool on a fresh schema with the migrations applied.
+/// A pool on a fresh schema.
 pub struct TestDatabase {
     pub pool: PgPool,
+    pub schema: String,
     admin_pool: PgPool,
-    schema: String,
 }
 
 impl TestDatabase {
-    /// `None` when `TEST_DATABASE_URL` is unset.
+    /// With the migrations applied; `None` when `TEST_DATABASE_URL` is unset.
     pub async fn create() -> Option<Self> {
+        let test_database: Self = Self::create_without_tables().await?;
+        factory_postgres::run_migrations(&test_database.pool)
+            .await
+            .unwrap();
+        Some(test_database)
+    }
+
+    /// As the back end finds it at its first start; `None` when `TEST_DATABASE_URL` is unset.
+    pub async fn create_without_tables() -> Option<Self> {
         let database_url: String = std::env::var("TEST_DATABASE_URL")
             .ok()
             .filter(|database_url: &String| !database_url.is_empty())?;
@@ -52,11 +61,10 @@ impl TestDatabase {
             .connect(&database_url)
             .await
             .unwrap();
-        factory_postgres::run_migrations(&pool).await.unwrap();
         Some(Self {
             pool,
-            admin_pool,
             schema,
+            admin_pool,
         })
     }
 

@@ -7,4 +7,5 @@
 
 pub mod configuration_in_force;
 pub mod ports;
+pub mod sync_source;
 pub mod use_cases;

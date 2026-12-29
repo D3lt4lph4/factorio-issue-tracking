@@ -44,6 +44,7 @@ NoteReadingOfGitlab ==
 
 \* At its start, when asked to, the program saves made-up work items to show the floor without GitLab. No work item is stored, and the configuration in force has no fault.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/fill_with_sample_work_items.rs::fill_with_sample_work_items
+\* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::fill_when_none_is_stored
 FillWithSampleWorkItems ==
     /\ syncedWorkItems = {}
     /\ FloorConfigurationIsSound

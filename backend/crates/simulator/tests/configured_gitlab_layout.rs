@@ -98,6 +98,20 @@ async fn the_file_is_simulated_while_the_database_holds_no_configuration() {
 }
 
 #[tokio::test]
+async fn the_file_is_simulated_while_the_database_has_no_table() {
+    let Some(test_database): Option<TestDatabase> = TestDatabase::create_without_tables().await
+    else {
+        return;
+    };
+    let gitlab_layout: GitlabLayout =
+        configured_gitlab_layout(Some(&test_database.pool), &repository_file())
+            .await
+            .unwrap();
+    assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
 async fn the_simulator_stores_no_configuration() {
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;

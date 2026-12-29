@@ -3,8 +3,6 @@ pub mod sync_error;
 #[cfg(test)]
 mod test_fakes;
 
-use std::sync::Arc;
-
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
@@ -13,7 +11,6 @@ use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedW
 use factory_domain::computed::copying_from_gitlab::what_to_read_from_gitlab::{
     IssuesToRead, what_to_read_from_gitlab,
 };
-use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use futures::{StreamExt, TryStreamExt};
 
@@ -21,7 +18,7 @@ use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
-use crate::ports::repositories::sync_run_repository::SyncRunStart;
+use crate::sync_source::SyncSource;
 use crate::use_cases::commands::copy_of_gitlab::note_reading_of_gitlab::note_reading_of_gitlab;
 use crate::use_cases::commands::copy_of_gitlab::save_open_features::save_open_features;
 use crate::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
@@ -31,26 +28,6 @@ use crate::use_cases::processes::perform_sync_run::sync_error::SyncError;
 
 /// How many issues have their label events and merge requests fetched at once.
 const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
-
-/// What a sync run copies from: GitLab, as the configuration in force at its start says, to its end.
-#[derive(Clone)]
-pub struct SyncSource {
-    pub gitlab_reader: Arc<dyn GitlabReader>,
-    pub floor_plan: Arc<FloorPlan>,
-}
-
-/// Starts a run and performs it. When a run is already running, that one is returned and nothing starts.
-pub async fn sync_now(
-    sync_source: &SyncSource,
-    copy_of_gitlab_repositories: &CopyOfGitlabRepositories,
-) -> Result<SyncRun, RepositoryError> {
-    match copy_of_gitlab_repositories.sync_runs.start().await? {
-        SyncRunStart::Started(sync_run) => {
-            perform_sync_run(sync_source, copy_of_gitlab_repositories, &sync_run).await
-        }
-        SyncRunStart::AlreadyRunning(sync_run) => Ok(sync_run),
-    }
-}
 
 /// Performs the run `sync_run` (already recorded as running): reads what changed and which features are open, saves it,
 /// and records the run as succeeded with counts or failed with the error message.
@@ -173,14 +150,14 @@ mod tests {
 
     use chrono::{DateTime, Utc};
 
-    use crate::ports::repositories::sync_run_repository::SyncRunRepository;
+    use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
     use crate::use_cases::processes::perform_sync_run::test_fakes::{
         FakeGitlab, FakeStore, issue, open_feature, sync_of_example_group, sync_of_groups,
     };
 
     use super::*;
     use factory_domain::aggregates::feature::FeatureAtSource;
-    use std::sync::MutexGuard;
+    use std::sync::{Arc, MutexGuard};
 
     /// The places of the runs of a test among those of its store.
     const FIRST_RUN_INDEX: usize = 0;

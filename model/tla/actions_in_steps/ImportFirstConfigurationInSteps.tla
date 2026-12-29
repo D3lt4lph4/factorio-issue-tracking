@@ -19,6 +19,7 @@ InitInSteps ==
 
 \* No configuration was ever saved.
 \* @guard
+\* @covered_by OnlyOneCopyRuns A program looks and saves once, at its start, before it serves the owner. Only another program can save a configuration between the two.
 NoConfigurationWasSaved == floorConfiguration = None
 
 \* Step 1: a caller looks, and sees that no configuration was ever saved.

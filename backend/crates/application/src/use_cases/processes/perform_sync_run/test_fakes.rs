@@ -23,15 +23,20 @@ use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
 use futures::future::{BoxFuture, FutureExt};
 
+use crate::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use crate::ports::gitlab::gitlab_read_error::GitlabReadError;
 use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use crate::ports::repositories::feature_repository::FeatureRepository;
+use crate::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
-use crate::use_cases::processes::perform_sync_run::{SyncSource, sync_now};
+use crate::ports::repositories::synced_work_item_repository::{
+    FillOfEmptyRepository, SyncedWorkItemRepository,
+};
+use crate::use_cases::commands::sync_runs::start_sync_run::{AskedSyncRun, start_sync_run};
+use crate::use_cases::processes::perform_sync_run::perform_sync_run;
 
 pub fn issue(id: i64) -> Issue {
     let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
@@ -75,25 +80,51 @@ pub async fn sync_of_example_group(
     sync_of_groups(fake_gitlab, fake_store, &["example-group"]).await
 }
 
-/// Runs a sync whose configuration names these groups.
+/// Asks for a sync whose configuration names these groups, and performs it when it starts; returns the run already
+/// running when there is one.
 pub async fn sync_of_groups(
     fake_gitlab: &Arc<FakeGitlab>,
     fake_store: &Arc<FakeStore>,
     group_paths: &[&str],
 ) -> SyncRun {
-    let sync_source: SyncSource = SyncSource {
-        gitlab_reader: fake_gitlab.clone(),
-        floor_plan: Arc::new(configuration_reading_groups(group_paths)),
-    };
     let copy_of_gitlab_repositories: CopyOfGitlabRepositories = CopyOfGitlabRepositories {
         synced_work_items: fake_store.clone(),
         features: fake_store.clone(),
         last_readings_of_gitlab: fake_store.clone(),
         sync_runs: fake_store.clone(),
     };
-    sync_now(&sync_source, &copy_of_gitlab_repositories)
-        .await
-        .unwrap()
+    let gitlab_reader: Arc<dyn GitlabReader> = fake_gitlab.clone();
+    let AskedSyncRun {
+        sync_run_start,
+        sync_source,
+    }: AskedSyncRun = start_sync_run(
+        Some(gitlab_reader),
+        &in_force(configuration_reading_groups(group_paths)),
+        fake_store.as_ref(),
+    )
+    .await
+    .unwrap();
+    match sync_run_start {
+        SyncRunStart::Started(sync_run) => {
+            perform_sync_run(&sync_source, &copy_of_gitlab_repositories, &sync_run)
+                .await
+                .unwrap()
+        }
+        SyncRunStart::AlreadyRunning(sync_run) => sync_run,
+    }
+}
+
+/// In force without having been written: a sync run reads only what the checks made of the document.
+fn in_force(floor_plan: FloorPlan) -> ConfigurationInForce {
+    ConfigurationInForce::new(CheckedConfiguration {
+        saved_floor_configuration: SavedFloorConfiguration {
+            id: 1,
+            saved_at: Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap(),
+            document: String::new(),
+            floor_configuration: Err(vec![]),
+        },
+        floor_plan: Ok(Arc::new(floor_plan)),
+    })
 }
 
 /// A configuration that says nothing more than what is read from GitLab.
@@ -321,7 +352,10 @@ impl LastReadingOfGitlabRepository for FakeStore {
 }
 
 impl SyncedWorkItemRepository for FakeStore {
-    fn is_empty(&self) -> BoxFuture<'_, Result<bool, RepositoryError>> {
+    fn fill_when_none_is_stored<'a>(
+        &'a self,
+        _synced_work_items: &'a [SyncedWorkItem],
+    ) -> BoxFuture<'a, Result<FillOfEmptyRepository, RepositoryError>> {
         unimplemented!("a sync run never asks for it")
     }
 

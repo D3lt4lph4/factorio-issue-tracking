@@ -1,4 +1,4 @@
-//! The binary entry: reads the environment, connects and migrates the database, runs the start-up process, asks for the first sync, then serves the API.
+//! The binary entry: reads the environment, connects to the database, takes the lock on one copy of the program, applies the migrations, runs the start-up process, asks for the first sync, then serves the API.
 
 mod environment;
 mod server_log;
@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::gitlab::gitlab_reader::GitlabReader;
+use factory_application::ports::program_lock::{HeldProgramLock, ProgramLock};
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use factory_application::use_cases::processes::start_up::{PortsOfStartUp, start_up};
 use factory_gitlab::GitlabClient;
@@ -19,6 +20,7 @@ use factory_interface::http::router::router;
 use factory_interface::jobs::first_sync::start_first_sync;
 use factory_postgres::PgPool;
 use factory_postgres::postgres_repositories::PostgresRepositories;
+use factory_postgres::program_lock::PostgresProgramLock;
 use factory_sample::SampleScenario;
 use tokio::net::TcpListener;
 
@@ -40,9 +42,20 @@ async fn main() -> ExitCode {
     }
 }
 
+/// Runs alone on its database: refused when another copy runs there, and stopped when the lock that says so is lost.
 async fn run() -> Result<(), StartUpError> {
     let environment: Environment = Environment::from_env()?;
-    let database: PgPool = prepared_database(&environment.database_url).await?;
+    let database: PgPool = factory_postgres::connect(&environment.database_url).await?;
+    let held_program_lock: Box<dyn HeldProgramLock> =
+        PostgresProgramLock::new(database.clone()).take().await?;
+    tokio::select! {
+        run_outcome = start_and_serve(environment, database) => run_outcome,
+        program_lock_error = held_program_lock.lost() => Err(StartUpError::from(program_lock_error)),
+    }
+}
+
+async fn start_and_serve(environment: Environment, database: PgPool) -> Result<(), StartUpError> {
+    factory_postgres::run_migrations(&database).await?;
     let floor_configurations: PostgresRepositories = PostgresRepositories::new(database.clone());
     let copy_of_gitlab_repositories: CopyOfGitlabRepositories =
         PostgresRepositories::of_copy_of_gitlab(database);
@@ -68,13 +81,6 @@ async fn run() -> Result<(), StartUpError> {
     };
     start_first_sync(&app_state).await;
     serve(app_state).await
-}
-
-/// The database with its schema up to date.
-async fn prepared_database(database_url: &str) -> Result<PgPool, StartUpError> {
-    let database: PgPool = factory_postgres::connect(database_url).await?;
-    factory_postgres::run_migrations(&database).await?;
-    Ok(database)
 }
 
 /// `None` when GITLAB_URL or GITLAB_TOKEN is not set.

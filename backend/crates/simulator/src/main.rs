@@ -44,18 +44,12 @@ async fn run() -> Result<(), String> {
     serve(simulator_state, simulator_settings.port).await
 }
 
-/// The database of the back end. The simulator may be the first to open it, so its tables may still have to be made.
-async fn prepared_database(database_url: &str) -> Result<PgPool, StoreError> {
-    let database: PgPool = factory_postgres::connect(database_url).await?;
-    factory_postgres::run_migrations(&database).await?;
-    Ok(database)
-}
-
-/// Reads the configuration and builds the starting world from it.
+/// Reads the configuration and builds the starting world from it. The database is that of the back end, which alone writes
+/// to it: the simulator only reads, and makes no table when it is the first to open it.
 async fn starting_state(simulator_settings: &SimulatorSettings) -> Result<SimulatorState, String> {
     let database: Option<PgPool> = match &simulator_settings.database_url {
         Some(database_url) => Some(
-            prepared_database(database_url)
+            factory_postgres::connect(database_url)
                 .await
                 .map_err(|error: StoreError| error.to_string())?,
         ),
