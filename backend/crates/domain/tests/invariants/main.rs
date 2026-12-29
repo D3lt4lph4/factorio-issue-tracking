@@ -19,7 +19,7 @@ mod one_place_per_label_in_a_line;
 mod ore_has_a_reason;
 mod ore_lies_in_existing_factory;
 mod priority_lists_main_labels_once;
-mod readable_floor_configuration;
+mod readable_floor_plan;
 mod restrictions_name_listed_clients;
 mod small_check_configurations;
 mod small_factory_configurations;

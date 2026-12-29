@@ -8,7 +8,7 @@ use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
-use factory_floor_configuration_document::json_document::written_in_document;
+use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
@@ -34,7 +34,7 @@ fn test_router() -> Router {
         id: 1,
         saved_at: Utc::now(),
         document: document.to_string(),
-        written_floor_configuration: written_in_document(document),
+        floor_configuration: floor_configuration_in_document(document),
     };
     let database: PgPool = sqlx::postgres::PgPoolOptions::new()
         .connect_lazy("postgres://nobody@localhost/none")

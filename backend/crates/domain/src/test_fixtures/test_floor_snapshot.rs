@@ -27,30 +27,23 @@ pub fn synced_floor_of(work_items: &[WorkItem]) -> SyncedFloor {
 }
 
 /// The floor on Friday 11 December, counting everything ever released.
-pub fn floor_snapshot_of(
-    floor_configuration: &FloorPlan,
-    synced_floor: &SyncedFloor,
-) -> FloorSnapshot {
-    floor_snapshot(
-        floor_configuration,
-        synced_floor,
-        &everything_until(december(11)),
-    )
+pub fn floor_snapshot_of(floor_plan: &FloorPlan, synced_floor: &SyncedFloor) -> FloorSnapshot {
+    floor_snapshot(floor_plan, synced_floor, &everything_until(december(11)))
 }
 
 pub fn positioned_floor<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     synced_floor: &'a SyncedFloor,
     snapshot_period: &'a SnapshotPeriod,
 ) -> PositionedFloor<'a> {
     let work_items_with_history: Vec<WorkItemWithHistory<'_>> =
-        work_items_with_history(floor_configuration, synced_floor);
+        work_items_with_history(floor_plan, synced_floor);
     let positioned_work_items: Vec<PositionedWorkItem<'_>> = positioned_work_items(
-        floor_configuration,
+        floor_plan,
         work_items_with_history,
         snapshot_period.released_since,
     );
-    PositionedFloor::new(floor_configuration, positioned_work_items, snapshot_period)
+    PositionedFloor::new(floor_plan, positioned_work_items, snapshot_period)
 }
 
 /// A work item as one part of the floor lists it.

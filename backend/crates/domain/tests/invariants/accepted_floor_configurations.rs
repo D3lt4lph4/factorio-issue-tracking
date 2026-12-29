@@ -1,4 +1,4 @@
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::checks_of_configuration::validated::Validated;
 use factory_domain::computed::floor_plan::FloorPlan;
@@ -9,19 +9,19 @@ use factory_domain::computed::floor_plan::FloorPlan;
 /// none is refused: the configurations would then hold nothing for the checks to keep out.
 pub fn check_on_accepted_floor_configurations(
     invariant: &str,
-    written_floor_configurations: impl Iterator<Item = WrittenFloorConfiguration>,
+    floor_configurations: impl Iterator<Item = FloorConfiguration>,
     check_invariant: impl Fn(&FloorPlan) -> usize,
 ) {
     let mut enumerated_configuration_count: usize = 0;
     let mut accepted_configuration_count: usize = 0;
     let mut checked_case_count: usize = 0;
-    for written_floor_configuration in written_floor_configurations {
+    for floor_configuration in floor_configurations {
         enumerated_configuration_count += 1;
-        let validated_floor_configuration: Validated<FloorPlan> =
-            validate_floor_configuration(&written_floor_configuration);
-        if let Ok(floor_configuration) = validated_floor_configuration {
+        let validated_floor_plan: Validated<FloorPlan> =
+            validate_floor_configuration(&floor_configuration);
+        if let Ok(floor_plan) = validated_floor_plan {
             accepted_configuration_count += 1;
-            checked_case_count += check_invariant(&floor_configuration);
+            checked_case_count += check_invariant(&floor_plan);
         }
     }
     let refused_configuration_count: usize =

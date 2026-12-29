@@ -40,7 +40,7 @@ fn the_checks_accept_and_refuse_the_configurations_that_the_model_does() {
                 ConfigurationVerdict::of_code(&validate_floor_configuration(
                     &answered_floor_configuration
                         .asked_floor_configuration
-                        .written(&client_keys),
+                        .floor_configuration(&client_keys),
                 ));
             if code_verdict != answered_floor_configuration.verdict {
                 disagreements.push(Disagreement {
@@ -62,8 +62,8 @@ fn the_main_label_chosen_is_the_one_the_model_chooses() {
     assert_answers_of_model(
         "which main label decides the line?",
         |work_item_answers: &WorkItemAnswers| &work_item_answers.chosen_main_labels,
-        |floor_configuration: &FloorPlan, work_item: &WorkItem| {
-            chosen_main_label(floor_configuration, work_item)
+        |floor_plan: &FloorPlan, work_item: &WorkItem| {
+            chosen_main_label(floor_plan, work_item)
                 .map(|main_label: &Label| main_label.to_string())
         },
     );
@@ -74,8 +74,8 @@ fn the_line_holding_a_work_item_is_the_one_the_model_gives() {
     assert_answers_of_model(
         "which line holds the work item?",
         |work_item_answers: &WorkItemAnswers| &work_item_answers.keys_of_holding_lines,
-        |floor_configuration: &FloorPlan, work_item: &WorkItem| {
-            line_holding_work_item(floor_configuration, work_item)
+        |floor_plan: &FloorPlan, work_item: &WorkItem| {
+            line_holding_work_item(floor_plan, work_item)
                 .map(|holding_line: HoldingLine| holding_line.line.key.clone())
         },
     );
@@ -103,13 +103,13 @@ fn assert_answers_of_model(
             else {
                 continue;
             };
-            let floor_configuration: FloorPlan =
-                accepted_floor_configuration(answered_floor_configuration, &client_keys);
+            let floor_plan: FloorPlan =
+                accepted_floor_plan(answered_floor_configuration, &client_keys);
             let model_answers: &Vec<WorkItemAnswer> = answers_of_model(work_item_answers);
             for (work_item_index, work_item) in work_items.iter().enumerate() {
                 case_count += 1;
                 let model_answer: &WorkItemAnswer = &model_answers[work_item_index];
-                let code_answer: WorkItemAnswer = answer_of_code(&floor_configuration, work_item);
+                let code_answer: WorkItemAnswer = answer_of_code(&floor_plan, work_item);
                 if &code_answer != model_answer {
                     disagreements.push(Disagreement {
                         question,
@@ -129,20 +129,20 @@ fn assert_answers_of_model(
 }
 
 /// The configuration as the code keeps it, once the model has accepted it.
-fn accepted_floor_configuration(
+fn accepted_floor_plan(
     answered_floor_configuration: &AnsweredFloorConfiguration,
     client_keys: &[&str],
 ) -> FloorPlan {
-    let validated_floor_configuration: Validated<FloorPlan> = validate_floor_configuration(
+    let validated_floor_plan: Validated<FloorPlan> = validate_floor_configuration(
         &answered_floor_configuration
             .asked_floor_configuration
-            .written(client_keys),
+            .floor_configuration(client_keys),
     );
-    let Ok(floor_configuration): Validated<FloorPlan> = validated_floor_configuration else {
+    let Ok(floor_plan): Validated<FloorPlan> = validated_floor_plan else {
         panic!(
             "the code refuses a configuration that the model accepts, so no work item can be asked about\n{}",
             answered_floor_configuration.asked_floor_configuration
         );
     };
-    floor_configuration
+    floor_plan
 }

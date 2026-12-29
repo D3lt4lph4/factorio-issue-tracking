@@ -35,32 +35,32 @@ impl PositionedWorkItem<'_> {
 /// One per work item, in the same order. Only the work items closed at or after `released_since` are released; all of
 /// them when it is `None`.
 pub fn positioned_work_items<'a>(
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     work_items_with_history: Vec<WorkItemWithHistory<'a>>,
     released_since: Option<DateTime<Utc>>,
 ) -> Vec<PositionedWorkItem<'a>> {
     work_items_with_history
         .into_iter()
         .map(|work_item_with_history: WorkItemWithHistory<'_>| {
-            positioned_work_item(floor_configuration, work_item_with_history, released_since)
+            positioned_work_item(floor_plan, work_item_with_history, released_since)
         })
         .collect()
 }
 
 fn positioned_work_item<'a>(
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     work_item_with_history: WorkItemWithHistory<'a>,
     released_since: Option<DateTime<Utc>>,
 ) -> PositionedWorkItem<'a> {
     let work_item: &WorkItem = work_item_with_history.work_item;
     let label_changes: &Vec<&LabelChange> = &work_item_with_history.label_changes;
     let work_item_position: WorkItemPosition =
-        work_item_position(floor_configuration, work_item, label_changes);
+        work_item_position(floor_plan, work_item, label_changes);
     PositionedWorkItem {
         work_item_position,
-        closed_on_line_index: closed_on_line(floor_configuration, work_item, label_changes),
+        closed_on_line_index: closed_on_line(floor_plan, work_item, label_changes),
         released_from_line_index: released_from_line(
-            floor_configuration,
+            floor_plan,
             &work_item_with_history,
             released_since,
         ),

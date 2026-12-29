@@ -187,8 +187,8 @@ mod tests {
     use chrono::{DateTime, Utc};
 
     /// The line `dev`: a storage, then doing (4 days expected), review (2 days) and test (3 days).
-    fn dev_floor_configuration() -> FloorPlan {
-        floor_configuration(vec![
+    fn dev_floor_plan() -> FloorPlan {
+        floor_plan(vec![
             line("dev")
                 .with_storage("dev::backlog")
                 .with_step(step("dev::doing").expecting_days(4.0))
@@ -251,7 +251,7 @@ mod tests {
             synced_floor.work_items.push(member.work_item);
         }
         let floor_snapshot: FloorSnapshot = floor_snapshot(
-            &dev_floor_configuration(),
+            &dev_floor_plan(),
             &synced_floor,
             &everything_until(december(28)),
         );
@@ -377,7 +377,7 @@ mod tests {
             OF_PORTAL_TOO_ID,
         ]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &dev_floor_configuration(),
+            &dev_floor_plan(),
             &SyncedFloor {
                 features: vec![billing_feature, portal_feature],
                 feature_memberships: [billing_feature_memberships, portal_feature_memberships]
@@ -420,7 +420,7 @@ mod tests {
         ];
         let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::doing"]);
         floor_snapshot_of(
-            &dev_floor_configuration(),
+            &dev_floor_plan(),
             &SyncedFloor {
                 feature_memberships: features
                     .iter()
@@ -456,7 +456,7 @@ mod tests {
 
     /// The progress of the only feature, which all the work items belong to.
     fn progress_with_members(
-        floor_configuration: &FloorPlan,
+        floor_plan: &FloorPlan,
         member_work_items: &[WorkItem],
     ) -> FeatureProgress {
         let feature: Feature = any_feature();
@@ -465,7 +465,7 @@ mod tests {
             .map(|work_item: &WorkItem| work_item.id)
             .collect();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            floor_configuration,
+            floor_plan,
             &SyncedFloor {
                 feature_memberships: feature.memberships_of(&member_ids),
                 features: vec![feature],
@@ -478,10 +478,8 @@ mod tests {
     #[test]
     fn a_spilled_member_counts_as_open_but_not_started() {
         let work_item_spilled_beside_dev: WorkItem = any_work_item().labelled(&["cat::dev"]);
-        let feature_progress: FeatureProgress = progress_with_members(
-            &floor_configuration_with_ore(),
-            &[work_item_spilled_beside_dev],
-        );
+        let feature_progress: FeatureProgress =
+            progress_with_members(&floor_plan_with_ore(), &[work_item_spilled_beside_dev]);
         assert_eq!(feature_progress.open_work_item_count, 1);
         assert_eq!(feature_progress.not_started_work_item_count, 1);
     }
@@ -490,7 +488,7 @@ mod tests {
     fn a_member_that_is_ore_counts_as_open_but_not_started() {
         let ore_work_item: WorkItem = any_work_item().labelled(&["cat::support"]);
         let feature_progress: FeatureProgress =
-            progress_with_members(&floor_configuration_with_ore(), &[ore_work_item]);
+            progress_with_members(&floor_plan_with_ore(), &[ore_work_item]);
         assert_eq!(feature_progress.open_work_item_count, 1);
         assert_eq!(feature_progress.not_started_work_item_count, 1);
     }
@@ -500,10 +498,8 @@ mod tests {
         let work_item_closed_on_no_line: WorkItem = any_work_item()
             .labelled(&["cat::dev"])
             .closed_on(december(8));
-        let feature_progress: FeatureProgress = progress_with_members(
-            &floor_configuration_with_ore(),
-            &[work_item_closed_on_no_line],
-        );
+        let feature_progress: FeatureProgress =
+            progress_with_members(&floor_plan_with_ore(), &[work_item_closed_on_no_line]);
         assert_eq!(feature_progress.open_work_item_count, 0);
         assert_eq!(feature_progress.released_work_item_count, 0);
     }
@@ -511,10 +507,8 @@ mod tests {
     #[test]
     fn a_parked_member_counts_as_open_but_not_started() {
         let parked_work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::stale"]);
-        let feature_progress: FeatureProgress = progress_with_members(
-            &floor_configuration_with_parked_tanks(),
-            &[parked_work_item],
-        );
+        let feature_progress: FeatureProgress =
+            progress_with_members(&floor_plan_with_parked_tanks(), &[parked_work_item]);
         assert_eq!(feature_progress.open_work_item_count, 1);
         assert_eq!(feature_progress.not_started_work_item_count, 1);
     }

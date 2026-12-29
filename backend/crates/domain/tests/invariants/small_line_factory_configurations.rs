@@ -1,8 +1,8 @@
 //! Every way a few lines name factories, listed or not, with every choice of listed factories.
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
-    WrittenFactory, WrittenFloorConfiguration, WrittenLine,
-};
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::factory::Factory;
+use factory_domain::aggregates::floor_configuration::line::Line;
 
 use crate::every_sequence::{every_sequence_of_lengths, every_subset};
 use crate::sound_floor_configuration::{sound_floor_configuration, sound_line};
@@ -20,7 +20,7 @@ const FACTORY_NAMES_OF_LINE: [Option<&str>; 6] = [
     Some(" "),
 ];
 
-pub fn every_small_line_factory_configuration() -> impl Iterator<Item = WrittenFloorConfiguration> {
+pub fn every_small_line_factory_configuration() -> impl Iterator<Item = FloorConfiguration> {
     let listed_factories: Vec<Vec<(&str, &str)>> = every_subset(&FACTORY_ZONES);
     every_sequence_of_lengths(&FACTORY_NAMES_OF_LINE, 1, LARGEST_LINE_COUNT)
         .into_iter()
@@ -29,34 +29,32 @@ pub fn every_small_line_factory_configuration() -> impl Iterator<Item = WrittenF
                 .clone()
                 .into_iter()
                 .map(move |factory_zones: Vec<(&str, &str)>| {
-                    written_floor_configuration(&factory_names_of_lines, &factory_zones)
+                    floor_configuration(&factory_names_of_lines, &factory_zones)
                 })
         })
 }
 
-fn written_floor_configuration(
+fn floor_configuration(
     factory_names_of_lines: &[Option<&str>],
     factory_zones: &[(&str, &str)],
-) -> WrittenFloorConfiguration {
-    let written_lines: Vec<WrittenLine> = factory_names_of_lines
+) -> FloorConfiguration {
+    let lines: Vec<Line> = factory_names_of_lines
         .iter()
         .enumerate()
-        .map(
-            |(line_index, factory_name): (usize, &Option<&str>)| WrittenLine {
-                factory_name: factory_name.map(str::to_string),
-                ..sound_line(&format!("main::{line_index}"))
-            },
-        )
+        .map(|(line_index, factory_name): (usize, &Option<&str>)| Line {
+            factory_name: factory_name.map(str::to_string),
+            ..sound_line(&format!("main::{line_index}"))
+        })
         .collect();
-    WrittenFloorConfiguration {
-        written_factories: factory_zones
+    FloorConfiguration {
+        factories: factory_zones
             .iter()
-            .map(|(factory_name, zone_name): &(&str, &str)| WrittenFactory {
+            .map(|(factory_name, zone_name): &(&str, &str)| Factory {
                 name: factory_name.to_string(),
                 zone: zone_name.to_string(),
                 flows: None,
             })
             .collect(),
-        ..sound_floor_configuration(written_lines)
+        ..sound_floor_configuration(lines)
     }
 }

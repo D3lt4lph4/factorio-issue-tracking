@@ -25,7 +25,7 @@ pub fn parked_tank_floors(
     positioned_floor: &PositionedFloor,
     line_index: usize,
 ) -> Vec<ParkedFloor> {
-    positioned_floor.floor_configuration.lines[line_index]
+    positioned_floor.floor_plan.lines[line_index]
         .parked_tanks
         .iter()
         .enumerate()
@@ -82,7 +82,7 @@ mod tests {
     /// Four work items, all in the two tanks of `dev`: `dev::stale`, then `waiting::client`.
     fn floor_with_two_filled_tanks() -> FloorSnapshot {
         floor_snapshot_of(
-            &floor_configuration_with_parked_tanks(),
+            &floor_plan_with_parked_tanks(),
             &synced_floor_of(&[
                 work_item(WAITING_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "waiting::client"])
@@ -149,7 +149,7 @@ mod tests {
     /// Three work items parked on `dev`, and three that are not.
     fn floor_with_parked_and_other_work_items() -> FloorSnapshot {
         floor_snapshot_of(
-            &floor_configuration_with_parked_tanks(),
+            &floor_plan_with_parked_tanks(),
             &synced_floor_of(&[
                 work_item(PARKED_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "dev::stale"])

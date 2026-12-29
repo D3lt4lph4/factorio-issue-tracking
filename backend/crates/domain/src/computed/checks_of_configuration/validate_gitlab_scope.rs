@@ -1,20 +1,16 @@
 use crate::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 
-use crate::aggregates::floor_configuration::written_floor_configuration::WrittenGitlabScope;
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
 use crate::computed::checks_of_configuration::gitlab_path::is_full_gitlab_path;
 use crate::computed::checks_of_configuration::placed_fault::PlacedFault;
 use crate::computed::checks_of_configuration::validated::{Validated, sound_unless};
 
-pub fn validate_gitlab_scope(written_gitlab_scope: &WrittenGitlabScope) -> Validated<GitlabScope> {
-    let group_faults: Vec<PlacedFault> = path_faults("groups", &written_gitlab_scope.groups);
-    let project_faults: Vec<PlacedFault> = path_faults("projects", &written_gitlab_scope.projects);
+pub fn validate_gitlab_scope(gitlab_scope: &GitlabScope) -> Validated<GitlabScope> {
+    let group_faults: Vec<PlacedFault> = path_faults("groups", &gitlab_scope.groups);
+    let project_faults: Vec<PlacedFault> = path_faults("projects", &gitlab_scope.projects);
     sound_unless([group_faults, project_faults].concat())?;
-    Ok(GitlabScope {
-        groups: written_gitlab_scope.groups.clone(),
-        projects: written_gitlab_scope.projects.clone(),
-    })
+    Ok(gitlab_scope.clone())
 }
 
 /// Each path is a full one, written once.
@@ -56,23 +52,23 @@ mod tests {
 
     #[test]
     fn the_full_paths_of_groups_and_projects_are_kept() {
-        let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
+        let gitlab_scope: GitlabScope = GitlabScope {
             groups: paths(&["example-group", "acme/sub-group"]),
             projects: paths(&["acme/clients/haropa"]),
         };
-        let gitlab_scope: GitlabScope = validate_gitlab_scope(&written_gitlab_scope).unwrap();
+        let gitlab_scope: GitlabScope = validate_gitlab_scope(&gitlab_scope).unwrap();
         assert_eq!(gitlab_scope.groups, ["example-group", "acme/sub-group"]);
         assert_eq!(gitlab_scope.projects, ["acme/clients/haropa"]);
     }
 
     #[test]
     fn a_configuration_naming_no_group_or_project_is_accepted() {
-        let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
+        let gitlab_scope: GitlabScope = GitlabScope {
             groups: vec![],
             projects: vec![],
         };
         assert_eq!(
-            validate_gitlab_scope(&written_gitlab_scope).unwrap(),
+            validate_gitlab_scope(&gitlab_scope).unwrap(),
             GitlabScope::default()
         );
     }
@@ -80,12 +76,12 @@ mod tests {
     #[test]
     fn a_path_that_is_not_a_full_path_is_rejected() {
         for invalid_path in ["/group", "group/", "my group", "", "a//b"] {
-            let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
+            let gitlab_scope: GitlabScope = GitlabScope {
                 groups: paths(&[invalid_path]),
-                ..WrittenGitlabScope::default()
+                ..GitlabScope::default()
             };
             let configuration_fault: ConfigurationFault =
-                validate_gitlab_scope(&written_gitlab_scope).only_fault();
+                validate_gitlab_scope(&gitlab_scope).only_fault();
             assert!(
                 matches!(
                     configuration_fault,
@@ -98,11 +94,11 @@ mod tests {
 
     #[test]
     fn a_project_listed_twice_is_rejected_naming_it_and_its_section() {
-        let written_gitlab_scope: WrittenGitlabScope = WrittenGitlabScope {
+        let gitlab_scope: GitlabScope = GitlabScope {
             projects: paths(&["acme/website", "acme/website"]),
-            ..WrittenGitlabScope::default()
+            ..GitlabScope::default()
         };
-        let fault_message: String = validate_gitlab_scope(&written_gitlab_scope)
+        let fault_message: String = validate_gitlab_scope(&gitlab_scope)
             .only_fault()
             .to_string();
         assert!(fault_message.contains("`acme/website`"));

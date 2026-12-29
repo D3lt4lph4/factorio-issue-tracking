@@ -4,7 +4,7 @@ use factory_domain::computed::floor_plan::line_plan::LinePlan;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::lines_taking_work_item::lines_taking_work_item;
-use crate::readable_floor_configuration::readable_floor_configuration;
+use crate::readable_floor_plan::readable_floor_plan;
 use crate::small_floor_configurations::{
     every_small_floor_configuration, sizes_of_many_restrictions,
 };
@@ -18,9 +18,9 @@ fn a_work_item_is_held_by_at_most_one_line() {
         check_on_accepted_floor_configurations(
             "at most one line",
             every_small_floor_configuration(&largest_size),
-            |floor_configuration: &FloorPlan| {
+            |floor_plan: &FloorPlan| {
                 for work_item in &work_items {
-                    assert_at_most_one_line(floor_configuration, work_item);
+                    assert_at_most_one_line(floor_plan, work_item);
                 }
                 work_items.len()
             },
@@ -28,8 +28,8 @@ fn a_work_item_is_held_by_at_most_one_line() {
     }
 }
 
-fn assert_at_most_one_line(floor_configuration: &FloorPlan, work_item: &WorkItem) {
-    let taking_lines: Vec<&LinePlan> = lines_taking_work_item(floor_configuration, work_item);
+fn assert_at_most_one_line(floor_plan: &FloorPlan, work_item: &WorkItem) {
+    let taking_lines: Vec<&LinePlan> = lines_taking_work_item(floor_plan, work_item);
     assert!(
         taking_lines.len() <= 1,
         "{} lines take the same work item: {}\n{}\n{}",
@@ -39,7 +39,7 @@ fn assert_at_most_one_line(floor_configuration: &FloorPlan, work_item: &WorkItem
             .map(|line: &&LinePlan| line.key.as_str())
             .collect::<Vec<&str>>()
             .join(", "),
-        readable_floor_configuration(floor_configuration),
+        readable_floor_plan(floor_plan),
         readable_work_item(work_item)
     );
 }

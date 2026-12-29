@@ -52,10 +52,7 @@ fn creation_time() -> DateTime<Utc> {
 }
 
 /// The floor that the program serves for these work items, none of which has a history.
-pub fn floor_snapshot_of(
-    floor_configuration: &FloorPlan,
-    work_items: &[WorkItem],
-) -> FloorSnapshot {
+pub fn floor_snapshot_of(floor_plan: &FloorPlan, work_items: &[WorkItem]) -> FloorSnapshot {
     let synced_floor: SyncedFloor = SyncedFloor {
         work_items: work_items.to_vec(),
         ..SyncedFloor::default()
@@ -64,7 +61,7 @@ pub fn floor_snapshot_of(
         now: creation_time(),
         released_since: None,
     };
-    floor_snapshot(floor_configuration, &synced_floor, &snapshot_period)
+    floor_snapshot(floor_plan, &synced_floor, &snapshot_period)
 }
 
 /// For the message of a failed test.

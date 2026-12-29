@@ -119,7 +119,7 @@ pub fn example_layout_with_functional_storage() -> GitlabLayout {
 
 fn layout_from_yaml(floor_configuration_yaml: &str) -> GitlabLayout {
     GitlabLayout::new(
-        &factory_floor_configuration_document::yaml_document::parse_floor_configuration(
+        &factory_floor_configuration_document::yaml_document::parse_floor_plan(
             floor_configuration_yaml,
         )
         .unwrap(),
@@ -127,11 +127,9 @@ fn layout_from_yaml(floor_configuration_yaml: &str) -> GitlabLayout {
     .unwrap()
 }
 
-pub fn example_floor_configuration() -> FloorPlan {
-    factory_floor_configuration_document::yaml_document::parse_floor_configuration(
-        FLOOR_CONFIGURATION_YAML,
-    )
-    .unwrap()
+pub fn example_floor_plan() -> FloorPlan {
+    factory_floor_configuration_document::yaml_document::parse_floor_plan(FLOOR_CONFIGURATION_YAML)
+        .unwrap()
 }
 
 pub fn example_now() -> DateTime<Utc> {

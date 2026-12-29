@@ -27,7 +27,7 @@ fn counts_in_exit(work_item: &WorkItem, released_since: Option<DateTime<Utc>>) -
 
 /// One per exit of the line, in the order of the configuration.
 pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<ExitCount> {
-    positioned_floor.floor_configuration.lines[line_index]
+    positioned_floor.floor_plan.lines[line_index]
         .exits
         .iter()
         .enumerate()
@@ -67,20 +67,20 @@ mod tests {
     /// The exits of the line of that key on 11 December, with these work items synced.
     fn exit_counts_of_line(
         line_key: &str,
-        floor_configuration: &FloorPlan,
+        floor_plan: &FloorPlan,
         work_items: &[WorkItem],
     ) -> Vec<ExitCount> {
         let synced_floor: SyncedFloor = synced_floor_of(work_items);
         let snapshot_period: SnapshotPeriod = everything_until(december(11));
         exit_counts(
-            &positioned_floor(floor_configuration, &synced_floor, &snapshot_period),
-            line_in(floor_configuration, line_key).line_index,
+            &positioned_floor(floor_plan, &synced_floor, &snapshot_period),
+            line_in(floor_plan, line_key).line_index,
         )
     }
 
     /// The line `spec` has two exits, `dev` has none.
-    fn floor_configuration_with_two_exits() -> FloorPlan {
-        floor_configuration(vec![
+    fn floor_plan_with_two_exits() -> FloorPlan {
+        floor_plan(vec![
             line("spec")
                 .with_exit("spec::no-dev")
                 .with_exit("spec::duplicate"),
@@ -96,7 +96,7 @@ mod tests {
             any_work_item().labelled(&["cat::spec", "spec::no-dev"]),
         ];
         assert_eq!(
-            exit_counts_of_line("spec", &floor_configuration_with_two_exits(), &work_items),
+            exit_counts_of_line("spec", &floor_plan_with_two_exits(), &work_items),
             vec![
                 ExitCount {
                     label: Label::from("spec::no-dev"),
@@ -117,7 +117,7 @@ mod tests {
         assert_eq!(
             exit_counts_of_line(
                 "dev",
-                &floor_configuration_with_two_exits(),
+                &floor_plan_with_two_exits(),
                 &[work_item_in_exit_of_spec]
             ),
             vec![]
@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn a_work_item_closed_through_an_exit_of_a_line_shipping_by_train_counts_in_that_exit() {
-        let floor_configuration: FloorPlan = floor_configuration(vec![
+        let floor_plan: FloorPlan = floor_plan(vec![
             line("support")
                 .with_step(step("support::doing"))
                 .with_exit("support::refused")
@@ -136,7 +136,7 @@ mod tests {
             .labelled(&["cat::support", "support::doing", "support::refused"])
             .closed_on(december(10));
         assert_eq!(
-            exit_counts_of_line("support", &floor_configuration, &[refused_work_item]),
+            exit_counts_of_line("support", &floor_plan, &[refused_work_item]),
             vec![ExitCount {
                 label: Label::from("support::refused"),
                 work_item_count: 1

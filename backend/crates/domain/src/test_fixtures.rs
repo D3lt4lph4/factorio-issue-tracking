@@ -1,11 +1,11 @@
-//! Builders of small floor configurations, work items and what a sync read about them, and the floor snapshots made from them, for the
+//! Builders of small floor plans, work items and what a sync read about them, and the floor snapshots made from them, for the
 //! unit tests. Every builder starts from the plainest case; chained calls name what differs from it.
 
 mod test_check;
 mod test_client;
 mod test_configured_line;
 mod test_feature;
-mod test_floor_configurations;
+mod test_floor_plans;
 mod test_floor_snapshot;
 mod test_instants;
 mod test_iteration;
@@ -21,10 +21,9 @@ pub use test_check::{CheckBuilder, check};
 pub use test_client::{ClientBuilder, client};
 pub use test_configured_line::{ConfiguredLine, line_in, line_key_at};
 pub use test_feature::{FeatureBuilder, any_feature, feature};
-pub use test_floor_configurations::{
-    FloorConfigurationBuilder, bugs_dev_and_support_floor_configuration, floor_configuration,
-    floor_configuration_with_ore, floor_configuration_with_parked_tanks,
-    spec_and_dev_floor_configuration, support_belts_floor_configuration,
+pub use test_floor_plans::{
+    FloorPlanBuilder, bugs_dev_and_support_floor_plan, floor_plan, floor_plan_with_ore,
+    floor_plan_with_parked_tanks, spec_and_dev_floor_plan, support_belts_floor_plan,
 };
 pub use test_floor_snapshot::{
     floor_snapshot_of, line_floor_of, positioned_floor, spilled_work_item_ids, station_at,

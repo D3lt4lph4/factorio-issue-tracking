@@ -47,10 +47,10 @@ pub fn work_item_warnings(
         &work_item_at_step.work_item_with_history.merge_requests;
     let line: &LinePlan = work_item_at_step
         .step_address
-        .line_in(positioned_floor.floor_configuration);
+        .line_in(positioned_floor.floor_plan);
     let step: &StepPlan = work_item_at_step
         .step_address
-        .step_in(positioned_floor.floor_configuration);
+        .step_in(positioned_floor.floor_plan);
     let mut warnings: Vec<WorkItemWarning> = Vec::new();
     if work_item_at_step.several_steps {
         warnings.push(WorkItemWarning::SeveralSteps);
@@ -105,65 +105,59 @@ mod tests {
     use crate::test_fixtures::*;
 
     /// The line `dev`, with that only step.
-    fn floor_configuration_with_step(step: StepPlan) -> FloorPlan {
-        floor_configuration(vec![line("dev").with_step(step)])
+    fn floor_plan_with_step(step: StepPlan) -> FloorPlan {
+        floor_plan(vec![line("dev").with_step(step)])
     }
 
     /// The only step requires a merge request and a reviewer.
-    fn floor_configuration_with_review() -> FloorPlan {
-        floor_configuration_with_step(
+    fn floor_plan_with_review() -> FloorPlan {
+        floor_plan_with_step(
             step("dev::review")
                 .requiring(StepRequirement::MergeRequest)
                 .requiring(StepRequirement::Reviewer),
         )
     }
 
-    /// A work item at the only step of `floor_configuration_with_step`, carrying the label of no other.
+    /// A work item at the only step of `floor_plan_with_step`, carrying the label of no other.
     fn at_the_only_step<'a>(work_item_with_history: &'a WorkItemWithHistory) -> WorkItemAtStep<'a> {
         at_first_step(work_item_with_history, december(8))
     }
 
     fn warnings_of(
-        floor_configuration: &FloorPlan,
+        floor_plan: &FloorPlan,
         work_item_at_step: &WorkItemAtStep,
     ) -> Vec<WorkItemWarning> {
         work_item_warnings(
-            &PositionedFloor::new(floor_configuration, vec![], &everything_until(december(11))),
+            &PositionedFloor::new(floor_plan, vec![], &everything_until(december(11))),
             work_item_at_step,
         )
     }
 
     /// The warnings of a work item without history at the only step.
-    fn warnings_of_work_item(
-        floor_configuration: &FloorPlan,
-        work_item: &WorkItem,
-    ) -> Vec<WorkItemWarning> {
-        warnings_of(
-            floor_configuration,
-            &at_the_only_step(&without_history(work_item)),
-        )
+    fn warnings_of_work_item(floor_plan: &FloorPlan, work_item: &WorkItem) -> Vec<WorkItemWarning> {
+        warnings_of(floor_plan, &at_the_only_step(&without_history(work_item)))
     }
 
     #[test]
     fn a_work_item_with_nothing_wrong_has_no_warning() {
-        let floor_configuration: FloorPlan = floor_configuration_with_step(step("dev::doing"));
-        assert!(warnings_of_work_item(&floor_configuration, &any_work_item()).is_empty());
+        let floor_plan: FloorPlan = floor_plan_with_step(step("dev::doing"));
+        assert!(warnings_of_work_item(&floor_plan, &any_work_item()).is_empty());
     }
 
     #[test]
     fn a_check_applying_to_another_line_gives_no_warning() {
-        let floor_configuration: FloorPlan = FloorPlan {
+        let floor_plan: FloorPlan = FloorPlan {
             checks: vec![check("Bug ref").matching("ZD").applying_to_line("bugs")],
-            ..floor_configuration_with_step(step("dev::doing"))
+            ..floor_plan_with_step(step("dev::doing"))
         };
-        assert!(warnings_of_work_item(&floor_configuration, &any_work_item()).is_empty());
+        assert!(warnings_of_work_item(&floor_plan, &any_work_item()).is_empty());
     }
 
     #[test]
     fn the_warning_about_several_steps_comes_before_those_of_the_failed_checks() {
-        let floor_configuration: FloorPlan = FloorPlan {
+        let floor_plan: FloorPlan = FloorPlan {
             checks: vec![check("Task").matching("TASK")],
-            ..floor_configuration_with_step(step("dev::doing"))
+            ..floor_plan_with_step(step("dev::doing"))
         };
         let work_item: WorkItem = any_work_item();
         let work_item_with_history: WorkItemWithHistory<'_> = without_history(&work_item);
@@ -172,7 +166,7 @@ mod tests {
             ..at_the_only_step(&work_item_with_history)
         };
         assert_eq!(
-            warnings_of(&floor_configuration, &work_item_at_step_and_others),
+            warnings_of(&floor_plan, &work_item_at_step_and_others),
             vec![
                 WorkItemWarning::SeveralSteps,
                 WorkItemWarning::CheckFailed {
@@ -185,15 +179,11 @@ mod tests {
     #[test]
     fn a_missing_merge_request_is_warned_about_only_where_the_step_requires_one() {
         assert_eq!(
-            warnings_of_work_item(&floor_configuration_with_review(), &any_work_item()),
+            warnings_of_work_item(&floor_plan_with_review(), &any_work_item()),
             vec![WorkItemWarning::NoMergeRequest]
         );
-        let floor_configuration_requiring_nothing: FloorPlan =
-            floor_configuration_with_step(step("dev::doing"));
-        assert!(
-            warnings_of_work_item(&floor_configuration_requiring_nothing, &any_work_item())
-                .is_empty()
-        );
+        let floor_plan_requiring_nothing: FloorPlan = floor_plan_with_step(step("dev::doing"));
+        assert!(warnings_of_work_item(&floor_plan_requiring_nothing, &any_work_item()).is_empty());
     }
 
     #[test]
@@ -210,7 +200,7 @@ mod tests {
         };
         assert_eq!(
             warnings_of(
-                &floor_configuration_with_review(),
+                &floor_plan_with_review(),
                 &at_the_only_step(&work_item_with_history)
             ),
             vec![WorkItemWarning::NoReviewer {
@@ -221,21 +211,21 @@ mod tests {
 
     #[test]
     fn a_step_requiring_only_a_reviewer_does_not_warn_about_a_missing_merge_request() {
-        let floor_configuration: FloorPlan =
-            floor_configuration_with_step(step("dev::review").requiring(StepRequirement::Reviewer));
-        assert!(warnings_of_work_item(&floor_configuration, &any_work_item()).is_empty());
+        let floor_plan: FloorPlan =
+            floor_plan_with_step(step("dev::review").requiring(StepRequirement::Reviewer));
+        assert!(warnings_of_work_item(&floor_plan, &any_work_item()).is_empty());
     }
 
     #[test]
     fn a_missing_due_date_is_warned_about_unless_the_work_item_has_an_iteration() {
-        let floor_configuration: FloorPlan = floor_configuration_with_step(step("dev::doing"));
+        let floor_plan: FloorPlan = floor_plan_with_step(step("dev::doing"));
         let undated_work_item: WorkItem = any_work_item().without_due_date();
         assert_eq!(
-            warnings_of_work_item(&floor_configuration, &undated_work_item),
+            warnings_of_work_item(&floor_plan, &undated_work_item),
             vec![WorkItemWarning::NoDueDate]
         );
         let planned_work_item: WorkItem = undated_work_item.planned_in(iteration());
-        assert!(warnings_of_work_item(&floor_configuration, &planned_work_item).is_empty());
+        assert!(warnings_of_work_item(&floor_plan, &planned_work_item).is_empty());
     }
 
     #[test]

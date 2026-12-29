@@ -42,8 +42,8 @@ impl ConfigurationVerdict {
         }
     }
 
-    pub fn of_code(validated_floor_configuration: &Validated<FloorPlan>) -> ConfigurationVerdict {
-        let Err(placed_faults): &Validated<FloorPlan> = validated_floor_configuration else {
+    pub fn of_code(validated_floor_plan: &Validated<FloorPlan>) -> ConfigurationVerdict {
+        let Err(placed_faults): &Validated<FloorPlan> = validated_floor_plan else {
             return ConfigurationVerdict::Accepted;
         };
         let mut refusing_checks: Vec<RefusingCheck> =

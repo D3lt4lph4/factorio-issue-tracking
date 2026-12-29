@@ -1,4 +1,4 @@
-//! The checks on a floor configuration as written, and the domain types it is validated into.
+//! The checks on a floor configuration, which make the floor plan of it or tell its faults.
 
 pub mod configuration_fault;
 pub mod configuration_place;

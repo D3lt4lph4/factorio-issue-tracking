@@ -31,7 +31,7 @@ const ISSUE_COUNT_PER_PAGE: usize = 100;
 struct ServedSimulator {
     simulator_state: SimulatorState,
     gitlab_client: GitlabClient,
-    floor_configuration: FloorPlan,
+    floor_plan: FloorPlan,
     started_at: DateTime<Utc>,
 }
 
@@ -39,10 +39,9 @@ impl ServedSimulator {
     async fn start() -> Self {
         let floor_configuration_path: PathBuf =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-        let floor_configuration: FloorPlan =
-            factory_host::factory_yaml_file::load_floor_configuration(&floor_configuration_path)
-                .unwrap();
-        let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_configuration).unwrap();
+        let floor_plan: FloorPlan =
+            factory_host::factory_yaml_file::load_floor_plan(&floor_configuration_path).unwrap();
+        let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_plan).unwrap();
         let started_at: DateTime<Utc> = Utc::now() - Duration::hours(1);
         let world_start: WorldStart = WorldStart {
             starting_size: StartingSize {
@@ -62,7 +61,7 @@ impl ServedSimulator {
             simulator_state,
             gitlab_client: GitlabClient::new(&format!("http://{simulator_address}"), "any-token")
                 .unwrap(),
-            floor_configuration,
+            floor_plan,
             started_at,
         }
     }
@@ -82,7 +81,7 @@ impl ServedSimulator {
 
     async fn issues_changed_since(&self, updated_since: Option<DateTime<Utc>>) -> Vec<Issue> {
         let issues_to_read: Vec<IssuesToRead> = self
-            .floor_configuration
+            .floor_plan
             .gitlab
             .parts()
             .into_iter()
@@ -92,7 +91,7 @@ impl ServedSimulator {
             })
             .collect();
         self.gitlab_client
-            .changed_issues(&issues_to_read, &self.floor_configuration.feature_source)
+            .changed_issues(&issues_to_read, &self.floor_plan.feature_source)
             .await
             .unwrap()
     }
@@ -164,7 +163,7 @@ async fn every_epic_holding_an_issue_is_among_the_open_epics() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
     let open_epics: Vec<FeatureAtSource> = served_simulator
         .gitlab_client
-        .open_epics(&served_simulator.floor_configuration.gitlab)
+        .open_epics(&served_simulator.floor_plan.gitlab)
         .await
         .unwrap();
     let issues: Vec<Issue> = served_simulator.all_issues().await;

@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::Serialize;
 
-/// Where in a written configuration something stands: the keys and list positions leading to it from the top, with the
+/// Where in a configuration something stands: the keys and list positions leading to it from the top, with the
 /// keys of `factory.yaml`. For example `["lines", "development", "steps", 1, "place_count"]`; the empty list is the whole
 /// configuration.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]

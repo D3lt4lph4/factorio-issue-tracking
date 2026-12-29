@@ -2,7 +2,7 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::factory_plan::FactoryPlan;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
-use crate::readable_floor_configuration::readable_floor_configuration;
+use crate::readable_floor_plan::readable_floor_plan;
 use crate::small_factory_configurations::every_small_factory_configuration;
 
 #[test]
@@ -15,8 +15,8 @@ fn no_two_factories_have_the_same_name_or_zone() {
 }
 
 /// Returns how many pairs of factories were compared.
-fn assert_factories_told_apart(floor_configuration: &FloorPlan) -> usize {
-    let factories: &[FactoryPlan] = &floor_configuration.factories;
+fn assert_factories_told_apart(floor_plan: &FloorPlan) -> usize {
+    let factories: &[FactoryPlan] = &floor_plan.factories;
     let mut compared_pair_count: usize = 0;
     for (factory_index, later_factory) in factories.iter().enumerate() {
         for earlier_factory in &factories[..factory_index] {
@@ -26,7 +26,7 @@ fn assert_factories_told_apart(floor_configuration: &FloorPlan) -> usize {
             assert!(
                 !have_same_name && !stand_in_same_zone,
                 "two factories have the same name: {have_same_name}, stand in the same zone: {stand_in_same_zone}\n{}",
-                readable_floor_configuration(floor_configuration)
+                readable_floor_plan(floor_plan)
             );
         }
     }

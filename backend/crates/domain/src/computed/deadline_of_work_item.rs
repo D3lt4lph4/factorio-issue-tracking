@@ -40,19 +40,19 @@ pub fn work_item_deadline(work_item: &WorkItem) -> Option<NaiveDate> {
 
 /// What is left of the current step's expected time, plus every later step along `feeds` until a line that `ends_at`.
 pub fn expected_days_ahead(
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     step_address: StepAddress,
     days_in_step: f64,
 ) -> f64 {
     let mut expected_days_ahead: f64 =
-        (step_address.step_in(floor_configuration).expected_days - days_in_step).max(0.0);
+        (step_address.step_in(floor_plan).expected_days - days_in_step).max(0.0);
     let mut current_step_address: StepAddress = step_address;
     // A validated configuration never loops; the bound only guards an unvalidated one.
-    let step_count: usize = StepAddress::all(floor_configuration).count();
+    let step_count: usize = StepAddress::all(floor_plan).count();
     for _ in 0..step_count {
-        match next_step(floor_configuration, current_step_address) {
+        match next_step(floor_plan, current_step_address) {
             Some(next_step_address) => {
-                expected_days_ahead += next_step_address.step_in(floor_configuration).expected_days;
+                expected_days_ahead += next_step_address.step_in(floor_plan).expected_days;
                 current_step_address = next_step_address;
             }
             None => break,
@@ -77,7 +77,7 @@ pub fn work_item_deadline_status(
         return WorkItemDeadlineStatus::Late;
     }
     let expected_days_ahead: f64 = expected_days_ahead(
-        positioned_floor.floor_configuration,
+        positioned_floor.floor_plan,
         work_item_at_step.step_address,
         work_item_at_step.days_in_step(now),
     );
@@ -104,8 +104,8 @@ mod tests {
     const LAST_STEP_LABEL: &str = "dev::release";
 
     /// spec (2 + 3 days) feeds dev (4 + 1 days), which ends. No step leads to the line `other`.
-    fn chained_floor_configuration() -> FloorPlan {
-        floor_configuration(vec![
+    fn chained_floor_plan() -> FloorPlan {
+        floor_plan(vec![
             line("spec")
                 .with_step(step(FIRST_STEP_LABEL).expecting_days(2.0))
                 .with_step(step("spec::validation").expecting_days(3.0))
@@ -117,12 +117,12 @@ mod tests {
         ])
     }
 
-    /// The address of the step of `chained_floor_configuration` with that label.
+    /// The address of the step of `chained_floor_plan` with that label.
     fn step_address(step_label: &str) -> StepAddress {
-        let floor_configuration: FloorPlan = chained_floor_configuration();
-        StepAddress::all(&floor_configuration)
+        let floor_plan: FloorPlan = chained_floor_plan();
+        StepAddress::all(&floor_plan)
             .find(|step_address: &StepAddress| {
-                step_address.step_in(&floor_configuration).label.as_str() == step_label
+                step_address.step_in(&floor_plan).label.as_str() == step_label
             })
             .unwrap()
     }
@@ -146,11 +146,7 @@ mod tests {
         work_item_at_step: &WorkItemAtStep,
     ) -> WorkItemDeadlineStatus {
         work_item_deadline_status(
-            &PositionedFloor::new(
-                &chained_floor_configuration(),
-                vec![],
-                &everything_until(now),
-            ),
+            &PositionedFloor::new(&chained_floor_plan(), vec![], &everything_until(now)),
             work_item_at_step,
         )
     }
@@ -161,7 +157,7 @@ mod tests {
         let days_left_in_step: f64 = 1.5;
         assert_eq!(
             expected_days_ahead(
-                &chained_floor_configuration(),
+                &chained_floor_plan(),
                 step_address(FIRST_STEP_LABEL),
                 days_in_step
             ),
@@ -174,7 +170,7 @@ mod tests {
         let days_in_step: f64 = 0.0;
         assert_eq!(
             expected_days_ahead(
-                &chained_floor_configuration(),
+                &chained_floor_plan(),
                 step_address(LAST_STEP_LABEL),
                 days_in_step
             ),
@@ -188,7 +184,7 @@ mod tests {
         let expected_days_of_last_step: f64 = 1.0;
         assert_eq!(
             expected_days_ahead(
-                &chained_floor_configuration(),
+                &chained_floor_plan(),
                 step_address(FOUR_DAY_STEP_LABEL),
                 days_in_step
             ),

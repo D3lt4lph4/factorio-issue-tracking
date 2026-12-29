@@ -1,4 +1,4 @@
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorPlan;
@@ -11,7 +11,7 @@ use crate::ports::repositories::repository_error::RepositoryError;
 /// A configuration that passed the checks and was saved.
 pub struct SavedSoundConfiguration {
     pub saved_floor_configuration: SavedFloorConfiguration,
-    pub floor_configuration: FloorPlan,
+    pub floor_plan: FloorPlan,
 }
 
 /// Why a configuration was not saved.
@@ -25,16 +25,16 @@ pub enum ConfigurationNotSaved {
 /// (`ConfigurationInForce`) is not touched: the caller replaces it.
 pub async fn save_configuration(
     floor_configurations: &dyn FloorConfigurationRepository,
-    written_floor_configuration: &WrittenFloorConfiguration,
+    floor_configuration: &FloorConfiguration,
 ) -> Result<SavedSoundConfiguration, ConfigurationNotSaved> {
-    let floor_configuration: FloorPlan = validate_floor_configuration(written_floor_configuration)
-        .map_err(ConfigurationNotSaved::Faulty)?;
+    let floor_plan: FloorPlan =
+        validate_floor_configuration(floor_configuration).map_err(ConfigurationNotSaved::Faulty)?;
     let saved_floor_configuration: SavedFloorConfiguration = floor_configurations
-        .save(written_floor_configuration)
+        .save(floor_configuration)
         .await
         .map_err(ConfigurationNotSaved::Repository)?;
     Ok(SavedSoundConfiguration {
         saved_floor_configuration,
-        floor_configuration,
+        floor_plan,
     })
 }

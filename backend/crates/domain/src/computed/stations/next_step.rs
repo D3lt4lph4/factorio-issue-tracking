@@ -7,11 +7,8 @@ use crate::computed::floor_plan::line_plan::LinePlan;
 use crate::computed::place_of_work_item::step_address::StepAddress;
 
 /// `None` after the last step of a line that `ends_at`, or when the fed line has no steps.
-pub fn next_step(
-    floor_configuration: &FloorPlan,
-    step_address: StepAddress,
-) -> Option<StepAddress> {
-    let line: &LinePlan = step_address.line_in(floor_configuration);
+pub fn next_step(floor_plan: &FloorPlan, step_address: StepAddress) -> Option<StepAddress> {
+    let line: &LinePlan = step_address.line_in(floor_plan);
     if step_address.step_index + 1 < line.steps.len() {
         return Some(StepAddress {
             line_index: step_address.line_index,
@@ -21,11 +18,11 @@ pub fn next_step(
     match &line.destination {
         LineDestination::EndsAt { .. } => None,
         LineDestination::Feeds { line_key } => {
-            let fed_line_index: usize = floor_configuration
+            let fed_line_index: usize = floor_plan
                 .lines
                 .iter()
                 .position(|line: &LinePlan| &line.key == line_key)?;
-            (!floor_configuration.lines[fed_line_index].steps.is_empty()).then_some(StepAddress {
+            (!floor_plan.lines[fed_line_index].steps.is_empty()).then_some(StepAddress {
                 line_index: fed_line_index,
                 step_index: 0,
             })
@@ -39,8 +36,8 @@ mod tests {
     use crate::test_fixtures::*;
 
     /// spec (steps a and b) feeds dev (step a).
-    fn floor_configuration_with_a_fed_line() -> FloorPlan {
-        floor_configuration(vec![
+    fn floor_plan_with_a_fed_line() -> FloorPlan {
+        floor_plan(vec![
             line("spec")
                 .with_step(step("spec::a"))
                 .with_step(step("spec::b"))
@@ -65,7 +62,7 @@ mod tests {
     #[test]
     fn a_step_leads_to_the_next_of_its_line() {
         assert_eq!(
-            next_step(&floor_configuration_with_a_fed_line(), FIRST_STEP_OF_SPEC),
+            next_step(&floor_plan_with_a_fed_line(), FIRST_STEP_OF_SPEC),
             Some(LAST_STEP_OF_SPEC)
         );
     }
@@ -73,7 +70,7 @@ mod tests {
     #[test]
     fn the_last_step_of_a_feeding_line_leads_to_the_first_step_of_the_fed_line() {
         assert_eq!(
-            next_step(&floor_configuration_with_a_fed_line(), LAST_STEP_OF_SPEC),
+            next_step(&floor_plan_with_a_fed_line(), LAST_STEP_OF_SPEC),
             Some(ONLY_STEP_OF_DEV)
         );
     }
@@ -81,17 +78,17 @@ mod tests {
     #[test]
     fn the_last_step_of_an_ending_line_leads_to_none() {
         assert_eq!(
-            next_step(&floor_configuration_with_a_fed_line(), ONLY_STEP_OF_DEV),
+            next_step(&floor_plan_with_a_fed_line(), ONLY_STEP_OF_DEV),
             None
         );
     }
 
     #[test]
     fn the_last_step_of_a_line_feeding_one_without_steps_leads_to_none() {
-        let floor_configuration: FloorPlan = floor_configuration(vec![
+        let floor_plan: FloorPlan = floor_plan(vec![
             line("spec").with_step(step("spec::a")).feeding("dev"),
             line("dev"),
         ]);
-        assert_eq!(next_step(&floor_configuration, FIRST_STEP_OF_SPEC), None);
+        assert_eq!(next_step(&floor_plan, FIRST_STEP_OF_SPEC), None);
     }
 }

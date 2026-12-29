@@ -35,9 +35,7 @@ pub struct StationFloor {
 
 /// The stations of a line, one per step, in order.
 pub fn station_floors(positioned_floor: &PositionedFloor, line_index: usize) -> Vec<StationFloor> {
-    (0..positioned_floor.floor_configuration.lines[line_index]
-        .steps
-        .len())
+    (0..positioned_floor.floor_plan.lines[line_index].steps.len())
         .map(|step_index: usize| {
             station_floor(
                 positioned_floor,
@@ -55,7 +53,7 @@ fn station_floor(positioned_floor: &PositionedFloor, step_address: StepAddress) 
     let floor_work_items: Vec<FloorWorkItem> = floor_work_items(positioned_floor, step_address);
     StationFloor {
         step_label: step_address
-            .step_in(positioned_floor.floor_configuration)
+            .step_in(positioned_floor.floor_plan)
             .label
             .clone(),
         station_state,
@@ -73,7 +71,7 @@ fn station_state_at(positioned_floor: &PositionedFloor, step_address: StepAddres
         0
     };
     let next_station_load: Option<StationLoad> =
-        next_step(positioned_floor.floor_configuration, step_address).map(
+        next_step(positioned_floor.floor_plan, step_address).map(
             |next_step_address: StepAddress| station_load(positioned_floor, next_step_address),
         );
     station_state(
@@ -91,7 +89,7 @@ fn floor_work_items(
     work_items_with_place(
         work_items_at_step(positioned_floor, step_address).collect(),
         step_address
-            .step_in(positioned_floor.floor_configuration)
+            .step_in(positioned_floor.floor_plan)
             .place_count,
     )
     .into_iter()
@@ -133,7 +131,7 @@ mod tests {
     /// One work item at the last step of `spec`, and two at the first of `dev`, which has one place.
     fn floor_with_a_bottleneck() -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[
                 any_work_item().labelled(&["cat::spec", "spec::draft"]),
                 any_work_item().labelled(&["cat::dev", "dev::doing"]),
@@ -189,7 +187,7 @@ mod tests {
     /// Two work items in the storage of `dev`, which has a capacity of two, and one that carries its label but has started.
     fn floor_with_stored_work_items() -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[
                 work_item(STORED_WITHOUT_PRIORITY_ID).labelled(&["cat::dev", "dev::backlog"]),
                 work_item(STORED_WITH_PRIORITY_ID).labelled(&[
@@ -274,10 +272,8 @@ mod tests {
             (0..STORED_WORK_ITEM_COUNT)
                 .map(|_: usize| any_work_item().labelled(&["cat::dev", "dev::backlog"])),
         );
-        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
-            &synced_floor_of(&work_items),
-        );
+        let floor_snapshot: FloorSnapshot =
+            floor_snapshot_of(&spec_and_dev_floor_plan(), &synced_floor_of(&work_items));
         let dev_line_floor: &LineFloor = line_floor_of(&floor_snapshot, "dev");
         assert!(
             dev_line_floor
@@ -301,7 +297,7 @@ mod tests {
         label_changes: &[LabelChange],
     ) -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &SyncedFloor {
                 label_changes: label_changes.to_vec(),
                 ..synced_floor_of(work_items)
@@ -396,7 +392,7 @@ mod tests {
     fn in_review_with(merge_requests: Vec<MergeRequest>) -> FloorWorkItem {
         let work_item: WorkItem = any_work_item().labelled(&["cat::dev", "dev::review"]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &SyncedFloor {
                 merge_requests: merge_requests
                     .into_iter()
@@ -417,7 +413,7 @@ mod tests {
         let work_item_lacking_nothing: WorkItem =
             any_work_item().labelled(&["cat::dev", "dev::review"]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &SyncedFloor {
                 merge_requests: vec![
                     merge_request_in("connectors").of_work_item(work_item_without_reviewer.id),

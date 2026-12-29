@@ -11,23 +11,21 @@ use factory_domain::label::Label;
 /// Of the lines with the chosen main label, every restricted one that accepts the work item; when none does, every one
 /// without a restriction.
 pub fn lines_taking_work_item<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     work_item: &WorkItem,
 ) -> Vec<&'a LinePlan> {
-    let lines_of_chosen_main_label: Vec<&LinePlan> = floor_configuration
+    let lines_of_chosen_main_label: Vec<&LinePlan> = floor_plan
         .lines
         .iter()
-        .filter(|line: &&LinePlan| {
-            is_chosen_main_label(&line.main_label, floor_configuration, work_item)
-        })
+        .filter(|line: &&LinePlan| is_chosen_main_label(&line.main_label, floor_plan, work_item))
         .collect();
     let accepting_restricted_lines: Vec<&LinePlan> = lines_of_chosen_main_label
         .iter()
         .copied()
         .filter(|line: &&LinePlan| {
-            line.only.as_ref().is_some_and(|line_only: &LineOnly| {
-                accepts(line_only, floor_configuration, work_item)
-            })
+            line.only
+                .as_ref()
+                .is_some_and(|line_only: &LineOnly| accepts(line_only, floor_plan, work_item))
         })
         .collect();
     if !accepting_restricted_lines.is_empty() {
@@ -42,11 +40,11 @@ pub fn lines_taking_work_item<'a>(
 /// The work item carries it, and the priority puts it before every other main label the work item carries.
 pub fn is_chosen_main_label(
     main_label: &Label,
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     work_item: &WorkItem,
 ) -> bool {
     work_item.labels.contains(main_label)
-        && floor_configuration
+        && floor_plan
             .lines
             .iter()
             .map(|line: &LinePlan| &line.main_label)
@@ -57,7 +55,7 @@ pub fn is_chosen_main_label(
                 comes_before(
                     main_label,
                     other_main_label,
-                    &floor_configuration.main_label_priority,
+                    &floor_plan.main_label_priority,
                 )
             })
 }
@@ -75,16 +73,16 @@ fn comes_before(main_label: &Label, other_main_label: &Label, priority: &[Label]
     }
 }
 
-fn accepts(line_only: &LineOnly, floor_configuration: &FloorPlan, work_item: &WorkItem) -> bool {
+fn accepts(line_only: &LineOnly, floor_plan: &FloorPlan, work_item: &WorkItem) -> bool {
     let accepts_client: bool = line_only.client.is_none()
-        || line_only.client.as_deref() == client_key_of(floor_configuration, work_item);
+        || line_only.client.as_deref() == client_key_of(floor_plan, work_item);
     let accepts_origin: bool = line_only.by_email != Some(!work_item.created_by_email);
     accepts_client && accepts_origin
 }
 
 /// The first client of the configuration whose label the work item carries. The small clients have no projects.
-fn client_key_of<'a>(floor_configuration: &'a FloorPlan, work_item: &WorkItem) -> Option<&'a str> {
-    floor_configuration
+fn client_key_of<'a>(floor_plan: &'a FloorPlan, work_item: &WorkItem) -> Option<&'a str> {
+    floor_plan
         .clients
         .iter()
         .find(|client: &&Client| {

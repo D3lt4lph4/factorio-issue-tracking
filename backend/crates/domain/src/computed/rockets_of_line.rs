@@ -468,7 +468,7 @@ mod tests {
     /// Work items closed on `dev` and on `spec`, which feeds it; nothing on the third line, `empty`.
     fn floor_with_a_work_item_closed_on_two_lines() -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[
                 work_item(CLOSED_ON_DEV_ID)
                     .labelled(&["cat::dev", "dev::review"])
@@ -535,7 +535,7 @@ mod tests {
     /// The floor with this work item only, which went from `spec` to `dev`.
     fn floor_after_moving_from_spec_to_dev(work_item: WorkItem) -> FloorSnapshot {
         floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &SyncedFloor {
                 label_changes: vec![
                     added(work_item.id, "cat::spec", december(8)),
@@ -588,7 +588,7 @@ mod tests {
             .planned_in(december_iteration())
             .closed_on(december(8));
         assert!(no_line_closed_a_work_item(&floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[work_item_closed_through_exit]),
         )));
     }
@@ -600,7 +600,7 @@ mod tests {
             .planned_in(december_iteration())
             .closed_on(december(8));
         assert!(no_line_closed_a_work_item(&floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[work_item_closed_before_it_started]),
         )));
     }
@@ -610,14 +610,14 @@ mod tests {
 
     /// The only line of its floor, shipping by train, with a work item closed through its exit and one closed at its step.
     fn support_floor_shipping_by_train() -> LineFloor {
-        let floor_configuration: FloorPlan = floor_configuration(vec![
+        let floor_plan: FloorPlan = floor_plan(vec![
             line("support")
                 .with_step(step("support::doing"))
                 .with_exit("support::refused")
                 .shipping_by_train(),
         ]);
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &floor_configuration,
+            &floor_plan,
             &synced_floor_of(&[
                 work_item(REFUSED_ID)
                     .labelled(&["cat::support", "support::doing", "support::refused"])
@@ -655,7 +655,7 @@ mod tests {
     /// The line `dev` with one work item closed on it, planned in no iteration.
     fn dev_floor_without_iteration() -> LineFloor {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[any_work_item()
                 .labelled(&["cat::dev", "dev::review"])
                 .closed_on(december(8))]),

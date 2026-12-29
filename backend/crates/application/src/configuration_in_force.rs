@@ -1,7 +1,6 @@
 use std::sync::{Arc, PoisonError, RwLock, RwLockWriteGuard};
 
 use chrono::{DateTime, Utc};
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorPlan;
@@ -17,7 +16,7 @@ pub struct ConfigurationInForce(Arc<RwLock<Arc<CheckedConfiguration>>>);
 pub struct CheckedConfiguration {
     pub saved_floor_configuration: SavedFloorConfiguration,
     /// What is drawn and synced, or the faults that prevent it: the checks may have changed since it was saved.
-    pub floor_configuration: Result<Arc<FloorPlan>, Vec<PlacedFault>>,
+    pub floor_plan: Result<Arc<FloorPlan>, Vec<PlacedFault>>,
 }
 
 /// The configuration in force has faults, so there is no floor.
@@ -43,10 +42,10 @@ impl ConfigurationInForce {
             .clone()
     }
 
-    pub fn current_floor_configuration(&self) -> Result<Arc<FloorPlan>, FaultyConfiguration> {
+    pub fn current_floor_plan(&self) -> Result<Arc<FloorPlan>, FaultyConfiguration> {
         let checked_configuration: Arc<CheckedConfiguration> = self.current();
         checked_configuration
-            .floor_configuration
+            .floor_plan
             .clone()
             .map_err(|_: Vec<PlacedFault>| FaultyConfiguration {
                 saved_at: checked_configuration.saved_floor_configuration.saved_at,
@@ -67,30 +66,20 @@ impl ConfigurationInForce {
 
 impl CheckedConfiguration {
     pub fn of(saved_floor_configuration: SavedFloorConfiguration) -> Self {
-        let floor_configuration: Result<FloorPlan, Vec<PlacedFault>> =
-            match &saved_floor_configuration.written_floor_configuration {
-                Ok(written_floor_configuration) => {
-                    validate_floor_configuration(written_floor_configuration)
-                }
-                Err(unexpected_shape) => Err(vec![unexpected_shape.clone()]),
+        let floor_plan: Result<FloorPlan, Vec<PlacedFault>> =
+            match &saved_floor_configuration.floor_configuration {
+                Ok(floor_configuration) => validate_floor_configuration(floor_configuration),
+                Err(placed_faults) => Err(placed_faults.clone()),
             };
         Self {
-            floor_configuration: floor_configuration.map(Arc::new),
+            floor_plan: floor_plan.map(Arc::new),
             saved_floor_configuration,
         }
     }
 
-    /// `None` when the document does not have the shape of a configuration; the fault then says where.
-    pub fn written_floor_configuration(&self) -> Option<&WrittenFloorConfiguration> {
-        self.saved_floor_configuration
-            .written_floor_configuration
-            .as_ref()
-            .ok()
-    }
-
     /// Empty when the configuration passes the checks.
     pub fn placed_faults(&self) -> &[PlacedFault] {
-        match &self.floor_configuration {
+        match &self.floor_plan {
             Ok(_) => &[],
             Err(placed_faults) => placed_faults,
         }
@@ -99,7 +88,7 @@ impl CheckedConfiguration {
 
 #[cfg(test)]
 mod tests {
-    use factory_floor_configuration_document::json_document::written_in_document;
+    use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 
     use super::*;
 
@@ -120,7 +109,7 @@ mod tests {
             id: saved_id,
             saved_at: Utc::now(),
             document: document.to_string(),
-            written_floor_configuration: written_in_document(document),
+            floor_configuration: floor_configuration_in_document(document),
         })
     }
 
@@ -164,21 +153,17 @@ mod tests {
         assert_eq!(saved_id_in_force(&configuration_in_force), NEWER_SAVED_ID);
     }
 
-    /// A configuration whose source of features is one the checks do not know.
+    /// A configuration whose source of features is not one there is.
     fn configuration_with_an_unknown_feature_source() -> CheckedConfiguration {
         let faulty_document: String = SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"");
         checked(EARLIER_SAVED_ID, &faulty_document)
     }
 
     #[test]
-    fn a_faulty_configuration_gives_no_floor_configuration() {
+    fn a_faulty_configuration_gives_no_floor_plan() {
         let configuration_in_force: ConfigurationInForce =
             ConfigurationInForce::new(configuration_with_an_unknown_feature_source());
-        assert!(
-            configuration_in_force
-                .current_floor_configuration()
-                .is_err()
-        );
+        assert!(configuration_in_force.current_floor_plan().is_err());
     }
 
     #[test]
@@ -193,8 +178,9 @@ mod tests {
         let checked_configuration: CheckedConfiguration = checked(EARLIER_SAVED_ID, "{}");
         assert!(
             checked_configuration
-                .written_floor_configuration()
-                .is_none()
+                .saved_floor_configuration
+                .floor_configuration
+                .is_err()
         );
     }
 

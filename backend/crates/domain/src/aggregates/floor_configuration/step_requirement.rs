@@ -9,14 +9,3 @@ pub enum StepRequirement {
     MergeRequest,
     Reviewer,
 }
-
-impl StepRequirement {
-    /// The spelling used in the configuration file.
-    pub fn from_config_name(name: &str) -> Option<Self> {
-        match name {
-            "merge_request" => Some(Self::MergeRequest),
-            "reviewer" => Some(Self::Reviewer),
-            _ => None,
-        }
-    }
-}

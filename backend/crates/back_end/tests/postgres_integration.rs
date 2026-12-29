@@ -23,11 +23,9 @@ use factory_application::use_cases::commands::copy_of_gitlab::fill_with_sample_w
 use factory_application::use_cases::processes::perform_sync_run::{SyncSource, sync_now};
 use factory_domain::aggregates::feature::FeatureAtSource;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
-    WrittenFloorConfiguration, WrittenOre,
-};
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::aggregates::sync_run::sync_state::SyncState;
@@ -42,8 +40,10 @@ use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::feature_source_plan::FeatureSourcePlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
-use factory_floor_configuration_document::json_document::{document_of, written_in_document};
-use factory_host::factory_yaml_file::load_written_floor_configuration;
+use factory_floor_configuration_document::json_document::{
+    document_of, floor_configuration_in_document,
+};
+use factory_host::factory_yaml_file::load_floor_configuration;
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
@@ -69,9 +69,9 @@ const FAILURE_MESSAGE: &str = "boom";
 const FUNCTIONAL_LINE_INDEX: usize = 0;
 const DEVELOPMENT_LINE_INDEX: usize = 3;
 
-fn repository_configuration() -> WrittenFloorConfiguration {
+fn repository_configuration() -> FloorConfiguration {
     let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
-    load_written_floor_configuration(&path).unwrap()
+    load_floor_configuration(&path).unwrap()
 }
 
 /// 9:00 UTC on that day of December 2026.
@@ -485,7 +485,7 @@ async fn sync_two_issues(pool: &PgPool) -> SyncRun {
     };
     let sync_source: SyncSource = SyncSource {
         gitlab_reader: Arc::new(TwoIssues),
-        floor_configuration: Arc::new(FloorPlan {
+        floor_plan: Arc::new(FloorPlan {
             gitlab: example_group_scope,
             ..validate_floor_configuration(&repository_configuration()).unwrap()
         }),
@@ -562,15 +562,15 @@ async fn get_json(test_database: &TestDatabase, route_path: &str) -> Value {
 
 async fn get_json_of(
     test_database: &TestDatabase,
-    written_floor_configuration: &WrittenFloorConfiguration,
+    floor_configuration: &FloorConfiguration,
     route_path: &str,
 ) -> Value {
-    let document: String = document_of(written_floor_configuration);
+    let document: String = document_of(floor_configuration);
     let checked_configuration: CheckedConfiguration =
         CheckedConfiguration::of(SavedFloorConfiguration {
             id: ANY_SAVED_ID,
             saved_at: Utc::now(),
-            written_floor_configuration: written_in_document(&document),
+            floor_configuration: floor_configuration_in_document(&document),
             document,
         });
     let app: Router = router(AppState {
@@ -1078,10 +1078,8 @@ const AT_DOING_ID: i64 = 5;
 /// A floor that shows the ore, with one work item at a station of the development line, one spilled beside the line and three
 /// of the ore.
 async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
-    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.written_ore = Some(WrittenOre {
-        factory_name: "Main".to_string(),
-    });
+    let mut floor_configuration: FloorConfiguration = repository_configuration();
+    floor_configuration.ore_factory_name = Some("Main".to_string());
     save_all(
         test_database,
         &[
@@ -1093,7 +1091,7 @@ async fn get_floor_with_ore(test_database: &TestDatabase) -> Value {
         ],
     )
     .await;
-    get_json_of(test_database, &written_floor_configuration, "/api/floor").await
+    get_json_of(test_database, &floor_configuration, "/api/floor").await
 }
 
 fn work_item_ids(work_item_list: &Value) -> Vec<i64> {

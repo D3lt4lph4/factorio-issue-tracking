@@ -118,7 +118,7 @@ mod tests {
     fn floor_with_strays_of_a_feature() -> FloorSnapshot {
         let feature: Feature = feature(FEATURE_ID);
         floor_snapshot_of(
-            &floor_configuration_with_parked_tanks(),
+            &floor_plan_with_parked_tanks(),
             &SyncedFloor {
                 feature_memberships: feature.memberships_of(&[
                     PARKED_OF_FEATURE_ID,

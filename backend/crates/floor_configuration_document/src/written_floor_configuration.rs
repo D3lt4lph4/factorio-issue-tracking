@@ -4,6 +4,8 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+// The comments of these types are part of the TypeScript generated from them: there, `FloorConfiguration` is the `FloorPlan`.
+
 /// A floor configuration as the user writes it, in the page or in `factory.yaml`: the same keys in both. Nothing here is
 /// checked yet; `validate_floor_configuration` makes a `FloorConfiguration` of it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

@@ -8,7 +8,7 @@ use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
 
 /// The configured floor with its work items where they stand in the period of the snapshot.
 pub struct PositionedFloor<'a> {
-    pub floor_configuration: &'a FloorPlan,
+    pub floor_plan: &'a FloorPlan,
     /// The checks of the floor, ready to be applied to the work items.
     pub compiled_checks: CompiledChecks,
     pub positioned_work_items: Vec<PositionedWorkItem<'a>>,
@@ -17,13 +17,13 @@ pub struct PositionedFloor<'a> {
 
 impl<'a> PositionedFloor<'a> {
     pub fn new(
-        floor_configuration: &'a FloorPlan,
+        floor_plan: &'a FloorPlan,
         positioned_work_items: Vec<PositionedWorkItem<'a>>,
         snapshot_period: &'a SnapshotPeriod,
     ) -> Self {
         Self {
-            floor_configuration,
-            compiled_checks: CompiledChecks::new(&floor_configuration.checks),
+            floor_plan,
+            compiled_checks: CompiledChecks::new(&floor_plan.checks),
             positioned_work_items,
             snapshot_period,
         }

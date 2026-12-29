@@ -67,7 +67,7 @@ pub fn storage_floor(
     positioned_floor: &PositionedFloor,
     line_index: usize,
 ) -> Option<StorageFloor> {
-    let storage: &StoragePlan = positioned_floor.floor_configuration.lines[line_index]
+    let storage: &StoragePlan = positioned_floor.floor_plan.lines[line_index]
         .storage
         .as_ref()?;
     let stored_work_items: Vec<StoredWorkItem> =
@@ -116,7 +116,7 @@ fn stored_work_items(
     line_index: usize,
     storage: &StoragePlan,
 ) -> Vec<StoredWorkItem> {
-    let line: &LinePlan = &positioned_floor.floor_configuration.lines[line_index];
+    let line: &LinePlan = &positioned_floor.floor_plan.lines[line_index];
     let priority_of = |stored_work_item: &WorkItemInStorage| {
         work_item_priority(
             stored_work_item.work_item_with_history.work_item,
@@ -185,19 +185,16 @@ mod tests {
     }
 
     /// One line, whose storage `dev::backlog` has no capacity.
-    fn floor_configuration_with_storage() -> FloorPlan {
-        floor_configuration(vec![dev_line().with_storage("dev::backlog")])
+    fn floor_plan_with_storage() -> FloorPlan {
+        floor_plan(vec![dev_line().with_storage("dev::backlog")])
     }
 
     /// The storage of the line `dev`, on Friday 11 December.
-    fn storage_floor_of_dev(
-        floor_configuration: &FloorPlan,
-        synced_floor: &SyncedFloor,
-    ) -> StorageFloor {
+    fn storage_floor_of_dev(floor_plan: &FloorPlan, synced_floor: &SyncedFloor) -> StorageFloor {
         let snapshot_period: SnapshotPeriod = everything_until(december(11));
         let positioned_floor: PositionedFloor<'_> =
-            positioned_floor(floor_configuration, synced_floor, &snapshot_period);
-        let dev_line_index: usize = line_in(floor_configuration, "dev").line_index;
+            positioned_floor(floor_plan, synced_floor, &snapshot_period);
+        let dev_line_index: usize = line_in(floor_plan, "dev").line_index;
         storage_floor(&positioned_floor, dev_line_index).unwrap()
     }
 
@@ -236,7 +233,7 @@ mod tests {
                 work_item(UNPRIORITISED_STORED_FIRST_ID).labelled(&["cat::dev", "dev::backlog"]),
             ])
         };
-        storage_floor_of_dev(&floor_configuration_with_storage(), &synced_floor)
+        storage_floor_of_dev(&floor_plan_with_storage(), &synced_floor)
     }
 
     #[test]
@@ -258,7 +255,7 @@ mod tests {
         let stored_work_item: WorkItem =
             any_work_item().labelled(&["cat::dev", "dev::backlog", "priority::1"]);
         let storage_floor: StorageFloor = storage_floor_of_dev(
-            &floor_configuration_with_storage(),
+            &floor_plan_with_storage(),
             &synced_floor_of(&[stored_work_item]),
         );
         assert_eq!(storage_floor.stored_work_items[0].priority, Some(1));
@@ -270,7 +267,7 @@ mod tests {
         let label_change_on_tuesday: LabelChange =
             added(stored_work_item.id, "dev::backlog", december(8));
         let storage_floor_on_friday: StorageFloor = storage_floor_of_dev(
-            &floor_configuration_with_storage(),
+            &floor_plan_with_storage(),
             &SyncedFloor {
                 label_changes: vec![label_change_on_tuesday],
                 ..synced_floor_of(&[stored_work_item])
@@ -288,11 +285,7 @@ mod tests {
             any_work_item().labelled(&["cat::dev", "dev::backlog"]),
             any_work_item().labelled(&["cat::dev", "dev::backlog"]),
         ]);
-        storage_floor_of_dev(
-            &floor_configuration(vec![line]),
-            &synced_floor_with_two_stored,
-        )
-        .is_overflowing
+        storage_floor_of_dev(&floor_plan(vec![line]), &synced_floor_with_two_stored).is_overflowing
     }
 
     #[test]
@@ -319,15 +312,15 @@ mod tests {
 
     #[test]
     fn a_stored_work_item_is_warned_about_failed_checks_but_not_about_a_missing_due_date() {
-        let floor_configuration: FloorPlan = FloorPlan {
+        let floor_plan: FloorPlan = FloorPlan {
             checks: vec![check("Task").matching("TASK")],
-            ..floor_configuration_with_storage()
+            ..floor_plan_with_storage()
         };
         let stored_work_item: WorkItem = any_work_item()
             .labelled(&["cat::dev", "dev::backlog"])
             .without_due_date();
         let storage_floor: StorageFloor =
-            storage_floor_of_dev(&floor_configuration, &synced_floor_of(&[stored_work_item]));
+            storage_floor_of_dev(&floor_plan, &synced_floor_of(&[stored_work_item]));
         assert_eq!(
             storage_floor.stored_work_items[0].work_item_warnings,
             vec![WorkItemWarning::CheckFailed {
@@ -339,7 +332,7 @@ mod tests {
     /// The line `dev`, whose only work item was closed in its storage.
     fn dev_floor_with_a_work_item_closed_in_the_storage() -> LineFloor {
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &spec_and_dev_floor_configuration(),
+            &spec_and_dev_floor_plan(),
             &synced_floor_of(&[any_work_item()
                 .labelled(&["cat::dev", "dev::backlog"])
                 .closed_on(december(8))]),

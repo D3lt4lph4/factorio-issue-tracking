@@ -1,7 +1,9 @@
 use crate::computed::floor_plan::zone::Zone;
 use crate::label::Label;
 
-/// Everything the checks can find wrong in a written configuration; each message names the factory, line, step or check at fault.
+/// Everything that can be wrong in a configuration: what its document can hold and no configuration can (a shape that is not
+/// one, a word that is not on its closed list), and what the checks refuse. Each message names the factory, line, step or
+/// check at fault.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum ConfigurationFault {
     #[error("the configuration does not have the expected shape: {reason}")]

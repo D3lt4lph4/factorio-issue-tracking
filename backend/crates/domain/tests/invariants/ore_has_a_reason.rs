@@ -9,7 +9,7 @@ use factory_domain::label::Label;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::lines_taking_work_item::{is_chosen_main_label, lines_taking_work_item};
-use crate::readable_floor_configuration::readable_floor_configuration;
+use crate::readable_floor_plan::readable_floor_plan;
 use crate::small_floor_configurations::{
     every_small_floor_configuration, sizes_of_many_restrictions,
 };
@@ -24,16 +24,14 @@ fn a_work_item_in_the_ore_says_why_no_line_holds_it() {
         check_on_accepted_floor_configurations(
             "ore has a reason",
             every_small_floor_configuration(&largest_size),
-            |floor_configuration: &FloorPlan| {
-                assert_every_reason_is_true(floor_configuration, &work_items)
-            },
+            |floor_plan: &FloorPlan| assert_every_reason_is_true(floor_plan, &work_items),
         );
     }
 }
 
 /// Returns how many work items are in the ore.
-fn assert_every_reason_is_true(floor_configuration: &FloorPlan, work_items: &[WorkItem]) -> usize {
-    let floor_snapshot: FloorSnapshot = floor_snapshot_of(floor_configuration, work_items);
+fn assert_every_reason_is_true(floor_plan: &FloorPlan, work_items: &[WorkItem]) -> usize {
+    let floor_snapshot: FloorSnapshot = floor_snapshot_of(floor_plan, work_items);
     let ore_work_items: Vec<&OreWorkItem> = floor_snapshot
         .ore_patches
         .iter()
@@ -48,10 +46,10 @@ fn assert_every_reason_is_true(floor_configuration: &FloorPlan, work_items: &[Wo
             .expect("the ore holds a work item that is not on the floor");
         let no_line_reason: &NoLineReason = &ore_work_item.no_line_reason;
         assert!(
-            lines_taking_work_item(floor_configuration, work_item).is_empty()
-                && is_true_reason(no_line_reason, floor_configuration, work_item),
+            lines_taking_work_item(floor_plan, work_item).is_empty()
+                && is_true_reason(no_line_reason, floor_plan, work_item),
             "a work item in the ore gives a reason that is not true of it: {no_line_reason:?}\n{}\n{}",
-            readable_floor_configuration(floor_configuration),
+            readable_floor_plan(floor_plan),
             readable_work_item(work_item)
         );
     }
@@ -61,13 +59,13 @@ fn assert_every_reason_is_true(floor_configuration: &FloorPlan, work_items: &[Wo
 /// What each reason says, for a work item that no line takes.
 fn is_true_reason(
     no_line_reason: &NoLineReason,
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     work_item: &WorkItem,
 ) -> bool {
-    let carried_main_labels: Vec<&Label> = carried_main_labels(floor_configuration, work_item);
-    let has_chosen_main_label: bool = carried_main_labels.iter().any(|main_label: &&Label| {
-        is_chosen_main_label(main_label, floor_configuration, work_item)
-    });
+    let carried_main_labels: Vec<&Label> = carried_main_labels(floor_plan, work_item);
+    let has_chosen_main_label: bool = carried_main_labels
+        .iter()
+        .any(|main_label: &&Label| is_chosen_main_label(main_label, floor_plan, work_item));
     match no_line_reason {
         NoLineReason::NoMainLabel => carried_main_labels.is_empty(),
         NoLineReason::MainLabelsWithoutPriority { main_labels } => {
@@ -76,17 +74,14 @@ fn is_true_reason(
                 && !has_chosen_main_label
         }
         NoLineReason::NotTakenByLinesOfMainLabel { main_label } => {
-            is_chosen_main_label(main_label, floor_configuration, work_item)
+            is_chosen_main_label(main_label, floor_plan, work_item)
         }
     }
 }
 
 /// The main labels of lines that the work item carries, each once, in the order of the lines.
-fn carried_main_labels<'a>(
-    floor_configuration: &'a FloorPlan,
-    work_item: &WorkItem,
-) -> Vec<&'a Label> {
-    let lines: &[LinePlan] = &floor_configuration.lines;
+fn carried_main_labels<'a>(floor_plan: &'a FloorPlan, work_item: &WorkItem) -> Vec<&'a Label> {
+    let lines: &[LinePlan] = &floor_plan.lines;
     lines
         .iter()
         .enumerate()

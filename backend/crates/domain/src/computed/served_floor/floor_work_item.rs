@@ -57,7 +57,7 @@ pub fn floor_work_item(
     let work_item: &WorkItem = work_item_with_history.work_item;
     let step: &StepPlan = work_item_at_step
         .step_address
-        .step_in(positioned_floor.floor_configuration);
+        .step_in(positioned_floor.floor_plan);
     let work_item_age: WorkItemAge = WorkItemAge {
         days_in_step: work_item_at_step.days_in_step(positioned_floor.snapshot_period.now),
         expected_days: step.expected_days,

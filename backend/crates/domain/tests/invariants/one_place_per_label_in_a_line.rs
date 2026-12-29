@@ -7,7 +7,7 @@ use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::label::Label;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
-use crate::readable_floor_configuration::readable_floor_configuration;
+use crate::readable_floor_plan::readable_floor_plan;
 use crate::small_label_use_configurations::every_small_label_use_configuration;
 
 #[test]
@@ -15,16 +15,16 @@ fn within_a_line_a_label_belongs_to_one_place_only() {
     check_on_accepted_floor_configurations(
         "one place per label in a line",
         every_small_label_use_configuration(),
-        |floor_configuration: &FloorPlan| {
-            for line in &floor_configuration.lines {
-                assert_one_place_per_label(floor_configuration, line);
+        |floor_plan: &FloorPlan| {
+            for line in &floor_plan.lines {
+                assert_one_place_per_label(floor_plan, line);
             }
-            floor_configuration.lines.len()
+            floor_plan.lines.len()
         },
     );
 }
 
-fn assert_one_place_per_label(floor_configuration: &FloorPlan, line: &LinePlan) {
+fn assert_one_place_per_label(floor_plan: &FloorPlan, line: &LinePlan) {
     let place_labels: Vec<&Label> = place_labels(line);
     for place_label in &place_labels {
         let place_count: usize = place_labels
@@ -36,7 +36,7 @@ fn assert_one_place_per_label(floor_configuration: &FloorPlan, line: &LinePlan) 
             1,
             "{place_label} belongs to {place_count} places of {}\n{}",
             line.key,
-            readable_floor_configuration(floor_configuration)
+            readable_floor_plan(floor_plan)
         );
     }
 }

@@ -27,7 +27,7 @@ pub fn station_load(positioned_floor: &PositionedFloor, step_address: StepAddres
     StationLoad {
         held_work_item_count: work_items_at_step(positioned_floor, step_address).count(),
         place_count: step_address
-            .step_in(positioned_floor.floor_configuration)
+            .step_in(positioned_floor.floor_plan)
             .place_count,
     }
 }

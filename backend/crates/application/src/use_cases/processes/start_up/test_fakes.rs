@@ -4,13 +4,13 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::synced_floor::SyncedFloor;
-use factory_floor_configuration_document::json_document::written_in_document;
+use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use futures::future::{BoxFuture, FutureExt};
 
 use crate::ports::machine::clock::Clock;
@@ -68,7 +68,7 @@ impl FakeProgramStart {
         }
     }
 
-    /// Its source of features is one the checks do not know.
+    /// Its source of features is not one there is.
     pub fn with_a_faulty_stored_configuration() -> Self {
         Self {
             stored_document: Some(SOUND_DOCUMENT.replace("\"epic\"", "\"tarot\"")),
@@ -101,7 +101,7 @@ fn saved_configuration(document: &str) -> SavedFloorConfiguration {
         id: 1,
         saved_at: Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap(),
         document: document.to_string(),
-        written_floor_configuration: written_in_document(document),
+        floor_configuration: floor_configuration_in_document(document),
     }
 }
 
@@ -157,7 +157,7 @@ impl FloorConfigurationRepository for FakeProgramStart {
 
     fn save<'a>(
         &'a self,
-        _written_floor_configuration: &'a WrittenFloorConfiguration,
+        _floor_configuration: &'a FloorConfiguration,
     ) -> BoxFuture<'a, Result<SavedFloorConfiguration, RepositoryError>> {
         async {
             self.note(StartUpCall::SaveConfiguration);
@@ -172,11 +172,9 @@ impl FirstConfigurationFile for FakeProgramStart {
         Path::new("factory.yaml")
     }
 
-    fn written_floor_configuration(
-        &self,
-    ) -> Result<WrittenFloorConfiguration, FirstConfigurationFileError> {
+    fn floor_configuration(&self) -> Result<FloorConfiguration, FirstConfigurationFileError> {
         self.note(StartUpCall::ReadConfigurationFile);
-        Ok(written_in_document(SOUND_DOCUMENT).unwrap())
+        Ok(floor_configuration_in_document(SOUND_DOCUMENT).unwrap())
     }
 }
 
@@ -202,11 +200,7 @@ impl SyncedWorkItemRepository for FakeProgramStart {
 }
 
 impl SampleWorkItems for FakeProgramStart {
-    fn made_up_for(
-        &self,
-        _floor_configuration: &FloorPlan,
-        _now: DateTime<Utc>,
-    ) -> Vec<SyncedWorkItem> {
+    fn made_up_for(&self, _floor_plan: &FloorPlan, _now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
         self.note(StartUpCall::MakeUpSampleWorkItems);
         vec![]
     }

@@ -16,11 +16,15 @@ use factory_application::configuration_in_force::{CheckedConfiguration, Configur
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
 use factory_application::use_cases::commands::floor_configuration::import_first_configuration::ImportFirstConfigurationError;
 use factory_application::use_cases::processes::start_up::stored_or_imported_configuration::stored_or_imported_configuration;
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::line::Line;
 use factory_domain::aggregates::sync_run::SyncRun;
-use factory_floor_configuration_document::json_document::{document_of, written_in_document};
+use factory_floor_configuration_document::json_document::{
+    document_of, floor_configuration_in_document,
+};
+use factory_floor_configuration_document::yaml_document::floor_configuration_in_yaml;
 use factory_gitlab::GitlabClient;
-use factory_host::factory_yaml_file::{FactoryYamlFile, load_written_floor_configuration};
+use factory_host::factory_yaml_file::{FactoryYamlFile, load_floor_configuration};
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;
 use factory_interface::http::router::router;
@@ -47,23 +51,27 @@ fn repository_file() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml")
 }
 
-fn repository_configuration() -> WrittenFloorConfiguration {
-    load_written_floor_configuration(&repository_file()).unwrap()
+fn repository_configuration() -> FloorConfiguration {
+    load_floor_configuration(&repository_file()).unwrap()
+}
+
+fn development_line_of(floor_configuration: &mut FloorConfiguration) -> &mut Line {
+    &mut floor_configuration.lines[DEVELOPMENT_LINE_INDEX]
 }
 
 /// The repository's configuration with its development line named `line_name`.
-fn configuration_naming_development(line_name: &str) -> WrittenFloorConfiguration {
-    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines["development"].name = line_name.to_string();
-    written_floor_configuration
+fn configuration_naming_development(line_name: &str) -> FloorConfiguration {
+    let mut floor_configuration: FloorConfiguration = repository_configuration();
+    development_line_of(&mut floor_configuration).name = line_name.to_string();
+    floor_configuration
 }
 
 /// A configuration that the checks refuse: a step without a place.
 fn faulty_document() -> String {
-    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines["development"].steps[REVIEW_STEP_INDEX].place_count =
+    let mut floor_configuration: FloorConfiguration = repository_configuration();
+    development_line_of(&mut floor_configuration).steps[REVIEW_STEP_INDEX].place_count =
         NO_PLACE_COUNT;
-    document_of(&written_floor_configuration)
+    document_of(&floor_configuration)
 }
 
 /// The configuration a program starts with on this database, given this file.
@@ -200,7 +208,7 @@ async fn the_first_start_imports_the_file() {
             .unwrap()
             .unwrap();
     assert_eq!(
-        written_in_document(&newest_configuration.document).unwrap(),
+        floor_configuration_in_document(&newest_configuration.document).unwrap(),
         repository_configuration()
     );
     test_database.drop_schema().await;
@@ -346,8 +354,8 @@ async fn a_saved_configuration_is_answered_validated() {
         saved_answer["lines"][DEVELOPMENT_LINE_INDEX]["name"],
         "Renamed"
     );
-    let (_, floor_configuration): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
-    assert_eq!(saved_answer, floor_configuration);
+    let (_, floor_plan): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
+    assert_eq!(saved_answer, floor_plan);
     test_database.drop_schema().await;
 }
 
@@ -357,10 +365,12 @@ async fn the_floor_no_longer_shows_a_line_once_a_configuration_without_it_is_sav
         return;
     };
     let app: Router = started_app(&test_database).await;
-    let mut written_floor_configuration: WrittenFloorConfiguration = repository_configuration();
-    written_floor_configuration.lines.shift_remove("bugs");
-    let remaining_line_count: usize = written_floor_configuration.lines.len();
-    put_document(&app, document_of(&written_floor_configuration)).await;
+    let mut floor_configuration: FloorConfiguration = repository_configuration();
+    floor_configuration
+        .lines
+        .retain(|line: &Line| line.key != "bugs");
+    let remaining_line_count: usize = floor_configuration.lines.len();
+    put_document(&app, document_of(&floor_configuration)).await;
     let (_, floor): (StatusCode, Value) = get(&app, "/api/floor").await;
     assert_eq!(
         floor["line_floors"].as_array().unwrap().len(),
@@ -378,10 +388,9 @@ async fn a_saved_configuration_is_the_one_of_the_next_start() {
     let document: String = document_of(&configuration_naming_development("Renamed"));
     put_document(&first_app, document).await;
     let second_app: Router = started_app(&test_database).await;
-    let (_, floor_configuration): (StatusCode, Value) =
-        get(&second_app, "/api/floor-configuration").await;
+    let (_, floor_plan): (StatusCode, Value) = get(&second_app, "/api/floor-configuration").await;
     assert_eq!(
-        floor_configuration["lines"][DEVELOPMENT_LINE_INDEX]["name"],
+        floor_plan["lines"][DEVELOPMENT_LINE_INDEX]["name"],
         "Renamed"
     );
     test_database.drop_schema().await;
@@ -475,19 +484,16 @@ async fn the_exported_yaml_read_back_gives_the_configuration_in_force() {
     };
     let app: Router = started_app(&test_database).await;
     let name_that_yaml_must_quote: &str = "Renamed: \"now\"";
-    let written_floor_configuration: WrittenFloorConfiguration =
+    let floor_configuration: FloorConfiguration =
         configuration_naming_development(name_that_yaml_must_quote);
-    put_document(&app, document_of(&written_floor_configuration)).await;
+    put_document(&app, document_of(&floor_configuration)).await;
     let request: Request<Body> = Request::get("/api/floor-configuration/factory.yaml")
         .body(Body::empty())
         .unwrap();
     let (status, yaml_text): (StatusCode, String) = text_answer(&app, request).await;
     assert_eq!(status, StatusCode::OK);
-    let exported_written_floor_configuration: WrittenFloorConfiguration =
-        serde_yaml_ng::from_str(&yaml_text).unwrap();
-    assert_eq!(
-        exported_written_floor_configuration,
-        written_floor_configuration
-    );
+    let exported_floor_configuration: FloorConfiguration =
+        floor_configuration_in_yaml(&yaml_text).unwrap();
+    assert_eq!(exported_floor_configuration, floor_configuration);
     test_database.drop_schema().await;
 }

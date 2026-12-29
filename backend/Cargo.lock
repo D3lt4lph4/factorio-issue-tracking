@@ -399,7 +399,6 @@ dependencies = [
  "futures",
  "http-body-util",
  "serde_json",
- "serde_yaml_ng",
  "sqlx",
  "thiserror",
  "tokio",
@@ -413,11 +412,9 @@ name = "factory-domain"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "indexmap",
  "regex",
  "serde",
  "serde_json",
- "serde_yaml_ng",
  "thiserror",
  "ts-rs",
 ]
@@ -427,10 +424,13 @@ name = "factory-floor-configuration-document"
 version = "0.1.0"
 dependencies = [
  "factory-domain",
+ "indexmap",
+ "serde",
  "serde_json",
  "serde_path_to_error",
  "serde_yaml_ng",
  "thiserror",
+ "ts-rs",
 ]
 
 [[package]]

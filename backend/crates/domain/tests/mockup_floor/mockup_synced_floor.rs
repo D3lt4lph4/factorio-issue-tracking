@@ -15,7 +15,7 @@ use factory_domain::label::Label;
 use crate::mockup_features::{
     BILLING_FEATURE_ID, ERP_FEATURE_ID, PORTAL_FEATURE_ID, mockup_features,
 };
-use crate::mockup_floor_configuration::mockup_floor_configuration;
+use crate::mockup_floor_plan::mockup_floor_plan;
 use crate::mockup_instants::{now, working_days_before};
 use crate::mockup_issues::{MockupIssue, MockupMergeRequest, mockup_issues};
 
@@ -127,8 +127,8 @@ fn work_item(id: i64, title: &str, label: &str) -> WorkItem {
 /// The main label of the line that has this step or exit label.
 fn main_label_beside(step_or_exit_label: &str) -> Label {
     let label: Label = Label::from(step_or_exit_label);
-    let floor_configuration: FloorPlan = mockup_floor_configuration();
-    let line: &LinePlan = floor_configuration
+    let floor_plan: FloorPlan = mockup_floor_plan();
+    let line: &LinePlan = floor_plan
         .lines
         .iter()
         .find(|line: &&LinePlan| {

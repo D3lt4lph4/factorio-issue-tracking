@@ -20,22 +20,22 @@ pub struct HoldingLine<'a> {
 }
 
 pub fn line_holding_work_item<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     work_item: &WorkItem,
 ) -> Result<HoldingLine<'a>, NoLineReason> {
-    let main_label: &Label = chosen_main_label(floor_configuration, work_item)?;
-    line_of_main_label_taking(floor_configuration, main_label, work_item)
+    let main_label: &Label = chosen_main_label(floor_plan, work_item)?;
+    line_of_main_label_taking(floor_plan, main_label, work_item)
 }
 
 /// Among the lines of the main label, the one whose restriction takes the work item, or else the one without a
 /// restriction.
 pub fn line_of_main_label_taking<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     main_label: &Label,
     work_item: &WorkItem,
 ) -> Result<HoldingLine<'a>, NoLineReason> {
-    let client: Option<&Client> = client_of(&floor_configuration.clients, work_item);
-    let lines_of_main_label: Vec<HoldingLine> = floor_configuration
+    let client: Option<&Client> = client_of(&floor_plan.clients, work_item);
+    let lines_of_main_label: Vec<HoldingLine> = floor_plan
         .lines
         .iter()
         .enumerate()
@@ -84,16 +84,16 @@ mod tests {
     use crate::test_fixtures::*;
 
     fn line_key_holding(
-        floor_configuration: &FloorPlan,
+        floor_plan: &FloorPlan,
         work_item: &WorkItem,
     ) -> Result<String, NoLineReason> {
-        line_holding_work_item(floor_configuration, work_item)
+        line_holding_work_item(floor_plan, work_item)
             .map(|holding_line: HoldingLine| holding_line.line.key.clone())
     }
 
     /// `support` takes everything and comes before `mails`, only for the work items created by e-mail.
     fn unrestricted_line_before_the_email_line() -> FloorPlan {
-        floor_configuration(vec![
+        floor_plan(vec![
             line("support").of_main_label("cat::support"),
             line("mails")
                 .of_main_label("cat::support")
@@ -128,16 +128,13 @@ mod tests {
 
     #[test]
     fn a_work_item_that_no_line_of_its_main_label_takes_is_held_by_none() {
-        let floor_configuration: FloorPlan = floor_configuration(vec![
+        let floor_plan: FloorPlan = floor_plan(vec![
             line("mails")
                 .of_main_label("cat::support")
                 .only_for_emails(),
         ]);
         assert_eq!(
-            line_key_holding(
-                &floor_configuration,
-                &any_work_item().labelled(&["cat::support"])
-            ),
+            line_key_holding(&floor_plan, &any_work_item().labelled(&["cat::support"])),
             Err(NoLineReason::NotTakenByLinesOfMainLabel {
                 main_label: Label::from("cat::support")
             })
@@ -146,15 +143,12 @@ mod tests {
 
     #[test]
     fn a_line_only_for_a_client_does_not_hold_a_work_item_of_nobody() {
-        let floor_configuration: FloorPlan = support_belts_floor_configuration()
+        let floor_plan: FloorPlan = support_belts_floor_plan()
             .changing_line("support", |line: LinePlan| {
                 line.of_main_label("cat::everything-else")
             });
         assert_eq!(
-            line_key_holding(
-                &floor_configuration,
-                &any_work_item().labelled(&["cat::support"])
-            ),
+            line_key_holding(&floor_plan, &any_work_item().labelled(&["cat::support"])),
             Err(NoLineReason::NotTakenByLinesOfMainLabel {
                 main_label: Label::from("cat::support")
             })
@@ -165,7 +159,7 @@ mod tests {
     fn a_step_label_of_a_line_without_its_main_label_puts_a_work_item_on_no_line() {
         assert_eq!(
             line_key_holding(
-                &floor_configuration_with_ore(),
+                &floor_plan_with_ore(),
                 &any_work_item().labelled(&["dev::doing"])
             ),
             Err(NoLineReason::NoMainLabel)
@@ -176,7 +170,7 @@ mod tests {
     fn the_priority_decides_the_line_of_a_work_item_of_two_main_labels() {
         assert_eq!(
             line_key_holding(
-                &bugs_dev_and_support_floor_configuration(),
+                &bugs_dev_and_support_floor_plan(),
                 &any_work_item().labelled(&["kind::bug", "cat::dev"])
             ),
             Ok("dev".to_string())

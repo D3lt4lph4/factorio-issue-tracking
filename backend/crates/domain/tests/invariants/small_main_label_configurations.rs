@@ -1,8 +1,8 @@
 //! Every main label a few lines may be given, missing and blank ones included.
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
-    WrittenFloorConfiguration, WrittenLine,
-};
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::line::Line;
+use factory_domain::label::Label;
 
 use crate::every_sequence::every_sequence_of_lengths;
 use crate::sound_floor_configuration::{sound_floor_configuration, sound_line};
@@ -19,17 +19,17 @@ const MAIN_LABELS_OF_LINE: [Option<&str>; 7] = [
     Some("main::blue"),
 ];
 
-pub fn every_small_main_label_configuration() -> impl Iterator<Item = WrittenFloorConfiguration> {
+pub fn every_small_main_label_configuration() -> impl Iterator<Item = FloorConfiguration> {
     every_sequence_of_lengths(&MAIN_LABELS_OF_LINE, 1, LARGEST_LINE_COUNT)
         .into_iter()
         .map(|main_labels_of_lines: Vec<Option<&str>>| {
-            let written_lines: Vec<WrittenLine> = main_labels_of_lines
+            let lines: Vec<Line> = main_labels_of_lines
                 .into_iter()
-                .map(|main_label: Option<&str>| WrittenLine {
-                    main_label: main_label.map(str::to_string),
+                .map(|main_label: Option<&str>| Line {
+                    main_label: main_label.map(Label::from),
                     ..sound_line("replaced")
                 })
                 .collect();
-            sound_floor_configuration(written_lines)
+            sound_floor_configuration(lines)
         })
 }

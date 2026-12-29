@@ -36,14 +36,13 @@ pub async fn start_sync_run(
 ) -> Result<AskedSyncRun, StartSyncRunError> {
     let gitlab_reader: Arc<dyn GitlabReader> =
         gitlab_reader.ok_or(StartSyncRunError::GitlabNotConfigured)?;
-    let floor_configuration: Arc<FloorPlan> =
-        configuration_in_force.current_floor_configuration()?;
+    let floor_plan: Arc<FloorPlan> = configuration_in_force.current_floor_plan()?;
     let sync_run_start: SyncRunStart = sync_runs.start().await?;
     Ok(AskedSyncRun {
         sync_run_start,
         sync_source: SyncSource {
             gitlab_reader,
-            floor_configuration,
+            floor_plan,
         },
     })
 }

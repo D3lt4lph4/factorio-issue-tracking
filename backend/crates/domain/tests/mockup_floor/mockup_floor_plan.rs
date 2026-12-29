@@ -1,4 +1,4 @@
-//! The floor configuration of the mock-up, with its places and expected days.
+//! The floor plan of the mock-up, with its places and expected days.
 
 use factory_domain::aggregates::floor_configuration::factory_flow::FactoryFlow;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
@@ -15,7 +15,7 @@ use factory_domain::computed::floor_plan::zone::Zone;
 use factory_domain::label::Label;
 
 /// The four lines of the mock-up.
-pub fn mockup_floor_configuration() -> FloorPlan {
+pub fn mockup_floor_plan() -> FloorPlan {
     FloorPlan {
         gitlab: GitlabScope::default(),
         feature_source: FeatureSourcePlan::Epic,

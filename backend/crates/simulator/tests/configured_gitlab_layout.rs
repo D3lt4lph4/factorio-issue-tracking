@@ -8,9 +8,10 @@ use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use sqlx::PgPool;
 use std::path::{Path, PathBuf};
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::line::Line;
 use factory_floor_configuration_document::json_document::document_of;
-use factory_host::factory_yaml_file::load_written_floor_configuration;
+use factory_host::factory_yaml_file::load_floor_configuration;
 use factory_postgres::floor_configuration;
 use factory_simulator::configured_gitlab_layout::{
     ConfiguredLayoutError, configured_gitlab_layout,
@@ -30,12 +31,20 @@ fn repository_file() -> PathBuf {
 /// The name of the development line in the stored configuration.
 const LINE_NAME_IN_DATABASE: &str = "Stored development";
 
+fn development_line_of(floor_configuration: &mut FloorConfiguration) -> &mut Line {
+    floor_configuration
+        .lines
+        .iter_mut()
+        .find(|line: &&mut Line| line.key == "development")
+        .unwrap()
+}
+
 /// The repository's configuration with another name for its development line, to tell it from the file.
-fn configuration_to_store() -> WrittenFloorConfiguration {
-    let mut written_floor_configuration: WrittenFloorConfiguration =
-        load_written_floor_configuration(&repository_file()).unwrap();
-    written_floor_configuration.lines["development"].name = LINE_NAME_IN_DATABASE.to_string();
-    written_floor_configuration
+fn configuration_to_store() -> FloorConfiguration {
+    let mut floor_configuration: FloorConfiguration =
+        load_floor_configuration(&repository_file()).unwrap();
+    development_line_of(&mut floor_configuration).name = LINE_NAME_IN_DATABASE.to_string();
+    floor_configuration
 }
 
 fn development_name(gitlab_layout: &GitlabLayout) -> &str {
@@ -48,10 +57,10 @@ fn development_name(gitlab_layout: &GitlabLayout) -> &str {
 /// The layout from the repository's file and a database where only this configuration was saved.
 async fn layout_with_stored(
     test_database: &TestDatabase,
-    written_floor_configuration: &WrittenFloorConfiguration,
+    floor_configuration: &FloorConfiguration,
 ) -> GitlabLayout {
     let pool: &PgPool = &test_database.pool;
-    floor_configuration::save(pool, &document_of(written_floor_configuration))
+    floor_configuration::save(pool, &document_of(floor_configuration))
         .await
         .unwrap();
     configured_gitlab_layout(Some(pool), &repository_file())
@@ -106,10 +115,10 @@ async fn the_file_is_simulated_while_the_stored_configuration_has_a_step_without
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
-    written_floor_configuration.lines["development"].steps[0].place_count = 0;
+    let mut floor_configuration: FloorConfiguration = configuration_to_store();
+    development_line_of(&mut floor_configuration).steps[0].place_count = 0;
     let gitlab_layout: GitlabLayout =
-        layout_with_stored(&test_database, &written_floor_configuration).await;
+        layout_with_stored(&test_database, &floor_configuration).await;
     assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
     test_database.drop_schema().await;
 }
@@ -119,10 +128,10 @@ async fn the_file_is_simulated_while_the_stored_configuration_reads_nothing_from
     let Some(test_database): Option<TestDatabase> = TestDatabase::create().await else {
         return;
     };
-    let mut written_floor_configuration: WrittenFloorConfiguration = configuration_to_store();
-    written_floor_configuration.gitlab.groups.clear();
+    let mut floor_configuration: FloorConfiguration = configuration_to_store();
+    floor_configuration.gitlab.groups.clear();
     let gitlab_layout: GitlabLayout =
-        layout_with_stored(&test_database, &written_floor_configuration).await;
+        layout_with_stored(&test_database, &floor_configuration).await;
     assert_eq!(development_name(&gitlab_layout), LINE_NAME_IN_FILE);
     test_database.drop_schema().await;
 }

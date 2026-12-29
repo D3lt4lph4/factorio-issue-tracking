@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 
 use crate::ports::machine::first_configuration_file_error::FirstConfigurationFileError;
 
@@ -10,7 +10,5 @@ pub trait FirstConfigurationFile: Send + Sync {
     fn path(&self) -> &Path;
 
     /// The configuration the file writes, not checked.
-    fn written_floor_configuration(
-        &self,
-    ) -> Result<WrittenFloorConfiguration, FirstConfigurationFileError>;
+    fn floor_configuration(&self) -> Result<FloorConfiguration, FirstConfigurationFileError>;
 }

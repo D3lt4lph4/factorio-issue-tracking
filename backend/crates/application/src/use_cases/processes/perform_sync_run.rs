@@ -36,7 +36,7 @@ const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
 #[derive(Clone)]
 pub struct SyncSource {
     pub gitlab_reader: Arc<dyn GitlabReader>,
-    pub floor_configuration: Arc<FloorPlan>,
+    pub floor_plan: Arc<FloorPlan>,
 }
 
 /// Starts a run and performs it. When a run is already running, that one is returned and nothing starts.
@@ -99,8 +99,8 @@ async fn read_and_save(
     sync_run: &SyncRun,
 ) -> Result<SyncCounts, SyncError> {
     let gitlab_reader: &dyn GitlabReader = sync_source.gitlab_reader.as_ref();
-    let gitlab_scope: &GitlabScope = &sync_source.floor_configuration.gitlab;
-    let feature_source: &FeatureSourcePlan = &sync_source.floor_configuration.feature_source;
+    let gitlab_scope: &GitlabScope = &sync_source.floor_plan.gitlab;
+    let feature_source: &FeatureSourcePlan = &sync_source.floor_plan.feature_source;
     let last_readings_of_gitlab: Vec<LastReadingOfGitlab> = last_readings_of_gitlab(
         gitlab_scope,
         copy_of_gitlab_repositories.last_readings_of_gitlab.as_ref(),

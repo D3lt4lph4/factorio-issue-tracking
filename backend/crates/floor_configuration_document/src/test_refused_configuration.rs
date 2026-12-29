@@ -30,8 +30,8 @@ impl<T: Debug> RefusedConfiguration for Result<T, DocumentError> {
     }
 }
 
-fn placed_faults<T: Debug>(floor_configuration: Result<T, DocumentError>) -> Vec<PlacedFault> {
-    match floor_configuration {
+fn placed_faults<T: Debug>(floor_plan: Result<T, DocumentError>) -> Vec<PlacedFault> {
+    match floor_plan {
         Err(DocumentError::Faulty(FaultsOfFloorConfiguration(placed_faults))) => placed_faults,
         other => panic!("a faulty configuration is expected, not {other:?}"),
     }

@@ -13,8 +13,8 @@ use factory_application::ports::repositories::sync_run_repository::{
 };
 use factory_application::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
 use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
 use factory_domain::aggregates::sync_run::SyncRun;
 use factory_domain::aggregates::sync_run::sync_counts::SyncCounts;
@@ -61,10 +61,10 @@ impl FloorConfigurationRepository for PostgresRepositories {
 
     fn save<'a>(
         &'a self,
-        written_floor_configuration: &'a WrittenFloorConfiguration,
+        floor_configuration: &'a FloorConfiguration,
     ) -> BoxFuture<'a, Result<SavedFloorConfiguration, RepositoryError>> {
         async {
-            let document: String = document_of(written_floor_configuration);
+            let document: String = document_of(floor_configuration);
             Ok(floor_configuration::save(&self.database, &document).await?)
         }
         .boxed()

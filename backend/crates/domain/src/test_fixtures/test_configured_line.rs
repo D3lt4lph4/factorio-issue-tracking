@@ -6,21 +6,21 @@ use crate::computed::floor_plan::step_plan::StepPlan;
 
 use crate::computed::place_of_work_item::step_address::StepAddress;
 
-/// A line of a floor configuration, found by its key, that tells where it and its parts stand in the configuration.
+/// A line of a floor plan, found by its key, that tells where it and its parts stand in the plan.
 pub struct ConfiguredLine<'a> {
     pub line_index: usize,
     line: &'a LinePlan,
 }
 
-pub fn line_in<'a>(floor_configuration: &'a FloorPlan, line_key: &str) -> ConfiguredLine<'a> {
-    let line_index: usize = floor_configuration
+pub fn line_in<'a>(floor_plan: &'a FloorPlan, line_key: &str) -> ConfiguredLine<'a> {
+    let line_index: usize = floor_plan
         .lines
         .iter()
         .position(|line: &LinePlan| line.key == line_key)
         .unwrap();
     ConfiguredLine {
         line_index,
-        line: &floor_configuration.lines[line_index],
+        line: &floor_plan.lines[line_index],
     }
 }
 
@@ -56,6 +56,6 @@ impl ConfiguredLine<'_> {
 }
 
 /// The key of the line at that index, for a function that tells a line by its index.
-pub fn line_key_at(floor_configuration: &FloorPlan, line_index: Option<usize>) -> Option<&str> {
-    line_index.map(|line_index: usize| floor_configuration.lines[line_index].key.as_str())
+pub fn line_key_at(floor_plan: &FloorPlan, line_index: Option<usize>) -> Option<&str> {
+    line_index.map(|line_index: usize| floor_plan.lines[line_index].key.as_str())
 }

@@ -1,4 +1,4 @@
-//! A floor configuration in words, for the message of a failed test.
+//! A floor plan in words, for the message of a failed test.
 
 use factory_domain::aggregates::floor_configuration::check::Check;
 use factory_domain::aggregates::floor_configuration::client::Client;
@@ -14,32 +14,28 @@ use factory_domain::label::Label;
 
 /// The factories, the lines in order, the priority, the clients and the checks. Labels and names are quoted, so that a
 /// blank one is seen.
-pub fn readable_floor_configuration(floor_configuration: &FloorPlan) -> String {
-    let readable_factories: Vec<String> = floor_configuration
+pub fn readable_floor_plan(floor_plan: &FloorPlan) -> String {
+    let readable_factories: Vec<String> = floor_plan
         .factories
         .iter()
         .map(|factory: &FactoryPlan| format!("{:?} in zone {}", factory.name, factory.zone))
         .collect();
-    let readable_lines: Vec<String> = floor_configuration
-        .lines
-        .iter()
-        .map(readable_line)
-        .collect();
-    let client_keys: Vec<&str> = floor_configuration
+    let readable_lines: Vec<String> = floor_plan.lines.iter().map(readable_line).collect();
+    let client_keys: Vec<&str> = floor_plan
         .clients
         .iter()
         .map(|client: &Client| client.key.as_str())
         .collect();
-    let readable_checks: Vec<String> = floor_configuration
+    let readable_checks: Vec<String> = floor_plan
         .checks
         .iter()
         .map(|check: &Check| format!("applies to {:?}", check.applies_to))
         .collect();
     format!(
-        "floor configuration:\n  factories: [{}]\n{}\n  main label priority: {:?}\n  clients: {client_keys:?}\n  checks: [{}]",
+        "floor plan:\n  factories: [{}]\n{}\n  main label priority: {:?}\n  clients: {client_keys:?}\n  checks: [{}]",
         readable_factories.join(", "),
         readable_lines.join("\n"),
-        floor_configuration.main_label_priority,
+        floor_plan.main_label_priority,
         readable_checks.join(", ")
     )
 }

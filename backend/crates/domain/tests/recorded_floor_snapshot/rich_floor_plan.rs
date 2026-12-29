@@ -40,7 +40,7 @@ const EMAIL_FACTORY_NAME: &str = "By e-mail";
 /// Flows down.
 const CLIENTS_FACTORY_NAME: &str = "From clients";
 
-pub fn rich_floor_configuration() -> FloorPlan {
+pub fn rich_floor_plan() -> FloorPlan {
     FloorPlan {
         gitlab: GitlabScope {
             // `acme/product/mobile` lies inside `acme/product`: the deepest group names the ore patch.

@@ -8,21 +8,18 @@ use crate::label::Label;
 use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
 
 pub fn chosen_main_label<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     work_item: &WorkItem,
 ) -> Result<&'a Label, NoLineReason> {
-    let carried_main_labels: Vec<&Label> =
-        carried_main_labels(&floor_configuration.lines, work_item);
+    let carried_main_labels: Vec<&Label> = carried_main_labels(&floor_plan.lines, work_item);
     match carried_main_labels.as_slice() {
         [] => Err(NoLineReason::NoMainLabel),
         [only_main_label] => Ok(only_main_label),
-        _ => winning_main_label(
-            &floor_configuration.main_label_priority,
-            &carried_main_labels,
-        )
-        .ok_or_else(|| NoLineReason::MainLabelsWithoutPriority {
-            main_labels: carried_main_labels.into_iter().cloned().collect(),
-        }),
+        _ => winning_main_label(&floor_plan.main_label_priority, &carried_main_labels).ok_or_else(
+            || NoLineReason::MainLabelsWithoutPriority {
+                main_labels: carried_main_labels.into_iter().cloned().collect(),
+            },
+        ),
     }
 }
 
@@ -62,8 +59,8 @@ mod tests {
 
     /// Lines of the main labels `cat::spec`, `cat::dev` and `kind::bug`; `cat::dev` wins over `cat::spec`, and
     /// `kind::bug` is not in the priority.
-    fn floor_configuration_ordering_dev_before_spec() -> FloorPlan {
-        floor_configuration(vec![
+    fn floor_plan_ordering_dev_before_spec() -> FloorPlan {
+        floor_plan(vec![
             line("spec").of_main_label("cat::spec"),
             line("dev").of_main_label("cat::dev"),
             line("bugs").of_main_label("kind::bug"),
@@ -73,7 +70,7 @@ mod tests {
 
     fn main_label_chosen_among(labels: &[&str]) -> Result<Label, NoLineReason> {
         chosen_main_label(
-            &floor_configuration_ordering_dev_before_spec(),
+            &floor_plan_ordering_dev_before_spec(),
             &any_work_item().labelled(labels),
         )
         .cloned()
@@ -131,12 +128,9 @@ mod tests {
 
     #[test]
     fn the_main_label_shared_by_two_lines_counts_once() {
-        let floor_configuration: FloorPlan = support_belts_floor_configuration();
+        let floor_plan: FloorPlan = support_belts_floor_plan();
         assert_eq!(
-            chosen_main_label(
-                &floor_configuration,
-                &any_work_item().labelled(&["cat::support"])
-            ),
+            chosen_main_label(&floor_plan, &any_work_item().labelled(&["cat::support"])),
             Ok(&Label::from("cat::support"))
         );
     }

@@ -30,7 +30,7 @@ pub struct WorkItemWithHistory<'a> {
 
 /// One per synced work item, in the same order.
 pub fn work_items_with_history<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     synced_floor: &'a SyncedFloor,
 ) -> Vec<WorkItemWithHistory<'a>> {
     let label_changes: HashMap<i64, Vec<&LabelChange>> = grouped_per_work_item(
@@ -78,7 +78,7 @@ pub fn work_items_with_history<'a>(
                 .cloned()
                 .unwrap_or_default(),
             feature_ids: feature_ids.get(&work_item.id).cloned().unwrap_or_default(),
-            client_key: client_of(&floor_configuration.clients, work_item)
+            client_key: client_of(&floor_plan.clients, work_item)
                 .map(|client: &Client| client.key.as_str()),
         })
         .collect()

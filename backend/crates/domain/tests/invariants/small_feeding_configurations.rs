@@ -1,16 +1,14 @@
 //! Every way a few lines, each in one of two factories, end or feed one another, sound or not.
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
-    WrittenFactory, WrittenFloorConfiguration, WrittenLine,
-};
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::factory::Factory;
+use factory_domain::aggregates::floor_configuration::line::Line;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::line_destination::LineDestination;
 use factory_domain::computed::floor_plan::line_plan::LinePlan;
 
 use crate::every_sequence::every_sequence;
-use crate::small_floor_configurations::{
-    LineParts, MAIN_LABELS, SmallLine, written_floor_configuration,
-};
+use crate::small_floor_configurations::{LineParts, MAIN_LABELS, SmallLine, floor_configuration};
 
 const LARGEST_LINE_COUNT: usize = MAIN_LABELS.len();
 /// Each factory with the zone it stands in.
@@ -25,10 +23,10 @@ struct FeedingLine {
 }
 
 /// Only the factories a line stands in are listed: one without a line is refused, whatever feeds what.
-pub fn every_small_feeding_configuration() -> Vec<WrittenFloorConfiguration> {
+pub fn every_small_feeding_configuration() -> Vec<FloorConfiguration> {
     (1..=LARGEST_LINE_COUNT)
         .flat_map(|line_count: usize| every_sequence(&every_feeding_line(line_count), line_count))
-        .map(|feeding_lines: Vec<FeedingLine>| written_feeding_configuration(&feeding_lines))
+        .map(|feeding_lines: Vec<FeedingLine>| feeding_configuration(&feeding_lines))
         .collect()
 }
 
@@ -50,64 +48,58 @@ fn every_feeding_line(line_count: usize) -> Vec<FeedingLine> {
     feeding_lines
 }
 
-fn written_feeding_configuration(feeding_lines: &[FeedingLine]) -> WrittenFloorConfiguration {
+fn feeding_configuration(feeding_lines: &[FeedingLine]) -> FloorConfiguration {
     let small_lines: Vec<SmallLine> = MAIN_LABELS[..feeding_lines.len()]
         .iter()
         .map(|main_label: &&'static str| SmallLine {
             main_label,
-            written_line_only: None,
+            line_only: None,
             line_parts: LineParts::StepOnly,
         })
         .collect();
-    let mut written_floor_configuration: WrittenFloorConfiguration =
-        written_floor_configuration(&small_lines, &[]);
-    written_floor_configuration.written_ore = None;
-    written_floor_configuration.written_factories = FACTORY_ZONES
+    let mut floor_configuration: FloorConfiguration = floor_configuration(&small_lines, &[]);
+    floor_configuration.ore_factory_name = None;
+    floor_configuration.factories = FACTORY_ZONES
         .iter()
         .filter(|(factory_name, _): &&(&str, &str)| {
             feeding_lines
                 .iter()
                 .any(|feeding_line: &FeedingLine| feeding_line.factory_name == *factory_name)
         })
-        .map(|(factory_name, zone): &(&str, &str)| WrittenFactory {
+        .map(|(factory_name, zone): &(&str, &str)| Factory {
             name: factory_name.to_string(),
             zone: zone.to_string(),
             flows: None,
         })
         .collect();
-    let written_lines: Vec<&mut WrittenLine> =
-        written_floor_configuration.lines.values_mut().collect();
-    for (written_line, feeding_line) in written_lines.into_iter().zip(feeding_lines) {
-        stand_and_feed(written_line, feeding_line);
+    for (line, feeding_line) in floor_configuration.lines.iter_mut().zip(feeding_lines) {
+        stand_and_feed(line, feeding_line);
     }
-    written_floor_configuration
+    floor_configuration
 }
 
-fn stand_and_feed(written_line: &mut WrittenLine, feeding_line: &FeedingLine) {
-    written_line.factory_name = Some(feeding_line.factory_name.to_string());
+fn stand_and_feed(line: &mut Line, feeding_line: &FeedingLine) {
+    line.factory_name = Some(feeding_line.factory_name.to_string());
     if let Some(fed_line_key) = &feeding_line.fed_line_key {
-        written_line.feeds = Some(fed_line_key.clone());
-        written_line.ends_at = None;
+        line.feeds = Some(fed_line_key.clone());
+        line.ends_at = None;
     }
 }
 
 /// `None` for a line that ends.
-pub fn fed_line<'a>(
-    floor_configuration: &'a FloorPlan,
-    feeding_line: &LinePlan,
-) -> Option<&'a LinePlan> {
+pub fn fed_line<'a>(floor_plan: &'a FloorPlan, feeding_line: &LinePlan) -> Option<&'a LinePlan> {
     let LineDestination::Feeds { line_key }: &LineDestination = &feeding_line.destination else {
         return None;
     };
-    floor_configuration
+    floor_plan
         .lines
         .iter()
         .find(|line: &&LinePlan| &line.key == line_key)
 }
 
 /// Where each line stands and what it feeds, for the message of a failed test.
-pub fn readable_feeding_configuration(floor_configuration: &FloorPlan) -> String {
-    let readable_lines: Vec<String> = floor_configuration
+pub fn readable_feeding_configuration(floor_plan: &FloorPlan) -> String {
+    let readable_lines: Vec<String> = floor_plan
         .lines
         .iter()
         .map(|line: &LinePlan| {
@@ -121,5 +113,5 @@ pub fn readable_feeding_configuration(floor_configuration: &FloorPlan) -> String
             )
         })
         .collect();
-    format!("floor configuration:\n{}", readable_lines.join("\n"))
+    format!("floor plan:\n{}", readable_lines.join("\n"))
 }

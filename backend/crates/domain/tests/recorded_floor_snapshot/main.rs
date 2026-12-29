@@ -2,7 +2,7 @@
 
 #[path = "../recorded/recorded_text.rs"]
 mod recorded_text;
-mod rich_floor_configuration;
+mod rich_floor_plan;
 mod rich_work_items;
 mod work_item_with_history;
 
@@ -20,7 +20,7 @@ use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::SyncedFloor;
 
 use crate::recorded_text::assert_matches_recorded_file;
-use crate::rich_floor_configuration::{rich_features, rich_floor_configuration};
+use crate::rich_floor_plan::{rich_features, rich_floor_plan};
 use crate::rich_work_items::{merge_request_without_work_item, rich_work_items};
 use crate::work_item_with_history::now;
 
@@ -66,7 +66,7 @@ fn the_floor_snapshot_of_the_rich_floor_configuration_is_the_recorded_one() {
     };
 
     let floor_snapshot: FloorSnapshot =
-        floor_snapshot(&rich_floor_configuration(), &synced_floor, &snapshot_period);
+        floor_snapshot(&rich_floor_plan(), &synced_floor, &snapshot_period);
 
     let recorded_file: PathBuf =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/recorded/rich_floor_snapshot.json");

@@ -2,62 +2,57 @@ use crate::aggregates::floor_configuration::check::{ALL_LINES, Check};
 use crate::computed::floor_plan::line_plan::LinePlan;
 use regex::Regex;
 
-use crate::aggregates::floor_configuration::written_floor_configuration::WrittenCheck;
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
 use crate::computed::checks_of_configuration::placed_fault::PlacedFault;
 use crate::computed::checks_of_configuration::validated::{Validated, all_sound, sound_unless};
 
 /// Everything about the checks that can be told without looking at the lines.
-pub fn validate_checks(written_checks: &[WrittenCheck]) -> Validated<Vec<Check>> {
-    all_sound(written_checks.iter().enumerate().map(
-        |(check_index, written_check): (usize, &WrittenCheck)| {
-            validate_check(check_place(check_index), check_index + 1, written_check)
-        },
-    ))
+pub fn validate_checks(checks: &[Check]) -> Validated<Vec<Check>> {
+    all_sound(
+        checks
+            .iter()
+            .enumerate()
+            .map(|(check_index, check): (usize, &Check)| {
+                validate_check(check_place(check_index), check_index + 1, check)
+            }),
+    )
 }
 
 /// A check needs a name and a pattern that is a regular expression.
 fn validate_check(
     check_place: ConfigurationPlace,
     check_number: usize,
-    written_check: &WrittenCheck,
+    check: &Check,
 ) -> Validated<Check> {
     sound_unless(
         [
-            check_without_name(&check_place, check_number, written_check),
-            invalid_pattern(&check_place, written_check),
+            check_without_name(&check_place, check_number, check),
+            invalid_pattern(&check_place, check),
         ]
         .concat(),
     )?;
-    Ok(Check {
-        name: written_check.name.clone(),
-        applies_to: written_check.applies_to.clone(),
-        pattern: written_check.pattern.clone(),
-    })
+    Ok(check.clone())
 }
 
 fn check_without_name(
     check_place: &ConfigurationPlace,
     check_number: usize,
-    written_check: &WrittenCheck,
+    check: &Check,
 ) -> Vec<PlacedFault> {
-    if !written_check.name.trim().is_empty() {
+    if !check.name.trim().is_empty() {
         return vec![];
     }
     vec![ConfigurationFault::CheckWithoutName { check_number }.at(check_place.clone().key("name"))]
 }
 
-fn invalid_pattern(
-    check_place: &ConfigurationPlace,
-    written_check: &WrittenCheck,
-) -> Vec<PlacedFault> {
-    let Err(source): Result<Regex, regex::Error> = Regex::new(&written_check.pattern) else {
+fn invalid_pattern(check_place: &ConfigurationPlace, check: &Check) -> Vec<PlacedFault> {
+    let Err(source): Result<Regex, regex::Error> = Regex::new(&check.pattern) else {
         return vec![];
     };
     vec![
         ConfigurationFault::InvalidPattern {
-            check_name: written_check.name.clone(),
+            check_name: check.name.clone(),
             source,
         }
         .at(check_place.clone().key("pattern")),
@@ -96,8 +91,8 @@ mod tests {
     use crate::computed::checks_of_configuration::test_refused_configuration::RefusedConfiguration;
 
     /// A check that applies to every line and asks for a task identifier.
-    fn task_check() -> WrittenCheck {
-        WrittenCheck {
+    fn task_check() -> Check {
+        Check {
             name: "Task identifier".to_string(),
             applies_to: "all".to_string(),
             pattern: "TASK-\\d+".to_string(),
@@ -125,12 +120,12 @@ mod tests {
     #[test]
     fn a_check_with_a_blank_name_is_refused_at_its_place_in_the_list() {
         for blank_name in ["", "  "] {
-            let written_check: WrittenCheck = WrittenCheck {
+            let check: Check = Check {
                 name: blank_name.to_string(),
                 ..task_check()
             };
             let placed_fault: PlacedFault =
-                validate_checks(&[task_check(), written_check]).only_placed_fault();
+                validate_checks(&[task_check(), check]).only_placed_fault();
             assert!(matches!(
                 placed_fault.configuration_fault,
                 ConfigurationFault::CheckWithoutName { check_number: 2 }
@@ -144,12 +139,11 @@ mod tests {
 
     #[test]
     fn a_pattern_that_does_not_compile_is_rejected_naming_the_check() {
-        let written_check: WrittenCheck = WrittenCheck {
+        let check: Check = Check {
             pattern: "TASK-(".to_string(),
             ..task_check()
         };
-        let configuration_fault: ConfigurationFault =
-            validate_checks(&[written_check]).only_fault();
+        let configuration_fault: ConfigurationFault = validate_checks(&[check]).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::InvalidPattern { .. }

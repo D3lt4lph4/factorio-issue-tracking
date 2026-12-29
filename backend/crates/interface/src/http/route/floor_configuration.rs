@@ -14,9 +14,9 @@ use crate::http::app_state::AppState;
 pub async fn floor_configuration(
     State(app_state): State<AppState>,
 ) -> Result<Json<FloorPlan>, ApiError> {
-    let floor_configuration: Arc<FloorPlan> = floor_plan(&app_state.configuration_in_force)
-        .map_err(|error: FaultyConfiguration| {
+    let floor_plan: Arc<FloorPlan> =
+        floor_plan(&app_state.configuration_in_force).map_err(|error: FaultyConfiguration| {
             ApiError::faulty_configuration("GET /api/floor-configuration", &error)
         })?;
-    Ok(Json(floor_configuration.as_ref().clone()))
+    Ok(Json(floor_plan.as_ref().clone()))
 }

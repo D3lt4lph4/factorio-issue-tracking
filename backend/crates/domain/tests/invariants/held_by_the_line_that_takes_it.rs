@@ -7,7 +7,7 @@ use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::lines_taking_work_item::lines_taking_work_item;
-use crate::readable_floor_configuration::readable_floor_configuration;
+use crate::readable_floor_plan::readable_floor_plan;
 use crate::small_floor_configurations::{
     every_small_floor_configuration, sizes_of_many_restrictions,
 };
@@ -22,19 +22,16 @@ fn a_work_item_is_held_by_the_line_that_takes_it() {
         check_on_accepted_floor_configurations(
             "held by the line that takes it",
             every_small_floor_configuration(&largest_size),
-            |floor_configuration: &FloorPlan| {
-                assert_held_by_the_lines_that_take_them(floor_configuration, &work_items);
+            |floor_plan: &FloorPlan| {
+                assert_held_by_the_lines_that_take_them(floor_plan, &work_items);
                 work_items.len()
             },
         );
     }
 }
 
-fn assert_held_by_the_lines_that_take_them(
-    floor_configuration: &FloorPlan,
-    work_items: &[WorkItem],
-) {
-    let floor_snapshot: FloorSnapshot = floor_snapshot_of(floor_configuration, work_items);
+fn assert_held_by_the_lines_that_take_them(floor_plan: &FloorPlan, work_items: &[WorkItem]) {
+    let floor_snapshot: FloorSnapshot = floor_snapshot_of(floor_plan, work_items);
     let mut holding_line_keys: HashMap<i64, Vec<&str>> = HashMap::new();
     for line_floor in &floor_snapshot.line_floors {
         for spilled_work_item in &line_floor.spilled_work_items {
@@ -45,7 +42,7 @@ fn assert_held_by_the_lines_that_take_them(
         }
     }
     for work_item in work_items {
-        let taking_line_keys: Vec<&str> = lines_taking_work_item(floor_configuration, work_item)
+        let taking_line_keys: Vec<&str> = lines_taking_work_item(floor_plan, work_item)
             .into_iter()
             .map(|line: &LinePlan| line.key.as_str())
             .collect();
@@ -55,7 +52,7 @@ fn assert_held_by_the_lines_that_take_them(
             line_keys_holding_it,
             taking_line_keys,
             "the lines holding a work item (left) are not those that take it (right)\n{}\n{}",
-            readable_floor_configuration(floor_configuration),
+            readable_floor_plan(floor_plan),
             readable_work_item(work_item)
         );
     }

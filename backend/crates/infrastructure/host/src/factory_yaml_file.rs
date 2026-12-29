@@ -4,11 +4,11 @@ use std::path::{Path, PathBuf};
 
 use factory_application::ports::machine::first_configuration_file::FirstConfigurationFile;
 use factory_application::ports::machine::first_configuration_file_error::FirstConfigurationFileError;
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_floor_configuration_document::document_error::DocumentError;
 use factory_floor_configuration_document::yaml_document::{
-    parse_floor_configuration, written_in_yaml,
+    floor_configuration_in_yaml, parse_floor_plan,
 };
 
 /// The file `factory.yaml` the program is given.
@@ -21,23 +21,21 @@ impl FirstConfigurationFile for FactoryYamlFile {
         &self.path
     }
 
-    fn written_floor_configuration(
-        &self,
-    ) -> Result<WrittenFloorConfiguration, FirstConfigurationFileError> {
-        load_written_floor_configuration(&self.path)
+    fn floor_configuration(&self) -> Result<FloorConfiguration, FirstConfigurationFileError> {
+        load_floor_configuration(&self.path)
     }
 }
 
 /// The configuration the file at `path` writes, not checked.
-pub fn load_written_floor_configuration(
+pub fn load_floor_configuration(
     path: &Path,
-) -> Result<WrittenFloorConfiguration, FirstConfigurationFileError> {
-    written_in_yaml(&text_of_file(path)?).map_err(no_configuration_in_file)
+) -> Result<FloorConfiguration, FirstConfigurationFileError> {
+    floor_configuration_in_yaml(&text_of_file(path)?).map_err(no_configuration_in_file)
 }
 
 /// Reads and validates the configuration file at `path`.
-pub fn load_floor_configuration(path: &Path) -> Result<FloorPlan, FirstConfigurationFileError> {
-    parse_floor_configuration(&text_of_file(path)?).map_err(no_configuration_in_file)
+pub fn load_floor_plan(path: &Path) -> Result<FloorPlan, FirstConfigurationFileError> {
+    parse_floor_plan(&text_of_file(path)?).map_err(no_configuration_in_file)
 }
 
 fn text_of_file(path: &Path) -> Result<String, FirstConfigurationFileError> {
@@ -69,7 +67,7 @@ mod tests {
     #[test]
     fn a_missing_file_names_its_path() {
         let first_configuration_file_error: FirstConfigurationFileError =
-            load_floor_configuration(Path::new("does-not-exist.yaml")).unwrap_err();
+            load_floor_plan(Path::new("does-not-exist.yaml")).unwrap_err();
         assert!(
             first_configuration_file_error
                 .to_string()
@@ -77,15 +75,15 @@ mod tests {
         );
     }
 
-    fn repository_floor_configuration() -> FloorPlan {
+    fn repository_floor_plan() -> FloorPlan {
         let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../factory.yaml");
-        load_floor_configuration(&path).unwrap()
+        load_floor_plan(&path).unwrap()
     }
 
     #[test]
     fn the_repository_factory_yaml_loads_with_its_lines_in_order() {
-        let floor_configuration: FloorPlan = repository_floor_configuration();
-        let line_keys: Vec<&str> = floor_configuration
+        let floor_plan: FloorPlan = repository_floor_plan();
+        let line_keys: Vec<&str> = floor_plan
             .lines
             .iter()
             .map(|line: &LinePlan| line.key.as_str())
@@ -98,8 +96,8 @@ mod tests {
 
     #[test]
     fn the_development_line_of_the_repository_factory_yaml_has_a_storage_for_150_work_items() {
-        let floor_configuration: FloorPlan = repository_floor_configuration();
-        let development_line: &LinePlan = floor_configuration
+        let floor_plan: FloorPlan = repository_floor_plan();
+        let development_line: &LinePlan = floor_plan
             .lines
             .iter()
             .find(|line: &&LinePlan| line.key == "development")

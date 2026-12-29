@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 
-use crate::rich_floor_configuration::{BILLING_ID, CLOSED_EPIC_ID, PORTAL_ID};
+use crate::rich_floor_plan::{BILLING_ID, CLOSED_EPIC_ID, PORTAL_ID};
 use crate::work_item_with_history::{
     WorkItemWithHistory, december, merge_request, november, work_item,
 };

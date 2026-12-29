@@ -1,5 +1,5 @@
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
-use factory_floor_configuration_document::json_document::written_in_document;
+use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use sqlx::postgres::PgRow;
 use sqlx::{PgPool, Row};
 
@@ -40,7 +40,7 @@ fn from_row(row: PgRow) -> Result<SavedFloorConfiguration, sqlx::Error> {
     Ok(SavedFloorConfiguration {
         id: row.try_get("id")?,
         saved_at: row.try_get("saved_at")?,
-        written_floor_configuration: written_in_document(&document),
+        floor_configuration: floor_configuration_in_document(&document),
         document,
     })
 }

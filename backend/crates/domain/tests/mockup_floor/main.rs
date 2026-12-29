@@ -1,7 +1,7 @@
 //! Rebuilds the data of the floor mock-up (`mockup/project/Factory.dc.html`) and checks the snapshot shows what the mock-up shows.
 
 mod mockup_features;
-mod mockup_floor_configuration;
+mod mockup_floor_plan;
 mod mockup_instants;
 mod mockup_issues;
 mod mockup_synced_floor;
@@ -16,7 +16,7 @@ use factory_domain::computed::stations::station_state::StationState;
 use factory_domain::label::Label;
 
 use crate::mockup_features::{BILLING_FEATURE_ID, ERP_FEATURE_ID, PORTAL_FEATURE_ID};
-use crate::mockup_floor_configuration::mockup_floor_configuration;
+use crate::mockup_floor_plan::mockup_floor_plan;
 use crate::mockup_instants::now;
 use crate::mockup_synced_floor::mockup_synced_floor;
 
@@ -26,7 +26,7 @@ fn mockup_floor_snapshot() -> FloorSnapshot {
         released_since: None,
     };
     floor_snapshot(
-        &mockup_floor_configuration(),
+        &mockup_floor_plan(),
         &mockup_synced_floor(),
         &snapshot_period,
     )

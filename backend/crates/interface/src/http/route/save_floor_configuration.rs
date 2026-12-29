@@ -7,10 +7,10 @@ use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::use_cases::commands::floor_configuration::save_configuration::{
     ConfigurationNotSaved, SavedSoundConfiguration, save_configuration,
 };
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::placed_fault::PlacedFault;
 use factory_domain::computed::floor_plan::FloorPlan;
-use factory_floor_configuration_document::json_document::written_in_document;
+use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -40,14 +40,14 @@ pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,
 ) -> Result<Json<FloorPlan>, SaveConfigurationError> {
-    let written_floor_configuration: WrittenFloorConfiguration = written_in_document(&body)
-        .map_err(|unexpected_shape: PlacedFault| refused(vec![unexpected_shape]))?;
+    let floor_configuration: FloorConfiguration =
+        floor_configuration_in_document(&body).map_err(refused)?;
     let SavedSoundConfiguration {
         saved_floor_configuration,
-        floor_configuration,
+        floor_plan,
     }: SavedSoundConfiguration = save_configuration(
         app_state.floor_configurations.as_ref(),
-        &written_floor_configuration,
+        &floor_configuration,
     )
     .await
     .map_err(
@@ -59,13 +59,13 @@ pub async fn save_floor_configuration(
     tracing::info!(
         "{ROUTE}: saved the configuration {}, now in force: {} factories, {} lines",
         saved_floor_configuration.id,
-        floor_configuration.factories.len(),
-        floor_configuration.lines.len()
+        floor_plan.factories.len(),
+        floor_plan.lines.len()
     );
     app_state
         .configuration_in_force
         .replace_with(CheckedConfiguration::of(saved_floor_configuration));
-    Ok(Json(floor_configuration))
+    Ok(Json(floor_plan))
 }
 
 fn refused(placed_faults: Vec<PlacedFault>) -> SaveConfigurationError {

@@ -14,14 +14,14 @@ pub(super) async fn show_sample_work_items(
     ports_of_sample_work_items: PortsOfSampleWorkItems<'_>,
     checked_configuration: &CheckedConfiguration,
 ) -> Result<(), RepositoryError> {
-    let Ok(floor_configuration): &Result<Arc<FloorPlan>, Vec<PlacedFault>> =
-        &checked_configuration.floor_configuration
+    let Ok(floor_plan): &Result<Arc<FloorPlan>, Vec<PlacedFault>> =
+        &checked_configuration.floor_plan
     else {
         tracing::warn!("no sample work item is made up: the stored configuration has faults");
         return Ok(());
     };
     let saved_work_item_count: usize =
-        fill_with_sample_work_items(ports_of_sample_work_items, floor_configuration).await?;
+        fill_with_sample_work_items(ports_of_sample_work_items, floor_plan).await?;
     if saved_work_item_count > 0 {
         tracing::info!("saved {saved_work_item_count} sample work items");
     }

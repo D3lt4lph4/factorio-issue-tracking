@@ -22,7 +22,7 @@ model = "back end"
 name = "floor configuration"
 sentence = "The configuration in force, which is the newest one saved: factories, lines with their main label and restriction, the priority between main labels, clients, checks, and what is read from GitLab."
 code = [
-  "backend/crates/domain/src/computed/floor_plan.rs::FloorPlan",
+  "backend/crates/domain/src/aggregates/floor_configuration.rs::FloorConfiguration",
   "backend/crates/application/src/configuration_in_force.rs::ConfigurationInForce",
   "backend/crates/application/src/ports/repositories/floor_configuration_repository.rs::SavedFloorConfiguration",
 ]
@@ -401,7 +401,7 @@ name = "no floor from a faulty configuration"
 sentence = "While the configuration in force has a fault, no floor is served."
 built_from = ["faults of the configuration", "floor snapshot"]
 kept_by = ["import the first configuration", "save a configuration"]
-stated_by = ["backend/crates/application/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_configuration"]
+stated_by = ["backend/crates/application/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_plan"]
 
 [[invariant]]
 model = "back end"

@@ -28,27 +28,24 @@ const WORKING_DAYS_SINCE_CLOSING: u32 = 3;
 const CLOSED_WORK_ITEM_TITLE: &str = "Closed earlier";
 const DUE_DATE: Option<NaiveDate> = NaiveDate::from_ymd_opt(2027, 6, 30);
 
-/// The made-up floor, placed on the steps of `floor_configuration` (items whose line or step is not configured are left out).
+/// The made-up floor, placed on the steps of `floor_plan` (items whose line or step is not configured are left out).
 /// Every item entered its step the scenario's number of working days before `now`.
-pub fn sample_work_items(
-    floor_configuration: &FloorPlan,
-    now: DateTime<Utc>,
-) -> Vec<SyncedWorkItem> {
+pub fn sample_work_items(floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
     [
-        started_work_items(floor_configuration, now),
-        stored_work_items(floor_configuration, now),
-        released_work_items(floor_configuration, now),
-        work_items_closed_through_exit(floor_configuration, now),
+        started_work_items(floor_plan, now),
+        stored_work_items(floor_plan, now),
+        released_work_items(floor_plan, now),
+        work_items_closed_through_exit(floor_plan, now),
     ]
     .concat()
 }
 
-fn started_work_items(floor_configuration: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+fn started_work_items(floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
     let mut started_work_items: Vec<SyncedWorkItem> = Vec::new();
     let mut last_merge_request_number: i64 = 0;
     for started_sample_work_item in STARTED {
         let Some(line): Option<&LinePlan> =
-            line_with_key(floor_configuration, started_sample_work_item.line_key)
+            line_with_key(floor_plan, started_sample_work_item.line_key)
         else {
             continue;
         };
@@ -79,8 +76,8 @@ fn started_work_items(floor_configuration: &FloorPlan, now: DateTime<Utc>) -> Ve
     started_work_items
 }
 
-fn stored_work_items(floor_configuration: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
-    let Some(line): Option<&LinePlan> = line_with_key(floor_configuration, "development") else {
+fn stored_work_items(floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+    let Some(line): Option<&LinePlan> = line_with_key(floor_plan, "development") else {
         return vec![];
     };
     let Some(storage): &Option<StoragePlan> = &line.storage else {
@@ -117,8 +114,8 @@ fn stored_work_items(floor_configuration: &FloorPlan, now: DateTime<Utc>) -> Vec
         .collect()
 }
 
-fn released_work_items(floor_configuration: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
-    let Some(line): Option<&LinePlan> = line_with_key(floor_configuration, "development") else {
+fn released_work_items(floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+    let Some(line): Option<&LinePlan> = line_with_key(floor_plan, "development") else {
         return vec![];
     };
     let Some(last_step): Option<&StepPlan> = line.steps.last() else {
@@ -141,10 +138,10 @@ fn released_work_items(floor_configuration: &FloorPlan, now: DateTime<Utc>) -> V
 }
 
 fn work_items_closed_through_exit(
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     now: DateTime<Utc>,
 ) -> Vec<SyncedWorkItem> {
-    let Some(line): Option<&LinePlan> = line_with_key(floor_configuration, "functional") else {
+    let Some(line): Option<&LinePlan> = line_with_key(floor_plan, "functional") else {
         return vec![];
     };
     let Some(first_exit): Option<&ExitPlan> = line.exits.first() else {
@@ -166,8 +163,8 @@ fn work_items_closed_through_exit(
         .collect()
 }
 
-fn line_with_key<'a>(floor_configuration: &'a FloorPlan, line_key: &str) -> Option<&'a LinePlan> {
-    floor_configuration
+fn line_with_key<'a>(floor_plan: &'a FloorPlan, line_key: &str) -> Option<&'a LinePlan> {
+    floor_plan
         .lines
         .iter()
         .find(|line: &&LinePlan| line.key == line_key)
@@ -294,7 +291,7 @@ mod tests {
 
     use super::*;
 
-    fn floor_configuration(lines: Vec<LinePlan>) -> FloorPlan {
+    fn floor_plan(lines: Vec<LinePlan>) -> FloorPlan {
         FloorPlan {
             gitlab: GitlabScope::default(),
             feature_source: FeatureSourcePlan::Epic,
@@ -342,10 +339,7 @@ mod tests {
             priority_prefix: "priority::".to_string(),
         };
         let now: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 14, 9, 0, 0).unwrap();
-        sample_work_items(
-            &floor_configuration(vec![development_line(Some(storage))]),
-            now,
-        )
+        sample_work_items(&floor_plan(vec![development_line(Some(storage))]), now)
     }
 
     #[test]
@@ -396,12 +390,12 @@ mod tests {
 
     #[test]
     fn a_line_without_a_storage_stores_nothing() {
-        let floor_configuration: FloorPlan = floor_configuration(vec![development_line(None)]);
-        assert!(sample_work_items(&floor_configuration, Utc::now()).is_empty());
+        let floor_plan: FloorPlan = floor_plan(vec![development_line(None)]);
+        assert!(sample_work_items(&floor_plan, Utc::now()).is_empty());
     }
 
     #[test]
     fn a_floor_without_lines_gets_no_sample_work_item() {
-        assert!(sample_work_items(&floor_configuration(vec![]), Utc::now()).is_empty());
+        assert!(sample_work_items(&floor_plan(vec![]), Utc::now()).is_empty());
     }
 }

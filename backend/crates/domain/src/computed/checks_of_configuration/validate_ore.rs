@@ -1,19 +1,18 @@
 use crate::computed::floor_plan::factory_plan::FactoryPlan;
 
-use crate::aggregates::floor_configuration::written_floor_configuration::WrittenOre;
 use crate::computed::checks_of_configuration::configuration_fault::ConfigurationFault;
 use crate::computed::checks_of_configuration::configuration_place::ConfigurationPlace;
 use crate::computed::checks_of_configuration::validated::Validated;
 
 /// The name of the factory the ore lies in; `None` when the configuration shows no ore.
 pub fn validate_ore(
-    written_ore: Option<&WrittenOre>,
+    ore_factory_name: Option<&str>,
     factories: &[FactoryPlan],
 ) -> Validated<Option<String>> {
-    let Some(written_ore): Option<&WrittenOre> = written_ore else {
+    let Some(ore_factory_name): Option<&str> = ore_factory_name else {
         return Ok(None);
     };
-    let ore_factory: &FactoryPlan = listed_ore_factory(written_ore.factory_name.trim(), factories)?;
+    let ore_factory: &FactoryPlan = listed_ore_factory(ore_factory_name.trim(), factories)?;
     refuse_ore_in_factory_of_columns(ore_factory)?;
     Ok(Some(ore_factory.name.clone()))
 }
@@ -62,14 +61,11 @@ mod tests {
 
     /// The ore in that factory, on a floor where `Main` is a factory of rows and `From us` one of columns.
     fn validated_ore_in(factory_name: &str) -> Validated<Option<String>> {
-        let written_ore: WrittenOre = WrittenOre {
-            factory_name: factory_name.to_string(),
-        };
         let factories: [FactoryPlan; 2] = [
             factory("Main"),
             factory("From us").flowing(FactoryFlow::Down),
         ];
-        validate_ore(Some(&written_ore), &factories)
+        validate_ore(Some(factory_name), &factories)
     }
 
     #[test]

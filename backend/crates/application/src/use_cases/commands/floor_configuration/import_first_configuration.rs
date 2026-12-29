@@ -1,4 +1,4 @@
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::faults_of_floor_configuration::FaultsOfFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 
@@ -35,14 +35,12 @@ pub async fn import_first_configuration(
             saved_floor_configuration,
         ));
     }
-    let written_floor_configuration: WrittenFloorConfiguration =
-        first_configuration_file.written_floor_configuration()?;
-    validate_floor_configuration(&written_floor_configuration)
+    let floor_configuration: FloorConfiguration = first_configuration_file.floor_configuration()?;
+    validate_floor_configuration(&floor_configuration)
         .map_err(FaultsOfFloorConfiguration)
         .map_err(FirstConfigurationFileError::Faulty)?;
-    let saved_floor_configuration: SavedFloorConfiguration = floor_configurations
-        .save(&written_floor_configuration)
-        .await?;
+    let saved_floor_configuration: SavedFloorConfiguration =
+        floor_configurations.save(&floor_configuration).await?;
     Ok(FirstConfigurationImport::Imported(
         saved_floor_configuration,
     ))

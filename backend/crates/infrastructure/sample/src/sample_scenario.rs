@@ -9,12 +9,8 @@ use crate::sample_work_items::sample_work_items;
 pub struct SampleScenario;
 
 impl SampleWorkItems for SampleScenario {
-    fn made_up_for(
-        &self,
-        floor_configuration: &FloorPlan,
-        now: DateTime<Utc>,
-    ) -> Vec<SyncedWorkItem> {
-        sample_work_items(floor_configuration, now)
+    fn made_up_for(&self, floor_plan: &FloorPlan, now: DateTime<Utc>) -> Vec<SyncedWorkItem> {
+        sample_work_items(floor_plan, now)
     }
 }
 

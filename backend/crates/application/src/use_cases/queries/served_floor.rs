@@ -25,11 +25,10 @@ pub async fn served_floor(
     synced_work_items: &dyn SyncedWorkItemRepository,
     clock: &dyn Clock,
 ) -> Result<FloorSnapshot, ServedFloorError> {
-    let floor_configuration: Arc<FloorPlan> =
-        configuration_in_force.current_floor_configuration()?;
+    let floor_plan: Arc<FloorPlan> = configuration_in_force.current_floor_plan()?;
     let synced_floor: SyncedFloor = synced_work_items.synced_floor().await?;
     Ok(floor_snapshot(
-        &floor_configuration,
+        &floor_plan,
         &synced_floor,
         &SnapshotPeriod {
             now: clock.now(),

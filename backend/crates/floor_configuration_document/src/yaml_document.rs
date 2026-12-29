@@ -1,21 +1,26 @@
 //! The YAML text of a floor configuration, in the form of `factory.yaml`.
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::WrittenFloorConfiguration;
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::computed::checks_of_configuration::faults_of_floor_configuration::FaultsOfFloorConfiguration;
 use factory_domain::computed::checks_of_configuration::validate_floor_configuration::validate_floor_configuration;
 use factory_domain::computed::floor_plan::FloorPlan;
 
 use crate::document_error::DocumentError;
+use crate::floor_configuration_of_written::floor_configuration_of_written;
+use crate::written_floor_configuration::WrittenFloorConfiguration;
 
-/// The configuration the text writes, not checked.
-pub fn written_in_yaml(text: &str) -> Result<WrittenFloorConfiguration, DocumentError> {
-    Ok(serde_yaml_ng::from_str(text)?)
+/// The configuration the text writes, not checked; a word that is not on its closed list makes it none.
+pub fn floor_configuration_in_yaml(text: &str) -> Result<FloorConfiguration, DocumentError> {
+    let written_floor_configuration: WrittenFloorConfiguration = serde_yaml_ng::from_str(text)?;
+    floor_configuration_of_written(written_floor_configuration)
+        .map_err(FaultsOfFloorConfiguration)
+        .map_err(DocumentError::Faulty)
 }
 
 /// Parses and validates configuration text.
-pub fn parse_floor_configuration(text: &str) -> Result<FloorPlan, DocumentError> {
-    let written_floor_configuration: WrittenFloorConfiguration = written_in_yaml(text)?;
-    validate_floor_configuration(&written_floor_configuration)
+pub fn parse_floor_plan(text: &str) -> Result<FloorPlan, DocumentError> {
+    let floor_configuration: FloorConfiguration = floor_configuration_in_yaml(text)?;
+    validate_floor_configuration(&floor_configuration)
         .map_err(FaultsOfFloorConfiguration)
         .map_err(DocumentError::Faulty)
 }
@@ -113,13 +118,13 @@ lines:
 
     #[test]
     fn a_configuration_of_one_line_with_one_step_loads() {
-        let floor_configuration: FloorPlan = parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
-        assert_eq!(floor_configuration.lines.len(), 1);
+        let floor_plan: FloorPlan = parse_floor_plan(MINIMAL_DOCUMENT).unwrap();
+        assert_eq!(floor_plan.lines.len(), 1);
     }
 
     #[test]
     fn a_configuration_without_lines_is_rejected() {
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(
+        let configuration_fault: ConfigurationFault = parse_floor_plan(
             "features: { source: epic }\nfactories: [{ name: Main, zone: A1 }]\nlines: {}\n",
         )
         .only_fault();
@@ -129,7 +134,7 @@ lines:
     #[test]
     fn a_configuration_without_a_gitlab_section_reads_no_group() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL_DOCUMENT)
+            parse_floor_plan(MINIMAL_DOCUMENT)
                 .unwrap()
                 .gitlab
                 .groups
@@ -146,7 +151,7 @@ lines:
   projects: [\"acme/website\"]
 {MINIMAL_DOCUMENT}"
         );
-        let gitlab_scope: GitlabScope = parse_floor_configuration(&text).unwrap().gitlab;
+        let gitlab_scope: GitlabScope = parse_floor_plan(&text).unwrap().gitlab;
         assert_eq!(gitlab_scope.groups, ["example-group"]);
         assert_eq!(gitlab_scope.projects, ["acme/website"]);
     }
@@ -158,13 +163,13 @@ lines:
   group: [\"example-group\"]
 {MINIMAL_DOCUMENT}"
         );
-        assert!(parse_floor_configuration(&text).is_err());
+        assert!(parse_floor_plan(&text).is_err());
     }
 
     #[test]
     fn the_main_label_of_a_line_is_read() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0].main_label,
+            parse_floor_plan(MINIMAL_DOCUMENT).unwrap().lines[0].main_label,
             Label::from("cat::dev")
         );
     }
@@ -172,7 +177,7 @@ lines:
     #[test]
     fn a_file_naming_no_priority_between_main_labels_has_none() {
         assert!(
-            parse_floor_configuration(MINIMAL_DOCUMENT)
+            parse_floor_plan(MINIMAL_DOCUMENT)
                 .unwrap()
                 .main_label_priority
                 .is_empty()
@@ -188,9 +193,7 @@ lines:
         let text: String =
             format!("main_label_priority: [\"cat::support\", \"cat::dev\"]\n{lines_text}");
         assert_eq!(
-            parse_floor_configuration(&text)
-                .unwrap()
-                .main_label_priority,
+            parse_floor_plan(&text).unwrap().main_label_priority,
             [Label::from("cat::support"), Label::from("cat::dev")]
         );
     }
@@ -198,23 +201,20 @@ lines:
     #[test]
     fn the_ore_is_shown_in_the_factory_the_file_names() {
         let text: String = format!("ore: {{ factory: Main }}\n{MINIMAL_DOCUMENT}");
-        let floor_configuration: FloorPlan = parse_floor_configuration(&text).unwrap();
-        assert_eq!(
-            floor_configuration.ore_factory_name.as_deref(),
-            Some("Main")
-        );
+        let floor_plan: FloorPlan = parse_floor_plan(&text).unwrap();
+        assert_eq!(floor_plan.ore_factory_name.as_deref(), Some("Main"));
     }
 
     #[test]
     fn a_file_without_the_ore_key_shows_no_ore() {
-        let floor_configuration: FloorPlan = parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
-        assert_eq!(floor_configuration.ore_factory_name, None);
+        let floor_plan: FloorPlan = parse_floor_plan(MINIMAL_DOCUMENT).unwrap();
+        assert_eq!(floor_plan.ore_factory_name, None);
     }
 
     #[test]
     fn an_ore_key_naming_no_factory_is_rejected_showing_how_to_write_it() {
         let document_error: DocumentError =
-            parse_floor_configuration(&format!("ore: true\n{MINIMAL_DOCUMENT}")).unwrap_err();
+            parse_floor_plan(&format!("ore: true\n{MINIMAL_DOCUMENT}")).unwrap_err();
         assert!(
             document_error
                 .to_string()
@@ -225,9 +225,7 @@ lines:
     #[test]
     fn the_factories_are_read() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL_DOCUMENT)
-                .unwrap()
-                .factories,
+            parse_floor_plan(MINIMAL_DOCUMENT).unwrap().factories,
             vec![FactoryPlan {
                 name: "Main".to_string(),
                 zone: Zone {
@@ -242,7 +240,7 @@ lines:
     #[test]
     fn a_file_without_factories_is_rejected() {
         let text: String = MINIMAL_DOCUMENT.replace("factories: [{ name: Main, zone: A1 }]\n", "");
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::NoFactories
@@ -252,7 +250,7 @@ lines:
     #[test]
     fn a_line_in_a_factory_the_file_does_not_list_is_rejected() {
         let text: String = MINIMAL_DOCUMENT.replace("    factory: Main", "    factory: Clients");
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::LineInUnknownFactory { .. }
@@ -266,8 +264,8 @@ lines:
             minimal_document_shipping_by_train(),
             line_text("support", "ends_at: resolved")
         );
-        let floor_configuration: FloorPlan = parse_floor_configuration(&text).unwrap();
-        let shippings: Vec<Shipping> = floor_configuration
+        let floor_plan: FloorPlan = parse_floor_plan(&text).unwrap();
+        let shippings: Vec<Shipping> = floor_plan
             .lines
             .iter()
             .map(|line: &LinePlan| line.ships_by)
@@ -281,7 +279,7 @@ lines:
             line_text("zeta", "ends_at: done"),
             line_text("alpha", "ends_at: done"),
         ]);
-        let line_keys: Vec<String> = parse_floor_configuration(&text)
+        let line_keys: Vec<String> = parse_floor_plan(&text)
             .unwrap()
             .lines
             .into_iter()
@@ -300,16 +298,15 @@ lines:
 
     #[test]
     fn the_storage_of_a_line_is_read() {
-        let floor_configuration: FloorPlan =
-            parse_floor_configuration(&minimal_document_with_storage()).unwrap();
-        let storage: &StoragePlan = floor_configuration.lines[0].storage.as_ref().unwrap();
+        let floor_plan: FloorPlan = parse_floor_plan(&minimal_document_with_storage()).unwrap();
+        let storage: &StoragePlan = floor_plan.lines[0].storage.as_ref().unwrap();
         assert_eq!(storage.name, "Backlog");
     }
 
     #[test]
     fn an_unknown_storage_field_is_rejected() {
         let text: String = minimal_document_with_storage().replace("label:", "size: 3, label:");
-        assert!(parse_floor_configuration(&text).is_err());
+        assert!(parse_floor_plan(&text).is_err());
     }
 
     #[test]
@@ -319,7 +316,7 @@ lines:
             "    storage: { name: Backlog, label: \"dev::doing\" }
     ends_at: released",
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::DuplicateLabel { .. }
@@ -329,7 +326,7 @@ lines:
     #[test]
     fn a_line_naming_no_parked_tank_has_none() {
         assert!(
-            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0]
+            parse_floor_plan(MINIMAL_DOCUMENT).unwrap().lines[0]
                 .parked_tanks
                 .is_empty()
         );
@@ -345,10 +342,7 @@ lines:
     ends_at: released",
         );
         assert_eq!(
-            parse_floor_configuration(&document_with_parked_tanks)
-                .unwrap()
-                .lines[0]
-                .parked_tanks,
+            parse_floor_plan(&document_with_parked_tanks).unwrap().lines[0].parked_tanks,
             vec![
                 ParkedTankPlan {
                     name: "Out of scope".to_string(),
@@ -371,7 +365,7 @@ lines:
       - { name: Waiting, label: \"dev::later\" }
     ends_at: released",
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::DuplicateLabel { .. }
@@ -390,7 +384,7 @@ lines:
             "    parked_tanks: [{ name: Out of scope, label: \"dev::doing\" }]
     ends_at: released",
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::DuplicateLabel { .. }
@@ -436,10 +430,10 @@ lines:
 
     #[test]
     fn lines_told_apart_by_what_they_are_only_for_may_share_a_parked_label() {
-        let floor_configuration: FloorPlan =
-            parse_floor_configuration(&belts_document_sharing_a_parked_label()).unwrap();
+        let floor_plan: FloorPlan =
+            parse_floor_plan(&belts_document_sharing_a_parked_label()).unwrap();
         assert!(
-            floor_configuration
+            floor_plan
                 .lines
                 .iter()
                 .all(|line: &LinePlan| !line.parked_tanks.is_empty())
@@ -454,7 +448,7 @@ lines:
             "lines:\n",
             &format!("lines:\n{line_taking_every_work_item}"),
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::TwoUnrestrictedLinesOfMainLabel { .. }
@@ -464,9 +458,7 @@ lines:
     #[test]
     fn the_clients_are_read() {
         assert_eq!(
-            parse_floor_configuration(&belts_document())
-                .unwrap()
-                .clients,
+            parse_floor_plan(&belts_document()).unwrap().clients,
             vec![Client {
                 key: "haropa".to_string(),
                 name: "Haropa".to_string(),
@@ -479,7 +471,7 @@ lines:
     #[test]
     fn a_configuration_without_a_clients_section_has_no_client() {
         assert!(
-            parse_floor_configuration(MINIMAL_DOCUMENT)
+            parse_floor_plan(MINIMAL_DOCUMENT)
                 .unwrap()
                 .clients
                 .is_empty()
@@ -488,7 +480,7 @@ lines:
 
     #[test]
     fn what_a_line_is_only_for_is_read() {
-        let lines: Vec<LinePlan> = parse_floor_configuration(&belts_document()).unwrap().lines;
+        let lines: Vec<LinePlan> = parse_floor_plan(&belts_document()).unwrap().lines;
         let line_onlys: Vec<Option<LineOnly>> =
             lines.into_iter().map(|line: LinePlan| line.only).collect();
         let haropa_client_key: Option<String> = Some("haropa".to_string());
@@ -514,7 +506,7 @@ lines:
             line_text("dev", "ends_at: released").with_step_label("dev::go-prod"),
             line_text("support", "ends_at: resolved").with_step_label("dev::go-prod"),
         ]);
-        assert!(parse_floor_configuration(&text).is_ok());
+        assert!(parse_floor_plan(&text).is_ok());
     }
 
     #[test]
@@ -523,7 +515,7 @@ lines:
             "only: { client: haropa, by_email: false }",
             "only: { client: rouen }",
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::UnknownClient { .. }
@@ -540,7 +532,7 @@ lines:
             r#"{ name: Haropa, label: "Haropa", projects: ["acme/clients/haropa"] }"#,
             "{ name: Haropa }",
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::ClientWithoutLabelOrProject { .. }
@@ -550,7 +542,7 @@ lines:
     #[test]
     fn two_lines_of_a_main_label_whose_restrictions_overlap_are_rejected() {
         let text: String = belts_document().replace("by_email: false", "by_email: true");
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::OverlappingRestrictionsOfMainLabel { .. }
@@ -568,15 +560,15 @@ lines:
 
     #[test]
     fn a_line_naming_the_train_ships_by_train() {
-        let floor_configuration: FloorPlan =
-            parse_floor_configuration(&minimal_document_shipping_by_train()).unwrap();
-        assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Train);
+        let floor_plan: FloorPlan =
+            parse_floor_plan(&minimal_document_shipping_by_train()).unwrap();
+        assert_eq!(floor_plan.lines[0].ships_by, Shipping::Train);
     }
 
     #[test]
     fn a_line_naming_no_way_of_shipping_ships_by_rocket() {
-        let floor_configuration: FloorPlan = parse_floor_configuration(MINIMAL_DOCUMENT).unwrap();
-        assert_eq!(floor_configuration.lines[0].ships_by, Shipping::Rocket);
+        let floor_plan: FloorPlan = parse_floor_plan(MINIMAL_DOCUMENT).unwrap();
+        assert_eq!(floor_plan.lines[0].ships_by, Shipping::Rocket);
     }
 
     #[test]
@@ -585,7 +577,7 @@ lines:
             "    ends_at: released",
             "    ends_at: released\n    ships_by: boat",
         );
-        let configuration_fault: ConfigurationFault = parse_floor_configuration(&text).only_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).only_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::UnknownShipping { .. }
@@ -603,9 +595,7 @@ lines:
             minimal_document_shipping_by_train()
         );
         assert_eq!(
-            parse_floor_configuration(&document_with_a_group)
-                .unwrap()
-                .lines[0]
+            parse_floor_plan(&document_with_a_group).unwrap().lines[0]
                 .group
                 .as_deref(),
             Some("From us")
@@ -615,7 +605,7 @@ lines:
     #[test]
     fn a_line_naming_no_group_has_none() {
         assert_eq!(
-            parse_floor_configuration(MINIMAL_DOCUMENT).unwrap().lines[0].group,
+            parse_floor_plan(MINIMAL_DOCUMENT).unwrap().lines[0].group,
             None
         );
     }
@@ -627,8 +617,7 @@ lines:
             line_text("support", "ends_at: resolved, ships_by: train"),
         ])
         .replace("zone: A1", "zone: A1, flows: down");
-        let configuration_fault: ConfigurationFault =
-            parse_floor_configuration(&text).first_fault();
+        let configuration_fault: ConfigurationFault = parse_floor_plan(&text).first_fault();
         assert!(matches!(
             configuration_fault,
             ConfigurationFault::ColumnIsFed { .. }
@@ -645,17 +634,20 @@ lines:
             "    ends_at: released",
             "    exits: [{ name: Dropped, label: \"dev::dropped\" }]\n    ends_at: released",
         );
-        let floor_configuration: FloorPlan = parse_floor_configuration(&text).unwrap();
-        assert_eq!(floor_configuration.lines[0].exits[0].name, "Dropped");
+        let floor_plan: FloorPlan = parse_floor_plan(&text).unwrap();
+        assert_eq!(floor_plan.lines[0].exits[0].name, "Dropped");
     }
 
     #[test]
     fn the_error_about_several_faults_tells_every_message() {
         let text: String = MINIMAL_DOCUMENT
             .replace("place_count: 1", "place_count: 0")
-            .replace("source: epic", "source: tarot");
-        let fault_message: String = parse_floor_configuration(&text).unwrap_err().to_string();
+            .replace("source: epic", "source: label_prefix");
+        let fault_message: String = parse_floor_plan(&text).unwrap_err().to_string();
         assert!(fault_message.starts_with("the configuration has 2 faults:"));
-        assert!(fault_message.contains("`tarot`") && fault_message.contains("place_count = 0"));
+        assert!(
+            fault_message.contains("requires a `label_prefix`")
+                && fault_message.contains("place_count = 0")
+        );
     }
 }

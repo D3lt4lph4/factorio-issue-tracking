@@ -83,7 +83,7 @@ pub async fn sync_of_groups(
 ) -> SyncRun {
     let sync_source: SyncSource = SyncSource {
         gitlab_reader: fake_gitlab.clone(),
-        floor_configuration: Arc::new(configuration_reading_groups(group_paths)),
+        floor_plan: Arc::new(configuration_reading_groups(group_paths)),
     };
     let copy_of_gitlab_repositories: CopyOfGitlabRepositories = CopyOfGitlabRepositories {
         synced_work_items: fake_store.clone(),

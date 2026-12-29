@@ -45,11 +45,11 @@ async fn the_world_of_a_floor_configuration_with_label_prefix_features_is_the_re
 #[tokio::test(flavor = "multi_thread")]
 async fn the_status_with_the_ids_answered_to_each_path_is_the_recorded_one() {
     let crate_folder: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let floor_configuration: FloorPlan = factory_host::factory_yaml_file::load_floor_configuration(
+    let floor_plan: FloorPlan = factory_host::factory_yaml_file::load_floor_plan(
         &crate_folder.join("../../../factory.yaml"),
     )
     .unwrap();
-    let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_configuration).unwrap();
+    let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_plan).unwrap();
     let world: World = starting_world(&gitlab_layout, &small_world_start());
     let simulator_address: SocketAddr =
         serve_on_free_port(SimulatorState::new(world, gitlab_layout)).await;
@@ -116,11 +116,11 @@ struct RecordedWorld {
 
 async fn assert_world_is_recorded(recorded_world: RecordedWorld) {
     let crate_folder: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let floor_configuration: FloorPlan = factory_host::factory_yaml_file::load_floor_configuration(
+    let floor_plan: FloorPlan = factory_host::factory_yaml_file::load_floor_plan(
         &crate_folder.join(recorded_world.floor_configuration_path),
     )
     .unwrap();
-    let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_configuration).unwrap();
+    let gitlab_layout: GitlabLayout = GitlabLayout::new(&floor_plan).unwrap();
     let world: World = starting_world(&gitlab_layout, &small_world_start());
     let simulator_state: SimulatorState = SimulatorState::new(world, gitlab_layout);
     let simulator_address: SocketAddr = serve_on_free_port(simulator_state.clone()).await;

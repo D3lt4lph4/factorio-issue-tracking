@@ -36,16 +36,14 @@ pub struct LineFloor {
 
 /// The lines on the floor, in the order of the configuration.
 pub fn line_floors(positioned_floor: &PositionedFloor) -> Vec<LineFloor> {
-    (0..positioned_floor.floor_configuration.lines.len())
+    (0..positioned_floor.floor_plan.lines.len())
         .map(|line_index: usize| line_floor(positioned_floor, line_index))
         .collect()
 }
 
 fn line_floor(positioned_floor: &PositionedFloor, line_index: usize) -> LineFloor {
     LineFloor {
-        key: positioned_floor.floor_configuration.lines[line_index]
-            .key
-            .clone(),
+        key: positioned_floor.floor_plan.lines[line_index].key.clone(),
         station_floors: station_floors(positioned_floor, line_index),
         exit_counts: exit_counts(positioned_floor, line_index),
         released_work_item_count: released_work_item_count(positioned_floor, line_index),
@@ -97,7 +95,7 @@ mod tests {
     /// Work items carrying a label of the line `dev`, with its main label or without.
     fn floor_of_work_items_with_or_without_main_label() -> FloorSnapshot {
         floor_snapshot_of(
-            &floor_configuration_with_ore(),
+            &floor_plan_with_ore(),
             &synced_floor_of(&[
                 work_item(DOING_WITHOUT_MAIN_LABEL_ID).labelled(&["dev::doing"]),
                 work_item(DOING_ID).labelled(&["dev::doing", "cat::dev"]),
@@ -144,7 +142,7 @@ mod tests {
     /// Work items carrying the main label `cat::dev`: two without a step, one at a step and one closed.
     fn floor_of_work_items_of_dev() -> FloorSnapshot {
         floor_snapshot_of(
-            &floor_configuration_with_ore(),
+            &floor_plan_with_ore(),
             &synced_floor_of(&[
                 work_item(OF_DEV_TOUCHED_LAST_ID)
                     .labelled(&["cat::dev", "unrelated"])
@@ -193,7 +191,7 @@ mod tests {
 
     fn floor_of_support_belts() -> FloorSnapshot {
         floor_snapshot_of(
-            &support_belts_floor_configuration(),
+            &support_belts_floor_plan(),
             &synced_floor_of(&[
                 work_item(DOING_OF_HAROPA_ID).labelled(&[
                     "cat::support",

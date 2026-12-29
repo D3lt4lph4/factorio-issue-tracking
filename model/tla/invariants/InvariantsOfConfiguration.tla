@@ -5,7 +5,7 @@ EXTENDS ServedFloor
 
 \* While the configuration in force has a fault, no floor is served.
 \* @invariant
-\* @test backend/crates/application/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_configuration
+\* @test backend/crates/application/src/configuration_in_force.rs::a_faulty_configuration_gives_no_floor_plan
 NoFloorFromFaultyConfiguration ==
     (floorConfiguration # None /\ FaultsOfFloorConfiguration # {}) => \A now \in Nat : ServedFloor(now) = None
 

@@ -8,5 +8,5 @@ use crate::configuration_in_force::{ConfigurationInForce, FaultyConfiguration};
 pub fn floor_plan(
     configuration_in_force: &ConfigurationInForce,
 ) -> Result<Arc<FloorPlan>, FaultyConfiguration> {
-    configuration_in_force.current_floor_configuration()
+    configuration_in_force.current_floor_plan()
 }

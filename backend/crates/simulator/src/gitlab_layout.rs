@@ -44,23 +44,20 @@ pub enum GitlabLayoutError {
 }
 
 impl GitlabLayout {
-    pub fn new(floor_configuration: &FloorPlan) -> Result<Self, GitlabLayoutError> {
-        if matches!(
-            floor_configuration.feature_source,
-            FeatureSourcePlan::Parent
-        ) {
+    pub fn new(floor_plan: &FloorPlan) -> Result<Self, GitlabLayoutError> {
+        if matches!(floor_plan.feature_source, FeatureSourcePlan::Parent) {
             return Err(GitlabLayoutError::ParentFeatureSource);
         }
         let namespace_path: &str =
-            namespace_path(&floor_configuration.gitlab).ok_or(GitlabLayoutError::NoGitlabScope)?;
+            namespace_path(&floor_plan.gitlab).ok_or(GitlabLayoutError::NoGitlabScope)?;
         Ok(Self {
-            simulated_lines: SimulatedLine::all_of(floor_configuration),
-            group_paths: floor_configuration.gitlab.groups.clone(),
+            simulated_lines: SimulatedLine::all_of(floor_plan),
+            group_paths: floor_plan.gitlab.groups.clone(),
             repository_paths: REPOSITORY_NAMES
                 .map(|repository_name: &str| format!("{namespace_path}/{repository_name}"))
                 .to_vec(),
-            feature_source: floor_configuration.feature_source.clone(),
-            task_identifier_shape: floor_configuration
+            feature_source: floor_plan.feature_source.clone(),
+            task_identifier_shape: floor_plan
                 .checks
                 .iter()
                 .find_map(|check: &Check| TaskIdentifierShape::from_pattern(&check.pattern)),
@@ -130,7 +127,7 @@ fn namespace_path(gitlab_scope: &GitlabScope) -> Option<&str> {
 mod tests {
     use super::*;
     use crate::test_fixtures::{
-        DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, example_floor_configuration, example_layout,
+        DEVELOPMENT_LINE_INDEX, FUNCTIONAL_LINE_INDEX, example_floor_plan, example_layout,
     };
 
     #[test]
@@ -153,10 +150,10 @@ mod tests {
 
     #[test]
     fn without_a_group_the_lines_share_the_configured_projects() {
-        let mut floor_configuration: FloorPlan = example_floor_configuration();
-        floor_configuration.gitlab.groups.clear();
-        floor_configuration.gitlab.projects = vec!["acme/app".to_string(), "acme/site".to_string()];
-        let project_paths: Vec<String> = GitlabLayout::new(&floor_configuration)
+        let mut floor_plan: FloorPlan = example_floor_plan();
+        floor_plan.gitlab.groups.clear();
+        floor_plan.gitlab.projects = vec!["acme/app".to_string(), "acme/site".to_string()];
+        let project_paths: Vec<String> = GitlabLayout::new(&floor_plan)
             .unwrap()
             .simulated_lines
             .into_iter()
@@ -211,21 +208,21 @@ mod tests {
 
     #[test]
     fn features_told_by_a_parent_are_refused() {
-        let mut floor_configuration: FloorPlan = example_floor_configuration();
-        floor_configuration.feature_source = FeatureSourcePlan::Parent;
+        let mut floor_plan: FloorPlan = example_floor_plan();
+        floor_plan.feature_source = FeatureSourcePlan::Parent;
         assert_eq!(
-            GitlabLayout::new(&floor_configuration).unwrap_err(),
+            GitlabLayout::new(&floor_plan).unwrap_err(),
             GitlabLayoutError::ParentFeatureSource
         );
     }
 
     #[test]
     fn a_configuration_without_group_or_project_is_refused() {
-        let mut floor_configuration: FloorPlan = example_floor_configuration();
-        floor_configuration.gitlab.groups.clear();
-        floor_configuration.gitlab.projects.clear();
+        let mut floor_plan: FloorPlan = example_floor_plan();
+        floor_plan.gitlab.groups.clear();
+        floor_plan.gitlab.projects.clear();
         assert_eq!(
-            GitlabLayout::new(&floor_configuration).unwrap_err(),
+            GitlabLayout::new(&floor_plan).unwrap_err(),
             GitlabLayoutError::NoGitlabScope
         );
     }

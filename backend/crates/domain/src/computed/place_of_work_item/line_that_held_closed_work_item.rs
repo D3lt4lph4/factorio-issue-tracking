@@ -17,20 +17,18 @@ use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
 /// The line whose main label the item carries or, when it carries none any more, received last. `None` when it never
 /// was at a step of that line, or left it through an exit.
 pub fn line_that_held_closed_work_item<'a>(
-    floor_configuration: &'a FloorPlan,
+    floor_plan: &'a FloorPlan,
     closed_work_item: &WorkItem,
     label_changes: &[&LabelChange],
 ) -> Option<HoldingLine<'a>> {
-    let holding_line: HoldingLine =
-        match line_holding_work_item(floor_configuration, closed_work_item) {
-            Err(NoLineReason::NoMainLabel) => {
-                let main_label: &Label =
-                    main_label_received_last(floor_configuration, label_changes)?;
-                line_of_main_label_taking(floor_configuration, main_label, closed_work_item)
-            }
-            holding_line => holding_line,
+    let holding_line: HoldingLine = match line_holding_work_item(floor_plan, closed_work_item) {
+        Err(NoLineReason::NoMainLabel) => {
+            let main_label: &Label = main_label_received_last(floor_plan, label_changes)?;
+            line_of_main_label_taking(floor_plan, main_label, closed_work_item)
         }
-        .ok()?;
+        holding_line => holding_line,
+    }
+    .ok()?;
     let left_through_exit: bool = holding_line
         .line
         .exits
@@ -41,14 +39,14 @@ pub fn line_that_held_closed_work_item<'a>(
 }
 
 fn main_label_received_last<'a>(
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
     label_changes: &[&'a LabelChange],
 ) -> Option<&'a Label> {
     label_changes
         .iter()
         .filter(|label_change: &&&LabelChange| {
             label_change.action == LabelAction::Added
-                && floor_configuration
+                && floor_plan
                     .lines
                     .iter()
                     .any(|line: &LinePlan| line.main_label == label_change.label)
@@ -81,7 +79,7 @@ mod tests {
             .map(|(day, label): (u32, &&str)| added(closed_work_item.id, label, december(day)))
             .collect();
         line_that_held_closed_work_item(
-            &bugs_dev_and_support_floor_configuration(),
+            &bugs_dev_and_support_floor_plan(),
             &closed_work_item,
             &label_changes.iter().collect::<Vec<&LabelChange>>(),
         )

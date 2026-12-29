@@ -1,10 +1,14 @@
 //! Every floor configuration of a small size, as the owner could write it, sound or not: which main label each line has,
 //! which work items it is restricted to, which parts it has, and the priority between the main labels.
 
-use factory_domain::aggregates::floor_configuration::written_floor_configuration::{
-    WrittenClient, WrittenExit, WrittenFloorConfiguration, WrittenLine, WrittenLineOnly,
-    WrittenOre, WrittenParkedTank, WrittenStorage,
-};
+use factory_domain::aggregates::floor_configuration::FloorConfiguration;
+use factory_domain::aggregates::floor_configuration::client::Client;
+use factory_domain::aggregates::floor_configuration::exit::Exit;
+use factory_domain::aggregates::floor_configuration::line::Line;
+use factory_domain::aggregates::floor_configuration::line_only::LineOnly;
+use factory_domain::aggregates::floor_configuration::parked_tank::ParkedTank;
+use factory_domain::aggregates::floor_configuration::storage::Storage;
+use factory_domain::label::Label;
 
 use crate::every_sequence::every_sequence_of_lengths;
 use crate::sound_floor_configuration::{FACTORY_NAME, sound_floor_configuration, sound_line};
@@ -64,14 +68,14 @@ pub fn sizes_of_many_restrictions() -> [LargestSize; 2] {
 #[derive(Clone)]
 pub struct SmallLine {
     pub main_label: &'static str,
-    pub written_line_only: Option<WrittenLineOnly>,
+    pub line_only: Option<LineOnly>,
     pub line_parts: LineParts,
 }
 
 /// Lazily, since there may be tens of thousands.
 pub fn every_small_floor_configuration(
     largest_size: &LargestSize,
-) -> impl Iterator<Item = WrittenFloorConfiguration> {
+) -> impl Iterator<Item = FloorConfiguration> {
     let main_label_priorities: Vec<Vec<&str>> =
         every_main_label_priority(&MAIN_LABELS[..largest_size.main_label_count]);
     every_sequence_of_lengths(&every_small_line(largest_size), 1, largest_size.line_count)
@@ -81,7 +85,7 @@ pub fn every_small_floor_configuration(
                 .clone()
                 .into_iter()
                 .map(move |main_label_priority: Vec<&str>| {
-                    written_floor_configuration(&small_lines, &main_label_priority)
+                    floor_configuration(&small_lines, &main_label_priority)
                 })
         })
 }
@@ -89,11 +93,11 @@ pub fn every_small_floor_configuration(
 fn every_small_line(largest_size: &LargestSize) -> Vec<SmallLine> {
     let mut small_lines: Vec<SmallLine> = vec![];
     for main_label in &MAIN_LABELS[..largest_size.main_label_count] {
-        for written_line_only in every_restriction(&CLIENT_KEYS[..largest_size.client_count]) {
+        for line_only in every_restriction(&CLIENT_KEYS[..largest_size.client_count]) {
             for line_parts in &largest_size.line_parts_choices {
                 small_lines.push(SmallLine {
                     main_label,
-                    written_line_only: written_line_only.clone(),
+                    line_only: line_only.clone(),
                     line_parts: *line_parts,
                 });
             }
@@ -103,19 +107,19 @@ fn every_small_line(largest_size: &LargestSize) -> Vec<SmallLine> {
 }
 
 /// None at all, then by client, by e-mail, and by both.
-fn every_restriction(client_keys: &[&str]) -> Vec<Option<WrittenLineOnly>> {
+fn every_restriction(client_keys: &[&str]) -> Vec<Option<LineOnly>> {
     let mut client_choices: Vec<Option<String>> = vec![None];
     client_choices.extend(
         client_keys
             .iter()
             .map(|client_key: &&str| Some(client_key.to_string())),
     );
-    let mut restrictions: Vec<Option<WrittenLineOnly>> = vec![];
+    let mut restrictions: Vec<Option<LineOnly>> = vec![];
     for client in client_choices {
         for by_email in [None, Some(true), Some(false)] {
             // The checks refuse an `only` that restricts nothing.
             let restricts_nothing: bool = client.is_none() && by_email.is_none();
-            restrictions.push((!restricts_nothing).then(|| WrittenLineOnly {
+            restrictions.push((!restricts_nothing).then(|| LineOnly {
                 client: client.clone(),
                 by_email,
             }));
@@ -142,52 +146,51 @@ fn lists_each_once(main_labels: &[&str]) -> bool {
 }
 
 /// The lines in one factory, where the ore lies too, so that a work item no line holds is seen.
-pub fn written_floor_configuration(
+pub fn floor_configuration(
     small_lines: &[SmallLine],
     main_label_priority: &[&str],
-) -> WrittenFloorConfiguration {
-    WrittenFloorConfiguration {
+) -> FloorConfiguration {
+    FloorConfiguration {
         main_label_priority: main_label_priority
             .iter()
-            .map(|main_label: &&str| main_label.to_string())
+            .map(|main_label: &&str| Label::from(*main_label))
             .collect(),
-        written_ore: Some(WrittenOre {
-            factory_name: FACTORY_NAME.to_string(),
-        }),
+        ore_factory_name: Some(FACTORY_NAME.to_string()),
         clients: CLIENT_KEYS
             .iter()
-            .map(|client_key: &&str| (client_key.to_string(), written_client(client_key)))
+            .map(|client_key: &&str| client(client_key))
             .collect(),
-        ..sound_floor_configuration(small_lines.iter().map(written_line).collect())
+        ..sound_floor_configuration(small_lines.iter().map(line).collect())
     }
 }
 
-fn written_line(small_line: &SmallLine) -> WrittenLine {
+fn line(small_line: &SmallLine) -> Line {
     let has_every_part: bool = small_line.line_parts == LineParts::EveryPart;
-    WrittenLine {
-        only: small_line.written_line_only.clone(),
-        exits: Vec::from_iter(has_every_part.then(|| WrittenExit {
+    Line {
+        only: small_line.line_only.clone(),
+        exits: Vec::from_iter(has_every_part.then(|| Exit {
             name: "Exit".to_string(),
-            label: EXIT_LABEL.to_string(),
+            label: Label::from(EXIT_LABEL),
         })),
-        storage: has_every_part.then(|| WrittenStorage {
+        storage: has_every_part.then(|| Storage {
             name: "Storage".to_string(),
-            label: STORAGE_LABEL.to_string(),
+            label: Label::from(STORAGE_LABEL),
             capacity: None,
             priority_prefix: None,
         }),
-        parked_tanks: Vec::from_iter(has_every_part.then(|| WrittenParkedTank {
+        parked_tanks: Vec::from_iter(has_every_part.then(|| ParkedTank {
             name: "Parked".to_string(),
-            label: PARKED_LABEL.to_string(),
+            label: Label::from(PARKED_LABEL),
         })),
         ..sound_line(small_line.main_label)
     }
 }
 
-fn written_client(client_key: &str) -> WrittenClient {
-    WrittenClient {
+fn client(client_key: &str) -> Client {
+    Client {
+        key: client_key.to_string(),
         name: client_key.to_string(),
-        label: Some(client_label(client_key)),
+        label: Some(Label::from(client_label(client_key))),
         projects: vec![],
     }
 }

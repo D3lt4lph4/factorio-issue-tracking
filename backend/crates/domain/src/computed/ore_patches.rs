@@ -36,11 +36,7 @@ fn patch_name<'a>(group_paths: &[String], project_path: &'a str) -> &'a str {
 
 /// The patches of the floor; none when the configuration shows no ore.
 pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
-    if positioned_floor
-        .floor_configuration
-        .ore_factory_name
-        .is_none()
-    {
+    if positioned_floor.floor_plan.ore_factory_name.is_none() {
         return Vec::new();
     }
     let ore_work_items: Vec<OreWorkItem> = positioned_floor
@@ -48,10 +44,7 @@ pub fn ore_patches(positioned_floor: &PositionedFloor) -> Vec<OrePatch> {
         .iter()
         .filter_map(|positioned_work_item: &PositionedWorkItem| ore_work_item(positioned_work_item))
         .collect();
-    patches_of_ore(
-        &positioned_floor.floor_configuration.gitlab.groups,
-        ore_work_items,
-    )
+    patches_of_ore(&positioned_floor.floor_plan.gitlab.groups, ore_work_items)
 }
 
 /// The largest patch first, then by name. `group_paths` are those of the groups the sync reads, for example
@@ -108,9 +101,9 @@ mod tests {
 
     /// The patches of these work items, read through `read_groups`: they carry no main label, so all are ore.
     fn patches_of(work_items: &[WorkItem]) -> Vec<OrePatch> {
-        let mut floor_configuration: FloorPlan = floor_configuration_with_ore();
-        floor_configuration.gitlab.groups = read_groups();
-        floor_snapshot_of(&floor_configuration, &synced_floor_of(work_items)).ore_patches
+        let mut floor_plan: FloorPlan = floor_plan_with_ore();
+        floor_plan.gitlab.groups = read_groups();
+        floor_snapshot_of(&floor_plan, &synced_floor_of(work_items)).ore_patches
     }
 
     #[test]
@@ -211,10 +204,10 @@ mod tests {
         const OF_MOBILE_PROXY_ID: i64 = 2;
         const OF_ROADMAP_ID: i64 = 3;
 
-        let mut floor_configuration: FloorPlan = floor_configuration_with_ore();
-        floor_configuration.gitlab.groups = read_groups();
+        let mut floor_plan: FloorPlan = floor_plan_with_ore();
+        floor_plan.gitlab.groups = read_groups();
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &floor_configuration,
+            &floor_plan,
             &synced_floor_of(&[
                 work_item(OF_MOBILE_APP_ID).in_project("acme/product/mobile/app"),
                 work_item(OF_MOBILE_PROXY_ID).in_project("acme/product/mobile/proxy"),
@@ -239,7 +232,7 @@ mod tests {
         const CLOSED_ID: i64 = 5;
 
         let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &floor_configuration_with_ore(),
+            &floor_plan_with_ore(),
             &synced_floor_of(&[
                 work_item(WITHOUT_LABEL_ID),
                 work_item(OF_NO_MAIN_LABEL_ID).labelled(&["cat::support"]),
@@ -262,15 +255,13 @@ mod tests {
     }
 
     /// Why the only work item of the ore is on no line, on the floor of that configuration.
-    fn reason_of_ore(floor_configuration: FloorPlan, work_item: WorkItem) -> NoLineReason {
-        let floor_configuration_with_ore: FloorPlan = FloorPlan {
+    fn reason_of_ore(floor_plan: FloorPlan, work_item: WorkItem) -> NoLineReason {
+        let floor_plan_with_ore: FloorPlan = FloorPlan {
             ore_factory_name: Some("Main".to_string()),
-            ..floor_configuration
+            ..floor_plan
         };
-        let floor_snapshot: FloorSnapshot = floor_snapshot_of(
-            &floor_configuration_with_ore,
-            &synced_floor_of(&[work_item]),
-        );
+        let floor_snapshot: FloorSnapshot =
+            floor_snapshot_of(&floor_plan_with_ore, &synced_floor_of(&[work_item]));
         floor_snapshot.ore_patches[0].ore_work_items[0]
             .no_line_reason
             .clone()
@@ -280,7 +271,7 @@ mod tests {
     fn a_work_item_of_the_ore_with_only_a_step_label_tells_that_it_has_no_main_label() {
         assert_eq!(
             reason_of_ore(
-                spec_and_dev_floor_configuration(),
+                spec_and_dev_floor_plan(),
                 any_work_item().labelled(&["dev::doing"])
             ),
             NoLineReason::NoMainLabel
@@ -291,7 +282,7 @@ mod tests {
     fn a_work_item_of_the_ore_with_two_main_labels_without_priority_names_both() {
         assert_eq!(
             reason_of_ore(
-                spec_and_dev_floor_configuration(),
+                spec_and_dev_floor_plan(),
                 any_work_item().labelled(&["cat::dev", "cat::spec", "dev::doing"])
             ),
             NoLineReason::MainLabelsWithoutPriority {
@@ -302,16 +293,13 @@ mod tests {
 
     #[test]
     fn a_work_item_of_the_ore_that_no_line_of_its_main_label_takes_names_that_label() {
-        let floor_configuration: FloorPlan = floor_configuration(vec![
+        let floor_plan: FloorPlan = floor_plan(vec![
             line("mails")
                 .of_main_label("cat::support")
                 .only_for_emails(),
         ]);
         assert_eq!(
-            reason_of_ore(
-                floor_configuration,
-                any_work_item().labelled(&["cat::support"])
-            ),
+            reason_of_ore(floor_plan, any_work_item().labelled(&["cat::support"])),
             NoLineReason::NotTakenByLinesOfMainLabel {
                 main_label: Label::from("cat::support")
             }
@@ -333,12 +321,12 @@ mod tests {
 
     /// Two work items on no line, on a floor that does not show the ore.
     fn floor_without_ore() -> FloorSnapshot {
-        let floor_configuration: FloorPlan = FloorPlan {
+        let floor_plan: FloorPlan = FloorPlan {
             ore_factory_name: None,
-            ..floor_configuration_with_ore()
+            ..floor_plan_with_ore()
         };
         floor_snapshot_of(
-            &floor_configuration,
+            &floor_plan,
             &synced_floor_of(&[any_work_item(), any_work_item()]),
         )
     }

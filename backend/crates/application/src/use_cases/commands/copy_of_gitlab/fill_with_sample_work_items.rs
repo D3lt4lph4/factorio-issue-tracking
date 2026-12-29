@@ -18,7 +18,7 @@ pub struct PortsOfSampleWorkItems<'a> {
 /// Returns how many work items it saved.
 pub async fn fill_with_sample_work_items(
     ports_of_sample_work_items: PortsOfSampleWorkItems<'_>,
-    floor_configuration: &FloorPlan,
+    floor_plan: &FloorPlan,
 ) -> Result<usize, RepositoryError> {
     let PortsOfSampleWorkItems {
         sample_work_items,
@@ -29,8 +29,7 @@ pub async fn fill_with_sample_work_items(
     if !synced_work_items.is_empty().await? {
         return Ok(0);
     }
-    let made_up_work_items: Vec<SyncedWorkItem> =
-        sample_work_items.made_up_for(floor_configuration, now);
+    let made_up_work_items: Vec<SyncedWorkItem> = sample_work_items.made_up_for(floor_plan, now);
     for made_up_work_item in &made_up_work_items {
         synced_work_items.save(made_up_work_item).await?;
     }

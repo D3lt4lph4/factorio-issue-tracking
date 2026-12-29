@@ -13,7 +13,7 @@ use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
 use factory_application::configuration_in_force::{CheckedConfiguration, ConfigurationInForce};
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
-use factory_floor_configuration_document::json_document::written_in_document;
+use factory_floor_configuration_document::json_document::floor_configuration_in_document;
 use factory_gitlab::GitlabClient;
 use factory_host::system_clock::SystemClock;
 use factory_interface::http::app_state::AppState;
@@ -36,7 +36,7 @@ const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody@127.0.0.1:1/none";
 fn repository_document() -> String {
     let file_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../factory.yaml");
     factory_floor_configuration_document::json_document::document_of(
-        &factory_host::factory_yaml_file::load_written_floor_configuration(&file_path).unwrap(),
+        &factory_host::factory_yaml_file::load_floor_configuration(&file_path).unwrap(),
     )
 }
 
@@ -46,7 +46,7 @@ async fn answer_without_database(request: Request<Body>) -> (StatusCode, Value) 
         CheckedConfiguration::of(SavedFloorConfiguration {
             id: ANY_SAVED_ID,
             saved_at: Utc::now(),
-            written_floor_configuration: written_in_document(&document),
+            floor_configuration: floor_configuration_in_document(&document),
             document,
         });
     let token: &str = "no-token";
