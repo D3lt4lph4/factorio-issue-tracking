@@ -33,6 +33,9 @@ vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, s
 \* The database returns what was saved, and only this program writes to it.
 \* @assumption
 
+\* Only one copy of this program runs on a database at a time: a second one never works beside the first.
+\* @assumption
+
 \* GitLab serves a change of a work item at most ten minutes late, and serves all of its label changes.
 \* @assumption
 
