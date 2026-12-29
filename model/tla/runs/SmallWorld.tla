@@ -356,5 +356,5 @@ SpecOfFirstReadings == Init /\ [][ImportFirstConfiguration \/ StartSyncRun \/ Fi
 EveryAnswerIsFound ==
     FloorConfigurationIsSound =>
         \A now \in {day * MinutesPerDay : day \in {2, 5, 8}} :
-            ToString(<<SyncedFloor, FloorPlan, ServedFloor(now), WhatToReadFromGitlab, SyncStatus>>) # ""
+            ToString(<<SyncedFloor, FloorPlan, Floor(now), WhatToReadFromGitlab, SyncStatus>>) # ""
 ================================================================================

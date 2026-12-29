@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
+use axum::http::header::ACCEPT;
 use axum::http::{Request, Response, StatusCode};
 use factory_application::configuration_in_force::ConfigurationInForce;
 use factory_application::ports::repositories::floor_configuration_repository::SavedFloorConfiguration;
@@ -40,7 +41,8 @@ use crate::test_database::TestDatabase;
 
 /// Nothing listens on port 1.
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
-const WRITTEN_ROUTE: &str = "/api/floor-configuration/written";
+const FLOOR_CONFIGURATION_ROUTE: &str = "/api/floor-configuration";
+const FLOOR_PLAN_ROUTE: &str = "/api/floor-plan";
 /// The places in `factory.yaml`: the development line and its review step.
 const DEVELOPMENT_LINE_INDEX: usize = 3;
 const REVIEW_STEP_INDEX: usize = 1;
@@ -91,6 +93,11 @@ async fn started_app(test_database: &TestDatabase) -> Router {
     configuration_at_start(&test_database.pool, repository_file())
         .await
         .unwrap();
+    app_on(test_database)
+}
+
+/// The routes on this database as it is, even without a configuration.
+fn app_on(test_database: &TestDatabase) -> Router {
     let token: &str = "no-token";
     router(AppState {
         floor_configurations: Arc::new(PostgresRepositories::new(test_database.pool.clone())),
@@ -120,7 +127,7 @@ async fn get(app: &Router, route_path: &str) -> (StatusCode, Value) {
 }
 
 async fn put_document(app: &Router, document: String) -> (StatusCode, Value) {
-    let request: Request<Body> = Request::put(WRITTEN_ROUTE)
+    let request: Request<Body> = Request::put(FLOOR_CONFIGURATION_ROUTE)
         .body(Body::from(document))
         .unwrap();
     let (status, body): (StatusCode, String) = text_answer(app, request).await;
@@ -140,6 +147,30 @@ async fn a_database_without_a_saved_configuration_has_no_newest_one() {
     let newest_configuration: Result<Option<SavedFloorConfiguration>, StoreError> =
         floor_configuration::newest(&test_database.pool).await;
     assert_eq!(newest_configuration.unwrap(), None);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn what_needs_a_configuration_is_not_found_before_the_first_one() {
+    let test_database: TestDatabase = TestDatabase::create().await;
+    let app: Router = app_on(&test_database);
+    for route_path in [FLOOR_CONFIGURATION_ROUTE, FLOOR_PLAN_ROUTE, "/api/floor"] {
+        let (status, body): (StatusCode, Value) = get(&app, route_path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{route_path}");
+        assert_eq!(body["error_message"], "There is no configuration yet.");
+    }
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn no_sync_run_starts_before_the_first_configuration() {
+    let test_database: TestDatabase = TestDatabase::create().await;
+    let app: Router = app_on(&test_database);
+    let request: Request<Body> = Request::post("/api/sync-runs").body(Body::empty()).unwrap();
+    let (status, _): (StatusCode, String) = text_answer(&app, request).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (_, sync_status): (StatusCode, Value) = get(&app, "/api/sync-status").await;
+    assert_eq!(sync_status["latest_sync_run"], Value::Null);
     test_database.drop_schema().await;
 }
 
@@ -243,7 +274,7 @@ async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
 async fn the_configuration_as_written_is_saved_back_unchanged() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
-    let (_, body): (StatusCode, Value) = get(&app, WRITTEN_ROUTE).await;
+    let (_, body): (StatusCode, Value) = get(&app, FLOOR_CONFIGURATION_ROUTE).await;
     let (status, _): (StatusCode, Value) =
         put_document(&app, body["written_floor_configuration"].to_string()).await;
     assert_eq!(status, StatusCode::OK);
@@ -260,7 +291,7 @@ async fn a_saved_configuration_is_answered_validated() {
         saved_answer["lines"][DEVELOPMENT_LINE_INDEX]["name"],
         "Renamed"
     );
-    let (_, floor_plan): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
+    let (_, floor_plan): (StatusCode, Value) = get(&app, FLOOR_PLAN_ROUTE).await;
     assert_eq!(saved_answer, floor_plan);
     test_database.drop_schema().await;
 }
@@ -290,7 +321,7 @@ async fn a_saved_configuration_is_the_one_of_the_next_start() {
     let document: String = document_of(&configuration_naming_development("Renamed"));
     put_document(&first_app, document).await;
     let second_app: Router = started_app(&test_database).await;
-    let (_, floor_plan): (StatusCode, Value) = get(&second_app, "/api/floor-configuration").await;
+    let (_, floor_plan): (StatusCode, Value) = get(&second_app, FLOOR_PLAN_ROUTE).await;
     assert_eq!(
         floor_plan["lines"][DEVELOPMENT_LINE_INDEX]["name"],
         "Renamed"
@@ -331,10 +362,9 @@ async fn a_refused_configuration_is_not_stored() {
 async fn a_refused_configuration_leaves_the_one_in_force() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
-    let (_, configuration_before): (StatusCode, Value) =
-        get(&app, "/api/floor-configuration").await;
+    let (_, configuration_before): (StatusCode, Value) = get(&app, FLOOR_PLAN_ROUTE).await;
     put_document(&app, faulty_document()).await;
-    let (_, configuration_after): (StatusCode, Value) = get(&app, "/api/floor-configuration").await;
+    let (_, configuration_after): (StatusCode, Value) = get(&app, FLOOR_PLAN_ROUTE).await;
     assert_eq!(configuration_after, configuration_before);
     test_database.drop_schema().await;
 }
@@ -363,7 +393,7 @@ async fn the_log_of_a_refused_save_tells_its_route_with_the_place_of_the_fault()
     put_document(&app, faulty_document()).await;
     let log: String = captured_log.text();
     assert!(
-        log.contains("PUT /api/floor-configuration/written: checking the configuration to save, not saved: lines.development.steps[1].place_count: step `Review`"),
+        log.contains("PUT /api/floor-configuration: checking the configuration to save, not saved: lines.development.steps[1].place_count: step `Review`"),
         "{log}"
     );
     test_database.drop_schema().await;
@@ -377,7 +407,8 @@ async fn the_exported_yaml_read_back_gives_the_configuration_in_force() {
     let floor_configuration: FloorConfiguration =
         configuration_naming_development(name_that_yaml_must_quote);
     put_document(&app, document_of(&floor_configuration)).await;
-    let request: Request<Body> = Request::get("/api/floor-configuration/factory.yaml")
+    let request: Request<Body> = Request::get(FLOOR_CONFIGURATION_ROUTE)
+        .header(ACCEPT, "application/yaml")
         .body(Body::empty())
         .unwrap();
     let (status, yaml_text): (StatusCode, String) = text_answer(&app, request).await;

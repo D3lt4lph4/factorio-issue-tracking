@@ -192,9 +192,9 @@ fn closed_during<'a>(
 mod tests {
     use super::*;
     use crate::aggregates::synced_work_item::iteration::Iteration;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
+    use crate::computed::floor::line_floor::LineFloor;
     use crate::computed::floor_plan::FloorPlan;
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
-    use crate::computed::served_floor::line_floor::LineFloor;
     use crate::computed::synced_floor::SyncedFloor;
     use crate::test_fixtures::*;
 

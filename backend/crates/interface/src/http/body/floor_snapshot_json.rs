@@ -18,7 +18,7 @@ pub mod work_item_deadline_status_json;
 pub mod work_item_place_json;
 pub mod work_item_warnings_json;
 
-use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
+use factory_domain::computed::floor::floor_snapshot::FloorSnapshot;
 use serde::Serialize;
 use ts_rs::TS;
 

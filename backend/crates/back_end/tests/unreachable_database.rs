@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
+use axum::http::header::ACCEPT;
 use axum::http::{Request, Response, StatusCode};
 use factory_gitlab::GitlabClient;
 use factory_host::system_clock::SystemClock;
@@ -85,10 +86,7 @@ async fn the_floor_answers_an_internal_error_when_the_database_is_unreachable() 
 
 #[tokio::test]
 async fn the_configuration_answers_an_internal_error_when_the_database_is_unreachable() {
-    for route_path in [
-        "/api/floor-configuration",
-        "/api/floor-configuration/written",
-    ] {
+    for route_path in ["/api/floor-configuration", "/api/floor-plan"] {
         let (status, body): (StatusCode, Value) = answer_without_database(get(route_path)).await;
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_tells_only(&body, "The configuration could not be loaded");
@@ -97,14 +95,34 @@ async fn the_configuration_answers_an_internal_error_when_the_database_is_unreac
 
 #[tokio::test]
 async fn the_sync_status_answers_an_internal_error_when_the_database_is_unreachable() {
-    let (status, body): (StatusCode, Value) = answer_without_database(get("/api/sync")).await;
+    let (status, body): (StatusCode, Value) =
+        answer_without_database(get("/api/sync-status")).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_tells_only(&body, "The state of the sync could not be loaded");
 }
 
 #[tokio::test]
+async fn a_sync_run_answers_an_internal_error_when_the_database_is_unreachable() {
+    let (status, body): (StatusCode, Value) =
+        answer_without_database(get("/api/sync-runs/1")).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_tells_only(&body, "The sync run could not be loaded");
+}
+
+#[tokio::test]
+async fn the_configuration_as_yaml_answers_an_internal_error_when_the_database_is_unreachable() {
+    let request: Request<Body> = Request::get("/api/floor-configuration")
+        .header(ACCEPT, "application/yaml")
+        .body(Body::empty())
+        .unwrap();
+    let (status, body): (StatusCode, Value) = answer_without_database(request).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_tells_only(&body, "The configuration could not be exported");
+}
+
+#[tokio::test]
 async fn starting_a_sync_answers_an_internal_error_when_the_database_is_unreachable() {
-    let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
+    let request: Request<Body> = Request::post("/api/sync-runs").body(Body::empty()).unwrap();
     let (status, body): (StatusCode, Value) = answer_without_database(request).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_tells_only(&body, "The sync could not be started");
@@ -123,7 +141,7 @@ async fn the_log_of_a_failed_request_tells_its_route_its_action_then_its_cause()
 
 #[tokio::test]
 async fn saving_a_configuration_answers_an_internal_error_when_the_database_is_unreachable() {
-    let request: Request<Body> = Request::put("/api/floor-configuration/written")
+    let request: Request<Body> = Request::put("/api/floor-configuration")
         .body(Body::from(repository_document()))
         .unwrap();
     let (status, body): (StatusCode, Value) = answer_without_database(request).await;

@@ -23,7 +23,7 @@ function floorSnapshotWithoutDesignLine(): FloorSnapshot {
 
 /** Makes the back end answer with this configuration and this floor snapshot. */
 function backEndAnswers(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): void {
-  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-configuration" ? floorConfiguration : floorSnapshot));
+  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? floorConfiguration : floorSnapshot));
 }
 
 const consoleError: Mock<typeof console.error> = vi.spyOn(console, "error");

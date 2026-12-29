@@ -1,6 +1,6 @@
 use chrono::{DateTime, TimeZone, Utc};
 
-use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
+use crate::computed::floor::snapshot_period::SnapshotPeriod;
 
 /// The start of that day of December 2026 (the 7th is a Monday, the 12th and 13th a weekend).
 pub fn december(day: u32) -> DateTime<Utc> {

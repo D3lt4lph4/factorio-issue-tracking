@@ -1,6 +1,4 @@
-use factory_domain::computed::served_floor::floor_work_item::{
-    FloorWorkItem, WorkItemMergeRequest,
-};
+use factory_domain::computed::floor::floor_work_item::{FloorWorkItem, WorkItemMergeRequest};
 use serde::Serialize;
 use ts_rs::TS;
 

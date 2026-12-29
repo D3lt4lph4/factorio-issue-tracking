@@ -25,9 +25,9 @@ export async function askBackEnd<Answer>(
   return (await response.json()) as Answer;
 }
 
-/** The back end's answer to `GET path` when it is a text, not JSON. On a failed status, throws a `FailedAnswerError`. */
-export async function askBackEndForText(path: string): Promise<string> {
-  const response: Response = await succeededResponse(path, { method: HttpMethod.GET });
+/** The back end's answer to `GET path` as a text of the media type asked for. On a failed status, throws a `FailedAnswerError`. */
+export async function askBackEndForText(path: string, mediaType: string): Promise<string> {
+  const response: Response = await succeededResponse(path, { method: HttpMethod.GET, headers: { Accept: mediaType } });
   return response.text();
 }
 

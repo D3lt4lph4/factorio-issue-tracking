@@ -56,8 +56,8 @@ pub fn exit_counts(positioned_floor: &PositionedFloor, line_index: usize) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::computed::floor::snapshot_period::SnapshotPeriod;
     use crate::computed::floor_plan::FloorPlan;
-    use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
     use crate::computed::synced_floor::SyncedFloor;
     use crate::test_fixtures::*;
 

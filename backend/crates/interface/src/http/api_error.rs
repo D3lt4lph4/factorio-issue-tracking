@@ -2,7 +2,11 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use chrono::Utc;
+use factory_application::configuration_in_force::ConfigurationInForceError;
 use serde_json::json;
+
+/// What the user is told when the database holds no configuration yet.
+pub const NO_CONFIGURATION_MESSAGE: &str = "There is no configuration yet.";
 
 /// An error answer: a status and a message for the user, without internal text.
 #[derive(Debug)]
@@ -37,6 +41,29 @@ impl ApiError {
                 "{user_message} (see the server log at {} UTC).",
                 Utc::now().format("%H:%M:%S")
             ),
+        }
+    }
+
+    /// The database holds no configuration yet (404), or the one it holds could not be loaded.
+    pub fn without_configuration(
+        failed_action: FailedAction,
+        configuration_in_force_error: ConfigurationInForceError,
+    ) -> Self {
+        match configuration_in_force_error {
+            ConfigurationInForceError::NoneStored => {
+                tracing::warn!(
+                    "{}: {}: {configuration_in_force_error}",
+                    failed_action.route,
+                    failed_action.action
+                );
+                Self {
+                    status: StatusCode::NOT_FOUND,
+                    error_message: NO_CONFIGURATION_MESSAGE.to_string(),
+                }
+            }
+            ConfigurationInForceError::Repository(_) | ConfigurationInForceError::Faulty(_) => {
+                Self::logged(failed_action, configuration_in_force_error)
+            }
         }
     }
 }

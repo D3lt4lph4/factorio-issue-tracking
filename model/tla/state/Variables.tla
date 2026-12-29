@@ -24,6 +24,7 @@ VARIABLES
     lastReadingsOfGitlab,
     \* Every copying from GitLab ever started, with whether it is running, succeeded or failed.
     \* @code backend/crates/domain/src/aggregates/sync_run.rs::SyncRun
+    \* @code backend/crates/application/src/use_cases/queries/sync_run.rs::sync_run
     \* @served
     syncRuns
 

@@ -122,6 +122,13 @@ impl SyncRunRepository for FakeProgramStart {
         unimplemented!("a start-up never asks for it")
     }
 
+    fn with_id(
+        &self,
+        _sync_run_id: i64,
+    ) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
+        unimplemented!("a start-up never asks for it")
+    }
+
     fn latest(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
         unimplemented!("a start-up never asks for it")
     }

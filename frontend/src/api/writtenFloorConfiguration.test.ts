@@ -25,7 +25,7 @@ describe("saveWrittenFloorConfiguration", (): void => {
   it("sends the configuration as JSON", async (): Promise<void> => {
     const fetchStub: Mock<() => Promise<Response>> = stubFetch(Response.json({}));
     await saveWrittenFloorConfiguration(writtenFloorConfiguration);
-    expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/floor-configuration/written", {
+    expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/floor-configuration", {
       method: HttpMethod.PUT,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(writtenFloorConfiguration),

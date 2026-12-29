@@ -42,7 +42,7 @@ fn step_without_a_place_fault() -> Value {
 
 /// The answer to saving this document. The pool never connects: a refused configuration is not stored.
 async fn answer_to_saving(document: String) -> (StatusCode, Value) {
-    let request: Request<Body> = Request::put("/api/floor-configuration/written")
+    let request: Request<Body> = Request::put("/api/floor-configuration")
         .body(Body::from(document))
         .unwrap();
     let database: PgPool = sqlx::postgres::PgPoolOptions::new()

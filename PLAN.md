@@ -38,13 +38,3 @@ go from one floor to another.
 
 **Order when started.** The model file and the TLA+ model first, with the new invariant; then the store and the
 routes; then the front end.
-
-## The configuration has one address
-
-Asked on 2026-12-27. Not decided.
-
-Today the configuration is read at `/api/floor-configuration` (checked, for drawing) and both read and saved at
-`/api/floor-configuration/written` (as written, for the editor). On the model there is one variable and one state
-function of it, its faults, which gives: `GET` and `PUT /api/floor-configuration` for the configuration as written,
-and `GET /api/floor-configuration/faults`. To check first: where the front end uses the checked form. If several
-floors are built, this is done as part of it.

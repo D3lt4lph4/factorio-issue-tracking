@@ -1,7 +1,7 @@
 // The configuration and floor snapshot loaded from the back end, the floor laid out from them, and the error when any of this failed.
 import { type Ref, type ShallowRef, ref, shallowRef } from "vue";
-import { fetchFloorConfiguration } from "../api/floorConfiguration";
 import { fetchFloor } from "../api/floor";
+import { fetchFloorPlan } from "../api/floorPlan";
 import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { errorMessage } from "../errorMessage";
@@ -16,7 +16,7 @@ export const loadError: Ref<string | null> = ref(null);
 /** Loads both and lays the floor out; on failure keeps what was shown before and sets the error. */
 export async function loadFloor(): Promise<void> {
   try {
-    const [floorConfiguration, floorSnapshot]: [FloorConfiguration, FloorSnapshot] = await Promise.all([fetchFloorConfiguration(), fetchFloor()]);
+    const [floorConfiguration, floorSnapshot]: [FloorConfiguration, FloorSnapshot] = await Promise.all([fetchFloorPlan(), fetchFloor()]);
     const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
     loadedFloorConfiguration.value = floorConfiguration;
     loadedFloorSnapshot.value = floorSnapshot;

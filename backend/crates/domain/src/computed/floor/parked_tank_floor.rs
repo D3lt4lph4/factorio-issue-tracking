@@ -56,9 +56,9 @@ pub fn parked_tank_floors(
 
 #[cfg(test)]
 mod tests {
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
-    use crate::computed::served_floor::line_floor::LineFloor;
-    use crate::computed::served_floor::parked_tank_floor::ParkedFloor;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
+    use crate::computed::floor::line_floor::LineFloor;
+    use crate::computed::floor::parked_tank_floor::ParkedFloor;
     use crate::label::Label;
     use crate::test_fixtures::*;
 

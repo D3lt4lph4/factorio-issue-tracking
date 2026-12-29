@@ -1,4 +1,4 @@
-//! Runs the store queries, the sample seeding, the sync with the Postgres implementation, `/api/floor` and `GET /api/sync` against a real Postgres.
+//! Runs the store queries, the sample seeding, the sync with the Postgres implementation, `GET /api/floor` and `GET /api/sync-status` against a real Postgres.
 //! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 //! Every test works in its own schema, dropped at the end.
 
@@ -18,7 +18,6 @@ use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use factory_application::performed_sync_run::PerformedSyncRun;
 use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
-use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use factory_application::ports::repositories::copy_of_gitlab_transaction::CopyOfGitlabTransaction;
 use factory_application::ports::repositories::repository_error::RepositoryError;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
@@ -30,7 +29,6 @@ use factory_application::use_cases::commands::copy_of_gitlab::save_synced_work_i
 use factory_application::use_cases::processes::ask_for_sync_run::{
     AskedSync, PortsOfAskedSync, ask_for_sync_run,
 };
-use factory_application::use_cases::processes::perform_sync_run::perform_sync_run;
 use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
@@ -575,7 +573,7 @@ async fn a_sync_run_left_running_by_a_stopped_process_becomes_failed() {
 #[tokio::test]
 async fn the_sync_status_of_a_database_never_synced_is_empty() {
     let test_database: TestDatabase = TestDatabase::create().await;
-    let sync_status: Value = get_json(&test_database, "/api/sync").await;
+    let sync_status: Value = get_json(&test_database, "/api/sync-status").await;
     assert_eq!(sync_status["latest_sync_run"], Value::Null);
     assert_eq!(sync_status["last_succeeded_sync_run"], Value::Null);
     test_database.drop_schema().await;
@@ -586,7 +584,7 @@ async fn the_sync_status_tells_the_latest_run_even_when_it_failed() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let [_, failed_sync_run]: [SyncRun; 2] =
         succeeded_then_failed_sync_runs(&test_database.pool).await;
-    let sync_status: Value = get_json(&test_database, "/api/sync").await;
+    let sync_status: Value = get_json(&test_database, "/api/sync-status").await;
     assert_eq!(sync_status["latest_sync_run"]["id"], failed_sync_run.id);
     assert_eq!(sync_status["latest_sync_run"]["state"], "failed");
     assert_eq!(
@@ -601,7 +599,7 @@ async fn the_sync_status_tells_the_last_run_that_succeeded() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let [succeeded_sync_run, _]: [SyncRun; 2] =
         succeeded_then_failed_sync_runs(&test_database.pool).await;
-    let sync_status: Value = get_json(&test_database, "/api/sync").await;
+    let sync_status: Value = get_json(&test_database, "/api/sync-status").await;
     assert_eq!(
         sync_status["last_succeeded_sync_run"]["id"],
         succeeded_sync_run.id
@@ -664,27 +662,20 @@ async fn sync_two_issues(pool: &PgPool) -> SyncRun {
         ..repository_configuration()
     };
     save_configuration(pool, &floor_configuration).await;
-    let copy_of_gitlab_repositories: CopyOfGitlabRepositories =
-        PostgresRepositories::of_copy_of_gitlab(pool.clone());
     let ports_of_asked_sync: PortsOfAskedSync<'_> = PortsOfAskedSync {
         gitlab_reader: Some(Arc::new(TwoIssues)),
         floor_configurations: &PostgresRepositories::new(pool.clone()),
-        sync_runs: copy_of_gitlab_repositories.sync_runs.as_ref(),
+        copy_of_gitlab_repositories: PostgresRepositories::of_copy_of_gitlab(pool.clone()),
+        pause: Arc::new(SystemPause),
     };
-    let AskedSync::Started(started_sync_run): AskedSync =
+    let AskedSync::Started(sync_run_to_perform): AskedSync =
         ask_for_sync_run(ports_of_asked_sync, &PerformedSyncRun::default())
             .await
             .unwrap()
     else {
         panic!("a new run starts once none runs");
     };
-    perform_sync_run(
-        *started_sync_run,
-        &copy_of_gitlab_repositories,
-        &SystemPause,
-    )
-    .await
-    .unwrap()
+    sync_run_to_perform.copying.await.unwrap()
 }
 
 /// Puts this configuration in force.

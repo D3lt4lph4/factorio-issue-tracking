@@ -1,7 +1,8 @@
 // The latest sync run and the last succeeded one as the back end reports them, the message to show when a run cannot start or failed, and the polling while a run is running.
 import { type Ref, ref } from "vue";
 import { SyncRunState } from "../api/servedList/SyncRunState";
-import { fetchSyncStatus, startSync } from "../api/sync";
+import { startSyncRun } from "../api/syncRuns";
+import { fetchSyncStatus } from "../api/syncStatus";
 import type { SyncRun } from "../api/generated/SyncRun";
 import type { SyncStatus } from "../api/generated/SyncStatus";
 import { errorMessage } from "../errorMessage";
@@ -66,7 +67,7 @@ export async function loadLatestRun(onSucceeded: () => void): Promise<void> {
 export async function startRun(onSucceeded: () => void): Promise<void> {
   syncProblem.value = null;
   try {
-    remember(await startSync());
+    remember(await startSyncRun());
     followRun(onSucceeded);
   } catch (error) {
     syncProblem.value = errorMessage(error);

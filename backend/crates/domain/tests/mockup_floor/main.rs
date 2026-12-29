@@ -6,12 +6,12 @@ mod mockup_instants;
 mod mockup_issues;
 mod mockup_synced_floor;
 
+use factory_domain::computed::floor::exit_count::ExitCount;
+use factory_domain::computed::floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
+use factory_domain::computed::floor::line_floor::LineFloor;
+use factory_domain::computed::floor::snapshot_period::SnapshotPeriod;
+use factory_domain::computed::floor::station_floor::StationFloor;
 use factory_domain::computed::progress_of_features::{FeatureProgress, StuckAt};
-use factory_domain::computed::served_floor::exit_count::ExitCount;
-use factory_domain::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
-use factory_domain::computed::served_floor::line_floor::LineFloor;
-use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
-use factory_domain::computed::served_floor::station_floor::StationFloor;
 use factory_domain::computed::stations::station_state::StationState;
 use factory_domain::label::Label;
 

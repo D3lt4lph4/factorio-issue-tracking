@@ -1,4 +1,4 @@
-use factory_domain::computed::served_floor::line_floor::LineFloor;
+use factory_domain::computed::floor::line_floor::LineFloor;
 use serde::Serialize;
 use ts_rs::TS;
 

@@ -3,8 +3,8 @@
 use crate::computed::floor_plan::FloorPlan;
 
 use crate::computed::declared_rules_on_texts::CompiledChecks;
+use crate::computed::floor::snapshot_period::SnapshotPeriod;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
-use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
 
 /// The configured floor with its work items where they stand in the period of the snapshot.
 pub struct PositionedFloor<'a> {

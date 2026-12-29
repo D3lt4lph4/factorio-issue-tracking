@@ -5,7 +5,7 @@ EXTENDS ChecksOfConfiguration, CopyingFromGitlab
 \* The program at its start, or the owner with the sync button, starts copying from GitLab. No sync run is running, the address and the token of GitLab are set, and the configuration in force has no fault.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/start_sync_run.rs::start_sync_run
 \* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run
-\* @code backend/crates/interface/src/http/route/start_sync.rs::start_sync
+\* @code backend/crates/interface/src/http/route/sync_runs/start_sync_run.rs::start_sync_run
 \* @code backend/crates/interface/src/jobs/sync_task.rs::sync_in_background
 \* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::start
 \* @actor owner
@@ -22,7 +22,7 @@ StartSyncRun ==
 
 \* The running sync run becomes succeeded, with what it counted, or failed, with the reason. A sync run is running and has saved everything, or could not go on.
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run
-\* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run
+\* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run/perform_sync_run.rs::perform_sync_run
 \* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_succeeded
 \* @code backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_failed
 \* @actor program

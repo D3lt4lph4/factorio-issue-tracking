@@ -18,7 +18,7 @@ use crate::http::app_state::AppState;
 use crate::http::body::floor_plan_json::FloorPlanJson;
 use crate::http::body::placed_fault_json::PlacedFaultJson;
 
-const ROUTE: &str = "PUT /api/floor-configuration/written";
+const ROUTE: &str = "PUT /api/floor-configuration";
 
 /// Why a configuration was not saved: its faults, each with its place.
 #[derive(Debug, Serialize, TS)]
@@ -34,9 +34,9 @@ pub enum SaveConfigurationError {
     Failed(ApiError),
 }
 
-/// PUT /api/floor-configuration/written: checks the configuration as written in the body. With a fault, stores nothing
+/// PUT /api/floor-configuration: checks the configuration as written in the body. With a fault, stores nothing
 /// and answers 422 with the faults; otherwise stores it, which puts it in force for every request and sync that starts
-/// from then on, and answers the validated configuration.
+/// from then on, and answers its floor plan.
 pub async fn save_floor_configuration(
     State(app_state): State<AppState>,
     body: String,

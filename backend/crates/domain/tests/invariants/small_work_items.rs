@@ -2,9 +2,9 @@
 
 use chrono::{DateTime, TimeZone, Utc};
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
+use factory_domain::computed::floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::floor_plan::FloorPlan;
-use factory_domain::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
-use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::SyncedFloor;
 use factory_domain::label::Label;
 

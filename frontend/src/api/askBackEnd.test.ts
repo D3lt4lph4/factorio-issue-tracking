@@ -16,13 +16,13 @@ afterEach((): void => {
 describe("askBackEnd", (): void => {
   it("returns what the back end answered", async (): Promise<void> => {
     stubFetch(Response.json({ state: SyncRunState.Running }));
-    expect(await askBackEnd(HttpMethod.GET, "/api/sync")).toEqual({ state: SyncRunState.Running });
+    expect(await askBackEnd(HttpMethod.GET, "/api/sync-status")).toEqual({ state: SyncRunState.Running });
   });
 
   it("calls the path with the method", async (): Promise<void> => {
     const fetchStub: Mock<() => Promise<Response>> = stubFetch(Response.json({}));
-    await askBackEnd(HttpMethod.POST, "/api/sync");
-    expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/sync", { method: HttpMethod.POST });
+    await askBackEnd(HttpMethod.POST, "/api/sync-runs");
+    expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/sync-runs", { method: HttpMethod.POST });
   });
 
   it("throws the call with its status when the back end fails without a message", async (): Promise<void> => {
@@ -34,7 +34,7 @@ describe("askBackEnd", (): void => {
   it("throws the back end's own message when it sent one", async (): Promise<void> => {
     const CONFLICT_STATUS: number = 409;
     stubFetch(Response.json({ error_message: "GitLab is not configured" }, { status: CONFLICT_STATUS }));
-    await expect(askBackEnd(HttpMethod.POST, "/api/sync")).rejects.toThrow("GitLab is not configured");
+    await expect(askBackEnd(HttpMethod.POST, "/api/sync-runs")).rejects.toThrow("GitLab is not configured");
   });
 
   it("throws the network's error when the back end cannot be reached", async (): Promise<void> => {
@@ -47,6 +47,15 @@ describe("askBackEnd", (): void => {
 describe("askBackEndForText", (): void => {
   it("returns the text the back end answered", async (): Promise<void> => {
     stubFetch(new Response("lines: {}\n"));
-    expect(await askBackEndForText("/api/floor-configuration/factory.yaml")).toBe("lines: {}\n");
+    expect(await askBackEndForText("/api/floor-configuration", "application/yaml")).toBe("lines: {}\n");
+  });
+
+  it("asks for the media type", async (): Promise<void> => {
+    const fetchStub: Mock<() => Promise<Response>> = stubFetch(new Response(""));
+    await askBackEndForText("/api/floor-configuration", "application/yaml");
+    expect(fetchStub).toHaveBeenCalledExactlyOnceWith("/api/floor-configuration", {
+      method: HttpMethod.GET,
+      headers: { Accept: "application/yaml" },
+    });
   });
 });

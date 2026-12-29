@@ -1,4 +1,4 @@
-// The clients of GET and PUT /api/floor-configuration/written, typed with the types generated from Rust. It must not contain anything about other routes.
+// The clients of GET and PUT /api/floor-configuration, typed with the types generated from Rust. It must not contain anything about other routes.
 import { askBackEnd, FailedAnswerError } from "./askBackEnd";
 import { ConfigurationSaveState } from "./ConfigurationSaveState";
 import type { ConfigurationRefusal } from "./generated/ConfigurationRefusal";
@@ -7,7 +7,7 @@ import type { WrittenConfigurationInForce } from "./generated/WrittenConfigurati
 import type { WrittenFloorConfiguration } from "./generated/WrittenFloorConfiguration";
 import { HttpMethod } from "./HttpMethod";
 
-const WRITTEN_CONFIGURATION_PATH: string = "/api/floor-configuration/written";
+const FLOOR_CONFIGURATION_PATH: string = "/api/floor-configuration";
 const REFUSED_STATUS: number = 422;
 
 /** What became of a configuration sent to be saved: in force from now on, or refused with its faults and nothing stored. */
@@ -17,7 +17,7 @@ export type ConfigurationSaveOutcome =
 
 /** The configuration in force as it was written, for editing. */
 export function fetchWrittenFloorConfiguration(): Promise<WrittenConfigurationInForce> {
-  return askBackEnd(HttpMethod.GET, WRITTEN_CONFIGURATION_PATH);
+  return askBackEnd(HttpMethod.GET, FLOOR_CONFIGURATION_PATH);
 }
 
 /** Checks and saves a configuration. Throws when it could not be checked or stored; faults are no error but a refusal. */
@@ -27,7 +27,7 @@ export async function saveWrittenFloorConfiguration(
   try {
     const floorConfiguration: FloorConfiguration = await askBackEnd<FloorConfiguration>(
       HttpMethod.PUT,
-      WRITTEN_CONFIGURATION_PATH,
+      FLOOR_CONFIGURATION_PATH,
       writtenFloorConfiguration,
     );
     return { state: ConfigurationSaveState.Saved, floorConfiguration };

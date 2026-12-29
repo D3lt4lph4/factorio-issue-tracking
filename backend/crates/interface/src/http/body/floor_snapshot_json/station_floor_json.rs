@@ -1,4 +1,4 @@
-use factory_domain::computed::served_floor::station_floor::StationFloor;
+use factory_domain::computed::floor::station_floor::StationFloor;
 use serde::Serialize;
 use ts_rs::TS;
 

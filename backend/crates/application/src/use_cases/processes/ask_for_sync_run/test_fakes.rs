@@ -37,12 +37,10 @@ use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOf
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
 use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
-use crate::started_sync_run::StartedSyncRun;
 use crate::test_saved_configuration::{configuration_saved_with, document_reading_groups};
 use crate::use_cases::processes::ask_for_sync_run::{
-    AskedSync, PortsOfAskedSync, ask_for_sync_run,
+    AskedSync, PortsOfAskedSync, SyncRunToPerform, ask_for_sync_run,
 };
-use crate::use_cases::processes::perform_sync_run::perform_sync_run;
 
 pub fn issue(id: i64) -> Issue {
     let created_at: DateTime<Utc> = Utc.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
@@ -111,9 +109,7 @@ pub async fn sync_of_groups(
 ) -> SyncRun {
     fake_store.save_configuration_reading_groups(group_paths);
     match asked_sync(fake_gitlab, fake_store).await {
-        AskedSync::Started(started_sync_run) => {
-            perform(*started_sync_run, fake_store).await.unwrap()
-        }
+        AskedSync::Started(sync_run_to_perform) => sync_run_to_perform.copying.await.unwrap(),
         AskedSync::AlreadyRunning(sync_run) => sync_run,
     }
 }
@@ -124,24 +120,24 @@ pub async fn asked_sync(fake_gitlab: &Arc<FakeGitlab>, fake_store: &Arc<FakeStor
     let ports_of_asked_sync: PortsOfAskedSync<'_> = PortsOfAskedSync {
         gitlab_reader: Some(gitlab_reader),
         floor_configurations: fake_store.as_ref(),
-        sync_runs: fake_store.as_ref(),
+        copy_of_gitlab_repositories: copy_of_gitlab_repositories(fake_store),
+        // It does not wait between two tries to record an end.
+        pause: fake_store.clone(),
     };
     ask_for_sync_run(ports_of_asked_sync, &fake_store.performed_sync_run)
         .await
         .unwrap()
 }
 
-/// Performs it without waiting between two tries to record its end.
-pub async fn perform(
-    started_sync_run: StartedSyncRun,
+/// A run that starts because the program performs none.
+pub async fn sync_run_to_perform(
+    fake_gitlab: &Arc<FakeGitlab>,
     fake_store: &Arc<FakeStore>,
-) -> Result<SyncRun, RepositoryError> {
-    perform_sync_run(
-        started_sync_run,
-        &copy_of_gitlab_repositories(fake_store),
-        fake_store.as_ref(),
-    )
-    .await
+) -> SyncRunToPerform {
+    match asked_sync(fake_gitlab, fake_store).await {
+        AskedSync::Started(sync_run_to_perform) => sync_run_to_perform,
+        AskedSync::AlreadyRunning(sync_run) => panic!("run {} is performed", sync_run.id),
+    }
 }
 
 fn copy_of_gitlab_repositories(fake_store: &Arc<FakeStore>) -> CopyOfGitlabRepositories {
@@ -361,6 +357,13 @@ impl SyncRunRepository for FakeStore {
             Ok(())
         }
         .boxed()
+    }
+
+    fn with_id(
+        &self,
+        _sync_run_id: i64,
+    ) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
     }
 
     fn latest(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {

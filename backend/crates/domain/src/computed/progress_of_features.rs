@@ -5,10 +5,10 @@ use crate::aggregates::feature::Feature;
 use crate::label::Label;
 
 use crate::computed::age_of_work_item::{AgeTone, WorkItemAge};
+use crate::computed::floor::floor_work_item::FloorWorkItem;
+use crate::computed::floor::line_floor::LineFloor;
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
-use crate::computed::served_floor::floor_work_item::FloorWorkItem;
-use crate::computed::served_floor::line_floor::LineFloor;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FeatureProgress {
@@ -177,8 +177,8 @@ mod tests {
     use super::*;
     use crate::aggregates::feature::feature_state::FeatureState;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
+    use crate::computed::floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
     use crate::computed::floor_plan::FloorPlan;
-    use crate::computed::served_floor::floor_snapshot::{FloorSnapshot, floor_snapshot};
     use crate::computed::synced_floor::SyncedFloor;
     use crate::computed::synced_floor::feature_membership_of_work_item::FeatureMembershipOfWorkItem;
     use crate::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;

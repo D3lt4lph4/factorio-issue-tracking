@@ -1,8 +1,6 @@
 mod reading_of_issue;
 mod recorded_end;
-pub mod sync_error;
-#[cfg(test)]
-pub(super) mod test_fakes;
+mod sync_error;
 
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
@@ -20,15 +18,15 @@ use crate::ports::machine::pause::Pause;
 use crate::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOfGitlabRepository;
 use crate::ports::repositories::repository_error::RepositoryError;
-use crate::started_sync_run::StartedSyncRun;
 use crate::sync_source::SyncSource;
 use crate::use_cases::commands::copy_of_gitlab::note_reading_of_gitlab::note_reading_of_gitlab;
 use crate::use_cases::commands::copy_of_gitlab::save_open_features::save_open_features;
 use crate::use_cases::commands::copy_of_gitlab::save_synced_work_item::save_synced_work_item;
 use crate::use_cases::commands::sync_runs::end_sync_run::SyncRunEnd;
-use crate::use_cases::processes::perform_sync_run::reading_of_issue::reading_of_issue;
-use crate::use_cases::processes::perform_sync_run::recorded_end::recorded_end;
-use crate::use_cases::processes::perform_sync_run::sync_error::SyncError;
+use crate::use_cases::processes::ask_for_sync_run::perform_sync_run::reading_of_issue::reading_of_issue;
+use crate::use_cases::processes::ask_for_sync_run::perform_sync_run::recorded_end::recorded_end;
+use crate::use_cases::processes::ask_for_sync_run::perform_sync_run::sync_error::SyncError;
+use crate::use_cases::processes::ask_for_sync_run::started_sync_run::StartedSyncRun;
 
 /// How many issues have their label events and merge requests fetched at once.
 const MAX_ISSUE_COUNT_READ_AT_ONCE: usize = 8;
@@ -157,13 +155,13 @@ mod tests {
 
     use chrono::{DateTime, Utc};
 
-    use crate::use_cases::processes::perform_sync_run::test_fakes::{
-        FakeGitlab, FakeStore, asked_sync, issue, merge_request_of, open_feature, perform,
-        sync_of_example_group, sync_of_groups,
+    use crate::use_cases::processes::ask_for_sync_run::test_fakes::{
+        FakeGitlab, FakeStore, issue, merge_request_of, open_feature, sync_of_example_group,
+        sync_of_groups, sync_run_to_perform,
     };
 
     use super::*;
-    use crate::use_cases::processes::ask_for_sync_run::AskedSync;
+    use crate::use_cases::processes::ask_for_sync_run::SyncRunToPerform;
     use factory_domain::aggregates::feature::Feature;
     use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
     use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
@@ -361,13 +359,10 @@ mod tests {
         let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab::with_one_issue());
         let fake_store: Arc<FakeStore> = Arc::default();
         fake_store.save_configuration_reading_groups(&["group-at-start"]);
-        let AskedSync::Started(started_sync_run): AskedSync =
-            asked_sync(&fake_gitlab, &fake_store).await
-        else {
-            panic!("nothing was running");
-        };
+        let sync_run_to_perform: SyncRunToPerform =
+            sync_run_to_perform(&fake_gitlab, &fake_store).await;
         fake_store.save_configuration_reading_groups(&["group-saved-meanwhile"]);
-        perform(*started_sync_run, &fake_store).await.unwrap();
+        sync_run_to_perform.copying.await.unwrap();
         let read_scope_parts: Vec<GitlabScopePart> = fake_store
             .last_read_at_by_scope_part
             .lock()

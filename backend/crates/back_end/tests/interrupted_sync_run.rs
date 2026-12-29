@@ -117,9 +117,9 @@ async fn started_app(pool: &PgPool) -> Router {
     })
 }
 
-/// What `POST /api/sync` answers: 202 when a run started, 200 when one was running.
+/// What `POST /api/sync-runs` answers: 201 when a run started, 409 when one was running.
 async fn status_of_asked_sync(app: &Router) -> StatusCode {
-    let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
+    let request: Request<Body> = Request::post("/api/sync-runs").body(Body::empty()).unwrap();
     let response: Response<Body> = app.clone().oneshot(request).await.unwrap();
     response.status()
 }
@@ -171,7 +171,7 @@ async fn states_of_sync_runs(pool: &PgPool) -> Vec<String> {
 async fn app_with_an_interrupted_run(pool: &PgPool) -> Router {
     pool.execute(REFUSE_EVERY_END).await.unwrap();
     let app: Router = started_app(pool).await;
-    assert_eq!(status_of_asked_sync(&app).await, StatusCode::ACCEPTED);
+    assert_eq!(status_of_asked_sync(&app).await, StatusCode::CREATED);
     wait_for_refused_ends(pool, TRY_COUNT).await;
     assert_eq!(states_of_sync_runs(pool).await, ["running"]);
     pool.execute(ACCEPT_EVERY_END).await.unwrap();
@@ -181,7 +181,7 @@ async fn app_with_an_interrupted_run(pool: &PgPool) -> Router {
 /// Asks until the program performs the interrupted run no more: its task ends just after its last try.
 async fn ask_until_a_run_starts(app: &Router) {
     let started_run = async {
-        while status_of_asked_sync(app).await != StatusCode::ACCEPTED {
+        while status_of_asked_sync(app).await != StatusCode::CREATED {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     };
@@ -241,7 +241,7 @@ async fn of_two_syncs_asked_for_at_once_after_an_interrupted_run_only_one_starts
         tokio::join!(status_of_asked_sync(&app), status_of_asked_sync(&app));
     let mut statuses: [StatusCode; 2] = [one_status, other_status];
     statuses.sort();
-    assert_eq!(statuses, [StatusCode::OK, StatusCode::ACCEPTED]);
+    assert_eq!(statuses, [StatusCode::CREATED, StatusCode::CONFLICT]);
     latest_sync_run_once_ended(pool).await;
     assert_eq!(states_of_sync_runs(pool).await, ["failed", "succeeded"]);
     test_database.drop_schema().await;

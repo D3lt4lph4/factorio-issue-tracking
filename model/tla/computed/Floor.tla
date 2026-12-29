@@ -1,9 +1,9 @@
------------------------------- MODULE ServedFloor ------------------------------
-(* The floor that is served: everything the page needs to draw it.             *)
+--------------------------------- MODULE Floor ---------------------------------
+(* The floor as it stands: everything the page needs to draw it.              *)
 EXTENDS FloorPlan, Stations, DeadlineOfWorkItem, WarningsOfWorkItem, StoredWorkItems, RocketsOfLine, ProgressOfFeatures, OrePatches
 
 \* One line as the page draws it: its stations with their work items, and what stands beside them.
-\* @code backend/crates/domain/src/computed/served_floor/line_floor.rs::line_floors
+\* @code backend/crates/domain/src/computed/floor/line_floor.rs::line_floors
 LineFloor(line, now) ==
     LET floorWorkItem(workItem) ==
             [workItemId |-> workItem.id,
@@ -30,7 +30,7 @@ LineFloor(line, now) ==
          storage |-> StoredWorkItems(line, now)]
 
 \* Everything the page needs to draw the floor as it stands now. Left out here: that the page may ask for the work items released since a moment only.
-\* @code backend/crates/domain/src/computed/served_floor/floor_snapshot.rs::floor_snapshot
+\* @code backend/crates/domain/src/computed/floor/floor_snapshot.rs::floor_snapshot
 \* @computed_only
 FloorSnapshot(now) ==
     LET countOpenIn(kinds) == Cardinality({workItem \in OpenWorkItems : PositionOfWorkItem(workItem).kind \in kinds})
@@ -45,8 +45,8 @@ FloorSnapshot(now) ==
          orePatches |-> OrePatches]
 
 \* The floor the page is given at this moment, or none before the first configuration.
-\* @code backend/crates/application/src/use_cases/queries/served_floor.rs::served_floor
+\* @code backend/crates/application/src/use_cases/queries/floor.rs::floor
 \* @served
-ServedFloor(now) ==
+Floor(now) ==
     IF FloorConfigurationIsSound THEN FloorSnapshot(now) ELSE None
 ================================================================================

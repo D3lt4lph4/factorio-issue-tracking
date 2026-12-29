@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor::floor_snapshot::FloorSnapshot;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::line_plan::LinePlan;
-use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;
 use crate::lines_taking_work_item::lines_taking_work_item;

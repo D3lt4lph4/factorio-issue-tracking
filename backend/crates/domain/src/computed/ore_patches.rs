@@ -78,9 +78,9 @@ fn patches_of_ore(group_paths: &[String], ore_work_items: Vec<OreWorkItem>) -> V
 mod tests {
     use super::*;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
     use crate::computed::floor_plan::FloorPlan;
     use crate::computed::line_of_work_item::no_line_reason::NoLineReason;
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
     use crate::label::Label;
     use crate::test_fixtures::*;
 

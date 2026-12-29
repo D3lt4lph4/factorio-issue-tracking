@@ -4,6 +4,8 @@ use crate::computed::floor_plan::FloorPlan;
 use crate::computed::place_of_work_item::work_item_with_history::WorkItemWithHistory;
 use crate::computed::synced_floor::SyncedFloor;
 
+use crate::computed::floor::line_floor::{LineFloor, line_floors};
+use crate::computed::floor::snapshot_period::SnapshotPeriod;
 use crate::computed::ore_patches::{OrePatch, ore_patches};
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::positioned_work_item::{
@@ -14,8 +16,6 @@ use crate::computed::place_of_work_item::work_item_with_history::{
     shown_features, work_items_with_history,
 };
 use crate::computed::progress_of_features::{FeatureProgress, feature_progresses};
-use crate::computed::served_floor::line_floor::{LineFloor, line_floors};
-use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FloorSnapshot {
@@ -116,10 +116,10 @@ mod tests {
     use super::*;
     use crate::aggregates::feature::Feature;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
+    use crate::computed::floor::exit_count::ExitCount;
+    use crate::computed::floor::floor_work_item::FloorWorkItem;
+    use crate::computed::floor::station_floor::StationFloor;
     use crate::computed::floor_plan::line_plan::LinePlan;
-    use crate::computed::served_floor::exit_count::ExitCount;
-    use crate::computed::served_floor::floor_work_item::FloorWorkItem;
-    use crate::computed::served_floor::station_floor::StationFloor;
     use crate::computed::stations::station_state::StationState;
     use crate::label::Label;
     use crate::test_fixtures::*;

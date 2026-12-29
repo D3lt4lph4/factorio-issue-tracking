@@ -5,9 +5,9 @@ use crate::computed::stations::work_item_at_step::WorkItemAtStep;
 use crate::computed::stations::work_item_place::WorkItemPlace;
 use crate::label::Label;
 
+use crate::computed::floor::floor_work_item::{FloorWorkItem, floor_work_item};
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::step_address::StepAddress;
-use crate::computed::served_floor::floor_work_item::{FloorWorkItem, floor_work_item};
 use crate::computed::stations::next_step::next_step;
 use crate::computed::stations::station_load::station_load;
 use crate::computed::stations::station_state::{
@@ -116,9 +116,9 @@ mod tests {
     use crate::aggregates::synced_work_item::merge_request::MergeRequest;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
     use crate::computed::age_of_work_item::AgeTone;
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
-    use crate::computed::served_floor::floor_work_item::WorkItemMergeRequest;
-    use crate::computed::served_floor::line_floor::LineFloor;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
+    use crate::computed::floor::floor_work_item::WorkItemMergeRequest;
+    use crate::computed::floor::line_floor::LineFloor;
     use crate::computed::stations::work_item_place::WorkItemPlace;
     use crate::computed::stored_work_items::storage_floor::StorageFloor;
     use crate::computed::synced_floor::SyncedFloor;

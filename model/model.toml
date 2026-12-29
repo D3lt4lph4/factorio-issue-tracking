@@ -52,7 +52,10 @@ code = ["backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/
 model = "back end"
 name = "sync runs"
 sentence = "Every copying from GitLab ever started, with whether it is running, succeeded or failed."
-code = ["backend/crates/domain/src/aggregates/sync_run.rs::SyncRun"]
+code = [
+  "backend/crates/domain/src/aggregates/sync_run.rs::SyncRun",
+  "backend/crates/application/src/use_cases/queries/sync_run.rs::sync_run",
+]
 
 # ---------------------------------------------------------------- back end: actions
 
@@ -81,7 +84,7 @@ changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/start_sync_run.rs::start_sync_run",
   "backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run",
-  "backend/crates/interface/src/http/route/start_sync.rs::start_sync",
+  "backend/crates/interface/src/http/route/sync_runs/start_sync_run.rs::start_sync_run",
   "backend/crates/interface/src/jobs/sync_task.rs::sync_in_background",
   "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::start",
 ]
@@ -94,7 +97,7 @@ precondition = "A sync run is running and has read the work item from GitLab."
 changes = ["synced work items", "features"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item",
-  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
+  "backend/crates/application/src/use_cases/processes/ask_for_sync_run/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/synced_work_item.rs::save",
 ]
 
@@ -106,7 +109,7 @@ precondition = "A sync run is running, has saved every work item it read, and co
 changes = ["features"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_open_features.rs::save_open_features",
-  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
+  "backend/crates/application/src/use_cases/processes/ask_for_sync_run/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/feature.rs::save_open",
 ]
 
@@ -118,7 +121,7 @@ precondition = "A sync run is running and has saved everything it read."
 changes = ["last reading of GitLab"]
 code = [
   "backend/crates/application/src/use_cases/commands/copy_of_gitlab/note_reading_of_gitlab.rs::note_reading_of_gitlab",
-  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save",
+  "backend/crates/application/src/use_cases/processes/ask_for_sync_run/perform_sync_run.rs::read_and_save",
   "backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/gitlab_scope_part.rs::save_last_read_at",
 ]
 
@@ -130,7 +133,7 @@ precondition = "A sync run is running and has saved everything, or could not go 
 changes = ["sync runs"]
 code = [
   "backend/crates/application/src/use_cases/commands/sync_runs/end_sync_run.rs::end_sync_run",
-  "backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run",
+  "backend/crates/application/src/use_cases/processes/ask_for_sync_run/perform_sync_run.rs::perform_sync_run",
   "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_succeeded",
   "backend/crates/infrastructure/postgres/src/repositories/sync_runs/sync_run.rs::finish_failed",
 ]
@@ -370,7 +373,7 @@ model = "back end"
 name = "floor snapshot"
 sentence = "Everything the page needs to draw the floor as it stands now."
 reads = ["floor configuration", "synced work items", "features"]
-code = ["backend/crates/domain/src/computed/served_floor/floor_snapshot.rs::floor_snapshot"]
+code = ["backend/crates/domain/src/computed/floor/floor_snapshot.rs::floor_snapshot"]
 
 # ---------------------------------------------------------------- back end: state functions, the sync
 

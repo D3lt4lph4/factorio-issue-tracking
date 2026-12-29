@@ -1,10 +1,10 @@
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
+use factory_domain::computed::floor::floor_snapshot::FloorSnapshot;
 use factory_domain::computed::floor_plan::FloorPlan;
 use factory_domain::computed::floor_plan::line_plan::LinePlan;
 use factory_domain::computed::line_of_work_item::no_line_reason::NoLineReason;
 use factory_domain::computed::ore_patches::OrePatch;
 use factory_domain::computed::ore_patches::ore_work_item::OreWorkItem;
-use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
 use factory_domain::label::Label;
 
 use crate::accepted_floor_configurations::check_on_accepted_floor_configurations;

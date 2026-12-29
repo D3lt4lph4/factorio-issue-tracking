@@ -8,7 +8,6 @@
 pub mod configuration_in_force;
 pub mod performed_sync_run;
 pub mod ports;
-pub mod started_sync_run;
 pub mod sync_source;
 #[cfg(test)]
 mod test_saved_configuration;

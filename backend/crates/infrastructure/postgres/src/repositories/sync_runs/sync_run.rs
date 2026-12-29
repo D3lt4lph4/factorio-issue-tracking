@@ -83,7 +83,7 @@ pub async fn finish_succeeded(
     .map_err(while_recording())?;
     match ended_sync_run {
         Some(ended_sync_run) => Ok(ended_sync_run),
-        None => with_id(database, sync_run_id).await,
+        None => run_that_ended_before(database, sync_run_id).await,
     }
 }
 
@@ -109,20 +109,29 @@ pub async fn finish_failed(
     )))?;
     match ended_sync_run {
         Some(ended_sync_run) => Ok(ended_sync_run),
-        None => with_id(database, sync_run_id).await,
+        None => run_that_ended_before(database, sync_run_id).await,
     }
 }
 
-async fn with_id(database: &PgPool, sync_run_id: i64) -> Result<SyncRun, StoreError> {
+async fn run_that_ended_before(database: &PgPool, sync_run_id: i64) -> Result<SyncRun, StoreError> {
+    with_id(database, sync_run_id).await?.ok_or_else(|| {
+        StoreError::while_doing(format!(
+            "reading sync run {sync_run_id}, which is no longer running"
+        ))(sqlx::Error::RowNotFound)
+    })
+}
+
+/// `None` when no run has this id.
+pub async fn with_id(database: &PgPool, sync_run_id: i64) -> Result<Option<SyncRun>, StoreError> {
     sqlx::query(&format!(
         "SELECT {SYNC_RUN_COLUMNS} FROM sync_run WHERE id = $1"
     ))
     .bind(sync_run_id)
     .try_map(from_row)
-    .fetch_one(database)
+    .fetch_optional(database)
     .await
     .map_err(StoreError::while_doing(format!(
-        "reading sync run {sync_run_id}, which is no longer running"
+        "loading sync run {sync_run_id}"
     )))
 }
 

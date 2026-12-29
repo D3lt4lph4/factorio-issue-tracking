@@ -4,5 +4,5 @@
 (* what must always be true. Each is in the folder of its kind: state,         *)
 (* computed, actions, invariants. TLC checks it on small worlds, all told in   *)
 (* runs/.                                                                      *)
-EXTENDS Actions, ServedFloor, InvariantsOfShape, InvariantsOfConfiguration, InvariantsOfCopyOfGitlab, InvariantsOfFloor, WhatEventuallyHappens
+EXTENDS Actions, Floor, InvariantsOfShape, InvariantsOfConfiguration, InvariantsOfCopyOfGitlab, InvariantsOfFloor, WhatEventuallyHappens
 ================================================================================

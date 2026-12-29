@@ -61,9 +61,9 @@ mod tests {
     use super::*;
     use crate::aggregates::feature::Feature;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
+    use crate::computed::floor::parked_tank_floor::ParkedFloor;
     use crate::computed::ore_patches::ore_work_item::OreWorkItem;
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
-    use crate::computed::served_floor::parked_tank_floor::ParkedFloor;
     use crate::computed::synced_floor::SyncedFloor;
     use crate::test_fixtures::*;
 

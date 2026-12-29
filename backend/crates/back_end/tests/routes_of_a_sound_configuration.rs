@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, Bytes};
+use axum::http::header::{ACCEPT, CONTENT_TYPE};
 use axum::http::{Request, Response, StatusCode};
 use chrono::Utc;
 use factory_application::ports::repositories::floor_configuration_repository::{
@@ -88,29 +89,30 @@ async fn the_health_route_answers_ok() {
 }
 
 #[tokio::test]
-async fn starting_a_sync_without_gitlab_settings_says_so() {
-    let request: Request<Body> = Request::post("/api/sync").body(Body::empty()).unwrap();
+async fn a_sync_without_gitlab_settings_is_refused_with_the_reason() {
+    let request: Request<Body> = Request::post("/api/sync-runs").body(Body::empty()).unwrap();
     let (status, body): (StatusCode, Value) = answer_to(request).await;
-    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(status, StatusCode::CONFLICT);
     assert!(
         body["error_message"]
             .as_str()
             .unwrap()
             .contains("GitLab is not configured")
     );
+    assert_eq!(body["running_sync_run"], Value::Null);
 }
 
 #[tokio::test]
-async fn the_floor_configuration_route_serves_each_line_with_its_steps() {
-    let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
+async fn the_floor_plan_route_serves_each_line_with_its_steps() {
+    let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-plan")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["lines"][0]["key"], "development");
     assert_eq!(body["lines"][0]["steps"][0]["label"], "dev::doing");
 }
 
 #[tokio::test]
-async fn the_floor_configuration_route_serves_each_factory_with_its_zone_and_direction() {
-    let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
+async fn the_floor_plan_route_serves_each_factory_with_its_zone_and_direction() {
+    let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-plan")).await;
     assert_eq!(
         body["factories"],
         serde_json::json!([{ "name": "Main", "zone": { "column_number": 1, "row_number": 1 }, "flows": "right" }])
@@ -118,7 +120,52 @@ async fn the_floor_configuration_route_serves_each_factory_with_its_zone_and_dir
 }
 
 #[tokio::test]
-async fn the_floor_configuration_route_serves_the_factory_of_a_line() {
-    let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
+async fn the_floor_plan_route_serves_the_factory_of_a_line() {
+    let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-plan")).await;
     assert_eq!(body["lines"][0]["factory_name"], "Main");
+}
+
+#[tokio::test]
+async fn the_floor_configuration_route_serves_the_configuration_as_written() {
+    let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["written_floor_configuration"]["factories"][0]["zone"],
+        "A1"
+    );
+}
+
+/// The media type of what the configuration is answered in to a request that accepts this.
+async fn media_type_answered_to(accepted: &str) -> String {
+    let request: Request<Body> = Request::get("/api/floor-configuration")
+        .header(ACCEPT, accepted)
+        .body(Body::empty())
+        .unwrap();
+    let response: Response<Body> = test_router().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    response.headers()[CONTENT_TYPE]
+        .to_str()
+        .unwrap()
+        .to_string()
+}
+
+#[tokio::test]
+async fn the_configuration_is_served_as_yaml_to_a_request_that_accepts_yaml() {
+    for accepted in ["application/yaml", "text/html, Application/YAML;q=0.9"] {
+        assert_eq!(media_type_answered_to(accepted).await, "application/yaml");
+    }
+}
+
+#[tokio::test]
+async fn the_configuration_is_served_as_json_to_a_request_that_does_not_name_yaml() {
+    for accepted in ["*/*", "application/json"] {
+        assert_eq!(media_type_answered_to(accepted).await, "application/json");
+    }
+}
+
+#[tokio::test]
+async fn a_sync_run_whose_id_is_no_number_is_not_found() {
+    let (status, body): (StatusCode, Value) = answer_to(get("/api/sync-runs/latest")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body["error_message"], "There is no such sync run.");
 }

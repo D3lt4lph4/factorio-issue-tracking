@@ -7,13 +7,13 @@ mod rich_work_items;
 mod work_item_with_history;
 
 use crate::work_item_with_history::WorkItemWithHistory;
-use factory_domain::computed::served_floor::floor_snapshot::FloorSnapshot;
+use factory_domain::computed::floor::floor_snapshot::FloorSnapshot;
 use std::path::Path;
 use std::path::PathBuf;
 
 use factory_domain::aggregates::synced_work_item::SyncedWorkItem;
-use factory_domain::computed::served_floor::floor_snapshot::floor_snapshot;
-use factory_domain::computed::served_floor::snapshot_period::SnapshotPeriod;
+use factory_domain::computed::floor::floor_snapshot::floor_snapshot;
+use factory_domain::computed::floor::snapshot_period::SnapshotPeriod;
 use factory_domain::computed::synced_floor::{SyncedFloor, synced_floor};
 use factory_interface::http::body::floor_snapshot_json::FloorSnapshotJson;
 

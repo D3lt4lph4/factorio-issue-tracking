@@ -3,7 +3,7 @@ use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::ReadingOfWorkItem;
 
 use crate::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
-use crate::use_cases::processes::perform_sync_run::sync_error::SyncError;
+use crate::use_cases::processes::ask_for_sync_run::perform_sync_run::sync_error::SyncError;
 
 /// Everything GitLab holds about this issue: with it, its label changes and merge requests, asked for together.
 pub(super) async fn reading_of_issue(

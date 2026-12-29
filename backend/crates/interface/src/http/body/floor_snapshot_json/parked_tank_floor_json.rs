@@ -1,4 +1,4 @@
-use factory_domain::computed::served_floor::parked_tank_floor::ParkedFloor;
+use factory_domain::computed::floor::parked_tank_floor::ParkedFloor;
 use serde::Serialize;
 use ts_rs::TS;
 

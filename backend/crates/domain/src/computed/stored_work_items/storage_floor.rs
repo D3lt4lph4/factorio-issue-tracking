@@ -162,11 +162,11 @@ fn stored_work_items(
 mod tests {
     use super::*;
     use crate::aggregates::synced_work_item::work_item::WorkItem;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
+    use crate::computed::floor::line_floor::LineFloor;
+    use crate::computed::floor::snapshot_period::SnapshotPeriod;
     use crate::computed::floor_plan::FloorPlan;
     use crate::computed::floor_plan::line_plan::LinePlan;
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
-    use crate::computed::served_floor::line_floor::LineFloor;
-    use crate::computed::served_floor::snapshot_period::SnapshotPeriod;
     use crate::computed::stations::station_state::StationState;
     use crate::computed::synced_floor::SyncedFloor;
     use crate::computed::synced_floor::label_change_of_work_item::LabelChangeOfWorkItem;

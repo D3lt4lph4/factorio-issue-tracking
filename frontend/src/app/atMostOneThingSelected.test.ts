@@ -119,7 +119,7 @@ beforeEach((): void => {
   const floorSnapshot: FloorSnapshot = floorWithEveryKindOfPlace();
   // In development the page installs a function on the window for the screenshot script.
   vi.stubGlobal("window", {});
-  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-configuration" ? floorConfiguration : floorSnapshot));
+  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? floorConfiguration : floorSnapshot));
   loadedFloorConfiguration.value = floorConfiguration;
   loadedFloorSnapshot.value = floorSnapshot;
   loadedFloorLayout.value = layoutFloor(floorConfiguration, floorSnapshot);

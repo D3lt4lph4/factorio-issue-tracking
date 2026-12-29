@@ -2,13 +2,13 @@
 
 use crate::computed::place_of_work_item::positioned_work_item::PositionedWorkItem;
 
+use crate::computed::floor::exit_count::{ExitCount, exit_counts};
+use crate::computed::floor::parked_tank_floor::{ParkedFloor, parked_tank_floors};
+use crate::computed::floor::station_floor::{StationFloor, station_floors};
 use crate::computed::place_of_work_item::positioned_floor::PositionedFloor;
 use crate::computed::place_of_work_item::stray_work_item::{StrayWorkItem, stray_work_items};
 use crate::computed::place_of_work_item::work_item_position::WorkItemPosition;
 use crate::computed::rockets_of_line::{Silo, silo};
-use crate::computed::served_floor::exit_count::{ExitCount, exit_counts};
-use crate::computed::served_floor::parked_tank_floor::{ParkedFloor, parked_tank_floors};
-use crate::computed::served_floor::station_floor::{StationFloor, station_floors};
 use crate::computed::stored_work_items::storage_floor::{StorageFloor, storage_floor};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -79,8 +79,8 @@ fn spilled_work_items(positioned_floor: &PositionedFloor, line_index: usize) -> 
 
 #[cfg(test)]
 mod tests {
-    use crate::computed::served_floor::floor_snapshot::FloorSnapshot;
-    use crate::computed::served_floor::line_floor::LineFloor;
+    use crate::computed::floor::floor_snapshot::FloorSnapshot;
+    use crate::computed::floor::line_floor::LineFloor;
     use crate::computed::stored_work_items::storage_floor::StorageFloor;
     use crate::test_fixtures::*;
 

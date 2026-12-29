@@ -1,4 +1,4 @@
-use factory_domain::computed::served_floor::exit_count::ExitCount;
+use factory_domain::computed::floor::exit_count::ExitCount;
 use serde::Serialize;
 use ts_rs::TS;
 
