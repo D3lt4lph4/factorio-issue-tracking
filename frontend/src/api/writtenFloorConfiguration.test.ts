@@ -32,12 +32,9 @@ describe("saveWrittenFloorConfiguration", (): void => {
     });
   });
 
-  it("returns the validated configuration once saved", async (): Promise<void> => {
-    stubFetch(Response.json({ lines: [] }));
-    expect(await saveWrittenFloorConfiguration(writtenFloorConfiguration)).toEqual({
-      state: ConfigurationSaveState.Saved,
-      floorConfiguration: { lines: [] },
-    });
+  it("says that the configuration was saved", async (): Promise<void> => {
+    stubFetch(Response.json(writtenFloorConfiguration));
+    expect(await saveWrittenFloorConfiguration(writtenFloorConfiguration)).toEqual({ state: ConfigurationSaveState.Saved });
   });
 
   it("returns the faults of a refused configuration", async (): Promise<void> => {

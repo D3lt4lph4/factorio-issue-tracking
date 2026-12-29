@@ -33,7 +33,7 @@ function backEndHolds({ saveResponse = Response.json({}) }: { saveResponse?: Res
       sentDocument = String(request.body);
       return saveResponse;
     }
-    return Response.json({ written_floor_configuration: twoFactoryConfiguration() });
+    return Response.json(twoFactoryConfiguration());
   });
 }
 

@@ -2,7 +2,6 @@
 import { type ComputedRef, type Ref, type ShallowRef, computed, ref, shallowRef } from "vue";
 import { ConfigurationSaveState } from "../api/ConfigurationSaveState";
 import type { PlacedFault } from "../api/generated/PlacedFault";
-import type { WrittenConfigurationInForce } from "../api/generated/WrittenConfigurationInForce";
 import type { WrittenFloorConfiguration } from "../api/generated/WrittenFloorConfiguration";
 import { type ConfigurationSaveOutcome, fetchWrittenFloorConfiguration, saveWrittenFloorConfiguration } from "../api/writtenFloorConfiguration";
 import { errorMessage } from "../errorMessage";
@@ -43,7 +42,7 @@ export const shownPlacedFaults: ComputedRef<PlacedFault[]> = computed((): Placed
 export async function loadEditedConfiguration(): Promise<void> {
   forgetEditing();
   try {
-    const { written_floor_configuration: writtenFloorConfiguration }: WrittenConfigurationInForce = await fetchWrittenFloorConfiguration();
+    const writtenFloorConfiguration: WrittenFloorConfiguration = await fetchWrittenFloorConfiguration();
     storedWrittenFloorConfiguration.value = writtenFloorConfiguration;
     editedWrittenFloorConfiguration.value = copiedConfiguration(writtenFloorConfiguration);
     showFoundFaults(unreadableFieldFaults(writtenFloorConfiguration));

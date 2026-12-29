@@ -129,10 +129,7 @@ async fn the_floor_plan_route_serves_the_factory_of_a_line() {
 async fn the_floor_configuration_route_serves_the_configuration_as_written() {
     let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-configuration")).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        body["written_floor_configuration"]["factories"][0]["zone"],
-        "A1"
-    );
+    assert_eq!(body["factories"][0]["zone"], "A1");
 }
 
 /// The media type of what the configuration is answered in to a request that accepts this.

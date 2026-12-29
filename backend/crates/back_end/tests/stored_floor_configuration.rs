@@ -274,25 +274,27 @@ async fn a_first_start_without_a_file_to_import_stops_with_nothing_stored() {
 async fn the_configuration_as_written_is_saved_back_unchanged() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
-    let (_, body): (StatusCode, Value) = get(&app, FLOOR_CONFIGURATION_ROUTE).await;
-    let (status, _): (StatusCode, Value) =
-        put_document(&app, body["written_floor_configuration"].to_string()).await;
+    let request: Request<Body> = Request::get(FLOOR_CONFIGURATION_ROUTE)
+        .body(Body::empty())
+        .unwrap();
+    let (_, read_body): (StatusCode, String) = text_answer(&app, request).await;
+    let request: Request<Body> = Request::put(FLOOR_CONFIGURATION_ROUTE)
+        .body(Body::from(read_body.clone()))
+        .unwrap();
+    let (status, saved_body): (StatusCode, String) = text_answer(&app, request).await;
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(saved_body, read_body);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
-async fn a_saved_configuration_is_answered_validated() {
+async fn a_saved_configuration_is_answered_as_written() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = started_app(&test_database).await;
     let document: String = document_of(&configuration_naming_development("Renamed"));
-    let (_, saved_answer): (StatusCode, Value) = put_document(&app, document).await;
-    assert_eq!(
-        saved_answer["lines"][DEVELOPMENT_LINE_INDEX]["name"],
-        "Renamed"
-    );
-    let (_, floor_plan): (StatusCode, Value) = get(&app, FLOOR_PLAN_ROUTE).await;
-    assert_eq!(saved_answer, floor_plan);
+    let (_, saved_answer): (StatusCode, Value) = put_document(&app, document.clone()).await;
+    let sent_configuration: Value = serde_json::from_str(&document).unwrap();
+    assert_eq!(saved_answer, sent_configuration);
     test_database.drop_schema().await;
 }
 

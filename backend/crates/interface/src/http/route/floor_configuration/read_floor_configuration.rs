@@ -6,23 +6,13 @@ use axum::response::{IntoResponse, Response};
 use factory_application::configuration_in_force::ConfigurationInForceError;
 use factory_application::use_cases::queries;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
-use factory_floor_configuration_document::written_floor_configuration::WrittenFloorConfiguration;
 use factory_floor_configuration_document::written_of_floor_configuration::written_of_floor_configuration;
 use factory_floor_configuration_document::yaml_document::yaml_of;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::http::api_error::{ApiError, FailedAction};
 use crate::http::app_state::AppState;
 
 const YAML_MEDIA_TYPE: &str = "application/yaml";
-
-/// The configuration in force as it was written, for editing.
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct WrittenConfigurationInForce {
-    pub written_floor_configuration: WrittenFloorConfiguration,
-}
 
 /// GET /api/floor-configuration: the configuration in force as written, in JSON. For a request that accepts
 /// `application/yaml` by name, it is the text of a `factory.yaml`, without comments, which are not stored. 404 when there
@@ -45,10 +35,7 @@ pub async fn read_floor_configuration(
         )
             .into_response()
     } else {
-        Json(WrittenConfigurationInForce {
-            written_floor_configuration: written_of_floor_configuration(floor_configuration),
-        })
-        .into_response()
+        Json(written_of_floor_configuration(floor_configuration)).into_response()
     };
     // The address has two answers: a cache must not give one for the other.
     Ok(([(VARY, "accept")], answer).into_response())
