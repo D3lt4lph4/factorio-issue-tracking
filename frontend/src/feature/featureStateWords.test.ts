@@ -3,7 +3,7 @@ import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import { featureStateWords } from "./featureStateWords";
 
 function featureProgress(counts: { released_work_item_count: number; open_work_item_count: number; not_started_work_item_count: number }): FeatureProgress {
-  return { feature_id: 7, title: "Billing", web_url: null, stuck_at: null, ...counts };
+  return { feature_id: "7", title: "Billing", web_url: null, stuck_at: null, ...counts };
 }
 
 describe("featureStateWords", (): void => {

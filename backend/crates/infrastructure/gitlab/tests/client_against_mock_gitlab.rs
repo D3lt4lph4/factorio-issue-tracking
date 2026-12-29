@@ -18,7 +18,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use chrono::{TimeZone, Utc};
 use factory_application::ports::gitlab::gitlab_reader::Issue;
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
@@ -237,7 +237,7 @@ async fn an_issue_becomes_a_work_item_with_all_it_says() {
 #[tokio::test]
 async fn an_issue_belongs_to_the_feature_of_its_epic() {
     let [issue_with_epic, _]: [Issue; 2] = two_issues().await;
-    assert_eq!(issue_with_epic.features[0].source_ref, "41");
+    assert_eq!(issue_with_epic.features[0].id, "41");
     assert_eq!(issue_with_epic.features[0].title, "Billing connector");
 }
 
@@ -341,7 +341,7 @@ async fn a_label_with_the_configured_prefix_becomes_the_feature() {
         .await
         .unwrap();
     assert_eq!(issues[0].features[0].title, "Billing");
-    assert_eq!(issues[0].features[0].source_ref, "feature::Billing");
+    assert_eq!(issues[0].features[0].id, "feature::Billing");
 }
 
 fn two_groups_with_a_project() -> GitlabScope {
@@ -357,7 +357,7 @@ fn two_groups_with_a_project() -> GitlabScope {
 #[tokio::test]
 async fn an_epic_listed_under_two_groups_is_read_once() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
-    let open_epics: Vec<FeatureAtSource> = client
+    let open_epics: Vec<Feature> = client
         .open_epics(&two_groups_with_a_project())
         .await
         .unwrap();
@@ -367,14 +367,14 @@ async fn an_epic_listed_under_two_groups_is_read_once() {
 #[tokio::test]
 async fn an_open_epic_becomes_a_feature_with_its_title_page_and_state() {
     let (client, _): (GitlabClient, ReceivedRequests) = client().await;
-    let open_epics: Vec<FeatureAtSource> = client
+    let open_epics: Vec<Feature> = client
         .open_epics(&two_groups_with_a_project())
         .await
         .unwrap();
     assert_eq!(
         open_epics[0],
-        FeatureAtSource {
-            source_ref: "41".to_string(),
+        Feature {
+            id: "41".to_string(),
             title: "Billing connector".to_string(),
             web_url: Some("https://gitlab.example.com/groups/example-group/-/epics/3".to_string()),
             state: Some(FeatureState::Opened),

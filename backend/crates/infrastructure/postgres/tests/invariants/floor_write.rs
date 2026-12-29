@@ -60,7 +60,7 @@ async fn insert_feature_membership(
          ON CONFLICT DO NOTHING",
     )
     .bind(feature_membership.work_item_id)
-    .bind(feature_membership.feature_id)
+    .bind(&feature_membership.feature_id)
     .execute(database)
     .await?;
     Ok(())

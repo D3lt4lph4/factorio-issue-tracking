@@ -14,7 +14,7 @@ use factory_application::ports::repositories::sync_run_repository::{
 use factory_application::ports::repositories::synced_work_item_repository::{
     FillOfEmptyRepository, SyncedWorkItemRepository,
 };
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::last_reading_of_gitlab::LastReadingOfGitlab;
@@ -101,9 +101,9 @@ impl SyncedWorkItemRepository for PostgresRepositories {
 impl FeatureRepository for PostgresRepositories {
     fn save_open<'a>(
         &'a self,
-        open_features_at_source: &'a [FeatureAtSource],
+        open_features: &'a [Feature],
     ) -> BoxFuture<'a, Result<(), RepositoryError>> {
-        feature::save_open(&self.database, open_features_at_source)
+        feature::save_open(&self.database, open_features)
             .map_err(RepositoryError::from)
             .boxed()
     }

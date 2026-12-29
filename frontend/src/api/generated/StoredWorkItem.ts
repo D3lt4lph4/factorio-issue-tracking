@@ -5,7 +5,7 @@ export type StoredWorkItem = { work_item_id: number, iid: number, project_path: 
 /**
  * Ids of the features the item belongs to; empty when none.
  */
-feature_ids: Array<number>, 
+feature_ids: Array<string>, 
 /**
  * The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
  */

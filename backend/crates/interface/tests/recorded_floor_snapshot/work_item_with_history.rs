@@ -27,7 +27,7 @@ pub struct WorkItemWithHistory {
     pub work_item: WorkItem,
     pub label_changes: Vec<LabelChange>,
     pub merge_requests: Vec<MergeRequest>,
-    feature_ids: Vec<i64>,
+    feature_ids: Vec<&'static str>,
 }
 
 /// An open work item created on 2 November, without label, date or assignee, that passes every check
@@ -62,9 +62,9 @@ impl WorkItemWithHistory {
     pub fn feature_memberships(&self) -> Vec<FeatureMembership> {
         self.feature_ids
             .iter()
-            .map(|&feature_id: &i64| FeatureMembership {
+            .map(|&feature_id: &&str| FeatureMembership {
                 work_item_id: self.work_item.id,
-                feature_id,
+                feature_id: feature_id.to_string(),
             })
             .collect()
     }
@@ -107,7 +107,7 @@ impl WorkItemWithHistory {
         });
     }
 
-    pub fn of_feature(mut self, feature_id: i64) -> Self {
+    pub fn of_feature(mut self, feature_id: &'static str) -> Self {
         self.feature_ids.push(feature_id);
         self
     }

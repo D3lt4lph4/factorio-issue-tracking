@@ -64,7 +64,7 @@ export function floorWithEveryKindOfPlace(): FloorSnapshot {
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.client_key = "north";
   developmentLineFloor.station_floors[0]!.floor_work_items[0]!.feature_ids = [];
   developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_warnings = [{ kind: WorkItemWarningKind.NoReviewer, repository: "group/api" }];
-  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.feature_ids = [1, 99];
+  developmentLineFloor.station_floors[1]!.floor_work_items[0]!.feature_ids = ["sample-billing", "99"];
   developmentLineFloor.station_floors[1]!.floor_work_items[0]!.work_item_merge_requests = [
     { repository: "api", web_url: "https://gitlab.example/mr/1", reviewers: [] },
     { repository: "web", web_url: "https://gitlab.example/mr/2", reviewers: ["user-a", "user-b"] },
@@ -100,9 +100,9 @@ export function floorWithEveryKindOfPlace(): FloorSnapshot {
     },
   ];
   floorSnapshot.feature_progresses.push(
-    { feature_id: 4, title: "Empty", web_url: "https://gitlab.example/epics/4", released_work_item_count: 0, open_work_item_count: 0, not_started_work_item_count: 0, stuck_at: null },
-    { feature_id: 5, title: "Planned", web_url: null, released_work_item_count: 0, open_work_item_count: 2, not_started_work_item_count: 2, stuck_at: null },
-    { feature_id: 6, title: "Unknown step", web_url: null, released_work_item_count: 1, open_work_item_count: 1, not_started_work_item_count: 0, stuck_at: { line_key: "gone", step_label: "gone::step" } },
+    { feature_id: "4", title: "Empty", web_url: "https://gitlab.example/epics/4", released_work_item_count: 0, open_work_item_count: 0, not_started_work_item_count: 0, stuck_at: null },
+    { feature_id: "5", title: "Planned", web_url: null, released_work_item_count: 0, open_work_item_count: 2, not_started_work_item_count: 2, stuck_at: null },
+    { feature_id: "6", title: "Unknown step", web_url: null, released_work_item_count: 1, open_work_item_count: 1, not_started_work_item_count: 0, stuck_at: { line_key: "gone", step_label: "gone::step" } },
   );
   floorSnapshot.open_work_item_count = 30;
   floorSnapshot.parked_work_item_count = 1;

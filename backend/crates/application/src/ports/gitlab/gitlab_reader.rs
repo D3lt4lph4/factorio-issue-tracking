@@ -1,4 +1,4 @@
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
@@ -33,7 +33,7 @@ pub trait GitlabReader: Send + Sync {
         &'a self,
         _gitlab_scope: &'a GitlabScope,
         _feature_source: &'a FeatureSourcePlan,
-    ) -> BoxFuture<'a, Result<Option<Vec<FeatureAtSource>>, GitlabReadError>> {
+    ) -> BoxFuture<'a, Result<Option<Vec<Feature>>, GitlabReadError>> {
         async { Ok(None) }.boxed()
     }
 }
@@ -42,5 +42,5 @@ pub trait GitlabReader: Send + Sync {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Issue {
     pub work_item: WorkItem,
-    pub features: Vec<FeatureAtSource>,
+    pub features: Vec<Feature>,
 }

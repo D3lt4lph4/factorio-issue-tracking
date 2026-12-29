@@ -44,6 +44,9 @@ vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, s
 \* GitLab serves a change of a work item at most ten minutes late, and serves all of its label changes.
 \* @assumption
 
+\* Two different features never have the same id, those kept from before the configuration changed its way of finding them included: no label is the number of an epic. The id of a parent can be that of an epic: this no longer holds once the program reads parents, which it does not yet.
+\* @assumption
+
 \* The clock does not go backwards.
 \* @assumption
 

@@ -51,9 +51,9 @@ fn add_issue(synced_floor: &mut SyncedFloor, mockup_issue: &MockupIssue) {
         .extend(
             mockup_issue
                 .feature_id
-                .map(|feature_id: i64| FeatureMembership {
+                .map(|feature_id: &str| FeatureMembership {
                     work_item_id: mockup_issue.id,
-                    feature_id,
+                    feature_id: feature_id.to_string(),
                 }),
         );
     for mockup_merge_request in &mockup_issue.mockup_merge_requests {
@@ -82,7 +82,7 @@ fn add_released_work_items(synced_floor: &mut SyncedFloor) {
             .push(closed_work_item(work_item_id, "dev::to-release"));
         synced_floor.feature_memberships.push(FeatureMembership {
             work_item_id,
-            feature_id,
+            feature_id: feature_id.to_string(),
         });
     }
 }

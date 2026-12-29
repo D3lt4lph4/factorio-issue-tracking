@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
-import { NO_FEATURE } from "../feature/noFeature";
 import { ClientChoiceKind } from "./ClientChoiceKind";
+import { FeatureChoiceKind } from "./FeatureChoiceKind";
 import { type WorkItemFilters, matchesFilters } from "./dimming";
 import { madeUpFloorWorkItem } from "./fixtures/floorWorkItem";
 
-const ITS_FEATURE_ID: number = 7;
-const OTHER_FEATURE_ID: number = 8;
+const ITS_FEATURE_ID: string = "7";
+const OTHER_FEATURE_ID: string = "8";
 const ASSIGNEE: string = "ann";
 const REVIEWER: string = "bob";
 const SOMEONE_ELSE: string = "cid";
@@ -23,32 +23,36 @@ const floorWorkItem: FloorWorkItem = madeUpFloorWorkItem(1, {
 
 describe("matchesFilters", (): void => {
   it("matches everything without filters", (): void => {
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: null, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureChoice: null, teamMember: null, clientChoice: null })).toBe(true);
   });
 
   it("matches the work item's feature only", (): void => {
-    expect(matchesFilters(floorWorkItem, { featureId: ITS_FEATURE_ID, teamMember: null, clientChoice: null })).toBe(true);
-    expect(matchesFilters(floorWorkItem, { featureId: OTHER_FEATURE_ID, teamMember: null, clientChoice: null })).toBe(false);
+    expect(matchesFilters(floorWorkItem, { featureChoice: { kind: FeatureChoiceKind.One, featureId: ITS_FEATURE_ID }, teamMember: null, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureChoice: { kind: FeatureChoiceKind.One, featureId: OTHER_FEATURE_ID }, teamMember: null, clientChoice: null })).toBe(false);
   });
 
   it("matches a team member who is its assignee", (): void => {
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: ASSIGNEE, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureChoice: null, teamMember: ASSIGNEE, clientChoice: null })).toBe(true);
   });
 
   it("matches a team member who reviews one of its merge requests", (): void => {
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: REVIEWER, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureChoice: null, teamMember: REVIEWER, clientChoice: null })).toBe(true);
   });
 
   it("does not match a team member who is neither assignee nor reviewer", (): void => {
-    expect(matchesFilters(floorWorkItem, { featureId: null, teamMember: SOMEONE_ELSE, clientChoice: null })).toBe(false);
+    expect(matchesFilters(floorWorkItem, { featureChoice: null, teamMember: SOMEONE_ELSE, clientChoice: null })).toBe(false);
   });
 
   describe("the no-feature filter", (): void => {
-    const filtersWithoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
+    const filtersWithoutFeature: WorkItemFilters = { featureChoice: { kind: FeatureChoiceKind.None }, teamMember: null, clientChoice: null };
 
     it("matches the work items of no feature only", (): void => {
       expect(matchesFilters({ ...floorWorkItem, feature_ids: [] }, filtersWithoutFeature)).toBe(true);
       expect(matchesFilters(floorWorkItem, filtersWithoutFeature)).toBe(false);
+    });
+
+    it("does not match a work item of a feature named none", (): void => {
+      expect(matchesFilters({ ...floorWorkItem, feature_ids: ["none"] }, filtersWithoutFeature)).toBe(false);
     });
 
     it("is joined with the team member filter", (): void => {
@@ -58,8 +62,8 @@ describe("matchesFilters", (): void => {
   });
 
   describe("the client filter", (): void => {
-    const filtersOfAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
-    const of = (key: string): WorkItemFilters => ({ featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key } });
+    const filtersOfAnyClient: WorkItemFilters = { featureChoice: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
+    const of = (key: string): WorkItemFilters => ({ featureChoice: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key } });
 
     it("matches the work items of any client", (): void => {
       expect(matchesFilters(floorWorkItem, filtersOfAnyClient)).toBe(true);
@@ -74,7 +78,7 @@ describe("matchesFilters", (): void => {
   });
 
   it("needs both filters to match when both are set", (): void => {
-    expect(matchesFilters(floorWorkItem, { featureId: ITS_FEATURE_ID, teamMember: REVIEWER, clientChoice: null })).toBe(true);
-    expect(matchesFilters(floorWorkItem, { featureId: OTHER_FEATURE_ID, teamMember: REVIEWER, clientChoice: null })).toBe(false);
+    expect(matchesFilters(floorWorkItem, { featureChoice: { kind: FeatureChoiceKind.One, featureId: ITS_FEATURE_ID }, teamMember: REVIEWER, clientChoice: null })).toBe(true);
+    expect(matchesFilters(floorWorkItem, { featureChoice: { kind: FeatureChoiceKind.One, featureId: OTHER_FEATURE_ID }, teamMember: REVIEWER, clientChoice: null })).toBe(false);
   });
 });

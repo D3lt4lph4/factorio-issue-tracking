@@ -42,7 +42,6 @@ pub async fn check_after_every_write(
     test_database.drop_schema().await;
 }
 
-/// The ids of the features start again from 1.
 async fn empty_the_floor(database: &PgPool) {
     sqlx::query(
         "TRUNCATE feature_membership, feature, merge_request, label_change, work_item

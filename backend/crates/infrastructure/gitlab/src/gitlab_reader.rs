@@ -1,6 +1,6 @@
 use factory_application::ports::gitlab::gitlab_read_error::GitlabReadError;
 use factory_application::ports::gitlab::gitlab_reader::{GitlabReader, Issue};
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::synced_work_item::label_change::LabelChange;
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
@@ -44,7 +44,7 @@ impl GitlabReader for GitlabClient {
         &'a self,
         gitlab_scope: &'a GitlabScope,
         feature_source: &'a FeatureSourcePlan,
-    ) -> BoxFuture<'a, Result<Option<Vec<FeatureAtSource>>, GitlabReadError>> {
+    ) -> BoxFuture<'a, Result<Option<Vec<Feature>>, GitlabReadError>> {
         async move {
             match feature_source {
                 FeatureSourcePlan::Epic => Ok(Some(self.open_epics(gitlab_scope).await?)),

@@ -16,7 +16,7 @@ pub struct StrayWorkItem {
     pub web_url: String,
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
-    pub feature_ids: Vec<i64>,
+    pub feature_ids: Vec<String>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<String>,
     /// All the labels of the item, to tell why it is where it is.
@@ -99,7 +99,7 @@ mod tests {
         );
     }
 
-    const FEATURE_ID: i64 = 7;
+    const FEATURE_ID: &str = "7";
     const PARKED_OF_FEATURE_ID: i64 = 1;
     const SPILLED_OF_FEATURE_ID: i64 = 2;
     const ORE_OF_FEATURE_ID: i64 = 3;
@@ -132,7 +132,7 @@ mod tests {
     }
 
     /// The id of each work item with those of its features.
-    fn ids_and_feature_ids(stray_work_items: &[StrayWorkItem]) -> Vec<(i64, Vec<i64>)> {
+    fn ids_and_feature_ids(stray_work_items: &[StrayWorkItem]) -> Vec<(i64, Vec<String>)> {
         stray_work_items
             .iter()
             .map(|stray_work_item: &StrayWorkItem| {
@@ -152,7 +152,7 @@ mod tests {
         assert_eq!(
             ids_and_feature_ids(&stale_parked_floor.stray_work_items),
             vec![
-                (PARKED_OF_FEATURE_ID, vec![FEATURE_ID]),
+                (PARKED_OF_FEATURE_ID, vec![FEATURE_ID.to_string()]),
                 (PARKED_OF_NO_FEATURE_ID, vec![])
             ]
         );
@@ -164,7 +164,7 @@ mod tests {
         assert_eq!(
             ids_and_feature_ids(&line_floor_of(&floor_snapshot, "dev").spilled_work_items),
             vec![
-                (SPILLED_OF_FEATURE_ID, vec![FEATURE_ID]),
+                (SPILLED_OF_FEATURE_ID, vec![FEATURE_ID.to_string()]),
                 (SPILLED_OF_NO_FEATURE_ID, vec![])
             ]
         );
@@ -181,7 +181,7 @@ mod tests {
         assert_eq!(
             ids_and_feature_ids(&stray_work_items_of_ore),
             vec![
-                (ORE_OF_FEATURE_ID, vec![FEATURE_ID]),
+                (ORE_OF_FEATURE_ID, vec![FEATURE_ID.to_string()]),
                 (ORE_OF_NO_FEATURE_ID, vec![])
             ]
         );

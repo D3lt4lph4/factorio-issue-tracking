@@ -10,8 +10,9 @@ import { closeConfiguration, configurationIsOpened, openConfiguration } from "..
 import FeatureCards from "../feature/FeatureCards.vue";
 import { openWorkItemCountWithoutFeature } from "../feature/featureCounts";
 import { selectedFeature } from "../feature/selectedFeature";
-import type { WorkItemFilters } from "../floor/dimming";
+import type { FeatureChoice, WorkItemFilters } from "../floor/dimming";
 import FactoryFloor from "../floor/FactoryFloor.vue";
+import { FeatureChoiceKind } from "../floor/FeatureChoiceKind";
 import FloorLegend from "../floor/FloorLegend.vue";
 import { filterName, openWorkItemCounts } from "../floor/filteredCounts";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
@@ -30,10 +31,14 @@ import SyncControl from "../sync/SyncControl.vue";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import TeamFilter from "../team/TeamFilter.vue";
 
-const workItemFilters: ComputedRef<WorkItemFilters> = computed((): WorkItemFilters => ({ featureId: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
+const workItemFilters: ComputedRef<WorkItemFilters> = computed((): WorkItemFilters => ({ featureChoice: selectedFeature.value, teamMember: selectedTeamMember.value, clientChoice: selectedClient.value }));
 
 const releasedWorkItemCount: ComputedRef<number | null> = computed((): number | null => {
-  const featureProgress: FeatureProgress | undefined = loadedFloorSnapshot.value?.feature_progresses.find((candidate: FeatureProgress): boolean => candidate.feature_id === selectedFeature.value);
+  const featureChoice: FeatureChoice | null = selectedFeature.value;
+  if (featureChoice === null || featureChoice.kind === FeatureChoiceKind.None) {
+    return null;
+  }
+  const featureProgress: FeatureProgress | undefined = loadedFloorSnapshot.value?.feature_progresses.find((candidate: FeatureProgress): boolean => candidate.feature_id === featureChoice.featureId);
   return featureProgress ? featureProgress.released_work_item_count : null;
 });
 

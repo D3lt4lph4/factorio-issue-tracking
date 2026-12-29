@@ -5,9 +5,9 @@ import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Silo } from "../api/generated/Silo";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
-import { NO_FEATURE } from "../feature/noFeature";
 import { ClientChoiceKind } from "./ClientChoiceKind";
-import { type ClientChoice, type FilteredWorkItem, filtersActive, type WorkItemFilters, matchesFilters } from "./dimming";
+import { FeatureChoiceKind } from "./FeatureChoiceKind";
+import { type ClientChoice, type FeatureChoice, type FilteredWorkItem, filtersActive, type WorkItemFilters, matchesFilters } from "./dimming";
 import { openWorkItems } from "./openWorkItems";
 import type { RocketWorkItem } from "../api/generated/RocketWorkItem";
 import type { LineFloor } from "../api/generated/LineFloor";
@@ -57,18 +57,21 @@ export function openWorkItemCounts(floorSnapshot: FloorSnapshot, workItemFilters
  * the team member, or several of them; null without a filter. `clients` are the clients of the configuration.
  */
 export function filterName(floorSnapshot: FloorSnapshot, clients: Client[], workItemFilters: WorkItemFilters): string | null {
-  const filterNames: string[] = [featureFilterName(floorSnapshot, workItemFilters.featureId), clientFilterName(clients, workItemFilters.clientChoice), workItemFilters.teamMember].filter(
+  const filterNames: string[] = [featureFilterName(floorSnapshot, workItemFilters.featureChoice), clientFilterName(clients, workItemFilters.clientChoice), workItemFilters.teamMember].filter(
     (name: string | null): name is string => name !== null,
   );
   return filterNames.length > 0 ? filterNames.join(", ") : null;
 }
 
 /** Null without a feature filter, and for a feature the snapshot no longer has. */
-function featureFilterName(floorSnapshot: FloorSnapshot, featureId: WorkItemFilters["featureId"]): string | null {
-  if (featureId === NO_FEATURE) {
+function featureFilterName(floorSnapshot: FloorSnapshot, featureChoice: FeatureChoice | null): string | null {
+  if (featureChoice === null) {
+    return null;
+  }
+  if (featureChoice.kind === FeatureChoiceKind.None) {
     return "No epic";
   }
-  const featureProgress: FeatureProgress | undefined = floorSnapshot.feature_progresses.find((candidate: FeatureProgress): boolean => candidate.feature_id === featureId);
+  const featureProgress: FeatureProgress | undefined = floorSnapshot.feature_progresses.find((candidate: FeatureProgress): boolean => candidate.feature_id === featureChoice.featureId);
   return featureProgress ? featureProgress.title : null;
 }
 

@@ -2,23 +2,21 @@ use crate::aggregates::feature::Feature;
 use crate::aggregates::feature::feature_state::FeatureState;
 use crate::aggregates::synced_work_item::feature_membership::FeatureMembership;
 
-use crate::test_fixtures::{december, made_up_id};
+use crate::test_fixtures::made_up_id;
 
 /// A feature whose source tells no state.
-pub fn feature(id: i64) -> Feature {
+pub fn feature(id: &str) -> Feature {
     Feature {
-        id,
-        source_ref: id.to_string(),
+        id: id.to_string(),
         title: format!("Feature {id}"),
         web_url: None,
         state: None,
-        synced_at: december(7),
     }
 }
 
 /// `feature`, for a test that does not read its id.
 pub fn any_feature() -> Feature {
-    feature(made_up_id())
+    feature(&made_up_id().to_string())
 }
 
 pub trait FeatureBuilder {
@@ -38,7 +36,7 @@ impl FeatureBuilder for Feature {
             .iter()
             .map(|&work_item_id: &i64| FeatureMembership {
                 work_item_id,
-                feature_id: self.id,
+                feature_id: self.id.clone(),
             })
             .collect()
     }

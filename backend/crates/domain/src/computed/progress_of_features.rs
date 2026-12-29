@@ -12,7 +12,7 @@ use crate::computed::served_floor::line_floor::LineFloor;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FeatureProgress {
-    pub feature_id: i64,
+    pub feature_id: String,
     pub title: String,
     pub web_url: Option<String>,
     pub released_work_item_count: u32,
@@ -48,7 +48,7 @@ pub fn feature_progresses<'a>(
                 })
                 .collect();
             FeatureProgress {
-                feature_id: feature.id,
+                feature_id: feature.id.clone(),
                 title: feature.title.clone(),
                 web_url: feature.web_url.clone(),
                 released_work_item_count: released_member_count(&positioned_member_work_items),
@@ -56,7 +56,7 @@ pub fn feature_progresses<'a>(
                 not_started_work_item_count: not_started_member_count(
                     &positioned_member_work_items,
                 ),
-                stuck_at: stuck_at(feature.id, line_floors),
+                stuck_at: stuck_at(&feature.id, line_floors),
             }
         })
         .collect()
@@ -124,7 +124,7 @@ impl MemberAtStep<'_> {
 
 /// The step of the member the most times over its expected time, the first of equals; `None` when no member is beyond twice its
 /// expected time.
-fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
+fn stuck_at(feature_id: &str, line_floors: &[LineFloor]) -> Option<StuckAt> {
     let members_at_steps: Vec<MemberAtStep<'_>> = members_at_steps(feature_id, line_floors);
     let is_stuck: bool = members_at_steps
         .iter()
@@ -150,12 +150,16 @@ fn stuck_at(feature_id: i64, line_floors: &[LineFloor]) -> Option<StuckAt> {
 }
 
 /// Line by line and step by step, in the order of the configuration.
-fn members_at_steps(feature_id: i64, line_floors: &[LineFloor]) -> Vec<MemberAtStep<'_>> {
+fn members_at_steps<'a>(feature_id: &str, line_floors: &'a [LineFloor]) -> Vec<MemberAtStep<'a>> {
     let mut members_at_steps: Vec<MemberAtStep<'_>> = Vec::new();
     for line_floor in line_floors {
         for station_floor in &line_floor.station_floors {
             for floor_work_item in &station_floor.floor_work_items {
-                if floor_work_item.feature_ids.contains(&feature_id) {
+                if floor_work_item
+                    .feature_ids
+                    .iter()
+                    .any(|id_of_its_feature: &String| id_of_its_feature == feature_id)
+                {
                     members_at_steps.push(MemberAtStep {
                         line_key: &line_floor.key,
                         step_label: &station_floor.step_label,
@@ -355,8 +359,8 @@ mod tests {
 
     #[test]
     fn a_feature_counts_all_its_members_and_no_other_work_item() {
-        const BILLING_ID: i64 = 1;
-        const PORTAL_ID: i64 = 2;
+        const BILLING_ID: &str = "1";
+        const PORTAL_ID: &str = "2";
         const OF_BILLING_ID: i64 = 11;
         const OF_BILLING_AND_PORTAL_ID: i64 = 12;
         const OF_PORTAL_ID: i64 = 13;
@@ -385,12 +389,12 @@ mod tests {
                 ])
             },
         );
-        let feature_ids_and_open_counts: Vec<(i64, u32)> = floor_snapshot
+        let feature_ids_and_open_counts: Vec<(&str, u32)> = floor_snapshot
             .feature_progresses
             .iter()
             .map(|feature_progress: &FeatureProgress| {
                 (
-                    feature_progress.feature_id,
+                    feature_progress.feature_id.as_str(),
                     feature_progress.open_work_item_count,
                 )
             })
@@ -401,9 +405,9 @@ mod tests {
         );
     }
 
-    const OPEN_FEATURE_ID: i64 = 1;
-    const CLOSED_FEATURE_ID: i64 = 2;
-    const FEATURE_WITHOUT_STATE_ID: i64 = 3;
+    const OPEN_FEATURE_ID: &str = "1";
+    const CLOSED_FEATURE_ID: &str = "2";
+    const FEATURE_WITHOUT_STATE_ID: &str = "3";
 
     /// One work item, at `dev::doing`, that belongs to a feature open at its source, to a closed one, and to one whose
     /// source tells no state.
@@ -429,10 +433,10 @@ mod tests {
 
     #[test]
     fn a_feature_closed_at_its_source_has_no_card() {
-        let feature_ids_with_a_card: Vec<i64> = floor_with_a_closed_feature()
+        let feature_ids_with_a_card: Vec<String> = floor_with_a_closed_feature()
             .feature_progresses
             .iter()
-            .map(|feature_progress: &FeatureProgress| feature_progress.feature_id)
+            .map(|feature_progress: &FeatureProgress| feature_progress.feature_id.clone())
             .collect();
         assert_eq!(
             feature_ids_with_a_card,

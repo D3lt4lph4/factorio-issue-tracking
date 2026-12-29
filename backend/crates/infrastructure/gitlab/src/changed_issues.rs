@@ -2,7 +2,7 @@ mod features_of_issue;
 
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
 use factory_application::ports::gitlab::gitlab_reader::Issue;
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_domain::aggregates::synced_work_item::iteration::Iteration;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
@@ -119,7 +119,7 @@ fn query_for_issues_updated_since(
 
 fn to_issue(issue_json: IssueJson, readable_feature_source: &ReadableFeatureSource) -> Issue {
     let labels: Vec<Label> = issue_json.labels.into_iter().map(Label::from).collect();
-    let features: Vec<FeatureAtSource> =
+    let features: Vec<Feature> =
         features_of_issue(readable_feature_source, issue_json.epic.as_ref(), &labels);
     Issue {
         work_item: WorkItem {

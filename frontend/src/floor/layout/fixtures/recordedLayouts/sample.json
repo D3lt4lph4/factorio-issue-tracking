@@ -332,7 +332,7 @@
        "user-a"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "days_in_step": 3.1277430555555554,
@@ -353,7 +353,7 @@
        "user-a"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 1.1277430555555557,
@@ -410,7 +410,7 @@
        "user-b"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 1.1277430555555557,
@@ -467,7 +467,7 @@
        "user-c"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 5.127743055555555,
@@ -488,7 +488,7 @@
        "user-c"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 2.1277430555555554,
@@ -545,7 +545,7 @@
        "user-d"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 6.127743055555555,
@@ -566,7 +566,7 @@
        "user-b"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "days_in_step": 4.127743055555555,
@@ -587,7 +587,7 @@
        "user-d"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 3.1277430555555554,
@@ -734,7 +734,7 @@
        "user-d"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 10.127743055555555,
@@ -755,7 +755,7 @@
        "user-d"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 8.127743055555555,
@@ -776,7 +776,7 @@
        "user-c"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "days_in_step": 4.127743055555555,
@@ -797,7 +797,7 @@
        "user-b"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 2.1277430555555554,
@@ -818,7 +818,7 @@
        "user-e"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 1.1277430555555557,
@@ -839,7 +839,7 @@
        "user-e"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 0.12774305555555557,
@@ -907,7 +907,7 @@
        "user-c"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 5.127743055555555,
@@ -946,7 +946,7 @@
        "user-a"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "days_in_step": 4.127743055555555,
@@ -975,7 +975,7 @@
        "user-d"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "days_in_step": 3.1277430555555554,
@@ -1007,7 +1007,7 @@
        "user-e"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 2.1277430555555554,
@@ -1043,7 +1043,7 @@
        "user-b"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 1.1277430555555557,
@@ -1072,7 +1072,7 @@
        "user-c"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "days_in_step": 1.1277430555555557,
@@ -1097,7 +1097,7 @@
        "user-b"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "days_in_step": 0.12774305555555557,
@@ -1162,7 +1162,7 @@
        "user-d"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "days_in_step": 1.1277430555555557,
@@ -1237,7 +1237,7 @@
      "user-a"
     ],
     "feature_ids": [
-     2
+     "sample-portal"
     ],
     "client_key": null,
     "days_in_step": 3.1277430555555554,
@@ -1267,7 +1267,7 @@
      "user-a"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 1.1277430555555557,
@@ -1297,7 +1297,7 @@
      "user-b"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 1.1277430555555557,
@@ -1327,7 +1327,7 @@
      "user-c"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 5.127743055555555,
@@ -1357,7 +1357,7 @@
      "user-c"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 2.1277430555555554,
@@ -1387,7 +1387,7 @@
      "user-d"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 3.1277430555555554,
@@ -1417,7 +1417,7 @@
      "user-d"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 6.127743055555555,
@@ -1447,7 +1447,7 @@
      "user-b"
     ],
     "feature_ids": [
-     2
+     "sample-portal"
     ],
     "client_key": null,
     "days_in_step": 4.127743055555555,
@@ -1505,7 +1505,7 @@
      "user-e"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 1.1277430555555557,
@@ -1535,7 +1535,7 @@
      "user-e"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 0.12774305555555557,
@@ -1565,7 +1565,7 @@
      "user-d"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 10.127743055555555,
@@ -1595,7 +1595,7 @@
      "user-d"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 8.127743055555555,
@@ -1625,7 +1625,7 @@
      "user-c"
     ],
     "feature_ids": [
-     2
+     "sample-portal"
     ],
     "client_key": null,
     "days_in_step": 4.127743055555555,
@@ -1655,7 +1655,7 @@
      "user-b"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 2.1277430555555554,
@@ -1685,7 +1685,7 @@
      "user-d"
     ],
     "feature_ids": [
-     2
+     "sample-portal"
     ],
     "client_key": null,
     "days_in_step": 3.1277430555555554,
@@ -1726,7 +1726,7 @@
      "user-e"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 2.1277430555555554,
@@ -1771,7 +1771,7 @@
      "user-b"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 1.1277430555555557,
@@ -1809,7 +1809,7 @@
      "user-c"
     ],
     "feature_ids": [
-     2
+     "sample-portal"
     ],
     "client_key": null,
     "days_in_step": 1.1277430555555557,
@@ -1843,7 +1843,7 @@
      "user-b"
     ],
     "feature_ids": [
-     3
+     "sample-erp"
     ],
     "client_key": null,
     "days_in_step": 0.12774305555555557,
@@ -1881,7 +1881,7 @@
      "user-c"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 5.127743055555555,
@@ -1929,7 +1929,7 @@
      "user-a"
     ],
     "feature_ids": [
-     2
+     "sample-portal"
     ],
     "client_key": null,
     "days_in_step": 4.127743055555555,
@@ -1967,7 +1967,7 @@
      "user-d"
     ],
     "feature_ids": [
-     1
+     "sample-billing"
     ],
     "client_key": null,
     "days_in_step": 1.1277430555555557,
@@ -2172,7 +2172,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/501",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 1,
@@ -2187,7 +2187,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/506",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 1,
@@ -2202,7 +2202,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/521",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 1,
@@ -2217,7 +2217,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/526",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 1,
@@ -2232,7 +2232,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/503",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 1,
@@ -2249,7 +2249,7 @@
        "user-a"
       ],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 1,
@@ -2264,7 +2264,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/535",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 1,
@@ -2281,7 +2281,7 @@
        "user-b"
       ],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 1,
@@ -2296,7 +2296,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/515",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 2,
@@ -2311,7 +2311,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/539",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 2,
@@ -2326,7 +2326,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/513",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 2,
@@ -2341,7 +2341,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/528",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 2,
@@ -2356,7 +2356,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/509",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 2,
@@ -2371,7 +2371,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/529",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 2,
@@ -2386,7 +2386,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/507",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 2,
@@ -2401,7 +2401,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/533",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 2,
@@ -2416,7 +2416,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/525",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 2,
@@ -2433,7 +2433,7 @@
        "user-c"
       ],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 2,
@@ -2489,7 +2489,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/532",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 3,
@@ -2504,7 +2504,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/504",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 3,
@@ -2519,7 +2519,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/512",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 3,
@@ -2534,7 +2534,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/523",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 3,
@@ -2549,7 +2549,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/518",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": 3,
@@ -2564,7 +2564,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/537",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": 3,
@@ -2579,7 +2579,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/517",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": 3,
@@ -2633,7 +2633,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/524",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": null,
@@ -2648,7 +2648,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/510",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": null,
@@ -2663,7 +2663,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/522",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": null,
@@ -2678,7 +2678,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/538",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": null,
@@ -2693,7 +2693,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/530",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": null,
@@ -2708,7 +2708,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/519",
       "assignees": [],
       "feature_ids": [
-       3
+       "sample-erp"
       ],
       "client_key": null,
       "priority": null,
@@ -2723,7 +2723,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/536",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": null,
@@ -2738,7 +2738,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/531",
       "assignees": [],
       "feature_ids": [
-       1
+       "sample-billing"
       ],
       "client_key": null,
       "priority": null,
@@ -2753,7 +2753,7 @@
       "web_url": "https://gitlab.example/sample-group/connectors/-/issues/514",
       "assignees": [],
       "feature_ids": [
-       2
+       "sample-portal"
       ],
       "client_key": null,
       "priority": null,

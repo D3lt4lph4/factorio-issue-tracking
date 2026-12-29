@@ -25,7 +25,7 @@ use factory_application::use_cases::commands::sync_runs::start_sync_run::{
     AskedSyncRun, start_sync_run,
 };
 use factory_application::use_cases::processes::perform_sync_run::perform_sync_run;
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::FloorConfiguration;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
@@ -112,8 +112,8 @@ fn work_item_of(id: i64) -> WorkItem {
 fn synced_work_item_of(id: i64) -> SyncedWorkItem {
     SyncedWorkItem {
         work_item: work_item_of(id),
-        features: vec![FeatureAtSource {
-            source_ref: "41".to_string(),
+        features: vec![Feature {
+            id: "41".to_string(),
             title: "Billing".to_string(),
             web_url: Some("https://gitlab.example/epics/41".to_string()),
             state: None,
@@ -1022,23 +1022,23 @@ async fn a_line_that_ends_counts_as_released_the_work_items_closed_on_it() {
 }
 
 /// An epic as an issue names it: without a state, with a path for address.
-fn epic_named_by_issue(source_ref: &str) -> FeatureAtSource {
-    FeatureAtSource {
-        source_ref: source_ref.to_string(),
-        title: format!("Epic {source_ref}"),
-        web_url: Some(format!("/groups/example-group/-/epics/{source_ref}")),
+fn epic_named_by_issue(epic_id: &str) -> Feature {
+    Feature {
+        id: epic_id.to_string(),
+        title: format!("Epic {epic_id}"),
+        web_url: Some(format!("/groups/example-group/-/epics/{epic_id}")),
         state: None,
     }
 }
 
 /// An epic as the list of open epics tells it.
-fn open_epic(source_ref: &str) -> FeatureAtSource {
-    FeatureAtSource {
+fn open_epic(epic_id: &str) -> Feature {
+    Feature {
         web_url: Some(format!(
-            "https://gitlab.example/groups/example-group/-/epics/{source_ref}"
+            "https://gitlab.example/groups/example-group/-/epics/{epic_id}"
         )),
         state: Some(FeatureState::Opened),
-        ..epic_named_by_issue(source_ref)
+        ..epic_named_by_issue(epic_id)
     }
 }
 
@@ -1050,8 +1050,8 @@ const EPIC_NAMED_BY_NONE: &str = "77";
 /// Work item 1 names the epic `EPIC_NAMED_BY_FIRST`, work item 2 the epic `EPIC_NAMED_BY_SECOND`.
 fn work_items_naming_epics() -> [SyncedWorkItem; 2] {
     [(1, EPIC_NAMED_BY_FIRST), (2, EPIC_NAMED_BY_SECOND)].map(
-        |(work_item_id, source_ref): (i64, &str)| SyncedWorkItem {
-            features: vec![epic_named_by_issue(source_ref)],
+        |(work_item_id, epic_id): (i64, &str)| SyncedWorkItem {
+            features: vec![epic_named_by_issue(epic_id)],
             ..synced_work_item_of(work_item_id)
         },
     )

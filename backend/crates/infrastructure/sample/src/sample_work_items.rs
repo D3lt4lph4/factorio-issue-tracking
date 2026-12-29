@@ -1,7 +1,7 @@
 use crate::sample_scenario::ReleasedSampleWorkItem;
 use crate::sample_scenario::StoredSampleWorkItem;
 use chrono::{DateTime, NaiveDate, Utc};
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
@@ -205,11 +205,7 @@ impl LabelledWorkItem<'_> {
                 labels: vec![self.main_label.clone(), self.label.clone()],
                 created_by_email: false,
             },
-            features: self
-                .sample_feature
-                .map(feature_at_source)
-                .into_iter()
-                .collect(),
+            features: self.sample_feature.map(feature_of).into_iter().collect(),
             label_changes: vec![
                 LabelChange {
                     work_item_id,
@@ -237,14 +233,14 @@ impl LabelledWorkItem<'_> {
     }
 }
 
-fn feature_at_source(sample_feature: SampleFeature) -> FeatureAtSource {
-    let (source_ref, title): (&str, &str) = match sample_feature {
+fn feature_of(sample_feature: SampleFeature) -> Feature {
+    let (feature_id, title): (&str, &str) = match sample_feature {
         SampleFeature::Billing => ("sample-billing", "Billing connector"),
         SampleFeature::Portal => ("sample-portal", "Client portal"),
         SampleFeature::Erp => ("sample-erp", "ERP sync"),
     };
-    FeatureAtSource {
-        source_ref: source_ref.to_string(),
+    Feature {
+        id: feature_id.to_string(),
         title: title.to_string(),
         web_url: None,
         state: None,

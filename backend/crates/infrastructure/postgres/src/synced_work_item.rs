@@ -1,4 +1,5 @@
 use factory_application::ports::repositories::synced_work_item_repository::FillOfEmptyRepository;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
 use factory_domain::computed::copying_from_gitlab::reading_of_work_item::SyncedWorkItem;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
@@ -63,13 +64,16 @@ async fn save_in_transaction(
     work_item::upsert(&mut *connection, work_item)
         .await
         .map_err(while_saving(work_item, "the work item itself"))?;
-    let mut feature_ids: Vec<i64> = Vec::new();
-    for feature_at_source in &synced_work_item.features {
-        let feature_id: i64 = feature::upsert(&mut *connection, feature_at_source)
+    for feature in &synced_work_item.features {
+        feature::upsert(&mut *connection, feature)
             .await
             .map_err(while_saving(work_item, "its features"))?;
-        feature_ids.push(feature_id);
     }
+    let feature_ids: Vec<&str> = synced_work_item
+        .features
+        .iter()
+        .map(|feature: &Feature| feature.id.as_str())
+        .collect();
     feature_membership::replace_for_work_item(&mut *connection, work_item.id, &feature_ids)
         .await
         .map_err(while_saving(work_item, "its feature memberships"))?;

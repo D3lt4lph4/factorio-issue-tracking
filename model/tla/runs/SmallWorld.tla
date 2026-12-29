@@ -12,7 +12,7 @@ TriedNumbers == 0..10 \cup {day * MinutesPerDay : day \in 0..10}
 \* @checking
 TriedTexts ==
     {"line1", "line2", "line3", "line4", AllLines, "Main", "Side", "Nowhere", "A1", "B1", "name", "haropa", "rouen",
-     "product", "title", "priority::"}
+     "product", "title", "priority::", "feature::billing", "feature::portal"}
 
 \* @checking
 TriedLabels ==
@@ -239,7 +239,7 @@ WorkItemsOfEveryPlace ==
              !.iteration = [startDate |-> 0, dueDate |-> 4]]
         secondWorkItem(labels) == [TriedWorkItem(2) EXCEPT !.labels = labels, !.dueDate = 5]
         mergeRequest == [id |-> 1, repository |-> "product", state |-> "opened", reviewers |-> {}]
-        feature == [id |-> 1, state |-> "opened"]
+        feature == [id |-> "feature::billing", state |-> "opened"]
     IN  {[workItem |-> firstWorkItem(labels, state), labelChanges |-> labelChanges,
           mergeRequests |-> {mergeRequest}, features |-> {feature}] :
             labels \in labelSets, state \in WorkItemStates, labelChanges \in histories}
@@ -270,19 +270,19 @@ WorkItemsOfEveryAction ==
     IN  {[workItem |-> labelled(1, {"cat::dev", "step::work"}),
           labelChanges |-> {AddedOnDay("step::work", 1)},
           mergeRequests |-> {mergeRequest("opened")},
-          features |-> {feature(1, "opened")}],
+          features |-> {feature("feature::billing", "opened")}],
          [workItem |-> [labelled(1, {"cat::support"}) EXCEPT !.state = "closed", !.closedAt = MinutesPerDay],
           labelChanges |-> {[AddedOnDay("step::work", 2) EXCEPT !.action = "removed"]},
           mergeRequests |-> {},
-          features |-> {feature(1, None)}],
+          features |-> {feature("feature::billing", None)}],
          [workItem |-> labelled(2, {"cat::dev", "cat::support"}),
           labelChanges |-> {},
           mergeRequests |-> {mergeRequest("merged")},
-          features |-> {feature(1, "opened"), feature(2, None)}],
+          features |-> {feature("feature::billing", "opened"), feature("feature::portal", None)}],
          WithoutHistory(labelled(2, {})),
          \* What GitLab never says, and the action must refuse: one thing twice.
          [WithoutHistory(labelled(2, {})) EXCEPT !.mergeRequests = {mergeRequest("opened"), mergeRequest("merged")}],
-         [WithoutHistory(labelled(2, {})) EXCEPT !.features = {feature(1, "opened"), feature(1, "closed")}]}
+         [WithoutHistory(labelled(2, {})) EXCEPT !.features = {feature("feature::billing", "opened"), feature("feature::billing", "closed")}]}
 
 \* One floor that holds together, and three that do not and must be refused: a work item twice, a merge request in two work items, and a membership in a feature that is not there.
 \* @checking
@@ -291,15 +291,15 @@ FloorsOfEveryAction ==
             [workItem |-> [TriedWorkItem(workItemId) EXCEPT !.labels = {"cat::dev"}],
              labelChanges |-> {AddedOnDay("cat::dev", 1)},
              mergeRequests |-> {[id |-> 1, repository |-> "product", state |-> "opened", reviewers |-> {"name"}]},
-             featureMemberships |-> {[featureId |-> 1]}]
-        floor == [syncedWorkItems |-> {syncedWorkItem(1)}, features |-> {[id |-> 1, state |-> "opened"]}]
+             featureMemberships |-> {[featureId |-> "feature::billing"]}]
+        floor == [syncedWorkItems |-> {syncedWorkItem(1)}, features |-> {[id |-> "feature::billing", state |-> "opened"]}]
     IN  {floor,
          [floor EXCEPT !.syncedWorkItems = @ \cup {[syncedWorkItem(1) EXCEPT !.mergeRequests = {}]}],
          [floor EXCEPT !.syncedWorkItems = @ \cup {syncedWorkItem(2)}],
          [floor EXCEPT !.features = {}]}
 
 \* @checking
-TriedFeatures == [id : {1, 2}, state : {"opened", "closed", None}]
+TriedFeatures == [id : {"feature::billing", "feature::portal"}, state : {"opened", "closed", None}]
 
 \* @checking
 TriedGitlabScopeParts == [kind : {"group", "project"}, path : {<<"haropa">>}]
@@ -326,8 +326,8 @@ ReadingsOfOneWorkItem == {readingOfWorkItem \in WorkItemsOfEveryAction : reading
 OneFloorOfTwoWorkItems ==
     LET syncedWorkItem(workItemId) ==
             [workItem |-> TriedWorkItem(workItemId), labelChanges |-> {}, mergeRequests |-> {},
-             featureMemberships |-> {[featureId |-> 1]}]
-    IN  {[syncedWorkItems |-> {syncedWorkItem(2), syncedWorkItem(3)}, features |-> {[id |-> 1, state |-> "opened"]}]}
+             featureMemberships |-> {[featureId |-> "feature::billing"]}]
+    IN  {[syncedWorkItems |-> {syncedWorkItem(2), syncedWorkItem(3)}, features |-> {[id |-> "feature::billing", state |-> "opened"]}]}
 
 --------------------------------------------------------------------------------
 (* The small world: the ways the state changes that a run keeps *)

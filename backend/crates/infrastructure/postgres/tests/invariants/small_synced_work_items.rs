@@ -1,7 +1,7 @@
 //! Work items as small as a sync can save them, each pointing to itself, to another, or to one that is never kept.
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::synced_work_item::label_change::{LabelAction, LabelChange};
 use factory_domain::aggregates::synced_work_item::merge_request::MergeRequest;
 use factory_domain::aggregates::synced_work_item::work_item::WorkItem;
@@ -41,15 +41,12 @@ pub fn every_write_of_a_merge_request() -> Vec<FloorWrite> {
 }
 
 /// The work item with nothing read about it but the features it belongs to.
-pub fn synced_work_item_in_features(
-    work_item_id: i64,
-    feature_source_refs: &[&str],
-) -> SyncedWorkItem {
+pub fn synced_work_item_in_features(work_item_id: i64, feature_ids: &[&str]) -> SyncedWorkItem {
     SyncedWorkItem {
-        features: feature_source_refs
+        features: feature_ids
             .iter()
-            .map(|source_ref: &&str| FeatureAtSource {
-                source_ref: source_ref.to_string(),
+            .map(|feature_id: &&str| Feature {
+                id: feature_id.to_string(),
                 title: "A feature".to_string(),
                 web_url: None,
                 state: None,

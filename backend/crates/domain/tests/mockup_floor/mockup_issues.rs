@@ -10,7 +10,7 @@ pub struct MockupIssue {
     /// Whole working days since it entered its step.
     pub days_in_step: u32,
     pub assignee: &'static str,
-    pub feature_id: Option<i64>,
+    pub feature_id: Option<&'static str>,
     pub mockup_merge_requests: Vec<MockupMergeRequest>,
 }
 
@@ -49,7 +49,7 @@ impl MockupIssue {
         Self { assignee, ..self }
     }
 
-    fn of_feature(self, feature_id: i64) -> Self {
+    fn of_feature(self, feature_id: &'static str) -> Self {
         Self {
             feature_id: Some(feature_id),
             ..self

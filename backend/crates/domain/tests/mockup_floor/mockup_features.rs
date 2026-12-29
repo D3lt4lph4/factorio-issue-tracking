@@ -2,11 +2,9 @@
 
 use factory_domain::aggregates::feature::Feature;
 
-use crate::mockup_instants::now;
-
-pub const BILLING_FEATURE_ID: i64 = 1;
-pub const PORTAL_FEATURE_ID: i64 = 2;
-pub const ERP_FEATURE_ID: i64 = 3;
+pub const BILLING_FEATURE_ID: &str = "1";
+pub const PORTAL_FEATURE_ID: &str = "2";
+pub const ERP_FEATURE_ID: &str = "3";
 
 pub fn mockup_features() -> Vec<Feature> {
     vec![
@@ -16,13 +14,11 @@ pub fn mockup_features() -> Vec<Feature> {
     ]
 }
 
-fn feature(id: i64, title: &str) -> Feature {
+fn feature(id: &str, title: &str) -> Feature {
     Feature {
-        id,
-        source_ref: id.to_string(),
+        id: id.to_string(),
         title: title.to_string(),
         web_url: None,
         state: None,
-        synced_at: now(),
     }
 }

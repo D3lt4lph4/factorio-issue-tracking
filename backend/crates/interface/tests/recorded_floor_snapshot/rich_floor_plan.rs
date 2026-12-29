@@ -23,16 +23,14 @@ use factory_domain::computed::floor_plan::storage_plan::StoragePlan;
 use factory_domain::computed::floor_plan::zone::Zone;
 use factory_domain::label::Label;
 
-use crate::work_item_with_history::now;
-
 /// An open epic with work items everywhere on the floor.
-pub const BILLING_ID: i64 = 1;
+pub const BILLING_ID: &str = "1";
 /// A feature whose source tells no state.
-pub const PORTAL_ID: i64 = 2;
+pub const PORTAL_ID: &str = "2";
 /// An epic closed in GitLab: it has no card, and its work items do not name it.
-pub const CLOSED_EPIC_ID: i64 = 3;
+pub const CLOSED_EPIC_ID: &str = "3";
 /// An open epic without any work item.
-pub const EMPTY_EPIC_ID: i64 = 4;
+pub const EMPTY_EPIC_ID: &str = "4";
 
 /// Flows right; holds every line that does not ship by train, and the ore.
 const MAIN_FACTORY_NAME: &str = "Main";
@@ -112,15 +110,13 @@ fn factory_in_zone(factory_name: &str, zone_name: &str, factory_flow: FactoryFlo
 }
 
 pub fn rich_features() -> Vec<Feature> {
-    let feature: fn(i64, &str, Option<FeatureState>) -> Feature =
-        |id: i64, title: &str, feature_state: Option<FeatureState>| Feature {
-            id,
-            source_ref: format!("source-{id}"),
+    let feature: fn(&str, &str, Option<FeatureState>) -> Feature =
+        |id: &str, title: &str, feature_state: Option<FeatureState>| Feature {
+            id: id.to_string(),
             title: title.to_string(),
             web_url: feature_state
                 .map(|_: FeatureState| format!("https://gitlab.example/epics/{id}")),
             state: feature_state,
-            synced_at: now(),
         };
     vec![
         feature(PORTAL_ID, "Client portal", None),

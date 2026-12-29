@@ -156,7 +156,7 @@ mod tests {
     };
 
     use super::*;
-    use factory_domain::aggregates::feature::FeatureAtSource;
+    use factory_domain::aggregates::feature::Feature;
     use std::sync::{Arc, MutexGuard};
 
     /// The places of the runs of a test among those of its store.
@@ -226,12 +226,12 @@ mod tests {
         assert!(sync_run.finished_at.is_some());
     }
 
-    const OPEN_FEATURE_SOURCE_REFS: [&str; 2] = ["41", "52"];
+    const OPEN_FEATURE_IDS: [&str; 2] = ["41", "52"];
 
-    /// Runs a sync of one issue from a source where the features `OPEN_FEATURE_SOURCE_REFS` are open.
+    /// Runs a sync of one issue from a source where the features `OPEN_FEATURE_IDS` are open.
     async fn store_synced_with_open_features() -> Arc<FakeStore> {
         let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab {
-            open_features_at_source: Some(OPEN_FEATURE_SOURCE_REFS.map(open_feature).to_vec()),
+            open_features: Some(OPEN_FEATURE_IDS.map(open_feature).to_vec()),
             ..FakeGitlab::with_one_issue()
         });
         let fake_store: Arc<FakeStore> = Arc::default();
@@ -243,14 +243,14 @@ mod tests {
     #[tokio::test]
     async fn the_features_open_at_the_source_are_saved_once() {
         let fake_store: Arc<FakeStore> = store_synced_with_open_features().await;
-        let saved_open_features_at_source: MutexGuard<Vec<Vec<FeatureAtSource>>> =
-            fake_store.saved_open_features_at_source.lock().unwrap();
-        assert_eq!(saved_open_features_at_source.len(), 1);
-        let saved_source_refs: Vec<&str> = saved_open_features_at_source[0]
+        let saved_open_features: MutexGuard<Vec<Vec<Feature>>> =
+            fake_store.saved_open_features.lock().unwrap();
+        assert_eq!(saved_open_features.len(), 1);
+        let saved_feature_ids: Vec<&str> = saved_open_features[0]
             .iter()
-            .map(|feature_at_source: &FeatureAtSource| feature_at_source.source_ref.as_str())
+            .map(|feature: &Feature| feature.id.as_str())
             .collect();
-        assert_eq!(saved_source_refs, OPEN_FEATURE_SOURCE_REFS);
+        assert_eq!(saved_feature_ids, OPEN_FEATURE_IDS);
     }
 
     #[tokio::test]
@@ -272,27 +272,21 @@ mod tests {
         let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab::with_one_issue());
         let fake_store: Arc<FakeStore> = Arc::default();
         sync_of_example_group(&fake_gitlab, &fake_store).await;
-        assert!(
-            fake_store
-                .saved_open_features_at_source
-                .lock()
-                .unwrap()
-                .is_empty()
-        );
+        assert!(fake_store.saved_open_features.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
     async fn no_open_feature_at_all_is_still_saved_so_that_all_become_closed() {
         let fake_gitlab: Arc<FakeGitlab> = Arc::new(FakeGitlab {
-            open_features_at_source: Some(vec![]),
+            open_features: Some(vec![]),
             ..FakeGitlab::with_issues(vec![])
         });
         let fake_store: Arc<FakeStore> = Arc::default();
         sync_of_example_group(&fake_gitlab, &fake_store).await;
-        let saved_open_features_at_source: MutexGuard<Vec<Vec<FeatureAtSource>>> =
-            fake_store.saved_open_features_at_source.lock().unwrap();
-        assert_eq!(saved_open_features_at_source.len(), 1);
-        assert!(saved_open_features_at_source[0].is_empty());
+        let saved_open_features: MutexGuard<Vec<Vec<Feature>>> =
+            fake_store.saved_open_features.lock().unwrap();
+        assert_eq!(saved_open_features.len(), 1);
+        assert!(saved_open_features[0].is_empty());
     }
 
     #[tokio::test]

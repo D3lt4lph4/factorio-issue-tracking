@@ -1,21 +1,24 @@
 // Whether a work item matches the selected feature, client and team member.
 import type { WorkItemMergeRequest } from "../api/generated/WorkItemMergeRequest";
-import { NO_FEATURE } from "../feature/noFeature";
 import { ClientChoiceKind } from "./ClientChoiceKind";
+import { FeatureChoiceKind } from "./FeatureChoiceKind";
 
 /** Which clients the filter keeps: the work items of any client, or those of one client, named by its key. */
 export type ClientChoice = { kind: typeof ClientChoiceKind.Any } | { kind: typeof ClientChoiceKind.One; key: string };
 
+/** Which feature the filter keeps: the work items belonging to no feature, or those of one feature, named by its id at its source. */
+export type FeatureChoice = { kind: typeof FeatureChoiceKind.None } | { kind: typeof FeatureChoiceKind.One; featureId: string };
+
+/** What the page filters by; each is null while it keeps every work item. */
 export interface WorkItemFilters {
-  /** The id of a feature, `NO_FEATURE` for the work items belonging to no feature, null for all of them. */
-  featureId: number | typeof NO_FEATURE | null;
+  featureChoice: FeatureChoice | null;
   teamMember: string | null;
   clientChoice: ClientChoice | null;
 }
 
 /** What the filters look at: an item at a station has merge requests, a stored one has none yet. */
 export interface FilteredWorkItem {
-  feature_ids: number[];
+  feature_ids: string[];
   /** The key of the client the item belongs to; null when it belongs to none. */
   client_key: string | null;
   assignees: string[];
@@ -23,21 +26,21 @@ export interface FilteredWorkItem {
 }
 
 export function filtersActive(workItemFilters: WorkItemFilters): boolean {
-  return workItemFilters.featureId !== null || workItemFilters.teamMember !== null || workItemFilters.clientChoice !== null;
+  return workItemFilters.featureChoice !== null || workItemFilters.teamMember !== null || workItemFilters.clientChoice !== null;
 }
 
 export function matchesFilters(filteredWorkItem: FilteredWorkItem, workItemFilters: WorkItemFilters): boolean {
-  return matchesFeature(filteredWorkItem, workItemFilters.featureId) && matchesClient(filteredWorkItem, workItemFilters.clientChoice) && matchesTeamMember(filteredWorkItem, workItemFilters.teamMember);
+  return matchesFeature(filteredWorkItem, workItemFilters.featureChoice) && matchesClient(filteredWorkItem, workItemFilters.clientChoice) && matchesTeamMember(filteredWorkItem, workItemFilters.teamMember);
 }
 
-function matchesFeature(filteredWorkItem: FilteredWorkItem, featureId: WorkItemFilters["featureId"]): boolean {
-  if (featureId === null) {
+function matchesFeature(filteredWorkItem: FilteredWorkItem, featureChoice: FeatureChoice | null): boolean {
+  if (featureChoice === null) {
     return true;
   }
-  if (featureId === NO_FEATURE) {
+  if (featureChoice.kind === FeatureChoiceKind.None) {
     return filteredWorkItem.feature_ids.length === 0;
   }
-  return filteredWorkItem.feature_ids.includes(featureId);
+  return filteredWorkItem.feature_ids.includes(featureChoice.featureId);
 }
 
 function matchesClient(filteredWorkItem: FilteredWorkItem, clientChoice: ClientChoice | null): boolean {

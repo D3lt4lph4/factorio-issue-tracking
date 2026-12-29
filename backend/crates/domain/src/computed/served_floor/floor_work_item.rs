@@ -21,7 +21,7 @@ pub struct FloorWorkItem {
     pub web_url: String,
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
-    pub feature_ids: Vec<i64>,
+    pub feature_ids: Vec<String>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<String>,
     /// Working days since the item entered the step.

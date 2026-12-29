@@ -30,8 +30,7 @@ pub struct StoredWorkItemJson {
     pub web_url: String,
     pub assignees: Vec<String>,
     /// Ids of the features the item belongs to; empty when none.
-    #[ts(type = "Array<number>")]
-    pub feature_ids: Vec<i64>,
+    pub feature_ids: Vec<String>,
     /// The key of the client the item belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<String>,
     /// From the priority label; a lower number comes first. `None` without one.

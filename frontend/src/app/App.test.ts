@@ -7,6 +7,7 @@ import { StationState } from "../api/servedList/StationState";
 import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
 import { ClientChoiceKind } from "../floor/ClientChoiceKind";
+import { FeatureChoiceKind } from "../floor/FeatureChoiceKind";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { layoutFloor } from "../floor/layout/floorLayout";
 import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
@@ -58,13 +59,13 @@ describe("the page above the floor", (): void => {
   it("marks the chosen client, team member and feature card", async (): Promise<void> => {
     selectedClient.value = { kind: ClientChoiceKind.One, key: "south" };
     selectedTeamMember.value = "user-a";
-    selectedFeature.value = "none";
+    selectedFeature.value = { kind: FeatureChoiceKind.None };
     expect(await renderedPart("header")).toMatchSnapshot();
   });
 
   it("names the filters in the count of open work items", async (): Promise<void> => {
     selectedClient.value = { kind: ClientChoiceKind.Any };
-    selectedFeature.value = "none";
+    selectedFeature.value = { kind: FeatureChoiceKind.None };
     expect(await renderedPart('p class="open-summary"')).toMatchSnapshot();
   });
 });

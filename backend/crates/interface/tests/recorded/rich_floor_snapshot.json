@@ -19,7 +19,7 @@
                 "bob"
               ],
               "feature_ids": [
-                1
+                "1"
               ],
               "client_key": null,
               "days_in_step": 1.25,
@@ -111,8 +111,8 @@
               "web_url": "https://gitlab.example/issues/201",
               "assignees": [],
               "feature_ids": [
-                1,
-                2
+                "1",
+                "2"
               ],
               "client_key": null,
               "days_in_step": 11.25,
@@ -270,7 +270,7 @@
               "web_url": "https://gitlab.example/issues/207",
               "assignees": [],
               "feature_ids": [
-                2
+                "2"
               ],
               "client_key": null,
               "days_in_step": 0.25,
@@ -458,7 +458,7 @@
           "web_url": "https://gitlab.example/issues/601",
           "assignees": [],
           "feature_ids": [
-            1
+            "1"
           ],
           "client_key": null,
           "labels": [
@@ -512,7 +512,7 @@
               "web_url": "https://gitlab.example/issues/311",
               "assignees": [],
               "feature_ids": [
-                1
+                "1"
               ],
               "client_key": null,
               "labels": [
@@ -589,7 +589,7 @@
             "web_url": "https://gitlab.example/issues/302",
             "assignees": [],
             "feature_ids": [
-              1
+              "1"
             ],
             "client_key": null,
             "priority": 2,
@@ -675,7 +675,7 @@
               "web_url": "https://gitlab.example/issues/406",
               "assignees": [],
               "feature_ids": [
-                2
+                "2"
               ],
               "client_key": "haropa",
               "days_in_step": 11.25,
@@ -966,7 +966,7 @@
             "web_url": "https://gitlab.example/issues/405",
             "assignees": [],
             "feature_ids": [
-              2
+              "2"
             ],
             "client_key": null,
             "priority": 2,
@@ -1100,7 +1100,7 @@
   ],
   "feature_progresses": [
     {
-      "feature_id": 2,
+      "feature_id": "2",
       "title": "Client portal",
       "web_url": null,
       "released_work_item_count": 1,
@@ -1112,7 +1112,7 @@
       }
     },
     {
-      "feature_id": 1,
+      "feature_id": "1",
       "title": "Billing",
       "web_url": "https://gitlab.example/epics/1",
       "released_work_item_count": 1,
@@ -1124,7 +1124,7 @@
       }
     },
     {
-      "feature_id": 4,
+      "feature_id": "4",
       "title": "Not split yet",
       "web_url": "https://gitlab.example/epics/4",
       "released_work_item_count": 0,
@@ -1224,7 +1224,7 @@
           "web_url": "https://gitlab.example/issues/701",
           "assignees": [],
           "feature_ids": [
-            2
+            "2"
           ],
           "client_key": null,
           "labels": [],

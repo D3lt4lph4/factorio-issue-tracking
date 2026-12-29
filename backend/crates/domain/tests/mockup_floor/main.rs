@@ -41,7 +41,7 @@ fn station_floor(step_label: &str) -> StationFloor {
         .unwrap()
 }
 
-fn feature_progress(feature_id: i64) -> FeatureProgress {
+fn feature_progress(feature_id: &str) -> FeatureProgress {
     mockup_floor_snapshot()
         .feature_progresses
         .into_iter()
@@ -103,7 +103,7 @@ fn billing_and_portal_are_stuck_in_review_but_erp_sync_is_not() {
 
 #[test]
 fn each_feature_has_the_released_and_open_counts_the_mockup_shows() {
-    let released_and_open_counts: fn(i64) -> (u32, u32) = |feature_id: i64| {
+    let released_and_open_counts: fn(&str) -> (u32, u32) = |feature_id: &str| {
         let feature_progress: FeatureProgress = feature_progress(feature_id);
         (
             feature_progress.released_work_item_count,

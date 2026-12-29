@@ -7,13 +7,13 @@ import { madeUpOreWorkItem } from "../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { cardProgress, openWorkItemCountWithoutFeature } from "./featureCounts";
 
-const FEATURE_ID: number = 7;
+const FEATURE_ID: string = "7";
 
-function oreWorkItem(id: number, featureIds: number[]): OreWorkItem {
+function oreWorkItem(id: number, featureIds: string[]): OreWorkItem {
   return madeUpOreWorkItem(id, { feature_ids: featureIds });
 }
 
-function strayWorkItem(id: number, featureIds: number[]): StrayWorkItem {
+function strayWorkItem(id: number, featureIds: string[]): StrayWorkItem {
   return madeUpStrayWorkItem(id, { feature_ids: featureIds });
 }
 

@@ -5,8 +5,7 @@ use ts_rs::TS;
 #[derive(Debug, Serialize, TS)]
 #[ts(export, rename = "FeatureProgress")]
 pub struct FeatureProgressJson {
-    #[ts(type = "number")]
-    pub feature_id: i64,
+    pub feature_id: String,
     pub title: String,
     pub web_url: Option<String>,
     pub released_work_item_count: u32,

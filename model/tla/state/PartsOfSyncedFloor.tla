@@ -45,13 +45,13 @@ MergeRequest ==
      state : {"opened", "locked", "merged", "closed"},
      reviewers : SUBSET Texts]
 
-\* A group of work items across lines; its state is none when GitLab did not tell it. Left out here: its title and address.
+\* A group of work items across lines. Its id is what names it where the configured way of finding features finds it: the id of the epic, the whole label, or the id of the parent. Its state is none when GitLab did not tell it. Left out here: its title and address.
 \* @code backend/crates/domain/src/aggregates/feature.rs::Feature
-Feature == [id : Nat, state : {"opened", "closed", None}]
+Feature == [id : Texts, state : {"opened", "closed", None}]
 
-\* The belonging of a work item to one feature. Left out here: the id of the work item, which holds it.
+\* The belonging of a work item to one feature, named by the id of the feature. Left out here: the id of the work item, which holds it.
 \* @code backend/crates/domain/src/aggregates/synced_work_item/feature_membership.rs::FeatureMembership
-FeatureMembership == [featureId : Nat]
+FeatureMembership == [featureId : Texts]
 
 \* A work item kept with everything that is only its own: its label changes, its merge requests and its feature memberships. It is loaded and saved as one.
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save

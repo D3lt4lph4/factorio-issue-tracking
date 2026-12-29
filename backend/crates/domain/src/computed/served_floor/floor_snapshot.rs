@@ -227,7 +227,7 @@ mod tests {
         );
     }
 
-    const FEATURE_ID: i64 = 7;
+    const FEATURE_ID: &str = "7";
 
     /// A feature has two work items released on 8 and 10 December, and one open. Another work item, of no feature, was
     /// closed on the feeding line.

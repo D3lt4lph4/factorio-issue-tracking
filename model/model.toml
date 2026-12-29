@@ -603,6 +603,10 @@ sentence = "GitLab serves a change of a work item at most ten minutes late, and 
 
 [[assumption]]
 model = "back end"
+sentence = "Two different features never have the same id, those kept from before the configuration changed its way of finding them included: no label is the number of an epic."
+
+[[assumption]]
+model = "back end"
 sentence = "The clock does not go backwards."
 
 [[assumption]]

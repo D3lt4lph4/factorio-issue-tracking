@@ -40,7 +40,7 @@ function storageSentence(storageFloor: StorageFloor): string {
   return `${storageFloor.work_item_count} not started, out of a capacity of ${storageFloor.capacity}. Highest priority first.`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed((): Map<number, string> => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress): [number, string] => [featureProgress.feature_id, featureProgress.title])));
+const featureTitles: ComputedRef<Map<string, string>> = computed((): Map<string, string> => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress): [string, string] => [featureProgress.feature_id, featureProgress.title])));
 
 /** A work item in the storage, as the panel lists it. */
 interface ListedStoredWorkItem {
@@ -75,7 +75,7 @@ const storageDescription: ComputedRef<StorageDescription | null> = computed((): 
       priorityText: storedWorkItem.priority === null ? "No priority" : `Priority ${storedWorkItem.priority}`,
       assigneesText: storedWorkItem.assignees.length > 0 ? storedWorkItem.assignees.join(", ") : "Unassigned",
       ageText: `Stored ${Math.round(storedWorkItem.days_in_storage)} d`,
-      featureTitles: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id: number): string => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      featureTitles: storedWorkItem.feature_ids.length > 0 ? storedWorkItem.feature_ids.map((id: string): string => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: storedWorkItem.work_item_warnings.map(warningWords),
     }));
   return {

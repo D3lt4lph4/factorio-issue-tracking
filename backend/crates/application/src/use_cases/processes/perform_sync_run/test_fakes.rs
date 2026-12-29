@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::{DateTime, TimeZone, Utc};
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
@@ -63,11 +63,11 @@ pub fn issue(id: i64) -> Issue {
     }
 }
 
-pub fn open_feature(source_ref: &str) -> FeatureAtSource {
-    FeatureAtSource {
-        source_ref: source_ref.to_string(),
-        title: format!("Feature {source_ref}"),
-        web_url: Some(format!("https://gitlab.example/epics/{source_ref}")),
+pub fn open_feature(feature_id: &str) -> Feature {
+    Feature {
+        id: feature_id.to_string(),
+        title: format!("Feature {feature_id}"),
+        web_url: Some(format!("https://gitlab.example/epics/{feature_id}")),
         state: Some(FeatureState::Opened),
     }
 }
@@ -148,7 +148,7 @@ fn configuration_reading_groups(group_paths: &[&str]) -> FloorPlan {
 pub struct FakeGitlab {
     pub issues: Vec<Issue>,
     /// What GitLab says is open; `None` for a source of features that tells no state.
-    pub open_features_at_source: Option<Vec<FeatureAtSource>>,
+    pub open_features: Option<Vec<Feature>>,
     pub fail_label_changes: bool,
     /// What each run asked for.
     pub issues_to_read_by_run: Mutex<Vec<Vec<IssuesToRead>>>,
@@ -230,8 +230,8 @@ impl GitlabReader for FakeGitlab {
         &'a self,
         _gitlab_scope: &'a GitlabScope,
         _feature_source: &'a FeatureSourcePlan,
-    ) -> BoxFuture<'a, Result<Option<Vec<FeatureAtSource>>, GitlabReadError>> {
-        async { Ok(self.open_features_at_source.clone()) }.boxed()
+    ) -> BoxFuture<'a, Result<Option<Vec<Feature>>, GitlabReadError>> {
+        async { Ok(self.open_features.clone()) }.boxed()
     }
 }
 
@@ -242,7 +242,7 @@ pub struct FakeStore {
     pub sync_runs: Mutex<Vec<SyncRun>>,
     pub saved_synced_work_items: Mutex<Vec<SyncedWorkItem>>,
     /// One list per time the open features were saved.
-    pub saved_open_features_at_source: Mutex<Vec<Vec<FeatureAtSource>>>,
+    pub saved_open_features: Mutex<Vec<Vec<Feature>>>,
     /// How many work items were already saved each time the open features were.
     pub work_item_counts_before_open_features: Mutex<Vec<usize>>,
 }
@@ -381,7 +381,7 @@ impl SyncedWorkItemRepository for FakeStore {
 impl FeatureRepository for FakeStore {
     fn save_open<'a>(
         &'a self,
-        open_features_at_source: &'a [FeatureAtSource],
+        open_features: &'a [Feature],
     ) -> BoxFuture<'a, Result<(), RepositoryError>> {
         async {
             let saved_work_item_count: usize = self.saved_synced_work_items.lock().unwrap().len();
@@ -389,10 +389,10 @@ impl FeatureRepository for FakeStore {
                 .lock()
                 .unwrap()
                 .push(saved_work_item_count);
-            self.saved_open_features_at_source
+            self.saved_open_features
                 .lock()
                 .unwrap()
-                .push(open_features_at_source.to_vec());
+                .push(open_features.to_vec());
             Ok(())
         }
         .boxed()

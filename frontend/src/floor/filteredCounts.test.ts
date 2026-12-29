@@ -8,24 +8,24 @@ import type { StoredWorkItem } from "../api/generated/StoredWorkItem";
 import type { StrayWorkItem } from "../api/generated/StrayWorkItem";
 import { BeltState } from "../api/servedList/BeltState";
 import { StationState } from "../api/servedList/StationState";
-import { NO_FEATURE } from "../feature/noFeature";
 import type { OreWorkItem } from "../api/generated/OreWorkItem";
 import { madeUpOreWorkItem } from "../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../stray/fixtures/strayWorkItem";
 import { ClientChoiceKind } from "./ClientChoiceKind";
+import { FeatureChoiceKind } from "./FeatureChoiceKind";
 import type { WorkItemFilters } from "./dimming";
 import { filterName, matchedLoadingWorkItemCount, matchedWorkItemCount, openWorkItemCounts } from "./filteredCounts";
 import { madeUpFloorWorkItem } from "./fixtures/floorWorkItem";
 import type { RocketWorkItem } from "../api/generated/RocketWorkItem";
 
-const BILLING_FEATURE_ID: number = 7;
-const UNKNOWN_FEATURE_ID: number = 99;
+const BILLING_FEATURE_ID: string = "7";
+const UNKNOWN_FEATURE_ID: string = "99";
 
-const noFilters: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: null };
-const filtersOfAlice: WorkItemFilters = { featureId: null, teamMember: "alice", clientChoice: null };
-const filtersOfBilling: WorkItemFilters = { featureId: BILLING_FEATURE_ID, teamMember: null, clientChoice: null };
+const noFilters: WorkItemFilters = { featureChoice: null, teamMember: null, clientChoice: null };
+const filtersOfAlice: WorkItemFilters = { featureChoice: null, teamMember: "alice", clientChoice: null };
+const filtersOfBilling: WorkItemFilters = { featureChoice: { kind: FeatureChoiceKind.One, featureId: BILLING_FEATURE_ID }, teamMember: null, clientChoice: null };
 
-function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] }: { assignees: string[]; featureIds?: number[]; reviewers?: string[] }): FloorWorkItem {
+function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] }: { assignees: string[]; featureIds?: string[]; reviewers?: string[] }): FloorWorkItem {
   return madeUpFloorWorkItem(id, {
     assignees,
     feature_ids: featureIds,
@@ -33,11 +33,11 @@ function floorWorkItem(id: number, { assignees, featureIds = [], reviewers = [] 
   });
 }
 
-function oreWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): OreWorkItem {
+function oreWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: string[] }): OreWorkItem {
   return madeUpOreWorkItem(id, { assignees, feature_ids: featureIds });
 }
 
-function strayWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: number[] }): StrayWorkItem {
+function strayWorkItem(id: number, { assignees, featureIds = [] }: { assignees: string[]; featureIds?: string[] }): StrayWorkItem {
   return madeUpStrayWorkItem(id, { assignees, feature_ids: featureIds });
 }
 
@@ -45,9 +45,9 @@ const clients: Client[] = [
   { key: "haropa", name: "Haropa", label: "Haropa", projects: [] },
   { key: "rouen", name: "Rouen", label: "Rouen", projects: [] },
 ];
-const filtersWithoutFeature: WorkItemFilters = { featureId: NO_FEATURE, teamMember: null, clientChoice: null };
-const filtersOfAnyClient: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
-const filtersOfHaropa: WorkItemFilters = { featureId: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key: "haropa" } };
+const filtersWithoutFeature: WorkItemFilters = { featureChoice: { kind: FeatureChoiceKind.None }, teamMember: null, clientChoice: null };
+const filtersOfAnyClient: WorkItemFilters = { featureChoice: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.Any } };
+const filtersOfHaropa: WorkItemFilters = { featureChoice: null, teamMember: null, clientChoice: { kind: ClientChoiceKind.One, key: "haropa" } };
 
 /** The floor where item 1 (at the station) and item 20 (spilled) are of Haropa, and item 10 (stored) of Rouen. */
 function floorWithClients(): FloorSnapshot {
@@ -151,8 +151,8 @@ describe("matchedCount", (): void => {
     });
 
     it("counts only what the team member filter matches too", (): void => {
-      expect(matchedWorkItemCount(lineFloor.station_floors[0]!.floor_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "bruno", clientChoice: null })).toBe(1);
-      expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, { featureId: BILLING_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe(0);
+      expect(matchedWorkItemCount(lineFloor.station_floors[0]!.floor_work_items, { featureChoice: { kind: FeatureChoiceKind.One, featureId: BILLING_FEATURE_ID }, teamMember: "bruno", clientChoice: null })).toBe(1);
+      expect(matchedWorkItemCount(floor().ore_patches[0]!.ore_work_items, { featureChoice: { kind: FeatureChoiceKind.One, featureId: BILLING_FEATURE_ID }, teamMember: "alice", clientChoice: null })).toBe(0);
     });
   });
 });
@@ -163,7 +163,7 @@ describe("loadedCount", (): void => {
   });
 
   it("counts nothing loaded for a team member assigned to none of its work items", (): void => {
-    expect(matchedLoadingWorkItemCount(silo, { featureId: null, teamMember: "chloe", clientChoice: null })).toBe(0);
+    expect(matchedLoadingWorkItemCount(silo, { featureChoice: null, teamMember: "chloe", clientChoice: null })).toBe(0);
   });
 
   describe("has no count of its own to show", (): void => {
@@ -243,7 +243,7 @@ describe("filterName", (): void => {
   });
 
   it("is the title of the feature then the team member when both are filtered", (): void => {
-    expect(filterName(floor(), clients, { featureId: BILLING_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe("Billing, alice");
+    expect(filterName(floor(), clients, { featureChoice: { kind: FeatureChoiceKind.One, featureId: BILLING_FEATURE_ID }, teamMember: "alice", clientChoice: null })).toBe("Billing, alice");
   });
 
   it("is the key of a client the configuration does not have", (): void => {
@@ -251,11 +251,11 @@ describe("filterName", (): void => {
   });
 
   it("is null for a feature the snapshot does not have", (): void => {
-    expect(filterName(floor(), clients, { featureId: UNKNOWN_FEATURE_ID, teamMember: null, clientChoice: null })).toBeNull();
+    expect(filterName(floor(), clients, { featureChoice: { kind: FeatureChoiceKind.One, featureId: UNKNOWN_FEATURE_ID }, teamMember: null, clientChoice: null })).toBeNull();
   });
 
   it("leaves out a feature the snapshot does not have, keeping the team member", (): void => {
-    expect(filterName(floor(), clients, { featureId: UNKNOWN_FEATURE_ID, teamMember: "alice", clientChoice: null })).toBe("alice");
+    expect(filterName(floor(), clients, { featureChoice: { kind: FeatureChoiceKind.One, featureId: UNKNOWN_FEATURE_ID }, teamMember: "alice", clientChoice: null })).toBe("alice");
   });
 
   it("is null without a filter", (): void => {

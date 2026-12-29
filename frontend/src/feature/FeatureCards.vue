@@ -5,11 +5,12 @@ import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { Line } from "../api/generated/Line";
 import { configuredLine } from "../floor/configuredLine";
+import type { FeatureChoice } from "../floor/dimming";
+import { FeatureChoiceKind } from "../floor/FeatureChoiceKind";
 import { cardProgress } from "./featureCounts";
 import { featureLink } from "./featureLink";
 import { featureStateWords } from "./featureStateWords";
-import { NO_FEATURE } from "./noFeature";
-import { selectedFeature, toggleFeature } from "./selectedFeature";
+import { isSelectedFeature, toggleFeature } from "./selectedFeature";
 import type { Step } from "../api/generated/Step";
 
 interface FeatureCardsProps {
@@ -24,9 +25,13 @@ function stepName(lineKey: string, stepLabel: string): string {
   return line?.steps.find((step: Step): boolean => step.label === stepLabel)?.name ?? stepLabel;
 }
 
+const noFeatureChoice: FeatureChoice = { kind: FeatureChoiceKind.None };
+
 /** A feature as its card shows it. */
 interface FeatureCard {
-  id: number;
+  id: string;
+  /** What tapping the card chooses. */
+  featureChoice: FeatureChoice;
   title: string;
   link: string | null;
   progressText: string;
@@ -43,6 +48,7 @@ const featureCards: ComputedRef<FeatureCard[]> = computed((): FeatureCard[] =>
     const stuckStepName: string | null = featureProgress.stuck_at ? stepName(featureProgress.stuck_at.line_key, featureProgress.stuck_at.step_label) : null;
     return {
       id: featureProgress.feature_id,
+      featureChoice: { kind: FeatureChoiceKind.One, featureId: featureProgress.feature_id },
       title: featureProgress.title,
       link: featureLink(featureProgress.web_url),
       progressText: cardProgress(featureProgress),
@@ -57,8 +63,8 @@ const featureCards: ComputedRef<FeatureCard[]> = computed((): FeatureCard[] =>
 
 <template>
   <div class="cards">
-    <div v-for="card in featureCards" :key="card.id" class="card" :class="{ selected: selectedFeature === card.id }">
-      <button type="button" class="select" :aria-pressed="selectedFeature === card.id" @click="toggleFeature(card.id)">
+    <div v-for="card in featureCards" :key="card.id" class="card" :class="{ selected: isSelectedFeature(card.featureChoice) }">
+      <button type="button" class="select" :aria-pressed="isSelectedFeature(card.featureChoice)" @click="toggleFeature(card.featureChoice)">
         <span class="top">
           <span class="title">{{ card.title }}</span>
           <span class="state" :class="{ stuck: card.stuck, idle: card.empty }">
@@ -79,8 +85,8 @@ const featureCards: ComputedRef<FeatureCard[]> = computed((): FeatureCard[] =>
         GitLab ↗
       </a>
     </div>
-    <div class="card" :class="{ selected: selectedFeature === 'none' }">
-      <button type="button" class="select" :aria-pressed="selectedFeature === 'none'" @click="toggleFeature(NO_FEATURE)">
+    <div class="card" :class="{ selected: isSelectedFeature(noFeatureChoice) }">
+      <button type="button" class="select" :aria-pressed="isSelectedFeature(noFeatureChoice)" @click="toggleFeature(noFeatureChoice)">
         <span class="top"><span class="title">No epic</span></span>
         <span class="progress">{{ openWorkItemCountWithoutFeature }} open</span>
       </button>

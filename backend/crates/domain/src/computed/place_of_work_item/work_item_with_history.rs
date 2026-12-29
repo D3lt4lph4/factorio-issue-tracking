@@ -23,7 +23,7 @@ pub struct WorkItemWithHistory<'a> {
     /// Those that count for the work item: the open and the merged ones.
     pub merge_requests: Vec<&'a MergeRequest>,
     /// The features it belongs to, among those that have a card.
-    pub feature_ids: Vec<i64>,
+    pub feature_ids: Vec<String>,
     /// The key of the client it belongs to, for example `haropa`; `None` when it belongs to no client.
     pub client_key: Option<&'a str>,
 }
@@ -49,7 +49,7 @@ pub fn work_items_with_history<'a>(
                 Some((merge_request.work_item_id?, merge_request))
             }),
     );
-    let feature_ids: HashMap<i64, Vec<i64>> = grouped_per_work_item(
+    let feature_ids: HashMap<i64, Vec<String>> = grouped_per_work_item(
         synced_floor
             .feature_memberships
             .iter()
@@ -60,7 +60,7 @@ pub fn work_items_with_history<'a>(
             .map(|feature_membership: &FeatureMembership| {
                 (
                     feature_membership.work_item_id,
-                    feature_membership.feature_id,
+                    feature_membership.feature_id.clone(),
                 )
             }),
     );

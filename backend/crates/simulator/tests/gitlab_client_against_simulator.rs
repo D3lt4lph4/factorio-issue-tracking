@@ -2,7 +2,7 @@
 
 use axum::Router;
 use factory_application::ports::gitlab::gitlab_reader::Issue;
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::floor_configuration::gitlab_scope_part::GitlabScopePart;
 use factory_simulator::world::World;
 use std::net::SocketAddr;
@@ -161,21 +161,21 @@ async fn the_issues_in_the_storage_carry_its_label() {
 #[tokio::test]
 async fn every_epic_holding_an_issue_is_among_the_open_epics() {
     let served_simulator: ServedSimulator = ServedSimulator::start().await;
-    let open_epics: Vec<FeatureAtSource> = served_simulator
+    let open_epics: Vec<Feature> = served_simulator
         .gitlab_client
         .open_epics(&served_simulator.floor_plan.gitlab)
         .await
         .unwrap();
     let issues: Vec<Issue> = served_simulator.all_issues().await;
-    let features_of_issues: Vec<&FeatureAtSource> = issues
+    let features_of_issues: Vec<&Feature> = issues
         .iter()
         .flat_map(|issue: &Issue| &issue.features)
         .collect();
     assert!(!features_of_issues.is_empty());
-    assert!(features_of_issues.iter().all(|feature: &&FeatureAtSource| {
+    assert!(features_of_issues.iter().all(|feature: &&Feature| {
         open_epics
             .iter()
-            .any(|epic: &FeatureAtSource| epic.source_ref == feature.source_ref)
+            .any(|epic: &Feature| epic.id == feature.id)
     }));
 }
 

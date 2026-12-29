@@ -43,7 +43,7 @@ function daysText(dayCount: number): string {
   return `${Math.round(dayCount * 10) / 10}`;
 }
 
-const featureTitles: ComputedRef<Map<number, string>> = computed((): Map<number, string> => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress): [number, string] => [featureProgress.feature_id, featureProgress.title])));
+const featureTitles: ComputedRef<Map<string, string>> = computed((): Map<string, string> => new Map(props.floorSnapshot.feature_progresses.map((featureProgress: FeatureProgress): [string, string] => [featureProgress.feature_id, featureProgress.title])));
 
 /** The storage of the line for its first station; null for the others, and for a line without storage. */
 function storageBeforeStation(line: Line, step: Step): StorageFloor | null {
@@ -90,7 +90,7 @@ const stationDescription: ComputedRef<StationDescription | null> = computed((): 
       workItemPlaceText: floorWorkItem.work_item_place === WorkItemPlace.InWork ? "In work" : "Waiting",
       ageText: `${daysText(floorWorkItem.days_in_step)} d of ${daysText(floorWorkItem.expected_days)} d`,
       deadlineStatusText: DEADLINE_STATUS_WORDS[floorWorkItem.work_item_deadline_status],
-      featureTitles: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: number): string => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
+      featureTitles: floorWorkItem.feature_ids.length > 0 ? floorWorkItem.feature_ids.map((id: string): string => featureTitles.value.get(id) ?? `Feature ${id}`) : ["No feature"],
       warnings: floorWorkItem.work_item_warnings.map(warningWords),
     }));
   return {

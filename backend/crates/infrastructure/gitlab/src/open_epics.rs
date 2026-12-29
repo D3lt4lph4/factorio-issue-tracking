@@ -1,4 +1,4 @@
-use factory_domain::aggregates::feature::FeatureAtSource;
+use factory_domain::aggregates::feature::Feature;
 use factory_domain::aggregates::feature::feature_state::FeatureState;
 use factory_domain::aggregates::floor_configuration::gitlab_scope::GitlabScope;
 use serde::Deserialize;
@@ -21,9 +21,9 @@ impl GitlabClient {
     pub async fn open_epics(
         &self,
         gitlab_scope: &GitlabScope,
-    ) -> Result<Vec<FeatureAtSource>, GitlabError> {
+    ) -> Result<Vec<Feature>, GitlabError> {
         let query: [(&str, String); 1] = [("state", "opened".to_string())];
-        let mut open_features_at_source: Vec<FeatureAtSource> = Vec::new();
+        let mut open_features: Vec<Feature> = Vec::new();
         for group_path in &gitlab_scope.groups {
             let path: String = format!("/groups/{}/epics", encoded_path(group_path));
             let resource_read: String = format!("the epics of group `{group_path}`");
@@ -31,13 +31,13 @@ impl GitlabClient {
                 .get_all::<OpenEpicJson>(&path, &query, &resource_read)
                 .await?
             {
-                let source_ref: String = open_epic_json.id.to_string();
-                if open_features_at_source
+                let feature_id: String = open_epic_json.id.to_string();
+                if open_features
                     .iter()
-                    .all(|open_feature: &FeatureAtSource| open_feature.source_ref != source_ref)
+                    .all(|open_feature: &Feature| open_feature.id != feature_id)
                 {
-                    open_features_at_source.push(FeatureAtSource {
-                        source_ref,
+                    open_features.push(Feature {
+                        id: feature_id,
                         title: open_epic_json.title,
                         web_url: open_epic_json.web_url,
                         state: Some(FeatureState::Opened),
@@ -45,6 +45,6 @@ impl GitlabClient {
                 }
             }
         }
-        Ok(open_features_at_source)
+        Ok(open_features)
     }
 }

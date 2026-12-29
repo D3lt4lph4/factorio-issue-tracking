@@ -26,8 +26,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -76,8 +76,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -126,8 +126,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -176,8 +176,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -226,8 +226,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -276,8 +276,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -326,8 +326,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -376,8 +376,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -469,8 +469,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -519,8 +519,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -569,8 +569,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -619,8 +619,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -669,8 +669,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -719,8 +719,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -769,8 +769,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -852,8 +852,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -920,8 +920,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -988,8 +988,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -1054,8 +1054,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -1139,8 +1139,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -1207,8 +1207,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -1257,8 +1257,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -1306,8 +1306,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -1357,8 +1357,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -1406,8 +1406,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -1455,8 +1455,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -1506,8 +1506,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -1555,8 +1555,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -1604,8 +1604,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -1695,8 +1695,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -1743,8 +1743,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -1794,8 +1794,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -1843,8 +1843,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -1892,8 +1892,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -1940,8 +1940,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -1989,8 +1989,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -2079,8 +2079,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -2128,8 +2128,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -2176,8 +2176,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -2269,8 +2269,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -2317,8 +2317,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -2366,8 +2366,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -2414,8 +2414,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -2463,8 +2463,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -2512,8 +2512,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -2603,8 +2603,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -2652,8 +2652,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -2700,8 +2700,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -2748,8 +2748,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -2797,8 +2797,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -2846,8 +2846,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -2936,8 +2936,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -2984,8 +2984,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -3033,8 +3033,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -3081,8 +3081,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -3130,8 +3130,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -3222,8 +3222,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -3272,8 +3272,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -3322,8 +3322,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-billing",
+            Feature {
+                id: "sample-billing",
                 title: "Billing connector",
                 web_url: None,
                 state: None,
@@ -3372,8 +3372,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-portal",
+            Feature {
+                id: "sample-portal",
                 title: "Client portal",
                 web_url: None,
                 state: None,
@@ -3422,8 +3422,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,
@@ -3472,8 +3472,8 @@
             created_by_email: false,
         },
         features: [
-            FeatureAtSource {
-                source_ref: "sample-erp",
+            Feature {
+                id: "sample-erp",
                 title: "ERP sync",
                 web_url: None,
                 state: None,

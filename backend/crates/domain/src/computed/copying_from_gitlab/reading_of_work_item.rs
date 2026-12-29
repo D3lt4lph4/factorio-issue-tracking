@@ -1,4 +1,4 @@
-use crate::aggregates::feature::FeatureAtSource;
+use crate::aggregates::feature::Feature;
 use crate::aggregates::synced_work_item::label_change::LabelChange;
 use crate::aggregates::synced_work_item::merge_request::MergeRequest;
 use crate::aggregates::synced_work_item::work_item::WorkItem;
@@ -7,7 +7,7 @@ use crate::aggregates::synced_work_item::work_item::WorkItem;
 #[derive(Debug, Clone, PartialEq)]
 pub struct SyncedWorkItem {
     pub work_item: WorkItem,
-    pub features: Vec<FeatureAtSource>,
+    pub features: Vec<Feature>,
     pub label_changes: Vec<LabelChange>,
     pub merge_requests: Vec<MergeRequest>,
 }
