@@ -37,9 +37,10 @@ use crate::ports::repositories::last_reading_of_gitlab_repository::LastReadingOf
 use crate::ports::repositories::repository_error::RepositoryError;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
 use crate::ports::repositories::synced_work_item_repository::SyncedWorkItemRepository;
+use crate::started_sync_run::StartedSyncRun;
 use crate::test_saved_configuration::{configuration_saved_with, document_reading_groups};
 use crate::use_cases::processes::ask_for_sync_run::{
-    AskedSync, PortsOfAskedSync, StartedSyncRun, ask_for_sync_run,
+    AskedSync, PortsOfAskedSync, ask_for_sync_run,
 };
 use crate::use_cases::processes::perform_sync_run::perform_sync_run;
 

@@ -1,8 +1,9 @@
 use factory_application::ports::repositories::copy_of_gitlab_repositories::CopyOfGitlabRepositories;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
+use factory_application::started_sync_run::StartedSyncRun;
 use factory_application::use_cases::commands::sync_runs::start_sync_run::StartSyncRunError;
 use factory_application::use_cases::processes::ask_for_sync_run::{
-    AskedSync, PortsOfAskedSync, StartedSyncRun, ask_for_sync_run,
+    AskedSync, PortsOfAskedSync, ask_for_sync_run,
 };
 use factory_application::use_cases::processes::perform_sync_run::perform_sync_run;
 use factory_domain::aggregates::sync_run::SyncRun;

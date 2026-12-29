@@ -1,0 +1,16 @@
+# Why each migration that changes rows does so, for those applied before a migration said it itself. An applied migration
+# can never be edited, not even its comments: `sqlx` keeps the checksum of the whole file, and the program refuses to start on
+# a database that applied another one. A migration added after `last_without_mark` carries its own line, `-- @follows` or
+# `-- @no_action`. What each says is in `MODEL-IN-TLA.md` of the repository `code-maintainability`.
+
+last_without_mark = "0011_merge_request_held_by_each_work_item.sql"
+
+["0006_work_item_created_by_email.sql"]
+no_action = "Deletes every sync run, so that the next sync reads every work item again, for a column that is read from GitLab. No action of the model deletes a sync run: the history of the runs is lost. What it wanted is that nothing counts as read any more, which `lastReadingsOfGitlab` holds since migration 0008."
+
+["0010_feature_named_by_its_source.sql"]
+follows = "Feature A feature is named by its id at its source: each feature and each membership is kept and gets its new id."
+
+["0011_merge_request_held_by_each_work_item.sql"]
+follows = "SyncedWorkItem A merge request is held by each work item: the reviewers get the work item of their merge request, and the merge requests of no work item are deleted."
+no_action = "Also deletes every last reading of GitLab, which no action does, so that the next sync reads everything once and finds again the merge requests a work item had lost."

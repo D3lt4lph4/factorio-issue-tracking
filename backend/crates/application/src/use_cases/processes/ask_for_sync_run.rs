@@ -2,11 +2,11 @@ use std::sync::Arc;
 
 use factory_domain::aggregates::sync_run::SyncRun;
 
-use crate::performed_sync_run::{LockedPerformedSyncRun, PerformedSyncRun, SyncRunPerformance};
+use crate::performed_sync_run::{LockedPerformedSyncRun, PerformedSyncRun};
 use crate::ports::gitlab::gitlab_reader::GitlabReader;
 use crate::ports::repositories::floor_configuration_repository::FloorConfigurationRepository;
 use crate::ports::repositories::sync_run_repository::{SyncRunRepository, SyncRunStart};
-use crate::sync_source::SyncSource;
+use crate::started_sync_run::StartedSyncRun;
 use crate::use_cases::commands::sync_runs::fail_interrupted_sync_runs::fail_interrupted_sync_runs;
 use crate::use_cases::commands::sync_runs::start_sync_run::{
     AskedSyncRun, StartSyncRunError, start_sync_run,
@@ -25,13 +25,6 @@ pub enum AskedSync {
     Started(Box<StartedSyncRun>),
     /// The program is performing this one already, and only one runs at a time.
     AlreadyRunning(SyncRun),
-}
-
-/// A run noted as running, with all that performing it takes. The program counts as performing it until this is dropped.
-pub struct StartedSyncRun {
-    pub sync_run: SyncRun,
-    pub sync_source: SyncSource,
-    pub sync_run_performance: Arc<SyncRunPerformance>,
 }
 
 /// Starts a sync run, unless the program is performing one. A run noted as running that it is not performing is

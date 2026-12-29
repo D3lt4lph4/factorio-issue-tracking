@@ -1,0 +1,60 @@
+# Which crate of the back end is which layer, and which folder holds what. Read by `tools/layers/check_layers.py` of the
+# repository `code-maintainability`, which holds the rules between the layers: nothing written here loosens one.
+# A folder or a file of a crate is given from its `src/`; `workspace`, and what is under `[migrations]`, from the root of
+# the repository.
+
+workspace = "backend"
+
+[domain]
+package = "factory-domain"
+libraries = ["chrono", "regex", "thiserror"]
+aggregates = "aggregates"
+computed = "computed"
+# A module that is a constant of the model.
+beside = { label = "Labels" }
+
+[application]
+package = "factory-application"
+libraries = ["chrono", "futures", "thiserror", "tracing"]
+commands = "use_cases/commands"
+queries = "use_cases/queries"
+processes = "use_cases/processes"
+ports = "ports"
+repositories = "ports/repositories"
+
+[infrastructure]
+packages = ["factory-gitlab", "factory-host", "factory-postgres", "factory-sample"]
+
+[interface]
+package = "factory-interface"
+router = "http/router.rs"
+# It holds the ports the program joined, for the doors to hand over: the only file of `interface` that names them.
+shared_state = "http/app_state.rs"
+
+[program]
+package = "factory-back-end"
+
+[migrations]
+folder = "backend/crates/infrastructure/postgres/migrations"
+marks = "model/migrations.toml"
+
+# SQL and the calls to GitLab are each in one place.
+[libraries_kept_in]
+sqlx = ["factory-postgres"]
+reqwest = ["factory-gitlab"]
+
+[[crates_beside_layers]]
+package = "factory-floor-configuration-document"
+reason = "the written form of a configuration, which the file, the database and the page share"
+depends_on = ["factory-domain"]
+
+[[crates_beside_layers]]
+package = "factory-simulator"
+reason = "another program, a stand-in for GitLab, which reads the configuration of the back end"
+depends_on = [
+    "factory-application",
+    "factory-domain",
+    "factory-floor-configuration-document",
+    "factory-host",
+    "factory-postgres",
+]
