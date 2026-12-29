@@ -10,6 +10,7 @@ FloorsThatCanBeMadeUp == [syncedWorkItems : SUBSET SyncedWorkItem, features : SU
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_synced_work_item.rs::save_synced_work_item
 \* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::save
+\* @actor program
 SaveSyncedWorkItem ==
     /\ RunningSyncRuns # {}
     /\ \E readingOfWorkItem \in ReadingOfWorkItem :
@@ -25,6 +26,7 @@ SaveSyncedWorkItem ==
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/save_open_features.rs::save_open_features
 \* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/feature.rs::save_open
+\* @actor program
 SaveOpenFeatures ==
     /\ RunningSyncRuns # {}
     /\ \E openFeatures \in SUBSET {feature \in Feature : feature.state = "opened"} :
@@ -36,6 +38,7 @@ SaveOpenFeatures ==
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/note_reading_of_gitlab.rs::note_reading_of_gitlab
 \* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::read_and_save
 \* @code backend/crates/infrastructure/postgres/src/gitlab_scope_part.rs::save_last_read_at
+\* @actor program
 NoteReadingOfGitlab ==
     /\ \E syncRun \in RunningSyncRuns, readPart \in GitlabScopePart :
         lastReadingsOfGitlab' =
@@ -46,6 +49,7 @@ NoteReadingOfGitlab ==
 \* At its start, when asked to, the program saves made-up work items to show the floor without GitLab. No work item is stored, and the configuration in force has no fault.
 \* @code backend/crates/application/src/use_cases/commands/copy_of_gitlab/fill_with_sample_work_items.rs::fill_with_sample_work_items
 \* @code backend/crates/infrastructure/postgres/src/synced_work_item.rs::none_is_stored
+\* @actor program
 FillWithSampleWorkItems ==
     /\ syncedWorkItems = {}
     /\ FloorConfigurationIsSound

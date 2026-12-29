@@ -8,6 +8,8 @@ EXTENDS ChecksOfConfiguration, CopyingFromGitlab
 \* @code backend/crates/interface/src/http/route/start_sync.rs::start_sync
 \* @code backend/crates/interface/src/jobs/sync_task.rs::sync_in_background
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::start
+\* @actor owner
+\* @actor program
 StartSyncRun ==
     /\ RunningSyncRuns = {}
     /\ GitlabIsConfigured
@@ -23,6 +25,7 @@ StartSyncRun ==
 \* @code backend/crates/application/src/use_cases/processes/perform_sync_run.rs::perform_sync_run
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_succeeded
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::finish_failed
+\* @actor program
 EndSyncRun ==
     /\ \E syncRun \in RunningSyncRuns, endState \in {"succeeded", "failed"} :
         syncRuns' = (syncRuns \ {syncRun}) \cup {[syncRun EXCEPT !.state = endState]}
@@ -32,6 +35,7 @@ EndSyncRun ==
 \* @code backend/crates/application/src/use_cases/commands/sync_runs/fail_interrupted_sync_runs.rs::fail_interrupted_sync_runs
 \* @code backend/crates/application/src/use_cases/processes/ask_for_sync_run.rs::ask_for_sync_run
 \* @code backend/crates/infrastructure/postgres/src/sync_run.rs::fail_interrupted
+\* @actor program
 FailInterruptedSyncRuns ==
     /\ RunningSyncRuns # {}
     /\ syncRuns' = (syncRuns \ RunningSyncRuns)

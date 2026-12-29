@@ -13,6 +13,7 @@ EXTENDS ChecksOfConfiguration
 \* @code backend/crates/domain/src/computed/floor_plan/factory_plan.rs::FactoryPlan
 \* @code backend/crates/domain/src/computed/floor_plan/zone.rs::Zone
 \* @code backend/crates/domain/src/computed/floor_plan/feature_source_plan.rs::FeatureSourcePlan
+\* @served
 FloorPlan ==
     IF FloorConfigurationIsSound THEN floorConfiguration ELSE None
 ================================================================================
