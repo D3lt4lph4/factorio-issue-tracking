@@ -56,7 +56,7 @@ services:
       GITLAB_URL: http://simulator:8710
       GITLAB_TOKEN: simulator
     ports:
-      - "8701:8700"
+      - "127.0.0.1:8701:8700"
     volumes:
       - ./factory.yaml:/app/factory.yaml:ro
 
@@ -69,6 +69,6 @@ services:
     environment:
       BACKEND_URL: http://backend:8700
     ports:
-      - "5184:5174"
+      - "127.0.0.1:5184:5174"
     volumes:
       - ./frontend/src:/app/src

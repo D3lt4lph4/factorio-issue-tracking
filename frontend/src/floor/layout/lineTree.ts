@@ -5,11 +5,11 @@ import type { LineWithFloor } from "./lineWithFloor";
 /** A line and the lines feeding it, each with its own feeders. */
 export interface LineNode {
   lineWithFloor: LineWithFloor;
-  /** In the order of the configuration. */
+  /** In the order of the floor plan. */
   feederLineNodes: LineNode[];
 }
 
-/** One tree per line that ends, in the order of the configuration; the lines feeding a line are its feeders, recursively. */
+/** One tree per line that ends, in the order of the floor plan; the lines feeding a line are its feeders, recursively. */
 export function lineTree(allLinesWithFloor: LineWithFloor[]): LineNode[] {
   return allLinesWithFloor.filter(({ line }: LineWithFloor): boolean => line.destination.kind === LineDestinationKind.EndsAt).map((lineWithFloor: LineWithFloor): LineNode => lineNodeOf(lineWithFloor, allLinesWithFloor));
 }

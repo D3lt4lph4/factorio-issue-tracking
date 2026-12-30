@@ -5,7 +5,7 @@ import type { Factory } from "../../../api/generated/Factory";
 import type { OrePatch } from "../../../api/generated/OrePatch";
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import { KeptMainFactory } from "./KeptMainFactory";
-import { COLUMN_FACTORIES, factoryOf, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY, oreWorkItems } from "./madeUpFloor";
+import { COLUMN_FACTORIES, factoryOf, type FloorPlanWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY, oreWorkItems } from "./madeUpFloor";
 
 const MADE_UP_LINES: MadeUpLine[] = [
   // The main factory: `design` is fed by one line, `development` by four, `support` stands alone.
@@ -84,7 +84,7 @@ const MADE_UP_LINES: MadeUpLine[] = [
 ];
 
 /** The made-up floor with only the factories the arguments keep. The ore lies in the main factory. */
-export function everyPartFloor(kept: { mainFactory: KeptMainFactory; columnsDown: boolean; columnsUp: boolean }): FloorConfigurationWithSnapshot {
+export function everyPartFloor(kept: { mainFactory: KeptMainFactory; columnsDown: boolean; columnsUp: boolean }): FloorPlanWithSnapshot {
   const factories: Factory[] = [];
   if (kept.mainFactory !== KeptMainFactory.Absent) {
     factories.push(MAIN_FACTORY);

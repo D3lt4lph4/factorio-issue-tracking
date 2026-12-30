@@ -1,23 +1,27 @@
 // The page rendered to HTML without a browser and compared with recorded HTML: texts, structure and classes, not colours, sizes or taps.
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSSRApp } from "vue";
+import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
+import { type ComponentPublicInstance, createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { StationFloor } from "../api/generated/StationFloor";
 import { StationState } from "../api/servedList/StationState";
 import { selectedClient } from "../client/selectedClient";
 import { selectedFeature } from "../feature/selectedFeature";
+import ConfigurationPage from "../configuration/ConfigurationPage.vue";
+import { closeConfiguration, openConfiguration } from "../configuration/openedConfiguration";
 import { ClientChoiceKind } from "../floor/ClientChoiceKind";
 import { FeatureChoiceKind } from "../floor/FeatureChoiceKind";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { layoutFloor } from "../floor/layout/floorLayout";
-import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFloorPlan, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import { selectedStation } from "../station/selectedStation";
 import { selectedStorage } from "../storage/selectedStorage";
 import { selectedStray } from "../stray/selectedStray";
 import { selectedTeamMember } from "../team/selectedTeamMember";
 import App from "./App.vue";
-import { DEVELOPMENT_LINE_INDEX, floorConfigurationWithEveryKindOfPlace, floorWithEveryKindOfPlace } from "./fixtures/floorWithEveryKindOfPlace";
+import { DEVELOPMENT_LINE_INDEX, floorPlanWithEveryKindOfPlace, floorWithEveryKindOfPlace } from "./fixtures/floorWithEveryKindOfPlace";
+import { renderedComponents } from "./fixtures/renderedComponents";
 
 /** The HTML of the first `tag` of the page, one tag a line, without the attributes Vue adds for scoped styles. */
 async function renderedPart(tag: string): Promise<string | null> {
@@ -39,9 +43,9 @@ function renderedPanel(): Promise<string | null> {
 beforeEach((): void => {
   // In development the page installs a function on the window for the screenshot script.
   vi.stubGlobal("window", {});
-  loadedFloorConfiguration.value = floorConfigurationWithEveryKindOfPlace();
+  loadedFloorPlan.value = floorPlanWithEveryKindOfPlace();
   loadedFloorSnapshot.value = floorWithEveryKindOfPlace();
-  loadedFloorLayout.value = layoutFloor(loadedFloorConfiguration.value, loadedFloorSnapshot.value);
+  loadedFloorLayout.value = layoutFloor(loadedFloorPlan.value, loadedFloorSnapshot.value);
   selectedStation.value = null;
   selectedStorage.value = null;
   selectedSilo.value = null;
@@ -49,6 +53,7 @@ beforeEach((): void => {
   selectedFeature.value = null;
   selectedClient.value = null;
   selectedTeamMember.value = null;
+  closeConfiguration();
 });
 
 describe("the page above the floor", (): void => {
@@ -67,6 +72,22 @@ describe("the page above the floor", (): void => {
     selectedClient.value = { kind: ClientChoiceKind.Any };
     selectedFeature.value = { kind: FeatureChoiceKind.None };
     expect(await renderedPart('p class="open-summary"')).toMatchSnapshot();
+  });
+});
+
+describe("the page after the configuration is saved", (): void => {
+  it("fetches the floor plan again and draws it", async (): Promise<void> => {
+    const savedFloorPlan: FloorPlan = floorPlanWithEveryKindOfPlace();
+    savedFloorPlan.clients[0]!.name = "Nordics";
+    const fetchStub: Mock<(path: string) => Promise<Response>> = vi.fn(async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? savedFloorPlan : floorWithEveryKindOfPlace()));
+    vi.stubGlobal("fetch", fetchStub);
+    openConfiguration();
+    const [configurationPage]: ComponentPublicInstance[] = await renderedComponents([ConfigurationPage]);
+    configurationPage!.$emit("saved");
+    await vi.waitUntil((): boolean => loadedFloorPlan.value?.clients[0]!.name === "Nordics", { interval: 1 });
+    closeConfiguration();
+    expect(fetchStub.mock.calls.map(([path]: [string]): string => path)).toContain("/api/floor-plan");
+    expect(await renderedPart("header")).toContain("Nordics");
   });
 });
 
@@ -110,7 +131,7 @@ describe("the panel beside the floor", (): void => {
     expect(await renderedPanel()).toMatchSnapshot();
   });
 
-  it("is absent for a station the configuration does not have", async (): Promise<void> => {
+  it("is absent for a station the floor plan does not have", async (): Promise<void> => {
     selectedStation.value = { lineKey: "development", stepLabel: "dev::gone", workItemId: null };
     expect(await renderedPanel()).toBeNull();
   });

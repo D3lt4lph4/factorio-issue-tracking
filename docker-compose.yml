@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-factory}
       POSTGRES_DB: ${POSTGRES_DB:-factory}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - database_data:/var/lib/postgresql/data
     healthcheck:
@@ -30,7 +30,7 @@ services:
       GITLAB_TOKEN: ${GITLAB_TOKEN:-}
       FACTORY_SAMPLE_DATA: ${FACTORY_SAMPLE_DATA:-}
     ports:
-      - "8700:8700"
+      - "127.0.0.1:8700:8700"
     volumes:
       - ./factory.yaml:/app/factory.yaml:ro
 
@@ -43,7 +43,7 @@ services:
     environment:
       BACKEND_URL: http://backend:8700
     ports:
-      - "5174:5174"
+      - "127.0.0.1:5174:5174"
     volumes:
       - ./frontend/src:/app/src
 

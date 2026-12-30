@@ -145,8 +145,9 @@ async function lookAtLine(page, lineKey, firstStep, lastStep, pixelsPerTile) {
   await page.waitForTimeout(250);
 }
 
+// The user and the database are those the container was started with, whichever compose file started it.
 function psql(sql) {
-  return execFileSync("docker", ["exec", databaseContainer, "psql", "-U", "postgres", "-At", "-c", sql], { encoding: "utf8", timeout: 20000 }).trim();
+  return execFileSync("docker", ["exec", databaseContainer, "sh", "-c", 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "$1"', "sh", sql], { encoding: "utf8", timeout: 20000 }).trim();
 }
 
 const browser = await chromium.launch({
@@ -163,7 +164,7 @@ try {
     await shoot(page, "desktop-review-selected");
     await tapStorage(page, "development", false);
     await shoot(page, "desktop-storage-selected");
-    await page.locator("button.card").first().click();
+    await page.locator(".card button.select").first().click();
     await page.waitForTimeout(300);
     await shoot(page, "desktop-feature-selected");
     await context.close();
@@ -261,8 +262,8 @@ try {
     const probe = await open(browser, { width: 1440, height: 900 }, false);
     const stress = await probe.page.evaluate(async () => {
       const { stressSnapshot } = await import("/src/floor/layout/fixtures/stressSnapshot.ts");
-      const floorConfiguration = await fetch("/api/floor-plan").then((response) => response.json());
-      return stressSnapshot(floorConfiguration, 300);
+      const floorPlan = await fetch("/api/floor-plan").then((response) => response.json());
+      return stressSnapshot(floorPlan, 300);
     });
     await probe.context.close();
     const { context, page } = await open(browser, { width: 1440, height: 900 }, false, true, (fresh) =>

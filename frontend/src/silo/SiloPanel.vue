@@ -2,7 +2,7 @@
 // The selected silo, or the platform of a line that ships by train: its line, the rocket or train being loaded with the work items it carries (the most recently released first),
 // and one line per rocket already launched. It must not hold the selection; it is given it.
 import { type ComputedRef, type EmitFn, computed } from "vue";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
 import type { LineFloor } from "../api/generated/LineFloor";
@@ -14,7 +14,7 @@ import { dayAndMonth, launchLines, siloHeadline } from "./rocketWords";
 import type { SiloSelection } from "./selectedSilo";
 
 interface SiloPanelProps {
-  floorConfiguration: FloorConfiguration;
+  floorPlan: FloorPlan;
   floorSnapshot: FloorSnapshot;
   siloSelection: SiloSelection;
 }
@@ -44,7 +44,7 @@ interface SiloDescription {
 }
 
 const siloDescription: ComputedRef<SiloDescription | null> = computed((): SiloDescription | null => {
-  const line: Line | undefined = configuredLine(props.floorConfiguration, props.siloSelection.lineKey);
+  const line: Line | undefined = configuredLine(props.floorPlan, props.siloSelection.lineKey);
   const lineFloor: LineFloor | undefined = lineFloorOf(props.floorSnapshot, props.siloSelection.lineKey);
   if (!line || !lineFloor) {
     return null;

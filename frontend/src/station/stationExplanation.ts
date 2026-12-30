@@ -1,5 +1,5 @@
 // One sentence saying why a station is in its state, in the wording of the mock-up.
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { Line } from "../api/generated/Line";
 import type { StationFloor } from "../api/generated/StationFloor";
 import type { Step } from "../api/generated/Step";
@@ -19,8 +19,8 @@ interface NextStep {
 }
 
 /** The step after a given one: the next of its line, or the first of the line it feeds. */
-export function nextStep(floorConfiguration: FloorConfiguration, { lineKey, stepLabel }: { lineKey: string; stepLabel: string }): NextStep | null {
-  const line: Line | undefined = configuredLine(floorConfiguration, lineKey);
+export function nextStep(floorPlan: FloorPlan, { lineKey, stepLabel }: { lineKey: string; stepLabel: string }): NextStep | null {
+  const line: Line | undefined = configuredLine(floorPlan, lineKey);
   if (!line) {
     return null;
   }
@@ -32,14 +32,14 @@ export function nextStep(floorConfiguration: FloorConfiguration, { lineKey, step
   if (line.destination.kind !== LineDestinationKind.Feeds) {
     return null;
   }
-  const fedLine: Line | undefined = configuredLine(floorConfiguration, line.destination.line_key);
+  const fedLine: Line | undefined = configuredLine(floorPlan, line.destination.line_key);
   const firstStepOfFedLine: Step | undefined = fedLine?.steps[0];
   return fedLine && firstStepOfFedLine ? { lineName: fedLine.name, step: firstStepOfFedLine, sameLine: false } : null;
 }
 
 /** `storageFloor` is the storage before the station (its line's, for the first station), if any. */
 export function stationExplanation(
-  floorConfiguration: FloorConfiguration,
+  floorPlan: FloorPlan,
   { lineKey, step, stationFloor, storageFloor = null }: { lineKey: string; step: Step; stationFloor: StationFloor; storageFloor?: StorageFloor | null },
 ): string {
   const inWorkItemCount: number = stationFloor.floor_work_items.filter((floorWorkItem: FloorWorkItem): boolean => floorWorkItem.work_item_place === WorkItemPlace.InWork).length;
@@ -48,7 +48,7 @@ export function stationExplanation(
     case StationState.Bottleneck:
       return `It takes ${step.place_count} at a time and ${waitingWorkItemCount} more are waiting. Everything before it backs up.`;
     case StationState.Blocked:
-      return `Work finished here has nowhere to go: ${fullStationName(nextStep(floorConfiguration, { lineKey, stepLabel: step.label }))} is full.`;
+      return `Work finished here has nowhere to go: ${fullStationName(nextStep(floorPlan, { lineKey, stepLabel: step.label }))} is full.`;
     case StationState.Starved:
       return "Nothing is coming in. Look upstream for what holds the work back.";
     case StationState.Idle: {

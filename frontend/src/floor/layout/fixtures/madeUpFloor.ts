@@ -1,7 +1,7 @@
-// Builds a floor for the tests from lines described in a few words: its configuration, and the floor snapshot the back end would send for it,
+// Builds a floor for the tests from lines described in a few words: its floor plan, and the floor snapshot the back end would send for it,
 // with one entry per line, station, exit and parked tank.
 import type { Factory } from "../../../api/generated/Factory";
-import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../../api/generated/FloorPlan";
 import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
@@ -168,16 +168,16 @@ function madeUpLineFloor(madeUpLine: MadeUpLine, lineIndex: number): LineFloor {
   };
 }
 
-/** A configuration with a floor snapshot made from it. */
-export interface FloorConfigurationWithSnapshot {
-  floorConfiguration: FloorConfiguration;
+/** A floor plan with a floor snapshot made from it. */
+export interface FloorPlanWithSnapshot {
+  floorPlan: FloorPlan;
   floorSnapshot: FloorSnapshot;
 }
 
 /** The floor of these lines, which stand in these factories. With ore patches, the ore lies in the main factory; without any, the floor shows no ore. */
-export function madeUpFloor({ factories, madeUpLines, orePatches }: { factories: Factory[]; madeUpLines: MadeUpLine[]; orePatches: OrePatch[] }): FloorConfigurationWithSnapshot {
+export function madeUpFloor({ factories, madeUpLines, orePatches }: { factories: Factory[]; madeUpLines: MadeUpLine[]; orePatches: OrePatch[] }): FloorPlanWithSnapshot {
   return {
-    floorConfiguration: {
+    floorPlan: {
       gitlab: { groups: [], projects: [] },
       feature_source: { kind: FeatureSourceKind.Epic },
       factories,

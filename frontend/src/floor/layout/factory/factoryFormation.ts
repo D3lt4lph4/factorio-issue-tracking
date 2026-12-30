@@ -1,7 +1,7 @@
-// Which factories the floor has and which lines each one holds: those of the configuration. Everything else is given the factories formed
+// Which factories the floor has and which lines each one holds: those of the floor plan. Everything else is given the factories formed
 // here and tells them apart by their key.
 import type { Factory } from "../../../api/generated/Factory";
-import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../../api/generated/FloorPlan";
 import type { Zone } from "../../../api/generated/Zone";
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import type { ColumnFlow } from "../ColumnFlow";
@@ -17,9 +17,9 @@ export interface FormedRowFactory {
   /** The configured name of the factory. */
   factoryKey: string;
   zone: Zone;
-  /** Of every line of the factory, feeders included, in the order of the configuration. */
+  /** Of every line of the factory, feeders included, in the order of the floor plan. */
   lineKeys: string[];
-  /** The lines ending the flow, each with its feeders, in the order of the configuration. */
+  /** The lines ending the flow, each with its feeders, in the order of the floor plan. */
   lineNodes: LineNode[];
   /** The open work items on no line lie here as ore. */
   holdsOre: boolean;
@@ -33,18 +33,18 @@ export interface FormedColumnFactory {
   zone: Zone;
   lineKeys: string[];
   columnFlow: ColumnFlow;
-  /** In the order of the configuration. */
+  /** In the order of the floor plan. */
   columnLinesWithFloor: LineWithFloor[];
 }
 
 export type FormedFactory = FormedRowFactory | FormedColumnFactory;
 
 /** The configured factories, each with the lines that name it, from the top zone row to the bottom one and in a zone row from left to right. */
-export function formFactories(floorConfiguration: FloorConfiguration, lineNodes: LineNode[]): FormedFactory[] {
-  return [...floorConfiguration.factories].sort(({ zone }: Factory, { zone: otherZone }: Factory): number => compareRowThenColumn(zone, otherZone)).map((factory: Factory): FormedFactory => formFactory(factory, floorConfiguration, lineNodes));
+export function formFactories(floorPlan: FloorPlan, lineNodes: LineNode[]): FormedFactory[] {
+  return [...floorPlan.factories].sort(({ zone }: Factory, { zone: otherZone }: Factory): number => compareRowThenColumn(zone, otherZone)).map((factory: Factory): FormedFactory => formFactory(factory, floorPlan, lineNodes));
 }
 
-function formFactory({ name, zone, flows }: Factory, { lines, ore_factory_name }: FloorConfiguration, lineNodes: LineNode[]): FormedFactory {
+function formFactory({ name, zone, flows }: Factory, { lines, ore_factory_name }: FloorPlan, lineNodes: LineNode[]): FormedFactory {
   const lineKeys: string[] = lines.filter((line: Line): boolean => line.factory_name === name).map((line: Line): string => line.key);
   // A line feeds only a line of its own factory, so a line ending the flow has all its feeders with it.
   const lineNodesOfFactory: LineNode[] = lineNodes.filter(({ lineWithFloor }: LineNode): boolean => lineWithFloor.line.factory_name === name);

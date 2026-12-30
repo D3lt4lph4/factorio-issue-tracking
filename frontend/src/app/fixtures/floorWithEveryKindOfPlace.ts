@@ -1,5 +1,5 @@
 // The sample floor with one or more of every thing that can be selected.
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
@@ -12,7 +12,7 @@ import { FactoryFlow } from "../../api/servedList/FactoryFlow";
 import { Shipping } from "../../api/servedList/Shipping";
 import { StationState } from "../../api/servedList/StationState";
 import { WorkItemWarningKind } from "../../api/servedList/WorkItemWarningKind";
-import sampleFloorConfiguration from "../../floor/layout/fixtures/sampleFloorConfiguration.json";
+import sampleFloorPlan from "../../floor/layout/fixtures/sampleFloorPlan.json";
 import sampleFloor from "../../floor/layout/fixtures/sampleFloor.json";
 import { madeUpStrayWorkItem } from "../../stray/fixtures/strayWorkItem";
 
@@ -26,14 +26,14 @@ function oreWorkItem(id: number, { noLineReason = { kind: NoLineReasonKind.NoMai
   return { ...strayWorkItem(id, strayWorkItemParts), no_line_reason: noLineReason };
 }
 
-/** The sample configuration with two clients, a parked tank on the development line, the ore, and a support line that ships by train from a factory of its own. */
-export function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
-  const floorConfiguration: FloorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
-  const developmentLine: Line = floorConfiguration.lines[DEVELOPMENT_LINE_INDEX]!;
+/** The sample floor plan with two clients, a parked tank on the development line, the ore, and a support line that ships by train from a factory of its own. */
+export function floorPlanWithEveryKindOfPlace(): FloorPlan {
+  const floorPlan: FloorPlan = structuredClone(sampleFloorPlan) as FloorPlan;
+  const developmentLine: Line = floorPlan.lines[DEVELOPMENT_LINE_INDEX]!;
   developmentLine.parked_tanks = [{ name: "Stale", label: "dev::stale" }];
   developmentLine.main_label = "cat::dev";
-  floorConfiguration.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Down });
-  floorConfiguration.lines.push({
+  floorPlan.factories.push({ name: "By train", zone: { column_number: 2, row_number: 1 }, flows: FactoryFlow.Down });
+  floorPlan.lines.push({
     ...structuredClone(developmentLine),
     key: "support",
     name: "Support",
@@ -43,12 +43,12 @@ export function floorConfigurationWithEveryKindOfPlace(): FloorConfiguration {
     parked_tanks: [],
     ships_by: Shipping.Train,
   });
-  floorConfiguration.ore_factory_name = "Main";
-  floorConfiguration.clients = [
+  floorPlan.ore_factory_name = "Main";
+  floorPlan.clients = [
     { key: "north", name: "North", label: "North", projects: [] },
     { key: "south", name: "South", label: "South", projects: [] },
   ];
-  return floorConfiguration;
+  return floorPlan;
 }
 
 /** The sample floor, at most three work items a place, with spilled and parked items, ore, a loading rocket and a loading train. */

@@ -9,7 +9,7 @@ import type { Line } from "./Line";
 /**
  * The whole validated configuration: what is read from GitLab, how features are found, the factories and the lines in file order, which main label wins, the checks, and whether and where the ore is shown.
  */
-export type FloorConfiguration = { gitlab: GitlabScope, feature_source: FeatureSource, 
+export type FloorPlan = { gitlab: GitlabScope, feature_source: FeatureSource, 
 /**
  * Each holds at least one line; the lines name the one they stand in.
  */

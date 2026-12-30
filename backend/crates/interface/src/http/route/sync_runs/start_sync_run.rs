@@ -7,24 +7,14 @@ use factory_application::configuration_in_force::ConfigurationInForceError;
 use factory_application::ports::repositories::sync_run_repository::SyncRunStart;
 use factory_application::use_cases::commands::sync_runs::start_sync_run::StartSyncRunError;
 use factory_domain::aggregates::sync_run::SyncRun;
-use serde::Serialize;
-use ts_rs::TS;
 
 use crate::http::api_error::{ApiError, FailedAction, NO_CONFIGURATION_MESSAGE};
 use crate::http::app_state::AppState;
+use crate::http::body::refusal::sync_run_refusal::SyncRunRefusal;
 use crate::http::body::sync_status_json::sync_run_json::SyncRunJson;
 use crate::jobs::sync_task::sync_in_background;
 
 const ROUTE: &str = "POST /api/sync-runs";
-
-/// Why no sync run was started.
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct SyncRunRefusal {
-    pub error_message: String,
-    /// The run already running, when that is why.
-    pub running_sync_run: Option<SyncRunJson>,
-}
 
 pub enum SyncRunNotStarted {
     Refused(SyncRunRefusal),

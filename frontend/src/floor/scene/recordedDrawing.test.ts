@@ -8,7 +8,7 @@ import type { ContainerChild } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Shipping } from "../../api/servedList/Shipping";
 import { StationState } from "../../api/servedList/StationState";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import type { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { FloorHitKind } from "../layout/FloorHitKind";
@@ -36,10 +36,10 @@ const SHOWN_DIFFERENCE_COUNT: number = 10;
 const SHOWN_CHARACTERS_BEFORE_DIFFERENCE: number = 100;
 const SHOWN_CHARACTER_COUNT: number = 160;
 
-const { threeFactories, sample }: Record<RecordedFloorName, FloorConfigurationWithSnapshot> = recordedFloors;
+const { threeFactories, sample }: Record<RecordedFloorName, FloorPlanWithSnapshot> = recordedFloors;
 
-function layoutOf({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot): FloorLayout {
-  return layoutFloor(floorConfiguration, floorSnapshot);
+function layoutOf({ floorPlan, floorSnapshot }: FloorPlanWithSnapshot): FloorLayout {
+  return layoutFloor(floorPlan, floorSnapshot);
 }
 
 function planOf(travels: Travel[]): ReloadPlan {
@@ -167,7 +167,7 @@ afterEach((): void => {
 });
 
 describe("the drawn floor against its recorded drawings", (): void => {
-  it.each(Object.entries(recordedFloors))("draws the floor %s at rest as recorded", async (floorName: string, floor: FloorConfigurationWithSnapshot): Promise<void> => {
+  it.each(Object.entries(recordedFloors))("draws the floor %s at rest as recorded", async (floorName: string, floor: FloorPlanWithSnapshot): Promise<void> => {
     const { stage }: SceneWithoutRenderer = await openedScene(layoutOf(floor));
     expectAsRecorded(`floorAtRest/${floorName}`, writtenDrawing(stage).values());
   });

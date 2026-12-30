@@ -1,6 +1,6 @@
 // Which items travel when the floor is shown, along which paths and when: the short slide into place on first load, and after a reload the trips between stations, onto the floor and into the chests.
 // Pure TypeScript: it turns snapshots and layouts into travels; the scene only animates them. Every path's first point is where the item is before it travels.
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { FloorLayout } from "../layout/floorLayout";
 import type { BeltLayout, StationLayout, WorkItemLayout, RowLayout } from "../layout/line/lineLayout";
@@ -144,11 +144,11 @@ function slidesToNewSpots(
  * An item whose station has no counterpart in the previous layout starts from its departure as the new layout draws it.
  */
 export function reloadTravels(
-  floorConfiguration: FloorConfiguration,
+  floorPlan: FloorPlan,
   previousSnapshot: FloorSnapshotWithLayout,
   nextSnapshot: FloorSnapshotWithLayout,
 ): ReloadPlan {
-  const { workItemMoves, vanishedWorkItemIds }: SnapshotDiff = snapshotDiff(floorConfiguration, previousSnapshot.floorSnapshot, nextSnapshot.floorSnapshot);
+  const { workItemMoves, vanishedWorkItemIds }: SnapshotDiff = snapshotDiff(floorPlan, previousSnapshot.floorSnapshot, nextSnapshot.floorSnapshot);
   const previousWorkItemLayouts: Map<number, WorkItemLayout> = new Map(previousSnapshot.floorLayout.workItems.map((workItemLayout: WorkItemLayout): [number, WorkItemLayout] => [workItemLayout.workItem.work_item_id, workItemLayout]));
   const nextWorkItemLayouts: Map<number, WorkItemLayout> = new Map(nextSnapshot.floorLayout.workItems.map((workItemLayout: WorkItemLayout): [number, WorkItemLayout] => [workItemLayout.workItem.work_item_id, workItemLayout]));
   const travels: Travel[] = [];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { factoriesInZones } from "../layout/fixtures/factoriesInZones";
 import { LinesDrawnAs } from "../layout/fixtures/LinesDrawnAs";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { layoutFloor } from "../layout/floorLayout";
@@ -13,17 +13,17 @@ import { type TrainMakeup, trainMakeup, WAGON_LENGTH, type TrainCar } from "./tr
 
 /** The makeup of the train on each track of the recorded floor of rocket columns: from the yard to them, then from them to a factory with one platform. */
 function makeupsPastRocketColumns(): TrainMakeup[] {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketColumnsLinked];
-  return layoutFloor(floorConfiguration, floorSnapshot).tracks.map(makeupOn);
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = recordedFloors[RecordedFloorName.RocketColumnsLinked];
+  return layoutFloor(floorPlan, floorSnapshot).tracks.map(makeupOn);
 }
 
 /** The only track of a floor of two factories, three lines in the first and two in the second. */
 function trackBetween({ linesOfFirst, linesOfSecond }: { linesOfFirst: LinesDrawnAs; linesOfSecond: LinesDrawnAs }): TrackLayout {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = factoriesInZones([
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = factoriesInZones([
     { zoneName: "A1", linesDrawnAs: linesOfFirst, lineCount: 3 },
     { zoneName: "B1", linesDrawnAs: linesOfSecond, lineCount: 2 },
   ]);
-  return layoutFloor(floorConfiguration, floorSnapshot).tracks[0]!;
+  return layoutFloor(floorPlan, floorSnapshot).tracks[0]!;
 }
 
 function makeupOn(trackLayout: TrackLayout): TrainMakeup {
@@ -115,8 +115,8 @@ describe("trainMakeup", (): void => {
   });
 
   it("gives the train between factories of rocket and train columns one wagon per platform", (): void => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketAndTrainColumns];
-    const trackLayout: TrackLayout = layoutFloor(floorConfiguration, floorSnapshot).tracks[0]!;
+    const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = recordedFloors[RecordedFloorName.RocketAndTrainColumns];
+    const trackLayout: TrackLayout = layoutFloor(floorPlan, floorSnapshot).tracks[0]!;
     const PLATFORM_COUNT: number = 4;
     expect(makeupOn(trackLayout).trainCars.filter(({ kind }: TrainCar): boolean => kind === TrainCarKind.Wagon)).toHaveLength(PLATFORM_COUNT);
     expectWagonAtEveryPlatform(trackLayout, 0, trackLayout.linkedFactoryKeys[0]);

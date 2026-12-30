@@ -2,7 +2,7 @@
 // The selected station: its line and step, scoped label, why it is in its state, and its work items (hiding those that do not match the filters).
 // It must not hold the selection or the filters; it is given them.
 import { type ComputedRef, type EmitFn, type Ref, computed, nextTick, ref, watch } from "vue";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorWorkItem } from "../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
@@ -20,7 +20,7 @@ import { warningWords } from "./warningWords";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
 
 interface StationPanelProps {
-  floorConfiguration: FloorConfiguration;
+  floorPlan: FloorPlan;
   floorSnapshot: FloorSnapshot;
   stationSelection: StationSelection;
   workItemFilters: WorkItemFilters;
@@ -74,7 +74,7 @@ interface StationDescription {
 }
 
 const stationDescription: ComputedRef<StationDescription | null> = computed((): StationDescription | null => {
-  const line: Line | undefined = configuredLine(props.floorConfiguration, props.stationSelection.lineKey);
+  const line: Line | undefined = configuredLine(props.floorPlan, props.stationSelection.lineKey);
   const step: Step | undefined = line?.steps.find((candidate: Step): boolean => candidate.label === props.stationSelection.stepLabel);
   const stationFloor: StationFloor | undefined = lineFloorOf(props.floorSnapshot, props.stationSelection.lineKey)?.station_floors.find(
     (candidate: StationFloor): boolean => candidate.step_label === props.stationSelection.stepLabel,
@@ -96,7 +96,7 @@ const stationDescription: ComputedRef<StationDescription | null> = computed((): 
   return {
     title: `${line.name} · ${step.name}`,
     label: step.label,
-    explanation: stationExplanation(props.floorConfiguration, {
+    explanation: stationExplanation(props.floorPlan, {
       lineKey: line.key,
       step,
       stationFloor,

@@ -246,7 +246,7 @@ describe("filterName", (): void => {
     expect(filterName(floor(), clients, { featureChoice: { kind: FeatureChoiceKind.One, featureId: BILLING_FEATURE_ID }, teamMember: "alice", clientChoice: null })).toBe("Billing, alice");
   });
 
-  it("is the key of a client the configuration does not have", (): void => {
+  it("is the key of a client the floor plan does not have", (): void => {
     expect(filterName(floor(), [], filtersOfHaropa)).toBe("haropa");
   });
 

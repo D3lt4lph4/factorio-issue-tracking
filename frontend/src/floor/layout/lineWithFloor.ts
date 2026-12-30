@@ -1,7 +1,7 @@
 // Joins each configured line with what the floor snapshot says of it, once, so that nothing after it looks the snapshot up again.
 import type { Exit } from "../../api/generated/Exit";
 import type { ExitCount } from "../../api/generated/ExitCount";
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
@@ -37,7 +37,7 @@ export interface ParkedTankWithWorkItems {
 /** A configured line joined with what the floor snapshot says of each of its parts. */
 export interface LineWithFloor {
   line: Line;
-  /** The position of the line in the configuration. */
+  /** The position of the line in the floor plan. */
   lineIndex: number;
   takesOnlyEmail: boolean;
   /** In the order of the steps. */
@@ -51,9 +51,9 @@ export interface LineWithFloor {
   releasedWorkItemCount: number;
 }
 
-/** Every configured line with its floor, in the order of the configuration. Throws when the floor snapshot was made from another configuration. */
-export function linesWithFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): LineWithFloor[] {
-  return floorConfiguration.lines.map((line: Line, lineIndex: number): LineWithFloor => {
+/** Every configured line with its floor, in the order of the floor plan. Throws when the floor snapshot was made from another configuration. */
+export function linesWithFloor(floorPlan: FloorPlan, floorSnapshot: FloorSnapshot): LineWithFloor[] {
+  return floorPlan.lines.map((line: Line, lineIndex: number): LineWithFloor => {
     const lineFloor: LineFloor = sentFor(line, "entry", lineFloorOf(floorSnapshot, line.key));
     return lineWithFloor(line, lineIndex, lineFloor);
   });

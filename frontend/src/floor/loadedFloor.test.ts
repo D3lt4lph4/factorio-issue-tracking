@@ -1,36 +1,36 @@
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { everyPartFloor } from "./layout/fixtures/everyPartFloor";
 import { KeptMainFactory } from "./layout/fixtures/KeptMainFactory";
-import type { FloorConfigurationWithSnapshot } from "./layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "./layout/fixtures/madeUpFloor";
 import type { FloorLayout } from "./layout/floorLayout";
-import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
+import { loadedFloorPlan, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "./loadedFloor";
 import type { LineFloor } from "../api/generated/LineFloor";
 import type { RowLayout } from "./layout/line/lineLayout";
 
 const INTERNAL_ERROR_STATUS: number = 500;
 const MISSING_LINE_MESSAGE: string = 'the floor snapshot has no entry for the line "design": the configuration changed on the server, reload the page';
 
-function designFloorConfigurationAndSnapshot(): { floorConfiguration: FloorConfiguration; floorSnapshot: FloorSnapshot } {
+function designFloorPlanAndSnapshot(): { floorPlan: FloorPlan; floorSnapshot: FloorSnapshot } {
   return everyPartFloor({ mainFactory: KeptMainFactory.WithoutOre, columnsDown: false, columnsUp: false });
 }
 
 function floorSnapshotWithoutDesignLine(): FloorSnapshot {
-  const { floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
+  const { floorSnapshot }: FloorPlanWithSnapshot = designFloorPlanAndSnapshot();
   return { ...floorSnapshot, line_floors: floorSnapshot.line_floors.filter(({ key }: LineFloor): boolean => key !== "design") };
 }
 
-/** Makes the back end answer with this configuration and this floor snapshot. */
-function backEndAnswers(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): void {
-  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? floorConfiguration : floorSnapshot));
+/** Makes the back end answer with this floor plan and this floor snapshot. */
+function backEndAnswers(floorPlan: FloorPlan, floorSnapshot: FloorSnapshot): void {
+  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? floorPlan : floorSnapshot));
 }
 
 const consoleError: Mock<typeof console.error> = vi.spyOn(console, "error");
 
 beforeEach((): void => {
   consoleError.mockReset();
-  loadedFloorConfiguration.value = null;
+  loadedFloorPlan.value = null;
   loadedFloorSnapshot.value = null;
   loadedFloorLayout.value = null;
   loadError.value = null;
@@ -42,8 +42,8 @@ afterEach((): void => {
 
 describe("loading the floor", (): void => {
   it("lays out the floor without an error when the snapshot has every configured line", async (): Promise<void> => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
-    backEndAnswers(floorConfiguration, floorSnapshot);
+    const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = designFloorPlanAndSnapshot();
+    backEndAnswers(floorPlan, floorSnapshot);
     await loadFloor();
     expect(loadedFloorLayout.value?.rows.map(({ lineKey }: RowLayout): string => lineKey)).toContain("design");
     expect(loadError.value).toBeNull();
@@ -51,7 +51,7 @@ describe("loading the floor", (): void => {
   });
 
   it("tells the user which configured line the snapshot lacks", async (): Promise<void> => {
-    backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
+    backEndAnswers(designFloorPlanAndSnapshot().floorPlan, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(loadError.value).toBe(MISSING_LINE_MESSAGE);
   });
@@ -63,10 +63,10 @@ describe("loading the floor", (): void => {
   });
 
   it("writes to the console that laying out the floor failed", async (): Promise<void> => {
-    backEndAnswers(designFloorConfigurationAndSnapshot().floorConfiguration, floorSnapshotWithoutDesignLine());
+    backEndAnswers(designFloorPlanAndSnapshot().floorPlan, floorSnapshotWithoutDesignLine());
     await loadFloor();
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
-      "Loading the configuration and the floor snapshot, and laying out the floor, failed:",
+      "Loading the floor plan and the floor snapshot, and laying out the floor, failed:",
       new Error(MISSING_LINE_MESSAGE),
     );
   });
@@ -74,10 +74,10 @@ describe("loading the floor", (): void => {
 
 describe("reloading the floor snapshot", (): void => {
   beforeEach(async (): Promise<void> => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = designFloorConfigurationAndSnapshot();
-    backEndAnswers(floorConfiguration, floorSnapshot);
+    const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = designFloorPlanAndSnapshot();
+    backEndAnswers(floorPlan, floorSnapshot);
     await loadFloor();
-    backEndAnswers(floorConfiguration, floorSnapshotWithoutDesignLine());
+    backEndAnswers(floorPlan, floorSnapshotWithoutDesignLine());
   });
 
   it("tells the user which configured line the snapshot lacks", async (): Promise<void> => {

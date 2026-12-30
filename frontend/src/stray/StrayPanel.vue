@@ -2,7 +2,7 @@
 // The selected stray work items: the ones spilled beside a line, the ones in its parked tank, or an ore patch
 // (hiding those that do not match the filters). It must not hold the selection; it is given it.
 import { type ComputedRef, type EmitFn, computed } from "vue";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
 import type { OrePatch } from "../api/generated/OrePatch";
@@ -19,7 +19,7 @@ import type { StraySelection } from "./selectedStray";
 import { lastTouched, oreSentence, oreTitle, parkedSentence, parkedTitle, spillSentence, spillTitle } from "./strayWords";
 
 interface StrayPanelProps {
-  floorConfiguration: FloorConfiguration;
+  floorPlan: FloorPlan;
   floorSnapshot: FloorSnapshot;
   straySelection: StraySelection;
   workItemFilters: WorkItemFilters;
@@ -48,7 +48,7 @@ function selectedStrayPlace(): StrayPlace | null {
     const orePatch: OrePatch | undefined = props.floorSnapshot.ore_patches.find((candidate: OrePatch): boolean => candidate.name === straySelection.name);
     return orePatch ? { title: oreTitle(orePatch.name), sentence: oreSentence(orePatch.work_item_count), strayWorkItems: orePatch.ore_work_items, byProject: true } : null;
   }
-  const line: Line | undefined = configuredLine(props.floorConfiguration, straySelection.lineKey);
+  const line: Line | undefined = configuredLine(props.floorPlan, straySelection.lineKey);
   if (straySelection.kind === FloorHitKind.Parked) {
     const parkedFloor: ParkedFloor | undefined = lineFloorOf(props.floorSnapshot, straySelection.lineKey)?.parked_tank_floors.find((candidate: ParkedFloor): boolean => candidate.label === straySelection.label);
     return line && parkedFloor

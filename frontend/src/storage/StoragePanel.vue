@@ -2,7 +2,7 @@
 // The selected storage: its line and name, scoped label, how full it is, and its work items in the order they should be started
 // (hiding those that do not match the filters). It must not hold the selection or the filters; it is given them.
 import { type ComputedRef, type EmitFn, computed } from "vue";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import type { Line } from "../api/generated/Line";
 import type { StorageFloor } from "../api/generated/StorageFloor";
@@ -15,7 +15,7 @@ import type { StorageSelection } from "./selectedStorage";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
 
 interface StoragePanelProps {
-  floorConfiguration: FloorConfiguration;
+  floorPlan: FloorPlan;
   floorSnapshot: FloorSnapshot;
   storageSelection: StorageSelection;
   workItemFilters: WorkItemFilters;
@@ -63,7 +63,7 @@ interface StorageDescription {
 }
 
 const storageDescription: ComputedRef<StorageDescription | null> = computed((): StorageDescription | null => {
-  const line: Line | undefined = configuredLine(props.floorConfiguration, props.storageSelection.lineKey);
+  const line: Line | undefined = configuredLine(props.floorPlan, props.storageSelection.lineKey);
   const storageFloor: StorageFloor | null | undefined = lineFloorOf(props.floorSnapshot, props.storageSelection.lineKey)?.storage_floor;
   if (!line || !storageFloor) {
     return null;

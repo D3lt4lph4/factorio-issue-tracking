@@ -2,7 +2,7 @@
 // which entered the floor and where the ones that left went. Items coming into or leaving a storage are not moves: the tank's count shows them.
 // Pure TypeScript: it compares snapshots only and knows nothing of positions on screen.
 import type { Exit } from "../../api/generated/Exit";
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
@@ -65,16 +65,16 @@ function storageLineKeys(floorSnapshot: FloorSnapshot): Map<number, string> {
 }
 
 /** The line that `ends_at` reached from `lineKey` by following `feeds`; null when the chain ends nowhere or loops. */
-function endingLineKeyOf(floorConfiguration: FloorConfiguration, lineKey: string): string | null {
+function endingLineKeyOf(floorPlan: FloorPlan, lineKey: string): string | null {
   const followedLineKeys: Set<string> = new Set();
-  let currentLine: Line | undefined = floorConfiguration.lines.find((line: Line): boolean => line.key === lineKey);
+  let currentLine: Line | undefined = floorPlan.lines.find((line: Line): boolean => line.key === lineKey);
   while (currentLine && !followedLineKeys.has(currentLine.key)) {
     followedLineKeys.add(currentLine.key);
     if (currentLine.destination.kind === LineDestinationKind.EndsAt) {
       return currentLine.key;
     }
     const fedLineKey: string = currentLine.destination.line_key;
-    currentLine = floorConfiguration.lines.find((line: Line): boolean => line.key === fedLineKey);
+    currentLine = floorPlan.lines.find((line: Line): boolean => line.key === fedLineKey);
   }
   return null;
 }
@@ -109,7 +109,7 @@ function takeCountIncrease(remainingCountIncreases: Map<string, number>, key: st
  * Items that left are given to the chests whose counts went up: first an exit of their own line, then the released chest of the line their flow ends in.
  * Items at later stations are given out first, as they are the likelier to have been released.
  */
-export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): SnapshotDiff {
+export function snapshotDiff(floorPlan: FloorPlan, previousFloorSnapshot: FloorSnapshot, nextFloorSnapshot: FloorSnapshot): SnapshotDiff {
   const previousPlaces: Map<number, Place> = places(previousFloorSnapshot);
   const nextPlaces: Map<number, Place> = places(nextFloorSnapshot);
   const storageLineKeysBefore: Map<number, string> = storageLineKeys(previousFloorSnapshot);
@@ -133,13 +133,13 @@ export function snapshotDiff(floorConfiguration: FloorConfiguration, previousFlo
   const departedPlaces: [number, Place][] = [...previousPlaces].filter(([workItemId]: [number, Place]): boolean => !nextPlaces.has(workItemId)).reverse();
   for (const [workItemId, previousPlace] of departedPlaces) {
     const departure: Departure = { kind: DepartureKind.Station, ...previousPlace };
-    const line: Line | undefined = floorConfiguration.lines.find((candidate: Line): boolean => candidate.key === previousPlace.lineKey);
+    const line: Line | undefined = floorPlan.lines.find((candidate: Line): boolean => candidate.key === previousPlace.lineKey);
     const exit: Exit | undefined = line?.exits.find((candidate: Exit): boolean => takeCountIncrease(remainingCountIncreases, exitKey(previousPlace.lineKey, candidate.label)));
     if (exit) {
       workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Exit, lineKey: previousPlace.lineKey, exitLabel: exit.label } });
       continue;
     }
-    const endingLineKey: string | null = endingLineKeyOf(floorConfiguration, previousPlace.lineKey);
+    const endingLineKey: string | null = endingLineKeyOf(floorPlan, previousPlace.lineKey);
     if (endingLineKey && takeCountIncrease(remainingCountIncreases, releasedKey(endingLineKey))) {
       workItemMoves.push({ workItemId, departure, arrival: { kind: ArrivalKind.Released, lineKey: endingLineKey } });
     } else {

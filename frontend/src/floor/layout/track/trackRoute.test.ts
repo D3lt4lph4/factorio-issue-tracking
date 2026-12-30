@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { factoriesInZones, type MadeUpFactory } from "../fixtures/factoriesInZones";
 import { LinesDrawnAs } from "../fixtures/LinesDrawnAs";
-import type { FloorConfigurationWithSnapshot } from "../fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../fixtures/madeUpFloor";
 import { TrackSideMeeting } from "../fixtures/TrackSideMeeting";
 import { groundOf, meetingOf } from "../fixtures/trackSides";
 import { type FloorLayout, layoutFloor } from "../floorLayout";
@@ -20,8 +20,8 @@ interface FloorOfTracks {
 type LinesByZoneName = [zoneName: string, linesDrawnAs: LinesDrawnAs][];
 
 function floorOf(linesByZoneName: LinesByZoneName): FloorLayout {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = factoriesInZones(linesByZoneName.map(([zoneName, linesDrawnAs]: [zoneName: string, linesDrawnAs: LinesDrawnAs]): MadeUpFactory => ({ zoneName, linesDrawnAs, lineCount: 2 })));
-  return layoutFloor(floorConfiguration, floorSnapshot);
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = factoriesInZones(linesByZoneName.map(([zoneName, linesDrawnAs]: [zoneName: string, linesDrawnAs: LinesDrawnAs]): MadeUpFactory => ({ zoneName, linesDrawnAs, lineCount: 2 })));
+  return layoutFloor(floorPlan, floorSnapshot);
 }
 
 /** Two sides of tracks that may meet. */
@@ -160,7 +160,7 @@ describe.each(Object.entries(FLOORS))("the tracks of %s", (_floorName: string, {
     expect(sharedRails(floorLayout)).toEqual([]);
   });
 
-  it("are the same however the configuration orders the factories", (): void => {
+  it("are the same however the floor plan orders the factories", (): void => {
     expect(floorOf([...linesByZoneName].reverse()).tracks).toEqual(floorLayout.tracks);
   });
 });
@@ -285,14 +285,14 @@ describe("the two tracks of one factory", (): void => {
   });
 
   it("do not cross each other where the first search for their routes finds no way", (): void => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = factoriesInZones([
+    const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = factoriesInZones([
       { zoneName: "C1", linesDrawnAs: LinesDrawnAs.ColumnsUp, lineCount: 1 },
       { zoneName: "A3", linesDrawnAs: LinesDrawnAs.Rows, lineCount: 4 },
       { zoneName: "B3", linesDrawnAs: LinesDrawnAs.ColumnsUp, lineCount: 1 },
       { zoneName: "D3", linesDrawnAs: LinesDrawnAs.ColumnsDown, lineCount: 4 },
       { zoneName: "C4", linesDrawnAs: LinesDrawnAs.ColumnsUp, lineCount: 5 },
     ]);
-    expect(crossingTracksOfOneFactory(layoutFloor(floorConfiguration, floorSnapshot))).toEqual([]);
+    expect(crossingTracksOfOneFactory(layoutFloor(floorPlan, floorSnapshot))).toEqual([]);
   });
 
   it("swap places inside it when they would cross in the order of the zones they lead to", (): void => {

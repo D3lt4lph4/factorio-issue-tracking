@@ -9,7 +9,7 @@ import { FactoryFlow } from "../../api/servedList/FactoryFlow";
 import { StationState } from "../../api/servedList/StationState";
 import { StepRequirement } from "../../api/servedList/StepRequirement";
 import { closeColumnsFloor } from "../layout/fixtures/closeColumnsFloor";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { groundOf } from "../layout/fixtures/trackSides";
@@ -97,18 +97,18 @@ function drawnLinesOf(text: Text): string[] {
 type LastLaunch = Pick<Rocket, "title" | "work_item_count">;
 
 /** Every station has a long name, a closed output gate, and work items lacking what its step requires; the last rocket or train of every line left as given. */
-function withStationTextsAndLastLaunch({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, lastLaunch: LastLaunch): FloorConfigurationWithSnapshot {
-  const lines: Line[] = floorConfiguration.lines.map((line: Line): Line => ({ ...line, steps: line.steps.map((step: Step): Step => ({ ...step, name: "Validation of the answer by the client", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })) }));
+function withStationTextsAndLastLaunch({ floorPlan, floorSnapshot }: FloorPlanWithSnapshot, lastLaunch: LastLaunch): FloorPlanWithSnapshot {
+  const lines: Line[] = floorPlan.lines.map((line: Line): Line => ({ ...line, steps: line.steps.map((step: Step): Step => ({ ...step, name: "Validation of the answer by the client", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })) }));
   const line_floors: LineFloor[] = floorSnapshot.line_floors.map((lineFloor: LineFloor): LineFloor => ({
     ...lineFloor,
     station_floors: lineFloor.station_floors.map((stationFloor: StationFloor): StationFloor => ({ ...stationFloor, station_state: StationState.Blocked, work_item_count_lacking_requirement: 12 })),
     silo: { ...lineFloor.silo, launched_rockets: lineFloor.silo.launched_rockets.map((rocket: Rocket): Rocket => ({ ...rocket, ...lastLaunch })) },
   }));
-  return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot: { ...floorSnapshot, line_floors } };
+  return { floorPlan: { ...floorPlan, lines }, floorSnapshot: { ...floorSnapshot, line_floors } };
 }
 
-async function drawColumns({ floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot, pixelsPerTile: number): Promise<DrawnColumns> {
-  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+async function drawColumns({ floorPlan, floorSnapshot }: FloorPlanWithSnapshot, pixelsPerTile: number): Promise<DrawnColumns> {
+  const floorLayout: FloorLayout = layoutFloor(floorPlan, floorSnapshot);
   const scene: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: { width: 1280, height: 800 }, reducedMotion: true });
   scene.floorScene.show(floorLayout, { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
   scene.floorScene.lookAt(0, 0, pixelsPerTile);
@@ -164,7 +164,7 @@ async function drawColumns({ floorConfiguration, floorSnapshot }: FloorConfigura
   };
 }
 
-const TEXT_FLOORS: Record<string, FloorConfigurationWithSnapshot> = {
+const TEXT_FLOORS: Record<string, FloorPlanWithSnapshot> = {
   "close columns with long names": closeColumnsFloor(),
   "columns with exits": recordedFloors[RecordedFloorName.ColumnsWithExits],
   "columns with parked tanks and spilled items": recordedFloors[RecordedFloorName.RocketAndTrainColumns],
@@ -179,13 +179,13 @@ const LAST_LAUNCHES: Record<string, LastLaunch> = {
 
 interface TextCase {
   floorName: string;
-  floor: FloorConfigurationWithSnapshot;
+  floor: FloorPlanWithSnapshot;
   launchName: string;
   lastLaunch: LastLaunch;
   pixelsPerTile: number;
 }
 
-const textCases: TextCase[] = Object.entries(TEXT_FLOORS).flatMap(([floorName, floor]: [string, FloorConfigurationWithSnapshot]): TextCase[] =>
+const textCases: TextCase[] = Object.entries(TEXT_FLOORS).flatMap(([floorName, floor]: [string, FloorPlanWithSnapshot]): TextCase[] =>
   Object.entries(LAST_LAUNCHES).flatMap(([launchName, lastLaunch]: [string, LastLaunch]): TextCase[] =>
     [DETAILED_PIXELS_PER_TILE, SIMPLIFIED_PIXELS_PER_TILE].map((pixelsPerTile: number): TextCase => ({ floorName, floor, launchName, lastLaunch, pixelsPerTile })),
   ),
@@ -373,8 +373,8 @@ describe("the last departure of a train", (): void => {
 });
 
 it("a machine drawn on a column, then on a row, is written as one drawn on a row from the start", (): void => {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = withStationTextsAndLastLaunch(recordedFloors[RecordedFloorName.RocketColumnDownAlone], LAST_LAUNCHES.dated!);
-  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = withStationTextsAndLastLaunch(recordedFloors[RecordedFloorName.RocketColumnDownAlone], LAST_LAUNCHES.dated!);
+  const floorLayout: FloorLayout = layoutFloor(floorPlan, floorSnapshot);
   const stationLayout: StationLayout = floorLayout.stations[0]!;
   const movedMachine: Machine = new Machine(stationLayout, floorLayout.columns[0]!);
   movedMachine.update(stationLayout, null);
@@ -382,8 +382,8 @@ it("a machine drawn on a column, then on a row, is written as one drawn on a row
 });
 
 it("a silo drawn on a column, then on a row, is written as one drawn on a row from the start", (): void => {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.RocketColumnDownAlone];
-  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = recordedFloors[RecordedFloorName.RocketColumnDownAlone];
+  const floorLayout: FloorLayout = layoutFloor(floorPlan, floorSnapshot);
   const siloLayout: SiloLayout = floorLayout.silos[0]!;
   const movedRocketSilo: RocketSilo = new RocketSilo(siloLayout, floorLayout.columns[0]!);
   movedRocketSilo.update(siloLayout, null);

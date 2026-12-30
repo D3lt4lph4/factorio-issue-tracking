@@ -2,7 +2,7 @@
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import { Shipping } from "../../../api/servedList/Shipping";
 import type { ColumnFlow } from "../ColumnFlow";
-import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY } from "./madeUpFloor";
+import { COLUMN_FACTORIES, type FloorPlanWithSnapshot, madeUpFloor, type MadeUpLine, MAIN_FACTORY } from "./madeUpFloor";
 
 function urgentColumn(columnFlow: ColumnFlow): MadeUpLine {
   return {
@@ -22,7 +22,7 @@ function urgentColumn(columnFlow: ColumnFlow): MadeUpLine {
 }
 
 /** One factory holding one column. */
-export function rocketColumnAloneFloor(columnFlow: ColumnFlow): FloorConfigurationWithSnapshot {
+export function rocketColumnAloneFloor(columnFlow: ColumnFlow): FloorPlanWithSnapshot {
   return madeUpFloor({ factories: [COLUMN_FACTORIES[columnFlow]], madeUpLines: [urgentColumn(columnFlow)], orePatches: [] });
 }
 
@@ -40,7 +40,7 @@ function rocketAndTrainColumnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
 }
 
 /** The same columns in two linked factories, one flowing down and one flowing up. */
-export function rocketAndTrainColumnsFloor(): FloorConfigurationWithSnapshot {
+export function rocketAndTrainColumnsFloor(): FloorPlanWithSnapshot {
   return madeUpFloor({
     factories: [COLUMN_FACTORIES[FactoryFlow.Up], COLUMN_FACTORIES[FactoryFlow.Down]],
     madeUpLines: [...rocketAndTrainColumnsFlowing(FactoryFlow.Down), ...rocketAndTrainColumnsFlowing(FactoryFlow.Up)],
@@ -49,7 +49,7 @@ export function rocketAndTrainColumnsFloor(): FloorConfigurationWithSnapshot {
 }
 
 /** A factory of columns that all ship by rocket, between a factory of rows and one with a platform: a track to each. */
-export function rocketColumnsLinkedFloor(): FloorConfigurationWithSnapshot {
+export function rocketColumnsLinkedFloor(): FloorPlanWithSnapshot {
   return madeUpFloor({
     factories: [MAIN_FACTORY, COLUMN_FACTORIES[FactoryFlow.Up], COLUMN_FACTORIES[FactoryFlow.Down]],
     madeUpLines: [

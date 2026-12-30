@@ -18,7 +18,7 @@ export interface MeasuredRowFactory {
   size: Size;
   tracksInsideFactory: TracksInsideFactory;
   formedRowFactory: FormedRowFactory;
-  /** The lines ending the flow, each with its feeders, in the order of the configuration. */
+  /** The lines ending the flow, each with its feeders, in the order of the floor plan. */
   measuredLineNodes: MeasuredLineNode[];
   /** Empty in a factory that does not hold the ore. */
   orePatches: OrePatch[];

@@ -75,7 +75,7 @@ function bestOf(routeChoices: RouteChoice[], { trackedFactories, keptChoiceCount
   return bestRouteChoices;
 }
 
-/** For sorting: negative when the first choice is the better one. Equal choices keep their order, so the same configuration always gives the same tracks. */
+/** For sorting: negative when the first choice is the better one. Equal choices keep their order, so the same floor plan always gives the same tracks. */
 function compareChoices(routeChoice: RouteChoice, otherRouteChoice: RouteChoice): number {
   const { crossingCountWithinFactories, crossingCountBetweenFactories }: TrackCrossingCounts = routeChoice.trackCrossingCounts;
   const otherTrackCrossingCounts: TrackCrossingCounts = otherRouteChoice.trackCrossingCounts;

@@ -3,7 +3,7 @@
 // It decides which items travel when the floor is shown (travel/), from the previous and the new snapshot.
 // It must not fetch data or draw anything itself (drawing is in scene/, positions in layout/).
 import { type ComputedRef, type EmitFn, type Ref, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import { Shipping } from "../api/servedList/Shipping";
 import { errorMessage } from "../errorMessage";
@@ -20,7 +20,7 @@ import type { Silo } from "../api/generated/Silo";
 import type { Point } from "./layout/geometry";
 
 interface FactoryFloorProps {
-  floorConfiguration: FloorConfiguration;
+  floorPlan: FloorPlan;
   floorSnapshot: FloorSnapshot;
   /** The layout of `floorSnapshot`. */
   floorLayout: FloorLayout;
@@ -53,7 +53,7 @@ function showLayout(floorLayoutToDraw: FloorLayout): void {
   }
   const floorToDraw: FloorSnapshotWithLayout = { floorSnapshot: props.floorSnapshot, floorLayout: floorLayoutToDraw };
   const reloadPlan: ReloadPlan = drawnFloor
-    ? reloadTravels(props.floorConfiguration, drawnFloor, floorToDraw)
+    ? reloadTravels(props.floorPlan, drawnFloor, floorToDraw)
     : { travels: arrivalTravels(floorLayoutToDraw), appearingWorkItemIds: [], vanishingWorkItemIds: [] };
   floorScene.show(floorLayoutToDraw, reloadPlan);
   drawnFloor = floorToDraw;

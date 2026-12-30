@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { MergerLayout, BeltJunctionLayout } from "../layout/feederLayout";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
-import sampleFloorConfiguration from "../layout/fixtures/sampleFloorConfiguration.json";
+import sampleFloorPlan from "../layout/fixtures/sampleFloorPlan.json";
 import sampleFloor from "../layout/fixtures/sampleFloor.json";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
@@ -16,7 +16,7 @@ import type { Departure } from "./snapshotDiff";
 import { travelPath } from "./travelPath";
 import { TravelTargetKind } from "./TravelTargetKind";
 
-const floorLayout: FloorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
+const floorLayout: FloorLayout = layoutFloor(sampleFloorPlan as FloorPlan, sampleFloor as FloorSnapshot);
 const station = (label: string): StationLayout => floorLayout.stations.find((candidate: StationLayout): boolean => candidate.step.label === label)!;
 const row = (lineKey: string): RowLayout => floorLayout.rows.find((candidate: RowLayout): boolean => candidate.lineKey === lineKey)!;
 
@@ -109,8 +109,8 @@ describe("travelPath", (): void => {
   });
 
   it("finds no way to the exit chest of a column: its work items do not travel", (): void => {
-    const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
-    const columnsLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
+    const columnsLayout: FloorLayout = layoutFloor(floorPlan, floorSnapshot);
     const departure: Departure = { kind: DepartureKind.Station, lineKey: "repairs-down", stepLabel: "repairs-down::0" };
     expect(travelPath(columnsLayout, departure, { kind: TravelTargetKind.Exit, lineKey: "repairs-down", exitLabel: "repairs-down::exit-0" })).toBeNull();
   });

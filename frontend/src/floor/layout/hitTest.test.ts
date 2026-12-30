@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { ParkedTank } from "../../api/generated/ParkedTank";
 import type { StrayWorkItem } from "../../api/generated/StrayWorkItem";
 import { madeUpOreWorkItem } from "../../stray/fixtures/oreWorkItem";
 import { madeUpStrayWorkItem } from "../../stray/fixtures/strayWorkItem";
 import { HALF_TILE } from "./floorMeasures";
-import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
+import sampleFloorPlan from "./fixtures/sampleFloorPlan.json";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { FloorHitKind } from "./FloorHitKind";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
@@ -19,7 +19,7 @@ import type { Line } from "../../api/generated/Line";
 import type { LineFloor } from "../../api/generated/LineFloor";
 import type { ParkedFloor } from "../../api/generated/ParkedFloor";
 
-const floorLayout: FloorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
+const floorLayout: FloorLayout = layoutFloor(sampleFloorPlan as FloorPlan, sampleFloor as FloorSnapshot);
 
 const centreOf = (rect: Rect): Point => ({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 });
 /** How far inside the top left corner of a station the tap lands, clear of its work items. */
@@ -69,16 +69,16 @@ describe("hitTest", (): void => {
   });
 
   describe("the parked tanks of a line", (): void => {
-    const floorConfiguration: FloorConfiguration = structuredClone(sampleFloorConfiguration) as FloorConfiguration;
+    const floorPlan: FloorPlan = structuredClone(sampleFloorPlan) as FloorPlan;
     const floorSnapshot: FloorSnapshot = structuredClone(sampleFloor) as FloorSnapshot;
     const parkedStrayWorkItem: StrayWorkItem = madeUpStrayWorkItem(PARKED_WORK_ITEM_ID);
     const tanks: ParkedTank[] = [
       { name: "Stale", label: "dev::stale" },
       { name: "Waiting", label: "waiting::client" },
     ];
-    floorConfiguration.lines.find((line: Line): boolean => line.key === "development")!.parked_tanks = tanks;
+    floorPlan.lines.find((line: Line): boolean => line.key === "development")!.parked_tanks = tanks;
     floorSnapshot.line_floors.find((line: LineFloor): boolean => line.key === "development")!.parked_tank_floors = tanks.map((tank: ParkedTank): ParkedFloor => ({ ...tank, stray_work_items: [parkedStrayWorkItem] }));
-    const floorLayoutWithTanks: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+    const floorLayoutWithTanks: FloorLayout = layoutFloor(floorPlan, floorSnapshot);
 
     it.each([true, false])("are each found by the line and their own label, with work items drawn: %s", (withWorkItems: boolean): void => {
       expect(floorLayoutWithTanks.parkedTanks.map((tank: ParkedTankLayout): string => tank.label)).toEqual(["dev::stale", "waiting::client"]);
@@ -93,7 +93,7 @@ describe("hitTest", (): void => {
     const strayWorkItem: StrayWorkItem = madeUpStrayWorkItem(SPILLED_WORK_ITEM_ID);
     floorSnapshot.line_floors.find((line: LineFloor): boolean => line.key === "development")!.spilled_work_items = [strayWorkItem];
     floorSnapshot.ore_patches = [{ name: "support", work_item_count: 1, ore_work_items: [madeUpOreWorkItem(SPILLED_WORK_ITEM_ID)] }];
-    const floorLayoutWithStrays: FloorLayout = layoutFloor({ ...(sampleFloorConfiguration as FloorConfiguration), ore_factory_name: "Main" }, floorSnapshot);
+    const floorLayoutWithStrays: FloorLayout = layoutFloor({ ...(sampleFloorPlan as FloorPlan), ore_factory_name: "Main" }, floorSnapshot);
     const oreLayout: OreLayout = floorLayoutWithStrays.ores[0]!;
     const centre: Point = centreOf(oreLayout.rect);
 

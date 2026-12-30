@@ -106,7 +106,7 @@ export interface BeltLayout {
 export interface StationLayout {
   lineKey: string;
   lineName: string;
-  /** Position of the line in the configuration. */
+  /** Position of the line in the floor plan. */
   lineIndex: number;
   step: Step;
   stationFloor: StationFloor;

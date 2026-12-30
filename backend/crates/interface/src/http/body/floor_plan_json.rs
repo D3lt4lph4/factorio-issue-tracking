@@ -24,7 +24,7 @@ use crate::http::body::floor_plan_json::line_json::LineJson;
 
 /// The whole validated configuration: what is read from GitLab, how features are found, the factories and the lines in file order, which main label wins, the checks, and whether and where the ore is shown.
 #[derive(Debug, Serialize, TS)]
-#[ts(export, rename = "FloorConfiguration")]
+#[ts(export, rename = "FloorPlan")]
 pub struct FloorPlanJson {
     pub gitlab: GitlabScopeJson,
     pub feature_source: FeatureSourceJson,

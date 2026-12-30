@@ -112,7 +112,7 @@ function lineFlowOf(columnFlow: ColumnFlow): Flow {
   return columnFlow === FactoryFlow.Down ? Flow.South : Flow.North;
 }
 
-/** The groups side by side in the order of the configuration; consecutive lines without a group stand together too, without a frame. */
+/** The groups side by side in the order of the floor plan; consecutive lines without a group stand together too, without a frame. */
 function standGroups(columnLinesWithFloor: LineWithFloor[]): StandingGroup[] {
   const standingGroups: StandingGroup[] = [];
   let frameLeftX: number = FLOOR_MARGIN;

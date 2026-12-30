@@ -1,22 +1,22 @@
 // The floors whose layout and drawing are recorded, by the name of their recording.
-import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import { columnsWithExitsFloor } from "./columnsWithExitsFloor";
 import { everyPartFloor } from "./everyPartFloor";
 import { KeptMainFactory } from "./KeptMainFactory";
-import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
+import type { FloorPlanWithSnapshot } from "./madeUpFloor";
 import { RecordedFloorName } from "./RecordedFloorName";
-import sampleFloorConfiguration from "./sampleFloorConfiguration.json";
+import sampleFloorPlan from "./sampleFloorPlan.json";
 import sampleFloor from "./sampleFloor.json";
 import { rocketAndTrainColumnsFloor, rocketColumnAloneFloor, rocketColumnsLinkedFloor } from "./rocketColumnsFloors";
 import { stressSnapshot } from "./stressSnapshot";
 
-const floorConfiguration: FloorConfiguration = sampleFloorConfiguration as FloorConfiguration;
+const floorPlan: FloorPlan = sampleFloorPlan as FloorPlan;
 
-export const recordedFloors: Record<RecordedFloorName, FloorConfigurationWithSnapshot> = {
-  [RecordedFloorName.Sample]: { floorConfiguration, floorSnapshot: sampleFloor as FloorSnapshot },
-  [RecordedFloorName.Stress]: { floorConfiguration, floorSnapshot: stressSnapshot(floorConfiguration) },
+export const recordedFloors: Record<RecordedFloorName, FloorPlanWithSnapshot> = {
+  [RecordedFloorName.Sample]: { floorPlan, floorSnapshot: sampleFloor as FloorSnapshot },
+  [RecordedFloorName.Stress]: { floorPlan, floorSnapshot: stressSnapshot(floorPlan) },
   [RecordedFloorName.ThreeFactories]: everyPartFloor({ mainFactory: KeptMainFactory.WithOre, columnsDown: true, columnsUp: true }),
   [RecordedFloorName.MainAndColumnsDown]: everyPartFloor({ mainFactory: KeptMainFactory.WithoutOre, columnsDown: true, columnsUp: false }),
   [RecordedFloorName.MainAndColumnsUp]: everyPartFloor({ mainFactory: KeptMainFactory.WithOre, columnsDown: false, columnsUp: true }),

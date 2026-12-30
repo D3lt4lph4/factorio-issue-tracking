@@ -1,6 +1,6 @@
-// Turns the configuration and a floor snapshot into positions on the tile grid: measures the factories, places them, and joins all they hold.
+// Turns the floor plan and a floor snapshot into positions on the tile grid: measures the factories, places them, and joins all they hold.
 // Pure TypeScript: no drawing library, no Vue, no fetching.
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import type { OrePatch } from "../../api/generated/OrePatch";
 import { type ColumnFactoryContentLayout, type GroupLayout, layColumnFactory } from "./factory/columnFactoryLayout";
@@ -66,8 +66,8 @@ export interface FloorLayout {
 }
 
 /** The factories stand in their zones, linked into one chain by closed tracks. */
-export function layoutFloor(floorConfiguration: FloorConfiguration, floorSnapshot: FloorSnapshot): FloorLayout {
-  const formedFactories: FormedFactory[] = formFactories(floorConfiguration, lineTree(linesWithFloor(floorConfiguration, floorSnapshot)));
+export function layoutFloor(floorPlan: FloorPlan, floorSnapshot: FloorSnapshot): FloorLayout {
+  const formedFactories: FormedFactory[] = formFactories(floorPlan, lineTree(linesWithFloor(floorPlan, floorSnapshot)));
   const linkedFactoryKeyPairs: [string, string][] = linkedFactoryPairs(formedFactories).map(([factory, nextFactory]: [FormedFactory, FormedFactory]): [string, string] => [factory.factoryKey, nextFactory.factoryKey]);
   const measuredFactories: MeasuredFactory[] = measureFactories(formedFactories, { linkedFactoryKeyPairs, orePatches: floorSnapshot.ore_patches });
   const { zoneGrid, trackLayouts }: LaidTracks = layTracks(routeTracks(measuredFactories, linkedFactoryKeyPairs), measuredFactories);

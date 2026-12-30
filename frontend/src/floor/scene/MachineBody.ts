@@ -142,7 +142,7 @@ const BOLT_INSET_WIDTH: number = 9;
 const BOLT_OFFSET_FROM_BOTTOM: number = 4.5;
 const BOLT_RADIUS: number = 1.6;
 
-/** The silhouette of the machines of the line at `lineIndex` in the configuration. */
+/** The silhouette of the machines of the line at `lineIndex` in the floor plan. */
 export function silhouetteIndexOf(lineIndex: number): number {
   return ((lineIndex % SILHOUETTE_COUNT) + SILHOUETTE_COUNT) % SILHOUETTE_COUNT;
 }

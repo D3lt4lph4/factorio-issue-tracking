@@ -1,6 +1,6 @@
 // A floor snapshot crowded with made-up work items, for measuring the layout and the drawn scene under load (300 items by default),
 // with every configured storage holding as many again, which overflows it when its capacity is smaller.
-import type { FloorConfiguration } from "../../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../../api/generated/FloorPlan";
 import type { FloorWorkItem } from "../../../api/generated/FloorWorkItem";
 import type { FloorSnapshot } from "../../../api/generated/FloorSnapshot";
 import type { Line } from "../../../api/generated/Line";
@@ -35,8 +35,8 @@ interface StepOfLine {
 }
 
 /** Items are dealt to the stations in turn, more to the later lines; each station's state follows from how many it holds. */
-export function stressSnapshot(floorConfiguration: FloorConfiguration, workItemCount: number = 300): FloorSnapshot {
-  const steps: StepOfLine[] = floorConfiguration.lines.flatMap((line: Line): StepOfLine[] => line.steps.map((step: Step): StepOfLine => ({ line, step })));
+export function stressSnapshot(floorPlan: FloorPlan, workItemCount: number = 300): FloorSnapshot {
+  const steps: StepOfLine[] = floorPlan.lines.flatMap((line: Line): StepOfLine[] => line.steps.map((step: Step): StepOfLine => ({ line, step })));
   const held: FloorWorkItem[][] = steps.map((): FloorWorkItem[] => [] as FloorWorkItem[]);
   for (let index: number = 0; index < workItemCount; index += 1) {
     const stepIndex: number = (index * 7 + Math.floor(index / steps.length)) % steps.length;
@@ -61,7 +61,7 @@ export function stressSnapshot(floorConfiguration: FloorConfiguration, workItemC
   }
   let heldIndex: number = 0;
   return {
-    line_floors: floorConfiguration.lines.map((line: Line): LineFloor => ({
+    line_floors: floorPlan.lines.map((line: Line): LineFloor => ({
       key: line.key,
       station_floors: line.steps.map((step: Step): StationFloor => {
         const floorWorkItems: FloorWorkItem[] = held[heldIndex]!;

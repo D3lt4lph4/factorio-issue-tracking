@@ -3,7 +3,7 @@ import { type Bounds, type Container, type ContainerChild, Text } from "pixi.js"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Line } from "../../api/generated/Line";
 import { StepRequirement } from "../../api/servedList/StepRequirement";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { layoutFloor } from "../layout/floorLayout";
@@ -28,24 +28,24 @@ function drawnWithin(displayObject: Container): Container[] {
 }
 
 /** The recorded floor, its stations with a name reaching beyond their machine and with work items lacking what their step requires: texts above and below each machine. */
-function columnsWithExitsAndStationTexts(): FloorConfigurationWithSnapshot {
-  const { floorConfiguration }: FloorConfigurationWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
-  const { floorSnapshot }: FloorConfigurationWithSnapshot = withTroubledStations(recordedFloors[RecordedFloorName.ColumnsWithExits]);
-  const lines: Line[] = floorConfiguration.lines.map((line: Line): Line => ({
+function columnsWithExitsAndStationTexts(): FloorPlanWithSnapshot {
+  const { floorPlan }: FloorPlanWithSnapshot = recordedFloors[RecordedFloorName.ColumnsWithExits];
+  const { floorSnapshot }: FloorPlanWithSnapshot = withTroubledStations(recordedFloors[RecordedFloorName.ColumnsWithExits]);
+  const lines: Line[] = floorPlan.lines.map((line: Line): Line => ({
     ...line,
     steps: line.steps.map((step: Step): Step => ({ ...step, name: "Validation of the answer", requires: [StepRequirement.MergeRequest, StepRequirement.Reviewer] })),
   }));
-  return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot };
+  return { floorPlan: { ...floorPlan, lines }, floorSnapshot };
 }
 
 /** The names of the exits of the floor, and the chests, stations and platforms they must stay clear of, each with its own texts. */
 async function drawnColumnsWithExits(): Promise<{ exitNameTexts: Text[]; surroundings: Container[] }> {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = columnsWithExitsAndStationTexts();
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = columnsWithExitsAndStationTexts();
   const scene: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: { width: 1280, height: 800 }, reducedMotion: true });
-  scene.floorScene.show(layoutFloor(floorConfiguration, floorSnapshot), { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
+  scene.floorScene.show(layoutFloor(floorPlan, floorSnapshot), { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
   scene.tick(0);
   const drawnObjects: Container[] = drawnWithin(scene.stage);
-  const exitNames: Set<string> = new Set(floorConfiguration.lines.flatMap((line: Line): string[] => line.exits.map((exit: Exit): string => exit.name)));
+  const exitNames: Set<string> = new Set(floorPlan.lines.flatMap((line: Line): string[] => line.exits.map((exit: Exit): string => exit.name)));
   const exitNameTexts: Text[] = drawnObjects.filter((drawnObject: Container): drawnObject is Text => drawnObject instanceof Text && exitNames.has(drawnObject.text));
   const chestCrates: ContainerChild[] = drawnObjects.filter((drawnObject: Container): drawnObject is Chest => drawnObject instanceof Chest).map((chest: Chest): ContainerChild => chest.children[0]!);
   const solids: (TrainPlatform | Machine | StationBlock)[] = drawnObjects.filter((drawnObject: Container): drawnObject is TrainPlatform | Machine | StationBlock => drawnObject instanceof Machine || drawnObject instanceof StationBlock || drawnObject instanceof TrainPlatform);

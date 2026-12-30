@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { FloorConfiguration } from "../../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../../api/generated/FloorSnapshot";
 import { StationState } from "../../api/servedList/StationState";
 import type { FactoryLayout } from "./factory/factoryLayout";
-import type { FloorConfigurationWithSnapshot } from "./fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "./fixtures/madeUpFloor";
 import type { RecordedFloorName } from "./fixtures/RecordedFloorName";
-import sampleFloorConfiguration from "./fixtures/sampleFloorConfiguration.json";
+import sampleFloorPlan from "./fixtures/sampleFloorPlan.json";
 import { recordedFloors } from "./fixtures/recordedFloors";
 import sampleFloor from "./fixtures/sampleFloor.json";
 import { type FloorLayout, layoutFloor } from "./floorLayout";
@@ -13,10 +13,10 @@ import { type Rect, type Size, contains } from "./geometry";
 import { factoryFrame, initialFrame } from "./initialFrame";
 import type { StationLayout } from "./line/lineLayout";
 
-const floorLayout: FloorLayout = layoutFloor(sampleFloorConfiguration as FloorConfiguration, sampleFloor as FloorSnapshot);
+const floorLayout: FloorLayout = layoutFloor(sampleFloorPlan as FloorPlan, sampleFloor as FloorSnapshot);
 
-const { threeFactories }: Record<RecordedFloorName, FloorConfigurationWithSnapshot> = recordedFloors;
-const floorLayoutOfThreeFactories: FloorLayout = layoutFloor(threeFactories.floorConfiguration, threeFactories.floorSnapshot);
+const { threeFactories }: Record<RecordedFloorName, FloorPlanWithSnapshot> = recordedFloors;
+const floorLayoutOfThreeFactories: FloorLayout = layoutFloor(threeFactories.floorPlan, threeFactories.floorSnapshot);
 
 const WIDE_VIEW: Size = { width: 1440, height: 780 };
 const PHONE_VIEW: Size = { width: 390, height: 520 };

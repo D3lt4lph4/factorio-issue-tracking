@@ -8,7 +8,7 @@ import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind
 import { Shipping } from "../../../api/servedList/Shipping";
 import { StationState } from "../../../api/servedList/StationState";
 import { LinesDrawnAs } from "./LinesDrawnAs";
-import type { FloorConfigurationWithSnapshot } from "./madeUpFloor";
+import type { FloorPlanWithSnapshot } from "./madeUpFloor";
 import type { Step } from "../../../api/generated/Step";
 import type { Factory } from "../../../api/generated/Factory";
 import type { LineFloor } from "../../../api/generated/LineFloor";
@@ -24,10 +24,10 @@ export interface MadeUpFactory {
 }
 
 /** The factories in the order given, which need not be that of their zones. */
-export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorConfigurationWithSnapshot {
+export function factoriesInZones(madeUpFactories: MadeUpFactory[]): FloorPlanWithSnapshot {
   const lines: Line[] = madeUpFactories.flatMap(({ zoneName, linesDrawnAs, lineCount = 1 }: MadeUpFactory): Line[] => Array.from({ length: lineCount }, (_: undefined, lineIndex: number): Line => lineOfFactory(zoneName, linesDrawnAs, lineIndex)));
   return {
-    floorConfiguration: {
+    floorPlan: {
       gitlab: { groups: [], projects: [] },
       feature_source: { kind: FeatureSourceKind.Epic },
       factories: madeUpFactories.map(({ zoneName, linesDrawnAs }: MadeUpFactory): Factory => ({ name: zoneName, zone: zoneNamed(zoneName), flows: FACTORY_FLOWS[linesDrawnAs] })),

@@ -1,7 +1,7 @@
 // The whole floor in the view, under the "Go to" buttons that lie over its top.
 import type { ContainerChild } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FloorConfigurationWithSnapshot } from "../layout/fixtures/madeUpFloor";
+import type { FloorPlanWithSnapshot } from "../layout/fixtures/madeUpFloor";
 import { RecordedFloorName } from "../layout/fixtures/RecordedFloorName";
 import { recordedFloors } from "../layout/fixtures/recordedFloors";
 import { type FloorLayout, layoutFloor } from "../layout/floorLayout";
@@ -26,8 +26,8 @@ interface GroundOnScreen {
 
 /** Where the ground of a floor starts and ends on screen, from top to bottom, once the view shows the whole floor. */
 async function groundOnScreen(floorName: RecordedFloorName, coveredTopHeight: number): Promise<GroundOnScreen> {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = recordedFloors[floorName];
-  const floorLayout: FloorLayout = layoutFloor(floorConfiguration, floorSnapshot);
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = recordedFloors[floorName];
+  const floorLayout: FloorLayout = layoutFloor(floorPlan, floorSnapshot);
   const { floorScene, stage, tick }: SceneWithoutRenderer = await sceneWithoutRenderer({ viewSize: DESKTOP, reducedMotion: true, coveredTopHeight });
   floorScene.show(floorLayout, { travels: [], appearingWorkItemIds: [], vanishingWorkItemIds: [] });
   floorScene.glideViewToWholeFloor();

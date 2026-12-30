@@ -163,6 +163,30 @@ async fn what_needs_a_configuration_is_not_found_before_the_first_one() {
 }
 
 #[tokio::test]
+async fn saving_before_the_first_configuration_is_refused_as_a_conflict_and_stores_nothing() {
+    let test_database: TestDatabase = TestDatabase::create().await;
+    let app: Router = app_on(&test_database);
+    let (status, body): (StatusCode, Value) =
+        put_document(&app, document_of(&repository_configuration())).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(
+        body,
+        serde_json::json!({ "error_message": "There is no configuration yet." })
+    );
+    assert_eq!(saved_configuration_count(&test_database).await, 0);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_faulty_configuration_is_refused_for_its_faults_before_the_first_one_too() {
+    let test_database: TestDatabase = TestDatabase::create().await;
+    let app: Router = app_on(&test_database);
+    let (status, _): (StatusCode, Value) = put_document(&app, faulty_document()).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
 async fn no_sync_run_starts_before_the_first_configuration() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let app: Router = app_on(&test_database);

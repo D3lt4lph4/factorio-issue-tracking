@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The cards of the features, and a last one for the open work items belonging to no feature. Tapping a card selects or clears it.
 import { type ComputedRef, computed } from "vue";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FeatureProgress } from "../api/generated/FeatureProgress";
 import type { Line } from "../api/generated/Line";
 import { configuredLine } from "../floor/configuredLine";
@@ -14,14 +14,14 @@ import { isSelectedFeature, toggleFeature } from "./selectedFeature";
 import type { Step } from "../api/generated/Step";
 
 interface FeatureCardsProps {
-  floorConfiguration: FloorConfiguration;
+  floorPlan: FloorPlan;
   featureProgresses: FeatureProgress[];
   openWorkItemCountWithoutFeature: number;
 }
 const props: Readonly<FeatureCardsProps> = defineProps<FeatureCardsProps>();
 
 function stepName(lineKey: string, stepLabel: string): string {
-  const line: Line | undefined = configuredLine(props.floorConfiguration, lineKey);
+  const line: Line | undefined = configuredLine(props.floorPlan, lineKey);
   return line?.steps.find((step: Step): boolean => step.label === stepLabel)?.name ?? stepLabel;
 }
 

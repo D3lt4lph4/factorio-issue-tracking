@@ -18,7 +18,7 @@ import { filterName, openWorkItemCounts } from "../floor/filteredCounts";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { openSummary } from "../floor/openSummary";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFloorPlan, loadedFloorLayout, loadedFloorSnapshot, loadError, loadFloor, reloadFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -82,16 +82,16 @@ if (import.meta.env.DEV) {
 
 <template>
   <ConfigurationPage v-if="configurationIsOpened" @close="closeConfiguration" @saved="loadFloorOfSavedConfiguration" />
-  <div v-else-if="loadedFloorConfiguration && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
+  <div v-else-if="loadedFloorPlan && loadedFloorSnapshot && loadedFloorLayout" class="page" :class="{ 'with-panel': floorSelection }">
     <header class="controls">
       <FeatureCards
         class="features"
-        :floor-configuration="loadedFloorConfiguration"
+        :floor-plan="loadedFloorPlan"
         :feature-progresses="loadedFloorSnapshot.feature_progresses"
         :open-work-item-count-without-feature="openWorkItemCountWithoutFeature(loadedFloorSnapshot)"
       />
       <div class="tools">
-        <ClientFilter v-if="loadedFloorConfiguration.clients.length > 0" :clients="loadedFloorConfiguration.clients" />
+        <ClientFilter v-if="loadedFloorPlan.clients.length > 0" :clients="loadedFloorPlan.clients" />
         <TeamFilter :floor-snapshot="loadedFloorSnapshot" />
         <SyncControl @synced="reloadFloorSnapshot" />
         <button type="button" class="configuration-opener" @click="openConfiguration">Configuration</button>
@@ -100,12 +100,12 @@ if (import.meta.env.DEV) {
     <p v-if="loadError" class="reload-error" role="alert">The floor could not be reloaded: {{ loadError }}</p>
     <div class="legend-row">
       <FloorLegend class="legend" />
-      <p class="open-summary">{{ openSummary(openWorkItemCounts(loadedFloorSnapshot, workItemFilters), filterName(loadedFloorSnapshot, loadedFloorConfiguration.clients, workItemFilters)) }}</p>
+      <p class="open-summary">{{ openSummary(openWorkItemCounts(loadedFloorSnapshot, workItemFilters), filterName(loadedFloorSnapshot, loadedFloorPlan.clients, workItemFilters)) }}</p>
     </div>
     <main class="workspace">
       <FactoryFloor
         class="floor"
-        :floor-configuration="loadedFloorConfiguration"
+        :floor-plan="loadedFloorPlan"
         :floor-snapshot="loadedFloorSnapshot"
         :floor-layout="loadedFloorLayout"
         :floor-selection="floorSelection"
@@ -116,7 +116,7 @@ if (import.meta.env.DEV) {
       <StationPanel
         v-if="selectedStation"
         class="panel"
-        :floor-configuration="loadedFloorConfiguration"
+        :floor-plan="loadedFloorPlan"
         :floor-snapshot="loadedFloorSnapshot"
         :station-selection="selectedStation"
         :work-item-filters="workItemFilters"
@@ -125,7 +125,7 @@ if (import.meta.env.DEV) {
       <StoragePanel
         v-else-if="selectedStorage"
         class="panel"
-        :floor-configuration="loadedFloorConfiguration"
+        :floor-plan="loadedFloorPlan"
         :floor-snapshot="loadedFloorSnapshot"
         :storage-selection="selectedStorage"
         :work-item-filters="workItemFilters"
@@ -134,7 +134,7 @@ if (import.meta.env.DEV) {
       <SiloPanel
         v-else-if="selectedSilo"
         class="panel"
-        :floor-configuration="loadedFloorConfiguration"
+        :floor-plan="loadedFloorPlan"
         :floor-snapshot="loadedFloorSnapshot"
         :silo-selection="selectedSilo"
         @close="selectedSilo = null"
@@ -142,7 +142,7 @@ if (import.meta.env.DEV) {
       <StrayPanel
         v-else-if="selectedStray"
         class="panel"
-        :floor-configuration="loadedFloorConfiguration"
+        :floor-plan="loadedFloorPlan"
         :work-item-filters="workItemFilters"
         :floor-snapshot="loadedFloorSnapshot"
         :stray-selection="selectedStray"

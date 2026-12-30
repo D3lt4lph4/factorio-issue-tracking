@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The client filter: every work item, those of any client, or those of one client of the configuration.
+// The client filter: every work item, those of any client, or those of one client of the floor plan.
 import { type WritableComputedRef, computed } from "vue";
 import type { Client } from "../api/generated/Client";
 import { ClientChoiceKind } from "../floor/ClientChoiceKind";

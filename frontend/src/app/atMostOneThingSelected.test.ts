@@ -1,9 +1,8 @@
 // The invariant "at most one thing selected" of the model (`model/model.toml`), checked after every short sequence of the actions that change the selection.
 // Each action goes through the page itself, rendered without a browser: what the floor, a panel or the configuration page tells it is told by that very component.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { type Component, type ComponentPublicInstance, type App as VueApp, createSSRApp } from "vue";
-import { renderToString } from "vue/server-renderer";
-import type { FloorConfiguration } from "../api/generated/FloorConfiguration";
+import type { Component, ComponentPublicInstance } from "vue";
+import type { FloorPlan } from "../api/generated/FloorPlan";
 import type { FloorSnapshot } from "../api/generated/FloorSnapshot";
 import ConfigurationPage from "../configuration/ConfigurationPage.vue";
 import { closeConfiguration, configurationIsOpened } from "../configuration/openedConfiguration";
@@ -11,7 +10,7 @@ import FactoryFloor from "../floor/FactoryFloor.vue";
 import { FloorHitKind } from "../floor/layout/FloorHitKind";
 import { layoutFloor } from "../floor/layout/floorLayout";
 import type { FloorHit } from "../floor/layout/hitTest";
-import { loadedFloorConfiguration, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
+import { loadedFloorPlan, loadedFloorLayout, loadedFloorSnapshot } from "../floor/loadedFloor";
 import { selectedSilo } from "../silo/selectedSilo";
 import SiloPanel from "../silo/SiloPanel.vue";
 import { selectedStation } from "../station/selectedStation";
@@ -20,8 +19,8 @@ import { selectedStorage } from "../storage/selectedStorage";
 import StoragePanel from "../storage/StoragePanel.vue";
 import { selectedStray } from "../stray/selectedStray";
 import StrayPanel from "../stray/StrayPanel.vue";
-import App from "./App.vue";
-import { floorConfigurationWithEveryKindOfPlace, floorWithEveryKindOfPlace } from "./fixtures/floorWithEveryKindOfPlace";
+import { floorPlanWithEveryKindOfPlace, floorWithEveryKindOfPlace } from "./fixtures/floorWithEveryKindOfPlace";
+import { renderedComponents } from "./fixtures/renderedComponents";
 
 const LONGEST_SEQUENCE_LENGTH: number = 3;
 const TIME_LIMIT_IN_MILLISECONDS: number = 120_000;
@@ -72,25 +71,10 @@ async function closePanel(): Promise<void> {
 async function saveConfiguration(): Promise<void> {
   configurationIsOpened.value = true;
   const [configurationPage]: ComponentPublicInstance[] = await renderedComponents([ConfigurationPage]);
-  const earlierFloorConfiguration: FloorConfiguration | null = loadedFloorConfiguration.value;
+  const earlierFloorPlan: FloorPlan | null = loadedFloorPlan.value;
   configurationPage!.$emit("saved");
-  await vi.waitUntil((): boolean => loadedFloorConfiguration.value !== earlierFloorConfiguration, { interval: 1 });
+  await vi.waitUntil((): boolean => loadedFloorPlan.value !== earlierFloorPlan, { interval: 1 });
   closeConfiguration();
-}
-
-/** Renders the page as it now is, and returns those of its components that are one of these, able to tell the page what the user does. */
-async function renderedComponents(components: readonly Component[]): Promise<ComponentPublicInstance[]> {
-  const foundComponents: ComponentPublicInstance[] = [];
-  const page: VueApp = createSSRApp(App);
-  page.mixin({
-    created(this: ComponentPublicInstance): void {
-      if (components.includes(this.$.type as Component)) {
-        foundComponents.push(this);
-      }
-    },
-  });
-  await renderToString(page);
-  return foundComponents;
 }
 
 /** The station, storage, silo and stray work items now selected. */
@@ -115,14 +99,14 @@ function everySequence(length: number): SelectionAction[][] {
 }
 
 beforeEach((): void => {
-  const floorConfiguration: FloorConfiguration = floorConfigurationWithEveryKindOfPlace();
+  const floorPlan: FloorPlan = floorPlanWithEveryKindOfPlace();
   const floorSnapshot: FloorSnapshot = floorWithEveryKindOfPlace();
   // In development the page installs a function on the window for the screenshot script.
   vi.stubGlobal("window", {});
-  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? floorConfiguration : floorSnapshot));
-  loadedFloorConfiguration.value = floorConfiguration;
+  vi.stubGlobal("fetch", async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? floorPlan : floorSnapshot));
+  loadedFloorPlan.value = floorPlan;
   loadedFloorSnapshot.value = floorSnapshot;
-  loadedFloorLayout.value = layoutFloor(floorConfiguration, floorSnapshot);
+  loadedFloorLayout.value = layoutFloor(floorPlan, floorSnapshot);
 });
 
 afterEach((): void => {

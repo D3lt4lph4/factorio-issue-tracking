@@ -6,7 +6,7 @@ import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import { LineDestinationKind } from "../../../api/servedList/LineDestinationKind";
 import { Shipping } from "../../../api/servedList/Shipping";
 import type { ColumnFlow } from "../ColumnFlow";
-import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine } from "./madeUpFloor";
+import { COLUMN_FACTORIES, type FloorPlanWithSnapshot, madeUpFloor, type MadeUpLine } from "./madeUpFloor";
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
 function closeColumnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
@@ -26,13 +26,13 @@ function storageNameOf(lineKey: string): string {
   return `Planned for the next quarter, ${lineKey}`;
 }
 
-export function closeColumnsFloor(): FloorConfigurationWithSnapshot {
-  const { floorConfiguration, floorSnapshot }: FloorConfigurationWithSnapshot = madeUpFloor({
+export function closeColumnsFloor(): FloorPlanWithSnapshot {
+  const { floorPlan, floorSnapshot }: FloorPlanWithSnapshot = madeUpFloor({
     factories: [COLUMN_FACTORIES[FactoryFlow.Up], COLUMN_FACTORIES[FactoryFlow.Down]],
     madeUpLines: [...closeColumnsFlowing(FactoryFlow.Down), ...closeColumnsFlowing(FactoryFlow.Up)],
     orePatches: [],
   });
-  const lines: Line[] = floorConfiguration.lines.map((line: Line): Line => ({
+  const lines: Line[] = floorPlan.lines.map((line: Line): Line => ({
     ...line,
     name: `${line.key}, the requests of the operations department`,
     storage: line.storage && { ...line.storage, name: storageNameOf(line.key) },
@@ -42,5 +42,5 @@ export function closeColumnsFloor(): FloorConfigurationWithSnapshot {
     ...lineFloor,
     storage_floor: lineFloor.storage_floor && { ...lineFloor.storage_floor, name: storageNameOf(lineFloor.key) },
   }));
-  return { floorConfiguration: { ...floorConfiguration, lines }, floorSnapshot: { ...floorSnapshot, line_floors } };
+  return { floorPlan: { ...floorPlan, lines }, floorSnapshot: { ...floorSnapshot, line_floors } };
 }

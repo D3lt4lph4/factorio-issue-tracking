@@ -2,7 +2,7 @@
 // beside a column without exits that parks work items on its left, in a group (the last of its columns included) and outside any.
 import { FactoryFlow } from "../../../api/servedList/FactoryFlow";
 import type { ColumnFlow } from "../ColumnFlow";
-import { COLUMN_FACTORIES, type FloorConfigurationWithSnapshot, madeUpFloor, type MadeUpLine } from "./madeUpFloor";
+import { COLUMN_FACTORIES, type FloorPlanWithSnapshot, madeUpFloor, type MadeUpLine } from "./madeUpFloor";
 
 /** The same columns in both factories, so that only the way they flow tells the two apart. */
 function columnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
@@ -34,7 +34,7 @@ function columnsFlowing(columnFlow: ColumnFlow): MadeUpLine[] {
   ];
 }
 
-export function columnsWithExitsFloor(): FloorConfigurationWithSnapshot {
+export function columnsWithExitsFloor(): FloorPlanWithSnapshot {
   return madeUpFloor({
     factories: [COLUMN_FACTORIES[FactoryFlow.Up], COLUMN_FACTORIES[FactoryFlow.Down]],
     madeUpLines: [...columnsFlowing(FactoryFlow.Down), ...columnsFlowing(FactoryFlow.Up)],

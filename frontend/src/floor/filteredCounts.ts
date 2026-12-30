@@ -54,7 +54,7 @@ export function openWorkItemCounts(floorSnapshot: FloorSnapshot, workItemFilters
 
 /**
  * What the filters are called in the sentence beside the legend: the feature's title or "No epic", the client's name or "Any client",
- * the team member, or several of them; null without a filter. `clients` are the clients of the configuration.
+ * the team member, or several of them; null without a filter. `clients` are the clients of the floor plan.
  */
 export function filterName(floorSnapshot: FloorSnapshot, clients: Client[], workItemFilters: WorkItemFilters): string | null {
   const filterNames: string[] = [featureFilterName(floorSnapshot, workItemFilters.featureChoice), clientFilterName(clients, workItemFilters.clientChoice), workItemFilters.teamMember].filter(

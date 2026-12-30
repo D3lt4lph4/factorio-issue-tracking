@@ -4,7 +4,7 @@
 use sqlx::PgConnection;
 use sqlx::pool::PoolConnectionMetadata;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use factory_postgres::PgPool;
 use sqlx::postgres::{PgPoolOptions, PgQueryResult};
@@ -44,6 +44,19 @@ async fn connection_to_server(server_url: &str) -> PgConnection {
     )
 }
 
+/// A name no other test has, in this run or an earlier one, whose schema may still be there: process ids come back.
+fn new_schema_name() -> String {
+    let nanoseconds_since_unix_epoch: u128 = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    format!(
+        "test_{nanoseconds_since_unix_epoch}_{}_{}",
+        std::process::id(),
+        NEXT_SCHEMA.fetch_add(1, Ordering::SeqCst)
+    )
+}
+
 /// A pool on a fresh schema.
 pub struct TestDatabase {
     pub pool: PgPool,
@@ -64,11 +77,7 @@ impl TestDatabase {
     /// As the back end finds it at its first start.
     pub async fn create_without_tables() -> Self {
         let server_url: String = test_database_server_url();
-        let schema: String = format!(
-            "test_{}_{}",
-            std::process::id(),
-            NEXT_SCHEMA.fetch_add(1, Ordering::SeqCst)
-        );
+        let schema: String = new_schema_name();
         let mut admin_connection: PgConnection = connection_to_server(&server_url).await;
         admin_connection
             .execute(format!("CREATE SCHEMA {schema}").as_str())
