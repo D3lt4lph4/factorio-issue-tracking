@@ -17,7 +17,9 @@ services:
       retries: 20
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       database:
         condition: service_healthy
@@ -33,7 +35,9 @@ services:
       - ./factory.yaml:/app/factory.yaml:ro
 
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     depends_on:
       - backend
     environment:

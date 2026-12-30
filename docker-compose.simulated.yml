@@ -1,0 +1,74 @@
+# The app on a simulated GitLab: `docker compose -f docker-compose.simulated.yml up --build`, or `./start.ps1 -Simulated`.
+# A project of its own, which touches nothing of docker-compose.yml. Its database is thrown away with its container,
+# and nothing of .env reaches it: every value is written here. The token is a placeholder the simulator accepts.
+name: issue-factory-simulated
+
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: factory
+      POSTGRES_PASSWORD: factory
+      POSTGRES_DB: factory
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U factory -d factory"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # The image of the back end holds the simulator too; `backend` builds it.
+  simulator:
+    image: issue-factory-simulated-backend
+    pull_policy: never
+    command: ["factory-simulator"]
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      SIMULATOR_LISTENING_ADDRESS: 0.0.0.0
+      DATABASE_URL: postgres://factory:factory@database:5432/factory
+      FACTORY_CONFIG: /app/factory.yaml
+    ports:
+      - "127.0.0.1:8711:8710"
+    volumes:
+      - ./factory.yaml:/app/factory.yaml:ro
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8710/simulator"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: issue-factory-simulated-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      database:
+        condition: service_healthy
+      simulator:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://factory:factory@database:5432/factory
+      FACTORY_CONFIG: /app/factory.yaml
+      GITLAB_URL: http://simulator:8710
+      GITLAB_TOKEN: simulator
+    ports:
+      - "8701:8700"
+    volumes:
+      - ./factory.yaml:/app/factory.yaml:ro
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8700
+    ports:
+      - "5184:5174"
+    volumes:
+      - ./frontend/src:/app/src

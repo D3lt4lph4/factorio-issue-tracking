@@ -1,0 +1,10 @@
+# The build context of both images: only what their Dockerfiles copy.
+*
+!docker/ca
+!backend
+!frontend
+backend/target
+frontend/node_modules
+frontend/dist
+frontend/screenshots/out
+**/.env*

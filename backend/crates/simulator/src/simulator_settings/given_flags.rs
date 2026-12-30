@@ -1,3 +1,4 @@
+use std::net::{AddrParseError, IpAddr};
 use std::slice::Iter;
 use std::str::FromStr;
 
@@ -56,6 +57,22 @@ impl<Environment: Fn(&str) -> Option<String>> GivenFlags<Environment> {
             })
     }
 
+    pub fn ip_address_of(
+        &self,
+        simulator_flag: SimulatorFlag,
+        default_ip_address: IpAddr,
+    ) -> Result<IpAddr, String> {
+        match self.text_of(simulator_flag) {
+            None => Ok(default_ip_address),
+            Some(given_text) => given_text.parse().map_err(|_: AddrParseError| {
+                format!(
+                    "`{}` must be an IP address, not `{given_text}`",
+                    simulator_flag.flag_name()
+                )
+            }),
+        }
+    }
+
     pub fn number_of<Number: FromStr>(
         &self,
         simulator_flag: SimulatorFlag,
@@ -78,7 +95,7 @@ fn simulator_flag_named(flag_name: &str) -> Result<SimulatorFlag, String> {
         .into_iter()
         .find(|simulator_flag: &SimulatorFlag| simulator_flag.flag_name() == flag_name)
         .ok_or_else(|| {
-            let known_flag_names: [&str; 10] =
+            let known_flag_names: [&str; 11] =
                 SimulatorFlag::ALL.map(|simulator_flag: SimulatorFlag| simulator_flag.flag_name());
             format!(
                 "unknown argument `{flag_name}`; flags are {}",

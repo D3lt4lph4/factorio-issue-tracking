@@ -3,12 +3,15 @@
 mod given_flags;
 mod simulator_flag;
 
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
 
 use crate::rules::starting_world::starting_size::StartingSize;
 use crate::simulator_settings::given_flags::GivenFlags;
 use crate::simulator_settings::simulator_flag::SimulatorFlag;
 
+/// This machine only: a container, which others must reach, sets another.
+const DEFAULT_LISTENING_ADDRESS: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const DEFAULT_PORT: u16 = 8710;
 const DEFAULT_SEED: u64 = 1;
 const DEFAULT_ADVANCE_EVERY_SECONDS: u64 = 30;
@@ -18,6 +21,8 @@ const DEFAULT_FLOOR_CONFIGURATION_PATH: &str = "../factory.yaml";
 /// What the binary is started with: each setting comes from its flag, else from its environment variable, else from its default.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SimulatorSettings {
+    /// The address of this machine on which calls are accepted.
+    pub listening_address: IpAddr,
     pub port: u16,
     pub seed: u64,
     /// 0 turns the timer off; the world then advances only on `POST /simulator/advance`.
@@ -39,6 +44,8 @@ pub fn read_settings(
         .text_of(SimulatorFlag::Config)
         .map_or_else(|| DEFAULT_FLOOR_CONFIGURATION_PATH.into(), PathBuf::from);
     Ok(SimulatorSettings {
+        listening_address: given_flags
+            .ip_address_of(SimulatorFlag::ListeningAddress, DEFAULT_LISTENING_ADDRESS)?,
         port: given_flags.number_of(SimulatorFlag::Port, DEFAULT_PORT)?,
         seed: given_flags.number_of(SimulatorFlag::Seed, DEFAULT_SEED)?,
         advance_every_seconds: given_flags.number_of(
@@ -92,9 +99,10 @@ mod tests {
             .collect()
     }
 
-    /// Every setting given a number of its own, 11 to 18 in the order of the flags, a database and a path.
+    /// Every setting given a number of its own, 11 to 18 in the order of the flags, an address, a database and a path.
     fn settings_all_given() -> SimulatorSettings {
         SimulatorSettings {
+            listening_address: IpAddr::V4(Ipv4Addr::UNSPECIFIED),
             port: 11,
             seed: 12,
             advance_every_seconds: 13,
@@ -113,6 +121,7 @@ mod tests {
     #[test]
     fn defaults_apply_without_flags_or_environment() {
         let default_simulator_settings: SimulatorSettings = SimulatorSettings {
+            listening_address: IpAddr::V4(Ipv4Addr::LOCALHOST),
             port: 8710,
             seed: 1,
             advance_every_seconds: 30,
@@ -132,6 +141,7 @@ mod tests {
     #[test]
     fn every_flag_sets_its_setting() {
         let settings: Result<SimulatorSettings, String> = settings_from_flags(&[
+            "--listening-address=0.0.0.0",
             "--port=11",
             "--seed=12",
             "--advance-every-seconds=13",
@@ -151,6 +161,7 @@ mod tests {
         let settings: Result<SimulatorSettings, String> =
             read_settings(&[], |variable_name: &str| {
                 let given_text: &str = match variable_name {
+                    "SIMULATOR_LISTENING_ADDRESS" => "0.0.0.0",
                     "SIMULATOR_PORT" => "11",
                     "SIMULATOR_SEED" => "12",
                     "SIMULATOR_ADVANCE_EVERY_SECONDS" => "13",
@@ -211,6 +222,16 @@ mod tests {
     fn a_flag_without_a_value_is_refused() {
         let error_message: String = settings_from_flags(&["--port"]).unwrap_err();
         assert_eq!(error_message, "`--port` needs a value");
+    }
+
+    #[test]
+    fn a_name_in_place_of_an_address_is_refused() {
+        let error_message: String =
+            settings_from_flags(&["--listening-address", "localhost"]).unwrap_err();
+        assert_eq!(
+            error_message,
+            "`--listening-address` must be an IP address, not `localhost`"
+        );
     }
 
     #[test]

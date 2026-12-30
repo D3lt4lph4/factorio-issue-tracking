@@ -2,3 +2,5 @@
 backend/target
 frontend/node_modules
 frontend/dist
+# Extra root certificates of this computer (see docker/ca/README.md)
+/docker/ca/*.crt

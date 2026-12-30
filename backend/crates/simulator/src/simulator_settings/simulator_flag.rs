@@ -1,6 +1,7 @@
 /// A setting that can be given on the command line or, failing that, in the environment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SimulatorFlag {
+    ListeningAddress,
     Port,
     Seed,
     AdvanceEverySeconds,
@@ -14,7 +15,8 @@ pub enum SimulatorFlag {
 }
 
 impl SimulatorFlag {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
+        Self::ListeningAddress,
         Self::Port,
         Self::Seed,
         Self::AdvanceEverySeconds,
@@ -30,6 +32,7 @@ impl SimulatorFlag {
     /// How it is written on the command line.
     pub fn flag_name(self) -> &'static str {
         match self {
+            Self::ListeningAddress => "--listening-address",
             Self::Port => "--port",
             Self::Seed => "--seed",
             Self::AdvanceEverySeconds => "--advance-every-seconds",
@@ -45,6 +48,7 @@ impl SimulatorFlag {
 
     pub fn environment_variable(self) -> &'static str {
         match self {
+            Self::ListeningAddress => "SIMULATOR_LISTENING_ADDRESS",
             Self::Port => "SIMULATOR_PORT",
             Self::Seed => "SIMULATOR_SEED",
             Self::AdvanceEverySeconds => "SIMULATOR_ADVANCE_EVERY_SECONDS",

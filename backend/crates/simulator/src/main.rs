@@ -3,6 +3,7 @@
 use factory_simulator::gitlab_layout::GitlabLayout;
 use factory_simulator::http_api::simulator_requests::world_summary::WorldSummary;
 use factory_simulator::world::World;
+use std::net::SocketAddr;
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -41,7 +42,11 @@ async fn run() -> Result<(), String> {
             Duration::from_secs(simulator_settings.advance_every_seconds);
         start_advance_timer(simulator_state.clone(), advance_interval);
     }
-    serve(simulator_state, simulator_settings.port).await
+    let socket_address: SocketAddr = SocketAddr::new(
+        simulator_settings.listening_address,
+        simulator_settings.port,
+    );
+    serve(simulator_state, socket_address).await
 }
 
 /// Reads the configuration and builds the starting world from it. The database is that of the back end, which alone writes
@@ -89,12 +94,12 @@ fn start_advance_timer(simulator_state: SimulatorState, advance_interval: Durati
     });
 }
 
-async fn serve(simulator_state: SimulatorState, port: u16) -> Result<(), String> {
-    let tcp_listener: TcpListener = TcpListener::bind(("127.0.0.1", port))
+async fn serve(simulator_state: SimulatorState, socket_address: SocketAddr) -> Result<(), String> {
+    let tcp_listener: TcpListener = TcpListener::bind(socket_address)
         .await
-        .map_err(|error: std::io::Error| format!("listening on port {port}: {error}"))?;
-    println!("factory-simulator: listening on http://127.0.0.1:{port}");
+        .map_err(|error: std::io::Error| format!("listening on {socket_address}: {error}"))?;
+    println!("factory-simulator: listening on http://{socket_address}");
     axum::serve(tcp_listener, simulator_router(simulator_state))
         .await
-        .map_err(|error: std::io::Error| format!("serving on port {port}: {error}"))
+        .map_err(|error: std::io::Error| format!("serving on {socket_address}: {error}"))
 }
