@@ -4,6 +4,7 @@ The model is `BackEnd.tla`, one description of the whole back end. It only puts 
 
 ```
 BackEnd.tla
+actors/       who does the actions
 state/        what is kept, and the shapes it is made of
 computed/     what is worked out from the state
 actions/      the ways the state changes
@@ -27,6 +28,8 @@ The files use one another in this direction only, `computed/` also within itself
 ```
 runs  ->  actions_in_steps  ->  BackEnd  ->  actions, invariants  ->  computed  ->  state
 ```
+
+`actors/Actors.tla` stands apart: only `BackEnd` uses it, and it uses nothing.
 
 A variable is one aggregate, or a collection of aggregates of one kind. An aggregate is what is loaded and saved as one, and each action replaces whole aggregates:
 
@@ -57,7 +60,7 @@ Run from this folder, in Git Bash. TLC leaves its files in the scratch folder, n
 ```sh
 SCRATCH=F:/Projects/code-maintainability/scratch/tlc
 mkdir -p $SCRATCH/tmp
-LIBRARY=".;state;computed;actions;invariants;actions_in_steps;runs"
+LIBRARY=".;actors;state;computed;actions;invariants;actions_in_steps;runs"
 TLA="timeout 600 java -Djava.io.tmpdir=$SCRATCH/tmp -XX:+UseParallelGC -DTLA-Library=$LIBRARY -cp F:/Tools/tla/tla2tools.jar"
 ```
 
