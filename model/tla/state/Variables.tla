@@ -10,7 +10,7 @@ VARIABLES
     \* @code backend/crates/domain/src/computed/floor_plan.rs::FloorPlan
     \* @code backend/crates/application/src/configuration_in_force.rs::ConfigurationInForce
     \* @code backend/crates/application/src/ports/repositories/floor_configuration_repository.rs::SavedFloorConfiguration
-    \* @served
+    \* @served owner
     floorConfiguration,
     \* The work items copied from GitLab, each with its label changes, its merge requests and its feature memberships.
     \* @code backend/crates/infrastructure/postgres/src/repositories/copy_of_gitlab/synced_work_item.rs::save
@@ -25,7 +25,7 @@ VARIABLES
     \* Every copying from GitLab ever started, with whether it is running, succeeded or failed.
     \* @code backend/crates/domain/src/aggregates/sync_run.rs::SyncRun
     \* @code backend/crates/application/src/use_cases/queries/sync_run.rs::sync_run
-    \* @served
+    \* @served owner
     syncRuns
 
 vars == <<floorConfiguration, syncedWorkItems, features, lastReadingsOfGitlab, syncRuns>>

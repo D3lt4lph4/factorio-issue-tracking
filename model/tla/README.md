@@ -4,7 +4,7 @@ The model is `BackEnd.tla`, one description of the whole back end. It only puts 
 
 ```
 BackEnd.tla
-actors/       who does the actions
+actors/       who does the actions and reads what is served
 state/        what is kept, and the shapes it is made of
 computed/     what is worked out from the state
 actions/      the ways the state changes

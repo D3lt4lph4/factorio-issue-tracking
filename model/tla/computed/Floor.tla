@@ -46,7 +46,7 @@ FloorSnapshot(now) ==
 
 \* The floor the page is given at this moment, or none before the first configuration.
 \* @code backend/crates/application/src/use_cases/queries/floor.rs::floor
-\* @served
+\* @served owner
 Floor(now) ==
     IF FloorConfigurationIsSound THEN FloorSnapshot(now) ELSE None
 ================================================================================
