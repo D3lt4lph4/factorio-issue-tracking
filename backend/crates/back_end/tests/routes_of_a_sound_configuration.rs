@@ -24,6 +24,8 @@ use serde_json::Value;
 use sqlx::PgPool;
 use tower::ServiceExt;
 
+const FLOOR_PLAN_ADDRESS: &str = "/api/floor-configuration?only=floor-plan";
+
 /// Always holds the same configuration, of one line.
 struct OneLineConfiguration;
 
@@ -103,16 +105,16 @@ async fn a_sync_without_gitlab_settings_is_refused_with_the_reason() {
 }
 
 #[tokio::test]
-async fn the_floor_plan_route_serves_each_line_with_its_steps() {
-    let (status, body): (StatusCode, Value) = answer_to(get("/api/floor-plan")).await;
+async fn the_floor_plan_serves_each_line_with_its_steps() {
+    let (status, body): (StatusCode, Value) = answer_to(get(FLOOR_PLAN_ADDRESS)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["lines"][0]["key"], "development");
     assert_eq!(body["lines"][0]["steps"][0]["label"], "dev::doing");
 }
 
 #[tokio::test]
-async fn the_floor_plan_route_serves_each_factory_with_its_zone_and_direction() {
-    let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-plan")).await;
+async fn the_floor_plan_serves_each_factory_with_its_zone_and_direction() {
+    let (_, body): (StatusCode, Value) = answer_to(get(FLOOR_PLAN_ADDRESS)).await;
     assert_eq!(
         body["factories"],
         serde_json::json!([{ "name": "Main", "zone": { "column_number": 1, "row_number": 1 }, "flows": "right" }])
@@ -120,8 +122,8 @@ async fn the_floor_plan_route_serves_each_factory_with_its_zone_and_direction() 
 }
 
 #[tokio::test]
-async fn the_floor_plan_route_serves_the_factory_of_a_line() {
-    let (_, body): (StatusCode, Value) = answer_to(get("/api/floor-plan")).await;
+async fn the_floor_plan_serves_the_factory_of_a_line() {
+    let (_, body): (StatusCode, Value) = answer_to(get(FLOOR_PLAN_ADDRESS)).await;
     assert_eq!(body["lines"][0]["factory_name"], "Main");
 }
 
@@ -134,7 +136,11 @@ async fn the_floor_configuration_route_serves_the_configuration_as_written() {
 
 /// The media type of what the configuration is answered in to a request that accepts this.
 async fn media_type_answered_to(accepted: &str) -> String {
-    let request: Request<Body> = Request::get("/api/floor-configuration")
+    media_type_answered_at("/api/floor-configuration", accepted).await
+}
+
+async fn media_type_answered_at(address: &str, accepted: &str) -> String {
+    let request: Request<Body> = Request::get(address)
         .header(ACCEPT, accepted)
         .body(Body::empty())
         .unwrap();
@@ -165,4 +171,37 @@ async fn a_sync_run_whose_id_is_no_number_is_not_found() {
     let (status, body): (StatusCode, Value) = answer_to(get("/api/sync-runs/latest")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error_message"], "There is no such sync run.");
+}
+
+#[tokio::test]
+async fn the_floor_plan_is_served_as_json_even_to_a_request_that_accepts_yaml() {
+    assert_eq!(
+        media_type_answered_at(FLOOR_PLAN_ADDRESS, "application/yaml").await,
+        "application/json"
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_selection_is_a_bad_request() {
+    for address in [
+        "/api/floor-configuration?only=latest-sync-run",
+        "/api/floor-configuration?only=",
+        "/api/sync-runs?only=floor-plan",
+        "/api/sync-runs?only=latest-sync-run&only=last-succeeded-sync-run",
+    ] {
+        let (status, body): (StatusCode, Value) = answer_to(get(address)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{address}");
+        assert_eq!(
+            body["error_message"],
+            "This address does not know what is asked for with `only`."
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_addresses_that_the_contract_no_longer_has_are_not_found() {
+    for address in ["/api/floor-plan", "/api/sync-status"] {
+        let response: Response<Body> = test_router().oneshot(get(address)).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{address}");
+    }
 }

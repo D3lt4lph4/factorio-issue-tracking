@@ -1,4 +1,4 @@
-//! Runs the store queries, the sample seeding, the sync with the Postgres implementation, `GET /api/floor` and `GET /api/sync-status` against a real Postgres.
+//! Runs the store queries, the sample seeding, the sync with the Postgres implementation, `GET /api/floor` and `GET /api/sync-runs` against a real Postgres.
 //! Each test fails unless `TEST_DATABASE_URL` names a Postgres server (see `test_database`).
 //! Every test works in its own schema, dropped at the end.
 
@@ -77,6 +77,8 @@ use tower::ServiceExt;
 use crate::stored_floor::stored_floor;
 use crate::test_database::TestDatabase;
 
+const LATEST_SYNC_RUN_ADDRESS: &str = "/api/sync-runs?only=latest-sync-run";
+const LAST_SUCCEEDED_SYNC_RUN_ADDRESS: &str = "/api/sync-runs?only=last-succeeded-sync-run";
 const WORK_ITEM_ID: i64 = 7;
 /// What a run that fails says went wrong.
 const FAILURE_MESSAGE: &str = "boom";
@@ -571,40 +573,76 @@ async fn a_sync_run_left_running_by_a_stopped_process_becomes_failed() {
 }
 
 #[tokio::test]
-async fn the_sync_status_of_a_database_never_synced_is_empty() {
+async fn a_database_never_synced_has_no_sync_run_to_serve() {
     let test_database: TestDatabase = TestDatabase::create().await;
-    let sync_status: Value = get_json(&test_database, "/api/sync-status").await;
-    assert_eq!(sync_status["latest_sync_run"], Value::Null);
-    assert_eq!(sync_status["last_succeeded_sync_run"], Value::Null);
+    assert_eq!(
+        get_json(&test_database, "/api/sync-runs").await,
+        serde_json::json!([])
+    );
+    assert_eq!(
+        get_json(&test_database, LATEST_SYNC_RUN_ADDRESS).await,
+        Value::Null
+    );
+    assert_eq!(
+        get_json(&test_database, LAST_SUCCEEDED_SYNC_RUN_ADDRESS).await,
+        Value::Null
+    );
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
-async fn the_sync_status_tells_the_latest_run_even_when_it_failed() {
+async fn the_sync_runs_are_served_the_first_one_first() {
+    let test_database: TestDatabase = TestDatabase::create().await;
+    let sync_runs_in_order: [SyncRun; 2] =
+        succeeded_then_failed_sync_runs(&test_database.pool).await;
+    let served_sync_runs: Value = get_json(&test_database, "/api/sync-runs").await;
+    let served_ids: Vec<i64> = served_sync_runs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|served_sync_run: &Value| served_sync_run["id"].as_i64().unwrap())
+        .collect();
+    assert_eq!(
+        served_ids,
+        sync_runs_in_order.map(|sync_run: SyncRun| sync_run.id)
+    );
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn the_latest_sync_run_is_served_even_when_it_failed() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let [_, failed_sync_run]: [SyncRun; 2] =
         succeeded_then_failed_sync_runs(&test_database.pool).await;
-    let sync_status: Value = get_json(&test_database, "/api/sync-status").await;
-    assert_eq!(sync_status["latest_sync_run"]["id"], failed_sync_run.id);
-    assert_eq!(sync_status["latest_sync_run"]["state"], "failed");
-    assert_eq!(
-        sync_status["latest_sync_run"]["error_message"],
-        FAILURE_MESSAGE
-    );
+    let latest_sync_run: Value = get_json(&test_database, LATEST_SYNC_RUN_ADDRESS).await;
+    assert_eq!(latest_sync_run["id"], failed_sync_run.id);
+    assert_eq!(latest_sync_run["state"], "failed");
+    assert_eq!(latest_sync_run["error_message"], FAILURE_MESSAGE);
     test_database.drop_schema().await;
 }
 
 #[tokio::test]
-async fn the_sync_status_tells_the_last_run_that_succeeded() {
+async fn the_last_succeeded_sync_run_is_served_after_a_later_one_failed() {
     let test_database: TestDatabase = TestDatabase::create().await;
     let [succeeded_sync_run, _]: [SyncRun; 2] =
         succeeded_then_failed_sync_runs(&test_database.pool).await;
-    let sync_status: Value = get_json(&test_database, "/api/sync-status").await;
+    let last_succeeded_sync_run: Value =
+        get_json(&test_database, LAST_SUCCEEDED_SYNC_RUN_ADDRESS).await;
+    assert_eq!(last_succeeded_sync_run["id"], succeeded_sync_run.id);
+    assert_eq!(last_succeeded_sync_run["state"], "succeeded");
+    test_database.drop_schema().await;
+}
+
+#[tokio::test]
+async fn a_selected_sync_run_is_the_same_as_at_its_own_address() {
+    let test_database: TestDatabase = TestDatabase::create().await;
+    let [succeeded_sync_run, _]: [SyncRun; 2] =
+        succeeded_then_failed_sync_runs(&test_database.pool).await;
+    let address: String = format!("/api/sync-runs/{}", succeeded_sync_run.id);
     assert_eq!(
-        sync_status["last_succeeded_sync_run"]["id"],
-        succeeded_sync_run.id
+        get_json(&test_database, LAST_SUCCEEDED_SYNC_RUN_ADDRESS).await,
+        get_json(&test_database, &address).await
     );
-    assert_eq!(sync_status["last_succeeded_sync_run"]["state"], "succeeded");
     test_database.drop_schema().await;
 }
 

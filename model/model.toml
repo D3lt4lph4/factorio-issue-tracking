@@ -54,6 +54,7 @@ name = "sync runs"
 sentence = "Every copying from GitLab ever started, with whether it is running, succeeded or failed."
 code = [
   "backend/crates/domain/src/aggregates/sync_run.rs::SyncRun",
+  "backend/crates/application/src/use_cases/queries/sync_runs.rs::sync_runs",
   "backend/crates/application/src/use_cases/queries/sync_run.rs::sync_run",
 ]
 
@@ -396,10 +397,24 @@ code = ["backend/crates/domain/src/computed/copying_from_gitlab/what_to_read_fro
 
 [[state_function]]
 model = "back end"
-name = "sync status"
-sentence = "The latest sync run and the last one that succeeded."
+name = "latest sync run"
+sentence = "The sync run that started last, whatever its state."
 reads = ["sync runs"]
-code = ["backend/crates/application/src/use_cases/queries/sync_status.rs::sync_status"]
+code = ["backend/crates/application/src/use_cases/queries/latest_sync_run.rs::latest_sync_run"]
+
+[[state_function]]
+model = "back end"
+name = "last succeeded sync run"
+sentence = "The sync run that started last among those that succeeded."
+reads = ["sync runs"]
+code = ["backend/crates/application/src/use_cases/queries/last_succeeded_sync_run.rs::last_succeeded_sync_run"]
+
+[[state_function]]
+model = "back end"
+name = "running sync runs"
+sentence = "The sync runs that have not ended."
+reads = ["sync runs"]
+code = ["backend/crates/domain/src/aggregates/sync_run/sync_state.rs::SyncState"]
 
 # ---------------------------------------------------------------- back end: invariants of the configuration
 
@@ -598,7 +613,7 @@ stated_by = ["backend/crates/domain/tests/invariants/ore_has_a_reason.rs::a_work
 model = "back end"
 name = "at most one sync run running"
 sentence = "At most one sync run is running."
-built_from = ["sync status"]
+built_from = ["running sync runs"]
 kept_by = ["start a sync run", "end a sync run", "fail the interrupted sync runs"]
 stated_by = ["backend/crates/back_end/tests/postgres_integration.rs::only_one_sync_run_runs_at_a_time"]
 

@@ -86,7 +86,10 @@ async fn the_floor_answers_an_internal_error_when_the_database_is_unreachable() 
 
 #[tokio::test]
 async fn the_configuration_answers_an_internal_error_when_the_database_is_unreachable() {
-    for route_path in ["/api/floor-configuration", "/api/floor-plan"] {
+    for route_path in [
+        "/api/floor-configuration",
+        "/api/floor-configuration?only=floor-plan",
+    ] {
         let (status, body): (StatusCode, Value) = answer_without_database(get(route_path)).await;
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_tells_only(&body, "The configuration could not be loaded");
@@ -94,11 +97,22 @@ async fn the_configuration_answers_an_internal_error_when_the_database_is_unreac
 }
 
 #[tokio::test]
-async fn the_sync_status_answers_an_internal_error_when_the_database_is_unreachable() {
-    let (status, body): (StatusCode, Value) =
-        answer_without_database(get("/api/sync-status")).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_tells_only(&body, "The state of the sync could not be loaded");
+async fn the_sync_runs_answer_an_internal_error_when_the_database_is_unreachable() {
+    for (address, user_message) in [
+        ("/api/sync-runs", "The sync runs could not be loaded"),
+        (
+            "/api/sync-runs?only=latest-sync-run",
+            "The latest sync run could not be loaded",
+        ),
+        (
+            "/api/sync-runs?only=last-succeeded-sync-run",
+            "The last succeeded sync run could not be loaded",
+        ),
+    ] {
+        let (status, body): (StatusCode, Value) = answer_without_database(get(address)).await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_tells_only(&body, user_message);
+    }
 }
 
 #[tokio::test]

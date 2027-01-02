@@ -121,6 +121,17 @@ async fn run_that_ended_before(database: &PgPool, sync_run_id: i64) -> Result<Sy
     })
 }
 
+/// The first one started first.
+pub async fn all(database: &PgPool) -> Result<Vec<SyncRun>, StoreError> {
+    sqlx::query(&format!(
+        "SELECT {SYNC_RUN_COLUMNS} FROM sync_run ORDER BY id"
+    ))
+    .try_map(from_row)
+    .fetch_all(database)
+    .await
+    .map_err(StoreError::while_doing("loading the sync runs"))
+}
+
 /// `None` when no run has this id.
 pub async fn with_id(database: &PgPool, sync_run_id: i64) -> Result<Option<SyncRun>, StoreError> {
     sqlx::query(&format!(

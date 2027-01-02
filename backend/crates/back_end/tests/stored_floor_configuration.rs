@@ -42,7 +42,7 @@ use crate::test_database::TestDatabase;
 /// Nothing listens on port 1.
 const UNREACHABLE_GITLAB_URL: &str = "http://127.0.0.1:1";
 const FLOOR_CONFIGURATION_ROUTE: &str = "/api/floor-configuration";
-const FLOOR_PLAN_ROUTE: &str = "/api/floor-plan";
+const FLOOR_PLAN_ROUTE: &str = "/api/floor-configuration?only=floor-plan";
 /// The places in `factory.yaml`: the development line and its review step.
 const DEVELOPMENT_LINE_INDEX: usize = 3;
 const REVIEW_STEP_INDEX: usize = 1;
@@ -193,8 +193,8 @@ async fn no_sync_run_starts_before_the_first_configuration() {
     let request: Request<Body> = Request::post("/api/sync-runs").body(Body::empty()).unwrap();
     let (status, _): (StatusCode, String) = text_answer(&app, request).await;
     assert_eq!(status, StatusCode::CONFLICT);
-    let (_, sync_status): (StatusCode, Value) = get(&app, "/api/sync-status").await;
-    assert_eq!(sync_status["latest_sync_run"], Value::Null);
+    let (_, sync_runs): (StatusCode, Value) = get(&app, "/api/sync-runs").await;
+    assert_eq!(sync_runs, serde_json::json!([]));
     test_database.drop_schema().await;
 }
 

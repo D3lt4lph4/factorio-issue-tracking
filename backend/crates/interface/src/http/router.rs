@@ -1,10 +1,10 @@
 use axum::Router;
-use axum::routing::{get, post};
+use axum::routing::get;
 
 use crate::http::app_state::AppState;
 use crate::http::route::floor_configuration::{read_floor_configuration, save_floor_configuration};
-use crate::http::route::sync_runs::{read_sync_run, start_sync_run};
-use crate::http::route::{floor, floor_plan, health, sync_status};
+use crate::http::route::sync_runs::{read_sync_run, read_sync_runs, start_sync_run};
+use crate::http::route::{floor, health};
 
 /// The router with every route of the API.
 pub fn router(app_state: AppState) -> Router {
@@ -20,27 +20,37 @@ fn routes() -> Router<AppState> {
             get(read_floor_configuration::read_floor_configuration)
                 .put(save_floor_configuration::save_floor_configuration),
         )
-        .route("/api/floor-plan", get(floor_plan::floor_plan))
         .route("/api/floor", get(floor::floor))
-        .route("/api/sync-runs", post(start_sync_run::start_sync_run))
+        .route(
+            "/api/sync-runs",
+            get(read_sync_runs::read_sync_runs).post(start_sync_run::start_sync_run),
+        )
         .route("/api/sync-runs/{id}", get(read_sync_run::read_sync_run))
-        .route("/api/sync-status", get(sync_status::sync_status))
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
+    use axum::extract::Query;
+    use axum::http::Uri;
+    use serde::de::DeserializeOwned;
+
     use super::*;
+    use crate::http::route::floor_configuration::selection_of_floor_configuration::SelectionOfFloorConfiguration;
+    use crate::http::route::sync_runs::selection_of_sync_runs::SelectionOfSyncRuns;
+    use crate::http::selection_in_address::SelectionInAddress;
 
     /// What `http_contract.py` prints from the model, and the health route.
-    const CONTRACT: [&str; 8] = [
+    const CONTRACT: [&str; 10] = [
         "GET /api/floor",
         "GET /api/floor-configuration",
-        "GET /api/floor-plan",
+        "GET /api/floor-configuration?only=floor-plan",
         "GET /api/health",
+        "GET /api/sync-runs",
+        "GET /api/sync-runs?only=last-succeeded-sync-run",
+        "GET /api/sync-runs?only=latest-sync-run",
         "GET /api/sync-runs/{id}",
-        "GET /api/sync-status",
         "POST /api/sync-runs",
         "PUT /api/floor-configuration",
     ];
@@ -84,9 +94,42 @@ mod tests {
 
     #[test]
     fn the_routes_are_exactly_those_of_the_contract() {
+        // The router knows no query: an address with one is served by the route of the address alone.
+        let methods_and_addresses_of_contract: BTreeSet<String> = CONTRACT
+            .iter()
+            .map(|route: &&str| route.split('?').next().unwrap().to_string())
+            .collect();
         assert_eq!(
             methods_and_addresses(&routes()),
-            BTreeSet::from(CONTRACT.map(str::to_string))
+            methods_and_addresses_of_contract
         );
+    }
+
+    /// Whether the address knows what this query asks for with `only`, as its route reads it.
+    fn knows_selection<Selection: DeserializeOwned>(address: &str, query: &str) -> bool {
+        let uri: Uri = format!("{address}?{query}").parse().unwrap();
+        Query::<SelectionInAddress<Selection>>::try_from_uri(&uri).is_ok()
+    }
+
+    #[test]
+    fn each_address_knows_the_selections_that_the_contract_gives_it_alone() {
+        let queries_of_contract: BTreeSet<&str> = CONTRACT
+            .iter()
+            .filter_map(|route: &&str| route.split_once('?'))
+            .map(|(_, query): (&str, &str)| query)
+            .collect();
+        assert_eq!(queries_of_contract.len(), 3);
+        for query in queries_of_contract {
+            assert_eq!(
+                knows_selection::<SelectionOfFloorConfiguration>("/api/floor-configuration", query),
+                CONTRACT.contains(&format!("GET /api/floor-configuration?{query}").as_str()),
+                "{query}"
+            );
+            assert_eq!(
+                knows_selection::<SelectionOfSyncRuns>("/api/sync-runs", query),
+                CONTRACT.contains(&format!("GET /api/sync-runs?{query}").as_str()),
+                "{query}"
+            );
+        }
     }
 }

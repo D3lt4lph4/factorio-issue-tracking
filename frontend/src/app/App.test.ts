@@ -79,14 +79,14 @@ describe("the page after the configuration is saved", (): void => {
   it("fetches the floor plan again and draws it", async (): Promise<void> => {
     const savedFloorPlan: FloorPlan = floorPlanWithEveryKindOfPlace();
     savedFloorPlan.clients[0]!.name = "Nordics";
-    const fetchStub: Mock<(path: string) => Promise<Response>> = vi.fn(async (path: string): Promise<Response> => Response.json(path === "/api/floor-plan" ? savedFloorPlan : floorWithEveryKindOfPlace()));
+    const fetchStub: Mock<(path: string) => Promise<Response>> = vi.fn(async (path: string): Promise<Response> => Response.json(path === "/api/floor-configuration?only=floor-plan" ? savedFloorPlan : floorWithEveryKindOfPlace()));
     vi.stubGlobal("fetch", fetchStub);
     openConfiguration();
     const [configurationPage]: ComponentPublicInstance[] = await renderedComponents([ConfigurationPage]);
     configurationPage!.$emit("saved");
     await vi.waitUntil((): boolean => loadedFloorPlan.value?.clients[0]!.name === "Nordics", { interval: 1 });
     closeConfiguration();
-    expect(fetchStub.mock.calls.map(([path]: [string]): string => path)).toContain("/api/floor-plan");
+    expect(fetchStub.mock.calls.map(([path]: [string]): string => path)).toContain("/api/floor-configuration?only=floor-plan");
     expect(await renderedPart("header")).toContain("Nordics");
   });
 });

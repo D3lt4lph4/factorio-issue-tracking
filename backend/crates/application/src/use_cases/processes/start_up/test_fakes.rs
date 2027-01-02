@@ -129,6 +129,10 @@ impl SyncRunRepository for FakeProgramStart {
         unimplemented!("a start-up never asks for it")
     }
 
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncRun>, RepositoryError>> {
+        unimplemented!("a start-up never asks for it")
+    }
+
     fn latest(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
         unimplemented!("a start-up never asks for it")
     }

@@ -262,7 +262,7 @@ try {
     const probe = await open(browser, { width: 1440, height: 900 }, false);
     const stress = await probe.page.evaluate(async () => {
       const { stressSnapshot } = await import("/src/floor/layout/fixtures/stressSnapshot.ts");
-      const floorPlan = await fetch("/api/floor-plan").then((response) => response.json());
+      const floorPlan = await fetch("/api/floor-configuration?only=floor-plan").then((response) => response.json());
       return stressSnapshot(floorPlan, 300);
     });
     await probe.context.close();

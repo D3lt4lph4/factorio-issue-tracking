@@ -366,6 +366,10 @@ impl SyncRunRepository for FakeStore {
         unimplemented!("a sync run never asks for it")
     }
 
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncRun>, RepositoryError>> {
+        unimplemented!("a sync run never asks for it")
+    }
+
     fn latest(&self) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
         unimplemented!("a sync run never asks for it")
     }

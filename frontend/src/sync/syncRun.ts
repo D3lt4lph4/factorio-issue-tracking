@@ -1,10 +1,10 @@
 // The latest sync run and the last succeeded one as the back end reports them, the message to show when a run cannot start or failed, and the polling while a run is running.
 import { type Ref, ref } from "vue";
 import { SyncRunState } from "../api/servedList/SyncRunState";
+import { fetchLastSucceededSyncRun } from "../api/lastSucceededSyncRun";
+import { fetchLatestSyncRun } from "../api/latestSyncRun";
 import { startSyncRun } from "../api/syncRuns";
-import { fetchSyncStatus } from "../api/syncStatus";
 import type { SyncRun } from "../api/generated/SyncRun";
-import type { SyncStatus } from "../api/generated/SyncStatus";
 import { errorMessage } from "../errorMessage";
 
 export const latestSyncRun: Ref<SyncRun | null> = ref(null);
@@ -16,10 +16,13 @@ export const syncProblem: Ref<string | null> = ref(null);
 const POLL_MS: number = 2000;
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
-function rememberStatus(syncStatus: SyncStatus): void {
-  remember(syncStatus.latest_sync_run);
-  if (syncStatus.last_succeeded_sync_run?.finished_at) {
-    lastSucceededAt.value = syncStatus.last_succeeded_sync_run.finished_at;
+/** Reads the latest run, then the last succeeded one: asked for in this order, the second is never older than a latest run that succeeded. */
+async function readSyncRuns(): Promise<void> {
+  const readLatestSyncRun: SyncRun | null = await fetchLatestSyncRun();
+  const readLastSucceededSyncRun: SyncRun | null = await fetchLastSucceededSyncRun();
+  remember(readLatestSyncRun);
+  if (readLastSucceededSyncRun?.finished_at) {
+    lastSucceededAt.value = readLastSucceededSyncRun.finished_at;
   }
 }
 
@@ -41,7 +44,7 @@ function followRun(onSucceeded: () => void): void {
   pollTimer = setTimeout(async (): Promise<void> => {
     pollTimer = null;
     try {
-      rememberStatus(await fetchSyncStatus());
+      await readSyncRuns();
     } catch (error) {
       syncProblem.value = errorMessage(error);
       return;
@@ -57,7 +60,7 @@ function followRun(onSucceeded: () => void): void {
 /** Reads the latest run; follows it when one is running. */
 export async function loadLatestRun(onSucceeded: () => void): Promise<void> {
   try {
-    rememberStatus(await fetchSyncStatus());
+    await readSyncRuns();
     followRun(onSucceeded);
   } catch (error) {
     syncProblem.value = errorMessage(error);

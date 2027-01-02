@@ -19,14 +19,26 @@ WhatToReadFromGitlab ==
     IN  {[gitlabScopePart |-> gitlabScopePart, changedSince |-> changedSince(gitlabScopePart)] :
             gitlabScopePart \in gitlabScopeParts}
 
-\* The latest sync run and the last one that succeeded. Each is none when there is no such run.
-\* @code backend/crates/application/src/use_cases/queries/sync_status.rs::sync_status
+\* The sync run that started last, whatever its state. None when no sync run ever started.
+\* @code backend/crates/application/src/use_cases/queries/latest_sync_run.rs::latest_sync_run
 \* @served owner
-SyncStatus ==
-    LET latestOf(runs) == IF runs = {} THEN None ELSE
-            CHOOSE syncRun \in runs : \A otherSyncRun \in runs : otherSyncRun.id <= syncRun.id
-    IN  [latestSyncRun |-> latestOf(syncRuns),
-         lastSucceededSyncRun |-> latestOf({syncRun \in syncRuns : syncRun.state = "succeeded"})]
+LatestSyncRun ==
+    IF syncRuns = {}
+    THEN None
+    ELSE CHOOSE syncRun \in syncRuns : \A otherSyncRun \in syncRuns : otherSyncRun.id <= syncRun.id
+
+\* The sync runs that succeeded.
+\* @code backend/crates/domain/src/aggregates/sync_run/sync_state.rs::SyncState
+SucceededSyncRuns == {syncRun \in syncRuns : syncRun.state = "succeeded"}
+
+\* The sync run that started last among those that succeeded. None when no sync run succeeded.
+\* @code backend/crates/application/src/use_cases/queries/last_succeeded_sync_run.rs::last_succeeded_sync_run
+\* @served owner
+LastSucceededSyncRun ==
+    IF SucceededSyncRuns = {}
+    THEN None
+    ELSE CHOOSE syncRun \in SucceededSyncRuns :
+            \A otherSyncRun \in SucceededSyncRuns : otherSyncRun.id <= syncRun.id
 
 \* The sync runs that have not ended.
 \* @code backend/crates/domain/src/aggregates/sync_run/sync_state.rs::SyncState

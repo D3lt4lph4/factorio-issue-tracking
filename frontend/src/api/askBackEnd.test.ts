@@ -16,7 +16,7 @@ afterEach((): void => {
 describe("askBackEnd", (): void => {
   it("returns what the back end answered", async (): Promise<void> => {
     stubFetch(Response.json({ state: SyncRunState.Running }));
-    expect(await askBackEnd(HttpMethod.GET, "/api/sync-status")).toEqual({ state: SyncRunState.Running });
+    expect(await askBackEnd(HttpMethod.GET, "/api/sync-runs/7")).toEqual({ state: SyncRunState.Running });
   });
 
   it("calls the path with the method", async (): Promise<void> => {

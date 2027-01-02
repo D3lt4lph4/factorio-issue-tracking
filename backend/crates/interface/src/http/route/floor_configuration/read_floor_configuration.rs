@@ -1,5 +1,6 @@
 use axum::Json;
-use axum::extract::State;
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{Query, State};
 use axum::http::header::{ACCEPT, CONTENT_TYPE, VARY};
 use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
@@ -11,17 +12,36 @@ use factory_floor_configuration_document::yaml_document::yaml_of;
 
 use crate::http::api_error::{ApiError, FailedAction};
 use crate::http::app_state::AppState;
+use crate::http::route::floor_configuration::read_floor_plan::read_floor_plan;
+use crate::http::route::floor_configuration::selection_of_floor_configuration::SelectionOfFloorConfiguration;
+use crate::http::selection_in_address::{SelectionInAddress, asked_selection};
 
+const ROUTE: &str = "GET /api/floor-configuration";
 const YAML_MEDIA_TYPE: &str = "application/yaml";
 
 /// GET /api/floor-configuration: the configuration in force as written, in JSON. For a request that accepts
 /// `application/yaml` by name, it is the text of a `factory.yaml`, without comments, which are not stored. 404 when there
-/// is none yet.
+/// is none yet. With `?only=floor-plan`, the floor plan, in JSON whatever the request accepts. 400 for any other `only`.
 pub async fn read_floor_configuration(
     State(app_state): State<AppState>,
+    selection_in_address: Result<
+        Query<SelectionInAddress<SelectionOfFloorConfiguration>>,
+        QueryRejection,
+    >,
     request_headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    let asks_for_yaml: bool = accepts_yaml_by_name(&request_headers);
+    match asked_selection(ROUTE, selection_in_address)? {
+        None => configuration_as_written(&app_state, accepts_yaml_by_name(&request_headers)).await,
+        Some(SelectionOfFloorConfiguration::FloorPlan) => read_floor_plan(&app_state)
+            .await
+            .map(IntoResponse::into_response),
+    }
+}
+
+async fn configuration_as_written(
+    app_state: &AppState,
+    asks_for_yaml: bool,
+) -> Result<Response, ApiError> {
     let floor_configuration: FloorConfiguration =
         queries::floor_configuration::floor_configuration(app_state.floor_configurations.as_ref())
             .await
@@ -43,7 +63,7 @@ pub async fn read_floor_configuration(
 
 fn failed_loading(asks_for_yaml: bool) -> FailedAction {
     FailedAction {
-        route: "GET /api/floor-configuration",
+        route: ROUTE,
         action: "loading the configuration in force",
         user_message: if asks_for_yaml {
             "The configuration could not be exported"

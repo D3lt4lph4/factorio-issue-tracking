@@ -174,6 +174,12 @@ impl SyncRunRepository for PostgresRepositories {
             .boxed()
     }
 
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncRun>, RepositoryError>> {
+        sync_run::all(&self.database)
+            .map_err(RepositoryError::from)
+            .boxed()
+    }
+
     fn with_id(&self, sync_run_id: i64) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>> {
         sync_run::with_id(&self.database, sync_run_id)
             .map_err(RepositoryError::from)

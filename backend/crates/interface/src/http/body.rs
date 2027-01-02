@@ -7,4 +7,4 @@ pub mod floor_plan_json;
 pub mod floor_snapshot_json;
 pub mod placed_fault_json;
 pub mod refusal;
-pub mod sync_status_json;
+pub mod sync_run_json;

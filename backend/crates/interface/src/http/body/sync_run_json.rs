@@ -1,10 +1,13 @@
+pub mod sync_counts_json;
+pub mod sync_state_json;
+
 use chrono::{DateTime, Utc};
 use factory_domain::aggregates::sync_run::SyncRun;
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::http::body::sync_status_json::sync_counts_json::SyncCountsJson;
-use crate::http::body::sync_status_json::sync_state_json::SyncStateJson;
+use crate::http::body::sync_run_json::sync_counts_json::SyncCountsJson;
+use crate::http::body::sync_run_json::sync_state_json::SyncStateJson;
 
 /// One run of the sync from GitLab into the database, with how it ended.
 #[derive(Debug, Serialize, TS)]

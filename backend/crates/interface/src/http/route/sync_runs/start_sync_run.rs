@@ -11,7 +11,7 @@ use factory_domain::aggregates::sync_run::SyncRun;
 use crate::http::api_error::{ApiError, FailedAction, NO_CONFIGURATION_MESSAGE};
 use crate::http::app_state::AppState;
 use crate::http::body::refusal::sync_run_refusal::SyncRunRefusal;
-use crate::http::body::sync_status_json::sync_run_json::SyncRunJson;
+use crate::http::body::sync_run_json::SyncRunJson;
 use crate::jobs::sync_task::sync_in_background;
 
 const ROUTE: &str = "POST /api/sync-runs";

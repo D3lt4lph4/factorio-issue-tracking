@@ -26,6 +26,9 @@ pub trait SyncRunRepository: Send + Sync {
     /// Marks as failed the runs noted as running, which nothing performs any more.
     fn fail_interrupted(&self) -> BoxFuture<'_, Result<(), RepositoryError>>;
 
+    /// The first one started first.
+    fn all(&self) -> BoxFuture<'_, Result<Vec<SyncRun>, RepositoryError>>;
+
     /// `None` when no run has this id.
     fn with_id(&self, sync_run_id: i64) -> BoxFuture<'_, Result<Option<SyncRun>, RepositoryError>>;
 

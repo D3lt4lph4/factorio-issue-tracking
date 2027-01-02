@@ -8,7 +8,7 @@ use factory_domain::aggregates::sync_run::SyncRun;
 
 use crate::http::api_error::{ApiError, FailedAction};
 use crate::http::app_state::AppState;
-use crate::http::body::sync_status_json::sync_run_json::SyncRunJson;
+use crate::http::body::sync_run_json::SyncRunJson;
 
 /// GET /api/sync-runs/{id}: the sync run of this id, as it is now. 404 when no run has it, or when it is no number.
 pub async fn read_sync_run(
